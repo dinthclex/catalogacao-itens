@@ -1,0 +1,353 @@
+{
+ "versao": 1,
+ "exportadoEm": "2026-10-15T15:36:33.472Z",
+ "maps": [
+  {
+   "modo": "manual",
+   "walls": [],
+   "points": [],
+   "trilha": [],
+   "objects": [
+    {
+     "id": "ex249v-c1",
+     "x": -33,
+     "y": -20,
+     "tipo": "viga-calha",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-15T15:36:21.718Z",
+     "nome": "Viga-calha.001",
+     "forma": "retangulo",
+     "layerId": "ex249-245-246-l1",
+     "modelo": "v_6m",
+     "largura": 6,
+     "profundidade": 0.91,
+     "altura": 0.55,
+     "classes": [
+      "viga-calha"
+     ],
+     "elevacao": 3,
+     "semY0": true,
+     "_odElevPadrao": true,
+     "itemIds": []
+    },
+    {
+     "id": "ex249v-c2",
+     "x": -26.96,
+     "y": -20,
+     "tipo": "viga-calha",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-15T15:36:21.719Z",
+     "nome": "Viga-calha.002",
+     "forma": "retangulo",
+     "layerId": "ex249-245-246-l1",
+     "modelo": "v_6m",
+     "largura": 6,
+     "profundidade": 0.91,
+     "altura": 0.55,
+     "classes": [
+      "viga-calha"
+     ],
+     "elevacao": 3,
+     "semY0": true,
+     "_odElevPadrao": true,
+     "itemIds": []
+    },
+    {
+     "id": "ex249v-em",
+     "x": -29.98,
+     "y": -20,
+     "tipo": "emenda-calha",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-15T15:36:21.720Z",
+     "nome": "Emenda-calha.001",
+     "forma": "retangulo",
+     "layerId": "ex249-245-246-l1",
+     "modelo": "interna",
+     "largura": 0.3,
+     "profundidade": 0.91,
+     "altura": 0.55,
+     "classes": [
+      "emenda-calha"
+     ],
+     "elevacao": 3,
+     "semY0": true,
+     "_odElevPadrao": true,
+     "itemIds": []
+    },
+    {
+     "id": "ex249v-p1",
+     "x": -30,
+     "y": -30,
+     "tipo": "viga-parapeito",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-15T15:36:21.720Z",
+     "nome": "Viga-parapeito.001",
+     "forma": "retangulo",
+     "layerId": "ex249-245-246-l1",
+     "modelo": "padrao",
+     "largura": 7.5,
+     "profundidade": 0.08,
+     "altura": 2.15,
+     "parapeito": {
+      "versaoPlaca": true
+     },
+     "classes": [
+      "viga-parapeito"
+     ],
+     "elevacao": 3,
+     "semY0": true,
+     "_odElevPadrao": true,
+     "itemIds": []
+    },
+    {
+     "id": "ex249v-piano",
+     "x": 0,
+     "y": -20,
+     "tipo": "piano",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-15T15:36:21.720Z",
+     "nome": "Piano de cauda (cauda arredondada)",
+     "layerId": "ex249-245-246-l1",
+     "classes": [
+      "piano"
+     ],
+     "forma": "retangulo",
+     "largura": 1.49,
+     "profundidade": 2.2,
+     "altura": 1,
+     "cor": "#8a92a3",
+     "itemIds": []
+    },
+    {
+     "id": "ex249v-torre",
+     "x": 30,
+     "y": -30,
+     "tipo": "torre-relogio-estacao",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-15T15:36:21.720Z",
+     "nome": "Torre do relógio (mecanismo pela hora)",
+     "layerId": "ex249-245-246-l1",
+     "classes": [
+      "torre-relogio-estacao"
+     ],
+     "forma": "retangulo",
+     "largura": 8,
+     "profundidade": 8,
+     "altura": 36,
+     "cor": "#8a92a3",
+     "itemIds": []
+    },
+    {
+     "id": "ex249v-fer",
+     "x": 0,
+     "y": 30,
+     "tipo": "ferrovia",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-15T15:36:21.721Z",
+     "nome": "Ferrovia (portas, rodas e vidros do trem)",
+     "forma": "retangulo",
+     "layerId": "ex249-245-246-l1",
+     "modelo": "reta",
+     "largura": 160,
+     "profundidade": 8,
+     "altura": 4.8,
+     "trem": {
+      "tipo": "metro",
+      "vagoes": 3,
+      "composicoes": 1
+     },
+     "classes": [
+      "ferrovia"
+     ],
+     "itemIds": [],
+     "marginais": {
+      "ativo": true,
+      "auto": true,
+      "em": 1792078584198,
+      "estado": {
+       "cont": {
+        "sinais": 1,
+        "km": 1,
+        "placas": 0
+       },
+       "energia": null,
+       "rede": null,
+       "cruzamentos": []
+      }
+     }
+    },
+    {
+     "id": "ex249v-int",
+     "x": 0,
+     "y": -5,
+     "tipo": "interruptor",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-15T15:36:21.721Z",
+     "nome": "Interruptor (tecla vertical)",
+     "layerId": "ex249-245-246-l1",
+     "classes": [
+      "interruptor"
+     ],
+     "forma": "retangulo",
+     "largura": 0.083,
+     "profundidade": 0.03,
+     "altura": 0.12,
+     "cor": "#f3f3f0",
+     "components": [
+      {
+       "id": "comp_tq84s7x",
+       "type": "Script",
+       "enabled": true,
+       "code": "/**\n * INTERRUPTOR — DUPLO CLIQUE (Ver em 3D › Modo Navegação) liga/desliga; a tecla anima. Estado: obj.eletrica.ligado (true = fechado).\n * Funções (chame de outros Scripts):\n *   ligar(), desligar(), alternar(), estaLigado()\n *   lampadas()                 → ids das lâmpadas que este interruptor comanda (fio virtual)\n *   comandar(idLampada)        → cria o fio virtual interruptor → lâmpada (devolve { ok, motivo })\n *   deixarDeComandar(idLampada)\n *   energizado()               → há energia chegando pelo circuito?  circuito() → { nome, disjuntorA, ligado, desarmado }\n *   abrir() / fechar()         → vista \"por dentro\" (placa puxada, bornes, conectores de emenda, eletroduto)\n */\nfunction Start() {}\nfunction Update() {}\nvar _debounceAte = 0;\n/** Gatilho \"Ao Clicar Duas Vezes\". */\nfunction aoClicarDuasVezes() {\n  var agora = Date.now(); if (agora < _debounceAte) return; _debounceAte = agora + 300;\n  alternar();\n}\nfunction alternar() { return Eletrica.alternarInterruptor(obj.id); }\nfunction ligar() { if (!estaLigado()) Eletrica.alternarInterruptor(obj.id); }\nfunction desligar() { if (estaLigado()) Eletrica.alternarInterruptor(obj.id); }\nfunction estaLigado() { return Eletrica.eDe(obj).ligado !== false; }\nfunction lampadas() { return (Eletrica.dados().ligacoes || []).filter(function (l) { return l.de === obj.id; }).map(function (l) { return l.para; }); }\nfunction comandar(idLampada) { return Eletrica.ligar(obj.id, idLampada); }\nfunction deixarDeComandar(idLampada) { return EletricaDisp.desligarFio(obj.id, idLampada); }\nfunction energizado() { var st = Eletrica.estado; return !!(st && st.res && st.res.alimentados.has(obj.id)); }\nfunction circuito() { var id = Eletrica.eDe(obj).circuitoId; return (Eletrica.dados().circuitos || []).find(function (c) { return c.id === id; }) || null; }\nfunction abrir() { EletricaDisp.abrir(obj.id, true); }\nfunction fechar() { EletricaDisp.abrir(obj.id, false); }\nfunction tirarTampa() { return EletricaDisp.tampa(obj.id, false); }   // [158ª]\nfunction colocarTampa() { return EletricaDisp.tampa(obj.id, true); }\n"
+      },
+      {
+       "id": "comp_wufzov6",
+       "type": "EventTrigger",
+       "enabled": true,
+       "events": [
+        {
+         "event": "onDoubleClick",
+         "actions": [
+          {
+           "targetComponentId": "comp_tq84s7x",
+           "method": "aoClicarDuasVezes",
+           "args": []
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "itemIds": []
+    }
+   ],
+   "textos": [],
+   "portas": [],
+   "janelas": [],
+   "layers": [
+    {
+     "id": "ex249-245-246-l1",
+     "nome": "Camada 1",
+     "visivel": true,
+     "opacidade": 255
+    }
+   ],
+   "criadoEm": "2026-10-15T15:36:21.717Z",
+   "id": "ex249-245-246",
+   "nome": "Exemplo 249 — Viga-calha com emendas, viga-parapeito, piano de cauda arredondada, torre do relógio, trem e interruptor de tecla vertical",
+   "atualizadoEm": "2026-10-15T15:36:33.472Z",
+   "bounds": {
+    "minX": -33,
+    "minY": -30,
+    "maxX": 30,
+    "maxY": 30
+   },
+   "alturaPiso": 2.8,
+   "cameras": [],
+   "medidas2d": [],
+   "tracos2d": [],
+   "parentId": null,
+   "cabos": [],
+   "itens": [],
+   "fotos": [],
+   "pcCabos": [],
+   "seguranca": {
+    "alarme": {
+     "estado": "DISARMED",
+     "desde": 1792078584824,
+     "senha": "1234",
+     "atrasoSaida": 10
+    },
+    "usuarios": [
+     {
+      "id": "u1",
+      "nome": "Ana Souza (TI)",
+      "cracha": "000123",
+      "digital": true,
+      "permitido": "todas",
+      "ativo": true
+     },
+     {
+      "id": "u2",
+      "nome": "Bruno Lima (Portaria)",
+      "cracha": "000245",
+      "digital": true,
+      "permitido": "todas",
+      "ativo": true
+     },
+     {
+      "id": "u3",
+      "nome": "Visitante temporário",
+      "cracha": "900001",
+      "digital": false,
+      "permitido": [],
+      "ativo": true
+     }
+    ],
+    "eventos": [],
+    "acessos": []
+   },
+   "banheiro": {
+    "vazamentos": [],
+    "simularUso": true,
+    "usosPorHora": 6
+   },
+   "etiquetas": [],
+   "ambiente": {
+    "insetos": {
+     "ativo": true,
+     "ancoras": []
+    }
+   },
+   "redesProtecao": [],
+   "energia": {
+    "concessionaria": true,
+    "ups": {},
+    "reativo": {
+     "kWhExcedente": 0,
+     "reais": 0,
+     "horasAbaixo": 0
+    },
+    "bipe": true
+   },
+   "orcamento": {
+    "verba": 500000,
+    "precos": {},
+    "desperdicio": {
+     "kWh": 0,
+     "reais": 0
+    },
+    "serie": [
+     {
+      "r": "15 de 12h",
+      "opex": 0,
+      "capex": 22
+     }
+    ],
+    "bonus": 0,
+    "multasSla": 0,
+    "terceiros": 0,
+    "expediente": [
+     7,
+     19
+    ],
+    "_ultSerie": "288:12"
+   },
+   "chamados": {
+    "lista": [],
+    "pontos": 0,
+    "auto": false,
+    "intervaloH": 8,
+    "n": 0
+   }
+  }
+ ]
+}

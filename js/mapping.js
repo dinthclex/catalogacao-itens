@@ -173,6 +173,10 @@ const Mapping = {
     try {
       const hAndar = window.MapConfig && window.MapConfig._cache && window.MapConfig._cache.alturaAndarM;
       if (Number.isFinite(hAndar) && hAndar > 0) map.alturaPiso = hAndar;
+      /* [213ª] mapa com prédio de peças (ModularBuildingEngine): paredes usam piso × altura do andar e lajes/objetos usam elevação absoluta —
+         a altura do andar com que o prédio foi montado vale para o mapa (senão a configuração global, ex. 2,8 m, desalinhava paredes e lajes) */
+      const mk = (map.objects || []).find((o) => o.tipo === 'edificio-modular' && o.modular && o.modular.gerado && +o.modular.alturaAndar > 0);
+      if (mk) map.alturaPiso = +mk.modular.alturaAndar;
     } catch (e) { /* segue com o que o mapa já tinha */ }
     if (map.apelido && map.apelido.trim()) map.nome = map.apelido.trim();
     delete map.apelido;
@@ -185,6 +189,8 @@ const Mapping = {
     // inicialização, mesmo padrão de `map.objects`/`map.textos` logo abaixo.
     if (!map.cameras) map.cameras = [];
     if (!map.objects) map.objects = [];
+    /* [224ª] "Remova o tipo antigo vaso-sanitario, deixando só os novos" — objetos antigos viram a peça detalhada correspondente */
+    map.objects.forEach((o) => { if (o && o.tipo === 'vaso-sanitario') this._migrarVasoAntigo(o); });
     if (!map.textos) map.textos = [];
     if (!map.portas) map.portas = []; // ferramenta "Porta" (ver mapview.js) — mapas de antes desta rodada
     if (!map.janelas) map.janelas = []; // ferramenta "Janela" (ver mapview.js) — mapas de antes desta rodada
@@ -466,8 +472,25 @@ const Mapping = {
    *  divergir. */
   isLayerVisible(map, layerId) {
     if (!layerId) return true;
-    const l = (map.layers || []).find((x) => x.id === layerId);
+    const l = this.layerPorId340(map, layerId);
     return !l || l.visivel !== false;
+  },
+  /** [340ª] Camada pelo id em tempo constante. Gargalo achado com o IF-mapa (210 camadas, ~5 000 elementos): "a camada está visível?" e "qual a
+   *  opacidade dela?" procuravam a camada na lista inteira, para CADA elemento, várias vezes por quadro (≈ 1 milhão de comparações por quadro,
+   *  no 2D e no 3D). Índice id → posição guardado por lista de camadas; conferido a cada consulta (a posição ainda tem aquele id?) e refeito
+   *  quando a lista muda de tamanho — camada trocada, apagada ou reordenada nunca devolve a camada errada. */
+  layerPorId340(map, layerId) {
+    const arr = map && map.layers; if (!arr || !arr.length) return undefined;
+    const C = this._lyIdx340 || (this._lyIdx340 = new WeakMap());
+    let ix = C.get(arr);
+    if (!ix || ix.n !== arr.length) { ix = { n: arr.length, m: new Map() }; for (let i = 0; i < arr.length; i++) if (arr[i]) ix.m.set(arr[i].id, i); C.set(arr, ix); }
+    const i = ix.m.get(layerId);
+    if (i !== undefined && i >= 0) { const l = arr[i]; if (l && l.id === layerId) return l; }
+    else if (i === -1) return undefined;
+    const j = arr.findIndex((x) => x && x.id === layerId);   /* índice velho (reordenou) ou camada que não existe: confere na lista e regrava */
+    ix.m.clear(); for (let k = 0; k < arr.length; k++) if (arr[k]) ix.m.set(arr[k].id, k);
+    if (j < 0) { ix.m.set(layerId, -1); return undefined; }
+    return arr[j];
   },
 
   /**
@@ -498,6 +521,9 @@ const Mapping = {
       // numa camada oculta some do 3D junto com o resto dela, em vez de
       // continuar aparecendo por engano.
       fotos: filtra(map.fotos),
+      /* [216ª] TODO elemento com camada responde a ela (medidas da Trena, traços, pinos…): qualquer outra lista do mapa cujos itens tenham
+         `layerId` também é filtrada — "Todos os objetos devem responder ao habilitar/desabilitar das camadas". */
+      ...Object.fromEntries(Object.keys(map).filter((k) => !['walls', 'objects', 'portas', 'janelas', 'textos', 'itens', 'fotos', 'layers'].includes(k) && Array.isArray(map[k]) && map[k].some((el) => el && typeof el === 'object' && 'layerId' in el)).map((k) => [k, filtra(map[k])])),
     };
   },
 
@@ -675,7 +701,9 @@ const Mapping = {
         el.x = pos.x; el.y = pos.y; el.angulo = pos.angulo;
       });
     }
-    ['walls', 'points', 'objects', 'textos', 'portas', 'janelas'].forEach((campo) => {
+    /* [289ª] "Ao excluir uma camada que tem medidas, as medidas acabam ficando órfãs e não vinculadas a camada alguma. Não podendo excluí-las." —
+       medidas da Trena (medidas2d) e traços guia (tracos2d) agora também saem junto com a camada (como os outros elementos) */
+    ['walls', 'points', 'objects', 'textos', 'portas', 'janelas', 'medidas2d', 'tracos2d'].forEach((campo) => {
       map[campo] = (map[campo] || []).filter((el) => el.layerId !== id);
     });
     map.layers.splice(idx, 1);
@@ -737,7 +765,7 @@ const Mapping = {
   /** Quantos elementos (de todos os tipos layeráveis) estão numa camada —
    *  usado só pra exibir no painel (ex: "Camada 1 (12)"). */
   countInLayer(map, layerId) {
-    return ['walls', 'points', 'objects', 'textos', 'portas', 'janelas']
+    return ['walls', 'points', 'objects', 'textos', 'portas', 'janelas', 'medidas2d', 'tracos2d']   /* [289ª] + medidas e traços */
       .reduce((n, campo) => n + (map[campo] || []).filter((el) => el.layerId === layerId).length, 0);
   },
 
@@ -751,18 +779,35 @@ const Mapping = {
     const nova = { id: Utils.uid('layer'), nome: `${orig.nome} (cópia)`, visivel: orig.visivel !== false, bloqueada: !!orig.bloqueada, opacidade: orig.opacidade ?? 255, criadoEm: DB.nowISO() };
     // [01/10/2026] MUDADO — pedido verbatim: "Ao duplicar uma camada, deve sempre ser colocada a duplicata da camada ativa acima da própria." Antes: idx + 1 (logo abaixo). Agora: idx (a cópia ocupa o lugar da original, que desce uma posição).
     map.layers.splice(idx, 0, nova);
-    const prefixos = { walls: 'wall', points: 'pt', objects: 'obj', textos: 'txt', portas: 'porta', janelas: 'janela' };
+    const prefixos = { walls: 'wall', points: 'pt', objects: 'obj', textos: 'txt', portas: 'porta', janelas: 'janela', medidas2d: 'md', tracos2d: 'tr' };   /* [289ª] + medidas e traços */
     // Cópias de porta/janela mantêm o `parentWallId` ORIGINAL (não remapeado
     // pra uma eventual cópia da parede feita nesta mesma operação) — caso
     // raro (duplicar uma camada que tem parede E porta/janela filha dela ao
     // mesmo tempo); resultado ainda é válido (a cópia fica ligada à parede
     // original), só não "acompanha" a parede duplicada — aceitável por ora.
-    ['walls', 'points', 'objects', 'textos', 'portas', 'janelas'].forEach((campo) => {
-      const clones = (map[campo] || [])
-        .filter((el) => el.layerId === id)
-        .map((el) => ({ ...el, id: Utils.uid(prefixos[campo]), layerId: nova.id }));
-      map[campo] = [...(map[campo] || []), ...clones];
+    /* [319ª] "Verifique este e outros problemas semelhantes" (cópia de pasta cujos pisos não apareciam): a duplicata era RASA ({ ...el } —
+       listas e objetos internos, como os scripts, ficavam compartilhados com o original) e levava as marcas do original: grupo assado (🔥 —
+       a peça assada sai do desenho e só aparece na fusão do grupo dela), grupo de objetos (🔗 — mover a cópia movia o original), porta/janela
+       presa à parede ORIGINAL e nomes repetidos. Agora: cópia profunda, ids internos remapeados para as cópias (porta/janela acompanham a
+       parede duplicada), grupo assado e grupo de objetos NOVOS ("… (cópia)") e nomes de objeto livres (Mesa.002…). */
+    const campos = ['walls', 'points', 'objects', 'textos', 'portas', 'janelas', 'medidas2d', 'tracos2d'], idE = {};
+    campos.forEach((campo) => (map[campo] || []).forEach((el) => { if (el && el.layerId === id) idE[el.id] = Utils.uid(prefixos[campo]); }));
+    const remap = (v, k) => { if (typeof v === 'string') return k !== 'layerId' && Object.prototype.hasOwnProperty.call(idE, v) ? idE[v] : v; if (Array.isArray(v)) { for (let i = 0; i < v.length; i++) v[i] = remap(v[i]); return v; } if (v && typeof v === 'object') { Object.keys(v).forEach((kk) => { if (kk !== 'id') v[kk] = remap(v[kk], kk); }); return v; } return v; };
+    const idAss = {}, idGrp = {};
+    const assNovo = (g0) => { if (idAss[g0]) return idAss[g0]; const gs = Array.isArray(map.assados) ? map.assados : (map.assados = []), o = gs.find((g) => g.id === g0), g = { id: 'asg_' + Math.random().toString(36).slice(2, 9), nome: String(((o && o.nome) || 'Assado') + ' (cópia)').slice(0, 60), cor: (o && o.cor) || '#f97316', criadoEm: new Date().toISOString() }; gs.push(g); return (idAss[g0] = g.id); };
+    const grpNovo = (g0) => { if (idGrp[g0]) return idGrp[g0]; const gid = Utils.uid('grp'); if (!map.grupos287 || typeof map.grupos287 !== 'object') map.grupos287 = {}; const o = map.grupos287[g0]; if (o) map.grupos287[gid] = Object.assign({}, o, { nome: String(o.nome || 'Grupo') + ' (cópia)' }); return (idGrp[g0] = gid); };
+    campos.forEach((campo) => {
+      const origem = (map[campo] || []).filter((el) => el && el.layerId === id); if (!origem.length) return;
+      if (!Array.isArray(map[campo])) map[campo] = [];
+      origem.forEach((el) => {
+          const c = remap(JSON.parse(JSON.stringify(el))); c.id = idE[el.id]; c.layerId = nova.id;
+          if (c.assado) c.assado = assNovo(c.assado);
+          if (c.grupoId) c.grupoId = grpNovo(c.grupoId);
+          if (campo === 'objects') { try { const base = String(el.nome || '').replace(/\.\d+$/, '').trim() || this._labelForObjectType(el.tipo); if (base) c.nome = this._nextObjectName(map, base); } catch (e) { /* fica o nome copiado */ } }
+          map[campo].push(c);   /* um a um: o próximo nome livre já enxerga a cópia anterior */
+        });
     });
+    if (Object.keys(idAss).length && window.Assador) Assador.sujo = true;
     this.recalcBounds(map);
     return nova;
   },
@@ -776,14 +821,29 @@ const Mapping = {
     const idx = (map.layers || []).findIndex((l) => l.id === id);
     if (idx === -1 || idx === map.layers.length - 1) return false;
     const destino = map.layers[idx + 1].id;
-    ['walls', 'points', 'objects', 'textos', 'portas', 'janelas'].forEach((campo) => {
+    ['walls', 'points', 'objects', 'textos', 'portas', 'janelas', 'medidas2d', 'tracos2d'].forEach((campo) => {   /* [289ª] + medidas e traços */
       (map[campo] || []).forEach((el) => { if (el.layerId === id) el.layerId = destino; });
     });
     map.layers.splice(idx, 1);
     return true;
   },
 
+  /** [223ª] lote de inserções em massa (geradores de prédio/arranha-céu): durante o lote, recalcBounds só marca o mapa (recalcula uma vez
+   *  no fim) e os nomes ".NNN" usam um índice montado uma vez — antes, cada addObject/addWall percorria o mapa inteiro (O(n²)): o
+   *  arranha-céu levava vários segundos só nisso (ver "Acessar modelos" → Galeria, que travava nos arranha-céus). */
+  emLote(fn) {
+    this._lote = (this._lote || 0) + 1;
+    try { return fn(); } finally {
+      this._lote--;
+      if (!this._lote) {
+        const sujos = this._boundsSujos; this._boundsSujos = null; this._nomes = null;
+        if (sujos) sujos.forEach((m) => { try { this.recalcBounds(m); } catch (e) { /* ignora */ } });
+      }
+    }
+  },
+
   recalcBounds(map) {
+    if (this._lote > 0) { (this._boundsSujos = this._boundsSujos || new Set()).add(map); return map.bounds; }
     let minX = -4, minY = -4, maxX = 4, maxY = 4;
     const consider = (x, y) => { minX = Math.min(minX, x); minY = Math.min(minY, y); maxX = Math.max(maxX, x); maxY = Math.max(maxY, y); };
     (map.walls || []).forEach((w) => { consider(w.x1, w.y1); consider(w.x2, w.y2); });
@@ -791,8 +851,11 @@ const Mapping = {
     (map.trilha || []).forEach((p) => consider(p.x, p.y));
     (map.objects || []).forEach((o) => consider(o.x, o.y));
     (map.textos || []).forEach((t) => consider(t.x, t.y));
-    [...(map.portas || []), ...(map.janelas || [])].forEach((el) => {
-      const pos = this.resolveDoorWindowPos(map, el);
+    const vaos = [...(map.portas || []), ...(map.janelas || [])];
+    /* [223ª] índice das paredes (resolveDoorWindowPos fazia um .find por porta/janela) */
+    const porId = vaos.length > 8 ? new Map((map.walls || []).map((w) => [w.id, w])) : null;
+    vaos.forEach((el) => {
+      const pos = porId ? this._posVaoComIndice(el, porId) : this.resolveDoorWindowPos(map, el);
       consider(pos.x, pos.y);
     });
     map.bounds = { minX, minY, maxX, maxY };
@@ -816,7 +879,7 @@ const Mapping = {
     return t;
   },
   removeText(map, id) {
-    map.textos = (map.textos || []).filter((t) => t.id !== id);
+    this._filtrarNoLugar(map, 'textos', (t) => t.id !== id);
     this.recalcBounds(map);
   },
   updateText(map, id, patch) {
@@ -842,7 +905,7 @@ const Mapping = {
     // (decisão do usuário, mesma pergunta: sem seletor de andar no editor
     // 2D nesta rodada — todo andar continua desenhado sobreposto, como
     // sempre foi) — o campo existe pra alimentar o NOVO formato de texto
-    // (js/maptxt.js) e o empilhamento em altura no 3D (engine3d.js, mesmo
+    // (antigo js/maptxt.js, removido na 171ª) e o empilhamento em altura no 3D (engine3d.js, mesmo
     // mecanismo `piso*2.8` que objetos já usam), não pra mudar o 2D agora.
     // NOVO (07/09/2026), pedido verbatim: "...'Parede'... 'Reta/Curva'...
     // devem ter nomes... implemente algo semelhante [ao bpy.data.objects]
@@ -864,7 +927,10 @@ const Mapping = {
   },
 
   removeWall(map, wallId) {
-    map.walls = map.walls.filter((w) => w.id !== wallId);
+    /* [354ª] as portas/janelas eram soltas DEPOIS de tirar a parede da lista: resolveDoorWindowPos já não achava a parede e a porta ia para o
+       x/y antigo (de antes de ser unida). Agora a posição é calculada com a parede ainda na lista. */
+    const soltas354 = [...(map.portas || []), ...(map.janelas || [])].filter((el) => el.parentWallId === wallId).map((el) => [el, this.resolveDoorWindowPos(map, el)]);
+    this._filtrarNoLugar(map, 'walls', (w) => w.id !== wallId);
     // Porta/janela FILHAS desta parede (ver addDoor/addWindow,
     // resolveDoorWindowPos) ficariam "órfãs" — sem a parede, a posição
     // delas (posAoLongoDaParede) não tem mais nenhuma linha pra se apoiar.
@@ -875,7 +941,7 @@ const Mapping = {
     // mesmo jeito que uma colocada "no ar" desde o início.
     [...(map.portas || []), ...(map.janelas || [])].forEach((el) => {
       if (el.parentWallId !== wallId) return;
-      const pos = this.resolveDoorWindowPos(map, el);
+      const pos = (soltas354.find((q) => q[0] === el) || [])[1] || this.resolveDoorWindowPos(map, el);
       el.parentWallId = null;
       el.x = pos.x; el.y = pos.y; el.angulo = pos.angulo;
     });
@@ -1017,8 +1083,15 @@ const Mapping = {
     this.recalcBounds(map);
     return d;
   },
+  /** [129ª] Remove IN-PLACE (splice) — nunca reatribui o array: no Workspace o 2D e o 3D compartilham os mesmos arrays
+   *  (DB.getMap devolve clone raso), e `map.x = filter(...)` deixava o outro painel com a lista antiga. */
+  _filtrarNoLugar(map, chave, manter) {
+    if (!Array.isArray(map[chave])) { map[chave] = []; return; }
+    const a = map[chave];
+    for (let i = a.length - 1; i >= 0; i--) if (!manter(a[i])) a.splice(i, 1);
+  },
   removeDoor(map, id) {
-    map.portas = (map.portas || []).filter((d) => d.id !== id);
+    this._filtrarNoLugar(map, 'portas', (d) => d.id !== id);
     this.recalcBounds(map);
   },
   updateDoor(map, id, patch) {
@@ -1054,7 +1127,7 @@ const Mapping = {
     return j;
   },
   removeWindow(map, id) {
-    map.janelas = (map.janelas || []).filter((j) => j.id !== id);
+    this._filtrarNoLugar(map, 'janelas', (j) => j.id !== id);
     this.recalcBounds(map);
   },
   updateWindow(map, id, patch) {
@@ -1072,6 +1145,13 @@ const Mapping = {
    *  posição própria (x, y, angulo). Único funil de leitura — usado tanto
    *  pra desenhar (Map2DRenderer.render) quanto pra hit-test/arrastar/painel
    *  (mapview.js), pra nunca haver DOIS jeitos de calcular isso divergindo. */
+  /** [223ª] mesma conta de resolveDoorWindowPos, com as paredes já indexadas por id (só posição). */
+  _posVaoComIndice(el, porId) {
+    const wall = el.parentWallId ? porId.get(el.parentWallId) : null;
+    if (!wall) return { x: el.x, y: el.y };
+    return this.resolveDoorWindowPos({ walls: [wall] }, el);
+  },
+
   resolveDoorWindowPos(map, el) {
     const wall = el.parentWallId ? (map.walls || []).find((w) => w.id === el.parentWallId) : null;
     if (!wall) return { x: el.x, y: el.y, angulo: el.angulo || 0, wall: null };
@@ -1174,6 +1254,14 @@ const Mapping = {
     return nomes;
   },
   _nextObjectName(map, tipoBase) {
+    if (this._lote > 0) {   /* [223ª] dentro de um lote: índice de nomes montado uma vez por mapa, com o próximo número por tipo */
+      const L = this._nomes = this._nomes || new Map();
+      let ix = L.get(map); if (!ix) { ix = { usados: new Set(this._allSceneNames(map)), prox: new Map() }; L.set(map, ix); }
+      let n = ix.prox.get(tipoBase) || 1, nome;
+      do { nome = `${tipoBase}.${String(n).padStart(3, '0')}`; n++; } while (ix.usados.has(nome));
+      ix.usados.add(nome); ix.prox.set(tipoBase, n);
+      return nome;
+    }
     const usados = new Set(this._allSceneNames(map));
     let n = 1;
     let nome;
@@ -1240,7 +1328,15 @@ const Mapping = {
     map.objects.push(o);
     return o;
   },
+  /** [224ª] tipo antigo 'vaso-sanitario' → peça detalhada do banheiro (o modelo escolhido decide qual). */
+  _migrarVasoAntigo(o) {
+    const novo = { valvula: 'vaso_valvula', cordinha: 'vaso_caixa_elevada' }[o.modelo] || 'vaso_caixa_acoplada';
+    o.tipo = novo; delete o.modelo; delete o._odElevPadrao;
+    if (novo === 'vaso_caixa_elevada') { if (!(o.altura > 1)) delete o.altura; }
+    return o;
+  },
   addObject(map, x, y, tipo, extra = {}) {
+    if (tipo === 'vaso-sanitario') { tipo = ({ valvula: 'vaso_valvula', cordinha: 'vaso_caixa_elevada' })[extra && extra.modelo] || 'vaso_caixa_acoplada'; if (extra && extra.modelo) { extra = Object.assign({}, extra); delete extra.modelo; } }   // [224ª] tipo antigo
     if (!map.objects) map.objects = [];
     const obj = { id: Utils.uid('obj'), x, y, tipo, piso: 0, angulo: 0, criadoEm: DB.nowISO(), nome: this._nextObjectName(map, this._labelForObjectType(tipo)), ...extra };
     // [27/09/2026] NOVO -- pedido verbatim: "ao inserir um objeto na grade
@@ -1262,6 +1358,8 @@ const Mapping = {
     // (sem noção de "mirar" — sempre teto). Pedido do usuário: "por padrão,
     // ela fica a 3 metros do chão".
     if (tipo === 'luminaria' && typeof obj.elevacao !== 'number') obj.elevacao = 3.0;
+    // [94ª] Guarda-Corpo/Corrimão: caixa 3×0,3 m, altura 1,1 m e trajeto reto por padrão (obj.guardaCorpo — ver js/objecttypes/custom-railing.js)
+    if (tipo === 'guarda-corpo') { const ds = this.defaultShapeForTipo('guarda-corpo'); obj.forma = obj.forma || 'retangulo'; if (!(obj.largura > 0)) { obj.largura = (ds && ds.largura) || 3; obj.profundidade = (ds && ds.profundidade) || 0.3; } if (!(obj.altura > 0)) obj.altura = 1.1; if (!obj.cor) obj.cor = '#cfd4da'; if (!obj.guardaCorpo && window.CustomRailing) { const md = window.CustomRailing.aplicarModelo(window.RailingDraw && window.RailingDraw.modelo); obj.guardaCorpo = { ...window.CustomRailing.PADRAO, ...md.gc }; if (md.gc.modelo && md.gc.modelo !== 'tubular') { obj.cor = md.cor; obj.altura = md.altura; } } }
     if (tipo === 'telha') { if (typeof obj.elevacao !== 'number') obj.elevacao = (map.alturaPiso || 2.8); { const ds = this.defaultShapeForTipo('telha'); if (ds && !(obj.largura > 0)) { obj.forma = obj.forma || ds.forma; obj.largura = ds.largura; obj.profundidade = ds.profundidade; } }   /* [89ª] o contorno nasce do MESMO tamanho do ghost */ if (!obj.telha) obj.telha = { material: 'ceramica', formato: 'romana', inclinacao: 30, aguas: 2 }; if (window.PisoCustom) window.PisoCustom.tornarEditavel(obj); }   // [88ª] águas + contorno editável desde a criação (o 2D mostra as divisões); [87ª] telhado nasce no pé-direito, cerâmica romana a 30°
     // NOVO (12/09/2026) — ver comentário grande em js/objectstandard.js:
     // molde de `components` padrão por TIPO de objeto (chave = `tipo`,
@@ -1284,7 +1382,9 @@ const Mapping = {
     // na prática (ver `js/components.js` `DEFAULT_RELOGIO_SCRIPT_CODE`
     // pro código em si e o porquê dele ser funcionalmente idêntico a não
     // ter script nenhum).
-    if (tipo === 'relogio' && !(Array.isArray(obj.components) && obj.components.length) && window.Components?.addComponent) {
+    /* [173ª] relógios novos NÃO ganham mais o script padrão: os ponteiros/visores seguem o TimeManager (js/core/CommercialClockSystem.js).
+     * O script continua disponível (Propriedades e Scripts) para quem quiser controlar os ponteiros à mão (obj.horaPonteiro…). */
+    if (false && tipo === 'relogio' && !(Array.isArray(obj.components) && obj.components.length) && window.Components?.addComponent) {
       window.Components.addComponent(obj, 'Script', { code: window.Components.DEFAULT_RELOGIO_SCRIPT_CODE });
     }
     // [57ª rodada] Luminária de mesa nasce com Script (duplo clique liga/desliga) + Gatilho, como a Porta (só se o molde configurável não trouxe componentes).
@@ -1299,6 +1399,9 @@ const Mapping = {
     // Escada: nasce com as configurações de fábrica do catálogo (materializadas NO OBJETO);
     // depois disso, o que for alterado vale só para esta escada.
     if (tipo === 'escada') {
+      // [148ª rodada] tipo de escada escolhido no cabeçalho do 2D (EscadaModelos.atual): a escada nova já nasce com as medidas/degraus daquele tipo
+      if (!extra.escadaModelo && window.EscadaModelos && window.EscadaModelos.atual && window.EscadaModelos.atual !== 'padrao') Object.assign(obj, window.EscadaModelos.patch(window.EscadaModelos.atual));
+      if (window.EscadaModelos && !extra.escadaModelo && extra.escadaBocel === undefined && window.EscadaModelos.temBocel) obj.escadaBocel = !!window.EscadaModelos.atualBocel;   /* [297ª] bocel pelo checkbox do cabeçalho (não pelo tipo) */
       if (obj.escadaDegraus == null) obj.escadaDegraus = 11;
       if (obj.alturaEscada == null) obj.alturaEscada = obj.altura || 2.0;
     }
@@ -1379,7 +1482,7 @@ const Mapping = {
       // resolvida por applyDefaultShapeToObject acima) faz o teste comparar
       // a ÁREA do novo objeto contra a área de cada objeto já no mapa (ver
       // _boxesOverlap), não só o ponto central.
-      const base = this._findTopObjectAt(map, x, y, obj.id, obj);
+      const base = this._empilhar354() === 'desligado' ? null : this._findTopObjectAt(map, x, y, obj.id, obj);   /* [354ª] empilhamento automático desligado: fica no chão do andar */
       if (base) {
         // [21/09/2026] pedido verbatim: "se é um rack de parede, ao ficar em cima de outra coisa
         // ou objeto Piso, deve também ter a altura padrão em relação a este outro objeto ou
@@ -1407,15 +1510,42 @@ const Mapping = {
    *  (nada de malha: o 3D só soma o deslocamento — ver Engine3D.moveObjectLive). Só mexe em objeto cuja elevação é "automática" (sem elevação ou marcada _elevAuto pelo empilhamento);
    *  elevação definida à mão no painel nunca é sobrescrita; rack fica de fora (tem regra própria de altura). Devolve true se a elevação mudou.
    *  LIMITE: objetos já empilhados em versões anteriores (sem a marca _elevAuto) são tratados como elevação manual e não são recalculados. */
+  /** [354ª] Pedido: "Alguns pisos e outros objetos acabam subindo 'sozinhos' em relação ao 'Y global'. Deve ter opções para isso nas configurações
+   *  [...] mesmo não mexendo nos objetos, eles acabam gerando colisão e se reposicionam para ficar um acima do outro." — Configurações › 🧍 Colisão ›
+   *  "Empilhar objetos sozinho": 'ligado' (padrão, como antes: ao colocar, ao mover e ao abrir o mapa), 'aoColocar' (só ao colocar um objeto
+   *  novo; mover e abrir o mapa nunca mudam a altura) e 'desligado' (nunca: a altura é só a do campo Y). */
+  _empilhar354() { try { const v = ((window.MapConfig && MapConfig._cache) || {}).empilhamentoAuto354; return v === 'desligado' || v === 'aoColocar' ? v : 'ligado'; } catch (e) { return 'ligado'; } },
   recalcularElevacao(map, obj) {
     if (!map || !obj || obj.tipo === 'rack') return false;
+    if (this._empilhar354() !== 'ligado') return false;   /* [354ª] */
     const auto = obj._elevAuto === true || typeof obj.elevacao !== 'number';
     if (!auto) return false;
+    /* [321ª] "Quando a opção 'Mover tudo junto' estiver ativa, todas as posições relativas dos objetos um em relação ao outro devem ser preservadas."
+       Movendo um GRUPO (mais de um objeto selecionado, ou "Mover tudo junto"), a elevação não é recalculada: antes cada piso/pilar da cópia
+       procurava apoio nos outros do próprio grupo, já na posição nova, e eles se empilhavam (pisos da cópia da pasta L a ~39 m). */
+    try {
+      const mv = window.MapView, sel = mv && mv._toolSelection;
+      if (mv && mv._moverJuntoAtivo && mv._moverJuntoAtivo()) return false;
+      if (sel && sel.size > 1 && sel.has('object:' + obj.id)) { let n = 0; for (const k of sel) { if (String(k).startsWith('object:') && ++n > 1) return false; } }
+    } catch (e) { /* segue o recálculo normal */ }
     const antes = obj.elevacao, antesSem = obj.semY0;
     const base = this._findTopObjectAt(map, obj.x, obj.y, obj.id, obj);
     if (base) { obj.elevacao = this.objectTopHeight(base); obj.semY0 = true; obj._elevAuto = true; }
     else if (obj._elevAuto) { delete obj.elevacao; delete obj.semY0; delete obj._elevAuto; }
     return obj.elevacao !== antes || obj.semY0 !== antesSem;
+  },
+
+  /** [350ª] Conserta, uma vez ao abrir o mapa, as elevações automáticas que o ciclo antigo de apoio mútuo (ver _findTopObjectAt) fez subir
+   *  (gabinetes a 10,06 m): objeto com elevação automática que não coincide com o topo de nenhum apoio possível é recalculado. Devolve quantos. */
+  repararElevacoes(map) {
+    if (!map || !Array.isArray(map.objects)) return 0; let n = 0;
+    if (this._empilhar354() !== 'ligado') return 0;   /* [354ª] abrir o mapa nunca muda alturas com o empilhamento só ao colocar (ou desligado) */
+    for (let volta = 0; volta < 4; volta++) {
+      let mudou = 0;
+      map.objects.forEach((o) => { if (o.tipo === 'rack' || o._elevAuto !== true || typeof o.elevacao !== 'number') return; const base = this._findTopObjectAt(map, o.x, o.y, o.id, o); const alvo = base ? this.objectTopHeight(base) : null; if (alvo == null || Math.abs(alvo - o.elevacao) > 0.002) { if (base) o.elevacao = alvo; else { delete o.elevacao; delete o.semY0; delete o._elevAuto; } mudou++; } });
+      n += mudou; if (!mudou) break;
+    }
+    return n;
   },
 
   /** Retângulo/"círculo" ocupado por um objeto no mapa, em METROS (coordenadas
@@ -1458,6 +1588,133 @@ const Mapping = {
    *  tanto pra física do personagem (_surfaceHeightAt, view3d.js) quanto
    *  pro empilhamento automático (addObject, logo acima) — os DOIS usam
    *  esta função, então os dois já saem corrigidos juntos. */
+  /** [312ª] pedido verbatim: "o mobiliário do 2º andar está dando para ser visto no teto do 1º andar. Verifique a lógica de um objetos
+   *  servir de chão para o outro e se a espessura do piso está sendo considerada [...] de os objetos (mobília no exemplo) ficarem um pouco
+   *  abaixo no piso". CAUSA: o andar N começa em N × alturaPiso (2,8 m no exemplo), mas a laje desse andar é um objeto 'piso' do térreo de
+   *  2,88 a 3,0 m (paredes de 3 m) — a mobília do 1º andar nascia em 2,8 m, enterrada 20 cm na laje, e os 8 cm de baixo apareciam no teto do
+   *  térreo. A laje nunca era considerada chão de outro andar (o empilhamento só olha o mesmo piso) e a espessura dela não contava.
+   *  AGORA: uma laje/piso com espessura (tipo 'piso' ou 'laje', ≥ 3 cm) serve de CHÃO para qualquer objeto, de qualquer andar, cuja base cai
+   *  dentro da espessura dela (ou até 15 cm abaixo) e que passa do topo dela (o que fica pendurado embaixo, como luminária de teto, não
+   *  sobe); o objeto sobe até o topo da laje. O que está apoiado num objeto que subiu (monitor na mesa, vaso na estante) sobe junto.
+   *  Só no desenho 3D e no chão do personagem (alturaDoPiso) — os dados do mapa (elevação) não mudam. Devolve o quanto subir (m). */
+  apoioLaje(map, o, alturaPiso) {
+    if (!map || !o) return 0;
+    if (this.apoio3DAtivo()) return 0;   /* [314ª] com o 3D aberto, quem puxa é o ApoioLaje3D (caixa envolvente real + animação) e a puxada já vai gravada na elevação */
+    const c = this._cacheApoioLaje(map, +alturaPiso || +map.alturaPiso || 2.8);
+    return c.lift.get(o.id) || 0;
+  },
+  /** [313ª] quanto o CHÃO do andar do objeto está acima de andar × altura do andar, onde há a laje daquele andar (lajeDoAndar) sob ele:
+   *  Y global = andar × altura + offsetAndar + Y local. 0 sem laje do andar. */
+  offsetAndar(map, o, alturaPiso) {
+    if (!map || !o) return 0;
+    const c = this._cacheApoioLaje(map, +alturaPiso || +map.alturaPiso || 2.8);
+    return c.andar.get(o.id) || 0;
+  },
+  /** zera o cache (chamar quando objetos mudam de lugar/tamanho — o 3D chama ao montar a cena e ao refazer um objeto) */
+  invalidarApoioLaje() { this._apoioLajeCache = null; },
+  /** [314ª] pedido verbatim: "Sobre o 'apoio na laje', essa puxada que dá quando objetos ficam dentro da laje/piso deve ser configurável. Se
+   *  desligada, fica exatamente com os valores configurados no Y global e Y local. Ligada, então, a puxada ocorre, mas também os valores nos
+   *  campos do objetos devem ficar de acordo (conforme a puxada). [...] Por padrão, deve ficar desligado, ou seja, se um objeto for colocado
+   *  com altura em relação ao chão de 2,9m e ficou dento de um piso a 2,8m em relação ao chão com espessura de 12cm, então, o objeto deve
+   *  continuar com a altura de 2,9m em relação ao chão."
+   *  Configurações 2D › 🗺️ Mapa 2D › "Apoio na laje" (MapConfig.apoioLaje, padrão false):
+   *   • DESLIGADO: nenhuma puxada — apoioLaje() e offsetAndar() devolvem 0; Y global = andar × altura do andar + Y local, exatamente;
+   *   • LIGADO: o objeto cuja base caiu dentro da espessura de uma laje/piso (ou até 15 cm abaixo) e que passa do topo dela sobe até o topo —
+   *     e a puxada é GRAVADA na elevação (aplicarApoioLaje, chamada ao montar a cena 3D e ao gravar o mapa no 2D), então os campos Y local /
+   *     Y global mostram o valor puxado. O que está apoiado nele (empilhado automaticamente) sobe junto. */
+  /** [314ª] prompt 'objetos dentro do piso': "Aplicar a Todos os Objetos" / "Aplicar Apenas a Objetos Selecionados (... lista de IDs ou tags de
+   *  objetos elegíveis)". MapConfig.apoioLajeModo 'todos' | 'lista'; apoioLajeLista = IDs, tipos ou #tags separados por vírgula (casam com
+   *  o.id, o.tipo, o.nome, o.tags/o.tag e o.camada). Lista vazia no modo 'lista' = ninguém. */
+  elegivelApoioLaje(o) {
+    if (!o) return false;
+    let c = {}; try { c = (typeof window !== 'undefined' && window.MapConfig && MapConfig._cache) || {}; } catch (e) { /* ignora */ }
+    if (c.apoioLajeModo !== 'lista') return true;
+    const txt = String(c.apoioLajeLista || '');
+    if (!this._apoioListaCache || this._apoioListaCache.txt !== txt) this._apoioListaCache = { txt, set: new Set(txt.split(/[,;\n]+/).map((t) => t.trim().toLowerCase()).filter(Boolean)) };
+    const S = this._apoioListaCache.set; if (!S.size) return false;
+    const tem = (v) => v != null && v !== '' && (S.has(String(v).toLowerCase()) || S.has('#' + String(v).toLowerCase()));
+    if (tem(o.id) || tem(o.tipo) || tem(o.nome) || tem(o.camada)) return true;
+    const tags = Array.isArray(o.tags) ? o.tags : (typeof o.tags === 'string' ? o.tags.split(/[,;\s]+/) : []).concat(o.tag ? [o.tag] : []);
+    return tags.some((t) => tem(String(t).replace(/^#/, '')));
+  },
+  /** [314ª] o 3D aberto com o ApoioLaje3D cuidando da puxada (js/apoio-laje-3d.js) */
+  apoio3DAtivo() { try { return !!(typeof window !== 'undefined' && window.ApoioLaje3D && ApoioLaje3D.ativo3D && ApoioLaje3D.ativo3D()); } catch (e) { return false; } },
+  apoioLajeLigado() { try { return !!(typeof window !== 'undefined' && window.MapConfig && MapConfig._cache && MapConfig._cache.apoioLaje === true); } catch (e) { return false; } },
+  /** [314ª] com o apoio ligado, grava a puxada na elevação dos objetos (idempotente: depois de puxado, a base fica no topo e não sobe de novo).
+   *  Devolve quantos objetos mudaram. */
+  aplicarApoioLaje(map, alturaPiso) {
+    if (!map || !this.apoioLajeLigado()) return 0;
+    this._apoioLajeCache = null;
+    const c = this._cacheApoioLaje(map, +alturaPiso || +map.alturaPiso || 2.8); let n = 0;
+    (map.objects || []).forEach((o) => { const d = o && c.lift.get(o.id); if (!d || d < 0.0005) return; o.elevacao = +((+o.elevacao || 0) + d).toFixed(6); n++; });
+    this._apoioLajeCache = null;
+    return n;
+  },
+  _cacheApoioLaje(map, H) {
+    const os = map.objects || [], c0 = this._apoioLajeCache, agora = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+    const lig = this.apoioLajeLigado();
+    if (!lig) { if (c0 && c0.desligado && c0.map === map) return c0; return (this._apoioLajeCache = { map, os, n: os.length, H, lift: new Map(), andar: new Map(), t: agora, sig: 0, desligado: true }); }   /* [314ª] desligado: sem puxada */
+    if (c0 && c0.desligado) this._apoioLajeCache = null;
+    if (c0 && !c0.desligado && c0.map === map && c0.os === os && c0.n === os.length && c0.H === H) {
+      if (agora - c0.t < 300) return c0;
+      /* [313ª] a cada 300 ms confere se algo mudou de lugar/altura/andar (antes o cache só caía ao montar a cena) */
+      let sig = 0; for (let i = 0; i < os.length; i++) { const o = os[i]; if (o) sig = (sig * 31 + Math.round((+o.x || 0) * 100) + Math.round((+o.y || 0) * 100) * 7 + Math.round((+o.elevacao || 0) * 1000) * 13 + (+o.piso || 0) * 17 + Math.round((+o.altura || 0) * 100) * 19) | 0; }
+      c0.t = agora; if (sig === c0.sig) return c0;
+    }
+    let sig0 = 0; for (let i = 0; i < os.length; i++) { const o = os[i]; if (o) sig0 = (sig0 * 31 + Math.round((+o.x || 0) * 100) + Math.round((+o.y || 0) * 100) * 7 + Math.round((+o.elevacao || 0) * 1000) * 13 + (+o.piso || 0) * 17 + Math.round((+o.altura || 0) * 100) * 19) | 0; }
+    const c = this._apoioLajeCache = { map, os, n: os.length, H, lift: new Map(), andar: new Map(), t: agora, sig: sig0 };
+    const ehLaje = (t) => t === 'piso' || t === 'laje';
+    const lajes = [];
+    os.forEach((s) => { if (!s || !ehLaje(s.tipo) || s.forma === 'imagem') return; const alt = +s.altura || 0; if (alt < 0.03) return; const y0 = (+s.piso || 0) * H + (+s.elevacao || 0); lajes.push({ s, y0, y1: y0 + alt }); });
+    if (!lajes.length) return c;
+    const NAO = /^(piso|laje|escada|parede|forro|teto|telhado|telha|cobertura|rampa|terreno|via-|calcada|gramado|agua|lago)/;
+    /* [313ª] pedido verbatim: "ao colocar a altura em relação ao chão de alguns objeto entre 2,8m e 3m não está mudando a altura dele de
+       verdade. Fiz o teste com o objeto 'Mesa' e o objeto 'Cadeira'. [...] O y local e y global devem funcionar em conjunto com o campo
+       'Andar' [...]". CAUSA (da 312ª): qualquer objeto com a base dentro da espessura de uma laje subia para o topo dela — uma mesa posta a
+       2,8 m ou 2,9 m do chão ia sempre para 3,0 m. AGORA são duas regras separadas:
+        • laje DO ANDAR do objeto (lajeDoAndar = piso dele): o topo da laje é o CHÃO daquele andar — tudo o que está no andar, sobre a laje,
+          é medido a partir dele (Y global = topo da laje + Y local), em qualquer altura; o painel mostra e edita assim (offsetAndar);
+        • as outras lajes só seguram quem está NO CHÃO (Y local 0, ou apoiado automaticamente em quem subiu): um Y local escolhido à mão
+          (2,8 m, 2,9 m…) vale exatamente como foi digitado. */
+    const subiu = [];
+    os.forEach((o) => {
+      if (!o || NAO.test(String(o.tipo || '')) || o.forma === 'imagem' || !this.elegivelApoioLaje(o)) return;   /* [314ª] modo 'lista' (só os elegíveis) */
+      const piso = +o.piso || 0, elev = +o.elevacao || 0, base = piso * H + elev, noChao = Math.abs(elev) < 0.005; let topo, of = 0;
+      for (const l of lajes) {
+        const doAndar = false && l.s.lajeDoAndar != null && +l.s.lajeDoAndar >= 1 && +l.s.lajeDoAndar === piso;   /* [314ª] a puxada agora é gravada na elevação (aplicarApoioLaje): regra única para todas as lajes */
+        if (doAndar) {
+          const d = l.y1 - piso * H; if (d <= 0.001 || d > 1.5) continue;   /* o chão do andar fica até 1,5 m acima de andar × altura */
+          if (!this.pointInObjectFootprint(l.s, o.x, o.y)) continue;
+          if (d > of) of = d; continue;
+        }
+        void noChao;   /* [314ª] com o apoio ligado, qualquer objeto cuja base caiu dentro da laje sobe (e a elevação gravada acompanha) */
+        if (base >= l.y1 - 0.005 || base < l.y0 - 0.15) continue;
+        if (topo == null) { try { this.applyDefaultShapeToObject && this.applyDefaultShapeToObject(o); } catch (e) { /* segue */ } topo = piso * H + this.objectTopHeight(o); }
+        if (topo <= l.y1 + 0.02) continue;   /* pendurado embaixo da laje */
+        if (!this.pointInObjectFootprint(l.s, o.x, o.y)) continue;
+        const d = l.y1 - base; if (d > (c.lift.get(o.id) || 0)) c.lift.set(o.id, d);
+      }
+      if (of > 0) { c.lift.set(o.id, of); c.andar.set(o.id, of); return; }   /* chão do andar: vale para tudo do andar, sem cadeia */
+      if (c.lift.has(o.id)) subiu.push(o);
+    });
+    /* o que está apoiado num objeto que subiu sobe junto (até 3 níveis: mesa → monitor → enfeite) */
+    let fila = subiu;
+    for (let nivel = 0; nivel < 3 && fila.length; nivel++) {
+      const prox = [];
+      os.forEach((o) => {
+        if (!o || c.lift.has(o.id) || NAO.test(String(o.tipo || '')) || !((+o.elevacao || 0) > 0.01) || o._elevAuto !== true) return;   /* [313ª] só quem foi apoiado automaticamente (elevação escolhida à mão vale como foi digitada) */
+        for (const s of fila) {
+          if ((+s.piso || 0) !== (+o.piso || 0)) continue;
+          if (Math.abs(this.objectTopHeight(s) - (+o.elevacao || 0)) > 0.03) continue;
+          if (!this.pointInObjectFootprint(s, o.x, o.y)) continue;
+          c.lift.set(o.id, c.lift.get(s.id)); prox.push(o); break;
+        }
+      });
+      fila = prox;
+    }
+    return c;
+  },
+
   objectTopHeight(o) {
     const elevacao = o.elevacao || 0;
     if (o.forma === 'imagem') return elevacao;
@@ -1524,6 +1781,11 @@ const Mapping = {
     if (o.tipo === 'telha' && map && window.CustomRoof) { const h = window.CustomRoof.alturaNoPonto(o, map, x, y); if (h != null) return (o.elevacao || 0) + h; }
     if (o.tipo !== 'escada') return this.objectTopHeight(o);
     const elevacao = o.elevacao || 0;
+    if (window.EscadaModelos && (window.EscadaModelos.especial ? window.EscadaModelos.especial(o) : window.EscadaModelos.curvaDe(o))) {   /* [255ª] + patamar intermediário; [227ª] escada em curva de 90°: topo do degrau (reto ou em leque) sob o ponto; o canto vazio do L é chão */
+      const a = o.angulo || 0, c = Math.cos(-a), sn = Math.sin(-a), dx = x - o.x, dy = y - o.y;
+      const t = window.EscadaModelos.topoCurvaEm(o, dx * c - dy * sn, dx * sn + dy * c);
+      return elevacao + (t == null ? 0 : t);
+    }
     const profundidadeTotal = Math.max(0.05, o.profundidade || 3.0);
     const alturaTotal = Math.max(0.05, o.alturaEscada || o.altura || 2.0); // própria de cada escada (janela de propriedades)
     // Degraus: ver `escadaDegraus` — se o usuário não configurou nenhum
@@ -1543,6 +1805,120 @@ const Mapping = {
     const ly = dx * sin + dy * cos; // mesma fórmula de pointInObjectFootprint, abaixo
     const idx = Math.max(0, Math.min(degraus - 1, Math.floor((ly + profundidadeTotal / 2) / stepDepth)));
     return elevacao + stepHeight * (idx + 1);
+  },
+
+  /** [106ª] ALTURA DA SUPERFÍCIE em (x, z) — UMA conta só, usada pelo 3D (colisão/gravidade: view3d._surfaceHeightAt) e pelo 2D (guarda-corpo desenhado sobre escada/piso/plataforma).
+   *  Varre os objetos (colisaoTopo, pegada, objectTopHeightAt — escada por degrau, telha inclinada…) e devolve o topo mais alto. Opções:
+   *    limite (m)  — só conta topos ≤ limite (alcançável andando); tol (m) — também amostra ±tol em volta (borda/canto de escada); piso — só objetos desse andar;
+   *    ignorarTipos — tipos que não servem de chão (ex.: 'guarda-corpo'). */
+  /** [241ª] GRADE ESPACIAL DO CHÃO: objetos do mapa por célula de 4 m (pela pegada: largura × profundidade, piso de contorno livre), refeita
+   *  quando o nº de objetos muda ou a cada 1 s (objetos que andam: robôs, física). Objetos enormes ou sem posição entram sempre. */
+  _gradePiso(map) {
+    const objs = (map && map.objects) || [], ag = performance.now(); let G = this._gp;
+    if (G && G.objs === objs && G.n === objs.length && ag - G.t < 1000) return G;
+    /* [242ª] a cada 1 s só confere QUEM SE MEXEU (x/y/ângulo/tamanho guardados): os que andaram entram numa lista "soltos" consultada sempre;
+       a grade inteira (pegada de cada um dos 23 mil objetos) só é refeita a cada 15 s ou com mais de 300 soltos — antes, a cada 1 s */
+    if (G && G.objs === objs && G.n === objs.length && ag - G.tFull < 15000) {
+      const P = G.pos; let novos = 0;
+      for (let k = 0; k < objs.length; k++) { const o = objs[k], b = k * 5; if (P[b] !== +o.x || P[b + 1] !== +o.y || P[b + 2] !== (+o.angulo || 0) || P[b + 3] !== (+o.largura || 0) || P[b + 4] !== (+o.profundidade || 0)) { if (!G.soltosSet.has(o)) { G.soltosSet.add(o); G.sempre.push(o); novos++; } P[b] = +o.x; P[b + 1] = +o.y; P[b + 2] = +o.angulo || 0; P[b + 3] = +o.largura || 0; P[b + 4] = +o.profundidade || 0; } }
+      if (G.soltosSet.size <= 300) { G.t = ag; return G; }
+    }
+    const C = 4, cel = new Map(), sempre = [];
+    for (let k = 0; k < objs.length; k++) {
+      const o = objs[k]; const x = +o.x, y = +o.y; if (!Number.isFinite(x) || !Number.isFinite(y)) { sempre.push(o); continue; }
+      let r = 0.5;
+      try {
+        const fp = this.objectFootprintFor(o), w = fp.largura != null ? +fp.largura : (fp.raio ? fp.raio * 2 : 0.5), d = fp.profundidade != null ? +fp.profundidade : (fp.raio ? fp.raio * 2 : 0.5); r = Math.hypot(w || 0, d || 0) / 2;
+        if (window.PisoCustom && window.PisoCustom.tem(o)) { const cf = window.PisoCustom.facesRapido(o); r = Math.max(r, Math.hypot(Math.max(Math.abs(cf.x0), Math.abs(cf.x1)), Math.max(Math.abs(cf.y0), Math.abs(cf.y1)))); }
+      } catch (e) { sempre.push(o); continue; }
+      r += 1; if (!(r < 40)) { sempre.push(o); continue; }
+      const i0 = Math.floor((x - r) / C), i1 = Math.floor((x + r) / C), j0 = Math.floor((y - r) / C), j1 = Math.floor((y + r) / C);
+      for (let a = i0; a <= i1; a++) for (let b = j0; b <= j1; b++) { const kk = a * 100003 + b; let L = cel.get(kk); if (!L) { L = []; cel.set(kk, L); } L.push(o); }
+    }
+    const pos = new Float64Array(objs.length * 5); for (let k = 0; k < objs.length; k++) { const o = objs[k], b = k * 5; pos[b] = +o.x; pos[b + 1] = +o.y; pos[b + 2] = +o.angulo || 0; pos[b + 3] = +o.largura || 0; pos[b + 4] = +o.profundidade || 0; }
+    G = this._gp = { objs, n: objs.length, t: ag, tFull: ag, cel, sempre, C, pos, soltosSet: new Set() }; return G;
+  },
+  _candidatosPiso(map, x, z, tol) {
+    const objs = (map && map.objects) || []; if (objs.length < 400) return objs;
+    const G = this._gradePiso(map), C = G.C, r = (tol || 0) + 0.01;
+    /* [242ª] lista de candidatos guardada por faixa de células (a câmera parada/andando consulta sempre as mesmas): antes, cada consulta
+       copiava a lista "sempre" e montava um Set novo */
+    const a0 = Math.floor((x - r) / C), a1 = Math.floor((x + r) / C), b0 = Math.floor((z - r) / C), b1 = Math.floor((z + r) / C), mk = a0 + ',' + a1 + ',' + b0 + ',' + b1;
+    if (!G.memo || G.memoN !== G.sempre.length) { G.memo = new Map(); G.memoN = G.sempre.length; }
+    const hit = G.memo.get(mk); if (hit) return hit;
+    const out = G.sempre.slice(), vistos = new Set(out);
+    for (let a = a0; a <= a1; a++) for (let b = b0; b <= b1; b++) { const L = G.cel.get(a * 100003 + b); if (L) for (let i = 0; i < L.length; i++) { const o = L[i]; if (!vistos.has(o)) { vistos.add(o); out.push(o); } } }
+    if (G.memo.size > 2000) G.memo.clear(); G.memo.set(mk, out);
+    return out;
+  },
+
+  alturaDoPiso(map, x, z, opc = {}) {
+    // [113ª] IDENTIFICAÇÃO DA SUPERFÍCIE CLICADA: primeiro o ponto EXATO (o degrau/plataforma sob o clique, não o mais alto da vizinhança); só se nada cobre o ponto
+    // procura em anéis crescentes (até `tol`) e usa o anel MAIS PRÓXIMO que acerta alguma superfície — tolerância serve de borda, nunca "sobe" para o degrau vizinho.
+    const tol = opc.tol || 0, lim = opc.limite, ign = opc.ignorarTipos || [], objs = this._candidatosPiso(map, x, z, tol);   /* [241ª] só os objetos das células em volta do ponto (grade de 4 m) — antes: os 23 mil objetos do mapa, várias vezes por quadro (gravidade/colisão) */
+    const amostrasAnel = (r) => (r <= 0 ? [[x, z]] : [0, 1, 2, 3, 4, 5, 6, 7].map((k) => [x + r * Math.cos(k * Math.PI / 4), z + r * Math.sin(k * Math.PI / 4)]));
+    const raios = tol > 0 ? [0, tol * 0.25, tol * 0.5, tol * 0.75, tol] : [0];
+    for (const r of raios) {
+      let best = 0, achou = false;
+      for (const o of objs) {
+        if (o.colisaoTopo === false || ign.indexOf(o.tipo) >= 0) continue;
+        if (window.Ocultos331 && Ocultos331.semColisao(o, map)) continue;   /* [331ª] oculto e "sem colisão" (Configurações 3D) não serve de chão */
+        if (opc.piso != null && (o.piso || 0) !== opc.piso) continue;
+        for (const [sx, sz] of amostrasAnel(r)) {
+          if (!this.pointInObjectFootprint(o, sx, sz)) continue;
+          this.applyDefaultShapeToObject?.(o);
+          const top = this.objectTopHeightAt(o, sx, sz, map && map.alturaPiso, map) + this.apoioLaje(map, o);   /* [312ª] objeto que subiu para o topo da laje */
+          if (lim != null && top > lim) continue;
+          achou = true; if (top > best) best = top;
+        }
+      }
+      if (achou) return best;
+    }
+    return 0;
+  },
+
+  /** [306ª] TODAS as superfícies de apoio sob (x, z) — o topo de cada objeto que cobre o ponto (mesmas regras de alturaDoPiso: ponto exato primeiro,
+   *  depois anéis até `tol`; `limite`, `piso`, `ignorarTipos`), em ordem decrescente e sem repetição. Sem nada cobrindo o ponto: [0] (o chão).
+   *  Usado pelo Corrimão (js/objecttypes/railing-models.js) para escolher, entre a escada e a laje/mezanino acima dela, a superfície que CONTINUA a
+   *  linha dos postes vizinhos — e não sempre a mais alta. */
+  alturasDoPiso(map, x, z, opc = {}) {
+    const tol = opc.tol || 0, lim = opc.limite, ign = opc.ignorarTipos || [], objs = this._candidatosPiso(map, x, z, tol);
+    const amostrasAnel = (r) => (r <= 0 ? [[x, z]] : [0, 1, 2, 3, 4, 5, 6, 7].map((k) => [x + r * Math.cos(k * Math.PI / 4), z + r * Math.sin(k * Math.PI / 4)]));
+    const raios = tol > 0 ? [0, tol * 0.25, tol * 0.5, tol * 0.75, tol] : [0];
+    for (const r of raios) {
+      const tops = [];
+      for (const o of objs) {
+        if (o.colisaoTopo === false || ign.indexOf(o.tipo) >= 0) continue;
+        if (window.Ocultos331 && Ocultos331.semColisao(o, map)) continue;   /* [331ª] */
+        if (opc.piso != null && (o.piso || 0) !== opc.piso) continue;
+        for (const [sx, sz] of amostrasAnel(r)) {
+          if (!this.pointInObjectFootprint(o, sx, sz)) continue;
+          this.applyDefaultShapeToObject?.(o);
+          const top = this.objectTopHeightAt(o, sx, sz, map && map.alturaPiso, map);
+          if (lim != null && top > lim) continue;
+          if (Number.isFinite(top) && !tops.some((t) => Math.abs(t - top) < 0.005)) tops.push(top);
+        }
+      }
+      if (tops.length) return tops.sort((a, b) => b - a);
+    }
+    return [0];
+  },
+
+  /** [116ª] Plano de apoio de UMA escada específica sob (x, z): reta/plano que liga a quina (nariz) de cada degrau — a inclinação é a DA PRÓPRIA escada (altura total ÷ profundidade total,
+   *  ou seja, a de um degrau para o outro), não a de um modelo genérico. Devolve { y, inclinacao (rad), escada } ou null se o ponto não está sobre nenhuma escada. Altura relativa ao piso do objeto (como objectTopHeightAt). */
+  planoDaEscada(map, x, z, opc = {}) {
+    const ign = opc.ignorarTipos || []; let melhor = null;
+    for (const o of (map && map.objects) || []) {
+      if (o.tipo !== 'escada' || o.colisaoTopo === false || ign.indexOf('escada') >= 0) continue;
+      if (window.EscadaModelos && (window.EscadaModelos.especial ? window.EscadaModelos.especial(o) : window.EscadaModelos.curvaDe(o))) continue;   /* [255ª] + patamar; [227ª] em curva não há um plano único: vale o topo de cada degrau */
+      if (opc.piso != null && (o.piso || 0) !== opc.piso) continue;
+      if (!this.pointInObjectFootprint(o, x, z)) continue;
+      const prof = Math.max(0.05, o.profundidade || 3.0), alt = Math.max(0.05, o.alturaEscada || o.altura || 2.0), deg = Math.max(1, Math.round(o.escadaDegraus) || 11), d = prof / deg, h = alt / deg;
+      const ang = o.angulo || 0, cs = Math.cos(-ang), sn = Math.sin(-ang), ly = (x - o.x) * sn + (z - o.y) * cs;
+      const y = (o.elevacao || 0) + Math.min(alt, h * (1 + (ly + prof / 2) / d));
+      if (!melhor || y > melhor.y) melhor = { y, inclinacao: Math.atan2(h, d), pend: h / d, g: [-Math.sin(ang), Math.cos(ang)], escada: o };   // g = sentido da subida (x, z no mundo); pend = h/d = tangente da inclinação DESTA escada
+    }
+    return melhor;
   },
 
   /** (x,y) em metros cai dentro da área ocupada por `o`? Ver objectFootprintFor
@@ -1622,12 +1998,34 @@ const Mapping = {
    *  criado. */
   _findTopObjectAt(map, x, y, excludeId, newObj) {
     let best = null, bestTop = -Infinity;
+    /* [312ª] pedido verbatim: "Verifique a lógica de um objetos servir de chão para o outro [...]". Dois erros do empilhamento: (1) não
+       olhava o ANDAR — um objeto posto no 1º andar procurava apoio também no térreo (a laje do térreo a 2,88 m virava "chão" e a mesa do
+       1º andar nascia com elevação 3 m, 3 m acima do piso dele); (2) o que é de TETO (forro, luminária, detector…) servia de apoio — uma mesa
+       posta num cômodo com forro ia parar no forro. Agora só servem de apoio os objetos do MESMO andar que não são de teto. A laje do andar
+       de baixo continua sendo o chão de quem está em cima — pelo apoio na laje (apoioLaje), no desenho. */
+    const pisoNovo = newObj && newObj.piso != null ? (+newObj.piso || 0) : null;
+    const TETO = /^(forro|teto|luminaria|detector|sprinkler|cftv_dome|caixa-som-teto|trilho-luz|pendente|lustre)/;
+    /* [350ª] pedido verbatim: "No mapa 2D, coloquei gabinetes em cima de mesas estando sem telhado e sem forro, nenhum objeto em cima. Cliquei em
+       cima da mesa, porém, alguns gabinetes ficaram com 'Y global' = '10,060m'." CAUSA (reproduzida): dois gabinetes SOBREPOSTOS na planta (o centro
+       de um dentro da pegada do outro — como ao colar/duplicar no mesmo lugar) viravam apoio UM DO OUTRO — A subia no topo de B, depois B no
+       topo de A, e assim a cada recálculo (cada clique/arraste mínimo recalcula quem mudou de posição): em 20 recálculos chegaram a 16 m. AGORA um objeto nunca serve de
+       apoio para quem o sustenta (direta ou indiretamente): a cadeia de apoios do candidato é percorrida para baixo e, se chega ao objeto, o
+       candidato é descartado. */
+    const apoiaQuem = (o) => {
+      if (!(o._elevAuto === true && typeof o.elevacao === 'number')) return null;
+      const bx = this._footprintBox(o); let ach = null;
+      (map.objects || []).some((c) => { if (c === o || (+c.piso || 0) !== (+o.piso || 0) || TETO.test(String(c.tipo || ''))) return false; if (Math.abs(this.objectTopHeight(c) - o.elevacao) > 0.002) return false; if (this.pointInObjectFootprint(c, o.x, o.y) || this._boxesOverlap(bx, this._footprintBox(c))) { ach = c; return true; } return false; });
+      return ach;
+    };
+    const sustentadoPorMim = (o) => { if (excludeId == null) return false; const vis = new Set(); let c = o; for (let n = 0; c && n < 40; n++) { if (vis.has(c)) return false; vis.add(c); c = apoiaQuem(c); if (c && c.id === excludeId) return true; } return false; };
+    const serveDeApoio0 = (o) => (pisoNovo == null || (+o.piso || 0) === pisoNovo) && !TETO.test(String(o.tipo || ''));
+    const serveDeApoio = (o) => serveDeApoio0(o) && !sustentadoPorMim(o);
     // [21/09/2026] O ponto de colocação (centro do novo objeto) manda: se ele cai DENTRO da área de algum objeto, o novo
     // pousa no topo do mais alto entre esses (ex.: monitor posto na tampa da mesa, ao lado de um gabinete, fica rente à
     // tampa — não "voa" só porque a caixa dele encosta na do gabinete; posto SOBRE o gabinete, sobe nele). Só quando o
     // ponto não cai em nenhum objeto vale o teste antigo de área-contra-área (ver abaixo).
     (map.objects || []).forEach((o) => {
-      if (o.id === excludeId) return;
+      if (o.id === excludeId || !serveDeApoio(o)) return;
       if (!this.pointInObjectFootprint(o, x, y)) return;
       this.applyDefaultShapeToObject(o);
       const top = this.objectTopHeight(o);
@@ -1636,7 +2034,7 @@ const Mapping = {
     if (best) return best;
     const box = newObj ? this._footprintBox({ ...newObj, x, y }) : null;
     (map.objects || []).forEach((o) => {
-      if (o.id === excludeId) return;
+      if (o.id === excludeId || !serveDeApoio(o)) return;
       const hit = box ? this._boxesOverlap(box, this._footprintBox(o)) : this.pointInObjectFootprint(o, x, y);
       if (!hit) return;
       this.applyDefaultShapeToObject(o); // garante o.altura calculada, se ainda não tiver forma explícita
@@ -1722,7 +2120,7 @@ const Mapping = {
   },
   removeObject(map, id) {
     const alvo = (map.objects || []).find((o) => o.id === id);
-    map.objects = (map.objects || []).filter((o) => o.id !== id);
+    this._filtrarNoLugar(map, 'objects', (o) => o.id !== id);
     // [18/09/2026 UTC] RODADA 166 -- cabos ligados ao objeto somem junto; equipamentos que
     // estavam num rack removido ficam soltos (rackId/rackU limpos) onde estavam.
     if (window.RedeEquip) {
@@ -1840,7 +2238,7 @@ const Mapping = {
   },
 
   removePoint(map, pointId) {
-    map.points = (map.points || []).filter((p) => p.id !== pointId);
+    this._filtrarNoLugar(map, 'points', (p) => p.id !== pointId);
     this.recalcBounds(map);
   },
 

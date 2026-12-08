@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mapa e inventário de rede</title>
+<link rel="stylesheet" href="visualizador.css">
+</head>
+<body>
+<!-- [342ª] "deve ser possível fazer uma extensão para o navegador de modo que dê para adicionar este recurso ao site" — página do
+     visualizador leve; abre sozinha (file:///), como página da extensão ou dentro do Znuny (iframe). Sem script embutido (regra das extensões). -->
+<div id="app">
+  <aside id="lateral">
+    <header id="topo">
+      <strong id="titulo">Mapa</strong>
+      <span id="onde-dados" title="Onde o inventário fica guardado"></span>
+      <button id="bt-fechar" class="so-embutido" title="Fechar o mapa">✕</button>
+    </header>
+    <nav id="abas" role="tablist">
+      <button data-aba="disp" class="ativa" role="tab">Dispositivos</button>
+      <button data-aba="chamado" role="tab">Chamado</button>
+      <button data-aba="mapa" role="tab">Mapa</button>
+      <button data-aba="dados" role="tab">Dados</button>
+    </nav>
+
+    <section id="aba-disp" class="aba ativa">
+      <!-- [347ª] "o campo de busca deve ficar sempre à mostra, mesmo rolando em caso de ter muitos dispositivos listados" -->
+      <div class="disp-topo347">
+      <div class="linha">
+        <input id="busca" type="search" placeholder="Buscar: nome, IP, MAC, patrimônio, sala…" autocomplete="off">
+      </div>
+      <div class="linha">
+        <select id="filtro-tipo" title="Filtrar por tipo"></select>
+        <button id="bt-novo" class="principal" title="Depois de clicar, clique no chão do mapa onde o dispositivo fica">＋ Novo</button>
+      </div>
+      <div id="aviso-pegar" class="aviso" hidden>Clique no chão do mapa para posicionar. <button id="bt-cancela-pegar">Cancelar</button></div>
+      </div>
+      <div id="conta-disp" class="miudo"></div>
+      <ul id="lista-disp" class="lista"></ul>
+    </section>
+
+    <section id="aba-chamado" class="aba">
+      <div id="chamado-vazio" class="miudo">Abra um chamado no Znuny (tela de detalhes do ticket) para ver aqui os dispositivos citados nele e vincular outros.</div>
+      <div id="chamado-info" hidden>
+        <div class="cartao"><div class="miudo">Chamado</div><div id="chamado-num" class="forte"></div><div id="chamado-tit"></div></div>
+        <h3>Vinculados a este chamado</h3>
+        <ul id="lista-vinc" class="lista"></ul>
+        <h3>Citados no texto do chamado</h3>
+        <ul id="lista-cit" class="lista"></ul>
+        <div class="miudo">Para vincular outro: selecione o dispositivo e use “Vincular ao chamado”.</div>
+      </div>
+    </section>
+
+    <section id="aba-mapa" class="aba">
+      <label class="rot nao-app">Mapa
+        <select id="sel-mapa"></select>
+      </label>
+      <div class="linha nao-app">
+        <button id="bt-importar-mapa" title="Mapa simples (.json) ou exportação do app catalogacao-itens (.json)">Importar mapa…</button>
+        <select id="sel-modo-import" title="Ao importar um mapa do app, gerar esta versão">
+          <option value="navegavel">→ navegável (detalhe perto)</option>
+          <option value="extremo">→ lowpoly extremo</option>
+        </select>
+      </div>
+      <label class="rot">Detalhe até <output id="raio-val">20</output> m da câmera
+        <input id="raio" type="range" min="0" max="60" step="5" value="20">
+      </label>
+      <label class="rot">Nível de detalhe: <output id="nivel-val">5</output> — <span id="nivel-txt" class="miudo"></span>
+        <input id="nivel" type="range" min="0" max="5" step="1" value="5">
+      </label>
+      <label class="rot"><input id="nivel-auto" type="checkbox"> Automático: descer o nível até dar 30 fps</label>
+      <h3>Andar à mostra</h3>
+      <div class="miudo">Corta o prédio na altura do andar escolhido (como na Planta), também no Andar e no Voar.</div>
+      <div class="linha"><span class="grupo" id="corte-andares"></span></div>
+      <h3>Mostrar</h3>
+      <div id="cats" class="grade2"></div>
+      <h3>Desempenho</h3>
+      <table id="tab-estat" class="tabela"></table>
+      <div class="linha"><button id="bt-medir" title="Dá uma volta no mapa e mede os quadros por segundo">Medir fps (5 s)</button><span id="medida" class="miudo"></span></div>
+    </section>
+
+    <section id="aba-dados" class="aba">
+      <h3>Inventário</h3>
+      <div class="linha"><button id="bt-exp-json">Exportar .json</button><button id="bt-exp-csv">Exportar planilha .csv</button></div>
+      <div class="linha"><button id="bt-imp">Importar .json ou .csv…</button>
+        <select id="sel-imp"><option value="juntar">juntar ao que existe</option><option value="trocar">trocar tudo</option></select></div>
+      <h3>CMDB do Znuny (Import/Export do ITSM)</h3>
+      <div class="miudo">Um arquivo por classe; quem tem acesso de administrador importa em Admin › Import/Export.</div>
+      <div class="linha"><button data-znuny="Computer">Computer</button><button data-znuny="Hardware">Hardware</button><button data-znuny="Network">Network</button></div>
+      <h3>Conferência da rede</h3>
+      <ul id="lista-avisos" class="lista avisos"></ul>
+      <h3>Redes no inventário</h3>
+      <table id="tab-redes" class="tabela"></table>
+      <h3>Apagar</h3>
+      <div class="linha nao-app" title="Arquivo feito no app catalogacao-itens: Ver em 3D › ➕ › Ferramentas › 🧾 Campos dos dispositivos › Baixar"><button id="bt-imp-campos">Importar campos e rótulos…</button><button id="bt-campos-fabrica">Campos de fábrica</button></div>
+      <div class="linha"><button id="bt-apagar" class="perigo">Apagar todo o inventário…</button></div>
+      <div id="msg-dados" class="miudo"></div>
+    </section>
+  </aside>
+
+  <main id="palco">
+    <canvas id="tela"></canvas>
+    <div id="rotulos"></div>
+    <div id="barra">
+      <button id="bt-lateral" title="Mostrar/esconder a lista">☰</button>
+      <span class="grupo" id="modos">
+        <button data-modo="andar" title="Andar (olhos a 1,65 m do piso)">Andar</button>
+        <button data-modo="voar" title="Voar">Voar</button>
+        <button data-modo="planta" title="Planta: vista de cima com corte no andar">Planta</button>
+      </span>
+      <span class="grupo" id="andares"></span>
+      <!-- [344ª] "No 'Ver em 3D', deve ter um modo como 'navegável' e 'extremo' com o mesmo ajuste de detalhe": só dentro do app -->
+      <span class="grupo" id="app-versao"><button data-versao="navegavel" title="Detalhe perto da câmera, níveis 0 a 5">Navegável</button><button data-versao="extremo" title="Lowpoly extremo: só a forma dos prédios">Extremo</button><button data-versao="completo" title="Completo: todos os objetos do mapa do app, com os detalhes (mais pesado)">Completo</button></span>
+      <button id="bt-tudo" title="Ver o conjunto inteiro">Ver tudo</button>
+      <!-- [349ª] "um modo de detalhamento [...] (priorizando o detalhamento ou a fluidez) [...] Uma barra deve controlar isso." -->
+      <label class="grupo det349" title="Fluidez ⇄ Detalhe: à esquerda o mapa fica leve (prédios como caixas); à direita, todos os objetos com todos os detalhes a qualquer distância. Vale no navegável, no extremo e no completo.">⚡ <input id="detalhe" type="range" min="0" max="10" step="1" value="5"> 🔍 <output id="detalhe-val">5</output></label>
+      <label class="det349" title="Andando vale a posição da barra; ao parar, o que está na tela é refeito com o detalhe máximo"><input id="det-parado" type="checkbox"> detalhar ao parar</label>
+      <span id="fps" class="miudo"></span>
+    </div>
+    <div id="ajuda" class="miudo">Arrastar: olhar · roda: avançar · W A S D: mover · no Voar, ↑ ↓ sobem e descem (no Andar, avançam e recuam) · ← →: girar · Q E: descer/subir · Shift: rápido · clique: selecionar</div>
+    <div id="ficha" hidden></div>
+    <div id="sem-webgl" hidden>Este navegador não liberou o WebGL; a lista e o inventário funcionam, mas o mapa 3D não aparece.</div>
+  </main>
+</div>
+<input id="arq-mapa" type="file" accept=".json,application/json" hidden>
+<input id="arq-campos" type="file" accept=".json,application/json" hidden>
+<input id="arq-inv" type="file" accept=".json,.csv,text/csv,application/json" hidden>
+<script src="js/guarda-dados.js"></script>
+<script src="js/inventario-rede.js"></script>
+<script src="js/mapa-simples-exportar.js"></script>
+<script src="js/visualizador-leve.js"></script>
+<script src="mapas/if-navegavel.js"></script>
+<script src="mapas/if-extremo.js"></script>
+<script src="mapas/exemplo-dispositivos.js"></script>
+<script src="js/painel-mapa.js"></script>
+</body>
+</html>

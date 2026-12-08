@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Mapa e inventário de rede</title>
+<style>
+ body { font: 13px/1.45 system-ui, "Segoe UI", Arial, sans-serif; margin: 0; padding: 12px 14px; width: 290px; color: #1f2733; }
+ h1 { font-size: 14px; margin: 0 0 6px; } p { margin: 6px 0; } .miudo { color: #5d6878; font-size: 12px; }
+ a.botao { display: block; text-align: center; background: #1f6fd0; color: #fff; text-decoration: none; border-radius: 6px; padding: 8px; margin: 10px 0 6px; font-weight: 600; }
+ @media (prefers-color-scheme: dark) { body { background: #1f242b; color: #e6e9ee; } .miudo { color: #9aa5b5; } }
+</style></head>
+<body>
+<!-- [342ª] "deve ser possível fazer uma extensão para o navegador" — janelinha do ícone da extensão -->
+<h1>🗺️ Mapa e inventário de rede</h1>
+<p id="conta" class="miudo">…</p>
+<a class="botao" id="abrir" href="visualizador.html" target="_blank" rel="noopener">Abrir o mapa numa aba</a>
+<p class="miudo">No Znuny (páginas <b>index.pl</b>) aparece o botão <b>🗺️ Mapa</b> no canto de baixo; na tela do chamado, o quadro <b>Mapa e inventário</b> lista os dispositivos citados no texto.</p>
+<p class="miudo">Os dados ficam guardados nesta extensão, neste navegador. Use <b>Dados › Exportar</b> para levar a outro computador.</p>
+<!-- [346ª] "O reconhecimento da URL pela extensão deve ser configurável" -->
+<details id="urls346"><summary class="miudo" style="cursor:pointer;font-weight:600">⚙ Endereços do Znuny</summary>
+<p class="miudo">A extensão já reconhece o Znuny pela estrutura da página (…index.pl… e catalogoservicos.ufrgs.br/atendimento/). Acrescente outros endereços, um por linha — pode colar o endereço de uma página (vale a pasta dela) ou um padrão com * (ex.: https://servidor/atendimento/*).</p>
+<textarea id="urls-lista" rows="4" style="width:100%;box-sizing:border-box;font:12px monospace" placeholder="https://catalogoservicos.ufrgs.br/atendimento/?Action=AgentDashboard"></textarea>
+<button type="button" id="urls-salvar" style="margin-top:6px;width:100%;padding:6px;border-radius:6px;border:1px solid #1f6fd0;background:#1f6fd0;color:#fff;font-weight:600;cursor:pointer">Salvar e permitir</button>
+<p id="urls-estado" class="miudo"></p></details>
+<script src="js/guarda-dados.js"></script>
+<script src="js/popup-mapa.js"></script>
+</body></html>

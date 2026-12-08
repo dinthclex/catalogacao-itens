@@ -1,0 +1,100 @@
+{
+ "versao": 1,
+ "exportadoEm": "2026-12-03T14:00:00.000Z",
+ "maps": [
+  {
+   "id": "map_exemplo_359b",
+   "nome": "Exemplo 359ª B — portas técnicas, trancas e prendedor",
+   "modo": "manual",
+   "points": [],
+   "trilha": [],
+   "textos": [],
+   "janelas": [],
+   "objects": [],
+   "layers": [
+    {
+     "id": "camada_ex359b",
+     "nome": "Camada 1",
+     "visivel": true
+    }
+   ],
+   "walls": [
+    {
+     "id": "w359b1",
+     "x1": 0,
+     "y1": 0,
+     "x2": 10,
+     "y2": 0,
+     "altura": 2.8,
+     "espessura": 0.15,
+     "layerId": "camada_ex359b",
+     "piso": 0
+    }
+   ],
+   "portas": [
+    {
+     "id": "p359b26",
+     "tipo": "metal_escura_tecnica",
+     "parentWallId": "w359b1",
+     "posAoLongoDaParede": 1.5,
+     "x": 1.5,
+     "y": 0,
+     "largura": 1.002,
+     "altura": 2.08,
+     "layerId": "camada_ex359b",
+     "piso": 0,
+     "abertura": "esquerda",
+     "prendedor359": {
+      "chao": true,
+      "porta": true
+     },
+     "molaAerea": true
+    },
+    {
+     "id": "p359b27",
+     "tipo": "veneziana_metal_2f",
+     "parentWallId": "w359b1",
+     "posAoLongoDaParede": 4.2,
+     "x": 4.2,
+     "y": 0,
+     "largura": 1.81,
+     "altura": 2.1,
+     "layerId": "camada_ex359b",
+     "piso": 0,
+     "abertura": "direita"
+    },
+    {
+     "id": "p359b28",
+     "tipo": "chapa_frisada_2f",
+     "parentWallId": "w359b1",
+     "posAoLongoDaParede": 6.6,
+     "x": 6.6,
+     "y": 0,
+     "largura": 1.2,
+     "altura": 2.12,
+     "layerId": "camada_ex359b",
+     "piso": 0,
+     "abertura": "direita"
+    },
+    {
+     "id": "p359b16",
+     "tipo": "metal_amarela_cadeado",
+     "parentWallId": "w359b1",
+     "posAoLongoDaParede": 8.6,
+     "x": 8.6,
+     "y": 0,
+     "largura": 1.174,
+     "altura": 2.211,
+     "layerId": "camada_ex359b",
+     "piso": 0,
+     "abertura": "direita",
+     "portaModelo": {
+      "trancadoMeio": true
+     },
+     "desvioFaces334": 0.04
+    }
+   ]
+  }
+ ],
+ "_leiaMe359b": "Ver em 3D: Porta 26 com mola aérea e prendedor de piso (abra até o fim: fica presa); Portas 27 e 28 de 2 folhas; Porta 16 com a tranca do meio trancada (E na porta destranca) e 4 cm para o lado da face A."
+}

@@ -20,6 +20,7 @@
       this.alturaParedes = alturaParedes;
       // Extrusão padrão: forro fino, sem bevel e com o mínimo de segmentos (triangulação/upload baratos durante o arrasto).
       this.extrudeSettings = { depth: opcoes.espessura ?? 0.05, bevelEnabled: false, steps: 1, curveSegments: 1 };
+      this.arred = +opcoes.arred || 0;   /* [235ª] cantos arredondados (0 = vivos) */
       this.material = opcoes.material || new this.THREE.MeshLambertMaterial({ color: opcoes.cor ?? 0xf3f4f6, side: this.THREE.DoubleSide });
       this.material.side = this.THREE.DoubleSide;   // obrigatório: visto por fora/por cima E por dentro do cômodo
       this.mesh = null;
@@ -53,11 +54,13 @@
         shapes.push(shape);
       }
       if (!shapes.length) shapes.push(new T.Shape([new T.Vector2(0, 0), new T.Vector2(0.001, 0), new T.Vector2(0, 0.001)])); // sliver invisível, sem quebrar a Mesh
-      const geo = new T.ExtrudeGeometry(shapes, this.extrudeSettings);
+      const es = this.extrudeSettings, r = Math.max(0, Math.min(+this.arred || 0, es.depth / 2.2));   /* [235ª] bisel para dentro (mesmo contorno e espessura) */
+      const cfg = r > 0.0005 ? Object.assign({}, es, { depth: Math.max(0.0005, es.depth - 2 * r), bevelEnabled: true, bevelThickness: r, bevelSize: r, bevelOffset: -r, bevelSegments: 3 }) : es;
+      const geo = new T.ExtrudeGeometry(shapes, cfg);
       // Shape em XY, extrusão em +Z. rotateX(+90°): (x,y,z) -> (x,-z,y): o y do contorno vira o Z do mundo (= y do mapa 2D); a extrusão desce de y=0.
       // translate(0, depth, 0): o forro ocupa y ∈ [0, depth] local, e a mesh sobe até alturaParedes.
       geo.rotateX(Math.PI / 2);
-      geo.translate(0, this.extrudeSettings.depth, 0);
+      geo.translate(0, r > 0.0005 ? cfg.depth + r : es.depth, 0);
       return geo;
     }
 

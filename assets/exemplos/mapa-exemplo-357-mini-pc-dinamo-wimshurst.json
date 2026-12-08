@@ -1,0 +1,171 @@
+{
+ "versao": 1,
+ "exportadoEm": "2026-12-02T20:00:00.000Z",
+ "maps": [
+  {
+   "id": "map_exemplo_357e",
+   "nome": "Exemplo 357ª — mini PC, dínamo, Wimshurst, Van de Graaff e pêndulo",
+   "modo": "manual",
+   "points": [],
+   "trilha": [],
+   "objects": [
+    {
+     "id": "mp",
+     "tipo": "pc_mini",
+     "x": 0.8,
+     "y": 1.0,
+     "largura": 0.179,
+     "profundidade": 0.182,
+     "altura": 0.034,
+     "elevacao": 0.888,
+     "semY0": true,
+     "pc": {
+      "ligado": true
+     },
+     "layerId": "layer_base357d",
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo"
+    },
+    {
+     "id": "ma",
+     "tipo": "pc_mini",
+     "x": 1.1,
+     "y": 1.0,
+     "largura": 0.179,
+     "profundidade": 0.182,
+     "altura": 0.034,
+     "elevacao": 0.888,
+     "semY0": true,
+     "pc": {
+      "tampaAberta": true
+     },
+     "layerId": "layer_base357d",
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo"
+    },
+    {
+     "id": "di",
+     "tipo": "dinamo-357",
+     "modelo": "gramme",
+     "x": 1.85,
+     "y": 0.92,
+     "largura": 0.699,
+     "profundidade": 0.22,
+     "altura": 0.55,
+     "elevacao": 0.888,
+     "semY0": true,
+     "abertos": {
+      "manivela": true
+     },
+     "layerId": "layer_base357d",
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo"
+    },
+    {
+     "id": "la",
+     "tipo": "placa-lampadas-357",
+     "modelo": "tres",
+     "x": 1.85,
+     "y": 1.22,
+     "largura": 0.3,
+     "profundidade": 0.12,
+     "altura": 0.085,
+     "elevacao": 0.888,
+     "semY0": true,
+     "liga1_357": {
+      "obj": "di",
+      "saida": "saida"
+     },
+     "layerId": "layer_base357d",
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo"
+    },
+    {
+     "id": "wi",
+     "tipo": "wimshurst-357",
+     "modelo": "classica",
+     "x": 2.8,
+     "y": 1.0,
+     "largura": 0.351,
+     "profundidade": 0.201,
+     "altura": 0.38,
+     "elevacao": 0.888,
+     "semY0": true,
+     "abertos": {
+      "manivela": true
+     },
+     "layerId": "layer_base357d",
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo"
+    },
+    {
+     "id": "vg",
+     "tipo": "van-de-graaff-357",
+     "modelo": "escolar",
+     "x": 3.4,
+     "y": 1.0,
+     "largura": 0.45,
+     "profundidade": 0.25,
+     "altura": 0.72,
+     "elevacao": 0.888,
+     "semY0": true,
+     "abertos": {
+      "liga": true
+     },
+     "layerId": "layer_base357d",
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo"
+    },
+    {
+     "id": "pe",
+     "tipo": "pendulo-357",
+     "modelo": "suporte",
+     "x": 4.0,
+     "y": 1.0,
+     "largura": 0.25,
+     "profundidade": 0.15,
+     "altura": 1.0,
+     "elevacao": 0.888,
+     "semY0": true,
+     "abertos": {
+      "solta": true
+     },
+     "layerId": "layer_base357d",
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo"
+    },
+    {
+     "id": "mes",
+     "tipo": "mesa-laboratorio-357",
+     "x": 2.4,
+     "y": 1.0,
+     "elevacao": 0,
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "layerId": "layer_base357d"
+    }
+   ],
+   "textos": [],
+   "portas": [],
+   "janelas": [],
+   "walls": [],
+   "layers": [
+    {
+     "id": "layer_base357d",
+     "nome": "Camada 1",
+     "visivel": true,
+     "bloqueada": false
+    }
+   ]
+  }
+ ],
+ "_leiaMe357e": "Mini PC Tiny ligado e outro com a tampa aberta; dínamo girando (manivela) acendendo a lâmpada de prova e a placa de 3 lâmpadas; Wimshurst soltando faíscas; Van de Graaff ligado; pêndulo balançando. Em cada um: 🔬 Modo estudo no painel."
+}

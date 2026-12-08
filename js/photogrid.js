@@ -201,3 +201,6 @@ const PhotoGrid = {
    *  interna de qualquer uma delas no futuro não exige mexer em mapview.js. */
   unmountCaixaScreen() {},
 };
+
+// [301ª] NOVO — também em window (o núcleo testa window.PhotoGrid, que não existe numa versão sem a Planta baixa; ver js/modulos-app.js)
+window.PhotoGrid = PhotoGrid;

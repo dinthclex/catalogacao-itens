@@ -1,0 +1,222 @@
+{
+ "versao": 1,
+ "exportadoEm": "2026-12-04T12:00:00.000Z",
+ "_leiaMe359d": "Ver em 3D: na parede da frente, da esquerda para a direita — só veneziana de alumínio, vidro canelado, vidro liso fosco e as janelas de folhas empilhadas na vertical (1, 2 e 3 folhas; a de cima abre com E / duplo clique). Na quina, dois peitoris de granito com as pontas em 45° (quina de fora) encostados. Abra um peitoril e entre num campo: a parte fica amarela no corte; \"🔲 Destacar o corte\" abre a janelinha.",
+ "maps": [
+  {
+   "id": "map_exemplo_359d",
+   "nome": "Exemplo 359ª D — peitoris com pontas em 45° e janelas de alumínio novas",
+   "modo": "manual",
+   "points": [],
+   "trilha": [],
+   "textos": [],
+   "janelas": [
+    {
+     "id": "jv",
+     "tipo": "aluminio_veneziana359",
+     "largura": 0.861,
+     "altura": 0.882,
+     "alturaPeitoril": 1,
+     "layerId": "camada_ex359d",
+     "piso": 0,
+     "parentWallId": "w1",
+     "posAoLongoDaParede": 1.2,
+     "anguloExtra": 0
+    },
+    {
+     "id": "jc",
+     "tipo": "aluminio_canelado359",
+     "largura": 0.861,
+     "altura": 0.892,
+     "alturaPeitoril": 1,
+     "layerId": "camada_ex359d",
+     "piso": 0,
+     "parentWallId": "w1",
+     "posAoLongoDaParede": 3,
+     "anguloExtra": 0
+    },
+    {
+     "id": "jl",
+     "tipo": "aluminio_liso359",
+     "largura": 0.861,
+     "altura": 0.892,
+     "alturaPeitoril": 1,
+     "layerId": "camada_ex359d",
+     "piso": 0,
+     "parentWallId": "w1",
+     "posAoLongoDaParede": 4.8,
+     "anguloExtra": 0
+    },
+    {
+     "id": "j1",
+     "tipo": "aluminio_vertical359",
+     "largura": 1.0,
+     "altura": 1.6,
+     "alturaPeitoril": 0.8,
+     "layerId": "camada_ex359d",
+     "piso": 0,
+     "parentWallId": "w1",
+     "posAoLongoDaParede": 6.6,
+     "anguloExtra": 0,
+     "vert359": {
+      "folhas": 1
+     }
+    },
+    {
+     "id": "j2",
+     "tipo": "aluminio_vertical359",
+     "largura": 1.0,
+     "altura": 1.6,
+     "alturaPeitoril": 0.8,
+     "layerId": "camada_ex359d",
+     "piso": 0,
+     "parentWallId": "w1",
+     "posAoLongoDaParede": 8.4,
+     "anguloExtra": 0,
+     "vert359": {
+      "folhas": 2,
+      "alturas": [
+       0.6,
+       0.4
+      ],
+      "fosco": [
+       true,
+       false,
+       false
+      ],
+      "armacao": true
+     }
+    },
+    {
+     "id": "j3",
+     "tipo": "aluminio_vertical359",
+     "largura": 1.0,
+     "altura": 1.6,
+     "alturaPeitoril": 0.8,
+     "layerId": "camada_ex359d",
+     "piso": 0,
+     "parentWallId": "w1",
+     "posAoLongoDaParede": 10.2,
+     "anguloExtra": 0,
+     "vert359": {
+      "folhas": 3,
+      "alturas": [
+       0.3,
+       0.3,
+       0.4
+      ],
+      "fosco": [
+       true,
+       false,
+       false
+      ],
+      "papel": [
+       false,
+       true,
+       false
+      ],
+      "armacao": true
+     }
+    }
+   ],
+   "portas": [],
+   "objects": [
+    {
+     "id": "pgA",
+     "tipo": "pingadeira",
+     "nome": "Peitoril (fim em 45°, quina de fora)",
+     "x": 11.4,
+     "y": 0.11,
+     "largura": 1.2,
+     "profundidade": 0.22,
+     "altura": 0.03,
+     "elevacao": 1.0,
+     "angulo": 0,
+     "layerId": "camada_ex359d",
+     "piso": 0,
+     "modelo": "granito",
+     "pingadeira": {
+      "espParede": 0.15,
+      "projFrente": 0.05,
+      "projTras": 0.02,
+      "espessura": 0.03,
+      "inclinacao": 0.004,
+      "friso": true,
+      "frisoTras": false,
+      "acabamento": "granito",
+      "corte359": {
+       "fim": {
+        "ang": 45,
+        "longa": "frente"
+       },
+       "quina": "reta"
+      }
+     }
+    },
+    {
+     "id": "pgB",
+     "tipo": "pingadeira",
+     "nome": "Peitoril (início em 45°, quina de fora)",
+     "x": 12.11,
+     "y": 0.6,
+     "largura": 1.2,
+     "profundidade": 0.22,
+     "altura": 0.03,
+     "elevacao": 1.0,
+     "angulo": 1.5707963,
+     "layerId": "camada_ex359d",
+     "piso": 0,
+     "modelo": "granito",
+     "pingadeira": {
+      "espParede": 0.15,
+      "projFrente": 0.05,
+      "projTras": 0.02,
+      "espessura": 0.03,
+      "inclinacao": 0.004,
+      "friso": true,
+      "frisoTras": false,
+      "acabamento": "granito",
+      "corte359": {
+       "ini": {
+        "ang": 45,
+        "longa": "frente"
+       },
+       "quina": "reta"
+      }
+     }
+    }
+   ],
+   "layers": [
+    {
+     "id": "camada_ex359d",
+     "nome": "Camada 1",
+     "visivel": true
+    }
+   ],
+   "walls": [
+    {
+     "id": "w1",
+     "x1": 0,
+     "y1": 0,
+     "x2": 12,
+     "y2": 0,
+     "layerId": "camada_ex359d",
+     "piso": 0,
+     "height": 2.6,
+     "espessura": 0.15
+    },
+    {
+     "id": "w2",
+     "x1": 12,
+     "y1": 0,
+     "x2": 12,
+     "y2": 4,
+     "layerId": "camada_ex359d",
+     "piso": 0,
+     "height": 2.6,
+     "espessura": 0.15
+    }
+   ]
+  }
+ ]
+}

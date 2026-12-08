@@ -1,0 +1,240 @@
+{
+ "versao": 2,
+ "exportadoEm": "2026-11-16T12:00:00Z",
+ "_leiaMe350d": "Exemplo da 350ª (lote D): na 2ª mesa, os 4 modelos do 'Gabinete / CPU' detalhados — torre e mini PC já abertos (E mirando o gabinete abre/fecha a tampa; o mini PC vira sobre a dobra de trás e mostra a placa por baixo), o gamer com o vidro aberto, o SFF fechado; teclado com as legendas ABNT2. No Escritório (📂 Abrir um arquivo…) há um Leia-me na Área de trabalho e uma planilha com SOMASES e PROCV em Documentos/Projetos. A tela 💻 PC (Ferramentas do 2D ou do 3D) liga um computador com IP próprio na rede deste mapa.",
+ "maps": [
+  {
+   "id": "map_exemplo_350d",
+   "nome": "Exemplo 350 D — gabinetes por dentro, teclado com legendas",
+   "modo": "manual",
+   "points": [],
+   "trilha": [],
+   "layers": [
+    {
+     "id": "l350c",
+     "nome": "Camada 1",
+     "visivel": true,
+     "bloqueada": false,
+     "opacidade": 255
+    }
+   ],
+   "alturaPiso": 2.8,
+   "parentId": null,
+   "textos": [],
+   "objects": [
+    {
+     "id": "mesa",
+     "tipo": "mesa",
+     "forma": "retangulo",
+     "nome": "Mesa.001",
+     "x": 4,
+     "y": 4,
+     "largura": 2.4,
+     "profundidade": 0.7,
+     "altura": 0.75,
+     "layerId": "l350c",
+     "piso": 0
+    },
+    {
+     "id": "mesa_d350",
+     "tipo": "mesa",
+     "forma": "retangulo",
+     "nome": "Mesa.001",
+     "x": 4,
+     "y": 5.6,
+     "largura": 2.4,
+     "profundidade": 0.7,
+     "altura": 0.75,
+     "layerId": "l350c",
+     "piso": 0
+    },
+    {
+     "layerId": "l350c",
+     "piso": 0,
+     "id": "gab350d_torre_oem",
+     "tipo": "gabinete",
+     "modelo": "torre_oem",
+     "x": 3.4,
+     "y": 5.6,
+     "angulo": 0,
+     "elevacao": 0.75,
+     "abertos": {
+      "lateral350": true
+     },
+     "nome": "Gabinete detalhado — torre_oem"
+    },
+    {
+     "layerId": "l350c",
+     "piso": 0,
+     "id": "gab350d_sff",
+     "tipo": "gabinete",
+     "modelo": "sff",
+     "x": 3.8,
+     "y": 5.6,
+     "angulo": 0,
+     "elevacao": 0.75,
+     "abertos": {},
+     "nome": "Gabinete detalhado — sff"
+    },
+    {
+     "layerId": "l350c",
+     "piso": 0,
+     "id": "gab350d_gamer_atx",
+     "tipo": "gabinete",
+     "modelo": "gamer_atx",
+     "x": 4.2,
+     "y": 5.6,
+     "angulo": 0,
+     "elevacao": 0.75,
+     "abertos": {
+      "vidro350": true
+     },
+     "nome": "Gabinete detalhado — gamer_atx"
+    },
+    {
+     "layerId": "l350c",
+     "piso": 0,
+     "id": "gab350d_mini_pc",
+     "tipo": "gabinete",
+     "modelo": "mini_pc",
+     "x": 4.6,
+     "y": 5.6,
+     "angulo": 0,
+     "elevacao": 0.75,
+     "abertos": {
+      "corpo350": true
+     },
+     "nome": "Gabinete detalhado — mini_pc"
+    },
+    {
+     "layerId": "l350c",
+     "piso": 0,
+     "id": "tec350d",
+     "tipo": "teclado",
+     "modelo": "abnt2",
+     "x": 4,
+     "y": 5.95,
+     "angulo": 0,
+     "elevacao": 0.75
+    },
+    {
+     "layerId": "l350c",
+     "piso": 0,
+     "id": "mou350d",
+     "tipo": "mouse",
+     "modelo": "padrao",
+     "x": 4.35,
+     "y": 5.95,
+     "angulo": 0,
+     "elevacao": 0.75
+    }
+   ],
+   "walls": [
+    {
+     "id": "a",
+     "x1": 0,
+     "y1": 0,
+     "x2": 8,
+     "y2": 0,
+     "height": 2.8,
+     "espessura": 0.15,
+     "piso": 0,
+     "layerId": "l350c"
+    },
+    {
+     "id": "b",
+     "x1": 8,
+     "y1": 0,
+     "x2": 8,
+     "y2": 7,
+     "height": 2.8,
+     "espessura": 0.15,
+     "piso": 0,
+     "layerId": "l350c"
+    },
+    {
+     "id": "c",
+     "x1": 8,
+     "y1": 7,
+     "x2": 0,
+     "y2": 7,
+     "height": 2.8,
+     "espessura": 0.15,
+     "piso": 0,
+     "layerId": "l350c"
+    },
+    {
+     "id": "d",
+     "x1": 0,
+     "y1": 7,
+     "x2": 0,
+     "y2": 0,
+     "height": 2.8,
+     "espessura": 0.15,
+     "piso": 0,
+     "layerId": "l350c"
+    }
+   ],
+   "portas": [],
+   "janelas": [],
+   "bounds": {
+    "minX": 0,
+    "minY": 0,
+    "maxX": 8,
+    "maxY": 7
+   },
+   "criadoEm": "2026-11-16T15:00:00.000Z",
+   "atualizadoEm": "2026-11-16T15:00:00.000Z",
+   "escritorio": {
+    "pastas350": [
+     "Documentos/Projetos"
+    ],
+    "documentos": [
+     {
+      "id": "doc_ex350d_1",
+      "nome": "Leia-me.txt",
+      "pasta": "Área de trabalho",
+      "tipo": "texto",
+      "dados": "Exemplo da 350ª (lote D).\nEscritório › 📂 Abrir um arquivo… mostra este arquivo na Área de trabalho.\nA tela 💻 PC (Ferramentas) liga um computador sem gabinete com IP próprio na rede deste mapa.",
+      "alterado": 1794800000000
+     },
+     {
+      "id": "doc_ex350d_2",
+      "nome": "Inventário.planilha",
+      "pasta": "Documentos/Projetos",
+      "tipo": "conteudo",
+      "dados": {
+       "editor": "conteudo",
+       "modo": "planilha",
+       "planilha": {
+        "celulas": {
+         "A1": "Sala",
+         "B1": "Qtd",
+         "A2": "Lab 1",
+         "B2": "16",
+         "A3": "Lab 2",
+         "B3": "12",
+         "A4": "Lab 1",
+         "B4": "4",
+         "D1": "Total Lab 1",
+         "E1": "=SOMASES(B2:B4;A2:A4;\"Lab 1\")",
+         "D2": "Procura Lab 2",
+         "E2": "=PROCV(\"Lab 2\";A2:B4;2;FALSO)"
+        },
+        "estilos": {
+         "A1": {
+          "b": true
+         },
+         "B1": {
+          "b": true
+         }
+        }
+       }
+      },
+      "alterado": 1794800000000
+     }
+    ]
+   }
+  }
+ ]
+}

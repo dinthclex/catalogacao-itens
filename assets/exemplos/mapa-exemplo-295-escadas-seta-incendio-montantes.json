@@ -1,0 +1,410 @@
+{
+ "versao": 1,
+ "exportadoEm": "2026-10-27T11:06:43.877Z",
+ "maps": [
+  {
+   "id": "map_escadas_seta_incendio",
+   "nome": "(295ª rodada) Escadas: seta de subida, escadas de incêndio com montantes e cópia de pastas",
+   "criadoEm": "2026-10-27T11:06:34.649Z",
+   "walls": [],
+   "portas": [],
+   "janelas": [],
+   "medidas2d": [],
+   "camadasNos": [
+    {
+     "id": "laba_xw2y2is",
+     "tipo": "aba",
+     "nome": "Térreo",
+     "pai": null,
+     "visivel": true,
+     "formato": "arvore",
+     "estilo": "grade",
+     "alternar": "segurar",
+     "expandido": true,
+     "criadoEm": 1793099199841
+    },
+    {
+     "id": "laba_q4ynz7b",
+     "tipo": "aba",
+     "nome": "Fachadas",
+     "pai": null,
+     "visivel": true,
+     "formato": "arvore",
+     "estilo": "grade",
+     "alternar": "segurar",
+     "expandido": true,
+     "criadoEm": 1793099199841
+    },
+    {
+     "id": "lgrp_4et3a26",
+     "tipo": "grupo",
+     "nome": "Escadas",
+     "pai": "laba_xw2y2is",
+     "visivel": true,
+     "formato": "pasta",
+     "estilo": "grade",
+     "alternar": "segurar",
+     "expandido": true,
+     "criadoEm": 1793099199841
+    }
+   ],
+   "layers": [
+    {
+     "id": "lay_esc_int",
+     "nome": "Escadas internas",
+     "visivel": true,
+     "opacidade": 255,
+     "grupoPai": "lgrp_4et3a26"
+    },
+    {
+     "id": "lay_esc_inc",
+     "nome": "Escadas de incêndio",
+     "visivel": true,
+     "opacidade": 255,
+     "grupoPai": "laba_q4ynz7b"
+    },
+    {
+     "id": "lay_predios",
+     "nome": "Prédios",
+     "visivel": true,
+     "opacidade": 200,
+     "grupoPai": "laba_q4ynz7b"
+    }
+   ],
+   "objects": [
+    {
+     "id": "obj_esc_reta",
+     "x": -6,
+     "y": 0,
+     "tipo": "escada",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-27T11:06:34.649Z",
+     "nome": "Escada reta (seta de subida)",
+     "layerId": "lay_esc_int",
+     "classes": [
+      "escada"
+     ],
+     "forma": "retangulo",
+     "largura": 1.2,
+     "profundidade": 3.08,
+     "altura": 1.98,
+     "cor": "#c8ccd2",
+     "escadaDegraus": 11,
+     "alturaEscada": 1.98,
+     "elevacao": 0,
+     "escadaBaixo": "intradorso",
+     "escadaSeta2D": true,
+     "itemIds": []
+    },
+    {
+     "id": "obj_esc_l",
+     "x": -2.5,
+     "y": 0,
+     "tipo": "escada",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-27T11:06:34.649Z",
+     "nome": "Escada em L com patamar (seta passa pelo patamar)",
+     "layerId": "lay_esc_int",
+     "classes": [
+      "escada"
+     ],
+     "forma": "retangulo",
+     "largura": 2.6,
+     "profundidade": 2.6,
+     "altura": 1.98,
+     "cor": "#c8ccd2",
+     "escadaDegraus": 11,
+     "alturaEscada": 1.98,
+     "elevacao": 0,
+     "escadaBaixo": "intradorso",
+     "escadaSeta2D": true,
+     "escadaLance": 1.2,
+     "escadaPatamar": {
+      "ativo": true,
+      "virada": "L",
+      "lado": "direita",
+      "apos": 6,
+      "prof": 1.2
+     },
+     "itemIds": []
+    },
+    {
+     "id": "obj_esc_u",
+     "x": 1.5,
+     "y": 0,
+     "tipo": "escada",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-27T11:06:34.649Z",
+     "nome": "Escada em U (volta) com patamar",
+     "layerId": "lay_esc_int",
+     "classes": [
+      "escada"
+     ],
+     "forma": "retangulo",
+     "largura": 2.5,
+     "profundidade": 2.6,
+     "altura": 1.98,
+     "cor": "#c8ccd2",
+     "escadaDegraus": 11,
+     "alturaEscada": 1.98,
+     "elevacao": 0,
+     "escadaBaixo": "intradorso",
+     "escadaSeta2D": true,
+     "escadaLance": 1.2,
+     "escadaPatamar": {
+      "ativo": true,
+      "virada": "U",
+      "lado": "direita",
+      "apos": 6,
+      "prof": 1.2
+     },
+     "itemIds": []
+    },
+    {
+     "id": "obj_esc_curva",
+     "x": 5.5,
+     "y": 0,
+     "tipo": "escada",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-27T11:06:34.649Z",
+     "nome": "Escada em leque (curva à direita)",
+     "layerId": "lay_esc_int",
+     "classes": [
+      "escada"
+     ],
+     "forma": "retangulo",
+     "largura": 2.6,
+     "profundidade": 3,
+     "altura": 1.98,
+     "cor": "#c8ccd2",
+     "escadaDegraus": 11,
+     "alturaEscada": 1.98,
+     "elevacao": 0,
+     "escadaBaixo": "intradorso",
+     "escadaSeta2D": true,
+     "escadaCurva": "direita",
+     "itemIds": []
+    },
+    {
+     "id": "obj_esc_sem",
+     "x": 9,
+     "y": 0,
+     "tipo": "escada",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-27T11:06:34.649Z",
+     "nome": "Escada reta sem a seta (representação comum)",
+     "layerId": "lay_esc_int",
+     "classes": [
+      "escada"
+     ],
+     "forma": "retangulo",
+     "largura": 1.2,
+     "profundidade": 3.08,
+     "altura": 1.98,
+     "cor": "#c8ccd2",
+     "escadaDegraus": 11,
+     "alturaEscada": 1.98,
+     "elevacao": 0,
+     "escadaBaixo": "intradorso",
+     "escadaSeta2D": false,
+     "itemIds": []
+    },
+    {
+     "id": "obj_predio_a",
+     "x": -6,
+     "y": 7.45,
+     "tipo": "caixa-generica",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-27T11:06:34.649Z",
+     "nome": "Prédio A (fachada da escada fixada)",
+     "layerId": "lay_predios",
+     "classes": [
+      "caixa-generica"
+     ],
+     "forma": "retangulo",
+     "largura": 8,
+     "profundidade": 8,
+     "altura": 16,
+     "cor": "#9aa3b2",
+     "elevacao": 0,
+     "semY0": true,
+     "_elevAuto": true,
+     "itemIds": []
+    },
+    {
+     "id": "obj_inc_predio",
+     "x": -6,
+     "y": 12,
+     "tipo": "escada-incendio",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-27T11:06:34.649Z",
+     "nome": "Escada de incêndio fixada ao prédio (mãos-francesas)",
+     "layerId": "lay_esc_inc",
+     "modelo": "ny4",
+     "classes": [
+      "escada-incendio"
+     ],
+     "forma": "retangulo",
+     "largura": 4.5,
+     "profundidade": 1.1,
+     "altura": 17,
+     "cor": "#1f2226",
+     "elevacao": 0,
+     "incendio": {
+      "fixacao": "predio",
+      "seta2D": true
+     },
+     "itemIds": []
+    },
+    {
+     "id": "obj_predio_b",
+     "x": 6,
+     "y": 7.45,
+     "tipo": "caixa-generica",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-27T11:06:34.649Z",
+     "nome": "Prédio B (fachada da escada com montantes)",
+     "layerId": "lay_predios",
+     "classes": [
+      "caixa-generica"
+     ],
+     "forma": "retangulo",
+     "largura": 8,
+     "profundidade": 8,
+     "altura": 16,
+     "cor": "#9aa3b2",
+     "elevacao": 0,
+     "semY0": true,
+     "_elevAuto": true,
+     "itemIds": []
+    },
+    {
+     "id": "obj_inc_quinas",
+     "x": 6,
+     "y": 12,
+     "tipo": "escada-incendio",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-27T11:06:34.649Z",
+     "nome": "Escada de incêndio com montantes nas quinas externas",
+     "layerId": "lay_esc_inc",
+     "modelo": "ny4",
+     "classes": [
+      "escada-incendio"
+     ],
+     "forma": "retangulo",
+     "largura": 4.5,
+     "profundidade": 1.1,
+     "altura": 17,
+     "cor": "#1f2226",
+     "elevacao": 0,
+     "incendio": {
+      "fixacao": "montantes",
+      "montantes": "quinas",
+      "seta2D": true
+     },
+     "itemIds": []
+    },
+    {
+     "id": "obj_predio_c",
+     "x": 18,
+     "y": 7.45,
+     "tipo": "caixa-generica",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-27T11:06:34.649Z",
+     "nome": "Sobrado C (uma sacada)",
+     "layerId": "lay_predios",
+     "classes": [
+      "caixa-generica"
+     ],
+     "forma": "retangulo",
+     "largura": 8,
+     "profundidade": 8,
+     "altura": 5,
+     "cor": "#9aa3b2",
+     "elevacao": 0,
+     "semY0": true,
+     "_elevAuto": true,
+     "itemIds": []
+    },
+    {
+     "id": "obj_inc_uma",
+     "x": 18,
+     "y": 12,
+     "tipo": "escada-incendio",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-27T11:06:34.649Z",
+     "nome": "Escada de incêndio de 1 sacada, montantes no centro",
+     "layerId": "lay_esc_inc",
+     "modelo": "ny4",
+     "classes": [
+      "escada-incendio"
+     ],
+     "forma": "retangulo",
+     "largura": 4.5,
+     "profundidade": 1.1,
+     "altura": 4.3,
+     "cor": "#1f2226",
+     "elevacao": 0,
+     "incendio": {
+      "fixacao": "montantes",
+      "montantes": "centro",
+      "andares": 1,
+      "telhado": false,
+      "primeira": 3.2
+     },
+     "itemIds": []
+    }
+   ],
+   "atualizadoEm": "2026-10-27T11:06:39.843Z",
+   "alturaPiso": 2.8,
+   "cameras": [],
+   "textos": [],
+   "tracos2d": [],
+   "parentId": null,
+   "cabos": [],
+   "itens": [],
+   "fotos": [],
+   "bounds": {
+    "minX": -6,
+    "minY": -4,
+    "maxX": 18,
+    "maxY": 12
+   },
+   "chamados": {
+    "lista": [],
+    "pontos": 0,
+    "auto": false,
+    "intervaloH": 8,
+    "n": 0
+   },
+   "camadasOrdem": {
+    "_raiz": [
+     "n:laba_xw2y2is",
+     "n:laba_q4ynz7b"
+    ],
+    "lgrp_4et3a26": [
+     "c:lay_esc_int"
+    ],
+    "laba_xw2y2is": [
+     "n:lgrp_4et3a26"
+    ],
+    "laba_q4ynz7b": [
+     "c:lay_esc_inc",
+     "c:lay_predios"
+    ]
+   },
+   "camadasAbaAtiva": null
+  }
+ ]
+}

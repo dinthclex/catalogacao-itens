@@ -140,13 +140,31 @@
     const e = emAndamento.get(id);
     if (e && n > 0) e.bytes += n;
   }
+  /* [336ª] gargalo na abertura do app com mapas grandes: medir o tamanho de CADA leitura na hora (percorrer um mapa de vários MB) disputava
+     a thread principal com a abertura. As leituras passam a ser medidas quando o navegador fica ocioso (requestIdleCallback) — o valor
+     continua o real, só chega um pouco depois ao gráfico. As gravações continuam medidas na hora (o registro pode mudar depois do put). */
+  const filaMedida = []; let agMedida = false;
+  function medirDepois(id, valor) {
+    const e = emAndamento.get(id); if (!e || valor == null) return;
+    filaMedida.push([e, valor]);
+    if (agMedida) return; agMedida = true;
+    const rodar = (dl) => {
+      agMedida = false; const lim = performance.now() + 12;
+      while (filaMedida.length && (dl && dl.timeRemaining ? dl.timeRemaining() > 2 : performance.now() < lim)) {
+        const [en, v] = filaMedida.shift(); let n = 0; try { n = tamanhoSerializado(v); } catch (er) { n = 0; }
+        if (n > 0) { if (en.ev) { en.ev.bytes += n; totais[en.modo].bytes += n; } else en.bytes += n; }
+      }
+      if (filaMedida.length && !agMedida) { agMedida = true; (window.requestIdleCallback || ((f) => setTimeout(f, 50)))(rodar, { timeout: 4000 }); }
+    };
+    (window.requestIdleCallback || ((f) => setTimeout(f, 50)))(rodar, { timeout: 4000 });
+  }
 
   function fim(id, ok) {
     const e = emAndamento.get(id);
     if (!e) return;
     emAndamento.delete(id);
     const f = performance.now();
-    const ev = { ini: e.ini, fim: f, modo: e.modo, stores: e.stores, rotulo: e.rotulo, bytes: e.bytes, ok: ok !== false };
+    const ev = { ini: e.ini, fim: f, modo: e.modo, stores: e.stores, rotulo: e.rotulo, bytes: e.bytes, ok: ok !== false }; e.ev = ev;   /* [336ª] medida adiada soma aqui */
     eventos.push(ev);
     if (eventos.length > MAX_EVENTOS) eventos.splice(0, eventos.length - MAX_EVENTOS);
     const t = totais[ev.modo];
@@ -172,8 +190,8 @@
             try {
               req.addEventListener('success', () => {
                 const r = req.result;
-                if (r && typeof r === 'object' && 'value' in r && typeof r.continue === 'function') somarBytes(id, tamanhoSerializado(r.value));
-                else somarBytes(id, tamanhoSerializado(r));
+                if (r && typeof r === 'object' && 'value' in r && typeof r.continue === 'function') medirDepois(id, r.value);
+                else medirDepois(id, r);
               });
             } catch (e) { /* só métrica */ }
             return req;
@@ -217,7 +235,7 @@
   // cresce o bastante para trocar de degrau da escada abaixo; com 'última porção de tempo' a janela é fixa e `bw` nunca muda.)
   // Estado de VISTA (zoom) — só em memória, não persiste: tempo (t0/t1 fixos; null = ao vivo) e escala vertical ('auto' | fração).
   const vista = { t0: null, t1: null, yMax: 'auto' };
-  const ESCADA_BW = [50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 30000, 60000, 120000, 300000, 600000, 1800000, 3600000, 7200000, 21600000];
+  const ESCADA_BW = [50, 100, 200, 250, 500, 1000, 2000, 5000, 10000, 20000, 30000, 60000, 120000, 300000, 600000, 1800000, 3600000, 7200000, 21600000];
   const ESCALAS_Y = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1];
 
   function janelaDeTempo(agora, semVista) {
@@ -314,7 +332,12 @@
     const agora = performance.now();
     const j = janelaDeTempo(agora, mini); // a miniatura sempre acompanha o tempo real (ignora a vista com zoom)
     const usaVistaTempo = !!j.fixa;
-    const alvo = Math.max(20, Math.min(400, Math.floor(W / (mini ? 2 : 4))));
+    let alvo = Math.max(20, Math.min(400, Math.floor(W / (mini ? 2 : 4))));
+    /* [223ª] "mesmo colocando a taxa de atualização em 0,5 ou 0,25 segundos, aparenta atualizar ainda a cada 1 segundo" — CAUSA: a grade
+       absoluta (intervalos de `bw` ms) só ganha uma coluna nova a cada `bw`; com a janela de 60 s, `bw` ficava em 500 ms–1 s, então
+       redesenhar a cada 0,25 s produzia o mesmo desenho. Ao vivo, a grade agora fica fina o bastante para a taxa escolhida (limitada
+       a ~1,5 px por intervalo) — cada atualização mostra de fato uma coluna nova. */
+    if (!usaVistaTempo && cfg.velocidadeMs > 0) alvo = Math.max(alvo, Math.min(Math.floor(W / (mini ? 1 : 1.5)), Math.ceil((j.t1 - j.t0) / cfg.velocidadeMs)));
     const g = grade(j.t1 - j.t0, alvo, j.t0, j.t1);
     const s = calcularSeries(g);
     const { nB, bw } = g;
@@ -451,10 +474,10 @@
     const st = document.createElement('style');
     st.id = 'dbm-css';
     st.textContent = `
-      .dbm-panel{position:fixed;left:16px;top:70px;width:560px;max-width:96vw;background:var(--bg-elev,#171b21);color:var(--text,#e7ebf0);border:1px solid var(--border,#2a303a);border-radius:10px;box-shadow:var(--shadow,0 6px 24px rgba(0,0,0,.35));z-index:3000;font-size:12.5px;display:flex;flex-direction:column}
+      .dbm-panel{position:fixed;left:16px;top:70px;width:560px;max-width:96vw;background:var(--bg-elev,#171b21);color:var(--text,#e7ebf0);border:1px solid var(--border,#2a303a);border-radius:10px;box-shadow:var(--shadow,0 6px 24px rgba(0,0,0,.35));z-index:3000;font-size:12.5px;display:flex;flex-direction:column;max-height:calc(100vh - 80px);resize:vertical;overflow:hidden;min-height:180px}   /* [236ª] redimensionável na vertical e nunca maior que a tela */
       .dbm-head{display:flex;align-items:center;gap:8px;padding:6px 10px;border-bottom:1px solid var(--border,#2a303a);cursor:move;touch-action:none;user-select:none}
       .dbm-head b{flex:1}
-      .dbm-body{padding:8px 10px;display:flex;flex-direction:column;gap:6px}
+      .dbm-body{padding:8px 10px;display:flex;flex-direction:column;gap:6px;overflow-y:auto;flex:1 1 auto;min-height:0}
       .dbm-canvas{width:100%;height:200px;display:block;touch-action:none;cursor:grab}
       .dbm-controls{display:flex;flex-direction:column;gap:6px}
       .dbm-row{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
@@ -466,6 +489,21 @@
       .dbm-aba{font-size:12px;padding:3px 10px;border:1px solid var(--border,#3a4150);border-radius:6px 6px 0 0;background:transparent;color:var(--text-dim,#9aa4b2);cursor:pointer}
       .dbm-aba.ativa{background:var(--accent,#4c8dff);color:#fff;border-color:var(--accent,#4c8dff)}
       .dbm-tab-wrap{max-height:340px;overflow:auto}
+      .dbm-badge{display:inline-block;min-width:16px;padding:0 5px;border-radius:9px;background:#64748b;color:#fff;font-size:10px;line-height:15px;text-align:center}
+      .dbm-badge.novo{background:#ef4444}
+      .dbm-caes td:first-child{word-break:normal!important;min-width:180px}
+      .dbm-caes td{vertical-align:top}
+      .dbm-erro{border:1px solid var(--border,#3a4150);border-left:3px solid #ef4444;border-radius:6px;padding:6px 8px;margin:0 0 6px;font-size:12px}
+      .dbm-erro.rec{border-left-color:#22c55e}
+      .dbm-erro-cab{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
+      .dbm-erro-h{margin-left:auto;color:var(--text-dim,#9aa4b2);font-size:11px}
+      .dbm-erro-sub{color:var(--text-dim,#9aa4b2);font-size:11px;font-weight:400}
+      .dbm-erro-con{margin:4px 0 0;padding:5px 7px;background:rgba(0,0,0,.25);border-radius:4px;font-size:11px;white-space:pre-wrap;word-break:break-word;color:#fca5a5}
+      .dbm-erro.rec .dbm-erro-con{color:#a7f3d0}
+      .dbm-cota-tit{font-size:12px;font-weight:600;margin:8px 0 4px}
+      .dbm-cota-barra{position:relative;height:18px;border-radius:9px;background:rgba(127,127,127,.2);overflow:hidden}
+      .dbm-cota-barra>div{height:100%;border-radius:9px;transition:width .4s}
+      .dbm-cota-barra>span{position:absolute;inset:0;text-align:center;font-size:11px;line-height:18px;font-weight:700}
       .dbm-tab{width:100%;border-collapse:collapse;font-size:11px}
       .dbm-tab th,.dbm-tab td{padding:2px 6px;border-bottom:1px solid var(--border,#2a303c);text-align:right;white-space:nowrap}
       .dbm-tab th:first-child,.dbm-tab td:first-child{text-align:left;white-space:normal;word-break:break-all}
@@ -503,13 +541,94 @@
   let janelaEl = null, miniEl = null, timer = null, timerFn = null;
 
   let abaAtiva = 'grafico';
+  /* [235ª] ABA "ERROS" — pedido verbatim: "ao dar algum problema no salvamento do IndexedDB, o erro deve ficar na aba erros (uma terceira aba,
+   * além das duas que já têm, 'Gráfico' e 'Funções que gravam'). Além do erro de console (F12), deve aparecer uma mensagem do que se trata
+   * [...] em seguida o erro do console." — registrados mesmo com a janela fechada (até 300, os mais novos primeiro). */
+  const errosReg = []; let errosNaoVistos = 0;
+  function registrarErro(e) {
+    const ult = errosReg[0];
+    if (ult && ult.console === e.console && e.em - ult.ultimoEm < 4000) { ult.vezes++; ult.ultimoEm = e.em; }
+    else { errosReg.unshift(Object.assign({ vezes: 1, ultimoEm: e.em }, e)); if (errosReg.length > 300) errosReg.pop(); }
+    errosNaoVistos++; atualizarContadorErros(); if (janelaEl && abaAtiva === 'erros') desenharErros();
+  }
+  function atualizarContadorErros() { const b = janelaEl && janelaEl.querySelector('[data-aba="erros"]'); if (b) b.innerHTML = '⚠️ Erros' + (errosReg.length ? ' <span class="dbm-badge' + (errosNaoVistos ? ' novo' : '') + '">' + errosReg.length + '</span>' : ''); }
+  const hora = (t) => { const d = new Date(t); return d.toLocaleTimeString('pt-BR') + ' · ' + d.toLocaleDateString('pt-BR'); };
+  function desenharErros() { return comRolagem(desenharErros0); }
+  function desenharErros0() {
+    const c = janelaEl && janelaEl.querySelector('#dbmw-erros'); if (!c) return; errosNaoVistos = 0; atualizarContadorErros();
+    c.innerHTML = errosReg.length ? errosReg.map((e) => `<div class="dbm-erro${e.recuperavel ? ' rec' : ''}"><div class="dbm-erro-cab">${e.recuperavel ? '🛡️' : '❌'} <b>${esc(e.amigavel)}.</b>${e.vezes > 1 ? ' <span class="dbm-badge">×' + e.vezes + '</span>' : ''}<span class="dbm-erro-h">${esc(hora(e.em))}</span></div>${e.recuperavel ? '<div class="dbm-erro-sub">Tratado pelo cão de guarda (sem perda de dados).</div>' : ''}<pre class="dbm-erro-con">${esc(e.console)}${e.rotulo ? '\nFunção: ' + esc(e.rotulo) : ''}${e.pilha ? '\n' + esc(String(e.pilha).split('\n').slice(0, 6).join('\n')) : ''}</pre></div>`).join('') : '<div class="dbm-resumo">Nenhum erro do IndexedDB desde que a página abriu. 👍</div>';
+  }
+  /* [235ª] ABA "INDEXEDDB" — total que o navegador pode guardar (barra e %), informações do banco e os cães de guarda */
+  const fmtB = (b) => { if (b == null) return '—'; const u = ['B', 'KB', 'MB', 'GB', 'TB']; let i = 0, v = b; while (v >= 1024 && i < u.length - 1) { v /= 1024; i++; } return v.toFixed(v < 10 && i ? 2 : 1).replace('.', ',') + ' ' + u[i]; };
+  let contagemStores = null, contandoStores = false;
+  async function contarStores() {
+    if (contandoStores) return; contandoStores = true;
+    try { const db = await (window.DB && DB.openDB ? DB.openDB() : (window.DBWatchdog ? DBWatchdog.conexao() : Promise.reject(new Error('sem banco')))); const out = {}; for (const n of [...db.objectStoreNames]) { out[n] = await new Promise((ok) => { try { const r = db.transaction(n, 'readonly').objectStore(n).count(); r.onsuccess = () => ok(r.result); r.onerror = () => ok('?'); } catch (e) { ok('?'); } }); } contagemStores = { em: Date.now(), out, nome: db.name, versao: db.version }; }
+    catch (e) { contagemStores = { em: Date.now(), erro: e.message }; }
+    contandoStores = false; if (janelaEl && abaAtiva === 'idb') desenharIdb();
+  }
+  /* [236ª] Pedido: "ao dar scroll nas partes dentro da janela, o scroll deve permanecer; atualmente volta para o início (é reconstruído)".
+     Toda redesenhada guarda a rolagem do corpo da janela e de cada lista rolável (pela ordem) e devolve depois. */
+  function comRolagem(fn) {
+    if (!janelaEl) return fn();
+    const corpo = janelaEl.querySelector('.dbm-body'), y0 = corpo ? corpo.scrollTop : 0, wraps = [...janelaEl.querySelectorAll('.dbm-tab-wrap')].map((w) => [w.id || '', w.scrollTop, w.scrollLeft]);
+    const r = fn();
+    const ws = [...janelaEl.querySelectorAll('.dbm-tab-wrap')];
+    ws.forEach((w, i) => { const s0 = (w.id && wraps.find((x) => x[0] === w.id)) || wraps[i]; if (s0) { w.scrollTop = s0[1]; w.scrollLeft = s0[2]; } });
+    if (corpo) corpo.scrollTop = y0;
+    return r;
+  }
+  function desenharIdb() { return comRolagem(desenharIdb0); }
+  function desenharIdb0() {
+    const c = janelaEl && janelaEl.querySelector('#dbmw-idb'); if (!c) return; const W = window.DBWatchdog, st = W ? W.estado() : null, cota = st && st.cota;
+    const pct = cota && cota.quota ? cota.usage / cota.quota : null, cor = pct == null ? '#64748b' : pct >= 0.9 ? '#ef4444' : pct >= 0.7 ? '#f59e0b' : '#22c55e';
+    const det = cota && cota.detalhes ? Object.keys(cota.detalhes).map((k) => k + ': ' + fmtB(cota.detalhes[k])).join(' · ') : '';
+    const caes = st ? Object.keys(st.caes).map((k) => { const q = st.caes[k], extra = Object.keys(q).filter((x) => typeof q[x] === 'number' && x !== 'n').map((x) => x + ' ' + q[x]).join(' · '); return `<tr><td><b>${esc(q.nome)}</b><div class="dbm-erro-sub">${esc(q.desc)}</div></td><td>${esc(q.estado)}</td><td>${q.n}${extra ? '<div class="dbm-erro-sub">' + esc(extra) + '</div>' : ''}</td><td style="white-space:normal;text-align:left">${q.ultimo ? esc(new Date(q.ultimo.em).toLocaleTimeString('pt-BR') + ' — ' + q.ultimo.texto) : '—'}</td></tr>`; }).join('') : '';
+    const lojas = contagemStores && contagemStores.out ? Object.keys(contagemStores.out).map((n) => `<tr><td>${esc(n)}</td><td>${contagemStores.out[n]}</td></tr>`).join('') : '';
+    c.innerHTML = `
+      <div class="dbm-cota-tit">Espaço que este navegador pode guardar para o app</div>
+      <div class="dbm-cota-barra" title="${pct == null ? 'Estimativa indisponível' : (pct * 100).toFixed(2) + ' % usado'}"><div style="width:${pct == null ? 0 : Math.max(0.5, pct * 100).toFixed(2)}%;background:${cor}"></div><span>${pct == null ? '—' : (pct * 100).toFixed(pct < 0.01 ? 3 : 1).replace('.', ',') + ' %'}</span></div>
+      <div class="dbm-resumo">${cota ? 'Usado ' + fmtB(cota.usage) + ' de ' + fmtB(cota.quota) + ' (livre ' + fmtB(cota.quota - cota.usage) + ')' + (det ? ' · ' + esc(det) : '') + ' · armazenamento persistente: ' + (cota.persistido == null ? 'desconhecido' : cota.persistido ? 'sim (o navegador não apaga sob pressão de espaço)' : 'não (o navegador pode apagar sob pressão de espaço)') : 'Calculando… (navigator.storage.estimate)'}${st && st.cotaCritica ? ' · <b style="color:#ef4444">acima de 90 %: blocos comprimidos e gravações não essenciais retidas (' + st.retidas + ')</b>' : ''}</div>
+      <div class="dbm-row"><button type="button" class="btn secondary sm" data-idb="cota">↻ Atualizar</button><button type="button" class="btn secondary sm" data-idb="reconectar" title="Descarta a conexão atual e abre outra (o mesmo que o cão de guarda faz sozinho quando a conexão é fechada)">🔌 Reconectar agora</button><button type="button" class="btn secondary sm" data-idb="persistir" title="Pede ao navegador armazenamento persistente">📌 Pedir persistência</button><button type="button" class="btn secondary sm" data-idb="reconstruir" title="Lê tudo o que for legível, apaga o banco, recria a estrutura e regrava (use só se o banco estiver com erros de estrutura)">🧰 Reconstruir banco…</button></div>
+      <table class="dbm-tab" style="margin-top:4px"><tbody>
+        <tr><td>Banco</td><td>${esc((st && st.nome) || (contagemStores && contagemStores.nome) || '—')}</td></tr>
+        <tr><td>Versão (app / aberta no navegador)</td><td>v${st ? st.versaoApp : '?'} / ${st && st.versaoAberta ? 'v' + st.versaoAberta : '—'}</td></tr>
+        <tr><td>Conexão</td><td>${st ? (st.conectado ? '🟢 aberta' : '⚪ fechada (abre na próxima operação)') : '—'}</td></tr>
+        <tr><td>Banco operacional</td><td>${st ? (st.operacional ? 'sim' : '<b style="color:#ef4444">não — modo de contingência (' + st.pendentesContingencia + ' gravação(ões) pendentes em memória)</b>') : '—'}</td></tr>
+        <tr><td>Transações com prazo</td><td>${W ? (W.TIMEOUT_LOTE_MS / 1000) + ' s para avisar e ' + (W.TIMEOUT_PADRAO_MS / 1000) + ' s para abortar (lotes do mapa) · ' + (W.TIMEOUT_PADRAO_MS / 1000) + ' s (demais)' : '—'}</td></tr>
+      </tbody></table>
+      <div class="dbm-cota-tit">Registros por store ${contagemStores && contagemStores.em ? '<span class="dbm-erro-sub">(' + new Date(contagemStores.em).toLocaleTimeString('pt-BR') + ')</span>' : ''}</div>
+      <div class="dbm-tab-wrap" style="max-height:150px"><table class="dbm-tab"><thead><tr><th>Store</th><th>Registros</th></tr></thead><tbody>${lojas || '<tr><td colspan="2">' + (contagemStores && contagemStores.erro ? esc(contagemStores.erro) : 'Contando…') + '</td></tr>'}</tbody></table></div>
+      <div class="dbm-cota-tit">Pontos de restauração dos mapas <span class="dbm-erro-sub">(banco separado, até 8 por mapa — ao abrir, ao entrar no 3D e a cada 10 min de gravação)</span></div>
+      <div class="dbm-tab-wrap" id="dbmw-pontos" style="max-height:180px"><table class="dbm-tab"><tbody><tr><td>${window.PontosRestauracao ? 'Carregando…' : 'Indisponível'}</td></tr></tbody></table></div>
+      <div class="dbm-cota-tit">Cães de guarda</div>
+      <div class="dbm-tab-wrap" style="max-height:260px"><table class="dbm-tab dbm-caes"><thead><tr><th>Cão de guarda</th><th>Estado</th><th>Eventos</th><th>Último evento</th></tr></thead><tbody>${caes || '<tr><td colspan="4">Cão de guarda não carregado.</td></tr>'}</tbody></table></div>
+      <div class="dbm-resumo">O que é o IndexedDB: o banco de dados que o navegador mantém para cada site, no próprio computador. O app guarda nele os mapas (em blocos regionais — só os alterados são regravados), itens, fotos, modelos 3D e configurações. Ele é por navegador e por perfil: outro navegador não vê estes dados (use o backup para levar de um para outro).</div>`;
+    /* [236ª] lista dos pontos de restauração (lida 1× a cada redesenho, sem bloquear) */
+    if (window.PontosRestauracao) PontosRestauracao.listar().then((l) => {
+      const box = janelaEl && janelaEl.querySelector('#dbmw-pontos'); if (!box) return; const y = box.scrollTop;
+      box.innerHTML = '<table class="dbm-tab"><thead><tr><th>Mapa</th><th>Quando</th><th>Peças</th><th>Motivo</th><th></th></tr></thead><tbody>' + (l.length ? l.map((p) => '<tr><td>' + esc(p.nome) + '</td><td>' + new Date(p.t).toLocaleString('pt-BR') + '</td><td>' + p.n + '</td><td>' + esc(p.motivo) + '</td><td><button type="button" class="btn secondary sm" data-restauro-ponto="' + esc(p.id) + '" title="Volta o mapa para este ponto (o estado atual vira um ponto também)">↩ Restaurar</button></td></tr>').join('') : '<tr><td colspan="5">Nenhum ponto ainda.</td></tr>') + '</tbody></table>';
+      box.scrollTop = y;
+      box.querySelectorAll('[data-restauro-ponto]').forEach((b) => { b.onclick = async () => { if (!confirm('Restaurar o mapa para este ponto?\n\nO estado atual também vira um ponto de restauração.')) return; try { await PontosRestauracao.restaurar(b.dataset.restauroPonto); window.Utils && Utils.toast('↩ Mapa restaurado.', { type: 'ok' }); } catch (e) { window.Utils && Utils.toast('Falha ao restaurar: ' + e.message, { type: 'danger' }); } }; });
+    }).catch(() => {});
+    c.querySelectorAll('[data-idb]').forEach((b) => { b.onclick = async () => {
+      const a = b.dataset.idb;
+      if (a === 'cota' && W) { await W.verificarCota().catch(() => {}); contarStores(); }
+      if (a === 'reconectar' && W) { W.descartarConexao('pedido na tela'); await W.conexao().catch(() => {}); }
+      if (a === 'persistir' && W) await W.pedirPersistencia();
+      if (a === 'reconstruir' && W) { if (!confirm('Reconstruir o banco do navegador?\n\nO app lê tudo o que conseguir, apaga o banco, recria a estrutura e regrava o que foi lido. Faça um backup antes (Configurações → Exportar backup).')) return; try { const r = await W.reconstruir({}); alert('Reconstrução concluída: ' + r.gravados + ' registro(s) regravado(s).' + (r.ilegiveis.length ? ' Ilegíveis: ' + r.ilegiveis.join(', ') : '')); } catch (e) { alert('Reconstrução não feita: ' + e.message); } }
+      desenharIdb();
+    }; });
+  }
+  window.addEventListener('catalogo:idb-cao-de-guarda', () => { if (janelaEl && abaAtiva === 'idb') desenharIdb(); });
   function mostrarAba() {
     if (!janelaEl) return;
     janelaEl.querySelectorAll('.dbm-aba').forEach((b) => b.classList.toggle('ativa', b.dataset.aba === abaAtiva));
     janelaEl.querySelectorAll('[data-painel]').forEach((p) => { p.hidden = p.dataset.painel !== abaAtiva; });
   }
 
-  function desenharFuncoes() {
+  function desenharFuncoes() { return comRolagem(desenharFuncoes0); }
+  function desenharFuncoes0() {
     const corpo = janelaEl && janelaEl.querySelector('#dbmw-f-corpo'); if (!corpo) return;
     const tipo = janelaEl.querySelector('#dbmw-f-tipo').value, ord = janelaEl.querySelector('#dbmw-f-ord').value;
     const lista = [...funcs.values()].filter((f) => tipo === 'todas' || f.tipo === tipo);
@@ -520,6 +639,7 @@
 
   function redesenharTudo() {
     if (janelaEl && abaAtiva === 'funcoes') desenharFuncoes();
+    if (janelaEl && abaAtiva === 'idb' && !redesenharTudo._idbT) { redesenharTudo._idbT = setTimeout(() => { redesenharTudo._idbT = null; desenharIdb(); }, 2000); }
     if (janelaEl && abaAtiva === 'grafico') {
       const s = desenhar(janelaEl.querySelector('.dbm-canvas'), { mini: false });
       const r = janelaEl.querySelector('[data-painel="grafico"] .dbm-resumo'); if (r) r.textContent = resumoTexto(s);
@@ -573,7 +693,14 @@
         <div class="dbm-abas">
           <button type="button" class="dbm-aba ativa" data-aba="grafico" title="Gráfico de leituras e gravações no tempo">📈 Gráfico</button>
           <button type="button" class="dbm-aba" data-aba="funcoes" title="Lista de cada função que grava no IndexedDB (e das esperas do mapa), com contador de chamadas e tempos">🧾 Funções que gravam</button>
+          <button type="button" class="dbm-aba" data-aba="erros" title="Erros do IndexedDB: o que aconteceu (em linguagem simples) e, em seguida, o erro do console">⚠️ Erros</button>
+          <button type="button" class="dbm-aba" data-aba="idb" title="Espaço disponível (barra e %), informações do banco e os cães de guarda">🗄️ IndexedDB</button>
         </div>
+        <div data-painel="erros" hidden>
+          <div class="dbm-row"><button type="button" class="btn secondary sm" id="dbmw-e-copiar" title="Copia a lista para a área de transferência">📋 Copiar</button><button type="button" class="btn secondary sm" id="dbmw-e-limpar" title="Limpa a lista">🧹 Limpar</button></div>
+          <div class="dbm-tab-wrap" id="dbmw-erros" style="max-height:420px"></div>
+        </div>
+        <div data-painel="idb" hidden><div id="dbmw-idb"></div></div>
         <div data-painel="funcoes" hidden>
           <div class="dbm-row">
             <label title="Filtra a lista por tipo.">Mostrar
@@ -608,7 +735,10 @@
     arrastavel(janelaEl, janelaEl.querySelector('.dbm-head'), 'janela');
     wireControls(janelaEl, 'dbmw');
     ligarZoom(janelaEl);
-    janelaEl.querySelectorAll('.dbm-aba').forEach((b) => { b.onclick = () => { abaAtiva = b.dataset.aba; mostrarAba(); redesenharTudo(); }; });
+    janelaEl.querySelectorAll('.dbm-aba').forEach((b) => { b.onclick = () => { abaAtiva = b.dataset.aba; mostrarAba(); if (abaAtiva === 'erros') desenharErros(); if (abaAtiva === 'idb') { desenharIdb(); contarStores(); if (window.DBWatchdog) DBWatchdog.verificarCota().then(desenharIdb, () => {}); } redesenharTudo(); }; });
+    janelaEl.querySelector('#dbmw-e-limpar').onclick = () => { errosReg.length = 0; errosNaoVistos = 0; desenharErros(); };
+    janelaEl.querySelector('#dbmw-e-copiar').onclick = () => { const t = errosReg.map((e) => hora(e.em) + ' — ' + e.amigavel + '.\n' + e.console + (e.vezes > 1 ? ' (×' + e.vezes + ')' : '')).join('\n\n'); try { navigator.clipboard.writeText(t); } catch (e) { /* ignora */ } };
+    atualizarContadorErros();
     ['dbmw-f-tipo', 'dbmw-f-ord'].forEach((id) => { const el = janelaEl.querySelector('#' + id); if (el) el.onchange = redesenharTudo; });
     janelaEl.querySelector('#dbmw-f-zerar').onclick = () => { zerarFuncs(); redesenharTudo(); };
     mostrarAba();
@@ -681,7 +811,7 @@
   function avisarBotoes() { botoes.forEach((fn) => { try { fn(!!janelaEl); } catch (e) { /* ignora */ } }); }
 
   window.DBMonitor = {
-    inicio, fim, instrumentar, espera, declarar, funcoesSnapshot: () => [...funcs.values()].map((f) => ({ ...f })), zerarFuncs, somarBytes, tamanhoSerializado, custoMedicao: () => custoMedicaoMs,
+    inicio, fim, instrumentar, espera, declarar, registrarErro, erros: () => errosReg.slice(), abrirAba: (a) => { abaAtiva = a; mostrarAba(); if (a === 'erros') desenharErros(); if (a === 'idb') { desenharIdb(); contarStores(); } }, funcoesSnapshot: () => [...funcs.values()].map((f) => ({ ...f })), zerarFuncs, somarBytes, tamanhoSerializado, custoMedicao: () => custoMedicaoMs,
     getConfig: () => ({ ...cfg }), setConfig, carregarConfig,
     controlsHtml, wireControls, desenhar,
     abrirJanela, fecharJanela, alternarJanela, janelaAberta,

@@ -1,0 +1,73 @@
+REQUISITAR SERVIÇOS DE TI PELO MAPA — extensão de navegador (343ª rodada do catalogacao-itens)
+==============================================================================================
+
+Novo na 351ª (versão 1.0.351 — clique em "Recarregar" na tela de extensões):
+- Construtor (2D › Ferramentas › Extensões › Salas): prédio inteiro ou sala "só desenho" — continua no mapa como referência, mas não vira
+  botão para clicar no assistente.
+
+Novo na 350ª, 2ª entrega (versão 1.0.350.1):
+- Mesmo gerador do mapa simples da extensão do Znuny (sem z-fighting; corrimão inclinado).
+
+Novo na 350ª (versão 1.0.350 — clique em "Recarregar" na tela de extensões)
+- Os botões ⚙ têm explicação ao passar o mouse; "Importar inventário…" usa o arquivo de Ver em 3D › 🖧 Dispositivos › ⬇️ Exportar inventário.
+- Configuração do construtor: salas ocultas, nomes das especificações por tipo, passos a mais depois do serviço (7, 8…).
+
+Novo na 349ª (versão 1.0.349)
+-------------------------------------------------------------------------
+  • Tudo é gerado pelo app, com um botão: 🧰 Ferramentas › 🧩 Construtor de extensões › "⚡ Gerar tudo (padrão)". Sai o mapa (com os
+    equipamentos postos no mapa e os cadastrados em 🖧 Dispositivos) e o arquivo config-assistente.js. Aberto por um servidor (PHP ou
+    Node), o app grava direto nesta pasta; por file:///, baixa um .zip para descompactar dentro da pasta do app.
+  • config-assistente.js guarda o que antes estava no código: o título, o nome do instituto, o nome de cada passo, a lista da
+    "Especificação" por tipo de equipamento, o que conta como sala (área mínima/máxima, só com nome), a distância que junta uma mesa,
+    quais botões aparecem, passos a mais (cada um uma lista de opções, depois da especificação) e outros institutos (um passo antes;
+    cada instituto com o seu mapa em mapas/<nome>.js). O Google Maps é opcional (atalho e/ou mapa embutido); o padrão é só local.
+  • A câmera vai de uma tela à outra no MESMO cenário: do instituto para o prédio o corte do andar desce junto com o zoom (o telhado se
+    desfaz de cima para baixo); da sala para a mesa a câmera desce num só movimento, com o corte mantido (acabou a tela cinza).
+  • Em ⚙: a barra "⚡ Fluidez ⇄ Detalhe 🔍" e "detalhar ao parar".
+  • De onde vem o nome "Instituto de Física": era um nome fixo posto no mapa embutido ao gerá-lo; agora é o campo "Nome do instituto"
+    do construtor (vazio = o nome do mapa do app).
+
+O que é
+-------
+Uma extensão separada da "Mapa e inventário de rede para o Znuny". Ela age só na página
+  https://www.if.ufrgs.br/if/informatica/requisitar-servicos
+e põe no alto do texto a faixa "🗺️ Mostrar no mapa". O assistente leva, em seis passos, do instituto ao equipamento:
+
+  Instituto › Prédio › Sala › Mesa / Equipamento › Especificação › Serviço
+
+É sempre o mesmo cenário (o mapa feito no catalogacao-itens); cada passo tem um zoom fixo e caixas clicáveis tiradas do mapa:
+  1. Instituto   vista de cima do conjunto; as caixas são os prédios (abas de camadas do mapa que têm paredes);
+  2. Prédio      planta do andar (Térreo / 2º piso no alto); as caixas são as salas, detectadas pelas paredes do mapa;
+  3. Sala        planta da sala; as caixas são as mesas (equipamentos a menos de 0,8 m um do outro ficam na mesma mesa);
+  4. Mesa        vista de pé, de dentro da sala; um ponto por equipamento da mesa;
+  5. Especificação  o que está errado, conforme o tipo do equipamento;
+  6. Serviço     os serviços que a própria página oferece (lidos dela na hora); o mais provável vem marcado.
+No fim sai a descrição pronta (local, equipamento, patrimônio, IP/MAC, problema) para copiar, e o botão que abre o serviço escolhido.
+Há o campo "Abrir chamado para outro usuário".
+
+Nada é inventado: se a sala não tem equipamento cadastrado no mapa, o assistente avisa e deixa escolher só o tipo.
+
+Como instalar
+-------------
+Chrome / Edge: chrome://extensions › ligar "Modo do desenvolvedor" › "Carregar sem compactação" › escolher ESTA pasta
+(extensao-requisitar-servicos). Firefox 115+: about:debugging › "Carregar extensão temporária…" › manifest.json (não testada no Firefox).
+Sem instalar: abrir assistente.html (duplo clique) mostra o assistente, mas sem os serviços da página.
+
+De onde vêm o mapa e os equipamentos
+------------------------------------
+  • O mapa que vem na extensão é mapas/if-navegavel.js (o mesmo arquivo da outra extensão). Para trocar: no catalogacao-itens,
+    janela 🧰 Ferramentas › 🧊 Mapa simples › "Baixar navegável (.json + .js)" e copiar o if-navegavel.js para a pasta mapas daqui;
+    ou, no assistente, ⚙ › "Importar mapa…".
+  • Os equipamentos são os que estão no mapa (PCs, impressoras… postos no catalogacao-itens) mais os do inventário importado em
+    ⚙ › "Importar inventário…" (o .json que a extensão do Znuny exporta em Dados › Exportar .json).
+  • Nomes das salas: o mapa numera ("Sala 1", "Sala 2"… por andar). Para aparecer o nome de verdade, dê nome ao cômodo no
+    catalogacao-itens (ou ponha um texto 3D curto dentro da sala) e gere o mapa de novo.
+
+Limites conhecidos
+------------------
+  • Testada no Chromium com a página que você baixou; não foi testada no site no ar nem no Firefox.
+  • Não preenche o formulário do Catálogo de Serviços da UFRGS (outro site): a descrição é copiada e você cola lá.
+  • O IF-mapa de hoje só tem salas fechadas no 2º piso do prédio L; nos outros andares e prédios o assistente usa o andar inteiro.
+  • O IF-mapa de hoje não tem PCs nem impressoras; enquanto não houver inventário, o passo "Mesa" vira a escolha do tipo.
+  • js/guarda-dados.js, js/inventario-rede.js, js/mapa-simples-exportar.js, js/visualizador-leve.js e mapas/if-navegavel.js são CÓPIAS
+    dos arquivos de extensao-znuny (uma extensão não enxerga a pasta da outra); as mudanças são feitas lá e copiadas para cá.

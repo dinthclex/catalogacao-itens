@@ -30,18 +30,37 @@ const App = {
   _navStack: [],
 
   views: {
-    tabela: TableView,
-    flashcards: FlashcardsView,
-    capturar: CaptureView,
-    mapa: MapView,
-    buscar: SearchView,
+    // [302ª] MUDADO — pedido verbatim: "Deve ser possível apenas exportar o 3D ('Ver em 3D'), apenas a 'Planta baixa'
+    // (2D), apenas o 'Ruidário', apenas o 'vanishCam', sem ter um que 'sempre vai junto'." — a Conferência de
+    // patrimônios também virou um módulo que pode faltar: as telas dela são getters (sem o módulo = undefined, e
+    // `navigate()` ignora a tela). A Foto (capturar) existe com a Conferência OU com as Fotos do ambiente.
+    get tabela() { return App._tem('conferencia') ? window.TableView : undefined; },
+    get flashcards() { return App._tem('conferencia') ? window.FlashcardsView : undefined; },
+    get capturar() { return (App._tem('conferencia') || App._tem('fotos')) ? window.CaptureView : undefined; },
+    // [301ª] MUDADO — pedido verbatim: "O que ainda não é modular no app
+    // torne modular primeiro, de modo que continue a funcionar em
+    // 'file:///'." — as telas da Planta baixa (Mapa, Modelos 3D, 3D e Caixa)
+    // viraram getters: numa versão exportada sem a Planta baixa os arquivos
+    // delas nem existem, e `MapView`/`Modelos3DView` direto aqui quebrava o
+    // app.js inteiro na carga (ReferenceError). Sem o módulo, o getter
+    // devolve undefined e `navigate()` já ignora a tela (`if (!this.views[view]) return`).
+    // [302ª] sem a Planta baixa, o 🗺️ Mapa ainda abre as Fotos (TelasModulos.mapaFotos) — pedido verbatim: "Ao
+    // desativar a 'Planta baixa', não deveria impossibilitar o acesso ao 'Fotos' ('Mapa'->'Fotos')."
+    get mapa() { return App._tem('planta') ? window.MapView : (App._tem('fotos') ? window.TelasModulos?.mapaFotos : undefined); },
+    set mapa(v) { /* [301ª] organizeview.js ainda faz App.views.mapa = MapView — o getter já devolve o MapView; ignora */ },
+    get buscar() { return App._tem('conferencia') ? window.SearchView : undefined; },
     configuracoes: SettingsView,
-    unificar: UnifyView,
+    get unificar() { return App._tem('conferencia') ? window.UnifyView : undefined; },
+    // [302ª] Ruidário e VanishCam em telas próprias (js/telas-modulos.js) — usadas quando vão sozinhos ou sem o
+    // 3D/as Fotos, de onde normalmente são abertos (ver TelasModulos.rodape).
+    get ruidario() { return App._tem('ruidario') ? window.TelasModulos?.ruidario : undefined; },
+    get vanishcam() { return App._tem('vanishcam') ? window.TelasModulos?.vanishcam : undefined; },
     // NOVO (01/09/2026), item GRANDE #5 do pedido de 12 itens — rota da tela
     // "🛠️ Acessar modelos" (ver js/modelos3d.js), aberta pelo botão dentro
     // do painel de Objetos do Mapa (decisão do usuário via AskUserQuestion:
     // "No painel de Objetos do mapa", não em Configurações do app).
-    modelos3d: Modelos3DView,
+    get modelos3d() { return App._tem('motor') ? window.Modelos3DView : undefined; }, // [301ª] getter (ver "mapa" acima)
+    set modelos3d(v) { /* [301ª] ignora (ver set mapa) */ },
     // NOVO (07/09/2026), pedido verbatim: "layout estilo Blender [...]
     // Crie um layout de interface modular, redimensionável e baseada em
     // blocos (tiled workspace)." — ver js/bsplayout.js (window.BSPLayout)
@@ -64,12 +83,21 @@ const App = {
     // fora do Mapa/Workspace) — usa `DB.getOrCreateSingleMap()`, a MESMA
     // fonte que `MapView`/`PhotoGrid` já usam pra decidir "o" mapa quando
     // não veio de um contexto mais específico.
+    // [301ª] MUDADO — "3D" e "Caixa" do rodapé do Mapeamento também são da
+    // Planta baixa: getters que somem quando o módulo não está na versão
+    // (os objetos das telas foram para App._telasPlanta, logo abaixo).
+    get ver3d() { return App._tem('ver3d') ? App._telasPlanta.ver3d : undefined; },   // [302ª] módulo 'ver3d'
+    get caixa() { return App._tem('fotos') ? App._telasPlanta.caixa : undefined; },   // [302ª] a Caixa é das Fotos do ambiente
+  },
+
+  /** [301ª] telas "3D"/"Caixa" do rodapé (antes direto em `views`, ver os getters acima). */
+  _telasPlanta: {
     ver3d: {
       async mount(container) {
         const map = await DB.getOrCreateSingleMap();
         await View3D.mount(container, { ambienteId: map.id });
       },
-      unmount() { try { View3D.unmount?.(); } catch (e) { console.warn('[App] falha ao desmontar "3D" (rodapé):', e); } },
+      unmount() { try { window.View3D?.unmount?.(); } catch (e) { console.warn('[App] falha ao desmontar "3D" (rodapé):', e); } },
     },
     caixa: {
       async mount(container) {
@@ -84,7 +112,7 @@ const App = {
       // método estático sem estado próprio (hoje um no-op — ver
       // photogrid.js), então chamar direto no módulo (em vez de esperar
       // um `instance`, que nunca chega aqui) é equivalente e correto.
-      unmount() { try { PhotoGrid.unmountCaixaScreen?.(); } catch (e) { console.warn('[App] falha ao desmontar "Caixa" (rodapé):', e); } },
+      unmount() { try { window.PhotoGrid?.unmountCaixaScreen?.(); } catch (e) { console.warn('[App] falha ao desmontar "Caixa" (rodapé):', e); } },
     },
   },
 
@@ -93,6 +121,7 @@ const App = {
     mapa: 'Mapa do ambiente', buscar: 'Buscar item', configuracoes: 'Configurações',
     unificar: 'Unificar conferência', modelos3d: 'Modelos 3D',
     workspace: 'Workspace',
+    ruidario: 'Ruidário', vanishcam: 'VanishCam', // [302ª] telas próprias (js/telas-modulos.js)
     ver3d: 'Visualização 3D', caixa: 'Caixa', // [15/09/2026 UTC] NOVO — títulos das 2 telas novas do rodapé em "Mapeamento de ambientes" (ver views.ver3d/views.caixa acima).
   },
 
@@ -242,6 +271,11 @@ const App = {
       // ignorados aqui pra não brigar com essa mensagem. Erros SEMPRE
       // aparecem, em lote ou não.
       if (this._bulkSaveActive && status !== 'error') return;
+      // [184ª] pedido verbatim: "O indicador de que algo foi salvo no banco deve mudar, não deve ser mais notificação no canto
+      // superior direito, deve ser um ícone animado nos cabeçalhos das telas (à direita delas)." — salvando/salvo/erro agora
+      // aparecem SÓ no ícone de js/saveindicator.js (que assina o mesmo DB.onSaveStatus). Este selo do canto ficou só para o
+      // "modo em lote" (progresso da importação de backup, ver setBulkSaveStatus). O erro também já gera o toast do db.js.
+      if (window.SaveIndicator) return;
       if (status === 'saving') {
         show('💾 Salvando…', '#4f8cff');
       } else if (status === 'saved') {
@@ -363,7 +397,7 @@ const App = {
     // grande em mapview.js (_toggleHelpMenu). O conteúdo (popover com "Log
     // de alterações"/"Sobre") continua morando em MapView; só o botão que
     // dispara mudou de lugar.
-    document.getElementById('btn-ajuda-top').onclick = (e) => window.MapView?._toggleHelpMenu?.(e.currentTarget);
+    document.getElementById('btn-ajuda-top').onclick = (e) => window.MenuAjuda?.toggle(e.currentTarget); // [301ª] menu ❓ saiu do MapView para js/menu-ajuda.js (núcleo) — funciona também sem a Planta baixa
     // NOVO (09/09/2026), pedido verbatim: "Faça um transicionador fácil e
     // rápido entre os dois modos de visualização do app BSP/dockable ou o
     // outro jeito." — ver js/classicmode.js (window.ClassicMode). Este
@@ -555,6 +589,8 @@ const App = {
         // mostrando a Caixa). Agora abre direto a tela 'caixa' do roteador (a MESMA PhotoGrid.mountCaixaScreen),
         // que é a tela do botão 'Caixa' do rodapé -- o destaque bate com o que está na tela.
         if (telaInicialPadrao === 'mapa') telaInicialPadrao = 'caixa';
+        // [302ª] a 1ª tela tem de existir nesta versão do app (ver js/telas-modulos.js)
+        if (window.TelasModulos && !this.views[telaInicialPadrao]) telaInicialPadrao = TelasModulos.telaInicial(telaInicialPadrao === 'caixa' ? 'mapeamento' : 'conferencia');
         console.log(`[BOOT] navigate(${telaInicialPadrao}): iniciando (tela principal ainda não está na tela)...`);
         await this.navigate(telaInicialPadrao);
         console.log(`[BOOT] navigate(${telaInicialPadrao}): concluído em ${(performance.now() - this._dbgBootInicio).toFixed(0)}ms desde o início do boot — tela principal já visível a partir daqui.`);
@@ -627,6 +663,7 @@ const App = {
         // preferências (ao mudar) e backup completo (periódico, em lote —
         // ver js/serverprefs.js) pro servidor local configurado, se houver.
         this._safe('ServerPrefs.start', () => ServerPrefs.start());
+        this._safe('ServidorApp.iniciar', () => window.ServidorApp?.iniciar?.());   // [322ª] servidor: info da rede + mapas/fotos guardados na pasta storage/
       };
       this._safe('ServerPrefs.autoDetectarServidorLocal', () => ServerPrefs.autoDetectarServidorLocal()).then(_iniciarDependentesDoServidor);
       // Selo "onde os dados ficam guardados" no cabeçalho (pedido do usuário —
@@ -695,9 +732,10 @@ const App = {
     bar?.classList.add('boot-bar--determinate');
     const start = Date.now();
     const tick = () => {
+      if (window.BootProgresso && BootProgresso._ativo) return;   /* [279ª] a carga dos mapas assumiu a barra */
       const elapsed = Math.min(ms, Date.now() - start);
       if (fill) fill.style.width = `${Math.round((elapsed / ms) * 100)}%`;
-      if (label) label.textContent = `Abrindo banco de dados… (${(elapsed / 1000).toFixed(0)}s/${ms / 1000}s)`;
+      if (label) label.textContent = `Abrindo banco de dados… (${(elapsed / 1000).toFixed(0)}s)`;
     };
     tick();
     const timer = setInterval(tick, 100);
@@ -744,7 +782,7 @@ const App = {
     el.id = 'stale-banner';
     el.className = 'stale-banner';
     el.innerHTML = `
-      <span>Uma versão mais nova deste app foi aberta em outra aba — esta aba pode parar de salvar. Recarregue quando puder.</span>
+      <span>Outra aba abriu uma versão mais nova do banco deste app. O cão de guarda reconectou esta aba e ela continua salvando; recarregue quando puder para usar o código novo.</span>
       <button class="btn sm" onclick="location.reload()" title="Recarregar esta aba para usar a versão mais nova">🔄 Recarregar</button>`;
     document.body.appendChild(el);
   },
@@ -787,7 +825,8 @@ const App = {
       // como Mapeamento). Agora usa esse mesmo heurístico em cache/síncrono
       // em vez de reler a config crua, então o banner já nasce escondido.
       const modoMapeamento = window.ClassicMode ? window.ClassicMode.isModoMapeamento() : false;
-      banner.classList.toggle('hidden', temNome || modoMapeamento);
+      const avisoLigado = (await DB.getSetting('avisoNomeConferencia', true)) !== false;   // [305ª] habilitador em Configurações › Catálogo › 🗂️ Conferência de patrimônio (padrão: ligado)
+      banner.classList.toggle('hidden', temNome || modoMapeamento || !this._tem('conferencia') || !avisoLigado);   // [302ª] o aviso é da Conferência de patrimônios
     } catch (e) {
       // Sem banco disponível ainda (ex: bem no início do boot) — deixa
       // escondido; a próxima chamada (próxima troca de tela) tenta de novo.
@@ -823,7 +862,8 @@ const App = {
         return;
       }
       const itens = await DB.getAllSummaries();
-      window.VerListaSimples.show({ items: itens, titulo: 'Todos os itens catalogados' });
+      let mapas = []; try { mapas = await DB.getAllMaps(); } catch (e) { mapas = []; }   // [352ª] escolher os mapas da lista
+      window.VerListaSimples.show({ items: itens, titulo: 'Todos os itens catalogados', mapas });
     } catch (err) {
       console.error('[Ver lista simples] Falha ao abrir (global):', err);
       Utils.toast?.(`⚠️ Não consegui abrir "Ver lista simples" (${err?.message || err}).`, { type: 'danger', duration: 7000 });
@@ -940,6 +980,10 @@ const App = {
     // não chama navigate pra essa chave, de propósito), mas fica como
     // rede de segurança.
     if (view === 'workspace') { console.warn('[App] navigate("workspace") ignorado — o Workspace já é a raiz permanente do app.'); return; }
+    /* [223ª] no Workspace, com uma divisão 'Telas' aberta, a navegação acontece nela (como no layout Clássico) — ver BSPLayout._rotearParaTelas */
+    if (window.BSPLayout && typeof BSPLayout._rotearParaTelas === 'function' && !opts._semTelas) {
+      try { if (await BSPLayout._rotearParaTelas(view, opts)) return; } catch (e) { console.warn('[App] rota para Telas falhou, seguindo o caminho clássico:', e); }
+    }
     // NOVO (07/09/2026), "sistematização da pilha de retorno" -- achado da
     // auditoria pedida pelo usuário ("faça uma auditoria exaustiva de todos
     // os outros caminhos não-padrão do app"): 'Mapa'->'Organizar' abre a
@@ -981,7 +1025,17 @@ const App = {
     // global saem de cena (viram um cluster próprio da tela, ver mapview.js)
     // pra deixar o topo livre, só com o título — pedido explícito do usuário.
     document.body.classList.toggle('view-mapa', view === 'mapa');
-    const container = document.getElementById('view');
+    let container = document.getElementById('view');
+    /* [284ª] "Ao clicar em 'Mapa' no rodapé durante o carregamento, o botão fica ativo mas aparece a tela 'Caixa'": a tela do boot (Caixa)
+       ainda estava montando (esperando os mapas carregarem) quando o clique navegou para o Mapa; quando a montagem atrasada terminava, ela
+       escrevia no MESMO #view por cima da tela do Mapa. Agora cada navegação tem um número; se uma montagem ainda está em curso quando outra
+       navegação começa, o #view é trocado por um elemento novo (mesmo id/classes) — a montagem atrasada continua escrevendo no elemento antigo,
+       já fora da página, e a tela que aparece é sempre a do último botão clicado (o destaque do rodapé bate com ela). */
+    const seq = (this._navSeq = (this._navSeq || 0) + 1);
+    if (this._navEmCurso && container && container.parentNode) {
+      const novo = container.cloneNode(false); container.parentNode.replaceChild(novo, container); container = novo;
+      console.log('[NAV] navegação anterior ainda montando — #view trocado (a tela antiga continua num elemento fora da página).');
+    }
     // Preserva o scroll de cada tela entre visitas (pedido do usuário — ver
     // `_viewScrollMemory` acima): guarda onde a tela que está SAINDO ficou
     // rolada antes de limpar o container, devolve depois de montar a nova
@@ -989,6 +1043,7 @@ const App = {
     this._viewScrollMemory[this.currentView] = container.scrollTop;
     container.innerHTML = '';
     this.currentView = view;
+    this._navEmCurso = (this._navEmCurso || 0) + 1;   /* [284ª] */
     // NOVO (07/09/2026), pedido verbatim (debug): mede quanto tempo cada
     // tela leva pra montar (ex.: a tela "tabela", montada logo no boot —
     // se o catálogo tiver muitos itens, desenhar todas as linhas da tabela
@@ -1019,6 +1074,9 @@ const App = {
       // botão "🔄 Recarregar", ainda visível depois de fechar o modal).
       if (typeof ModuleHost !== 'undefined') ModuleHost.showLoadError(`Tela "${this.titles[view] || view}"`, e);
     }
+    this._navEmCurso = Math.max(0, (this._navEmCurso || 1) - 1);
+    if (seq !== this._navSeq) { console.log(`[NAV] views.${view}.mount() terminou depois de outra navegação — ignorada (a tela mostrada é "${this.currentView}").`); return; }   /* [284ª] */
+    document.querySelectorAll('.bsp-botoes-btn, .bottomnav button').forEach((b) => b.classList.toggle('active', b.dataset.view === this.currentView));   /* [284ª] reafirma o destaque do rodapé */
     container.scrollTop = this._viewScrollMemory[view] || 0;
   },
 
@@ -1075,6 +1133,8 @@ const App = {
   // 100% compatível com todo código existente (uma Promise "solta" a mais,
   // igual várias outras chamadas fire-and-forget já existentes no app).
   async openView3D(ambienteId) {
+    // [302ª] versão sem o "Ver em 3D" (ver js/modulos-app.js): avisa em vez de quebrar
+    if (!this._tem('ver3d')) { Utils.toast('🧊 O "Ver em 3D" não faz parte desta versão do app.', { type: 'warn' }); return; }
     // Bug relatado pelo usuário: "Ver em 3D não está funcionando" — na
     // prática a view 3D montava normalmente por baixo, mas esta função
     // pulava por cima do desmonte da tela anterior (ao contrário de
@@ -1108,7 +1168,7 @@ const App = {
     // (só truthy enquanto realmente montado) antes de chamar unmount() de
     // novo — mantém a limpeza defensiva de contexto WebGL pro caso em que o
     // 3D já estivesse mesmo montado, sem o efeito colateral no caminho 2D.
-    if (View3D._container) View3D.unmount?.();
+    if (View3D._container) window.View3D?.unmount?.();
     container.innerHTML = '';
     document.getElementById('view-title').textContent = 'Visualização 3D';
     // BUG CORRIGIDO (07/09/2026), pedido verbatim: "inquebrável, tudo com
@@ -1469,7 +1529,7 @@ const App = {
           // tipo/descrição novos podem precisar de um ícone da internet (mesmo fluxo de um item novo)
           Icons.maybeEnrichWithRemoteIcon(saved).then(() => { try { if (typeof TableView !== 'undefined') TableView.updateRowIcon?.(saved); } catch (e) { /* ignora */ } }).catch(() => {});
         }
-        AmbientePhotos.refreshIfOpen?.(); // se um orb mostrava o patrimônio/descrição antigos, atualiza na hora
+        window.AmbientePhotos?.refreshIfOpen?.(); // se um orb mostrava o patrimônio/descrição antigos, atualiza na hora
         AutoSave.pushItem(saved, { isUpdate: !!alvo }).catch(() => {});
         P2PModule.pushItem(saved).catch(() => {}); // envia direto pro outro aparelho conectado (sem servidor), se houver
         LocalBackup.pushItem(saved); // cópia leve (só patrimônio/tipo/setor) no localStorage deste aparelho
@@ -1491,7 +1551,8 @@ const App = {
         // `alvo` acima): abre o mesmo modal de vínculo pedido pelo usuário
         // pra fotos (task #108), agora pra patrimônios (task #109) — ver
         // _openItemLinkModal abaixo.
-        if (!alvo && !opts.semVinculo) this._openItemLinkModal(saved);   // [01/10/2026] NOVO (32ª rodada) — opts.semVinculo: usado pelo '+ Novo' do seletor de patrimônio (Utils.pickItem), que já associa o item escolhido
+        // [301ª] sem a Planta baixa não há mapa nem foto de ambiente para vincular — não pergunta (ver js/modulos-app.js)
+        if (!alvo && !opts.semVinculo && (this._tem('planta') || this._tem('fotos'))) this._openItemLinkModal(saved);   // [302ª] precisa do mapa 2D ou das fotos   // [01/10/2026] NOVO (32ª rodada) — opts.semVinculo: usado pelo '+ Novo' do seletor de patrimônio (Utils.pickItem), que já associa o item escolhido
       } catch (err) {
         // Sem isto, qualquer erro inesperado aqui dentro deixava o botão "Salvar"
         // preso (desabilitado, sem nenhum aviso) — parecendo que ele tinha
@@ -1669,7 +1730,7 @@ const App = {
       };
       overlay.querySelector('#qp-close').onclick = () => finish(null);
       navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 960 } },
+        video: Utils.cameraVideoConstraints('environment'),
         audio: false,
       }).then((s) => { stream = s; video.srcObject = s; }).catch((e) => {
         console.warn('Erro ao acessar câmera (tirar foto rápida):', e);
@@ -1682,26 +1743,32 @@ const App = {
         canvas.width = video.videoWidth;
         canvas.height = video.videoHeight;
         canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
-        const dataUrl = await Utils.resizeImage(canvas, 2400, 0.85);
-        const thumbDataUrl = await Utils.resizeImage(canvas, 220, 0.75);
-        const map = await DB.getOrCreateSingleMap();
-        // [25/09/2026] NOVO -- pedido verbatim: "a foto tratada por este
-        // metodo [Anexar foto -> Foto desse patrimonio] acaba aparecendo
-        // junto com as outras fotos em 'Mapa'->'Fotos'. Nao deve ser assim
-        // [...] Fica, entao, 'fotos do ambiente' [...] e as 'fotos de
-        // patrimonio'." -- esta e a UNICA chamada de _takeQuickPhoto (vem
-        // do botao "Tirar foto" dentro do seletor de "Anexar foto", ver
-        // App._pickExistingPhoto acima), entao toda foto tirada por aqui e,
-        // por definicao, uma foto de patrimonio -- tipo: 'patrimonio'
-        // (MESMA convencao que capture.js ja usa pra "Este e um
-        // patrimonio", ver comentario grande em db.js addAmbientePhoto) ja
-        // a exclui de 'Mapa'->'Fotos' por padrao (ver db.js
-        // getPhotosByAmbiente) e a coloca na fileira separada revelada pelo
-        // botao "Fotos de patrimonio" (ver ambientephotos.js).
-        const photo = await DB.addAmbientePhoto({ ambienteId: map.id, dataUrl, thumbDataUrl, nome: '', setor: sessionStorage.getItem('catalogo_setor_sessao') || '', tipo: 'patrimonio' });
+        const photo = await App._salvarFotoRapida(canvas);
         finish(photo);
       };
     });
+  },
+
+  /** [141ª rodada] Grava a foto rápida (patrimônio) a partir de um canvas — usado pela câmera ao vivo e pelo seletor do sistema. */
+  async _salvarFotoRapida(canvas) {
+    const dataUrl = await Utils.resizeImage(canvas, 2400, 0.85);
+    const thumbDataUrl = await Utils.resizeImage(canvas, 220, 0.75);
+    const map = await DB.getOrCreateSingleMap();
+    // [25/09/2026] NOVO -- pedido verbatim: "a foto tratada por este
+    // metodo [Anexar foto -> Foto desse patrimonio] acaba aparecendo
+    // junto com as outras fotos em 'Mapa'->'Fotos'. Nao deve ser assim
+    // [...] Fica, entao, 'fotos do ambiente' [...] e as 'fotos de
+    // patrimonio'." -- esta e a UNICA chamada de _takeQuickPhoto (vem
+    // do botao "Tirar foto" dentro do seletor de "Anexar foto", ver
+    // App._pickExistingPhoto acima), entao toda foto tirada por aqui e,
+    // por definicao, uma foto de patrimonio -- tipo: 'patrimonio'
+    // (MESMA convencao que capture.js ja usa pra "Este e um
+    // patrimonio", ver comentario grande em db.js addAmbientePhoto) ja
+    // a exclui de 'Mapa'->'Fotos' por padrao (ver db.js
+    // getPhotosByAmbiente) e a coloca na fileira separada revelada pelo
+    // botao "Fotos de patrimonio" (ver ambientephotos.js).
+    const photo = await DB.addAmbientePhoto({ ambienteId: map.id, dataUrl, thumbDataUrl, nome: '', setor: sessionStorage.getItem('catalogo_setor_sessao') || '', tipo: 'patrimonio' });
+    return photo;
   },
 
   /**
@@ -1733,8 +1800,8 @@ const App = {
         <div class="handle"></div>
         <h3 style="margin-top:0">Patrimônio cadastrado — vincular a um lugar?</h3>
         <div style="display:flex; flex-direction:column; gap:8px">
-          <button type="button" class="btn block" id="il-mapa" title="Escolher, na planta baixa 2D, onde este patrimônio fica">🗺️ Vincular a um lugar no mapa</button>
-          <button type="button" class="btn secondary block" id="il-foto" title="Marcar, numa foto já existente, onde este patrimônio está">📷 Vincular a uma posição em uma foto</button>
+          <button type="button" class="btn block so-planta" id="il-mapa" title="Escolher, na planta baixa 2D, onde este patrimônio fica">🗺️ Vincular a um lugar no mapa</button>
+          <button type="button" class="btn secondary block so-fotos" id="il-foto" title="Marcar, numa foto já existente, onde este patrimônio está">📷 Vincular a uma posição em uma foto</button>
           <button type="button" class="btn secondary block" id="il-skip" title="Guardar o item na 📦 Caixa por enquanto — dá pra vincular depois">Deixar sem vínculo por enquanto</button>
         </div>
       </div>`;
@@ -1785,6 +1852,13 @@ const App = {
    * vez de uma mapPhoto. Usado tanto pela opção 3 do modal acima quanto por
    * um "Cancelar" no meio das opções 1/2.
    */
+  /** [301ª] NOVO — pedido verbatim: "Se a 'Planta baixa' não for selecionada, então, o app fica só com o modo de
+   *  operação 'Conferência de patrimônios' [...] o 2D e 3D também ficariam de fora." — a Planta baixa (Mapa, 2D, 3D,
+   *  Caixa, fotos do ambiente) está nesta versão do app? (ver js/modulos-app.js) */
+  _temPlanta() { return !window.ModulosApp || window.ModulosApp.tem('planta'); },
+  /** [302ª] o módulo `id` (ver js/modulos-app.js) está nesta versão do app? */
+  _tem(id) { return !window.ModulosApp || window.ModulosApp.tem(id); },
+
   async _autoPlaceItem(itemId) {
     try {
       // [26/09/2026] MUDADO -- pedido verbatim: "há uma vinculação automática
@@ -1797,7 +1871,7 @@ const App = {
       // manualmente (🗺️ no mapa, ou uma posição numa foto).
       const item = await DB.getItem(itemId);
       if (!item) return;
-      await MapView._refreshMapaIfShowing?.();
+      await window.MapView?._refreshMapaIfShowing?.();
       Utils.toast('Patrimônio guardado na 📦 Caixa, sem posição no mapa — vincule manualmente quando quiser.', { type: 'ok' });
     } catch (err) {
       console.error('Falha ao posicionar item automaticamente:', err);
@@ -1848,6 +1922,7 @@ const App = {
     return null;
   },
   async verNoMapa2D(pos) {
+    if (!this._tem('planta')) { Utils.toast('📐 A Planta baixa (2D) não faz parte desta versão do app.', { type: 'warn' }); return; }   // [302ª]
     if (pos.ambienteId) await DB.setSetting('ambienteAtualId', pos.ambienteId); // item 4: troca pro mapa certo, se for outro
     await this.navigate('mapa');
     // [01/10/2026] CORRIGIDO (33ª rodada) — pedido verbatim: "ao clicar em '2D', deveria conduzir para onde o patrimônio está marcado no mapa 2D [...] Atualmente, ao clicar em '2D', vai para a tela do 'Mapa', em vez de 'Mapa'->'Planta baixa'->posição específica no mapa 2D." CAUSA RAIZ: `navigate('mapa')` só abre a tela de ENTRADA do Mapa (sub-tela 'entry'); o renderer da Planta baixa nem existe ali, então `flyViewTo`/`centerViewOnPoint` (que saem se `_renderer`/`_map` faltam) não faziam nada. Agora entra em 'planta' (a mesma troca que o botão "Planta baixa" faz) e só então voa até a posição.
@@ -1869,7 +1944,7 @@ const App = {
     const modo2d = cfg2d.modoVoo2D || 'animado';
     if (modo2d === 'direto' && typeof MapView.centerViewOnPoint === 'function') MapView.centerViewOnPoint(pos.x, pos.y, 150);
     else if (typeof MapView.flyViewTo === 'function') MapView.flyViewTo(pos.x, pos.y, { zoomPct: 150, modo: modo2d });
-    else MapView.centerViewOnPoint?.(pos.x, pos.y, 150);
+    else window.MapView?.centerViewOnPoint?.(pos.x, pos.y, 150);
   },
   /** NOVO (04/09/2026), pedido verbatim: "No card de informações do
    *  patrimônio deve ter mais uma informação: 'Marcação em foto'... Quando
@@ -1912,6 +1987,7 @@ const App = {
   },
 
   async verNoMapa3D(pos) {
+    if (!this._tem('ver3d')) { Utils.toast('🧊 O "Ver em 3D" não faz parte desta versão do app.', { type: 'warn' }); return; }   // [302ª]
     // ATUALIZADO (04/09/2026), item 5 — modo lido direto de "⚙️
     // Configurações do mapa › 3D › 🚀 Modo de voo 3D" (padrão 'orbita'), em
     // vez de perguntar com um seletor modal a cada viagem (ver comentário
@@ -2195,7 +2271,8 @@ const App = {
                como pedido. 📍 (alfinete vermelho) desabilitado quando o
                item não tem NENHUMA marcação (orb) em foto de ambiente
                nenhuma — ver DB.findOrbFotoByItem/App.verMarcacaoEmFoto. -->
-          <div class="k">Marcação em foto</div><div class="v">${marcacaoFoto ? Utils.escapeHtml(marcacaoFoto.photo.nome || '(foto sem nome)') : '—'} <button type="button" class="icon-btn sm" id="di-marcacao-foto" ${marcacaoFoto ? '' : 'disabled'} title="${marcacaoFoto ? 'Ver a marcação deste patrimônio na foto' : 'Este patrimônio ainda não tem nenhuma marcação (orb) em foto nenhuma'}">📍</button></div>
+          <!-- [301ª/302ª] .so-fotos / .so-mapa2d3d / .so-planta / .so-ver3d: somem numa versão sem o módulo (html.sem-<id>, ver css/style.css) -->
+          <div class="k so-fotos">Marcação em foto</div><div class="v so-fotos">${marcacaoFoto ? Utils.escapeHtml(marcacaoFoto.photo.nome || '(foto sem nome)') : '—'} <button type="button" class="icon-btn sm" id="di-marcacao-foto" ${marcacaoFoto ? '' : 'disabled'} title="${marcacaoFoto ? 'Ver a marcação deste patrimônio na foto' : 'Este patrimônio ainda não tem nenhuma marcação (orb) em foto nenhuma'}">📍</button></div>
           <!-- NOVO (03/09/2026), pedido verbatim: "Assim como em 'Mapa'->
                'Foto' tem o botão 'Editar a posição desta foto no mapa', deve
                haver um botão igual a este ao acessar os patrimônios já
@@ -2203,7 +2280,7 @@ const App = {
                #di-map-link abaixo), mesmo texto/mecanismo do botão análogo
                de ambientephotos.js (_openMapLinkFlow/#ambphotos-map-link):
                texto muda conforme já ter posição salva ou não. -->
-          <div class="k">Posição no mapa</div><div class="v">${posMapaHtml} <button type="button" class="icon-btn sm" id="di-map-link" title="${typeof item.mapaX === 'number' ? 'Editar a posição deste patrimônio no mapa' : 'Vincular este patrimônio a um lugar no mapa'}">🗺️</button>
+          <div class="k so-mapa2d3d">Posição no mapa</div><div class="v so-mapa2d3d">${posMapaHtml} <button type="button" class="icon-btn sm so-planta" id="di-map-link" title="${typeof item.mapaX === 'number' ? 'Editar a posição deste patrimônio no mapa' : 'Vincular este patrimônio a um lugar no mapa'}">🗺️</button>
           <!-- NOVO (03/09/2026), pedido verbatim (item 1): "coloque também a
                possibilidade de ver onde está no mapa 2D... e no mapa 3D...
                Estes novos botões só devem ficar habilitados quando houver
@@ -2212,8 +2289,8 @@ const App = {
                autoPlaceOnMap acima) não conta como "posição definida" pra
                este botão, mesmo espírito do "—" mostrado acima quando não
                há mapaX/mapaY nenhum. -->
-          <button type="button" class="icon-btn sm" id="di-map-view2d" ${posMapa ? '' : 'disabled'} title="Ver no mapa 2D">👁️2D</button>
-          <button type="button" class="icon-btn sm" id="di-map-view3d" ${posMapa ? '' : 'disabled'} title="Ver no mapa 3D">👁️3D</button>
+          <button type="button" class="icon-btn sm so-planta" id="di-map-view2d" ${posMapa ? '' : 'disabled'} title="Ver no mapa 2D">👁️2D</button>
+          <button type="button" class="icon-btn sm so-ver3d" id="di-map-view3d" ${posMapa ? '' : 'disabled'} title="Ver no mapa 3D">👁️3D</button>
           </div>
           <div class="k">Geolocalização (GPS)</div><div class="v">${(typeof item.geoLat === 'number' && typeof item.geoLng === 'number') ? `<a href="${Geo.mapsLink(item.geoLat, item.geoLng)}" target="_blank" rel="noopener">${item.geoLat.toFixed(5)}, ${item.geoLng.toFixed(5)}</a>${typeof item.geoAccuracy === 'number' ? ` (±${Math.round(item.geoAccuracy)}m)` : ''}` : '—'}</div>
           <!-- Pedido do usuário (27/08/2026): removido o campo "Inserido em"
@@ -2340,7 +2417,7 @@ const App = {
       // Se este item tinha um orb marcado numa foto do ambiente (a janela de
       // detalhes pode ter sido aberta tocando nesse orb), atualiza o rótulo
       // pra "(item removido)" na hora, sem precisar trocar de foto e voltar.
-      AmbientePhotos.refreshIfOpen?.();
+      window.AmbientePhotos?.refreshIfOpen?.();
       History.push({
         label: 'excluir item',
         undo: async () => { await DB.putItemRaw(snapshot); LocalBackup.pushItem(snapshot); },
@@ -2378,22 +2455,61 @@ const App = {
    */
   _registerServiceWorker() {
     if (!('serviceWorker' in navigator)) return;
-    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
+    if (window.__PREVIA_EXPORTACAO) return;   // [303ª] a pré-visualização do exportador (iframe) não registra nem atualiza o service worker
+    /* [322ª] o registro e o "guardar para offline" esperam a página abrir e ficar ociosa (nada de disputar o servidor com a abertura)
+       e o precache é de 4 em 4 em segundo plano (ver sw.js). Aberto pelo index.php (pacotes), os pacotes já são guardados ao chegar. */
+    const registrar322 = () => navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
+      navigator.serviceWorker.ready.then((r) => {
+        const lista = window.CARGA_PACOTES_ATIVA ? [...document.querySelectorAll('script[src*="server/pacote.php"]')].map((s) => s.src) : null;   // pacotes: só eles (a 2ª abertura já sai do cache)
+        const pedir = () => { try { (r.active || navigator.serviceWorker.controller)?.postMessage({ tipo: 'precache', porVez: lista ? 2 : 4, lista }); } catch (e) { /* ignora */ } };
+        if ('requestIdleCallback' in window) requestIdleCallback(pedir, { timeout: 8000 }); else setTimeout(pedir, 3000);
+      }).catch(() => {});
       const checkForUpdate = () => reg.update().catch(() => {});
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') checkForUpdate();
       });
       setInterval(checkForUpdate, 20 * 60 * 1000); // a cada 20min, enquanto a aba ficar aberta
     }).catch((e) => console.warn('SW falhou:', e));
+    const depoisDeAbrir322 = () => setTimeout(registrar322, 4000);
+    if (document.readyState === 'complete') depoisDeAbrir322(); else window.addEventListener('load', depoisDeAbrir322, { once: true });
 
     let refreshed = false;
     const hadController = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
       if (refreshed || !hadController) return;
       refreshed = true;
+      try { localStorage.setItem('app.atualizou304', String(Date.now())); } catch (e) { /* segue */ }   // [304ª] aviso depois de recarregar
       Utils.toast?.('🔄 Atualizando para a versão mais nova…', { type: 'ok', duration: 1500 });
       setTimeout(() => window.location.reload(), 600);
     });
+    this._avisoAtualizacao304().catch(() => {});
+  },
+
+  /** [304ª] NOVO — pedido verbatim: "Nas 'configurações do app', em 'Catálogo', na seção 'ATUALIZAÇÃO DO APP', diz que a cada 20min
+   *  verifica e atualiza se encontra uma versão mais nova (sem cache). Quando isto ocorrer, deve aparecer uma notificação de que houve
+   *  está atualização (caso houve modificações) nos arquivos do app."
+   *  A versão dos arquivos é o nome do cache do service worker (sw.js CACHE_VERSION, "catalogo-vNNNN"), que só muda quando os arquivos
+   *  mudam. Ao abrir, compara com a última vista neste aparelho: mudou (pela atualização automática, pelo "🔄 Forçar atualização" ou
+   *  por qualquer recarga) → aviso fixo no canto, com "🗒️ Ver o que mudou" (Log de alterações). Fica no Log de eventos também. */
+  async _avisoAtualizacao304() {
+    if (!('caches' in window) || window.__PREVIA_EXPORTACAO) return;
+    await new Promise((r) => setTimeout(r, 2500));   // o service worker novo já ativou e apagou o cache antigo
+    const num = (k) => +((/^catalogo-v(\d+)/.exec(k) || [])[1] || 0);
+    const ks = (await caches.keys()).filter((k) => num(k) > 0).sort((a, b) => num(a) - num(b));
+    const atual = ks[ks.length - 1]; if (!atual) return;
+    let antes = null, flag = null;
+    try { antes = localStorage.getItem('app.versaoCache304'); flag = localStorage.getItem('app.atualizou304'); localStorage.setItem('app.versaoCache304', atual); localStorage.removeItem('app.atualizou304'); } catch (e) { return; }
+    if (!antes || antes === atual) return;   // 1ª vez neste aparelho, ou nada mudou
+    const txt = `✅ O app foi atualizado: arquivos novos carregados (${antes.replace('catalogo-', '')} → ${atual.replace('catalogo-', '')})${flag ? ', pela verificação automática' : ''}.`;
+    try { window.EventLog?.log?.(txt, { tipo: 'info' }); } catch (e) { /* ignora */ }
+    const av = document.createElement('div');
+    av.className = 'aviso-atualizacao304'; av.setAttribute('role', 'status');
+    av.innerHTML = `<span>${Utils.escapeHtml(txt)}</span><button type="button" class="btn secondary sm" data-log title="Abre o Log de alterações (o que mudou em cada versão)">🗒️ Ver o que mudou</button><button type="button" class="icon-btn sm" data-x title="Fechar">✕</button>`;
+    document.body.appendChild(av);
+    av.querySelector('[data-x]').onclick = () => av.remove();
+    av.querySelector('[data-log]').onclick = () => { av.remove(); try { window.ModalCards?.open('changelog'); } catch (e) { /* ignora */ } };
+    setTimeout(() => { if (av.isConnected) av.classList.add('saindo'); }, 30000);
+    setTimeout(() => av.remove(), 31000);
   },
 
   /** Pedido do usuário (28/08/2026): "Arrume algum jeito de colocar um
@@ -2451,3 +2567,26 @@ window.addEventListener('DOMContentLoaded', () => {
     }
   });
 });
+
+/* [279ª] Progresso da inicialização (barra do topo, #boot-bar): usado pela carga dos mapas (js/persistence-state.js carregarTudo) —
+   "Carregando os mapas… N de M blocos" com o preenchimento proporcional; some sozinha ao terminar (se o boot já tiver escondido a barra). */
+window.BootProgresso = {
+  _ativo: false,
+  etapa(texto, frac) {
+    const bar = document.getElementById('boot-bar'); if (!bar) return;
+    this._ativo = true; this._estavaOculta = this._estavaOculta == null ? bar.classList.contains('hidden') : this._estavaOculta;
+    bar.classList.remove('hidden'); bar.classList.add('boot-bar--determinate');
+    const fill = bar.querySelector('.boot-bar-fill'), label = bar.querySelector('.boot-bar-label');
+    if (fill && Number.isFinite(frac)) fill.style.width = Math.round(Math.max(0, Math.min(1, frac)) * 100) + '%';
+    if (label && texto) label.textContent = texto;
+  },
+  fim(texto) {
+    const bar = document.getElementById('boot-bar'); if (!bar) return;
+    const label = bar.querySelector('.boot-bar-label'), fill = bar.querySelector('.boot-bar-fill');
+    if (label && texto) label.textContent = texto; if (fill) fill.style.width = '100%';
+    const ocultar = this._estavaOculta; this._ativo = false; this._estavaOculta = null;
+    if (ocultar) setTimeout(() => { if (!this._ativo) bar.classList.add('hidden'); }, 500);
+    else if (label) setTimeout(() => { if (!this._ativo && !bar.classList.contains('hidden')) label.textContent = 'Montando a tela…'; }, 400);
+  },
+};
+

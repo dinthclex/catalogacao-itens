@@ -426,6 +426,14 @@ const WINDOW_TYPES = {
   // vidro em si não usa mais `color` de nenhuma janela (ver pedido "todo
   // vidro deve ser representado como no Minecraft", tratado só no motor 3D).
   correr_2folhas: { label: 'Vidro de correr — 2 folhas (204,5×108cm, catálogo)', color: '#bfe3ff', frameColor: '#c7ccd4', material: 'correr2folhas' },
+  /* [218ª] janelas medidas pelo usuário (com fotos) — `preset` preenche Largura/Altura ao escolher o tipo; `detalhe` = desenho 3D próprio
+   * (Engine3D._buildJanelaDetalhada). Medidas diferentes do preset mostram "✏️ Personalizado" na lista (mesma regra da 217ª). */
+  aluminio_basculante: { label: 'Alumínio — basculante alta, 2 folhas, alavanca à esquerda (215,5 × 46 cm)', color: '#bfe3ff', frameColor: '#d4d7da', material: 'aba', detalhe: 'basculante', preset: { largura: 2.155, altura: 0.46 } },
+  aluminio_correr3: { label: 'Alumínio — correr 3 folhas, 2 trilhos (341 × 116,5 cm)', color: '#bfe3ff', frameColor: '#d9dcdf', material: 'correr', detalhe: 'correr3', preset: { largura: 3.41, altura: 1.165 } },
+  madeira_1vidro: { label: 'Madeira — 1 janela de vidro fixo (107 × 62,8 cm, moldura 4,3 cm)', color: '#bfe3ff', frameColor: '#6e3b1f', material: 'aba', detalhe: 'madeira1', preset: { largura: 1.07, altura: 0.628 } },
+  madeira_2vidros: { label: 'Madeira — 2 janelas lado a lado (2 × 117,3 × 63 cm, moldura 4,5 cm)', color: '#bfe3ff', frameColor: '#6e3b1f', material: 'aba', detalhe: 'madeira2', preset: { largura: 2.346, altura: 0.63 } },
+  /* [220ª] "Janela 1": madeira com moldura de 3 relevos na frente e 2 atrás, cantos a 45°, haste central e 2 vidros fixos */
+  madeira_3relevos: { label: 'Madeira — 2 vidros fixos com haste central, moldura de 3 relevos (235,5 × 118 cm, a 101,5 cm do chão)', color: '#bfe3ff', frameColor: '#7a3f20', material: 'aba', detalhe: 'madeira3relevos', preset: { largura: 2.355, altura: 1.18, alturaPeitoril: 1.015 } },
 };
 // Expostos em window (mesmo padrão de OBJECT3D_PROFILES em engine3d.js) pra
 // quem monta o 3D reaproveitar a MESMA tabela de cores/tipos, sem duplicar.
@@ -438,6 +446,9 @@ window.WINDOW_TYPES = WINDOW_TYPES;
 // separado (ver MapSelection.FILL_ALPHA/MapSelection.MODES, pedido do usuário 25/08/2026:
 // "tudo referente as funções de selecionar, deixe em um arquivo separado").
 
+/** [222ª] Snap PRECISO: múltiplo exato do passo, sem resíduo de ponto flutuante (arredonda a 6 casas — micrômetro). */
+function snapPreciso(v, step) { if (!(step > 0)) return v; return +(Math.round(v / step) * step).toFixed(6); }
+window.snapPreciso = snapPreciso;
 class Map2DRenderer {
   constructor(canvas) {
     this.canvas = canvas;
@@ -560,23 +571,20 @@ class Map2DRenderer {
     const lineStepPx = lineStep * pxPerMeter;
     const dotStepPx = dotStep * pxPerMeter;
     if (!isFinite(lineStepPx) || lineStepPx < 1) return;
-    const origin = this.worldToScreen(0, 0);
+    /* [260ª] Pedido: "Ao dar zoom até o limite do mapa, a grade pontilhada entre um 'mm' e outro 'mm' fica com os pontos desalinhados."
+       Causa: o referencial local ficava ancorado na ORIGEM do mundo (0,0). No zoom máximo (~480 000 px/m) estar a 50 m dela já põe a
+       origem a ~2,4·10⁷ px da tela — e o Canvas2D guarda transformação e coordenadas em float32 (passo de 1–2 px nessa grandeza), então os
+       pontos caíam numa malha quantizada: espaçamento irregular e pontos "nadando" ao arrastar. Agora: (1) a âncora é o cruzamento da grade
+       de LINHAS mais perto do centro da vista (múltiplo exato do passo, então a grade continua alinhada ao mundo) — as coordenadas locais
+       ficam pequenas; (2) as posições vêm de índices inteiros (i·passo), sem somar passo a passo; (3) sem giro, cada ponto/linha é
+       arredondado para o pixel (pontos nítidos e equidistantes); (4) todos os pontos vão num único path (rect) — um fill só. */
+    const ax = Math.round(this.view.cx / lineStep) * lineStep, ay = Math.round(this.view.cy / lineStep) * lineStep;
+    const origin = this.worldToScreen(ax, ay);
     const rot = this.view.rot || 0;
 
     ctx.save();
-    // NOVO (03/09/2026) — pedido do usuário: "girar toda a grade". Antes
-    // desta rodada, a grade era desenhada com um atalho em espaço de TELA
-    // (linhas sempre verticais/horizontais, offset só pelo módulo de
-    // origin.x/y) — rápido, mas incapaz de girar (não é o "funil"
-    // worldToScreen que o resto do arquivo usa). Agora desenha dentro de um
-    // referencial LOCAL centrado e girado em `origin` (translate+rotate,
-    // mesma rotação de worldToScreen) — dentro dele, a grade volta a ser
-    // simples linhas H/V (como sempre foi), e o ctx.rotate cuida de
-    // exibi-las giradas na tela. Como esse referencial pode ficar fora do
-    // retângulo visível (mapa bem afastado/girado), a faixa de linhas a
-    // desenhar não pode mais ser só "0..w"/"0..h" — os 4 cantos da tela são
-    // transformados pro referencial local (`toLocal`) pra achar exatamente
-    // que faixa cobre a tela inteira, com uma margem de 1 passo.
+    // NOVO (03/09/2026) — pedido do usuário: "girar toda a grade" — referencial LOCAL centrado e girado na âncora (translate+rotate,
+    // mesma rotação de worldToScreen); os 4 cantos da tela são levados ao referencial local para achar a faixa que cobre a tela.
     const cos = Math.cos(-rot), sin = Math.sin(-rot);
     const toLocal = (sx, sy) => {
       const dx = sx - origin.x, dy = sy - origin.y;
@@ -587,33 +595,35 @@ class Map2DRenderer {
     const maxLx = Math.max(...corners.map((c) => c.x));
     const minLy = Math.min(...corners.map((c) => c.y));
     const maxLy = Math.max(...corners.map((c) => c.y));
-
-    ctx.translate(origin.x, origin.y);
-    if (rot) ctx.rotate(rot);
-    // Subgrade de PONTOS primeiro (fica "por baixo" das linhas maiores,
-    // visualmente mais discreta) — um pontinho em cada interseção da
-    // subdivisão de 10x10 dentro de cada célula da grade de linhas.
+    const reto = !rot;   /* sem giro: desenha direto em coordenadas de tela, arredondadas ao pixel */
+    const ox = reto ? origin.x : 0, oy = reto ? origin.y : 0, px = (v) => (reto ? Math.round(v) : v);
+    if (!reto) { ctx.translate(origin.x, origin.y); ctx.rotate(rot); }
+    // Subgrade de PONTOS primeiro (por baixo das linhas) — um ponto em cada interseção da subdivisão 10×10 de cada célula.
     if (dotStepPx >= 3) {
       ctx.fillStyle = '#404245';
-      const r = Math.min(1.2, dotStepPx * 0.12);
-      const startX = Math.floor(minLx / dotStepPx) * dotStepPx - dotStepPx;
-      const startY = Math.floor(minLy / dotStepPx) * dotStepPx - dotStepPx;
-      for (let x = startX; x <= maxLx + dotStepPx; x += dotStepPx) {
-        for (let y = startY; y <= maxLy + dotStepPx; y += dotStepPx) {
-          ctx.fillRect(x - r, y - r, r * 2, r * 2);
-        }
+      const r = Math.min(1.2, dotStepPx * 0.12), lado = reto ? Math.max(1, Math.round(r * 2)) : r * 2, meio = lado / 2;
+      const i0 = Math.floor(minLx / dotStepPx) - 1, i1 = Math.ceil(maxLx / dotStepPx) + 1, j0 = Math.floor(minLy / dotStepPx) - 1, j1 = Math.ceil(maxLy / dotStepPx) + 1;
+      if ((i1 - i0) * (j1 - j0) < 400000) {
+        /* [361ª] "deve ter uma opção de alto contraste [da grade]. Como os pontos da grade são brancos, se o fundo for muito claro, acaba por não
+           ter contraste" (fundo claro = foto/câmera ortográfica/imagem de referência por baixo): com Configurações 2D › "Grade em alto contraste",
+           cada ponto ganha um contorno escuro e o miolo claro — aparece sobre fundo escuro E claro. */
+        const ac361 = !!(window.MapConfig && MapConfig._cache && MapConfig._cache.gradeAltoContraste361);
+        if (ac361) { ctx.fillStyle = 'rgba(0,0,0,.85)'; ctx.beginPath(); for (let i = i0; i <= i1; i++) { const x = px(ox + i * dotStepPx) - meio - 1; for (let j = j0; j <= j1; j++) ctx.rect(x, px(oy + j * dotStepPx) - meio - 1, lado + 2, lado + 2); } ctx.fill(); ctx.fillStyle = '#f8fafc'; }
+        ctx.beginPath();
+        for (let i = i0; i <= i1; i++) { const x = px(ox + i * dotStepPx) - meio; for (let j = j0; j <= j1; j++) ctx.rect(x, px(oy + j * dotStepPx) - meio, lado, lado); }
+        ctx.fill();
       }
     }
-    // Grade de LINHAS (passo maior, 10x o da subgrade) — tracejada (pedido
-    // do usuário: padrão [1,4]), não sólida, pra não pesar visualmente.
+    // Grade de LINHAS (passo 10× o da subgrade) — tracejada [1,4]; a fase do tracejado sai da âncora (pequena), não da origem do mundo.
     ctx.strokeStyle = '#6c6e70';
     ctx.lineWidth = 1;
     ctx.setLineDash([1, 4]);
-    const startXL = Math.floor(minLx / lineStepPx) * lineStepPx - lineStepPx;
-    const startYL = Math.floor(minLy / lineStepPx) * lineStepPx - lineStepPx;
+    const k0 = Math.floor(minLx / lineStepPx) - 1, k1 = Math.ceil(maxLx / lineStepPx) + 1, l0 = Math.floor(minLy / lineStepPx) - 1, l1 = Math.ceil(maxLy / lineStepPx) + 1;
+    const y0 = oy + l0 * lineStepPx, y1 = oy + l1 * lineStepPx, x0 = ox + k0 * lineStepPx, x1 = ox + k1 * lineStepPx, meioPx = reto ? 0.5 : 0;   /* começa num cruzamento: o tracejado fica preso à grade */
     ctx.beginPath();
-    for (let x = startXL; x <= maxLx + lineStepPx; x += lineStepPx) { ctx.moveTo(x, minLy - lineStepPx); ctx.lineTo(x, maxLy + lineStepPx); }
-    for (let y = startYL; y <= maxLy + lineStepPx; y += lineStepPx) { ctx.moveTo(minLx - lineStepPx, y); ctx.lineTo(maxLx + lineStepPx, y); }
+    for (let k = k0; k <= k1; k++) { const x = px(ox + k * lineStepPx) + meioPx; ctx.moveTo(x, y0); ctx.lineTo(x, y1); }
+    for (let l = l0; l <= l1; l++) { const y = px(oy + l * lineStepPx) + meioPx; ctx.moveTo(x0, y); ctx.lineTo(x1, y); }
+    if (window.MapConfig && MapConfig._cache && MapConfig._cache.gradeAltoContraste361) { ctx.save(); ctx.setLineDash([]); ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = 3; ctx.stroke(); ctx.restore(); ctx.strokeStyle = '#e2e8f0'; }   /* [361ª] alto contraste: traço escuro por baixo, claro por cima */
     ctx.stroke();
     ctx.restore();
   }
@@ -653,18 +663,46 @@ class Map2DRenderer {
   _getIconImage(tipo) {
     if (this._iconImgCache.has(tipo)) return this._iconImgCache.get(tipo);
     const img = new Image();
+    img.onload = () => { if (window.MapView) MapView._redrawDirty = true; };   /* [217ª] 2D por demanda: o ícone chegou → redesenha 1 vez */
     const url = window.Icons?.dataUrlForKey?.(tipo, '#e7ecf5');
     if (url) img.src = url;
     this._iconImgCache.set(tipo, img);
     return img;
   }
 
+  /** [290ª] Pedido: "gargalos no 2D, ao dar zoom [...] mais de 1000% (no canteiro ou algum elemento está sendo desenhado além do necessário)".
+   *  O ícone do catálogo era desenhado do tamanho do objeto na tela (60 % da caixa) a partir de uma imagem SVG: a 1000 % um piso de 4 m vira
+   *  um ícone de ~90 000 px e o navegador RE-RASTERIZA o SVG nesse tamanho a cada passo do zoom (memória e tempo enormes, no quadro).
+   *  Agora: (1) o ícone é rasterizado UMA vez num bitmap de 192 px (canvas) e reaproveitado — escalar um bitmap é barato na GPU; (2) o ícone
+   *  na tela tem no máximo 160 px (é um símbolo; maior não acrescenta nada). */
+  _getIconBitmap(tipo) {
+    this._iconBmpCache = this._iconBmpCache || new Map();
+    const c = this._iconBmpCache.get(tipo); if (c) return c;
+    const img = this._getIconImage(tipo); if (!img || !img.complete || !img.naturalWidth) return null;
+    const cv = document.createElement('canvas'); cv.width = cv.height = 192;
+    try { cv.getContext('2d').drawImage(img, 0, 0, 192, 192); } catch (e) { return img; }
+    this._iconBmpCache.set(tipo, cv); return cv;
+  }
+  _iconTamMax2D() { const v = window.MapConfig && MapConfig._cache && +MapConfig._cache.icone2DMaxPx290; return v > 0 ? v : 160; }
+
   resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const _dprMax = window.MapConfig && MapConfig._cache && +MapConfig._cache.resolucao2D;   /* [227ª] teto de resolução do mapa 2D (otimizador de FPS / Configurações) */
+    const dpr = _dprMax > 0 ? Math.min(window.devicePixelRatio || 1, _dprMax) : Math.min(window.devicePixelRatio || 1, 2);
     this.dpr = dpr; // guardado na instância p/ uso fora daqui (ex.: cálculo de zoom% real — ver mapview.js bottombar-mapa)
     const w = Math.floor(this.canvas.clientWidth * dpr);
     const h = Math.floor(this.canvas.clientHeight * dpr);
-    if (this.canvas.width !== w || this.canvas.height !== h) { this.canvas.width = w; this.canvas.height = h; }
+    /* [361ª] "No rodapé da grade do mapa 2D, quando não cabe tudo na mesma linha, acaba surgindo uma outra linha. Quando isso acontece, todo o
+       desenho do mapa acaba dando um salto para cima": a altura do canvas muda e o centro da vista é o centro do canvas — o desenho andava meia
+       linha. Agora, quando só a altura muda e o topo do canvas fica no mesmo lugar (o rodapé ganhou/perdeu uma linha), a vista é corrigida para o
+       ponto do mundo no TOPO do canvas não sair do lugar: nada se mexe na tela. (Configurações 2D › "Rodapé sem salto", ligado por padrão.) */
+    let r361 = null; try { r361 = this.canvas.getBoundingClientRect(); } catch (e) { /* ignora */ }
+    if (this.canvas.width !== w || this.canvas.height !== h) {
+      const c361 = (window.MapConfig && MapConfig._cache) || {}, ancora = c361.rodapeSemSalto361 !== false && this.canvas.width === w && this.canvas.height > 0 && this._topo361 != null && r361 && Math.abs(r361.top - this._topo361) < 1 && this.view && this.view.zoom > 0;
+      let pA = null; if (ancora) { try { pA = this.screenToWorld(w / 2, 0); } catch (e) { pA = null; } }
+      this.canvas.width = w; this.canvas.height = h;
+      if (pA) { try { const q = this.screenToWorld(w / 2, 0); this.view.cx += pA.x - q.x; this.view.cy += pA.y - q.y; } catch (e) { /* ignora */ } }
+    }
+    if (r361) this._topo361 = r361.top;
   }
 
   setMapData(mapData) { this.mapData = mapData; }
@@ -675,7 +713,7 @@ class Map2DRenderer {
    *  padrão (fail-safe: nunca esconde nada por engano). */
   _layerVisible(layerId) {
     if (!layerId) return true;
-    const l = (this.mapData?.layers || []).find((l) => l.id === layerId);
+    const l = this.mapData ? Mapping.layerPorId340(this.mapData, layerId) : null;   /* [340ª] índice por id (era uma busca na lista inteira por elemento) */
     return !l || l.visivel !== false;
   }
 
@@ -698,6 +736,7 @@ class Map2DRenderer {
   // usaram só `entity.visibility` (linha abaixo), nunca esse motor.
   _pisoVisible(entity, isWall = false) {
     if (entity && entity.visibility === false) return false;
+    if (!isWall && window.MapView && window.MapView._tetoOculto2D && window.MapView._tetoOculto2D(entity)) return false;   // [150ª] opção 'Ocultar tetos e telhados' (Configurações 2D)
     if (this._pisoFiltro == null) return true;
     if (entity && entity.tipo === 'piso') return true;
     const andar = Mapping.getAndarDaEntidade(entity, this.mapData);
@@ -724,10 +763,13 @@ class Map2DRenderer {
    *  opacidade nas "Propriedades da camada". Sem `layerId`/camada (mesmo
    *  fail-safe de `_layerVisible`) conta como 255/totalmente opaca. */
   _layerOpacity(layerId) {
-    if (!layerId) return 1;
-    const l = (this.mapData?.layers || []).find((l) => l.id === layerId);
-    if (!l || l.opacidade == null) return 1;
-    return Utils.clamp(l.opacidade, 0, 255) / 255;
+    /* [216ª] "quando se seleciona uma camada, todas as outras camadas ganham um mesmo nível de opacidade configurável" (Configurações 2D ›
+       Método de interação de camadas; desligado por padrão) — `outrasCamadasOpacidade` (0..1) vem do MapView a cada quadro. */
+    const fo = (this.outrasCamadasOpacidade != null && this.camadaAtivaId && (this.mapData?.layers || []).length > 1 && (layerId || (this.mapData.layers[0] || {}).id) !== this.camadaAtivaId) ? this.outrasCamadasOpacidade : 1;
+    if (!layerId) return fo;
+    const l = this.mapData ? Mapping.layerPorId340(this.mapData, layerId) : null;   /* [340ª] */
+    if (!l || l.opacidade == null) return fo;
+    return Utils.clamp(l.opacidade, 0, 255) / 255 * fo;
   }
 
   /** `opts.hoverEl` (ver mapview.js _onCanvasHover/_computeHoverEl) é o
@@ -775,7 +817,51 @@ class Map2DRenderer {
    *  gravada — não os do catálogo comum, migrados por
    *  Mapping.applyDefaultShapeToObject só no `obj` de dentro de
    *  _drawFormaShape, uma cópia local que nunca chegava até aqui). */
+  /* [298ª] Pedido (verbatim): "no mapa 2D, tendo um objeto Piso selecionado, ao dar zoom de modo a ampliar o máximo possível, começa a travar
+   * quando chega próximo do limite de 6400% de zoom. No teste, o Piso estava com as dimensões: 2,405m de largura; 3,8525m de profundidade; e
+   * 0,17m de altura." — a 6400% um piso desses ocupa ~580 000 × 930 000 px de tela: o contorno tracejado da seleção, o contorno do piso, o
+   * gizmo e o preenchimento com recorte (evenodd + clip do ícone) eram mandados ao canvas com coordenadas enormes, e o rasterizador
+   * (principalmente o da GPU) passa a gastar com a geometria inteira, inclusive a parte fora da tela. Agora todo polígono maior que 4 telas é
+   * recortado na área visível (+ folga de 64 px, fora da vista) antes de virar caminho: o desenho na tela fica igual e o custo deixa de
+   * crescer com o zoom. */
+  _poligonoVisivel298(ctx, pts) {
+    if (!pts || pts.length < 3) return pts || [];
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const p of pts) { if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0]; if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1]; }
+    const W = ctx.canvas.width, H = ctx.canvas.height, lim = 4 * Math.max(W, H);
+    if (x1 - x0 < lim && y1 - y0 < lim) return pts;   /* pequeno: desenha como sempre */
+    let inv; try { inv = ctx.getTransform().inverse(); } catch (e) { return pts; }
+    let a0 = Infinity, b0 = Infinity, a1 = -Infinity, b1 = -Infinity;
+    [[0, 0], [W, 0], [W, H], [0, H]].forEach(([x, y]) => { const q = inv.transformPoint({ x, y }); if (q.x < a0) a0 = q.x; if (q.x > a1) a1 = q.x; if (q.y < b0) b0 = q.y; if (q.y > b1) b1 = q.y; });
+    const M = 64; a0 -= M; b0 -= M; a1 += M; b1 += M;
+    if (x0 >= a0 && x1 <= a1 && y0 >= b0 && y1 <= b1) return pts;
+    /* Sutherland–Hodgman contra o retângulo visível (convexo: o par/ímpar dos anéis com furos continua certo dentro dele) */
+    const cortar = (P, dentro, cruza) => { const out = []; for (let i = 0; i < P.length; i++) { const A = P[i], B = P[(i + 1) % P.length], ia = dentro(A), ib = dentro(B); if (ia) out.push(A); if (ia !== ib) out.push(cruza(A, B)); } return out; };
+    const em = (A, B, t) => [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t];
+    let Q = pts;
+    Q = cortar(Q, (p) => p[0] >= a0, (A, B) => em(A, B, (a0 - A[0]) / (B[0] - A[0]))); if (Q.length < 3) return [];
+    Q = cortar(Q, (p) => p[0] <= a1, (A, B) => em(A, B, (a1 - A[0]) / (B[0] - A[0]))); if (Q.length < 3) return [];
+    Q = cortar(Q, (p) => p[1] >= b0, (A, B) => em(A, B, (b0 - A[1]) / (B[1] - A[1]))); if (Q.length < 3) return [];
+    Q = cortar(Q, (p) => p[1] <= b1, (A, B) => em(A, B, (b1 - A[1]) / (B[1] - A[1])));
+    return Q.length < 3 ? [] : Q;
+  }
+  /** [298ª] anel fechado (px locais do ctx) no caminho atual, já recortado na área visível quando é gigante */
+  _anelVisivel298(ctx, pts) { const q = this._poligonoVisivel298(ctx, pts); if (q.length < 3) return; ctx.moveTo(q[0][0], q[0][1]); for (let i = 1; i < q.length; i++) ctx.lineTo(q[i][0], q[i][1]); ctx.closePath(); }
+  _retanguloVisivel298(ctx, x, y, w, h) { if (Math.max(Math.abs(w), Math.abs(h)) < 4 * Math.max(ctx.canvas.width, ctx.canvas.height)) { ctx.rect(x, y, w, h); return; } this._anelVisivel298(ctx, [[x, y], [x + w, y], [x + w, y + h], [x, y + h]]); }
+
   _drawObjectSelHoverRing(ctx, obj, sx, sy, pad, hover) {
+    // [150ª rodada] Eletrocalhas/perfilados/canaletas/eletrodutos/tubulações: o destaque (hover cinza / seleção ciano) segue o DESENHO, não a caixa.
+    if (window.CableTraySystem && window.CableTraySystem.ehCT(obj.tipo) && window.CableTraySystem.poligonos2D) { if (this._contornoCT(ctx, obj, sx, sy, hover ? '#9d9ea0' : '#00e5ff', hover)) return; }
+    // [101ª] Guarda-corpo LIVRE: o destaque acompanha o TUBO (traçado), não a caixa.
+    if (obj.tipo === 'guarda-corpo' && window.CustomRailing && window.CustomRailing.cfgDe(obj).formato === 'livre') {
+      const a = obj.angulo || 0, co = Math.cos(a), si = Math.sin(a), pts = window.CustomRailing.caminho(obj).map((p) => this.worldToScreen(obj.x + p[0] * co - p[1] * si, obj.y + p[0] * si + p[1] * co));
+      ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); pts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+      const w = Math.max(2, (window.CustomRailing.cfgDe(obj).espessura || 0.05) * this.view.zoom) + 8;
+      if (hover) { ctx.setLineDash([3, 3]); ctx.strokeStyle = '#9d9ea0'; ctx.lineWidth = Math.max(w, 6); }
+      else { ctx.setLineDash([4, 3]); ctx.strokeStyle = '#00e5ff'; ctx.lineWidth = Math.max(w, 6); }
+      ctx.globalAlpha = 0.55; ctx.stroke(); ctx.restore();
+      return;
+    }
     // [74ª rodada] Texto: a caixa de hover/seleção tem as MESMAS dimensões da caixa do Texto (a justa das letras, a mesma do gizmo), sem folga nem caixa simétrica.
     if (obj.tipo === 'texto3d' && window.Texto3D) {
       const bb = window.Texto3D.bbox2D(obj);
@@ -795,7 +881,7 @@ class Map2DRenderer {
       if (bb.x0 <= bb.x1) {
         const z = this.view.zoom;
         ctx.save(); ctx.translate(sx, sy); ctx.rotate((obj.angulo || 0) + this.view.rot);
-        ctx.beginPath(); ctx.rect(bb.x0 * z - pad, bb.y0 * z - pad, (bb.x1 - bb.x0) * z + pad * 2, (bb.y1 - bb.y0) * z + pad * 2);
+        ctx.beginPath(); this._retanguloVisivel298(ctx, bb.x0 * z - pad, bb.y0 * z - pad, (bb.x1 - bb.x0) * z + pad * 2, (bb.y1 - bb.y0) * z + pad * 2);   /* [298ª] */
         if (hover) { ctx.setLineDash([3, 3]); ctx.strokeStyle = '#9d9ea0'; ctx.lineWidth = 1.5; }
         else { ctx.setLineDash([4, 3]); ctx.strokeStyle = '#00e5ff'; ctx.lineWidth = 2.5; }
         ctx.stroke(); ctx.restore();
@@ -824,7 +910,7 @@ class Map2DRenderer {
     } else {
       const wpx = Math.max(6, (obj.largura || 0.5) * this.view.zoom) + pad * 2;
       const dpx = Math.max(6, (obj.profundidade || 0.5) * this.view.zoom) + pad * 2;
-      ctx.rect(-wpx / 2, -dpx / 2, wpx, dpx);
+      this._retanguloVisivel298(ctx, -wpx / 2, -dpx / 2, wpx, dpx);   /* [298ª] */
     }
     if (hover) {
       ctx.setLineDash([3, 3]);
@@ -837,6 +923,18 @@ class Map2DRenderer {
     }
     ctx.stroke();
     ctx.restore();
+  }
+
+  /** [150ª] Contorno de destaque de um objeto CT pelos polígonos do próprio desenho (preenchimento translúcido + borda). */
+  _contornoCT(ctx, obj, sx, sy, cor, tracejado) {
+    const polys = window.CableTraySystem.poligonos2D(obj); if (!polys || !polys.length) return false;
+    const z = this.view.zoom;
+    ctx.save(); ctx.translate(sx, sy); ctx.rotate((obj.angulo || 0) + this.view.rot); ctx.lineJoin = 'round';
+    ctx.beginPath(); polys.forEach((pl) => { pl.forEach((p, i) => (i ? ctx.lineTo(p[0] * z, p[1] * z) : ctx.moveTo(p[0] * z, p[1] * z))); ctx.closePath(); });
+    ctx.globalAlpha = 0.28; ctx.fillStyle = cor; ctx.fill('nonzero');
+    ctx.globalAlpha = 0.95; ctx.strokeStyle = cor; ctx.lineWidth = tracejado ? 1.5 : 2.2; if (tracejado) ctx.setLineDash([3, 3]); ctx.stroke();
+    ctx.restore();
+    return true;
   }
 
   /** "Destacar mais — anel dourado" no 2D (pedido do usuário, 26/08/2026; 2ª
@@ -871,7 +969,7 @@ class Map2DRenderer {
     } else {
       const wpx = Math.max(6, (obj.largura || 0.5) * this.view.zoom) + pad * 2;
       const dpx = Math.max(6, (obj.profundidade || 0.5) * this.view.zoom) + pad * 2;
-      ctx.rect(-wpx / 2, -dpx / 2, wpx, dpx);
+      this._retanguloVisivel298(ctx, -wpx / 2, -dpx / 2, wpx, dpx);   /* [298ª] */
     }
     ctx.shadowColor = '#ffd166';
     ctx.shadowBlur = 14;
@@ -978,16 +1076,22 @@ class Map2DRenderer {
     // desenhe mais com transparência, use cores sólidas" — ajuda a
     // performance com milhares de itens na tela) — preenchimento cheio na
     // cor da porta + contorno na mesma cor, um tom só, nada de blend.
-    ctx.fillStyle = cor;
+    /* [325ª] Porta 5: o 2D desenha o que o 3D monta (marco, folhas na face, dobradiças) — o vão fica com o fundo (aberto, como no 3D) */
+    const _vaoAberto325 = !!(window.EsquadriasAluminio && EsquadriasAluminio.desenhoFiel2D && EsquadriasAluminio.desenhoFiel2D(door));
+    ctx.fillStyle = _vaoAberto325 ? '#0a0d11' : cor;
     ctx.fillRect(-largura / 2, -esp / 2, largura, esp);
-    ctx.strokeStyle = cor; ctx.lineWidth = 1;
-    ctx.strokeRect(-largura / 2, -esp / 2, largura, esp);
+    if (!_vaoAberto325) { ctx.strokeStyle = cor; ctx.lineWidth = 1;
+    ctx.strokeRect(-largura / 2, -esp / 2, largura, esp); }
+    // [174ª] portas de metal de 2 folhas (js/objecttypes/porta-metal.js): um arco por folha
+    const sentidoPorta = door.sentidoAbertura === 'tras' ? -1 : 1;   /* [223ª] lado para o qual a folha abre (o desenho espelha) */
+    if (window.MetalDoors && MetalDoors.desenho2D(ctx, door, largura, cor)) { ctx.rotate(-(pos.angulo || 0) - this.view.rot); ctx.translate(-s.x, -s.y); return { largura, esp }; }
     // Folha da porta + arco de abertura — símbolo arquitetônico padrão
     // (referência enviada pelo usuário: um quarto de círculo cheio, ligado
     // por uma reta vertical — a folha aberta a 90°, com o arco traçando o
     // caminho da borda livre dela desde a posição fechada) — ambos em
     // traço CHEIO (não mais tracejado), mesma cor/espessura, "gira 90° a
     // partir da dobradiça" em coordenadas locais.
+    if (sentidoPorta < 0) ctx.scale(1, -1);
     const hingeX = door.abertura === 'esquerda' ? -largura / 2 : largura / 2;
     // CORRIGIDO (29/09/2026), pedido verbatim: "Atualmente, ao posicionar
     // uma porta no mapa 2D, seu desenho indicativo de abertura da porta fica
@@ -1019,7 +1123,10 @@ class Map2DRenderer {
     ctx.strokeStyle = cor; ctx.lineWidth = 1.5;
     ctx.setLineDash([4, 3]);
     ctx.beginPath();
-    ctx.arc(hingeX, 0, largura, startAngle, endAngle, false);
+    /* [277ª] "no mapa 2D, ao dar zoom para aproximar bastante (acima de ~1000%), começa a dar umas travadas": o arco TRACEJADO da porta tem
+       raio = largura × zoom (0,8 m a 4000% ≈ 120 000 px) e o Canvas tracejava o arco inteiro, mesmo fora da tela (≈ 16 ms por quadro com 200
+       portas, medido). Com raio grande, só os trechos do arco que caem na tela (mais uma folga) entram no caminho. */
+    if (largura > 2500) this._arcoVisivel2D(ctx, hingeX, 0, largura, startAngle, endAngle); else ctx.arc(hingeX, 0, largura, startAngle, endAngle, false);
     ctx.stroke();
     ctx.setLineDash([]);
     // [26/09/2026] NOVO — a folha de VERDADE, na posição atual de abertura
@@ -1043,9 +1150,24 @@ class Map2DRenderer {
     ctx.moveTo(hingeX, 0);
     ctx.lineTo(hingeX + largura * Math.cos(leafAngle), largura * Math.sin(leafAngle));
     ctx.stroke();
+    if (sentidoPorta < 0) ctx.scale(1, -1);
     ctx.rotate(-(pos.angulo || 0) - this.view.rot);
     ctx.translate(-s.x, -s.y);
     return { largura, esp };
+  }
+
+  /** [277ª] Acrescenta ao caminho atual só os trechos do arco (centro cx, cy; raio r; ângulos a0 → a1, coordenadas LOCAIS do ctx) que caem
+   *  dentro do canvas (com 64 px de folga) — amostrado a cada ~300 px de arco pela transformação atual do ctx. Para arcos enormes (zoom alto). */
+  _arcoVisivel2D(ctx, cx, cy, r, a0, a1) {
+    const m = ctx.getTransform(), W = this.canvas.width, H = this.canvas.height, f = 64, n = Math.max(16, Math.min(6000, Math.ceil(r * Math.abs(a1 - a0) / 300)));
+    const dentro = (a) => { const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r, X = m.a * x + m.c * y + m.e, Y = m.b * x + m.d * y + m.f; return X >= -f && X <= W + f && Y >= -f && Y <= H + f; };
+    let ini = null, ant = a0;
+    for (let i = 0; i <= n; i++) {
+      const a = a0 + (a1 - a0) * i / n, v = dentro(a);
+      if (v && ini == null) ini = i ? ant : a;
+      if ((!v || i === n) && ini != null) { const fim = v ? a : Math.min(a1, a); const p0 = ini; ctx.moveTo(cx + Math.cos(p0) * r, cy + Math.sin(p0) * r); ctx.arc(cx, cy, r, p0, fim, false); ini = null; }
+      ant = a;
+    }
   }
 
   /** Mesma ideia de `_drawDoorShape` acima, pra janela — extraído do loop de
@@ -1088,6 +1210,13 @@ class Map2DRenderer {
     return { largura, esp };
   }
 
+  /** [334ª] hover da parede: só o CONTORNO tracejado em volta do corpo (afastado `meia` px do eixo), sem faixa ao longo do meio */
+  _drawHoverContornoParede334(ctx, a, b, meia) {
+    const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy) || 1, nx = -dy / L * meia, ny = dx / L * meia, tx = dx / L * 2, ty = dy / L * 2;
+    ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = '#e6e7e7'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(a.x + nx - tx, a.y + ny - ty); ctx.lineTo(b.x + nx + tx, b.y + ny + ty); ctx.lineTo(b.x - nx + tx, b.y - ny + ty); ctx.lineTo(a.x - nx - tx, a.y - ny - ty); ctx.closePath(); ctx.stroke();
+    ctx.restore();
+  }
   _drawHoverStroke(ctx, a, b, lw) {
     ctx.save();
     ctx.setLineDash([3, 3]);
@@ -1117,6 +1246,66 @@ class Map2DRenderer {
    *  teste" — a região de teste (_pointInDoorWindowShape) já é este mesmo
    *  retângulo (largura × esp), então o contorno visual passa a bater com
    *  ela exatamente, só com a folga visual de sempre por fora. */
+  /* [330ª] "No mapa 2D, em '🖼️ Apresentação dos objetos' [...] Ao selecionar a opção 'Retângulos (como no 🔤 Mapa em texto)' ou
+     '⚡ Ultrarrápido — só retângulos preenchidos', todos os objetos devem ser afetados. Atualmente, o objeto Parede continua do mesmo
+     jeito, em vez de ficar do mesmo jeito que os demais objetos visualmente, como deveria." — o estilo dos dois modos de retângulos num lugar
+     só, usado também pelas paredes, portas e janelas (antes só pelos objetos). null = "Ícones e formas (padrão)". */
+  /* [330ª] "Apenas no primeiro modo ('Ícones e formas (padrão)'), deve ter a possibilidade de fazer um objeto, em vez de ser cinza (como é
+     a cor dos objetos), deve ser possível deixar vermelho no mesmo tom (um vermelho claro com contorno). para destacar o objetos de algum
+     jeito. [...] Este destaque é como as bandeiras das medidas [...] O objetivo é destacar um objeto que foi colocado no projeto, porém
+     não foi verificado." — obj.naoVerificado330 = true (caixa "🚩 Não verificado" nas propriedades; desligada por padrão): a planta do
+     objeto (retângulo girado ou círculo, no tamanho real) ganha um véu vermelho claro e o contorno vermelho, por cima do desenho. */
+  _destaqueNV330(ctx, obj) {
+    const s = this.worldToScreen(obj.x, obj.y), z = this.view.zoom, circ = obj.forma === 'circulo' || (!(+obj.largura) && +obj.raio > 0);
+    ctx.save(); ctx.globalAlpha = 1; ctx.translate(s.x, s.y); ctx.rotate((obj.angulo || 0) + (this.view.rot || 0)); ctx.beginPath();
+    if (circ) { const r = Math.max(3, (+obj.raio || (+obj.largura || 0.6) / 2) * z); ctx.arc(0, 0, r, 0, Math.PI * 2); }
+    else { const w = Math.max(4, (+obj.largura || 0.6) * z), h = Math.max(4, (+obj.profundidade || 0.6) * z); ctx.rect(-w / 2, -h / 2, w, h); }
+    ctx.fillStyle = 'rgba(248,113,113,0.45)'; ctx.fill(); ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 2; ctx.stroke(); ctx.restore();
+  }
+  _apresentacao330() {
+    const c = (window.MapConfig && MapConfig._cache) || {}, modo = c.apresentacao2DObjetos321 || 'icones'; if (modo === 'icones') return null;
+    const cor = /^#[0-9a-f]{6}$/i.test(c.cor2DRetangulos321 || '') ? c.cor2DRetangulos321 : '#78aaff';
+    const r = parseInt(cor.slice(1, 3), 16), g = parseInt(cor.slice(3, 5), 16), b = parseInt(cor.slice(5, 7), 16);
+    return { rapido: modo === 'rapido', cor, fill: 'rgba(' + r + ',' + g + ',' + b + ',' + (modo === 'rapido' ? 1 : 0.22) + ')', nv: c.destaqueNV2DRetangulos330 === true };
+  }
+  /* [331ª] "certifique-se de que ao habilitar a opção '🚩 Destacar os "não verificados" também nos modos de retângulos' o desempenho das duas
+     opções de retângulos continuam rápidas, sem ter, por exemplo, uma passada de cor nos argumentos da função ou uma atribuição de cor a
+     cada iteração de impressão do objeto." — COLETOR de retângulos: no laço, cada elemento só acrescenta os 4 cantos a um caminho (Path2D);
+     nenhuma cor, estado do contexto, save/restore ou fill acontece por elemento. No fim, flush() pinta tudo: no Ultrarrápido, 1 caminho
+     (+ 1 dos não verificados, se a opção estiver ligada e houver algum); no Retângulos, 1 caminho por opacidade distinta (camada ×
+     objeto — quase sempre 1) com UMA atribuição de cor de preenchimento e UMA de contorno por caminho. O teste do 🚩 por elemento é só
+     `nv && el.naoVerificado330 === true` (com a opção desligada, para no primeiro termo). */
+  _lote330(ap) {
+    const porA = new Map(), nvOn = !!ap.nv;
+    const caminho = (a, nv) => { const k = ap.rapido ? (nv ? 'nv' : 'n') : (nv ? 'nv' : 'n') + Math.round(a * 100); let e = porA.get(k); if (!e) porA.set(k, (e = { P: new Path2D(), a: ap.rapido ? 1 : Math.round(a * 100) / 100, nv })); return e.P; };
+    return {
+      add(cs, alpha, nv) { const P = caminho(alpha, nvOn && nv); P.moveTo(cs[0].x, cs[0].y); P.lineTo(cs[1].x, cs[1].y); P.lineTo(cs[2].x, cs[2].y); P.lineTo(cs[3].x, cs[3].y); P.closePath(); },
+      flush: (ctx, transp) => {
+        if (!porA.size) return; ctx.save(); ctx.setLineDash([]);
+        porA.forEach((e) => {
+          if (ap.rapido) { ctx.globalAlpha = transp ? 0.55 : 0.85; ctx.fillStyle = e.nv ? '#f87171' : ap.cor; ctx.fill(e.P); return; }
+          ctx.globalAlpha = e.a; ctx.fillStyle = e.nv ? 'rgba(248,113,113,0.42)' : ap.fill; ctx.fill(e.P); ctx.strokeStyle = e.nv ? '#dc2626' : ap.cor; ctx.lineWidth = e.nv ? 1.5 : 1; ctx.stroke(e.P);
+        });
+        ctx.restore(); porA.clear();
+      },
+    };
+  }
+  /* [330ª] retângulo (4 cantos em px de tela) no estilo do modo: "Retângulos" = preenchimento claro + borda da cor; "Ultrarrápido" = vai
+     para o caminho único `P` (pintado de uma vez no fim). nv = destaque "🚩 não verificado" (vermelho claro com contorno). */
+  _retAp330(ctx, cs, ap, alpha, nv, P, PNV) {
+    if (ap.rapido) { const Q = nv && PNV ? PNV : P; Q.moveTo(cs[0].x, cs[0].y); Q.lineTo(cs[1].x, cs[1].y); Q.lineTo(cs[2].x, cs[2].y); Q.lineTo(cs[3].x, cs[3].y); Q.closePath(); return; }
+    ctx.save(); ctx.globalAlpha = alpha; ctx.beginPath(); ctx.moveTo(cs[0].x, cs[0].y); for (let i = 1; i < 4; i++) ctx.lineTo(cs[i].x, cs[i].y); ctx.closePath();
+    ctx.fillStyle = nv ? 'rgba(248,113,113,0.42)' : ap.fill; ctx.fill(); ctx.strokeStyle = nv ? '#dc2626' : ap.cor; ctx.lineWidth = nv ? 1.5 : 1; ctx.stroke(); ctx.restore();
+  }
+  /* [330ª] cantos (px de tela) do retângulo de uma parede (comprimento × espessura) e de uma porta/janela (vão × espessura da parede) */
+  _cantosParede330(wall) {
+    const dx = wall.x2 - wall.x1, dy = wall.y2 - wall.y1, L = Math.hypot(dx, dy) || 1, e = (+wall.espessura || 0.12) / 2, nx = -dy / L * e, ny = dx / L * e;
+    return [[wall.x1 + nx, wall.y1 + ny], [wall.x2 + nx, wall.y2 + ny], [wall.x2 - nx, wall.y2 - ny], [wall.x1 - nx, wall.y1 - ny]].map(([x, y]) => this.worldToScreen(x, y));
+  }
+  _cantosVao330(el, pos) {
+    const a = pos.angulo || 0, ca = Math.cos(a), sa = Math.sin(a), hw = (+el.largura || 0.8) / 2, he = Math.max(0.03, +(pos.wall && pos.wall.espessura) || 0.12) / 2;
+    return [[-hw, -he], [hw, -he], [hw, he], [-hw, he]].map(([u, v]) => this.worldToScreen(pos.x + u * ca - v * sa, pos.y + u * sa + v * ca));
+  }
   _drawDoorWindowRing(ctx, pos, s, largura, esp, pad, strokeStyle, lineWidth, dash = [3, 3]) {
     ctx.save();
     ctx.translate(s.x, s.y);
@@ -1350,6 +1539,21 @@ class Map2DRenderer {
    *  strokeStyle, fillType. `sx,sy` = centro em coordenadas de TELA.
    *  Devolve o "badgeAnchor" (canto sup-direito, onde o selo 🔗 é desenhado)
    *  — só faz sentido pra objetos de verdade, mas não atrapalha no rascunho. */
+  /** [148ª rodada] Altura do TOPO de um objeto (m, acima do piso do andar) — chave da ordem de desenho do 2D vetorial (ver o passe de objetos). */
+  _topo2D(o) {
+    try {
+      const def = window.ObjectTypes && window.ObjectTypes.get && window.ObjectTypes.get(o.tipo);
+      if (def && typeof def.topo2D === 'function') { const v = def.topo2D(o); if (Number.isFinite(v)) return v; }
+      const base = (o.elevacao || 0) + (o.semY0 ? 0 : ((typeof OBJECT3D_PROFILES !== 'undefined' && OBJECT3D_PROFILES[o.tipo] && OBJECT3D_PROFILES[o.tipo].y0) || 0));
+      if (o.tipo === 'guarda-corpo' && window.CustomRailing && window.CustomRailing.caminho) {   // sobe junto com a escada: maior altura do trajeto + altura do corrimão
+        let hMax = 0; window.CustomRailing.caminho(o).forEach((p) => { if (p[2] > hMax) hMax = p[2]; });
+        return base + hMax + (o.altura || 1.0);
+      }
+      const alt = o.altura != null ? +o.altura : ((typeof OBJECT3D_PROFILES !== 'undefined' && OBJECT3D_PROFILES[o.tipo] && OBJECT3D_PROFILES[o.tipo].h) || 0);
+      return base + (Number.isFinite(alt) ? alt : 0);
+    } catch (e) { return o.elevacao || 0; }
+  }
+
   _drawFormaShape(ctx, obj, sx, sy, selected) {
     // Objeto "ícone" (catálogo comum — cadeira/armário/monitor/etc.) SEM
     // forma desenhada explícita — resolve a forma/tamanho REAIS na hora (ver
@@ -1375,7 +1579,7 @@ class Map2DRenderer {
     // sem ela definida (forma antiga, ou nunca editada pela janela Cores),
     // cai no MESMO `obj.cor` de antes — comportamento visual idêntico ao de
     // sempre pra quem nunca mexeu nisso.
-    const strokeColor = selected ? '#ffd166' : ((obj.itemIds && obj.itemIds.length) ? '#4f8cff' : (obj.corContorno || obj.cor || '#8a92a3'));
+    const strokeColor = selected ? '#ffd166' : ((obj.itemIds && obj.itemIds.length) ? '#4f8cff' : (obj.corContorno || (obj.tipo === 'piso' && window.PisoCustom && PisoCustom.cor2D354 ? PisoCustom.cor2D354(obj) : obj.cor) || '#8a92a3'));   /* [354ª] Piso no 2D */
     // Ancora do selo "item associado" (badge 🔗, ver _drawItemBadges) — pedido
     // do usuário (26/08/2026): "a bolinha... deve ficar na parte de dentro
     // da borda de desenho do objeto... no canto superior direito", pra
@@ -1449,7 +1653,7 @@ class Map2DRenderer {
     if (obj.forma === 'retangulo') {
       const wpx = Math.max(6, (obj.largura || 0.5) * this.view.zoom);
       const dpx = Math.max(6, (obj.profundidade || 0.5) * this.view.zoom);
-      ctx.beginPath(); ctx.rect(-wpx / 2, -dpx / 2, wpx, dpx);
+      ctx.beginPath(); this._retanguloVisivel298(ctx, -wpx / 2, -dpx / 2, wpx, dpx);   /* [298ª] recortado na tela com zoom muito alto */
       badgeLocal = { x: Math.max(0, wpx / 2 - BADGE_INSET_PX), y: -Math.max(0, dpx / 2 - BADGE_INSET_PX) };
       iconBoxPx = { w: wpx, h: dpx };
     } else {
@@ -1484,7 +1688,8 @@ class Map2DRenderer {
       badgeLocal = { x: bx, y: by };
       iconBoxPx = { w: rxpx * 2, h: rypx * 2 };
     }
-    if (fillMode !== 'stroke') {
+    const semCaixa = obj.tipo === 'guarda-corpo' || !!(window.ObjectTypes?.get?.(obj.tipo)?.semCaixa2D);   // [102ª] guarda-corpo: nada de caixa cinza (só hastes + vértices via draw2D)  [147ª] idem eletrocalhas/perfilados/canaletas (semCaixa2D no tipo)
+    if (fillMode !== 'stroke' && !semCaixa) {
       // CORRIGIDO (31/08/2026), pedido verbatim: "os objetos padrão (...)
       // têm alguma transparência. Não deveria ser assim. Pois se a opção
       // 'Desenhar objetos com transparência', nas 'configurações 2D',
@@ -1503,10 +1708,13 @@ class Map2DRenderer {
       // nada" não pedido). Com o toggle LIGADO, comportamento 100% igual a
       // antes nos dois casos.
       const fillAlpha = (obj.tipo && !this.objetoTransparencia2DAtivo) ? 1 : (selected ? 0.55 : 0.35);
-      ctx.fillStyle = this._fillStyleFor(ctx, obj.cor || '#8a92a3', obj.fillType, fillAlpha);
+      ctx.fillStyle = this._fillStyleFor(ctx, (obj.tipo === 'piso' && window.PisoCustom && PisoCustom.cor2D354 ? PisoCustom.cor2D354(obj) : obj.cor) || '#8a92a3', obj.fillType, fillAlpha);   /* [354ª] Configurações 2D › Piso no 2D (ver piso-custom.js) */
+      /* [228ª] escada com curva de 90°: o desenho é o "L" de verdade, não o retângulo inteiro */
+      const _linhasEscada = obj.tipo === 'escada' && window.EscadaModelos && EscadaModelos.contornoL ? EscadaModelos.contornoL(obj) : (obj.tipo === 'rampa' && window.ODRampa282 ? ODRampa282.contorno2D(obj) : null);   /* [282ª] + rampa em L/U */
+      if (_linhasEscada) { const z = this.view.zoom; ctx.beginPath(); _linhasEscada.forEach(([x, y], i) => (i ? ctx.lineTo(x * z, y * z) : ctx.moveTo(x * z, y * z))); ctx.closePath(); }
       ctx.fill();
     }
-    if (fillMode !== 'fill') {
+    if (fillMode !== 'fill' && !semCaixa) {
       ctx.strokeStyle = strokeColor;
       ctx.lineWidth = strokeW;
       ctx.setLineDash(this._lineDashFor(obj.strokeStyle, strokeW));
@@ -1745,9 +1953,9 @@ class Map2DRenderer {
       // mecanismo separado de overlay (removido: cada tipo agora se vira
       // sozinho, ícone incluso quando precisa dele).
     } else if (obj.tipo) {
-      const img = this._getIconImage(obj.tipo);
-      if (img && img.complete && img.naturalWidth) {
-        const iconSize = Math.min(iconBoxPx.w, iconBoxPx.h) * 0.6;
+      const iconSize = Math.min(Math.min(iconBoxPx.w, iconBoxPx.h) * 0.6, this._iconTamMax2D());   /* [290ª] teto do tamanho do ícone */
+      const img = iconSize >= 7 ? this._getIconBitmap(obj.tipo) : null;   /* [279ª] ícone menor que 7 px (zoom afastado) não aparece — com centenas de objetos o drawImage era o maior custo do quadro; [290ª] bitmap fixo */
+      if (img) {
         ctx.drawImage(img, -iconSize / 2, -iconSize / 2, iconSize, iconSize);
       }
     }
@@ -1759,6 +1967,23 @@ class Map2DRenderer {
    *  5 valores (Sólido/Tracejado/Pontilhado/Traço-Ponto/Traço-Ponto-Ponto),
    *  proporcionais à espessura do traço (`w`) pra manter as proporções em
    *  qualquer largura de pincel escolhida. */
+  /** [284ª] Para cada parede, [ponta 1 encosta em outra parede?, ponta 2 encosta?] — ponta a até meia espessura (mín. 1 cm) da ponta ou do
+   *  eixo de outra parede da mesma lista. Usado para desenhar a ponta livre no comprimento exato e fechar o canto só nas junções. */
+  _wallPontasConectadas284(walls) {
+    const L = walls || []; let sig = L.length; for (const w of L) sig += (w.x1 * 1.3 + w.y1 * 3.7 + w.x2 * 7.1 + w.y2 * 11.3 + (w.espessura || 0)) % 1e6;
+    if (this._pc284 && this._pc284.sig === sig && this._pc284.n === L.length && this._pc284.L[0] === L[0]) return this._pc284.out;   /* cache: só recalcula quando alguma parede muda */
+    /* [340ª] "Busque por gargalos no app ('planta baixa' e 'Ver em 3D')": o cache guardava UMA lista só; num mapa com 34 camadas de paredes cada camada apagava o cache da anterior e todas eram recalculadas (n² por camada) a cada quadro — 11 % do quadro no IF-mapa. Agora há um cache por lista (pela 1ª parede da lista). */
+    const c340 = this._pc340 || (this._pc340 = new WeakMap()), g340 = L[0] ? c340.get(L[0]) : null;
+    if (g340 && g340.sig === sig && g340.n === L.length) { this._pc284 = g340; return g340.out; }
+    const out = new Map(); this._pc284 = { sig, n: L.length, L: L.slice(0, 1), out }; if (L[0]) c340.set(L[0], this._pc284);
+    const perto = (px, py, w, tol) => { const dx = w.x2 - w.x1, dy = w.y2 - w.y1, l2 = dx * dx + dy * dy || 1e-12, t = Math.max(0, Math.min(1, ((px - w.x1) * dx + (py - w.y1) * dy) / l2)); return Math.hypot(w.x1 + dx * t - px, w.y1 + dy * t - py) <= tol; };
+    L.forEach((w) => {
+      const r = [false, false];
+      [[w.x1, w.y1], [w.x2, w.y2]].forEach(([px, py], k) => { for (const o of L) { if (o === w) continue; const tol = Math.max(0.01, Math.max(w.espessura || 0.12, o.espessura || 0.12) / 2 + 0.005); if (perto(px, py, o, tol)) { r[k] = true; break; } } });
+      out.set(w, r);
+    });
+    return out;
+  }
   _lineDashFor(style, w) {
     const u = Math.max(1, w);
     switch (style) {
@@ -1931,6 +2156,7 @@ class Map2DRenderer {
     let img = this._formaImgCache.get(src);
     if (!img) {
       img = new Image();
+      img.onload = () => { if (window.MapView) MapView._redrawDirty = true; };   /* [217ª] 2D por demanda */
       img.src = src;
       this._formaImgCache.set(src, img);
     }
@@ -1985,7 +2211,7 @@ class Map2DRenderer {
     const y = dy / this.view.zoom + this.view.cy;
     if (this.gridSnap && this.gridSnapMeters > 0) {
       const step = this.gridSnapMeters;
-      return { x: Math.round(x / step) * step, y: Math.round(y / step) * step };
+      return { x: snapPreciso(x, step), y: snapPreciso(y, step) };   /* [222ª] sem resto de ponto flutuante (0,30000000000000004) */
     }
     // NOVO (07/09/2026), pedido verbatim: "No mapa 2D, o limite de mover
     // qualquer item deve ser a grade de pontos no zoom máximo [...] estando
@@ -1997,10 +2223,26 @@ class Map2DRenderer {
     // depende de `gridSnap` estar ligado. Em qualquer OUTRO zoom, continua
     // livre (sem este piso) como sempre foi.
     if (this.isAtMaxZoom()) {
-      const step = this._gridDotStepAtMaxZoomMeters();
-      if (step > 0) return { x: Math.round(x / step) * step, y: Math.round(y / step) * step };
+      const step = this.passoZoomMax();
+      if (step > 0) return { x: snapPreciso(x, step), y: snapPreciso(y, step) };
     }
     return { x, y };
+  }
+
+  /** [235ª] Passo do snap padrão no zoom máximo (com o 🧲 desligado) — configurável nas Configurações 2D → Mapa 2D → "🧲 Snap da grade 2D":
+   *  desligado → 0 (livre); valor fixo (snapZoomMaxM > 0) → ele; senão a distância entre os pontos da grade no zoom máximo. */
+  passoZoomMax() {
+    const cfg = (window.MapConfig && MapConfig._cache) || {};
+    if (cfg.snapZoomMaxAtivo === false) return 0;
+    if (Number(cfg.snapZoomMaxM) > 0) return Number(cfg.snapZoomMaxM);
+    return this._gridDotStepAtMaxZoomMeters();
+  }
+
+  /** [222ª] screenToWorld SEM nenhum snap (posição contínua do cursor) — base do arraste preciso de objetos (MapView._posArrasteObjeto). */
+  screenToWorldBruto(sx, sy) {
+    const w = this.canvas.width, h = this.canvas.height; let dx = sx - w / 2, dy = sy - h / 2; const rot = this.view.rot || 0;
+    if (rot) { const cos = Math.cos(rot), sin = Math.sin(rot), rdx = dx * cos + dy * sin, rdy = -dx * sin + dy * cos; dx = rdx; dy = rdy; }
+    return { x: dx / this.view.zoom + this.view.cx, y: dy / this.view.zoom + this.view.cy };
   }
 
   /** NOVO (07/09/2026) — passo (em METROS de MUNDO) da subgrade "de pontos"
@@ -2102,6 +2344,33 @@ class Map2DRenderer {
    * temporariamente aqui), os tamanhos batem certinho com o canvas
    * off-screen, que é redimensionado pra ficar do mesmo tamanho logo abaixo.
    */
+  /* [214ª] CARREGAMENTO EM LOTES E CORTE PELA TELA NO 2D. Pedido verbatim: "Só porque tem 20000 itens não quer dizer que deve carregar
+     todos de uma única vez [...] vá carregando em lotes (tanto no 2D quanto no 3D)." (1) Ao abrir um mapa com mais de 1.500 objetos, eles
+     aparecem em ondas a partir do centro da vista (1.500 por quadro, os mais próximos primeiro) — o mapa "vai se montando" sem travar a
+     primeira tela; (2) objeto fora da área visível (com folga) não é desenhado; (3) a ordem de pintura (z-buffer de objeto, _topo2D) fica
+     em cache por 0,5 s em vez de ser refeita a cada quadro. */
+  _rectVisivel2D() {
+    const v = this.view, w = this.canvas.width, h = this.canvas.height, rot = v.rot || 0, c = Math.cos(-rot), sn = Math.sin(-rot), xs = [], ys = [];
+    [[0, 0], [w, 0], [0, h], [w, h]].forEach(([sx, sy]) => { const dx = (sx - w / 2) / v.zoom, dy = (sy - h / 2) / v.zoom; xs.push(v.cx + dx * c - dy * sn); ys.push(v.cy + dx * sn + dy * c); });
+    const mc = window.MapConfig && MapConfig._cache, mp = mc && mc.desempenho2DMargemCull != null ? Math.max(0, +mc.desempenho2DMargemCull || 0) : 40;   /* [324ª] folga do corte pela tela, configurável */
+    const m = mp / v.zoom; return { minX: Math.min(...xs) - m, maxX: Math.max(...xs) + m, minY: Math.min(...ys) - m, maxY: Math.max(...ys) + m };
+  }
+  _raio2D(o) {
+    if (!this._raioCache) { this._raioCache = new WeakMap(); this._raioCacheT = performance.now(); }   /* validade conferida 1× por quadro em _renderFrame */
+    let r = this._raioCache.get(o); if (r != null) return r;
+    r = Math.max(+o.largura || 0, +o.profundidade || 0, (+o.raio || 0) * 2, 0.6) * 0.75 + 0.6;
+    const pts = o.pontos || o.trajeto || o.vertices; if (Array.isArray(pts)) pts.forEach((p) => { const px = Array.isArray(p) ? p[0] : p && p.x, py = Array.isArray(p) ? (p.length > 2 ? p[2] : p[1]) : p && (p.y != null ? p.y : p.z); if (Number.isFinite(px) && Number.isFinite(py)) r = Math.max(r, Math.hypot(px - (o.x || 0), py - (o.y || 0)) + 0.6, Math.hypot(px, py) + 0.6); });
+    this._raioCache.set(o, r); return r;
+  }
+  _naTela2D(o, R) { if (!R) return true; const r = this._raio2D(o), x = +o.x || 0, y = +o.y || 0; return x + r >= R.minX && x - r <= R.maxX && y + r >= R.minY && y - r <= R.maxY; }
+  _loteInicio2D() {
+    const objs = (this.mapData && this.mapData.objects) || []; this._loteMapa = this.mapData; this._lote2D = null;
+    if (objs.length <= 1500) return;
+    const cx = this.view.cx, cy = this.view.cy, dist = new Map(), ds = new Float64Array(objs.length);
+    objs.forEach((o, i) => { const d = Math.hypot((+o.x || 0) - cx, (+o.y || 0) - cy); dist.set(o, d); ds[i] = d; }); ds.sort();
+    this._lote2D = { dist, ds, n: 0, total: objs.length };
+  }
+  _lotePermite2D(o) { const L = this._lote2D; if (!L) return true; const d = L.dist.get(o); return d == null || d <= L.corte; }
   render(opts = {}) {
     this.resize();
     if (!this.bufferSecundario) { this._renderFrame(opts); return; }
@@ -2120,6 +2389,17 @@ class Map2DRenderer {
     realCtx.drawImage(this._offCanvas, 0, 0);
   }
 
+  /** [360ª] chaves das camadas de PAREDES que estão acima (na lista de camadas: topo = frente) de alguma camada com objetos visíveis */
+  _camadasAcima360(wallsByLayer) {
+    const Ls = (this.mapData && this.mapData.layers) || []; if (Ls.length < 2 || !wallsByLayer || !wallsByLayer.size) return null;
+    const idx = new Map(); Ls.forEach((l, i) => idx.set(l.id, i));
+    let maxObj = -1; const objs = this.mapData.objects || [];
+    for (let k = 0; k < objs.length; k++) { const o = objs[k]; if (!o || o.visibility === false || !o.layerId) continue; const i = idx.get(o.layerId); if (i != null && i > maxObj && this._layerVisible(o.layerId)) maxObj = i; }
+    if (maxObj < 0) return null; const S = new Set();
+    wallsByLayer.forEach((w, key) => { const i = idx.get(key); if (i != null && i < maxObj) S.add(key); });
+    this._acimaMin360 = S.size ? Math.min(...[...S].map((k) => idx.get(k))) : null;
+    return S.size ? S : null;
+  }
   _renderFrame(opts = {}) {
     const ctx = this.ctx;
     const w = this.canvas.width, h = this.canvas.height;
@@ -2138,6 +2418,10 @@ class Map2DRenderer {
     // objeto, senão seria O(n²) num mapa com muitos objetos), reaproveitado
     // pelos dois passes de desenho de objeto abaixo (imagens-de-piso e
     // objetos comuns) via _drawItemBadges. Ver _computeItemAssocIndex.
+    if (this._loteMapa !== this.mapData) this._loteInicio2D();   /* [214ª] */
+    if (this._lote2D) { const L = this._lote2D; L.n = Math.min(L.total, L.n + 1500); L.corte = L.ds[Math.max(0, L.n - 1)]; if (L.n >= L.total) this._lote2D = null; else if (window.MapView) MapView._redrawDirty = true; }
+    const _R2 = this._rectVisivel2D();   /* [214ª] corte pela tela */
+    if (this._raioCache && performance.now() - this._raioCacheT > 2000) this._raioCache = null;   /* [214ª] raio de corte refeito a cada 2 s (objeto redimensionado) */
     this._itemAssocIndexFrame = this._computeItemAssocIndex(this.mapData);
 
     // Grade do MUNDO (em metros) — toggle "▦" na linha 3 do cabeçalho do Mapa. Pedido do
@@ -2154,6 +2438,10 @@ class Map2DRenderer {
     // uma cruz na origem (0,0)"). Desenhada logo depois da grade — sempre
     // por cima dela, mas ainda "no chão" (antes de paredes/objetos).
     if (this.showOrigemMundo !== false) this._drawOrigemMundo(ctx, w, h);
+    /* [221ª] escavações do subsolo hachuradas na planta (js/subsolo.js) — no chão, abaixo de paredes e objetos */
+    if (window.Subsolo && this.mapData && this.mapData.subsolo) { try { Subsolo.desenhar2D(this, ctx); } catch (e) { /* nunca derruba o quadro */ } }
+    /* [268ª] malha do metrô na planta (linhas, caixas das estações, entradas) — js/metro/metro-mapa.js */
+    if (window.MetroMapa && this.mapData && this.mapData.metro) { try { MetroMapa.desenhar2D(this, ctx); } catch (e) { /* nunca derruba o quadro */ } }
 
     // trilha (modo assistido)
     if (this.mapData.trilha?.length > 1) {
@@ -2210,6 +2498,7 @@ class Map2DRenderer {
     // "objetos" abaixo, só que restrito a imagens da camada-fundo).
     (this.mapData.objects || []).forEach((obj) => {
       if (obj.forma !== 'imagem') return;
+      if (!this._lotePermite2D(obj) || !this._naTela2D(obj, _R2)) return;   /* [214ª] */
       if (!this._layerVisible(obj.layerId)) return;
       if (!this._pisoVisible(obj)) return;
       if (!camadaFundo || obj.layerId !== camadaFundo) return;
@@ -2235,6 +2524,7 @@ class Map2DRenderer {
       // (`entity.destacado`) — reaproveita o mesmo anel dourado
       // (`_drawDestaqueExtraObj`).
       if (obj.destacado) this._drawDestaqueExtraObj(ctx, obj, s.x, s.y);
+      /* [325ª] "O destaque de hover e o destaque de seleção não devem depender da opacidade da camada. Devem ser sólidos, mesmo que a opacidade da camada ativa esteja baixa." */ ctx.globalAlpha = 1;
       if (opts.toolSelection?.has(`object:${obj.id}`)) {
         this._drawObjectSelHoverRing(ctx, obj, s.x, s.y, 6, false);
       } else if (this._isHovered(opts, 'object', obj.id)) {
@@ -2272,33 +2562,85 @@ class Map2DRenderer {
     // principal com globalAlpha = opacidade da camada, UMA vez — o vértice
     // fica exatamente a mesma cor da aresta, em qualquer opacidade de camada.
     const wallsByLayer = new Map();
-    (this.mapData.walls || []).forEach((wall) => {
+    /* [212ª] paredes curvas (parede.curva = flecha do arco) desenhadas como cordas — ver window.ParedesCurvas (od-edificio-modular.js) */
+    (window.ParedesCurvas ? ParedesCurvas.expandir(this.mapData.walls || [], this.mapData) : (this.mapData.walls || [])).forEach((wall) => {
       if (!this._layerVisible(wall.layerId)) return;
       if (!this._pisoVisible(wall, true)) return;
+      /* [277ª] parede inteira fora da tela (com 1 m de folga, para as junções nas pontas visíveis): não entra — com zoom alto a espessura vira
+         milhares de px e todas as paredes do mapa eram traçadas a cada quadro */
+      if (_R2 && wall.id !== this.selectedWallId) { const fo = (+wall.espessura || 0.12) + 1; if (Math.max(wall.x1, wall.x2) + fo < _R2.minX || Math.min(wall.x1, wall.x2) - fo > _R2.maxX || Math.max(wall.y1, wall.y2) + fo < _R2.minY || Math.min(wall.y1, wall.y2) - fo > _R2.maxY) return; }
       const key = wall.layerId || '__no_layer__';
       if (!wallsByLayer.has(key)) wallsByLayer.set(key, []);
       wallsByLayer.get(key).push(wall);
     });
+    /* [330ª] paredes também viram retângulos nos modos "Retângulos" e "⚡ Ultrarrápido" (comprimento × espessura, na cor escolhida) */
+    const _ap330 = this._apresentacao330();
+    if (_ap330 && wallsByLayer.size) {
+      const L = this._lote330(_ap330), nvW = _ap330.nv, aneis = [];   /* [331ª] coletor: nenhuma cor por parede */
+      wallsByLayer.forEach((walls) => walls.forEach((wall) => {
+        const cs = this._cantosParede330(wall);
+        L.add(cs, this._layerOpacity(wall.layerId) * (wall.opacidade ?? 1), nvW && wall.naoVerificado330 === true);
+        if (opts.toolSelection?.has(`wall:${wall.id}`)) aneis.push([cs, '#00e5ff', 2.5, [5, 4]]); else if (wall.id === this.selectedWallId) aneis.push([cs, '#ffd166', 2, []]); else if (this._isHovered(opts, 'wall', wall.id)) aneis.push([cs, '#e6e7e7', 1.5, [4, 4]]);
+      }));
+      L.flush(ctx, this.objetoTransparencia2DAtivo);
+      aneis.forEach(([cs, cor, lw, dash]) => { ctx.save(); ctx.setLineDash(dash); ctx.strokeStyle = cor; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(cs[0].x, cs[0].y); for (let i = 1; i < 4; i++) ctx.lineTo(cs[i].x, cs[i].y); ctx.closePath(); ctx.stroke(); ctx.restore(); });
+      wallsByLayer.clear();
+    }
     if (wallsByLayer.size) {
       const cw = this.canvas.width, ch = this.canvas.height;
       if (!this._wallBufCanvas) this._wallBufCanvas = document.createElement('canvas');
       const buf = this._wallBufCanvas;
       if (buf.width !== cw || buf.height !== ch) { buf.width = cw; buf.height = ch; }
-      const bctx = buf.getContext('2d');
+      const bctxBuf = buf.getContext('2d');
+      /* [340ª] Pedido (verbatim): "Busque por gargalos no app ('planta baixa' e 'Ver em 3D'), enviei-te um mapa para testar." — GARGALO Nº 1 do
+         2D (IF-mapa: 590 paredes em dezenas de camadas, 172 ms por quadro na vista inteira, 139 ms só aqui): cada CAMADA de paredes era
+         desenhada num canvas auxiliar do tamanho da tela (limpar a tela inteira + colar a tela inteira), só para aplicar a opacidade da
+         camada. Agora: camada com opacidade 100 % (quase todas) desenha DIRETO no canvas do mapa (o resultado é idêntico — a composição
+         "por cima" é associativa); camada translúcida continua no auxiliar, mas só limpa e cola o RETÂNGULO que as paredes dela ocupam. */
+      /* [360ª] "Deixei uma camada mais acima das outras e coloquei uma parede com uma cor avermelhada. Ela parecia estar em baixo dos outros objetos
+         com a cor bem fraca." — CAUSA: o 2D desenha por TIPO (todas as paredes, depois todos os objetos), não por camada: uma parede da camada de
+         cima ficava debaixo dos pisos/vigas/pilares das camadas de baixo (e esses, com a transparência dos objetos, a deixavam esmaecida). Agora,
+         quando há objetos numa camada mais BAIXA que a de uma parede, as paredes dessa camada vão para um auxiliar colado DEPOIS dos objetos. */
+      const _acima360 = this._camadasAcima360 ? this._camadasAcima360(wallsByLayer) : null;
+      let _topoCtx360 = null;
+      const _topo360 = () => { if (_topoCtx360) return _topoCtx360; if (!this._topoCv360) this._topoCv360 = document.createElement('canvas'); const c360 = this._topoCv360; if (c360.width !== this.canvas.width || c360.height !== this.canvas.height) { c360.width = this.canvas.width; c360.height = this.canvas.height; } _topoCtx360 = c360.getContext('2d'); _topoCtx360.setTransform(1, 0, 0, 1, 0, 0); _topoCtx360.clearRect(0, 0, c360.width, c360.height); this._topoUsado360 = true; return _topoCtx360; };
+      this._topoUsado360 = false;
       wallsByLayer.forEach((walls, key) => {
-        bctx.clearRect(0, 0, cw, ch);
+        const _ctxW360 = (_acima360 && _acima360.has(key)) ? _topo360() : ctx;   /* [360ª] camada de paredes acima de objetos de camadas mais baixas: num auxiliar, colado depois dos objetos */
+        const opCam340 = this._layerOpacity(key === '__no_layer__' ? null : key);
+        /* camada translúcida (ex.: as camadas inativas esmaecidas) cujas paredes têm TODAS o mesmo traço (cor, espessura, tracejado, opacidade):
+           um caminho só, traçado de uma vez com a opacidade da camada — a união das paredes sai sem cantos mais escuros, igual ao auxiliar */
+        let lote340 = null;
+        if (opCam340 < 0.999 && (this.paredeJuncaoTipo || 'atual') === 'atual') {
+          const ch0 = (w) => (w.colorRGB ? w.colorRGB.join(',') : (w.tipo || '')) + '|' + (w.espessura || 0.12) + '|' + (w.strokeStyle || '') + '|' + (w.opacidade ?? 1), k0 = ch0(walls[0]);
+          if (!walls.some((w) => w.destacado || ch0(w) !== k0)) lote340 = { ini: false };
+        }
+        const direto340 = opCam340 >= 0.999 || !!lote340;
+        const bctx = direto340 ? _ctxW360 : bctxBuf;
+        let rx340 = 0, ry340 = 0, rw340 = cw, rh340 = ch;
+        if (direto340) _ctxW360.save();
+        else {
+          let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, esp = 0.12;
+          walls.forEach((w) => { const a = this.worldToScreen(w.x1, w.y1), b2 = this.worldToScreen(w.x2, w.y2); x0 = Math.min(x0, a.x, b2.x); x1 = Math.max(x1, a.x, b2.x); y0 = Math.min(y0, a.y, b2.y); y1 = Math.max(y1, a.y, b2.y); if (+w.espessura > esp) esp = +w.espessura; });
+          const fo = esp * this.view.zoom + 40;   /* meia espessura × 2 + halos e sombras do destaque */
+          rx340 = Math.max(0, Math.floor(x0 - fo)); ry340 = Math.max(0, Math.floor(y0 - fo)); rw340 = Math.min(cw, Math.ceil(x1 + fo)) - rx340; rh340 = Math.min(ch, Math.ceil(y1 + fo)) - ry340;
+          if (rw340 <= 0 || rh340 <= 0) return;
+          bctx.clearRect(rx340, ry340, rw340, rh340);
+        }
         bctx.globalAlpha = 1;
         // 1) Halo da parede SELECIONADA (painel aberto) — sempre por
         // PAREDE (só existe uma por vez, ver this.selectedWallId — nenhuma
         // junção a resolver aqui).
+        /* [325ª] halo da parede selecionada direto no canvas principal (sólido, fora da opacidade da camada), antes do corpo */
         walls.forEach((wall) => {
           if (wall.id !== this.selectedWallId) return;
           const a = this.worldToScreen(wall.x1, wall.y1);
           const b = this.worldToScreen(wall.x2, wall.y2);
           const lw = Math.max(1, (wall.espessura || 0.12) * this.view.zoom);
-          bctx.strokeStyle = '#846f3c';
-          bctx.lineWidth = lw + 9;
-          bctx.beginPath(); bctx.moveTo(a.x, a.y); bctx.lineTo(b.x, b.y); bctx.stroke();
+          _ctxW360.save(); _ctxW360.globalAlpha = 1;
+          _ctxW360.strokeStyle = '#846f3c';
+          _ctxW360.lineWidth = lw + 9;
+          _ctxW360.beginPath(); _ctxW360.moveTo(a.x, a.y); _ctxW360.lineTo(b.x, b.y); _ctxW360.stroke(); _ctxW360.restore();
         });
         // 2) Corpo das paredes — "Estilo de junção das quinas" (⚙️
         // Configurações › 🧱 Parede — ver comentário grande em
@@ -2311,10 +2653,19 @@ class Map2DRenderer {
         // deixa a sobreposição/cruzamento na junção ("antes" da imagem).
         const juncao = this.paredeJuncaoTipo || 'atual';
         if (juncao === 'atual') {
+          /* [284ª] "No 2D a forma da parede não bate com o comprimento (1 m com espessura de 20 cm desenha 1,2 m); o destaque azul é o formato
+             exato": a ponta quadrada do traço ('square') somava meia espessura em CADA ponta. Agora a ponta LIVRE termina exatamente no
+             comprimento (ponta reta, 'butt'); só a ponta que encosta em outra parede continua avançando meia espessura (fecha o canto da
+             junção, como antes). */
+          const conectada = this._wallPontasConectadas284(walls);
           walls.forEach((wall) => {
-            const a = this.worldToScreen(wall.x1, wall.y1);
-            const b = this.worldToScreen(wall.x2, wall.y2);
-            const lw = Math.max(1, (wall.espessura || 0.12) * this.view.zoom);
+            const lwM = (wall.espessura || 0.12), lw = Math.max(1, lwM * this.view.zoom), cn = conectada.get(wall) || [false, false];
+            const dxw = wall.x2 - wall.x1, dyw = wall.y2 - wall.y1, lnw = Math.hypot(dxw, dyw) || 1, ux = dxw / lnw, uy = dyw / lnw, ex = lwM / 2;
+            /* [288ª] a ponta LIGADA só avança meia espessura com "Fechar cantos abertos (mapa 2D)" (desligado por padrão: vértice a vértice exato) */
+            const fc288 = ((window.MapConfig && MapConfig._cache) || {}).paredeFecharCantos2D288 === true;
+            const e1 = cn[0] ? fc288 : !!wall.pontasCaixa, e2 = cn[1] ? fc288 : !!wall.pontasCaixa;   /* [287ª] ponta solta com a caixa inteira (opção da parede) */
+            const a = this.worldToScreen(wall.x1 - (e1 ? ux * ex : 0), wall.y1 - (e1 ? uy * ex : 0));
+            const b = this.worldToScreen(wall.x2 + (e2 ? ux * ex : 0), wall.y2 + (e2 ? uy * ex : 0));
             // [27/09/2026] `wall.opacidade`/`wall.destacado` — campos
             // DIRETOS gravados por `.opacity()`/`.highlight()` do Scripts
             // (antigo motor `map.grupoRegras`/`Mapping.getEntityGroupAlpha`
@@ -2351,20 +2702,22 @@ class Map2DRenderer {
             // cap 'round' pra cada tracinho virar bolinha (ver
             // _lineDashFor) — trocar pra 'square' ali viraria quadradinhos
             // em vez de pontos.
-            bctx.lineCap = wall.strokeStyle === 'pontilhado' ? 'round' : 'square';
+            bctx.lineCap = wall.strokeStyle === 'pontilhado' ? 'round' : 'butt';   /* [284ª] comprimento exato (ver acima) */
             bctx.setLineDash(this._lineDashFor(wall.strokeStyle, lw));
             // `alphaGrupoParede` (regra de Opacidade dos Grupos/Scripts) só
             // reduz o alpha AQUI, na parede específica — quando não há
             // nenhuma regra ativa pra ela, vale 1 e nada muda (mesma
             // aparência de sempre, sem regressão pra mapas já salvos).
+            if (lote340) { if (!lote340.ini) { lote340.ini = true; bctx.globalAlpha = opCam340 * alphaGrupoParede; bctx.beginPath(); } bctx.moveTo(a.x, a.y); bctx.lineTo(b.x, b.y); return; }   /* [340ª] */
             bctx.globalAlpha = alphaGrupoParede;
             bctx.beginPath(); bctx.moveTo(a.x, a.y); bctx.lineTo(b.x, b.y); bctx.stroke();
             bctx.globalAlpha = 1;
             bctx.setLineDash([]);
           });
+          if (lote340 && lote340.ini) { bctx.stroke(); bctx.globalAlpha = 1; bctx.setLineDash([]); }
         } else {
           // 'bevel'/'round'/'miter' já são os 3 valores NATIVOS de
-          // ctx.lineJoin (mesmos nomes escolhidos pro 3D, coincidência
+          // _ctxW360.lineJoin (mesmos nomes escolhidos pro 3D, coincidência
           // feliz) — 'square' (poste saliente, sem stroke nativo
           // equivalente) cai pra 'bevel' aqui. Pedido do usuário
           // (25/08/2026, imagem "antes"/"depois"): o "depois" é
@@ -2385,7 +2738,7 @@ class Map2DRenderer {
             // padrão do Canvas, 10, deixaria o bico esticar bem mais que
             // o limite usado no 3D).
             bctx.miterLimit = 4;
-            bctx.lineCap = chain.strokeStyle === 'pontilhado' ? 'round' : 'square';
+            bctx.lineCap = chain.strokeStyle === 'pontilhado' ? 'round' : 'butt';   /* [284ª] pontas livres da cadeia no comprimento exato */
             bctx.setLineDash(this._lineDashFor(chain.strokeStyle, lw));
             bctx.beginPath();
             chain.points.forEach((p, i) => {
@@ -2396,15 +2749,24 @@ class Map2DRenderer {
             bctx.stroke();
             bctx.setLineDash([]);
           });
+          /* [287ª] pontas soltas com a caixa inteira (w.pontasCaixa) também com as outras junções: meia espessura além do vértice livre */
+          { const cnx = this._wallPontasConectadas284(walls); walls.forEach((wall) => { if (!wall.pontasCaixa) return; const cn = cnx.get(wall) || [false, false], esM = wall.espessura || 0.12, dxw = wall.x2 - wall.x1, dyw = wall.y2 - wall.y1, ln = Math.hypot(dxw, dyw) || 1, ux = dxw / ln, uy = dyw / ln;
+            bctx.strokeStyle = wall.colorRGB ? `rgb(${wall.colorRGB.join(',')})` : (WALL_TYPES[wall.tipo]?.color || WALL_TYPES.padrao.color); bctx.lineWidth = Math.max(1, esM * this.view.zoom); bctx.lineCap = 'butt';
+            [[0, wall.x1, wall.y1, -1], [1, wall.x2, wall.y2, 1]].forEach(([k, px, py, sg]) => { if (cn[k]) return; const p0 = this.worldToScreen(px, py), p1 = this.worldToScreen(px + sg * ux * esM / 2, py + sg * uy * esM / 2); bctx.beginPath(); bctx.moveTo(p0.x, p0.y); bctx.lineTo(p1.x, p1.y); bctx.stroke(); }); }); }
         }
         // 3) Seleção (ferramentas estilo Paint.NET, ver mapview.js
         // _toolSelection) / hover — sempre por PAREDE, por cima do corpo
         // (mesmo anel ciano tracejado usado nos outros tipos de elemento).
-        walls.forEach((wall) => {
+        /* [325ª] "O destaque de hover e o destaque de seleção não devem depender da opacidade da camada. Devem ser sólidos, mesmo que a opacidade da camada ativa esteja baixa." */ 
+        const _destaqueParedes325 = () => walls.forEach((wall) => { const bctx = _ctxW360;
           const a = this.worldToScreen(wall.x1, wall.y1);
           const b = this.worldToScreen(wall.x2, wall.y2);
           const lw = Math.max(1, (wall.espessura || 0.12) * this.view.zoom);
           if (opts.toolSelection?.has(`wall:${wall.id}`)) {
+            /* [295ª] "o destaque tracejado em branco de hover [...] só está funcionando quando ele não está selecionado, deve funcionar, também,
+               quando o objeto Parede estiver selecionado." — parede selecionada E sob o cursor: faixa tracejada BRANCA por fora do anel ciano
+               da seleção (desenhada antes, mais larga: aparece dos dois lados; largura em px de tela, independente do zoom) */
+            if (this._isHovered(opts, 'wall', wall.id) || (opts.curveHover && opts.curveHover.some((w) => w.id === wall.id))) this._drawHoverContornoParede334(bctx, a, b, lw / 2 + 8);   /* [334ª] contorno por fora do anel da seleção, sem a faixa no meio */
             bctx.save();
             bctx.setLineDash([5, 4]);
             bctx.strokeStyle = '#00e5ff';
@@ -2415,10 +2777,15 @@ class Map2DRenderer {
             this._drawHoverStroke(bctx, a, b, lw + 5);
           }
         });
-        ctx.save();
-        ctx.globalAlpha = this._layerOpacity(key === '__no_layer__' ? null : key);
-        ctx.drawImage(buf, 0, 0);
-        ctx.restore();
+        if (direto340) _ctxW360.restore();
+        else {
+          _ctxW360.save();
+          _ctxW360.globalAlpha = opCam340;
+          _ctxW360.drawImage(buf, rx340, ry340, rw340, rh340, rx340, ry340, rw340, rh340);
+          _ctxW360.restore();
+        }
+        try { if (window.DivisoriaDesenho2D341) DivisoriaDesenho2D341.desenhar(this, _ctxW360, walls); } catch (e) { /* ignora */ }   /* [341ª] "Faça um desenho 2D representativo" do balcão (T) e da composição da divisória */
+        _destaqueParedes325();
       });
     }
 
@@ -2457,15 +2824,82 @@ class Map2DRenderer {
     // elevação; o empilhamento (Mapping.recalcularElevacao) só mudava o campo elevacao, que o 2D ignorava ao desenhar. Agora, quando algum objeto tem elevação, o desenho segue a ordem de
     // empilhamento: do mais baixo para o mais alto (ordenação ESTÁVEL — objetos na mesma altura mantêm a ordem de antes, então nada muda para mapas sem empilhamento). O clique/seleção já
     // priorizava o objeto de cima (Mapping._findTopObjectAt), então desenho e seleção passam a concordar.
+    // [122ª] Renderização 'câmera ortográfica': a projeção do 3D (Z-buffer da GPU) substitui o desenho 2D do CORPO dos objetos; paredes, grade, selos, anéis de seleção/hover continuam sendo do 2D.
+    if (this.ortoImagem) { ctx.save(); ctx.drawImage(this.ortoImagem, 0, 0, this.canvas.width, this.canvas.height); ctx.restore(); }
+    // [148ª rodada] ORDEM DE DESENHO por "Z-buffer de objeto" (algoritmo do pintor visto de CIMA) — pedido: "ao colocar um corrimão em uma escada, a escada
+    //   acaba ficando por cima do corrimão, às vezes [...] implementar algum sistema de z-buffering ou outro método para que a ordenação [...] seja certeira",
+    //   sem o custo da câmera ortográfica. CAUSA RAIZ: a chave era só a elevação da BASE (corrimão e escada nascem no piso, elevação 0 → empate → valia a
+    //   ordem de criação do array). Agora a chave é o TOPO real do objeto (o ponto mais alto, que é o que se enxerga de cima): elevação + altura efetiva,
+    //   com ganchos para quem não é uma caixa (guarda-corpo que sobe com o desnível/degraus, rotas de eletrocalha, tipos com `topo2D`). Empates: base
+    //   mais baixa primeiro; depois a ordem de criação (ordenação estável). O mais alto é desenhado por último = fica por cima, como no 3D.
     let _objsOrdem = this.mapData.objects || [];
-    if (_objsOrdem.some((o) => o.elevacao)) _objsOrdem = _objsOrdem.slice().sort((a, b) => (a.elevacao || 0) - (b.elevacao || 0));
-    _objsOrdem.forEach((obj) => {
+    if (_objsOrdem.length > 1) {
+      const oc = this._ordemCache2D, agora = performance.now();   /* [214ª] ordem em cache (0,5 s ou mudou o array/nº de objetos) */
+      if (oc && oc.arr === _objsOrdem && oc.n === _objsOrdem.length && agora - oc.t < 500 && _objsOrdem.length > 300) _objsOrdem = oc.ord;
+      else {
+        const chave = new Map(), arr = _objsOrdem;
+        _objsOrdem.forEach((o, i) => chave.set(o, [this._topo2D(o), o.elevacao || 0, i]));
+        _objsOrdem = _objsOrdem.slice().sort((a, b) => { const A = chave.get(a), B = chave.get(b); return (A[0] - B[0]) || (A[1] - B[1]) || (A[2] - B[2]); });
+        this._ordemCache2D = { arr, n: arr.length, t: agora, ord: _objsOrdem };
+      }
+    }
+    const _selIds = opts.toolSelection;
+    /* [214ª] NÍVEL DE DETALHE: com muitos objetos (> 2.000) e zoom bem afastado, objeto que ocupa menos de ~6 px na tela (maior lado) vira um "ponto" da cor
+       dele, pintado em LOTE no fim (um fillRect por objeto num único path por cor) — o desenho completo (ícone, sombras, save/restore, selos)
+       era o que custava ~1 s por quadro com 20.000 objetos. Selecionado / sob o mouse / com destaque continua com o desenho completo. */
+    const _aneisTopo = [];
+    /* [260ª] milhares de objetos (js/mapa2d-desempenho.js): grade espacial (só o que cruza a tela) + orçamento de desenho por prioridade
+       (até N objetos com desenho completo; o excedente vira ponto da cor ou some). Selecionado sempre passa. */
+    const _orc2D = window.Mapa2DDesempenho ? (() => { try { return Mapa2DDesempenho.prepararQuadro(this, _objsOrdem, _R2, _selIds); } catch (e) { return null; } })() : null;
+    /* [340ª] "Para que mesmo tendo milhares de objetos, configurações de ajuste puderem tornar mais fluido e melhorar o desempenho no 2D e no 3D": o tamanho na tela abaixo do qual o objeto vira um ponto (antes fixo em 6 px e só acima de 2000 objetos) e a quantidade de objetos a partir da qual isso vale agora são ajustes (Configurações › ⚡ Mapas com milhares de objetos). */
+    const _c340 = (window.MapConfig && MapConfig._cache) || {}, _lodN340 = Number.isFinite(+_c340.lod2DMinObjetos340) && _c340.lod2DMinObjetos340 !== '' && _c340.lod2DMinObjetos340 != null ? Math.max(0, +_c340.lod2DMinObjetos340) : 2000;
+    const _lodAtivo = _objsOrdem.length > _lodN340 || !!(_orc2D && _orc2D.cheio && _orc2D.pontos), _lodPx = Math.max(1, Math.min(60, +_c340.lod2DPx340 || 6)), _lodPts = _lodAtivo ? new Map() : null;
+    const _c321 = (window.MapConfig && MapConfig._cache) || {}, _modo321 = _c321.apresentacao2DObjetos321 || 'icones';
+    const _ret321 = _modo321 === 'icones' ? null : (() => { const cor = /^#[0-9a-f]{6}$/i.test(_c321.cor2DRetangulos321 || '') ? _c321.cor2DRetangulos321 : '#78aaff'; const r = parseInt(cor.slice(1, 3), 16), g = parseInt(cor.slice(3, 5), 16), b = parseInt(cor.slice(5, 7), 16); return { rapido: _modo321 === 'rapido', cor, fill: 'rgba(' + r + ',' + g + ',' + b + ',' + (_modo321 === 'rapido' ? 1 : 0.22) + ')', p: _modo321 === 'rapido' ? new Path2D() : null }; })();
+    if (_ret321) _ret321.nv330 = !!(_ap330 && _ap330.nv);   /* [331ª] lido uma vez por quadro */
+    /* [341ª] "Um texto em Y global 10 m aparece embaixo das portas (Desenho vetorial 2D); corrija a ordenação." — portas e janelas eram
+       desenhadas num passe DEPOIS de todos os objetos, então um objeto mais alto que elas (texto 3D a 10 m, luminária no teto…) ficava por
+       baixo. Agora os objetos cujo TOPO passa do topo mais alto das portas/janelas são desenhados depois delas (a ordem entre objetos segue a
+       mesma: do mais baixo para o mais alto). */
+    let _objsB341 = [];
+    if (_objsOrdem.length && ((this.mapData.portas || []).length || (this.mapData.janelas || []).length)) {
+      let T341 = 0; [this.mapData.portas || [], this.mapData.janelas || []].forEach((L, j) => L.forEach((el) => { if (!el) return; const t = (+el.elevacaoBase || 0) + (+el.alturaPeitoril || (j ? 1 : 0)) + (+el.altura || (j ? 1.2 : 2.1)) + (el.bandeira === true ? (+el.alturaBandeira || 0.4) : 0); if (t > T341) T341 = t; }));
+      const ordenado = _objsOrdem.length > 1 && this._ordemCache2D && this._ordemCache2D.ord === _objsOrdem;
+      if (ordenado) { let lo = 0, hi = _objsOrdem.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (this._topo2D(_objsOrdem[mid]) > T341 + 0.01) hi = mid; else lo = mid + 1; } if (lo < _objsOrdem.length) { _objsB341 = _objsOrdem.slice(lo); _objsOrdem = _objsOrdem.slice(0, lo); } }
+      else if (_objsOrdem.length === 1 && this._topo2D(_objsOrdem[0]) > T341 + 0.01) { _objsB341 = _objsOrdem; _objsOrdem = []; }
+    }
+    const _desObj341 = (obj) => {
+      const _selEste = obj.id === this.selectedObjectId || (_selIds && _selIds.has('object:' + obj.id));
+      if (_orc2D && !_selEste) {
+        if (_orc2D.vis && !_orc2D.vis.has(obj)) return;   /* [260ª] fora das células da tela */
+        if (_orc2D.cheio && !_orc2D.cheio.has(obj) && !this._isHovered(opts, 'object', obj.id)) {   /* [260ª] passou do limite: ponto ou nada */
+          if (!_orc2D.pontos || !this._layerVisible(obj.layerId) || !this._pisoVisible(obj) || !this._naTela2D(obj, _R2)) return;
+          const cor = (typeof obj.cor === 'string' && obj.cor) || '#94a3b8', sp = this.worldToScreen(obj.x, obj.y), lado = Math.max(1.5, Math.min(6, Math.max(+obj.largura || 0.6, +obj.profundidade || 0.6) * this.view.zoom));
+          let l = _lodPts.get(cor); if (!l) _lodPts.set(cor, (l = [])); l.push(sp.x - lado / 2, sp.y - lado / 2, lado); return;
+        }
+      }
+      if (!_selEste && (!this._lotePermite2D(obj) || !this._naTela2D(obj, _R2))) return;   /* [214ª] lote + fora da tela */
       if (!this._layerVisible(obj.layerId)) return;
       if (!this._pisoVisible(obj)) return;
+      if (_lodAtivo && obj.forma !== 'imagem' && !obj.destacado && obj.id !== this.selectedObjectId && !(_selIds && _selIds.has('object:' + obj.id)) && !(obj.pontos || obj.trajeto || obj.vertices) && Math.max(+obj.largura || 0.6, +obj.profundidade || 0.6, (+obj.raio || 0) * 2) * this.view.zoom < _lodPx && !this._isHovered(opts, 'object', obj.id)) {
+        const cor = (typeof obj.cor === 'string' && obj.cor) || '#94a3b8', sp = this.worldToScreen(obj.x, obj.y), lado = Math.max(1.5, Math.max(+obj.largura || 0.6, +obj.profundidade || 0.6) * this.view.zoom);
+        let l = _lodPts.get(cor); if (!l) _lodPts.set(cor, (l = [])); l.push(sp.x - lado / 2, sp.y - lado / 2, lado); return;
+      }
       // Imagem da camada-fundo já foi desenhada como "piso", antes das
       // paredes (ver "camadaFundo" no topo desta função) — não desenha de
       // novo aqui.
       if (obj.forma === 'imagem' && camadaFundo && obj.layerId === camadaFundo) return;
+      /* [321ª] Configurações 2D › Apresentação dos objetos: "retângulos" (o jeito do Mapa em texto, com a cor escolhida) ou "ultrarrápido" (só
+         retângulos preenchidos, todos num único caminho por quadro — sem ícones, rótulos, sombras nem efeitos). Selecionado e sob o mouse
+         continuam com o anel por cima. */
+      if (_ret321 && obj.forma !== 'imagem') {
+        const a = obj.angulo || 0, ca = Math.cos(a), sa = Math.sin(a), hw = Math.max(0.08, (+obj.largura || (+obj.raio || 0) * 2 || 0.4)) / 2, hd = Math.max(0.08, (+obj.profundidade || (+obj.raio || 0) * 2 || 0.4)) / 2;
+        /* [330ª] o giro estava com o sinal trocado (o retângulo girava ao contrário do ícone/forma e do 3D): agora o mesmo sentido do desenho normal */
+        const cs = [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]].map(([lx, ly]) => this.worldToScreen(obj.x + lx * ca - ly * sa, obj.y + lx * sa + ly * ca));
+        (_ret321.L || (_ret321.L = this._lote330(_ap330 || this._apresentacao330()))).add(cs, _ret321.rapido ? 1 : this._layerOpacity(obj.layerId) * (obj.opacidade ?? 1), _ret321.nv330 && obj.naoVerificado330 === true);   /* [331ª] coletor: nenhuma cor por objeto */
+        if (_selEste || obj.id === this.selectedObjectId) _aneisTopo.push([obj, false]); else if (this._isHovered(opts, 'object', obj.id)) _aneisTopo.push([obj, true]);
+        return;
+      }
       ctx.save();
       // "Desenhar objetos com transparência" (pedido do usuário, rodada 50)
       // — transparência FIXA a mais (0.55), somada por cima da opacidade de
@@ -2478,7 +2912,11 @@ class Map2DRenderer {
       const selected = obj.id === this.selectedObjectId;
       const toolSelAtivo = !!opts.toolSelection?.has(`object:${obj.id}`);
       const hoverAtivo = this._isHovered(opts, 'object', obj.id);
+      const _ortoOculta = !!this.ortoImagem && obj.forma !== 'imagem' && !selected;   // [122ª] corpo vem da projeção ortográfica do 3D
+      if (_ortoOculta) { ctx.save(); ctx.globalAlpha = 0; }
       const badgeAnchor = this._drawFormaShape(ctx, obj, s.x, s.y, selected);
+      if (_ortoOculta) ctx.restore();
+      if (obj.naoVerificado330 === true) this._destaqueNV330(ctx, obj);   /* [330ª] 🚩 não verificado: vermelho claro com contorno por cima da forma */
       this._drawItemBadges(ctx, obj, badgeAnchor);
       this._drawHistoricoBadge2D(ctx, obj, badgeAnchor);
       this._drawEspecBadge2D(ctx, obj, badgeAnchor);
@@ -2491,8 +2929,10 @@ class Map2DRenderer {
       // associado acima — reaproveita o mesmo anel dourado
       // (`_drawDestaqueExtraObj`).
       if (obj.destacado) this._drawDestaqueExtraObj(ctx, obj, s.x, s.y);
-      if (toolSelAtivo) this._drawObjectSelHoverRing(ctx, obj, s.x, s.y, 6, false);
-      else if (hoverAtivo) this._drawObjectSelHoverRing(ctx, obj, s.x, s.y, 6, true);
+      /* [216ª] destaque de seleção/hover desenhado por ÚLTIMO (acima de todas as camadas — objetos de outras camadas não o cobrem) */
+      if (toolSelAtivo || selected) _aneisTopo.push([obj, false]);
+      else if (hoverAtivo) _aneisTopo.push([obj, true]);
+      else if (selected && window.CableTraySystem && window.CableTraySystem.ehCT(obj.tipo)) this._contornoCT(ctx, obj, s.x, s.y, '#ffd166', false);   // [150ª] CT selecionado (Objetos): contorno amarelo pelo desenho (sem caixa)
       // NOVO (26/09/2026) — pedido verbatim: "No mapa 2D, próximo do AP,
       // assim como é no 'Ver em 3D', deve aparecer a mesma barrinha
       // enchendo [...] Mesmo alternando entre os modos." A "barrinha" de
@@ -2505,7 +2945,18 @@ class Map2DRenderer {
       // js/automation.js), não é um dado paralelo/fingido.
       if (obj.tipo === 'access_point') this._drawApScanProgressBar2D(ctx, obj, s.x, s.y);
       ctx.restore();
-    });
+    };
+    /* [360ª] objetos de camadas ACIMA da parede mais alta que foi para o auxiliar: desenhados depois dele (a ordem das camadas vale) */
+    let _depois360 = null;
+    if (this._topoUsado360 && this._acimaMin360 != null) { const ix = new Map(); (this.mapData.layers || []).forEach((l, i) => ix.set(l.id, i)); _depois360 = []; const antes = []; _objsOrdem.forEach((o) => { const i = ix.get(o.layerId); if (i != null && i < this._acimaMin360) _depois360.push(o); else antes.push(o); }); antes.forEach(_desObj341); }
+    else _objsOrdem.forEach(_desObj341);
+    const _flushObjs341 = () => {
+    if (_ret321 && _ret321.L) _ret321.L.flush(ctx, this.objetoTransparencia2DAtivo);   /* [331ª] um preenchimento (e um contorno, no Retângulos) por caminho, no fim */
+    if (_lodPts && _lodPts.size) { ctx.save(); ctx.globalAlpha = this.objetoTransparencia2DAtivo ? 0.55 : 0.9; _lodPts.forEach((l, cor) => { ctx.fillStyle = cor; ctx.beginPath(); for (let i = 0; i < l.length; i += 3) ctx.rect(l[i], l[i + 1], l[i + 2], l[i + 2]); ctx.fill(); }); ctx.restore(); }   /* [214ª] pontos do nível de detalhe */
+    if (_lodPts) _lodPts.clear();
+    };
+    _flushObjs341();
+    if (this._topoUsado360 && this._topoCv360) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.drawImage(this._topoCv360, 0, 0); ctx.restore(); this._topoUsado360 = false; if (_depois360 && _depois360.length) { _depois360.forEach(_desObj341); _flushObjs341(); } }   /* [360ª] paredes das camadas de cima, por cima dos objetos das camadas de baixo */
 
     // [19/09/2026 UTC] NOVO (RODADA 190) -- cabos de rede (ligações porta-a-porta), colapsados em Y
     // (projeção de topo) -- ver comentário grande em `_drawCabosRede2D`. Desenhado DEPOIS dos objetos
@@ -2572,11 +3023,15 @@ class Map2DRenderer {
       if (!this._layerVisible(door.layerId)) return;
       if (!this._pisoVisible(door)) return;
       const pos = Mapping.resolveDoorWindowPos(this.mapData, door);
+      /* [277ª] fora da tela (com a folga do arco de abertura): não desenha — antes todas as portas do mapa eram desenhadas a cada quadro */
+      if (_R2) { const rr = (+door.largura || 0.8) * 1.6 + 0.3; if (pos.x + rr < _R2.minX || pos.x - rr > _R2.maxX || pos.y + rr < _R2.minY || pos.y - rr > _R2.maxY) return; }
       ctx.save();
       ctx.globalAlpha = this._layerOpacity(door.layerId);
       const s = this.worldToScreen(pos.x, pos.y);
-      const { largura, esp } = this._drawDoorShape(ctx, door, pos, s);
+      let largura, esp; if (_ap330) { /* [330ª] modos de retângulos: o vão vira retângulo (largura × espessura da parede) */ (_ap330._L || (_ap330._L = this._lote330(_ap330))).add(this._cantosVao330(door, pos), ctx.globalAlpha, _ap330.nv && door.naoVerificado330 === true); largura = (+door.largura || 0.8) * this.view.zoom; esp = Math.max(2, ((pos.wall && pos.wall.espessura) || 0.05) * this.view.zoom); }
+      else ({ largura, esp } = this._drawDoorShape(ctx, door, pos, s));
       const selected = door.id === this.selectedDoorId;
+      ctx.globalAlpha = 1;   /* [325ª] "O destaque de hover e o destaque de seleção não devem depender da opacidade da camada. Devem ser sólidos, mesmo que a opacidade da camada ativa esteja baixa." */ 
       if (opts.toolSelection?.has(`porta:${door.id}`)) {
         this._drawDoorWindowRing(ctx, pos, s, largura, esp, 8, '#00e5ff', 2.5, [4, 3]);
       } else if (selected) {
@@ -2596,11 +3051,14 @@ class Map2DRenderer {
       if (!this._layerVisible(janela.layerId)) return;
       if (!this._pisoVisible(janela)) return;
       const pos = Mapping.resolveDoorWindowPos(this.mapData, janela);
+      if (_R2) { const rr = (+janela.largura || 1.2) + 0.3; if (pos.x + rr < _R2.minX || pos.x - rr > _R2.maxX || pos.y + rr < _R2.minY || pos.y - rr > _R2.maxY) return; }   /* [277ª] fora da tela */
       ctx.save();
       ctx.globalAlpha = this._layerOpacity(janela.layerId);
       const s = this.worldToScreen(pos.x, pos.y);
-      const { largura, esp } = this._drawWindowShape(ctx, janela, pos, s);
+      let largura, esp; if (_ap330) { /* [330ª] modos de retângulos: o vão vira retângulo (largura × espessura da parede) */ (_ap330._L || (_ap330._L = this._lote330(_ap330))).add(this._cantosVao330(janela, pos), ctx.globalAlpha, _ap330.nv && janela.naoVerificado330 === true); largura = (+janela.largura || 0.8) * this.view.zoom; esp = Math.max(2, ((pos.wall && pos.wall.espessura) || 0.05) * this.view.zoom); }
+      else ({ largura, esp } = this._drawWindowShape(ctx, janela, pos, s));
       const selected = janela.id === this.selectedWindowId;
+      ctx.globalAlpha = 1;   /* [325ª] "O destaque de hover e o destaque de seleção não devem depender da opacidade da camada. Devem ser sólidos, mesmo que a opacidade da camada ativa esteja baixa." */ 
       if (opts.toolSelection?.has(`janela:${janela.id}`)) {
         this._drawDoorWindowRing(ctx, pos, s, largura, esp, 8, '#00e5ff', 2.5, [4, 3]);
       } else if (selected) {
@@ -2610,6 +3068,14 @@ class Map2DRenderer {
       }
       ctx.restore();
     });
+
+    if (!_ap330) {   /* [330ª] 🚩 não verificado no modo "Ícones e formas": paredes, portas e janelas marcadas ganham o véu vermelho com contorno */
+      const nvR = { rapido: false };
+      (this.mapData.walls || []).forEach((w) => { if (w.naoVerificado330 === true && this._layerVisible(w.layerId) && this._pisoVisible(w, true)) this._retAp330(ctx, this._cantosParede330(w), nvR, 1, true); });
+      [['portas', 0], ['janelas', 1]].forEach(([k]) => (this.mapData[k] || []).forEach((el) => { if (el.naoVerificado330 === true && this._layerVisible(el.layerId) && this._pisoVisible(el)) this._retAp330(ctx, this._cantosVao330(el, Mapping.resolveDoorWindowPos(this.mapData, el)), nvR, 1, true); }));
+    }
+    if (_ap330 && _ap330._L) _ap330._L.flush(ctx, this.objetoTransparencia2DAtivo);   /* [331ª] vãos de portas e janelas: um caminho só */
+    if (_objsB341.length) { _objsB341.forEach(_desObj341); _flushObjs341(); }   /* [341ª] objetos mais altos que as portas/janelas: por cima delas */
 
     // Rótulos de texto (ferramenta "Texto" — ver mapping.js addText) — texto
     // livre ancorado no canto superior-esquerdo (mesma convenção usada em
@@ -2637,15 +3103,21 @@ class Map2DRenderer {
       // em coordenadas LOCAIS (origem = âncora) a partir daqui, pra girar
       // junto sem precisar recalcular cada retângulo manualmente.
       ctx.save();
-      ctx.globalAlpha = this._layerOpacity(t.layerId);
+      /* [332ª] "deve ter uma opção nas 'configurações 2D', em uma seção para o texto, para definir que fiquem brilhantes mesmo quando não
+         estiverem selecionados" — com "Textos sempre com brilho total" o texto ignora a opacidade da camada (a mesma que ele ganha ao ser
+         selecionado) e leva um contorno escuro fino, legível em qualquer fundo e zoom */
+      const brilho332 = ((window.MapConfig && MapConfig._cache) || {}).texto2DBrilho332 === true;
+      ctx.globalAlpha = brilho332 ? 1 : this._layerOpacity(t.layerId);
       ctx.translate(s.x, s.y);
       ctx.rotate(ang + this.view.rot);
       ctx.font = `600 ${tam}px sans-serif`;
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
+      if (brilho332) { ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(2, Math.min(8, tam * 0.09)); ctx.strokeStyle = 'rgba(8,10,14,.75)'; ctx.strokeText(t.content || '', 0, 0); }
       ctx.fillStyle = t.cor || '#ffffff';
       ctx.fillText(t.content || '', 0, 0);
       const largura = Math.max(20, ctx.measureText(t.content || '').width);
+      ctx.globalAlpha = 1;   /* [325ª] "O destaque de hover e o destaque de seleção não devem depender da opacidade da camada. Devem ser sólidos, mesmo que a opacidade da camada ativa esteja baixa." */ 
       if (t.id === this.selectedTextId) {
         ctx.save();
         ctx.setLineDash([3, 3]);
@@ -3010,7 +3482,7 @@ class Map2DRenderer {
       // do objeto já colocado (_drawFormaShape, que também resolve sozinho
       // quando falta forma — este bloco só precisa por causa do contorno
       // tracejado de prévia, abaixo, que precisa saber a silhueta certa).
-      const rawStamp = (typeof g.stamp === 'object' && g.stamp) ? g.stamp : { tipo: g.stamp };
+      const rawStamp = (typeof g.stamp === 'object' && g.stamp) ? g.stamp : Object.assign({ tipo: g.stamp }, g.modelo ? { modelo: g.modelo, _ghost358: true } : {});   // [358ª] "O ghost dos objetos sempre deve ser como vão ficar ao serem inseridos": com o modelo escolhido, as medidas dele (js/objetos/mesa37-358.js)
       const fp = Mapping.objectFootprintFor(rawStamp);
       const previewObj = {
         ...rawStamp,
@@ -3108,6 +3580,19 @@ class Map2DRenderer {
     // Prévia do traço do "Lápis" em desenho — linha sólida (não é uma
     // seleção, vira parede de verdade ao soltar), mesma cor das paredes
     // "ghost" do modo Inserir retas, pra deixar claro que é uma prévia.
+    if (opts.gcVerticeHover) {   // [136ª] hover especial do vértice/poste do corrimão: anel duplo (verde-água) + miolo
+      const h = opts.gcVerticeHover, c = this.worldToScreen(h.x, h.y); ctx.save();
+      ctx.beginPath(); ctx.arc(c.x, c.y, h.r + 5, 0, Math.PI * 2); ctx.strokeStyle = 'rgba(0,229,255,0.95)'; ctx.lineWidth = 2.5; ctx.stroke();
+      ctx.beginPath(); ctx.arc(c.x, c.y, h.r + 1.5, 0, Math.PI * 2); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.beginPath(); ctx.arc(c.x, c.y, Math.max(2.5, h.r - 3), 0, Math.PI * 2); ctx.fillStyle = 'rgba(0,229,255,0.55)'; ctx.fill(); ctx.restore();
+    }
+    if (opts.railingPreview && opts.railingPreview.length && window.RailingDraw) window.RailingDraw.desenharPrevia2D(ctx, opts.railingPreview, (x, z) => this.worldToScreen(x, z));
+    if (window.RailingPostes && window.RailingPostes.desenhar2D) { try { window.RailingPostes.desenhar2D(this, ctx); } catch (err) { console.warn('[306ª] postes do corrimão 2D', err); } }   /* [306ª] postes em destaque (excluir/adicionar no 2D, poste em edição) */
+    if (opts.ctPreview && window.CableTrayDraw) { try { window.CableTrayDraw.desenharPrevia2D(ctx, opts.ctPreview, (x, z) => this.worldToScreen(x, z)); } catch (err) { console.warn('[147ª] prévia 2D eletrocalha', err); } }   // [147ª rodada]
+    if (window.Eletrica && window.Eletrica.UI) { try { window.Eletrica.UI.desenhar2D(ctx, this, opts); } catch (err) { console.warn('[151ª] elétrica 2D', err); } }
+    if (window.MapaExtenso) { try { window.MapaExtenso.desenhar2D(ctx, this, opts); } catch (err) { console.warn('[170ª] mapa extenso 2D', err); } }   /* [170ª] grade de blocos e blocos guardados no banco */
+    if (window.PCSimUI) { try { window.PCSimUI.desenhar2D(ctx, this, opts); } catch (err) { console.warn('[152ª] PC 2D', err); } }
+    if (window.Desenho2DExtra) window.Desenho2DExtra.forEach((fn) => { try { fn(ctx, this, opts); } catch (err) { console.warn('[231ª] 2D extra', err); } });   /* [231ª] rede elétrica, setores de renderização */   // [152ª rodada] simulador de PC: cabos e estado dos aparelhos   // [151ª rodada] sistema elétrico: fios virtuais, simbologia de fiação, cômodos, ferramentas
     if (opts.pencilPreview?.length > 1) {
       ctx.save();
       ctx.strokeStyle = '#487fe7';
@@ -3185,12 +3670,15 @@ class Map2DRenderer {
       // compartilhada porque aquela vive na classe MapView (usa this._toolSelection/_hoverEl, que não
       // fazem sentido pra um ghost ainda nem criado) e esta vive em Map2DRenderer.
       if (opts.paredeGhost.mostrarMedida && opts.paredeGhost.medidaTexto) {
-        const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+        let mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
         const cor = '#6bdb9a';
         ctx.save();
         ctx.font = '600 12px sans-serif';
         const texto = opts.paredeGhost.medidaTexto;
         const padX = 7, textW = ctx.measureText(texto).width, boxW = textW + padX * 2, boxH = 19;
+        /* [286ª] "Assim como a Medida (Trena), ao dar zoom de modo que a medida não aparece mais na tela, ela passa a ser desenhada próximo do
+           cursor; no objeto Parede deve ser feito a mesma coisa." — caixa fora do canvas → junto da ponta que segue o cursor (b), presa às bordas */
+        { const p = window.RotuloCursor286 ? RotuloCursor286.posicao(ctx, mx, my, boxW, boxH, b) : null; if (p) { mx = p.x; my = p.y; } }
         ctx.fillStyle = 'rgba(10,12,16,.85)';
         ctx.beginPath();
         const r = 5, x0 = mx - boxW / 2, y0 = my - boxH / 2;
@@ -3383,7 +3871,7 @@ class Map2DRenderer {
       ctx.setLineDash([5, 4]);
       ctx.strokeStyle = '#71e7a2';
       ctx.lineWidth = 1.5;
-      ctx.strokeRect(-geom.wpx / 2, -geom.dpx / 2, geom.wpx, geom.dpx);
+      ctx.beginPath(); this._retanguloVisivel298(ctx, -geom.wpx / 2, -geom.dpx / 2, geom.wpx, geom.dpx); ctx.stroke();   /* [298ª] */
       ctx.setLineDash([]);
       ctx.restore();
 
@@ -3534,7 +4022,7 @@ class Map2DRenderer {
       ctx.setLineDash([6, 4]);
       ctx.strokeStyle = '#01cfe7';
       ctx.lineWidth = 1.5;
-      ctx.strokeRect(-geom.wpx / 2, -geom.dpx / 2, geom.wpx, geom.dpx);
+      ctx.beginPath(); this._retanguloVisivel298(ctx, -geom.wpx / 2, -geom.dpx / 2, geom.wpx, geom.dpx); ctx.stroke();   /* [298ª] */
       ctx.setLineDash([]);
       ctx.restore();
 
@@ -3622,7 +4110,11 @@ class Map2DRenderer {
     // ficar nem lotado de traços nem vazio demais. Por cima de tudo, em
     // espaço de TELA (não gira/desloca com pan/zoom além de onde cada marca
     // cai — mesma ideia do retângulo de seleção acima).
-    if (this.showRulers) this._drawRulers(ctx, w, h, opts.cursorScreen, opts.selectionBoundsWorld);
+    /* [216ª] anéis de seleção/hover por cima de tudo (só os objetos que passaram pelo laço — visíveis e da tela) */
+    if (_aneisTopo.length) { _aneisTopo.forEach(([o, hov]) => { const sp = this.worldToScreen(o.x, o.y); ctx.save(); ctx.globalAlpha = 1; try { this._drawObjectSelHoverRing(ctx, o, sp.x, sp.y, 6, hov); } catch (e) { /* ignora */ } ctx.restore(); }); }
+    if (this.showRulers && !this._reguasDepois321) this._drawRulers(ctx, w, h, opts.cursorScreen, opts.selectionBoundsWorld);   /* [321ª] com o quadro em cache do movimento, as réguas são desenhadas depois (fora do cache) */
+    /* [312ª] desenhos que ficam POR CIMA das réguas (legendas): a legenda das cores do tour ficava atrás da régua da esquerda */
+    if (window.Desenho2DTopo) window.Desenho2DTopo.forEach((fn) => { try { fn(ctx, this, Object.assign({ regua: this.showRulers ? 22 : 0 }, opts)); } catch (err) { console.warn('[312ª] 2D topo', err); } });
   }
 
   /** Espessura da faixa das réguas + o passo "redondo" (1/2/5 × potência de
@@ -4789,8 +5281,8 @@ const MapView = {
    *  do DOM que _showScreen já substitui). */
   _unmountCurrentScreen() {
     if (this._screen === 'planta') this._unmountPlanta();
-    else if (this._screen === 'foto') PhotoGrid.unmountFotoScreen();
-    else if (this._screen === 'caixa') PhotoGrid.unmountCaixaScreen();
+    else if (this._screen === 'foto') window.PhotoGrid?.unmountFotoScreen();   // [302ª] window.: as Fotos podem não estar nesta versão
+    else if (this._screen === 'caixa') window.PhotoGrid?.unmountCaixaScreen();
   },
 
   /** Troca de tela DENTRO do Mapa (entry ⇄ planta ⇄ foto ⇄ caixa) — sempre
@@ -4911,10 +5403,11 @@ const MapView = {
     // troca feita em _openMapSwitcherModal (a própria tela é remontada logo
     // depois de trocar/criar um mapa — ver esse método abaixo).
     const map = await DB.getOrCreateSingleMap();
-    const unsorted = await PhotoGrid.getUnsorted();
+    // [302ª] sem as Fotos do ambiente (módulo 'fotos'), a Caixa/Fotos somem da entrada e a contagem fica zerada
+    const unsorted = window.PhotoGrid ? await PhotoGrid.getUnsorted() : { total: 0, items: [], fotos: [] };
     if (this._rootEl !== container) return; // saiu da tela Mapa enquanto carregava — ver comentário acima
     this._map = map;
-    container.innerHTML = window.MapDynamicCards.mountEntryScreen.call(this, unsorted);
+    container.innerHTML = window.MapaEntrada.htmlEntrada.call(this, unsorted);   // [303ª] ver js/mapa-entrada.js
     container.querySelector('#mapa-entry-switch').onclick = () => this._openMapSwitcherModal();
     container.querySelector('#mapa-entry-organize').onclick = () => this._openOrganizeView();
     container.querySelector('#mapa-entry-planta').onclick = () => this._showScreen('planta');
@@ -4929,15 +5422,7 @@ const MapView = {
    *  usuário volta a ela — sem isso, cada remontagem empilharia mais um
    *  `onBusyChange` de propósito igual ao anterior, todos apontando pro
    *  MESMO elemento morto). */
-  _wireObjImportBusyBadge(container) {
-    if (!window.ObjImport) return;
-    if (this._objImportBusyListener) window.ObjImport.offBusyChange(this._objImportBusyListener);
-    const badge = container.querySelector('#mapa-entry-importing');
-    const aplicar = (busy) => badge?.classList.toggle('visible', !!busy);
-    aplicar(window.ObjImport.isBusy());
-    this._objImportBusyListener = aplicar;
-    window.ObjImport.onBusyChange(this._objImportBusyListener);
-  },
+  _wireObjImportBusyBadge(container) { window.MapaEntrada.ligarAvisoImportacao.call(this, container); },   // [303ª] ver js/mapa-entrada.js
 
   /** Janela de "🗺️ {nome do mapa} ▾" na tela de entrada do Mapa — lista
    *  todos os mapas salvos (Mapping.displayName), com opção de escolher um
@@ -4952,178 +5437,16 @@ const MapView = {
    *  Caixa também recarregam `this._map`/`PhotoGrid._map` via
    *  DB.getOrCreateSingleMap() ao montar, então não precisa empurrar o
    *  novo mapa manualmente pra cada uma delas). */
-  async _openMapSwitcherModal() {
-    let atualId = this._map?.id;
-    const modal = document.createElement('div');
-    modal.className = 'modal-backdrop';
-    modal.innerHTML = `
-      <div class="modal-sheet">
-        <div class="handle"></div>
-        <h3 style="margin-top:0">🗺️ Mapas</h3>
-        <p style="font-size:11.5px; color:var(--text-dim)">Escolha um mapa para editar, ou crie um novo — cada mapa tem sua própria planta baixa, fotos e itens posicionados.</p>
-        <div id="map-switch-list" style="max-height:50vh; overflow:auto; display:flex; flex-direction:column; gap:6px; margin:10px 0"></div>
-        <button type="button" class="btn block" id="map-switch-novo" title="Criar um novo mapa vazio">➕ Novo mapa</button>
-        <button type="button" class="btn block danger" id="map-switch-del-todos" style="margin-top:8px" title="Excluir TODOS os mapas de uma vez (as plantas baixas são perdidas; itens e fotos não são apagados). Fica um mapa vazio novo.">🗑 Excluir todos os mapas</button>
-      </div>`;
-    document.body.appendChild(modal);
-    const close = () => modal.remove();
-    modal.addEventListener('mousedown', (e) => { if (e.target === modal) close(); });
-
-    const listEl = modal.querySelector('#map-switch-list');
-    const render = (lista) => {
-      listEl.innerHTML = lista.map((m) => `
-        <div class="map-switch-row" style="display:flex; align-items:center; gap:6px; padding:8px 10px; border:1px solid var(--border); border-radius:10px; ${m.id === atualId ? 'border-color:var(--accent)' : ''}">
-          <button type="button" class="map-switch-pick" data-id="${m.id}" style="flex:1; text-align:left; background:none; border:none; color:inherit; font:inherit; cursor:pointer; padding:0">${m.id === atualId ? '✅ ' : ''}${Utils.escapeHtml(this._displayName(m))}</button>
-          <!-- [25/09/2026] NOVO -- pedido verbatim: "Ao lado esquerdo de
-               'Renomear' coloque um botão para exportar. Ao clicar nele,
-               vai-se para a janela do 'Exportar backup' com o mapa
-               respectivo marcado, as fotos deste mapa e os patrimônios
-               deste mapa (ou seja, tudo deste mapa)." — reaproveita a MESMA
-               janela/mecanismo já usado pelo botão análogo em Organizar
-               (ver organizeview.js, classe organize-map-export-btn, que já
-               chama SettingsView._openExportModal com onlyMapId). -->
-          <button type="button" class="icon-btn sm map-switch-export" data-id="${m.id}" title="Exportar apenas este mapa (planta, patrimônios e fotos dele)">⬇️🗺️</button>
-          <button type="button" class="icon-btn sm map-switch-rename" data-id="${m.id}" title="Renomear este mapa">✏️</button>
-          <button type="button" class="icon-btn sm map-switch-del" data-id="${m.id}" title="Excluir este mapa (a planta baixa dele é perdida; itens e fotos NÃO são apagados, só ficam sem mapa até serem posicionados de novo)" ${lista.length <= 1 ? 'disabled' : ''}>🗑️</button>
-        </div>`).join('');
-
-      listEl.querySelectorAll('.map-switch-export').forEach((btn) => {
-        btn.onclick = () => {
-          close();
-          window.SettingsView?._openExportModal?.({ onlyMapId: btn.dataset.id });
-        };
-      });
-
-      listEl.querySelectorAll('.map-switch-pick').forEach((btn) => {
-        btn.onclick = async () => {
-          const id = btn.dataset.id;
-          if (id === this._map?.id) { close(); return; }
-          await DB.setCurrentMap(id);
-          close();
-          await this._showScreen('entry');
-        };
-      });
-      listEl.querySelectorAll('.map-switch-rename').forEach((btn) => {
-        btn.onclick = async () => {
-          const id = btn.dataset.id;
-          const m = await DB.getMap(id);
-          const novoNome = prompt('Novo nome para este mapa:', this._displayName(m));
-          if (novoNome === null || !novoNome.trim()) return;
-          // [26/09/2026] CORRIGIDO -- pedido verbatim: "Logo que se clica em 'Renomear este mapa', e, depois, ao
-          // clicar em 'Ok', os outros botões devem funcionar imediatamente. [...] cliquei no botão 'Exportar
-          // apenas este mapa', parece que não funciona por algum tempo [...] só quando a mensagem 'Salvo -
-          // IndexedDB' [...] desaparece, é que o botão passa a funcionar de imediato." CAUSA: `DB.saveMap` sem
-          // `immediate:true` entra na janela de debounce de edição interativa (1s por padrão, ver comentário
-          // grande em db.js) -- o `await` abaixo só resolve quando essa janela flush, e é só DEPOIS dele que
-          // `render()` roda de novo. Renomear aqui é uma ação isolada (não uma rajada de edição em rascunho),
-          // então não precisa (e não deve) esperar o debounce -- `immediate:true` grava na hora.
-          await DB.saveMap({ ...m, nome: novoNome.trim() }, { immediate: true });
-          window.OrganizeView?.invalidate?.(); // ver comentário grande em utils.js importMapsWithConflictUI
-          if (id === this._map?.id) {
-            this._map = await DB.getMap(id);
-            // Pedido do usuário (27/08/2026): "ao trocar o nome do mapa, o
-            // botão lá em cima não está trocando instantaneamente" — o botão
-            // "🗺️ {nome} ▾" já foi desenhado quando a tela de entrada
-            // montou, ANTES desta janela abrir, então só re-renderizar a
-            // LISTA aqui dentro (render() logo abaixo) não alcança ele; como
-            // ele fica por trás desta janela (mesmo `this._rootEl`), dá pra
-            // atualizar seu texto direto, sem precisar remontar a tela
-            // inteira nem esperar fechar esta janela.
-            const switchBtn = this._rootEl?.querySelector('#mapa-entry-switch');
-            if (switchBtn) switchBtn.innerHTML = `🗺️ ${Utils.escapeHtml(this._displayName(this._map))} <span aria-hidden="true">▾</span>`;
-            // Mesma correção, agora pro botão "🗺️ {nome}" do cabeçalho da
-            // Planta baixa (#tbm-map-nome, ver _mountTopbarMapa) — vive em
-            // #topbar-mapa, FORA de `this._rootEl` (por isso não é achado
-            // pela busca acima), e só existe enquanto a Planta baixa está
-            // montada.
-            const tbmNomeBtn = document.getElementById('tbm-map-nome');
-            if (tbmNomeBtn) tbmNomeBtn.textContent = `🗺️ ${this._displayName(this._map)}`;
-          }
-          render(await DB.getAllMaps());
-        };
-      });
-      listEl.querySelectorAll('.map-switch-del').forEach((btn) => {
-        btn.onclick = async () => {
-          const id = btn.dataset.id;
-          const m = await DB.getMap(id);
-          if (!confirm(`Excluir o mapa "${this._displayName(m)}"? A planta baixa dele (paredes/objetos) é perdida — itens e fotos vinculados a ele NÃO são apagados, só ficam sem mapa até serem posicionados de novo.`)) return;
-          const eraAtual = id === this._map?.id;
-          await DB.deleteMap(id);
-          window.OrganizeView?.invalidate?.();
-          const restantes = await DB.getAllMaps();
-          const listaFinal = restantes.length ? restantes : [await DB.getOrCreateSingleMap()];
-          // [26/09/2026] CORRIGIDO -- pedido verbatim: "ao excluir um mapa, deve permanecer nesta janela.
-          // Atualmente, a janela é fechada." CAUSA: ao excluir o mapa ATUAL, fechava esta janela e ia direto
-          // pra tela de entrada (`close(); await this._showScreen('entry')`) -- agora só troca o mapa atual
-          // (pro 1º da lista restante, mesma ideia de excluir todos) e atualiza a tela POR BAIXO desta janela
-          // (que continua em `document.body`, independente do container da tela), sem fechar nada; `atualId`
-          // (usado por `render` pra marcar "✅" o mapa atual) é reatribuído pra já refletir a troca.
-          if (eraAtual) {
-            const novoAtual = listaFinal[0];
-            await DB.setCurrentMap(novoAtual.id);
-            this._map = await DB.getMap(novoAtual.id);
-            atualId = novoAtual.id;
-            await this._showScreen('entry');
-          }
-          render(listaFinal);
-        };
-      });
-    };
-    render(await DB.getAllMaps());
-
-    modal.querySelector('#map-switch-del-todos').onclick = async () => {
-      const todos = await DB.getAllMaps();
-      if (!todos.length) return;
-      if (!confirm(`Excluir TODOS os ${todos.length} mapa(s)? As plantas baixas (paredes/objetos) são perdidas — itens e fotos vinculados NÃO são apagados, só ficam sem posição no mapa. Esta ação não pode ser desfeita. Um mapa vazio novo será criado.`)) return;
-      for (const m of todos) await DB.deleteMap(m.id);
-      window.OrganizeView?.invalidate?.();
-      const novo = await DB.getOrCreateSingleMap();
-      await DB.setCurrentMap(novo.id);
-      Utils.toast?.(`${todos.length} mapa(s) excluído(s).`, { type: 'ok' });
-      close();
-      await this._showScreen('entry');
-    };
-
-    modal.querySelector('#map-switch-novo').onclick = async () => {
-      const nome = prompt('Nome do novo mapa:', '');
-      if (nome === null) return;
-      const novo = await DB.addMap({ nome });
-      window.OrganizeView?.invalidate?.();
-      await DB.setCurrentMap(novo.id);
-      this._map = novo;
-      // [26/09/2026] CORRIGIDO -- pedido verbatim: "ao ir no botão para 'Trocar de mapa, criar um novo,
-      // renomear ou excluir', [...] ao excluir um mapa, deve permanecer nesta janela." (mesmo pedido reaplicado
-      // pra criar): antes, criar fechava esta janela e ia direto pra tela de entrada. Agora, igual ao 'excluir',
-      // a tela de entrada é atualizada POR BAIXO desta janela (que continua aberta) e a lista é re-renderizada
-      // já com o novo mapa marcado como atual.
-      atualId = novo.id;
-      await this._showScreen('entry');
-      render(await DB.getAllMaps());
-    };
-  },
+  /** [303ª] movidos para js/mapa-entrada.js (MapaEntrada), compartilhado com as Fotos sem a Planta baixa — pedido verbatim:
+   *  "a parte de seleção de mapa ficou sem o estilo e botões que tem." Aqui só repassam. */
+  async _openMapSwitcherModal() { return window.MapaEntrada.abrirTrocaDeMapa.call(this); },
 
   /** Ícone da "Planta baixa" (SVG inline, mesmo estilo/traço de `layersIcon`
    *  em _mountTopbarMapa — currentColor, sem bibliotecas externas): um
    *  contorno de planta simples, com uma parede interna, sugerindo "vista de
    *  cima de um ambiente" sem se confundir com nenhum outro ícone da tela. */
-  _floorplanIconSvg() {
-    return '<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
-      + '<rect x="3" y="3" width="18" height="18" rx="1.5"/>'
-      + '<path d="M3 13h8"/><path d="M11 13v8"/>'
-      + '<circle cx="17" cy="8" r="1.4" fill="currentColor" stroke="none"/>'
-      + '</svg>';
-  },
-
-  /** Ícone de "Foto" (SVG inline, mesmo estilo do acima): moldura + sol/
-   *  montanha, o glifo universal de imagem — reconhecível de longe, sem
-   *  precisar do rótulo de texto ao lado. */
-  _photoIconSvg() {
-    return '<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
-      + '<rect x="3" y="4" width="18" height="16" rx="1.5"/>'
-      + '<circle cx="8.5" cy="9.5" r="1.6" fill="currentColor" stroke="none"/>'
-      + '<path d="M3 16l5.5-5 4 4 3-3L21 16"/>'
-      + '</svg>';
-  },
+  _floorplanIconSvg() { return window.MapaEntrada.iconePlanta(); },   // [303ª] ver js/mapa-entrada.js
+  _photoIconSvg() { return window.MapaEntrada.iconeFotos(); },
 
   /** O editor de planta baixa 2D de sempre (canvas/topbar-mapa de 4 linhas)
    *  — corpo IDÊNTICO ao antigo mount() desta tela, só que agora chamado só
@@ -5363,7 +5686,17 @@ const MapView = {
     // continuar redesenhando à toa (gasto de bateria/CPU) mesmo invisível —
     // pedido do usuário: interações feitas em Organizar não devem afetar o
     // que está atrás.
-    this._onRedrawDirtyEvt = () => { if (!this._organizeIsOpen()) this._redrawDirty = true; };
+    /* [217ª] 2D por demanda: mexer o mouse SOBRE OUTRAS PARTES da tela (painel de propriedades, barras, menus) não redesenha o mapa
+     *  inteiro — só movimento sobre o canvas do mapa (hover/prévia de ferramenta), arraste com botão apertado, ou a saída do
+     *  ponteiro do canvas (1 vez, para limpar o hover). Clique, roda, teclado continuam marcando sempre. */
+    this._onRedrawDirtyEvt = (e) => {
+      if (this._organizeIsOpen()) return;
+      if (e && e.type === 'pointermove' && !e.buttons && !this._ponteiroSobreMapa2D(e)) return;
+      this._redrawDirty = true;
+    };
+    /* [217ª] alterações no mapa feitas fora deste arquivo (scripts, automação, "Ver em 3D", simulações) passam por DB.saveMap →
+     *  PersistenceStateManager emite 'alterado' → redesenha o 2D uma vez. */
+    if (window.PSM && !this._psmOuvinte) this._psmOuvinte = PSM.on((ev, d) => { if (ev === 'alterado' && this._map && d && d.id === this._map.id) this._redrawDirty = true; });
     this._redrawDirtyEvts = ['pointerdown', 'pointermove', 'pointerup', 'wheel', 'keydown', 'keyup', 'click'];
     this._redrawDirtyEvts.forEach((evt) => {
       document.addEventListener(evt, this._onRedrawDirtyEvt, { capture: true, passive: true });
@@ -5389,10 +5722,13 @@ const MapView = {
       // "Desenhar objetos com transparência" (pedido do usuário, rodada 50)
       // — MESMO padrão de leitura inicial + atualização ao vivo acima.
       this._renderer.objetoTransparencia2DAtivo = !!cfg.objetoTransparencia2DAtivo;
+      this._render2dModo = cfg.render2dModo === 'ortografico' ? 'ortografico' : 'canvas';   // [122ª]
       // "Método de interação de camadas" (pedido do usuário, 03/09/2026) —
       // ver _layerInteractable acima pro porquê da cache (hit-tests rodam
       // sincronamente, sem `await`).
       this._metodoInteracaoCamadas = cfg.metodoInteracaoCamadas || 'isolado';
+      this._outrasCamadasCfg = { ativo: cfg.camadasOutrasOpacidadeAtiva === true, valor: cfg.camadasOutrasOpacidade == null ? 0.3 : +cfg.camadasOutrasOpacidade };   /* [216ª] */
+      this._linhaScriptTitles = cfg.titleLinhaScript !== false; if (window.TituloScript) TituloScript.ativo = this._linhaScriptTitles;   /* [216ª] */
       // "Ferramentas visíveis em Modo Navegação" (pedido do usuário,
       // 03/09/2026) — mostra/esconde os botões da bandeja lateral (ver
       // _applyFerramentasNavVisiveis) já na 1ª vez que a Planta baixa abre.
@@ -5427,6 +5763,7 @@ const MapView = {
         if (this._renderer) this._renderer.destaqueExtraDourado2DAtivo = c.destaqueExtra2DDouradoAtivo !== false;
         if (this._renderer) this._renderer.destaqueExtraRaio2DAtivo = !!c.destaqueExtra2DRaioAtivo;
         if (this._renderer) this._renderer.objetoTransparencia2DAtivo = !!c.objetoTransparencia2DAtivo;
+        this._render2dModo = c.render2dModo === 'ortografico' ? 'ortografico' : 'canvas'; this._ortoVerView = null;   // [122ª]
         // Miniatura 3D (ver _toggleMinimap3D) — reage AO VIVO ao ligar/desligar
         // em "⚙️ Configurações do mapa", sem precisar sair e reentrar na tela.
         this._toggleMinimap3D(c.miniatura3DAtiva);
@@ -5435,6 +5772,8 @@ const MapView = {
         if (this._renderer) this._renderer.bufferSecundario = !!c.desempenho2DBufferSecundario;
         // "Método de interação de camadas" — idem, ao vivo (ver _layerInteractable).
         this._metodoInteracaoCamadas = c.metodoInteracaoCamadas || 'isolado';
+        this._outrasCamadasCfg = { ativo: c.camadasOutrasOpacidadeAtiva === true, valor: c.camadasOutrasOpacidade == null ? 0.3 : +c.camadasOutrasOpacidade }; this._redrawDirty = true;   /* [216ª] */
+        this._linhaScriptTitles = c.titleLinhaScript !== false; if (window.TituloScript) TituloScript.ativo = this._linhaScriptTitles;   /* [216ª] */
         // "📏 Trena › Reposicionar medidas feitas pelas suas extremidades" — idem, ao vivo.
         this._medidaReposicionarExtremidadesAtivo2D = !!c.medida2DReposicionarExtremidadesAtivo;
         // "✏️ Traço guia › Reposicionar traços feitos pelas suas extremidades" — idem, ao vivo.
@@ -5550,7 +5889,7 @@ const MapView = {
       // addObject/addText mais abaixo neste arquivo): usa
       // `this._activeLayerId` (a camada ativa no momento da criação), nunca
       // um literal vazio.
-      const novo = Mapping.addObject(this._map, centro.x, centro.y, null, { layerId: this._activeLayerId });
+      const novo = Mapping.addObject(this._map, centro.x, centro.y, null, { layerId: this._activeLayerId, malha317: 'Cubo', nome: Mapping._nextObjectName(this._map, 'Cubo') });   /* [317ª] */
       Modeler3D.ensureCustomMesh(novo);
       Mapping.updateObject(this._map, novo.id, { customMesh: novo.customMesh, customMeshXform: novo.customMeshXform, forma: novo.forma, largura: novo.largura, profundidade: novo.profundidade, altura: novo.altura });
       this._saveMap();
@@ -5583,6 +5922,15 @@ const MapView = {
     this._syncNavModeUI();
     this._updateModeLabel();
 
+    /* [221ª] pendência: "campo Nome do painel segurando o foco, o que faz as setas editarem o texto em vez de mover o objeto". O canvas não
+     *  recebe foco (e vários pointerdown dele chamam preventDefault), então o último campo editado de um painel continuava com o cursor —
+     *  as setas iam para o texto. Clicar no mapa (fase de captura, antes de qualquer outro handler) agora tira o foco desse campo: o valor
+     *  digitado é confirmado (o 'change' dispara no blur) e as setas voltam a mover o objeto selecionado. */
+    if (!MapView._enterSoltaFoco) {   /* [221ª] Enter num campo de texto de um painel do mapa confirma e solta o foco (setas voltam ao objeto) */
+      MapView._enterSoltaFoco = true;
+      document.addEventListener('keydown', (e) => { const a = e.target; if (e.key === 'Enter' && !e.shiftKey && a && a.tagName === 'INPUT' && /^(text|search|)$/i.test(a.type || '') && a.closest && a.closest('.map-panel-field')) { setTimeout(() => { try { a.blur(); } catch (err) { /* ignora */ } }, 0); } }, true);
+    }
+    canvas.addEventListener('pointerdown', () => { try { const a = document.activeElement; if (a && a !== canvas && a !== document.body && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.tagName === 'SELECT' || a.isContentEditable)) a.blur(); } catch (err) { /* ignora */ } }, true);
     canvas.addEventListener('click', (e) => this._onCanvasClick(e));
     canvas.addEventListener('pointermove', (e) => this._onCanvasHover(e));
     canvas.addEventListener('pointerleave', () => { this._hoverPoint = null; this._mouseScreen = null; this._medidaVertexHover = null; });
@@ -5706,6 +6054,10 @@ const MapView = {
     // isLayerVisible). Ver Mapping.ensureAllElementsLayered.
     if (Mapping.ensureAllElementsLayered(this._map)) await this._saveMap('_mountPlanta');
     this._activeLayerId = this._map.layers[0]?.id || null; // camada padrão pra elementos novos, ver _activeLayerId
+    /* [214ª] Pedido verbatim: "No mapa 2D, deixa-se uma camada marcada, ao ir para o 'Ver em 3D' e, depois, voltar para o mapa 2D, deve
+       permanecer a mesma camada." A camada ativa é guardada ao desmontar a planta (mesmo esquema da câmera, _camSalva2D) e volta aqui
+       se ainda existir no mesmo mapa. */
+    { const cs = MapView._camadaSalva2D; if (cs && cs.mapaId === this._map.id && (this._map.layers || []).some((l) => l.id === cs.id)) this._activeLayerId = cs.id; }
     await this._refreshItensNoMapa();
     await this._refreshFotosNoMapa();
     this._renderer.setMapData(this._map);
@@ -5918,6 +6270,7 @@ const MapView = {
    *  planta baixa deixa de estar visível — ver _loop(), que já checava essa
    *  flag antes de agendar o próximo quadro. */
   _unmountPlanta() {
+    // [124ª] o motor da câmera ortográfica NÃO é liberado ao sair da tela (voltar do 'Ver em 3D' não pisca); só ao trocar de modelo nas Configurações 2D
     // [19/09/2026 UTC] NOVO (RODADA 192) -- pedido verbatim: "No mapa 2D, ao ir para o 'Ver em 3D' e,
     // depois, voltar para o mapa 2D [...] o mapa deve voltar no mesmo nível de zoom que estava e na
     // mesma posição da câmera [...] Deve ser preservado também, ao trocar entre os botões de rodapé do
@@ -5933,6 +6286,7 @@ const MapView = {
     // campo certo aqui é `this._renderer.view`.
     if (this._renderer && this._renderer.view && this._map) {
       MapView._camSalva2D = { mapaId: this._map.id, cx: this._renderer.view.cx, cy: this._renderer.view.cy, zoom: this._renderer.view.zoom };
+      if (this._activeLayerId) MapView._camadaSalva2D = { mapaId: this._map.id, id: this._activeLayerId };   /* [214ª] camada ativa sobrevive à ida ao 3D */
       // [19/09/2026 UTC] NOVO (RODADA 193) -- pedido verbatim: "deve ter uma opção para guardar a
       // posição e zoom (configuráveis individualmente) para que, após recarregar a página, persistam os
       // valores (por padrão desativada esta opção)." Diferente de `_camSalva2D` acima (campo de módulo,
@@ -6166,7 +6520,7 @@ const MapView = {
   _startMinimap3DLoop() {
     if (this._minimap3DRafId) return; // já rodando
     const tick = () => {
-      this._updateMinimap3D();
+      if (!(window.TelaEspera285 && TelaEspera285.D && TelaEspera285.D.ativo)) this._updateMinimap3D();   /* [338ª] parado atrás da tela de espera */
       // BUG CORRIGIDO (07/09/2026) — `_updateMinimap3D()` acima pode, no seu
       // próprio catch de erro, chamar `_unmountMinimap3D()` (que por sua vez
       // chama `_stopMinimap3DLoop()`) DE DENTRO deste `tick()`. Sem este
@@ -6300,6 +6654,102 @@ const MapView = {
     }
   },
 
+  // ───────────── [122ª] Mapa 2D com CÂMERA ORTOGRÁFICA (projeção do 3D; oclusão pelo Z-buffer) ─────────────
+  /** Prepara (se o modo estiver ligado em Configurações 2D › Renderização) a imagem ortográfica do 3D e a entrega ao Map2DRenderer (`ortoImagem`). No modo 'canvas' (padrão) não faz nada e libera o motor. Usa o renderer compartilhado dos "olhos" (sem novo contexto WebGL). */
+  _ortoPreparar() {
+    const R = this._renderer; if (!R) return;
+    if (this._render2dModo !== 'ortografico' || this._ortoQuebrado || typeof Engine3D === 'undefined' || !window.Map2DDepthRenderer || !this._map) {
+      R.ortoImagem = null; if (this._ortoEngine && this._render2dModo !== 'ortografico') this._ortoLiberar(); return;
+    }
+    try {
+      const agora = performance.now();
+      // [125ª] a câmera ortográfica é só OUTRA câmera olhando o MESMO cenário: com o "Ver em 3D" montado (Workspace), usa o motor/cena dele (sem cópia, sempre em sincronia); senão, mantém o motor próprio.
+      const comp = window.View3D && View3D._engine && View3D._engine._ready && View3D._engine.scene ? View3D._engine : null;
+      if (comp && this._ortoEngine && !this._ortoUsaComp) { try { this._ortoLiberar(); } catch (e) { /* ignora */ } }
+      if (comp) { this._ortoEngine = comp; this._ortoUsaComp = true; this._ortoSujo = 0; }
+      else if (this._ortoUsaComp) { this._ortoEngine = null; this._ortoUsaComp = false; this._ortoDepth = null; this._ortoVerCena = 0; }
+      if (!this._ortoEngine) {
+        const cv = document.createElement('canvas'); cv.width = 4; cv.height = 4;
+        this._ortoEngine = new Engine3D(cv, { raycastEnabled: true, resolucao3D: 'baixa', antialiasing3D: false, fpsLimite: 1 }, { eye: true });
+        this._ortoDepth = null; this._ortoHash = null;
+      }
+      const eng = this._ortoEngine, THREE = eng.THREE;
+      if (!eng._ready || !THREE || !eng.scene) { R.ortoImagem = this._ortoVerCena ? this._ortoCanvas : null; return; }   // o motor carrega o three.js de forma assíncrona: até lá, segue no desenho atual
+      if (this._ortoDepth && this._ortoDepth.renderer !== eng.renderer) this._ortoDepth = null;
+      if (!this._ortoDepth) this._ortoDepth = new Map2DDepthRenderer(THREE, eng.renderer, eng.scene, {
+        transparent: true,
+        // [123ª] sem corte de altura: tudo que é do cenário 3D (objetos, pisos, tetos, paredes, portas, janelas) entra; só ficam de fora o chão infinito, o céu, a grade e os ajudantes (selos, linhas, sprites).
+        filter: (m) => {
+          const o = this._ortoOpc || {};
+          for (let p = m; p; p = p.parent) { const k = p.userData && p.userData.pick; if (k) { if (k.type === 'object' && o.semTetos && k.ref && /^(teto|telha|laje-teto|forro)/.test(k.ref.tipo || '')) return false;   // [150ª] opção 'Ocultar tetos e telhados'
+            if (['object', 'wall', 'porta', 'janela'].includes(k.type)) return true; return k.type === 'floor' ? !!o.chao : !!o.ajud; } }
+          if (m.isLine || m.isLineSegments) return (m.renderOrder <= -1999 || (m.userData && m.userData.refGrid)) ? !!o.grade : !!o.ajud;   // grade de referência / quadriculado do chão
+          return !!o.ajud;   // selos, sprites, linhas e demais ajudantes
+        },
+      });
+      // [127ª] ATUALIZAÇÃO IMEDIATA: a assinatura do mapa é conferida a CADA quadro (sem debounce). Objeto que só mudou de lugar/tamanho/cor/altura é atualizado na hora na cena (syncObjectLive, barato);
+      // mudança estrutural (objeto novo/removido, paredes, portas, janelas, camadas) reconstrói a cena no mesmo quadro. A imagem é refeita no próprio quadro em que algo mudou.
+      const M = this._map, objs = M.objects || [], sigs = new Map();
+      objs.forEach((o) => sigs.set(o.id, [o.x, o.y, o.elevacao, o.angulo, o.largura, o.profundidade, o.altura, o.cor, o.piso, o.layerId, o.forma, o.guardaCorpo ? JSON.stringify(o.guardaCorpo) : '', o.calha ? JSON.stringify(o.calha) : ''].join(',')));   // [147ª] + calha (eletrocalha/perfilado/canaleta)
+      const estr = (M.walls || []).map((w) => [w.x1, w.y1, w.x2, w.y2, w.espessura, w.altura, w.piso].join(',')).join('|') + '#' + (M.portas || []).concat(M.janelas || []).map((d) => [d.x, d.y, d.largura, d.altura, d.aberta, d.angulo, d.parentWallId, d.posAoLongoDaParede, d.alturaPeitoril].join(',')).join('|') + '#' + (M.layers || []).map((l) => (l.visivel === false ? 0 : 1)).join('');
+      const prev = this._ortoSigs; let completo = !prev || prev.size !== sigs.size || this._ortoEstr !== estr; const mudados = [];
+      if (!completo) sigs.forEach((sg, id) => { const pv = prev.get(id); if (pv === undefined) completo = true; else if (pv !== sg) mudados.push(id); });
+      this._ortoSigs = sigs; this._ortoEstr = estr;
+      if (!this._ortoUsaComp) {
+        let rec = completo && !!prev || !this._ortoVerCena;   // 1ª vez: monta a cena
+        if (!rec && mudados.length) {
+          for (const id of mudados) { const o = objs.find((q) => q.id === id); let r = false; try { r = o ? eng.syncObjectLive(o) : false; } catch (e) { r = false; } if (r === false) { rec = true; break; } }
+          if (!rec) { this._ortoVerCena = (this._ortoVerCena || 0) + 1; this._ortoVerView = null; }
+        }
+        if (rec) {
+          const mv = Mapping.filterByLayerVisibility(M), walls = Mapping.analyzeWalls(mv, { cornerJoinDist: 0 });   /* [288ª] sem esticar cantos (antes 0,5 m fixo) */
+          eng.setScene({ ...mv, walls }); try { eng._liveBaseline && eng._liveBaseline(); } catch (e) { /* ignora */ }
+          this._ortoVerCena = (this._ortoVerCena || 0) + 1; this._ortoVerView = null;
+        }
+        this._ortoDepth.scene = eng.scene;
+      } else {
+        this._ortoDepth.scene = eng.scene;
+        if (completo || mudados.length) { this._ortoVerCena = (this._ortoVerCena || 0) + 1; this._ortoVerView = null; }   // o 3D montado já se atualiza sozinho; só refaz a imagem
+        if (!this._ortoVerCena) this._ortoVerCena = 1;
+      }
+      const cc = (window.MapConfig && MapConfig._cache) || {};
+      this._ortoOpc = { chao: !!cc.ortoChao, ceu: !!cc.ortoCeu, grade: !!cc.ortoGrade, ajud: !!cc.ortoAjudantes, semTetos: !!cc.ortoOcultarTetos };   // [150ª] + ocultar tetos
+      this._ortoDepth.showSky = this._ortoOpc.ceu;
+      const v = R.view, W = R.canvas.width, H = R.canvas.height, chave = [this._ortoVerCena, this._ortoUsaComp ? Math.floor(agora / 250) : 0, v.cx, v.cy, v.zoom, v.rot || 0, W, H, this._ortoOpc.chao, this._ortoOpc.ceu, this._ortoOpc.grade, this._ortoOpc.ajud, this._ortoOpc.semTetos].join('|');
+      if (!this._ortoCanvas) this._ortoCanvas = document.createElement('canvas');
+      if (chave !== this._ortoVerView) {
+        this._ortoVerView = chave;
+        this._ortoDepth.setView(v.cx, v.cy, W / v.zoom, v.rot || 0);
+        this._ortoDepth.render2D(this._ortoCanvas, W, H);
+      }
+      R.ortoImagem = this._ortoVerCena ? this._ortoCanvas : null;
+    } catch (err) {
+      this._ortoQuebrado = true; R.ortoImagem = null; console.error('Renderização ortográfica do mapa 2D falhou — voltando ao modo atual:', err);
+      try { Utils.toast('⚠️ Câmera ortográfica indisponível — voltei ao modelo de renderização atual.', { type: 'warn' }); } catch (e) { /* sem toast */ }
+      this._ortoLiberar();
+    }
+  },
+  /** [124ª] Câmera ortográfica: raio vertical (de cima para baixo) no ponto do mapa sob o cursor, contra as MESMAS malhas do 3D, com a mesma lógica do Raycaster "Pixel Perfect" do 'Ver em 3D' (Engine3D._hoverPickPixelPerfect + desempate por ponto de impacto). Devolve {tipo, id} do primeiro que o raio atinge, ou null (sem modo ativo / nada atingido / só o chão). */
+  _ortoObjetoSob(sx, sy) {
+    const eng = this._ortoEngine;
+    if (!this._renderer || !this._renderer.ortoImagem || !eng || !eng._ready || !eng._raycaster) return null;
+    try {
+      const w = this._renderer.screenToWorld(sx, sy);
+      // [150ª] 'Ocultar tetos e telhados': o clique/hover atravessa o forro (marca as malhas como semPick só durante este raio)
+      const tetos = (this._ortoOpc && this._ortoOpc.semTetos) ? (eng._pickMeshes || []).filter((m) => { const k = m.userData && m.userData.pick; return k && k.type === 'object' && k.ref && /^(teto|telha|laje-teto|forro)/.test(k.ref.tipo || '') && !m.userData.semPick; }) : [];
+      tetos.forEach((m) => { m.userData.semPick = true; });
+      let pk; try { pk = eng._hoverPickPixelPerfect(null, { origin: { x: w.x, y: 1000, z: w.y }, dir: { x: 0, y: -1, z: 0 } }); } finally { tetos.forEach((m) => { delete m.userData.semPick; }); }
+      if (!pk || pk.type === 'floor') return null;
+      return { tipo: pk.type, id: pk.id != null ? pk.id : (pk.ref && pk.ref.id) };
+    } catch (e) { return null; }
+  },
+  _ortoLiberar() {
+    try { this._ortoDepth?.dispose?.(); } catch (e) { /* ignora */ }
+    if (!this._ortoUsaComp) { try { this._ortoEngine?.dispose?.(); } catch (e) { /* ignora */ } }   // nunca descarta o motor do 'Ver em 3D'
+    this._ortoUsaComp = false; this._ortoDepth = null; this._ortoEngine = null; this._ortoHash = null; this._ortoVerCena = 0; this._ortoVerView = null;
+    if (this._renderer) this._renderer.ortoImagem = null;
+  },
+
   /** Reconstrói a cena da miniatura 3D a partir do mapa atual — mesmo filtro
    *  de camadas ocultas usado no 3D em tela cheia (ver Mapping.
    *  filterByLayerVisibility, compartilhado de propósito entre os dois, ver
@@ -6325,7 +6775,7 @@ const MapView = {
   async _rebuildMinimapScene() {
     if (!this._minimapEngine || !this._map) return;
     try {
-      const cornerJoinDist = await DB.getSetting('paredeUniaoDist', 0.5);
+      const cornerJoinDist = ((window.MapConfig && MapConfig._cache) || {}).paredeFecharCantos2D288 === true ? await DB.getSetting('paredeUniaoDist', 0) : 0;   /* [287ª] padrão: sem fechar cantos abertos — vértice a vértice exato; [288ª] só com 'Fechar cantos abertos (mapa 2D)' */
       if (!this._minimapEngine) return; // desligada durante o await acima
       const mapaVisivel = Mapping.filterByLayerVisibility(this._map);
       const walls = Mapping.analyzeWalls(mapaVisivel, { cornerJoinDist });
@@ -6581,6 +7031,8 @@ const MapView = {
     });
     root.querySelector('#tbm-tool').onclick = (e) => this._toggleToolPicker(e.currentTarget);
 
+    if (this._onPasteNativoRef) document.removeEventListener('paste', this._onPasteNativoRef);
+    document.addEventListener('paste', this._onPasteNativoRef = (e) => { this._onPasteNativo(e); });   /* [214ª] */
     document.addEventListener('keydown', this._onTopbarMapaKeyDown = (e) => { if (!this._temFocoTeclado()) return; this._onClipboardKeyDown(e); });
     this._updateTopbarMapaState();
 
@@ -6608,6 +7060,7 @@ const MapView = {
    *  uma montagem pra outra. */
   _unmountTopbarMapa() {
     document.removeEventListener('keydown', this._onTopbarMapaKeyDown);
+    if (this._onPasteNativoRef) { document.removeEventListener('paste', this._onPasteNativoRef); this._onPasteNativoRef = null; }   /* [214ª] */
     this._closeToolPicker();
     // NOVO (08/09/2026): se foi movido pra dentro de uma divisão do
     // Workspace (ver _mountTopbarMapa acima), devolve pro lugar original
@@ -6654,6 +7107,7 @@ const MapView = {
     root.querySelector('#tbm-grid')?.classList.toggle('active', this._showGrid !== false);
     root.querySelector('#tbm-rulers')?.classList.toggle('active', !!this._showRulers);
     root.querySelector('#tbm-gridsnap')?.classList.toggle('active', !!this._gridSnap);
+    try { this._sincBotoesSnap(); } catch (e) { /* ignora */ }   /* [235ª] */
     const toolBtn = root.querySelector('#tbm-tool');
     if (toolBtn) {
       // [14/09/2026 UTC] `_currentToolInfo()` em vez de só olhar `_ptool`
@@ -7215,13 +7669,22 @@ const MapView = {
     const minZoom = zoomPctToViewZoom(ZOOM_STEPS_PCT[0], dpr);
     zoomPanoramico = Math.max(zoomPanoramico, minZoom);
     // [01/10/2026] NOVO (34ª rodada) — opts.modo 'deslizar': só a fase de deslocamento (sem afastar nem aproximar: o zoom segue o atual e vai direto ao zoom final ao chegar). Padrão ('animado') = 3 fases de sempre. Ver App.verNoMapa2D / MapConfig.modoVoo2D.
+    /* [340ª] "Certifique-se de que [...] a movimentação da câmera de uma ponto até o outro é fluida": a fase "afasta" mostrava o mapa INTEIRO mesmo para ir ao objeto do lado (num mapa com milhares de objetos é o quadro mais caro de desenhar, e a viagem parecia dar um pulo). Agora afasta só até a origem e o destino caberem juntos na tela; se o destino já está perto, nem afasta, e a viagem dura conforme a distância na tela. */
+    let durMov340 = 900;
+    if (canvas.width && canvas.height) {
+      const dist340 = Math.hypot(x - view.cx, y - view.cy), cabe340 = Math.min(canvas.width, canvas.height) * 0.7 / Math.max(dist340, 1e-6);
+      zoomPanoramico = Math.max(zoomPanoramico, Math.min(view.zoom, zoomFinal, cabe340));
+      const telas340 = dist340 * zoomPanoramico / Math.max(1, Math.min(canvas.width, canvas.height));   /* distância da viagem em "telas" no zoom panorâmico */
+      durMov340 = Math.round(Math.max(380, Math.min(1100, 380 + telas340 * 700)));
+    }
+    if (Math.abs(Math.log(view.zoom / zoomPanoramico)) < 0.05) zoomPanoramico = view.zoom;   /* [340ª] quase igual: fica no zoom atual, sem a fase "afasta" */
     const deslizar = opts.modo === 'deslizar';
     if (deslizar) zoomPanoramico = view.zoom;
     this._viewFly = {
       t0: performance.now(),
       fromCx: view.cx, fromCy: view.cy, fromZoom: view.zoom,
       zoomPanoramico, toCx: x, toCy: y, zoomFinal,
-      T1: deslizar ? 0 : 550, T2: deslizar ? 700 : 900, T3: deslizar ? 0 : 550, // afasta / desloca / aproxima
+      T1: deslizar ? 0 : (zoomPanoramico === view.zoom ? 0 : 550), T2: deslizar ? 700 : durMov340, T3: deslizar ? 0 : (Math.abs(Math.log(zoomFinal / zoomPanoramico)) < 0.05 ? 160 : 550), // afasta / desloca / aproxima — [340ª] fase sem mudança de zoom não gasta tempo
       onComplete: opts.onComplete || null,
     };
     if (this._viewFlyRaf) cancelAnimationFrame(this._viewFlyRaf);
@@ -7232,7 +7695,7 @@ const MapView = {
       const ease = (u) => u * u * (3 - 2 * u);
       if (decorrido < f.T1) {
         const u = ease(Math.min(1, decorrido / f.T1));
-        view.zoom = f.fromZoom + (f.zoomPanoramico - f.fromZoom) * u;
+        view.zoom = f.fromZoom * Math.pow(f.zoomPanoramico / f.fromZoom, u);   /* [340ª] zoom em progressão geométrica: a velocidade percebida fica constante (antes era linear em px/m — arrancava devagar e "despencava" no fim) */
       } else if (decorrido < f.T1 + f.T2) {
         const u = ease(Math.min(1, (decorrido - f.T1) / f.T2));
         view.zoom = f.zoomPanoramico;
@@ -7241,7 +7704,7 @@ const MapView = {
       } else if (decorrido < f.T1 + f.T2 + f.T3) {
         const u = ease(Math.min(1, (decorrido - f.T1 - f.T2) / f.T3));
         view.cx = f.toCx; view.cy = f.toCy;
-        view.zoom = f.zoomPanoramico + (f.zoomFinal - f.zoomPanoramico) * u;
+        view.zoom = f.zoomPanoramico * Math.pow(f.zoomFinal / f.zoomPanoramico, u);   /* [340ª] idem */
       } else {
         view.cx = f.toCx; view.cy = f.toCy; view.zoom = f.zoomFinal;
         this._bbmNavIndex = null;
@@ -7283,7 +7746,7 @@ const MapView = {
       <div class="modal-sheet">
         <div class="handle"></div>
         <div style="text-align:center; font-weight:700; font-size:16px; margin:4px 0 10px">🔍 Buscar no mapa</div>
-        <input type="search" id="m2s-input" placeholder="Patrimônio, objeto, ou coordenada (ex.: 3,5)" autofocus style="width:100%; margin-bottom:8px">
+        <input type="search" id="m2s-input" placeholder="Nome, tipo, IP, MAC, patrimônio, sala, prédio ou coordenada (ex.: 3,5)" title="Busca objetos (PC, monitor, projetor, impressora…), salas, prédios, pastas e camadas pelo nome, tipo, IP, MAC, nome na rede, patrimônio ou qualquer texto guardado no objeto. Vários termos: todos têm de aparecer." autofocus style="width:100%; margin-bottom:8px">
         <div id="m2s-results" style="max-height:50vh; overflow-y:auto; display:flex; flex-direction:column; gap:6px"></div>
         <button class="btn block" id="m2s-close" style="margin-top:10px">Fechar</button>
       </div>`;
@@ -7292,13 +7755,14 @@ const MapView = {
     modal.querySelector('#m2s-close').onclick = () => modal.remove();
     const input = modal.querySelector('#m2s-input');
     const resultsEl = modal.querySelector('#m2s-results');
-    const renderRow = (label, sub, x, y) => {
+    const renderRow = (label, sub, x, y, ent340) => {
       const row = document.createElement('div');
       row.style.cssText = 'display:flex; align-items:center; gap:8px; border:1px solid var(--border); border-radius:8px; padding:6px 8px';
       row.innerHTML = `<div style="flex:1"><div style="font-weight:600; font-size:13px">${Utils.escapeHtml(label)}</div><div style="font-size:11px; color:var(--text-dim)">${Utils.escapeHtml(sub)}</div></div><button class="btn secondary sm m2s-go">Ir ✈️</button>`;
       row.querySelector('.m2s-go').onclick = () => {
         modal.remove();
-        this.flyViewTo(x, y, { zoomPct: 150 });
+        if (ent340 && window.BuscaGeral340) BuscaGeral340.irPara2D(this, ent340);   /* [340ª] objeto achado fica selecionado; sala, prédio, pasta e camada aparecem inteiros na tela */
+        else this.flyViewTo(x, y, { zoomPct: 150 });
       };
       resultsEl.appendChild(row);
     };
@@ -7315,6 +7779,15 @@ const MapView = {
       }
       // Objetos deste mapa (por tipo/nome).
       const ql = query.toLowerCase();
+      /* [340ª] "deve ser simples buscar um gabinete (pc), monitor, projetor, impressora, sala, prédio pelo número de ip, mac, nome, alguma característica que tenha no objeto": a busca do 2D usa o mesmo índice geral do Ver em 3D e da aba Buscar (js/busca-geral.js) */
+      let total340 = null;
+      if (window.BuscaGeral340) {
+        const itens340 = await DB.getItemsByAmbiente(this._map.id);
+        const r340 = BuscaGeral340.linhas(this._map, query, { itens: itens340, limite: 80, eixo: 'Z' }); total340 = r340.total;
+        r340.linhas.forEach((l) => renderRow(l.rotulo, l.sub, l.e.x, l.e.z, l.e));
+        /* patrimônios só vinculados a um objeto (sem posição própria): a posição é a do objeto */
+        itens340.forEach((it) => { if (typeof it.mapaX === 'number' && !it.mapaAuto) return; const pObj = Mapping.posicaoDoItemNoMapa(this._map, it.id); if (!pObj) return; const hay = `${it.patrimonio || ''} ${it.descricao || ''} ${it.tipo || ''}`.toLowerCase(); if (hay.includes(ql) && !r340.linhas.some((l) => l.e.kind === 'object' && l.e.x === pObj.x && l.e.z === pObj.y)) { renderRow(`📦 ${it.descricao || it.patrimonio || 'Patrimônio'}`, `${it.patrimonio || ''} · no objeto ${pObj.nome}`, pObj.x, pObj.y); total340++; } });
+      } else {
       (this._map.objects || []).forEach((o) => {
         const nome = this._formaNome?.(o) || o.tipo || 'Objeto';
         if (String(nome).toLowerCase().includes(ql) || String(o.tipo || '').toLowerCase().includes(ql)) {
@@ -7331,7 +7804,9 @@ const MapView = {
         const hay = `${it.patrimonio || ''} ${it.descricao || ''} ${it.tipo || ''}`.toLowerCase();
         if (hay.includes(ql)) renderRow(`📦 ${it.descricao || it.patrimonio || 'Patrimônio'}`, `${it.patrimonio || ''}${pObj ? ` · no objeto ${pObj.nome}` : ''}`, pos.x, pos.y);
       });
-      if (!resultsEl.children.length) resultsEl.innerHTML = '<div style="color:var(--text-dim); font-size:13px; padding:6px">Nada encontrado.</div>';
+      }
+      if (!resultsEl.children.length) resultsEl.innerHTML = '<div style="color:var(--text-dim); font-size:13px; padding:6px">Nada encontrado (0 resultados).</div>';
+      else { const n = total340 != null ? Math.max(total340, resultsEl.children.length) : resultsEl.children.length, c = document.createElement('div'); c.className = 'search-count-281'; c.style.cssText = 'font-size:12px; color:var(--text-dim); padding:2px 4px'; c.textContent = '🔎 ' + n + ' resultado' + (n === 1 ? '' : 's') + ' encontrado' + (n === 1 ? '' : 's') + (total340 != null && total340 > 80 ? ' — mostrando os 80 primeiros; escreva mais para afinar' : ''); resultsEl.insertBefore(c, resultsEl.firstChild); }   /* [281ª] número de resultados */
     };
     input.addEventListener('input', Utils.debounce ? Utils.debounce(() => doSearch(input.value), 150) : () => doSearch(input.value));
     // NOVO (04/09/2026), pedido verbatim (item 6): "se na busca aparecer
@@ -7358,12 +7833,12 @@ const MapView = {
     if (!map) return [];
     const out = [];
     const walls = map.walls || [];
-    const visited = new Set();
+    const visited = new Set(), _idx = {};   /* [214ª] índice de vértices compartilhado entre as cadeias */
     walls.forEach((w) => {
       if (visited.has(w.id)) return;
-      const chainIds = this._connectedWallIds(w.id);
+      const chainIds = this._connectedWallIds(w.id, _idx);
       chainIds.forEach((id) => visited.add(id));
-      const chainWalls = chainIds.map((id) => walls.find((x) => x.id === id)).filter(Boolean);
+      const chainWalls = chainIds.map((id) => _idx.byId.get(id)).filter(Boolean);
       if (!chainWalls.length) return;
       let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
       chainWalls.forEach((cw) => {
@@ -7439,7 +7914,18 @@ const MapView = {
     root = root || this._bottombarMapaEl;
     const el = root?.querySelector?.('#bbm-itemcount-value');
     if (!el || !this._map) return;
-    el.textContent = String(this._buildNavElementsList().length);
+    /* [244ª] GARGALO DO ZOOM NO 2D: esta função roda A CADA QUADRO (via _updateBottombarMapa) e montava a lista inteira de navegação
+       (23 mil objetos + as cadeias de paredes + a posição de cada porta/janela) só para mostrar o NÚMERO. Agora o número é contado direto
+       (mesma regra da lista) e as cadeias de paredes só são recontadas quando as paredes mudam. */
+    const map = this._map, walls = map.walls || [], sigW = walls.length + ':' + (walls[0] ? walls[0].id + walls[0].x1 : '') + ':' + (walls.length ? walls[walls.length - 1].id + walls[walls.length - 1].x2 : '');
+    if (!this._navCadeias || this._navCadeias.map !== map || this._navCadeias.sig !== sigW) {
+      const visited = new Set(), idx = {}; let n = 0;
+      walls.forEach((w) => { if (visited.has(w.id)) return; const ids = this._connectedWallIds(w.id, idx); ids.forEach((id) => visited.add(id)); if (ids.some((id) => idx.byId && idx.byId.get(id))) n++; });
+      this._navCadeias = { map, sig: sigW, n };
+    }
+    const L = (k) => (Array.isArray(map[k]) ? map[k].length : 0);
+    const total = this._navCadeias.n + L('objects') + L('textos') + L('itens') + L('fotos') + L('portas') + L('janelas') + L('tracos2d') + L('medidas2d');
+    const txt = String(total); if (el.textContent !== txt) el.textContent = txt;
   },
 
   /** Botões "◀"/"▶" da bottombar-mapa: passa pro elemento anterior/próximo da lista (ver
@@ -7887,12 +8373,27 @@ const MapView = {
    *  casas decimais (resolução de 0,01cm, mais fina que 1px), praticamente todo passo de
    *  pixel já aparece como um valor diferente. */
   _fmtCmOuM(m) {
-    return Math.abs(m) < 1 ? `${(m * 100).toFixed(2)}cm` : `${m.toFixed(2)}m`;
+    /* [282ª] "ao ativá-lo e definir um valor menor que o limite da grade, deve aparecer o valor de snap na medida e enquanto ela está sendo
+       feita, não arredondar para o limite da grade" — com o 🧲 ligado, as casas decimais acompanham o passo do snap (0,25 cm → 1,2375 m;
+       antes sempre 2 casas, que arredondava as medidas ao centímetro). */
+    let cCm = 2, cM = 2;
+    try { const p = this._gridSnap && this._gridSnapMeters > 0 ? this._gridSnapMeters : 0, RD = window.Mapa2DRodapeDelta; if (p > 0 && RD && RD.casas) { cCm = Math.max(2, Math.min(4, RD.casas(p * 100))); cM = Math.max(2, Math.min(6, RD.casas(p))); } } catch (e) { /* ignora */ }
+    return Math.abs(m) < 1 ? `${(m * 100).toFixed(cCm)}cm` : `${m.toFixed(cM)}m`;
   },
 
   /** Mesma formatação de _formatWorldCoords, mas pra uma única grandeza (comprimento) em vez
    *  de um par X/Y — reaproveita a mesma lógica de unidade (pixels/polegadas/cm-m), incluindo
    *  o mesmo TRUE_SCALE_CSS_PX_PER_METER fixo (zoom-independente) pra "pixels". */
+  /** [287ª] "O valor do comprimento da parede deve ter a precisão que tem o objeto Medida." — como o rótulo da Trena: as casas que o
+   *  número exige (até 0,1 mm), sem zeros sobrando e no mínimo as casas do passo em vigor; vírgula decimal. */
+  _fmtComprimentoPreciso(m) {
+    if (this._displayUnit === 'pixels' || this._displayUnit === 'polegadas') return this._formatLength(m);
+    const v = Math.round(Math.abs(m) * 1e6) / 1e6, passo = this._passoMedida2D ? this._passoMedida2D() : 0;   /* [288ª] 1e6 */
+    const casas = (x, max) => { for (let d = 0; d <= max; d++) { const k = Math.pow(10, d); if (Math.abs(Math.round(x * k) - x * k) < 1e-6) return d; } return max; };
+    const fmt = (x, d) => { let t = (Math.round(x * Math.pow(10, d)) / Math.pow(10, d)).toFixed(d); if (d > 0) t = t.replace(/\.?0+$/, ''); return t.replace('.', ','); };
+    if (v < 1) { const d0 = passo > 0 ? Math.min(4, casas(passo * 100, 4)) : 1; return fmt(v * 100, Math.max(d0, casas(v * 100, 2))) + ' cm'; }   /* [288ª] até 0,0001 cm, como a Medida */
+    const d0 = passo > 0 ? Math.max(2, Math.min(6, casas(passo, 6))) : 2; return fmt(v, Math.max(d0, casas(v, 4))) + ' m';
+  },
   _formatLength(meters) {
     if (this._displayUnit === 'pixels') return `${Math.round(meters * TRUE_SCALE_CSS_PX_PER_METER)}px`;
     if (this._displayUnit === 'polegadas') return `${(meters * 39.3701).toFixed(2)}pol`;
@@ -8139,6 +8640,9 @@ const MapView = {
       }
     }
 
+    /* [255ª] Pedido: "ao selecionar um objeto ou grupo de objetos, no rodapé da grade do mapa 2D, do lado da informação de 'X: - Y: -', deve
+       aparecer as variações de movimento de X e Y desde o ponto em que estava ao selecionar" — ver js/mapa2d-utilidades.js (#bbm-sel-delta). */
+    try { if (window.Mapa2DRodapeDelta) Mapa2DRodapeDelta.atualizar(this, root); } catch (err) { /* ignora */ }
     const lengthEl = root.querySelector('#bbm-length-readout');
     if (lengthEl) {
       const meters = this._currentDrawLengthMeters();
@@ -8146,7 +8650,7 @@ const MapView = {
       // "se cabível" do pedido do usuário: não faz sentido ocupar espaço da
       // linha com um campo sempre vazio fora da hora de desenhar.
       lengthEl.classList.toggle('hidden', meters === null);
-      if (meters !== null) lengthEl.textContent = `Comprimento: ${this._formatLength(meters)}`;
+      if (meters !== null) lengthEl.textContent = `Comprimento: ${this._fmtComprimentoPreciso ? this._fmtComprimentoPreciso(meters) : this._formatLength(meters)}`;   /* [287ª] */
     }
   },
 
@@ -8205,9 +8709,19 @@ const MapView = {
       const k = e.key.toLowerCase();
       if (k === 'x') { e.preventDefault(); this._clipboardCutOrCopy('cut'); }
       else if (k === 'c') { e.preventDefault(); this._clipboardCutOrCopy('copy'); }
-      else if (k === 'v') { e.preventDefault(); this._pasteImageOrClipboard(); }
+      else if (k === 'v') {   /* [214ª] colar do PRÓPRIO app (sem ler a área de transferência do navegador = sem pedido de permissão); com o
+           clipboard do app vazio, deixa o evento nativo 'paste' acontecer (não pede permissão) — ele traz imagem copiada de fora */
+        if (this._clipboard?.length) { e.preventDefault(); this._clipboardPaste(e.shiftKey ? { comAberturas: true } : undefined); } else this._esperandoColarNativo = Date.now();   /* [361ª] Ctrl+Shift+V = colar com as portas e janelas presas às paredes */
+      }
       else if (k === 'a') { e.preventDefault(); this._selectAllOnActiveLayer(); }
       return;
+    }
+    /* [227ª] atalhos de ferramenta: "ao pressionar 'M', deve selecionar a ferramenta 'Mover selecionados'" e "'S' deve ir iterando entre as
+       ferramentas de seleção ('Selecionar', 'Laço' e 'Elipse', nesta ordem)" (sem Alt/Shift; não no Modo Navegação, que usa o teclado) */
+    if (!e.altKey && !e.shiftKey && !this._navMode && this._mode === 'view') {
+      const k1 = (e.key || '').toLowerCase();
+      if (k1 === 'm') { e.preventDefault(); this._ativarBotaoFerramenta('move-selected'); return; }
+      if (k1 === 's') { e.preventDefault(); const ciclo = ['select', 'lasso', 'ellipse'], i = ciclo.indexOf(this._ptool); this._ativarBotaoFerramenta(ciclo[(i + 1) % ciclo.length]); return; }
     }
     // NOVO (05/09/2026), pedido verbatim: "Estando o retículo selecionado,
     // apertar as setas devem servir para o reposicionamento conforme o
@@ -8322,6 +8836,17 @@ const MapView = {
    *  direto a ficha do item/as propriedades da foto, outro fluxo), fora do
    *  escopo do pedido ("retículo, forma comum, câmera, texto"). */
   _arrowKeyMoveSelected(key) {
+    this._idxRapido279 = new WeakMap();   /* [279ª] busca por id em O(1) durante esta tecla (ver _acharPorId) */
+    try { return this._arrowKeyMoveSelected0(key); } finally { this._idxRapido279 = null; }
+  },
+  /** [279ª] procura `id` em `arr`; com o índice rápido ligado (mover muitos itens de uma vez), monta um Map id→elemento uma vez por lista. */
+  _acharPorId(arr, id) {
+    if (!arr) return undefined;
+    const W = this._idxRapido279; if (!W) return arr.find((x) => x.id === id);
+    let m = W.get(arr); if (!m || m.n !== arr.length) { m = new Map(); arr.forEach((x) => { if (x && x.id != null) m.set(x.id, x); }); m.n = arr.length; W.set(arr, m); }
+    return m.get(id);
+  },
+  _arrowKeyMoveSelected0(key) {
     const passo = (this._gridSnap && this._gridSnapMeters > 0) ? this._gridSnapMeters : this._setaSnapPadraoMetros();
     let dx = 0, dy = 0;
     if (key === 'ArrowUp') dy = -passo;
@@ -8341,7 +8866,23 @@ const MapView = {
     // sempre — o mesmo `passo` (gridSnapMeters OU o snap "padrão" do zoom
     // máximo) vira também o valor de CORREÇÃO/arredondamento, não só o de
     // incremento.
-    const arredondarParaSnap = (v) => Math.round(v / passo) * passo;
+    let arredondarParaSnap = (v) => snapPreciso(v, passo);   /* [222ª] sem resíduo de ponto flutuante */
+    /* [354ª] janela "Deslocar seleção" (ferramenta Mover selecionados): desloca pelo valor digitado, exato, sem arredondar para o snap */
+    if (this._deltaForcado354) { dx = this._deltaForcado354.dx || 0; dy = this._deltaForcado354.dy || 0; arredondarParaSnap = (v) => v; }
+    /* [354ª] Pedido: "certifique-se de que, tendo vários objetos sendo movidos juntos, as suas posições relativas se mantêm, ou seja, uns não
+       avançam mais do que os outros, mas sim todos avançam com os mesmos valores daqueles deltas." — antes CADA elemento era arredondado para o
+       snap pela posição dele: quem estava fora da grade andava um pouco mais ou menos que os outros (e o Δ do rodapé, que é a média, não batia
+       com nenhum). Com mais de um selecionado, o ajuste ao snap é calculado UMA vez (pelo 1º elemento) e o mesmo deslocamento vale para todos. */
+    else if (this._toolSelection && this._toolSelection.size > 1 && this._map) {
+      try {
+        const k0 = [...this._toolSelection][0], i0 = k0.indexOf(':'), kind0 = k0.slice(0, i0), id0 = k0.slice(i0 + 1);
+        const arr0 = (kind0 === 'wall' ? this._map.walls : kind0 === 'medida2d' ? this._map.medidas2d : kind0 === 'traco2d' ? this._map.tracos2d : kind0 === 'itemPin' ? this._map.itens : this._mapArrForKind(this._map, kind0)) || [];
+        const e0 = this._acharPorId(arr0, id0);
+        if (e0) { const bx = e0.x1 != null ? +e0.x1 : +e0.x, by = e0.y1 != null ? +e0.y1 : +e0.y; if (Number.isFinite(bx) && Number.isFinite(by)) { dx = snapPreciso(bx + dx, passo) - bx; dy = snapPreciso(by + dy, passo) - by; } }
+      } catch (e) { /* ignora: segue com o passo puro */ }
+      arredondarParaSnap = (v) => v;
+    }
+    this._ultimoDelta354 = { dx, dy };
 
     // 1) Retículo métrico ou outra forma (retângulo/polígono/imagem) com o
     //    gizmo de reedição ativo (`_formaDraft.reedit` — ver
@@ -8420,7 +8961,7 @@ const MapView = {
         const kind = key.slice(0, sep), id = key.slice(sep + 1);
         if (kind === 'traco2d' || kind === 'medida2d') {
           const arr = kind === 'traco2d' ? this._map.tracos2d : this._map.medidas2d;
-          const el = (arr || []).find((x) => x.id === id);
+          const el = this._acharPorId(arr || [], id);
           if (!el) return;
           const corrDx = (arredondarParaSnap(el.x1 + dx) - (el.x1 + dx));
           const corrDy = (arredondarParaSnap(el.y1 + dy) - (el.y1 + dy));
@@ -8480,9 +9021,11 @@ const MapView = {
           patch.reticuloOrigemX = (ref.ref.reticuloOrigemX ?? ref.ref.x) + corrDx;
           patch.reticuloOrigemY = (ref.ref.reticuloOrigemY ?? ref.ref.y) + corrDy;
         }
-        if (kind === 'text') Mapping.updateText(this._map, id, patch);
-        else if (kind === 'object') Mapping.updateObject(this._map, id, patch);
-        else Object.assign(ref.ref, patch); // porta/janela soltas — sem Mapping.updateDoor/Window aqui pra não chamar recalcBounds 2x (já chamado abaixo)
+        /* [279ª] "ao selecionar mais de 300 itens e mover com as setas, fica um pouco travado": Mapping.updateObject/updateText refaziam a
+           busca do objeto E o recalcBounds do mapa inteiro para CADA item (300 × o mapa todo por tecla). Agora grava direto no objeto já
+           achado e o recalcBounds roda uma vez só, no fim (abaixo). */
+        if (kind === 'object') { Object.assign(ref.ref, patch); if (ref.ref.tipo === 'rack' && window.RedeEquip) window.RedeEquip.sincronizarNoRack(this._map, id); }
+        else Object.assign(ref.ref, patch); // texto e porta/janela soltas — sem Mapping.update* aqui pra não chamar recalcBounds a cada item (já chamado abaixo)
         moveu = true;
         tocarPainel(kind, id);
       });
@@ -8625,6 +9168,7 @@ const MapView = {
    *  outro zoom, o salto no MUNDO é sempre o mesmo, só parece maior/menor
    *  na tela (proporcional ao zoom atual) — exatamente como pedido. */
   _setaSnapPadraoMetros() {
+    { const cfg = (window.MapConfig && MapConfig._cache) || {}; if (cfg.snapZoomMaxAtivo !== false && Number(cfg.snapZoomMaxM) > 0) return Number(cfg.snapZoomMaxM); }   /* [235ª] passo fixo configurado */
     const FALLBACK = 0.01; // 1cm — só se o renderer/canvas ainda não estiver pronto (não deveria acontecer com o Mapa montado)
     const dpr = this._renderer?.dpr || 1;
     const dispW = this._renderer?.canvas?.width;
@@ -8651,10 +9195,109 @@ const MapView = {
    *  direto, que já se corrige sozinho — ver comentário lá — porque aqui o
    *  destino final não é a posição CRUA do cursor, é orig+delta) — ver
    *  _onObjectsPointerMove, `_formaDraftDrag.kind === 'move'`. */
+  /** [222ª] Posição de um objeto arrastado com SNAP PRECISO. Pedido: "A grade e o snap, no mapa 2D, devem ser precisos. Fiz um teste com uma
+   *  viga de 0,19 × 7,40 × 0,40. Copiei e colei e, depois, reposicionei até que várias vigas ficassem alinhadas. Porém nunca ficam (snap 0,1)."
+   *  Causas: (1) o snap prendia só o CENTRO do objeto na grade — com 0,19 de largura as bordas ficam a ±0,095 e duas vigas nunca se encostam;
+   *  (2) o centro pulava para o cursor (sem respeitar onde se pegou o objeto); (3) resíduo de ponto flutuante (0,30000000000000004).
+   *  Agora: o objeto mantém o ponto onde foi pego; em cada eixo testa prender o CENTRO, a borda MENOR e a borda MAIOR da pegada (caixa do
+   *  objeto girado) na grade e fica com a menor correção; e um ÍMÃ de 8 px alinha bordas/centro com as bordas/centros dos objetos vizinhos
+   *  (vigas lado a lado encostam, pontas alinham), valendo mesmo sem o snap da grade. Shift durante o arraste desliga o ímã. */
+  /** [255ª] Pedido: "quando um objeto não está selecionado e se clica e arrasta ele, ao soltar o botão de clique do mouse, o objeto não fica
+   *  selecionado, deve ficar. Isto deve servir para quaisquer objetos [...] Deve haver uma opção nas 'configurações 2D' para isto" —
+   *  MapConfig.selecionarAoArrastar2D (padrão: ligado), em Configurações 2D › 🗺️ Mapa 2D › 🖱️ Seleção. */
+  /** [304ª] Distância (em px do CANVAS, como sx/sy) que o mouse precisa andar para um clique virar arraste: 4 px DA TELA. Antes era 4 px do
+   *  canvas — com escala do Windows de 125/150 % (canvas com mais pixels que a tela) isso dava menos de 3 px de verdade, e o tremido normal
+   *  de um clique já arrastava o objeto (o ΔX do rodapé ganhava valor "sem mover nada"). */
+  _limiarArraste304() {
+    const cv = this._renderer && this._renderer.canvas, k = cv && cv.clientWidth ? cv.width / cv.clientWidth : (window.devicePixelRatio || 1);
+    return 4 * Math.max(1, k || 1);
+  },
+  _selecionarAposArraste(keys, centroAntes) {
+    const cfg = (window.MapConfig && MapConfig._cache) || {};
+    if (cfg.selecionarAoArrastar2D === false || !keys || !keys.length) return;
+    this._selectionRegions = [];
+    this._toolSelection = new Set(keys);
+    if (centroAntes && window.Mapa2DRodapeDelta) Mapa2DRodapeDelta.fixarBase(keys, centroAntes);   /* ΔX/ΔY do rodapé contam desde ANTES do arraste */
+    this._redrawDirty = true;
+    try { this._updateToolCtx(); this._updateBottombarMapa(); } catch (e) { /* ignora */ }
+  },
+  /** [255ª] Encaixa um ponto do mundo no passo efetivo do arraste (🧲 ligado → o dele; desligado → o limite do mapa). */
+  _snapLimitePt(p) {
+    const st = this._efetivoSnapMetrosMouse(); if (!p || !(st > 0)) return p;
+    return { x: snapPreciso(p.x, st), y: snapPreciso(p.y, st) };
+  },
+  /** [255ª] Ponto do MUNDO (sem snap) onde o arraste atual começou — congelado na 1ª consulta (e sempre antes de a vista mudar: roda do
+   *  mouse / pan com o botão do meio durante o arraste, ver _congelarAncoraArraste). Antes cada quadro reconvertia o ponto de TELA do início
+   *  com o zoom/pan ATUAL — dar zoom segurando um objeto fazia ele "fugir" do cursor (pedido: "ao clicar em cima do objeto Medida, mantendo
+   *  o botão do mouse clicado, e dar zoom, o objeto Medida não está mantendo a distância relativa do cursor do mouse"). */
+  _dragStartBruto() {
+    const t0 = this._dragStartScreen, R = this._renderer; if (!t0 || !R) return null;
+    if (!t0._mundo) t0._mundo = R.screenToWorldBruto ? R.screenToWorldBruto(t0.x, t0.y) : R.screenToWorld(t0.x, t0.y);
+    return t0._mundo;
+  },
+  /** [255ª] Há um arraste com o botão esquerdo em andamento (objeto, seleção, medida, texto, pino, corrente de paredes, alças...)? */
+  _arrasteEsquerdoAtivo() {
+    return !!(this._draggingObject || this._draggingItemPin || this._draggingFotoPin || this._draggingMedida2DVertex || this._draggingTraco2DVertex || this._draggingMedida2DBody || this._draggingTraco2DBody
+      || this._draggingText || this._moveSelDrag || this._moveRegionDrag || this._wallChainDrag || this._formaDraftDrag || this._formaResizeDrag || this._groupDrag || this._curveHandleDrag);
+  },
+  /** [255ª] Antes de a vista mudar no meio de um arraste: fixa as âncoras de mundo (início do arraste, pegada do objeto, base do snap da
+   *  seleção) para o objeto continuar exatamente sob o cursor depois do zoom/pan. */
+  _congelarAncoraArraste() {
+    if (!this._arrasteEsquerdoAtivo()) return;
+    const p0 = this._dragStartBruto();
+    if (p0 && this._draggingObject && (!this._dragPega || this._dragPega.id !== this._draggingObject.id || this._dragPega.t0 !== this._dragStartScreen)) {
+      const orig = this._draggingObjectOrig || { x: this._draggingObject.x, y: this._draggingObject.y };
+      this._dragPega = { id: this._draggingObject.id, t0: this._dragStartScreen, dx: p0.x - orig.x, dy: p0.y - orig.y };
+    }
+  },
+  /** [255ª] Reaplica o arraste em andamento na última posição conhecida do cursor (depois de zoom/pan sem movimento do mouse). */
+  _reaplicarArraste(ev) {
+    if (!this._arrasteEsquerdoAtivo() || !ev) return;
+    try { this._onObjectsPointerMove({ clientX: ev.clientX, clientY: ev.clientY, shiftKey: !!ev.shiftKey, ctrlKey: !!ev.ctrlKey, altKey: !!ev.altKey, metaKey: !!ev.metaKey, buttons: 1, button: -1, pointerType: 'mouse', _sintetico: true }); } catch (err) { /* ignora */ }
+  },
+  _posArrasteObjeto(sx, sy, o) {
+    const R = this._renderer, bruto = R.screenToWorldBruto ? R.screenToWorldBruto(sx, sy) : R.screenToWorld(sx, sy);
+    if (!this._dragPega || this._dragPega.id !== o.id || this._dragPega.t0 !== this._dragStartScreen) {
+      const p0 = this._dragStartBruto() || bruto, orig = this._draggingObjectOrig || { x: o.x, y: o.y };   /* [255ª] âncora de mundo congelada */
+      this._dragPega = { id: o.id, t0: this._dragStartScreen, dx: p0.x - orig.x, dy: p0.y - orig.y };
+    }
+    let cx = bruto.x - this._dragPega.dx, cy = bruto.y - this._dragPega.dy;
+    const a = +o.angulo || 0, w = o.raio ? o.raio * 2 : (+o.largura || 0.5), d = o.raio ? o.raio * 2 : (+o.profundidade || +o.largura || 0.5);
+    const hx = Math.abs(w / 2 * Math.cos(a)) + Math.abs(d / 2 * Math.sin(a)), hy = Math.abs(w / 2 * Math.sin(a)) + Math.abs(d / 2 * Math.cos(a));
+    const zoom = (R.view && R.view.zoom) || 32, tolIma = 8 / zoom, step = this._efetivoSnapMetrosMouse();
+    /* [259ª] origem de posição do objeto (js/origem-objetos.js): fora do centro, é a ORIGEM que encaixa na grade */
+    const og = window.OrigemObj ? window.OrigemObj.deslocamento(o) : null;
+    const melhorEixo = (c, h, alvos, off) => {
+      let best = null;
+      if (!(this._shiftDown || (window.event && window.event.shiftKey))) alvos.forEach((t) => [[c, 0], [c - h, h], [c + h, -h]].forEach(([v, off]) => { const dd = t - v; if (Math.abs(dd) <= tolIma && (!best || Math.abs(dd) < Math.abs(best.d))) best = { d: dd, ima: true }; void off; }));
+      if (best) return +(c + best.d).toFixed(6);
+      if (!step) return c;
+      if (off && Math.abs(off) > 1e-9) return +(snapPreciso(c + off, step) - off).toFixed(6);   /* [259ª] origem fora do centro */
+      const cand = [snapPreciso(c, step), snapPreciso(c - h, step) + h, snapPreciso(c + h, step) - h];
+      let r = cand[0]; cand.forEach((v) => { if (Math.abs(v - c) < Math.abs(r - c)) r = v; }); return +r.toFixed(6);
+    };
+    /* bordas e centros dos vizinhos (mesmo andar, camada visível, perto) */
+    const ax = [], ay = [], lim = 12;
+    (this._map.objects || []).forEach((q) => {
+      if (q === o || q.id === o.id || (o.grupoId && q.grupoId === o.grupoId) || !this._layerVisibleObj(q) || (q.piso || 0) !== (o.piso || 0)) return;
+      if (Math.abs(q.x - cx) > lim || Math.abs(q.y - cy) > lim) return;
+      const qa = +q.angulo || 0, qw = q.raio ? q.raio * 2 : (+q.largura || 0.5), qd = q.raio ? q.raio * 2 : (+q.profundidade || +q.largura || 0.5);
+      const qhx = Math.abs(qw / 2 * Math.cos(qa)) + Math.abs(qd / 2 * Math.sin(qa)), qhy = Math.abs(qw / 2 * Math.sin(qa)) + Math.abs(qd / 2 * Math.cos(qa));
+      ax.push(q.x - qhx, q.x, q.x + qhx); ay.push(q.y - qhy, q.y, q.y + qhy);
+    });
+    return { x: melhorEixo(cx, hx, ax, og ? og.dx : 0), y: melhorEixo(cy, hy, ay, og ? og.dy : 0) };
+  },
+  _layerVisibleObj(q) { const l = q && q.layerId && Mapping.layerPorId340(this._map, q.layerId); return !l || l.visivel !== false; },   /* [340ª] índice por id */
+
   _efetivoSnapMetrosMouse() {
     if (this._gridSnap && this._gridSnapMeters > 0) return this._gridSnapMeters;
+    /* [255ª] Pedido: "mesmo que o snap esteja desativado, ainda deve valer o snap de limite do mapa para quaisquer movimentação de objeto com
+       as ferramentas de seleção." O limite do mapa (passo da grade de pontos no zoom máximo, ou o valor fixo das Configurações 2D › 🧲 Snap
+       da grade 2D) agora vale em QUALQUER zoom com o 🧲 desligado — antes só no zoom máximo, e nos outros zooms a posição ficava com
+       resíduos (ex.: 1,2345678 m). Só a opção "Snap padrão no zoom máximo" desligada deixa o arraste totalmente livre. */
+    if (this._renderer && this._renderer.passoZoomMax) { const lim = this._renderer.passoZoomMax(); if (lim > 0) return lim; return null; }
     if (this._renderer?.isAtMaxZoom?.()) {
-      const step = this._renderer._gridDotStepAtMaxZoomMeters();
+      const step = this._renderer.passoZoomMax ? this._renderer.passoZoomMax() : this._renderer._gridDotStepAtMaxZoomMeters();   /* [235ª] configurável */
       if (step > 0) return step;
     }
     return null;
@@ -8711,8 +9354,19 @@ const MapView = {
    *  em silêncio quando o colar de elementos de sempre TEM o que colar (caso
    *  normal/esperado: Ctrl+V sem imagem nenhuma no clipboard do sistema,
    *  só elementos do mapa copiados antes); do contrário avisa. */
+  /** [214ª] Evento nativo 'paste' (Ctrl+V com o clipboard do app vazio): imagem do sistema vem em e.clipboardData — SEM pedido de
+   *  permissão (diferente de navigator.clipboard.read, que fazia o navegador perguntar "permitir colar?" a cada colagem). */
+  async _onPasteNativo(e) {
+    if (!this._map || this._organizeIsOpen()) return; const el = document.activeElement; if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return;
+    if (!this._temFocoTeclado || !this._temFocoTeclado()) return;
+    const its = (e.clipboardData && e.clipboardData.items) || [];
+    for (const it of its) { if (it.kind === 'file' && /^image\//.test(it.type)) { const blob = it.getAsFile(); if (blob) { e.preventDefault(); await this._placeImageBlob(blob); return; } } }
+    if (this._clipboard?.length) { e.preventDefault(); this._clipboardPaste(); return; }
+    if (Date.now() - (this._esperandoColarNativo || 0) < 1500) Utils.toast('📋 Nada para colar: copie algo do mapa (Ctrl+C) ou uma imagem.', { type: 'warn', duration: 2600 });
+  },
   async _pasteImageOrClipboard() {
-    if (navigator.clipboard?.read) {
+    if (this._clipboard?.length) { this._clipboardPaste(); return; }   /* [214ª] clipboard do app primeiro, sem tocar no do navegador */
+    if (false && navigator.clipboard?.read) {
       try {
         const items = await navigator.clipboard.read();
         for (const item of items) {
@@ -8841,33 +9495,56 @@ const MapView = {
    *  nesse caso cria um registro de item novo de verdade, não move o
    *  original. Ver _clipboardPaste. */
   async _clipboardCutOrCopy(mode) {
-    if (!this._toolSelection.size || !this._map) return;
+    /* [214ª] CORRIGIDO — pedido verbatim: "O objeto piso não está sendo copiado. Fiz o teste ao clicar nele e copiar, acaba colando a última
+       coisa copiada, não o objeto piso. Todos os objetos devem estar sujeitos ao copiar e colar." CAUSA: o clique num Piso (e em teto,
+       telha, texto 3D, retículo e imagem) abre o gizmo de reedição (_startFormaReedit), que TIRA o objeto de map.objects enquanto dura;
+       o Ctrl+C não o achava e saía calado (o clipboard antigo continuava lá). Agora a reedição é finalizada antes (o objeto volta, com a
+       forma atual) e entra na seleção — também quando a ferramenta Piso não o tinha selecionado. */
+    if (this._formaDraft && this._formaDraft.reedit && this._map) { const rid = this._formaDraft.reedit.id; try { await this._finalizeFormaDraft(); } catch (e) { /* ignora */ } if ((this._map.objects || []).some((o) => o.id === rid)) this._toolSelection.add('object:' + rid); }
+    if (!this._toolSelection.size || !this._map) { if (mode === 'copy') Utils.toast('📋 Nada selecionado para copiar.', { type: 'warn', duration: 1800 }); return; }
     const refs = this._collectSelectedRefs();
-    if (!refs.length) return;
-    this._clipboard = refs.map((r) => ({
+    /* [214ª] medidas da Trena e traços guia também (pedido: "Deve ser possível copiar e colar as medidas.") */
+    const extras = []; this._toolSelection.forEach((key) => { const i = key.indexOf(':'), kind = key.slice(0, i), id = key.slice(i + 1); const arr = kind === 'medida2d' ? this._map.medidas2d : kind === 'traco2d' ? this._map.tracos2d : null; const ref = arr && arr.find((x) => x.id === id); if (ref) extras.push({ kind, id, ref }); });
+    /* [245ª] "Ao colar uma medida copiada, está colando duas medidas, em vez de apenas uma" — desde a 235ª a medida da Trena também vem em
+       _collectSelectedRefs (via _mapArrForKind), e o bloco "extras" acima a acrescentava DE NOVO. Fica uma entrada por elemento. */
+    { const ja = new Set(refs.map((r) => r.kind + ':' + r.id)); for (let i = extras.length - 1; i >= 0; i--) { const k = extras[i].kind + ':' + extras[i].id; if (ja.has(k)) extras.splice(i, 1); else ja.add(k); } }
+    if (!refs.length && !extras.length) return;
+    this._clipboard = extras.map((r) => ({ kind: r.kind, id: r.id, fromCut: mode === 'cut', ordem: null, data: JSON.parse(JSON.stringify(r.ref)) })).concat(refs.map((r) => ({
       kind: r.kind,
       id: r.id,
       fromCut: mode === 'cut',
       // [01/10/2026] MUDADO (34ª rodada) — pedido verbatim: "o copiar e colar deve funcionar de modo que fique exatamente igual ao que estava." Objetos: cópia PROFUNDA tirada na hora de copiar (um retrato; editar o original depois não muda o que será colado) + `ordem` = posição original em map.objects (a ordem de desenho/empilhamento é mantida ao colar).
       ordem: r.kind === 'object' ? (this._map.objects || []).findIndex((x) => x.id === r.id) : null,
       data: r.kind === 'itemPin' ? { x: r.ref.x, y: r.ref.y, piso: r.ref.piso, label: r.ref.label, layerId: r.ref.layerId } : (r.kind === 'object' ? ((typeof structuredClone === 'function') ? structuredClone(r.ref) : JSON.parse(JSON.stringify(r.ref))) : { ...r.ref }),
-    }));
+    })));
+    refs.push(...extras);   /* [214ª] contam no aviso e no recortar */
+    /* [361ª] Pedido: "Certifique-se de que é possível copiar uma parede com as portas e janela unidas à ela. Um segundo jeito de copiar. No colar,
+       deve ter o 'colar' normal (no caso do exemplo da parede será apenas a parede) e o outro 'colar', que possibilita colar a parede e as portas e
+       janelas unidas à ela [...]. Faça um atalho para esse outro colar também." — as portas/janelas PRESAS às paredes copiadas vão junto, marcadas
+       como anexo361: o Ctrl+V normal cola só a parede; "Colar com portas e janelas" (Ctrl+Shift+V, botão 📋🚪) cola as duas, presas à parede nova.
+       Recortar leva as aberturas junto (como no 3D) e o colar do recorte as traz de volta. */
+    const anex361 = [];
+    { const pw = new Set(this._clipboard.filter((e) => e.kind === 'wall').map((e) => String(e.id))), ja = new Set(this._clipboard.map((e) => e.kind + ':' + e.id));
+      if (pw.size) [['portas', 'porta'], ['janelas', 'janela']].forEach(([k, kind]) => (this._map[k] || []).forEach((d) => { if (d && d.parentWallId != null && pw.has(String(d.parentWallId)) && !ja.has(kind + ':' + d.id)) anex361.push({ kind, id: d.id, ref: d }); }));
+      anex361.forEach((r) => this._clipboard.push({ kind: r.kind, id: r.id, fromCut: mode === 'cut', anexo361: true, ordem: null, data: JSON.parse(JSON.stringify(r.ref)) })); }
+    try { const v0 = this._renderer.view; this._clipboardVista = { cx: v0.cx, cy: v0.cy }; } catch (e) { this._clipboardVista = null; }   /* [255ª] câmera na hora de copiar (ver _deslocamentoColarCamera) */
     this._clipboardCamadaAtiva = this._activeLayerId;   // [01/10/2026] NOVO (35ª rodada) — camada ativa NA HORA de copiar/recortar (ver _clipboardPaste: só troca de camada se outra foi selecionada depois)
     if (mode === 'copy') {
-      Utils.toast(`📋 ${refs.length} elemento${refs.length === 1 ? '' : 's'} copiado${refs.length === 1 ? '' : 's'}.`, { type: 'ok' });
+      Utils.toast(`📋 ${refs.length} elemento${refs.length === 1 ? '' : 's'} copiado${refs.length === 1 ? '' : 's'}.` + (anex361.length ? ` (+${anex361.length} porta${anex361.length === 1 ? '' : 's'}/janela${anex361.length === 1 ? '' : 's'} presa${anex361.length === 1 ? '' : 's'} à parede: Ctrl+V cola só a parede; Ctrl+Shift+V cola com elas)` : ''), { type: 'ok', duration: anex361.length ? 4200 : undefined });
       this._updateTopbarMapaState();
       return;
     }
     // Recortar: some de verdade da grade agora (pinos de item perdem a
     // posição; os demais tipos são removidos de this._map) — o clipboard
     // guarda o suficiente pra "colar" trazer de volta depois.
+    refs.push(...anex361);   /* [361ª] recortar a parede leva as portas/janelas presas a ela */
     const mapId = this._map.id;
     const itemRefs = refs.filter((r) => r.kind === 'itemPin');
     const elRefs = refs.filter((r) => r.kind !== 'itemPin');
     const elSnapshots = elRefs.map((r) => ({ kind: r.kind, data: { ...r.ref } }));
     for (const r of itemRefs) await DB.updateItem(r.id, { mapaX: null, mapaY: null, mapaPiso: 0 });
     elRefs.forEach((r) => {
-      const arr = this._mapArrForKind(this._map, r.kind);
+      const arr = this._mapArrForKind(this._map, r.kind) || (r.kind === 'medida2d' ? this._map.medidas2d : r.kind === 'traco2d' ? this._map.tracos2d : null);   /* [214ª] */
       const idx = (arr || []).findIndex((x) => x.id === r.id);
       if (idx >= 0) arr.splice(idx, 1);
     });
@@ -8883,7 +9560,7 @@ const MapView = {
           const m = await DB.getMap(mapId);
           if (m) {
             elSnapshots.forEach((s) => {
-              const arr = s.kind === 'wall' ? (m.walls ||= []) : s.kind === 'object' ? (m.objects ||= []) : s.kind === 'porta' ? (m.portas ||= []) : s.kind === 'janela' ? (m.janelas ||= []) : (m.textos ||= []);
+              const arr = s.kind === 'wall' ? (m.walls ||= []) : s.kind === 'object' ? (m.objects ||= []) : s.kind === 'porta' ? (m.portas ||= []) : s.kind === 'janela' ? (m.janelas ||= []) : s.kind === 'medida2d' ? (m.medidas2d ||= []) : s.kind === 'traco2d' ? (m.tracos2d ||= []) : (m.textos ||= []);
               arr.push({ ...s.data });
             });
             Mapping.recalcBounds(m);
@@ -8899,7 +9576,7 @@ const MapView = {
           const m = await DB.getMap(mapId);
           if (m) {
             const idsToRemove = new Set(elRefs.map((r) => r.id));
-            ['walls', 'objects', 'textos', 'portas', 'janelas'].forEach((k) => { m[k] = (m[k] || []).filter((x) => !idsToRemove.has(x.id)); });
+            ['walls', 'objects', 'textos', 'portas', 'janelas', 'medidas2d', 'tracos2d'].forEach((k) => { m[k] = (m[k] || []).filter((x) => !idsToRemove.has(x.id)); });
             Mapping.recalcBounds(m);
             await DB.saveMap(m);
           }
@@ -8921,13 +9598,17 @@ const MapView = {
   _mapArrForKind(map, kind) {
     return {
       wall: map.walls, object: map.objects, text: map.textos,
-      porta: map.portas, janela: map.janelas,
+      porta: map.portas, janela: map.janelas, medida2d: map.medidas2d,   /* [235ª] */
+      traco2d: map.tracos2d,   /* [305ª] traço guia (mover selecionados/desfazer) */
     }[kind];
   },
 
   async _deleteSelection() {
     if (!this._toolSelection.size || !this._map) return;
-    const refs = this._collectSelectedRefs();
+    /* [255ª] Pedido: "Ao selecionar uma Medida e excluir (com o DEL), a notificação que aparece é '2 elementos excluídos'. Porém, é apenas uma
+       medida." CAUSA: desde a 235ª a medida também vem em _collectSelectedRefs (via _mapArrForKind) E no caminho dedicado `medidaIds`
+       abaixo — contava 2× (e o desfazer a repunha no array errado, textos). A medida fica só no caminho dedicado. */
+    const refs = this._collectSelectedRefs().filter((r) => r.kind !== 'medida2d' && r.kind !== 'traco2d');   /* [305ª] o traço guia também tem caminho próprio (tracoIds) */
     // NOVO (06/09/2026), pedido verbatim: "tudo que é inserido na grade
     // [...] Todos selecionáveis. e excluíveis pelo DEL ou pela ferramenta
     // 'Apagar'." BUG CORRIGIDO: 'Traço guia' (`this._map.tracos2d`) e
@@ -9052,6 +9733,7 @@ const MapView = {
     Utils.toast(`🗑️ ${totalExcluidos} elemento${totalExcluidos === 1 ? '' : 's'} excluído${totalExcluidos === 1 ? '' : 's'}.`, { type: 'ok' });
     History.push({
       label: 'Excluir',
+      recuperados: totalExcluidos,   /* [286ª] Ctrl+Z → "N itens recuperados" (js/history.js) */
       undo: async () => {
         for (const r of itemRefs) await DB.updateItem(r.id, { mapaX: r.ref.x, mapaY: r.ref.y, mapaPiso: r.ref.piso || 0 });
         for (const s of fotoSnapshots) {
@@ -9111,15 +9793,46 @@ const MapView = {
    *  (MapConfig.duplicarItensAoColar) — cria um registro de item novo,
    *  cópia dos campos do original. Sem o toggle, mostra um aviso e pula
    *  esse(s) item(ns), sem travar a colagem do resto do clipboard. */
-  async _clipboardPaste() {
+  async _clipboardPaste(opts361) {
     if (!this._clipboard?.length || !this._map) return;
-    if (this._activeLayerLocked()) { Utils.toast('🔒 A camada atual está bloqueada — não dá pra colar aqui.', { type: 'warn' }); return; }
-    const OFFSET = 0.5;
+    /* [361ª] opts361.comAberturas: "colar com portas e janelas" (as presas às paredes copiadas, marcadas anexo361). O colar de um RECORTE traz
+       as aberturas sempre (recortar + colar = mover). */
+    const comAb361 = !!(opts361 && opts361.comAberturas) || this._clipboard.some((e) => e.anexo361 && e.fromCut);
+    if (this._activeLayerLocked()) { if (!(this._camadaDesativadaPelaAba && this._camadaDesativadaPelaAba())) Utils.toast('🔒 A camada atual está bloqueada — não dá pra colar aqui.', { type: 'warn' }); return; }   /* [295ª] camada ativa em outra aba: só o aviso dela (o "bloqueada" confundia) */
+    /* [214ª] Pedido verbatim: "Ao copiar e colar, o colar deve ser na mesma exata posição que estavam os objetos quando foram copiados. A não
+       ser que, devido ao zoom, não caiba na tela visível, então, ajusta-se para que apareça na tela visível (a partir do canto mais próximo de
+       onde se copiou)." Deslocamento 0 (antes: +0,5 m); se o retângulo do que foi copiado não estiver inteiro na área visível, ele é
+       empurrado para dentro pela borda/canto mais próximo de onde estava (margem de 4% da tela). */
+    /* [245ª] "o colar deve ser na mesma exata posição de onde foi copiado, mesmo quando vários objetos são copiados ao mesmo tempo" — sem
+       deslocamento nenhum (antes, se o retângulo do que foi copiado não coubesse inteiro na tela — comum com vários objetos —, tudo era
+       empurrado para dentro da área visível). */
+    let DX = 0, DY = 0;
+    /* [255ª] Configurações 2D › 🌐 Geral › "Colar na mesma posição" (padrão ligado = o comportamento acima). Desligado: o eixo em que o que
+       foi copiado não cabe na tela acompanha a câmera (ver _deslocamentoColarCamera); o eixo que cabe é preservado. */
+    /* [354ª] Pedido: "Ao colar um objeto ou grupo de objetos e quaisquer parte(s) esteja(m) na visão da câmera, então ficam nas mesmas posições em
+       que foram copiados. Porém, se todo o objeto (ou grupo de objetos) estiver fora da visão da câmera [...] devem vir para onde a tela está."
+       — o padrão de editores como o Figma e o Inkscape ("colar no lugar" quando o original está à vista; senão, no centro da vista). Configurações
+       2D › 📋 Onde colar: 'inteligente' (padrão), 'mesma' ou 'camera' (a regra por eixo da 255ª). */
+    { const c354 = ((window.MapConfig && MapConfig._cache) || {}), modo = c354.colarModo354 || (c354.colarMesmaPosicao === false ? 'camera' : 'inteligente');
+      if (modo === 'camera') { const dc = this._deslocamentoColarCamera(this._clipboard); DX = dc.dx; DY = dc.dy; }
+      else if (modo === 'inteligente') { const bb = this._bboxClipboard(this._clipboard), vr = this._rectVisivelMundo();
+        if (bb && vr && !(bb.maxX >= vr.minX && bb.minX <= vr.maxX && bb.maxY >= vr.minY && bb.minY <= vr.maxY)) {
+          DX = (vr.minX + vr.maxX) / 2 - (bb.minX + bb.maxX) / 2; DY = (vr.minY + vr.maxY) / 2 - (bb.minY + bb.maxY) / 2;
+          const st = this._efetivoSnapMetrosMouse ? this._efetivoSnapMetrosMouse() : 0; if (st > 0) { DX = snapPreciso(DX, st); DY = snapPreciso(DY, st); }
+          DX = +DX.toFixed(6); DY = +DY.toFixed(6);
+        } } }
+    /* [341ª] "ao ir editando e modificando, depois de alguns minutos a memória RAM, vai enchendo de 1,5G para 4G": os instantâneos do histórico (aqui e nos outros 16 lugares deste arquivo que copiavam o mapa inteiro) passam a ser compactos — o que não mudou é compartilhado entre os passos (js/historico-compacto.js). */
+    const mapaAntes = (window.MapaSnap341 ? MapaSnap341.instantaneo(this._map) : JSON.parse(JSON.stringify(this._map)));
     const cfg = (typeof MapConfig !== 'undefined') ? await MapConfig.get() : {};
     const duplicarItens = !!cfg.duplicarItensAoColar;
     const layerId = this._activeLayerId;
     // [01/10/2026] MUDADO (35ª rodada) — pedido verbatim: "Ao colar, só muda a camada se foi selecionado outro, então, será colado na camada em que estiver ativa." Se a camada ativa é a MESMA de quando se copiou, cada elemento colado FICA na camada em que estava; se outra camada foi selecionada depois de copiar, tudo é colado na camada ATIVA agora. (Antes: sempre a ativa.)
-    const camadaMudou = this._clipboardCamadaAtiva !== undefined && this._clipboardCamadaAtiva !== this._activeLayerId;
+    /* [295ª] Pedido: "O colar deve ser sempre no alvo, que é a camada ativa naquele momento, na aba ativa naquele momento." — tudo o que é
+       colado vai para a camada ativa (antes, se a camada ativa era a mesma de quando se copiou, cada objeto voltava para a camada de onde veio
+       — copiar vários objetos de várias camadas e colar acabava "na origem"). A regra antiga continua como opção: Configurações 2D › 🌐 Geral ›
+       "Colar mantendo a camada de origem quando a camada ativa não mudou" (colarManterCamadaOrigem). */
+    const manterOrigem = !!(((window.MapConfig && MapConfig._cache) || {}).colarManterCamadaOrigem);
+    const camadaMudou = !manterOrigem || (this._clipboardCamadaAtiva !== undefined && this._clipboardCamadaAtiva !== this._activeLayerId);
     const camadaDe = (orig) => ((camadaMudou || orig == null) ? layerId : orig);
     const newSelection = new Set();
     const criados = []; // {kind, id} — pra undo (excluir de novo)
@@ -9131,13 +9844,19 @@ const MapView = {
     const idMapObj = new Map(objEntradas.map((e) => [e.id, Utils.uid('obj')]));
     const gcount = new Map();
     objEntradas.forEach((e) => { const g = e.data.grupoId; if (g) gcount.set(g, (gcount.get(g) || 0) + 1); });
+    /* [326ª] paredes também entram em grupos; as ligações delas (união/separação de vértices, ponta presa na aresta) apontam para as cópias */
+    const _wallEnt326 = this._clipboard.filter((e) => e.kind === 'wall' && e.data);
+    _wallEnt326.forEach((e) => { const g = e.data.grupoId; if (g) gcount.set(g, (gcount.get(g) || 0) + 1); });
+    const _wallIdMap326 = new Map(_wallEnt326.map((e) => [e.data.id, Utils.uid('wall')]));
     const grupoMap = new Map();
     gcount.forEach((c, g) => { if (c >= 2) grupoMap.set(g, Utils.uid('grp')); });
-    const entradasColar = [...this._clipboard.filter((e) => e.kind !== 'object'), ...objEntradas];
+    /* [361ª] paredes primeiro (as portas/janelas presas precisam da parede nova); anexos só no "colar com portas e janelas" */
+    const _naoObj361 = this._clipboard.filter((e) => e.kind !== 'object' && (!e.anexo361 || comAb361));
+    const entradasColar = [..._naoObj361.filter((e) => e.kind === 'wall'), ..._naoObj361.filter((e) => e.kind !== 'wall'), ...objEntradas];
     for (const entry of entradasColar) {
       if (entry.kind === 'itemPin') {
         if (entry.fromCut) {
-          const to = { x: entry.data.x + OFFSET, y: entry.data.y + OFFSET, piso: entry.data.piso || 0 };
+          const to = { x: entry.data.x + DX, y: entry.data.y + DY, piso: entry.data.piso || 0 };
           // Recortar/colar é só um reposicionamento do MESMO item — mantém a
           // camada original dele (entry.data.layerId), não a ativa agora.
           await DB.updateItem(entry.id, { mapaX: to.x, mapaY: to.y, mapaPiso: to.piso, mapaLayerId: entry.data.layerId ?? null });
@@ -9151,7 +9870,7 @@ const MapView = {
             const { id: _id, patrimonio, buscaTokens, criadoEm, modificadoEm, ...rest } = orig;
             // Item novo (duplicata de verdade) entra na camada ATIVA agora — mesma
             // regra de qualquer outro elemento novo colado (ver `layerId` acima).
-            const novo = await DB.addItem({ ...rest, patrimonio: '', mapaX: entry.data.x + OFFSET, mapaY: entry.data.y + OFFSET, mapaPiso: entry.data.piso || 0, mapaLayerId: camadaDe(entry.data.layerId), ambienteId: this._map.id });
+            const novo = await DB.addItem({ ...rest, patrimonio: '', mapaX: entry.data.x + DX, mapaY: entry.data.y + DY, mapaPiso: entry.data.piso || 0, mapaLayerId: camadaDe(entry.data.layerId), ambienteId: this._map.id });
             criados.push({ kind: 'itemDup', id: novo.id });
             newSelection.add(`itemPin:${novo.id}`);
             n++;
@@ -9166,16 +9885,22 @@ const MapView = {
       // (a camada ATIVA agora, não a de onde veio) mudam.
       if (entry.kind === 'wall') {
         const { id: _id, x1, y1, x2, y2, criadoEm, ...rest } = entry.data;
-        const w = Mapping.addWall(this._map, x1 + OFFSET, y1 + OFFSET, x2 + OFFSET, y2 + OFFSET, { ...rest, layerId: camadaDe(entry.data.layerId) });
+        /* [326ª] grupo novo para as cópias (só se 2+ membros vieram); ids das ligações trocados pelos das cópias (o que ficou de fora some) */
+        const _r326 = JSON.parse(JSON.stringify(rest));
+        if (_r326.grupoId) { if (grupoMap.has(_r326.grupoId)) _r326.grupoId = grupoMap.get(_r326.grupoId); else delete _r326.grupoId; }
+        ['separa326', 'uniao326'].forEach((c) => { if (!_r326[c]) return; Object.keys(_r326[c]).forEach((k) => { _r326[c][k] = (_r326[c][k] || []).map((x) => _wallIdMap326.get(x)).filter(Boolean); if (!_r326[c][k].length) delete _r326[c][k]; }); if (!Object.keys(_r326[c]).length) delete _r326[c]; });
+        if (_r326.ligaAresta288) { Object.keys(_r326.ligaAresta288).forEach((k) => { const l = _r326.ligaAresta288[k], nid = l && _wallIdMap326.get(l.wallId); if (nid) l.wallId = nid; else delete _r326.ligaAresta288[k]; }); if (!Object.keys(_r326.ligaAresta288).length) delete _r326.ligaAresta288; }
+        if (_wallIdMap326.has(_id)) _r326.id = _wallIdMap326.get(_id);
+        const w = Mapping.addWall(this._map, x1 + DX, y1 + DY, x2 + DX, y2 + DY, { ..._r326, layerId: camadaDe(entry.data.layerId) });
         criados.push({ kind: 'wall', id: w.id });
         newSelection.add(`wall:${w.id}`);
       } else if (entry.kind === 'object') {
-        const o = Mapping.cloneObjectExato(this._map, entry.data, { dx: OFFSET, dy: OFFSET, layerId: camadaDe(entry.data.layerId), idMap: idMapObj, grupoMap });
+        const o = Mapping.cloneObjectExato(this._map, entry.data, { dx: DX, dy: DY, layerId: camadaDe(entry.data.layerId), idMap: idMapObj, grupoMap });
         criados.push({ kind: 'object', id: o.id });
         newSelection.add(`object:${o.id}`);
       } else if (entry.kind === 'text') {
         const { id: _id, x, y, criadoEm, content, ...rest } = entry.data;
-        const t = Mapping.addText(this._map, x + OFFSET, y + OFFSET, content, { ...rest, layerId: camadaDe(entry.data.layerId) });
+        const t = Mapping.addText(this._map, x + DX, y + DY, content, { ...rest, layerId: camadaDe(entry.data.layerId) });
         criados.push({ kind: 'text', id: t.id });
         newSelection.add(`text:${t.id}`);
       } else if (entry.kind === 'porta') {
@@ -9185,17 +9910,25 @@ const MapView = {
         // pra reapontar; congela a posição ABSOLUTA que ela tinha (+offset)
         // como uma porta solta nova, em vez de arriscar um vínculo errado.
         const { id: _id, x, y, angulo, parentWallId, posAoLongoDaParede, criadoEm, ...rest } = entry.data;
+        /* [361ª] a parede dela também está sendo colada: fica PRESA à parede nova, no mesmo ponto ao longo dela */
+        if (parentWallId != null && _wallIdMap326.has(parentWallId)) { const d = Mapping.addDoor(this._map, x, y, { ...rest, angulo: angulo || 0, parentWallId: _wallIdMap326.get(parentWallId), posAoLongoDaParede, nome: Mapping._nextObjectName(this._map, 'Porta'), layerId: camadaDe(entry.data.layerId) }); criados.push({ kind: 'porta', id: d.id }); newSelection.add(`porta:${d.id}`); n++; continue; }
         const pos = parentWallId ? Mapping.resolveDoorWindowPos(this._map, entry.data) : { x, y, angulo: angulo || 0 };
-        const d = Mapping.addDoor(this._map, pos.x + OFFSET, pos.y + OFFSET, { ...rest, angulo: pos.angulo, parentWallId: null, layerId: camadaDe(entry.data.layerId) });
+        const d = Mapping.addDoor(this._map, pos.x + DX, pos.y + DY, { ...rest, angulo: pos.angulo, parentWallId: null, layerId: camadaDe(entry.data.layerId) });
         criados.push({ kind: 'porta', id: d.id });
         newSelection.add(`porta:${d.id}`);
       } else if (entry.kind === 'janela') {
         const { id: _id, x, y, angulo, parentWallId, posAoLongoDaParede, criadoEm, ...rest } = entry.data;
+        if (parentWallId != null && _wallIdMap326.has(parentWallId)) { const j = Mapping.addWindow(this._map, x, y, { ...rest, angulo: angulo || 0, parentWallId: _wallIdMap326.get(parentWallId), posAoLongoDaParede, nome: Mapping._nextObjectName(this._map, 'Janela'), layerId: camadaDe(entry.data.layerId) }); criados.push({ kind: 'janela', id: j.id }); newSelection.add(`janela:${j.id}`); n++; continue; }   /* [361ª] */
         const pos = parentWallId ? Mapping.resolveDoorWindowPos(this._map, entry.data) : { x, y, angulo: angulo || 0 };
-        const j = Mapping.addWindow(this._map, pos.x + OFFSET, pos.y + OFFSET, { ...rest, angulo: pos.angulo, parentWallId: null, layerId: camadaDe(entry.data.layerId) });
+        const j = Mapping.addWindow(this._map, pos.x + DX, pos.y + DY, { ...rest, angulo: pos.angulo, parentWallId: null, layerId: camadaDe(entry.data.layerId) });
         criados.push({ kind: 'janela', id: j.id });
         newSelection.add(`janela:${j.id}`);
-      }
+      } else if (entry.kind === 'medida2d' || entry.kind === 'traco2d') {   /* [214ª] medidas da Trena e traços guia */
+        const arrNome = entry.kind === 'medida2d' ? 'medidas2d' : 'tracos2d'; if (!Array.isArray(this._map[arrNome])) this._map[arrNome] = [];
+        const novo = Object.assign(JSON.parse(JSON.stringify(entry.data)), { id: DB.uuid(), x1: entry.data.x1 + DX, y1: entry.data.y1 + DY, x2: entry.data.x2 + DX, y2: entry.data.y2 + DY, layerId: camadaDe(entry.data.layerId), criadoEm: DB.nowISO() });
+        if (entry.kind === 'medida2d') novo.nome = Mapping._nextObjectName(this._map, 'Trena');
+        this._map[arrNome].push(novo); criados.push({ kind: entry.kind, id: novo.id }); newSelection.add(entry.kind + ':' + novo.id);
+      } else if (entry.kind === 'fotoPin') { continue; }   /* [214ª] orb de foto não é duplicável — antes contava como colado sem criar nada */
       n++;
     }
     const mapId = this._map.id;
@@ -9205,12 +9938,15 @@ const MapView = {
     // [01/10/2026] CORRIGIDO — "No mapa 2D, ao fazer o 'copiar', depois, 'colar', a seleção deve ficar nos elementos 'colados', não mais nos elementos 'copiados' ainda." CAUSA RAIZ: `_toolSelection` já virava os colados, mas as REGIÕES de seleção (`_selectionRegions` — a área azul do Laço/Elipse/retângulo desenhada em volta dos ORIGINAIS) continuavam vivas: seguiam desenhadas sobre os copiados e qualquer 'Mover seleção'/recálculo (_recomputeToolSelectionFromRegions) devolvia a seleção pros copiados. Agora a colagem descarta as regiões antigas, como `_clearToolSelection` já faz.
     this._selectionRegions = [];
     this._toolSelection = newSelection;
+    this._colados279 = newSelection;   /* [279ª] ver _computeGroupBox */
     this._updateToolCtx();
-    if (n) Utils.toast(`📄 ${n} elemento${n === 1 ? '' : 's'} colado${n === 1 ? '' : 's'}.`, { type: 'ok' });
+    if (n) { const presas361 = new Set(((this._map.portas || []).concat(this._map.janelas || [])).filter((d) => d.parentWallId).map((d) => d.id)), nAb361 = criados.filter((c) => (c.kind === 'porta' || c.kind === 'janela') && presas361.has(c.id)).length, falta361 = comAb361 ? 0 : this._clipboard.filter((e) => e.anexo361).length;
+      Utils.toast(`📄 ${n} elemento${n === 1 ? '' : 's'} colado${n === 1 ? '' : 's'}` + (nAb361 ? ` (${nAb361} porta${nAb361 === 1 ? '' : 's'}/janela${nAb361 === 1 ? '' : 's'} presa${nAb361 === 1 ? '' : 's'} à parede nova)` : '') + '.' + (falta361 ? ` Só a parede — Ctrl+Shift+V cola com ${falta361 === 1 ? 'a porta/janela presa' : 'as ' + falta361 + ' portas/janelas presas'}.` : ''), { type: 'ok', duration: falta361 ? 4200 : undefined }); }   /* [361ª] */
     if (skipped.length) Utils.toast(`⚠️ ${skipped.length === 1 ? `"${skipped[0]}" não foi colado, pois não é duplicável` : `${skipped.length} itens não foram colados, pois não são duplicáveis`} (item só pode ter uma posição no mapa — ligue "duplicar itens ao colar?" nas Configurações do mapa pra colar como item novo).`, { type: 'warn', duration: 6000 });
     if (!n) return; // nada foi de fato colado — não empilha desfazer vazio
+    const mapaDepois = (window.MapaSnap341 ? MapaSnap341.instantaneo(this._map) : JSON.parse(JSON.stringify(this._map)));   /* [214ª] refazer recria os elementos colados (antes o refazer só repunha itens) */
     History.push({
-      label: 'Colar',
+      label: comAb361 && this._clipboard.some((e) => e.anexo361) ? 'Colar com portas e janelas' : 'Colar',
       undo: async () => {
         for (const r of itemVoltas) await DB.updateItem(r.id, { mapaX: null, mapaY: null, mapaPiso: 0 });
         for (const c of criados.filter((x) => x.kind === 'itemDup')) await DB.deleteItem?.(c.id);
@@ -9218,7 +9954,7 @@ const MapView = {
           const m = await DB.getMap(mapId);
           if (m) {
             const idsToRemove = new Set(elCriados.map((c) => c.id));
-            ['walls', 'objects', 'textos', 'portas', 'janelas'].forEach((k) => { m[k] = (m[k] || []).filter((x) => !idsToRemove.has(x.id)); });
+            ['walls', 'objects', 'textos', 'portas', 'janelas', 'medidas2d', 'tracos2d'].forEach((k) => { m[k] = (m[k] || []).filter((x) => !idsToRemove.has(x.id)); });
             Mapping.recalcBounds(m);
             await DB.saveMap(m);
           }
@@ -9228,12 +9964,62 @@ const MapView = {
       },
       redo: async () => {
         for (const r of itemVoltas) await DB.updateItem(r.id, { mapaX: r.to.x, mapaY: r.to.y, mapaPiso: r.to.piso });
+        if (elCriados.length) { await DB.saveMap(mapaDepois); await this._reloadMapIfShowing(mapId); }   /* [214ª] */
         // Duplicatas de item recriadas não são refeitas no redo (perderiam o
         // id gerado na hora) — limite aceito: refazer um "colar" que incluía
         // itens duplicados não recria os itens, só os demais elementos.
         await this._refreshMapaIfShowing();
       },
     });
+  },
+
+  /** [214ª] Retângulo do MUNDO visível no canvas 2D (AABB dos 4 cantos, considera a rotação da vista). */
+  _rectVisivelMundo() {
+    const r = this._renderer; if (!r || !r.canvas) return null; const v = r.view, w = r.canvas.width, h = r.canvas.height, rot = v.rot || 0, c = Math.cos(-rot), sn = Math.sin(-rot);
+    const xs = [], ys = []; [[0, 0], [w, 0], [0, h], [w, h]].forEach(([sx, sy]) => { const dx = (sx - w / 2) / v.zoom, dy = (sy - h / 2) / v.zoom; xs.push(v.cx + dx * c - dy * sn); ys.push(v.cy + dx * sn + dy * c); });
+    return { minX: Math.min(...xs), maxX: Math.max(...xs), minY: Math.min(...ys), maxY: Math.max(...ys) };
+  },
+  /** [214ª] Caixa (mundo) do que está no clipboard do app. */
+  _bboxClipboard(lista) {
+    let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity; const add = (x, y, r) => { if (!Number.isFinite(x) || !Number.isFinite(y)) return; r = r || 0; a = Math.min(a, x - r); b = Math.min(b, y - r); c = Math.max(c, x + r); d = Math.max(d, y + r); };
+    (lista || []).forEach((e) => { const o = e.data || {};
+      if (e.kind === 'wall' || e.kind === 'medida2d' || e.kind === 'traco2d') { add(o.x1, o.y1); add(o.x2, o.y2); }
+      else if (e.kind === 'object') add(o.x, o.y, Math.max(+o.largura || 0, +o.profundidade || 0, (+o.raio || 0) * 2) / 2);
+      else if (e.kind === 'porta' || e.kind === 'janela') { const p = o.parentWallId && this._map ? Mapping.resolveDoorWindowPos(this._map, o) : o; add(p.x, p.y, (+o.largura || 0.8) / 2); }
+      else add(o.x, o.y); });
+    return Number.isFinite(a) ? { minX: a, minY: b, maxX: c, maxY: d } : null;
+  },
+  /** [255ª] Pedido: "copia-se um objeto ou grupo de objetos e, depois, move-se a câmera para outra posição da grade de modo que o objeto ou
+   *  grupo de objetos não caibam na tela. Nesta situação, o 'colar' pode aparecer na posição relativa da câmera naquele momento. Se a
+   *  coordenada X ou a coordenada Y for a mesma, mesmo com a câmera movida, então, é preservado apenas a que der para preservar."
+   *  Por eixo: se a faixa do que foi copiado cabe na faixa visível → 0 (coordenada preservada); senão → o quanto a câmera andou nesse eixo
+   *  desde a cópia (os elementos voltam ao mesmo lugar da TELA em que estavam); sem a câmera da cópia, centraliza na vista. O deslocamento
+   *  é arredondado ao passo do snap efetivo (🧲 ou limite do mapa) para nada sair da grade. */
+  _deslocamentoColarCamera(lista) {
+    const bb = this._bboxClipboard(lista), vr = this._rectVisivelMundo(), v = this._renderer && this._renderer.view; if (!bb || !vr || !v) return { dx: 0, dy: 0 };
+    const vc = this._clipboardVista;
+    const eixo = (b0, b1, v0, v1, cAgora, cCopia) => {
+      if (b0 >= v0 && b1 <= v1) return 0;
+      if (vc && Number.isFinite(cCopia)) return cAgora - cCopia;
+      return (v0 + v1) / 2 - (b0 + b1) / 2;
+    };
+    let dx = eixo(bb.minX, bb.maxX, vr.minX, vr.maxX, v.cx, vc && vc.cx), dy = eixo(bb.minY, bb.maxY, vr.minY, vr.maxY, v.cy, vc && vc.cy);
+    const st = this._efetivoSnapMetrosMouse();
+    if (st > 0) { dx = snapPreciso(dx, st); dy = snapPreciso(dy, st); }
+    return { dx: +dx.toFixed(6), dy: +dy.toFixed(6) };
+  },
+  /** [214ª] Deslocamento do colar: 0 se o que foi copiado cabe inteiro na tela; senão empurra para dentro pela borda mais próxima. */
+  _deslocamentoColar(lista) {
+    const bb = this._bboxClipboard(lista), vr = this._rectVisivelMundo(); if (!bb || !vr) return { dx: 0, dy: 0 };
+    const eixo = (b0, b1, v0, v1) => { const mg = (v1 - v0) * 0.04, L = b1 - b0, V = (v1 - v0) - 2 * mg; if (b0 >= v0 && b1 <= v1) return 0; if (L > V) return ((b0 + b1) / 2 < (v0 + v1) / 2) ? (v0 + mg) - b0 : (v1 - mg) - b1; return b0 < v0 + mg ? (v0 + mg) - b0 : (v1 - mg) - b1; };
+    let dx = eixo(bb.minX, bb.maxX, vr.minX, vr.maxX), dy = eixo(bb.minY, bb.maxY, vr.minY, vr.maxY);
+    /* [224ª] "Ao copiar/colar, no colar, se o snap do mapa estiver ativo, deve ser ajustado para ele." — o grupo colado encaixa na grade pela
+       borda ou pelo centro (o que exigir o menor ajuste), como no arraste. */
+    if (this._gridSnap && this._gridSnapMeters > 0) {
+      const st = this._gridSnapMeters, ajusta = (b0, b1, d) => { const c0 = b0 + d, c1 = b1 + d, cc = (c0 + c1) / 2; const cand = [snapPreciso(c0, st) - c0, snapPreciso(c1, st) - c1, snapPreciso(cc, st) - cc]; let m = cand[0]; cand.forEach((v) => { if (Math.abs(v) < Math.abs(m)) m = v; }); return +(d + m).toFixed(6); };
+      dx = ajusta(bb.minX, bb.maxX, dx); dy = ajusta(bb.minY, bb.maxY, dy);
+    }
+    return { dx, dy };
   },
 
   // ---------- Seletor de ferramenta compacto (linha 4 do cabeçalho) ----------
@@ -9382,6 +10168,28 @@ const MapView = {
    *  objeto, texto, forma etc.) no múltiplo mais próximo de _gridSnapMeters —
    *  ver Map2DRenderer.screenToWorld, único lugar que de fato aplica o
    *  arredondamento. */
+  /** [235ª] Pedido: o botão de snap do cabeçalho da grade 2D — o valor só vale com ele ATIVO; ativo = preenchimento azul; title 'Ativar …' /
+   *  'Desativar …'. Vale para o 🧲 da grade (cabeçalho e bandeja), o 🧲 Snap de parede e o snap de rotação do canto da grade. Com o botão
+   *  desligado, o campo do valor fica esmaecido (classe snap-inativo) e o title diz que ele não está valendo. */
+  _sincBotoesSnap() {
+    const info = this._gridSnapUnitInfo ? this._gridSnapUnitInfo() : null, fmt = (m) => info ? (info.toDisplay(m) + ' ' + info.suffix) : (Math.round(m * 1000) / 10 + ' cm');
+    const marca = (btn, on, ativar, desativar, campo) => {
+      if (!btn) return;
+      btn.classList.toggle('active', !!on); btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      const t = on ? desativar : ativar; if (btn.title !== t) btn.title = t;
+      if (campo) { campo.classList.toggle('snap-inativo', !on); const tc = on ? 'Distância do snap (valendo agora)' : 'Distância do snap — só vale com o snap ATIVO (botão ao lado)'; if (campo.title !== tc) campo.title = tc; }
+    };
+    const g = !!this._gridSnap, gv = fmt(this._gridSnapMeters ?? 0.1);
+    const tb = this._topbarMapaEl;
+    marca(tb && tb.querySelector('#tbm-gridsnap'), g, `Ativar o encaixe (snap) na grade — ${gv}: ao desenhar ou mover qualquer coisa, a posição encaixa no múltiplo mais próximo`, `Desativar o encaixe (snap) na grade (${gv}) — sem ele, posições livres (no zoom máximo vale o snap padrão do zoom máximo)`, tb && tb.querySelector('.tbm-gridsnap-field'));
+    const c = this._container;
+    marca(c && c.querySelector('#map2d-drawer-hdr-encaixar'), g, `Ativar o encaixe (snap) na grade — ${gv}`, `Desativar o encaixe (snap) na grade (${gv})`, null);
+    const pw = c && c.querySelector('#toolctx-parede-snap');
+    if (pw) marca(pw, !!this._wallSnapEnabled, `Ativar o snap de parede (${fmt(this._wallSnapMeters || 0.1)}): encaixa o ponto na linha de centro de paredes próximas`, `Desativar o snap de parede (${fmt(this._wallSnapMeters || 0.1)})`, c.querySelector('#toolctx-parede-snap-val') && c.querySelector('#toolctx-parede-snap-val').closest('label'));
+    const rs = c && c.querySelector('#map-rotate-snap-toggle');
+    if (rs) marca(rs, !!this._mapRotationSnapAtivo, `Ativar o snap de rotação do mapa (${this._mapRotationSnapGraus || 15}°)`, `Desativar o snap de rotação do mapa (${this._mapRotationSnapGraus || 15}°)`, null);
+  },
+
   async _toggleGridSnap() {
     this._gridSnap = !this._renderer.gridSnap;
     if (this._renderer) this._renderer.gridSnap = this._gridSnap;
@@ -9409,9 +10217,9 @@ const MapView = {
     if (this._displayUnit === 'polegadas') {
       return {
         suffix: 'pol',
-        toDisplay: (m) => Math.round(m * 39.3701 * 100) / 100,
+        toDisplay: (m) => +(m * 39.3701).toFixed(4),
         toMeters: (v) => v / 39.3701,
-        step: 0.1, min: 0.01,
+        step: 'any', min: 0.0004,
       };
     }
     // 'centimetros_metros' (padrão) — o valor é digitado em CENTÍMETROS
@@ -9419,9 +10227,9 @@ const MapView = {
     // mais intuitivo que metros pra distâncias pequenas de encaixe.
     return {
       suffix: 'cm',
-      toDisplay: (m) => Math.round(m * 100 * 100) / 100,
+      toDisplay: (m) => +(m * 100).toFixed(4),   /* [227ª] snap abaixo de 0,1 cm (até 0,001 cm) */
       toMeters: (v) => v / 100,
-      step: 0.5, min: 0.1,
+      step: 'any', min: 0.001,
     };
   },
 
@@ -9457,7 +10265,7 @@ const MapView = {
    *  digitada atrapalharia o usuário digitando; quem precisa do campo
    *  atualizado chama `_syncGridSnapField()` depois, como `setUnit`). */
   async _setGridSnapMeters(meters) {
-    const v = Utils.clamp(meters || 0.1, 0.001, 50);
+    const v = Utils.clamp(meters || 0.1, 0.00001, 50);   /* [227ª] "o snap abaixo de 0,1 cm não está funcionando" — o mínimo era 0,001 m (= 0,1 cm); agora 0,001 cm */
     this._gridSnapMeters = v;
     if (this._renderer) this._renderer.gridSnapMeters = v;
     await DB.setSetting('mapa2dSnapGradeM', v);
@@ -9542,6 +10350,82 @@ const MapView = {
     }
   },
 
+  /** [216ª] CENÁRIO → PROPRIEDADES, sempre. Pedido verbatim: "Ao mudar a posição de um objeto, no cenário, deve ser mudado imediatamente,
+   *  nas propriedades e vice versa. Fiz um teste, no mapa 2D, deixei a janela de propriedades do pilar aberta, cliquei no pilar e usei as
+   *  setas para mudar sua posição, porém não mudava nos campos de posição correspondentes na janela de propriedades." Em vez de depender de
+   *  cada caminho que move algo (setas, arraste, gizmo, Mover selecionados, script, 3D…) avisar o painel, o laço confere a cada quadro uma
+   *  "assinatura" barata do elemento mostrado (do rascunho do gizmo, quando ele está em reedição) e, se mudou, reescreve os campos — nunca o
+   *  campo que está com o foco (quem está digitando manda). Objetos, portas, janelas, medidas e textos. */
+  _sincronizarPaineisAbertos() {
+    const M = this._map; if (!M) return;
+    /* [216ª] "quando o gizmo do piso está ativo, mesmo desabilitando a visibilidade da camada o gizmo continua aparecendo": camada do rascunho oculta → conclui a edição (o objeto volta à lista real, oculto com a camada) */
+    if (this._formaDraft && !this._fechandoDraftOculto) {
+      const fd = this._formaDraft, lid = fd.reedit ? fd.reedit.orig.layerId : this._activeLayerId;
+      if (!fd._fimOculto && !this._layerVisible(lid)) {
+        /* [217ª] lembra o gizmo que estava aberto para RETOMAR quando a camada voltar a ser exibida — pedido verbatim: "Ao ativar e
+         *  desativar a exibição da camada, o último estado em que estava quando foi ocultada deve ser retomado. Atualmente, ao deixar
+         *  visível a camada de novo, se o pilar estava selecionado com o gizmo, acaba deixando de estar selecionado com ele." */
+        this._gizmoCamadaOculta = fd.reedit ? { id: fd.reedit.id, layerId: lid, mapId: M.id } : null;
+        fd._fimOculto = true; this._fechandoDraftOculto = true; Promise.resolve(this._finalizeFormaDraft()).catch(() => {}).then(() => { this._fechandoDraftOculto = false; });
+      }
+    }
+    /* [217ª] camada exibida de novo → o mesmo objeto volta a ficar selecionado com o gizmo (se nada mais foi selecionado entretanto) */
+    const gm = this._gizmoCamadaOculta;
+    if (gm && !this._fechandoDraftOculto) {
+      if (gm.mapId !== M.id || (this._formaDraft && !(this._formaDraft.reedit && this._formaDraft.reedit.id === gm.id))) this._gizmoCamadaOculta = null;   /* outro mapa / outra edição começou: esquece */
+      else if (!this._formaDraft) {
+        const alvo = (M.objects || []).find((o) => o.id === gm.id);
+        if (!alvo) this._gizmoCamadaOculta = null;
+        else if (this._layerVisible(alvo.layerId)) { this._gizmoCamadaOculta = null; try { this._startFormaReedit(alvo); this._redrawDirty = true; } catch (err) { /* ignora */ } }
+      }
+    }
+    const semFoco = (el) => el && document.activeElement !== el;
+    const put = (panel, sel, v, dec) => { const el = panel.querySelector(sel); if (!semFoco(el) || v == null || (typeof v === 'number' && !Number.isFinite(v))) return; const t = typeof v === 'number' ? (dec == null ? String(v) : (Utils.fmtAuto ? Utils.fmtAuto(v) : v.toFixed(dec))) : String(v); if (el.value !== t) el.value = t; };
+    const deg = (r) => Math.round((r || 0) * 180 / Math.PI * 100) / 100;
+    /* objeto (painel do catálogo) */
+    const f = this._objPanelSyncFromObject, id = this._objPanelSyncId;
+    if (typeof f === 'function' && id != null) {
+      let base = this._painelObjRef && this._painelObjRef.id === id && (M.objects || []).indexOf(this._painelObjRef) >= 0 ? this._painelObjRef : (M.objects || []).find((o) => o.id === id);
+      const d = this._formaDraft && this._formaDraft.reedit && this._formaDraft.reedit.id === id ? this._formaDraft : null;
+      /* [218ª] CORRIGIDO — pedido verbatim: "carreguei um mapa que tinha um piso, no 2D estava com o Y global e Y local igual a 0. Porém,
+       *  no 3D, estava com a medida correta [...] logo que apareceu algo como 'Piso atualizado', na notificação, é que o valor apareceu
+       *  nas propriedades no mapa 2D". CAUSA RAIZ (não era o banco): enquanto o gizmo do piso está ativo, o objeto sai de map.objects e
+       *  vive no rascunho (reedit.orig); esta sincronização montava o objeto mostrado SÓ com x/y/tamanho/ângulo do rascunho, sem
+       *  elevação/andar — e escrevia 0 em "Y global"/"Y local". Ao concluir a reedição ("Piso atualizado(a)") o objeto voltava à lista e o
+       *  valor certo reaparecia. Agora o rascunho em reedição usa o objeto original como base (mesmos dados do 3D). */
+      if (!base && d && d.reedit.orig) base = d.reedit.ref || d.reedit.orig;   /* [235ª] ref: já com os campos do painel mudados durante o gizmo */
+      this._painelObjRef = base && (M.objects || []).indexOf(base) >= 0 ? base : null;
+      if (base || d) {
+        let o = d ? Object.assign({}, base || {}, { id, x: d.x, y: d.y, largura: d.largura, profundidade: d.profundidade, angulo: d.angulo }) : base;
+        /* [337ª] Texto com o gizmo: o painel mostra a ORIGEM do Texto, não o centro da caixa das letras (ver _applyFormaDraftFieldPatch) */
+        if (d && d.textoBase) { const ps = this._texto3dDraftPose(d); if (ps) o = Object.assign(o, { x: ps.x, y: ps.y, largura: base ? base.largura : o.largura, profundidade: base ? base.profundidade : o.profundidade }); }
+        const sig = [o.x, o.y, o.piso, o.elevacao, o.angulo, o.largura, o.profundidade, o.altura, o.cor, o.corContorno, o.layerId].join('|');
+        if (sig !== this._painelObjSig) { this._painelObjSig = sig; try { f(o); } catch (err) { /* ignora */ } }
+      }
+    }
+    /* portas / janelas / medidas / textos: painel visível com dataset.entityId */
+    [[this._doorPanelEl, 'porta', M.portas], [this._windowPanelEl, 'janela', M.janelas]].forEach(([panel, pre, lista]) => {
+      if (!panel || !panel.isConnected || panel.style.display === 'none') return; const el = (lista || []).find((x) => String(x.id) === panel.dataset.entityId); if (!el) return;
+      const sig = [el.x, el.y, el.posAoLongoDaParede, el.angulo, el.anguloExtra, el.largura, el.altura, el.alturaPeitoril, el.elevacaoBase, el.piso, el.layerId].join('|');
+      if (panel._sincSig === sig) return; panel._sincSig = sig;
+      put(panel, '#' + pre + '-x', +el.x, 2); put(panel, '#' + pre + '-y', +el.y, 2); put(panel, '#' + pre + '-pos', +el.posAoLongoDaParede || 0, 2);
+      put(panel, '#' + pre + '-rotacao', deg(el.anguloExtra)); put(panel, '#' + pre + '-rotacao-solta', deg(el.angulo));
+      put(panel, '#' + pre + '-largura', +el.largura, 2); put(panel, '#' + pre + '-altura', +el.altura, 2); put(panel, '#' + pre + '-camada', el.layerId || '');
+    });
+    const pm = this._panelEl && this._panelEl.isConnected && this._panelEl.dataset.panelType === 'medida2d' ? this._panelEl : null;
+    if (pm) { const m = (M.medidas2d || []).find((x) => String(x.id) === pm.dataset.entityId); if (m) { const sig = [m.x1, m.y1, m.x2, m.y2, m.layerId].join('|'); if (pm._sincSig !== sig) { pm._sincSig = sig; put(pm, '#md-x1', +m.x1, 3); put(pm, '#md-y1', +m.y1, 3); put(pm, '#md-x2', +m.x2, 3); put(pm, '#md-y2', +m.y2, 3); put(pm, '#md-camada', m.layerId || ''); } } }
+  },
+
+  /** [217ª] o ponteiro está sobre o canvas do mapa 2D (e não sobre um painel por cima dele)? Saindo do canvas devolve true UMA vez. */
+  _ponteiroSobreMapa2D(e) {
+    const c = this._renderer && this._renderer.canvas; if (!c || !c.isConnected) return true;
+    const r = c.getBoundingClientRect();
+    const dentro = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom
+      && !(e.target && e.target.closest && e.target.closest('.map-panel, .modal-backdrop, .modal-sheet'));
+    if (!dentro) { if (this._ptrSobre2D) { this._ptrSobre2D = false; return true; } return false; }
+    this._ptrSobre2D = true; return true;
+  },
+
   _loop() {
     this._running = true;
     const step = () => {
@@ -9556,6 +10440,8 @@ const MapView = {
       // tecla de mover o personagem estivesse presa, ele continuaria
       // andando "no escuro" enquanto Organizar estivesse aberto.
       if (this._organizeIsOpen()) { requestAnimationFrame(step); return; }
+      try { this._sincronizarPaineisAbertos(); } catch (err) { /* ignora */ }   /* [216ª] cenário → janela de propriedades, sempre */
+      if (this._renderer) { const oc = this._outrasCamadasCfg, v = oc && oc.ativo ? Math.max(0, Math.min(1, oc.valor)) : null; if (this._renderer.camadaAtivaId !== this._activeLayerId || this._renderer.outrasCamadasOpacidade !== v) { this._renderer.camadaAtivaId = this._activeLayerId; this._renderer.outrasCamadasOpacidade = v; this._redrawDirty = true; } }   /* [216ª] opacidade das outras camadas */
       // Personagem 2D (ver _updatePersonagem2D) — dt em segundos, limitado a
       // 50ms (mesmo limite do _loop do 3D, view3d.js) pra um quadro atrasado
       // (ex.: aba voltando do segundo plano) não fazer o personagem "pular"
@@ -9595,8 +10481,13 @@ const MapView = {
       // 'relogio'`) — mesmo motivo do tracejado de seleção acima: sem isto,
       // os ponteiros "congelariam" no modo "Sob demanda" (só andariam a cada
       // interação, em vez de mostrar a hora de verdade continuamente).
-      const relogiosVisiveis = (this._map?.objects || []).filter((o) => o.tipo === 'relogio' && this._layerVisible(o.layerId));
+      const relogiosVisiveis = window.Mapa2DDesempenho ? Mapa2DDesempenho.relogios(this) : (this._map?.objects || []).filter((o) => o.tipo === 'relogio' && this._layerVisible(o.layerId));   /* [260ª] cache de 1 s (antes varria todos os objetos a cada rAF) */
       const hasVisibleClock = !!relogiosVisiveis.length;
+      /* [217ª] 2D POR DEMANDA — pedido verbatim: "Faça a atualização no mapa 2D ser por demanda, para o caso de ter muitos itens.
+       *  Renderiza tudo naquele nível de zoom e, depois, só quando houver alguma alteração [...] Apenas os objetos que imprimem
+       *  atualização como o relógio, por exemplo." O relógio 2D mostra segundos inteiros: em vez de redesenhar o mapa a cada quadro
+       *  enquanto houver um relógio visível (antes), só redesenha quando a hora MOSTRADA muda (1×/s, ou mais rápido se o relógio do
+       *  mundo estiver acelerado). O tracejado "andando" da seleção fica limitado a ~30 quadros/s. */
       // [15/09/2026 UTC] NOVO — pedido verbatim: "O script do relógio deve
       // ser usado também na versão do mapa 2D. Atualmente, mesmo colocando
       // um horário fixo no script, o ponteiro vermelho dos segundos
@@ -9632,7 +10523,22 @@ const MapView = {
       // pra checar de novo. No modo "Contínuo" (padrão) esta checagem nunca
       // é verdadeira (`_redrawModoSobDemanda` fica false), então o
       // comportamento de sempre continua 100% igual. ----------
-      if (this._redrawModoSobDemanda && !this._redrawDirty && !hasSelectionAnts && !hasVisibleClock) {
+      let relogioMudou = false;
+      if (hasVisibleClock) {
+        const hM = window.RelogioMundo?.getHoraAtual?.(), d = new Date(); let chave = '';
+        for (const o of relogiosVisiveis) chave += (Number.isFinite(o.horaPonteiro) ? o.horaPonteiro : (hM?.horas ?? d.getHours())) + ':' + (Number.isFinite(o.minutoPonteiro) ? o.minutoPonteiro : (hM?.minutos ?? d.getMinutes())) + ':' + (Number.isFinite(o.segundoPonteiro) ? o.segundoPonteiro : (hM?.segundos ?? d.getSeconds())) + '|';
+        if (chave !== this._relogio2DChave) { this._relogio2DChave = chave; relogioMudou = true; }
+      }
+      const formigas = hasSelectionAnts && _nowT - (this._formigasT || 0) > 33;
+      if (formigas) this._formigasT = _nowT;
+      /* outras animações do próprio 2D: tweens ativos (Select().animate…), pulso da ponta da medida, vista mudando sozinha
+       *  (voo da câmera/animateTo), troca do mapa aberto e mudança de tamanho do canvas */
+      const R = this._renderer, cv = R && R.canvas, vw = R && R.view;
+      const assinaturaVista = vw ? vw.cx + ',' + vw.cy + ',' + vw.zoom + ',' + (vw.rot || 0) + ',' + (cv ? cv.width + 'x' + cv.height : '') : '';
+      const vistaMudou = assinaturaVista !== this._vista2DAssinatura || this._map !== this._mapa2DDesenhado;
+      const tweens = !!(window.TWEEN && typeof window.TWEEN.getAll === 'function' && window.TWEEN.getAll().length);
+      const animando = formigas || relogioMudou || vistaMudou || tweens || !!this._medidaVertexCarry || !!this._medidaVertexHover;
+      if (this._redrawModoSobDemanda && !this._redrawDirty && !animando) {
         // NOVO (07/09/2026) — a chamada a `_updateMinimap3D()` que existia
         // aqui (pedido antigo: "a miniatura do 3D ainda está com a tela
         // preta" no modo "sob demanda") foi REMOVIDA: a miniatura agora tem
@@ -9643,7 +10549,10 @@ const MapView = {
         requestAnimationFrame(step);
         return;
       }
+      this._motivoQuadro2D = this._redrawDirty ? 'alteração' : (formigas ? 'seleção' : relogioMudou ? 'relógio' : vistaMudou ? 'vista' : tweens ? 'tween' : 'medida');   /* [217ª] diagnóstico */
       this._redrawDirty = false;
+      this._vista2DAssinatura = assinaturaVista; this._mapa2DDesenhado = this._map;   /* [217ª] */
+      this._quadros2DDesenhados = (this._quadros2DDesenhados || 0) + 1;   /* [217ª] contador (testes/diagnóstico) */
       try { window.PisoCustomEdit?.syncBar(); } catch (_) { /* a barra nunca derruba o quadro */ }
       Perf.markFrameStart();
       // Gizmo de grupo da ferramenta "Mover selecionados" (ver _groupBox/
@@ -9676,11 +10585,12 @@ const MapView = {
       // aparece mais — em vez de uma prévia da forma acompanhando o cursor
       // antes do clique, o cursor vira só 'crosshair' (ver _computeCursor)
       // enquanto não há um rascunho em progresso.
-      const objectGhostAtivo = (this._ptool === 'objects'); // [14/09/2026 UTC] unificado — 'objects' agora é _ptool de verdade
+      const objectGhostAtivo = (this._ptool === 'objects') && !(window.RailingDraw && window.RailingDraw.sessao.ativa) && !window.CableTrayDraw?.ativo2D?.();   // [147ª] idem durante a rota de eletrocalha
+        // [101ª] sem ghost da peça fixa enquanto desenha a polilinha do guarda-corpo // [14/09/2026 UTC] unificado — 'objects' agora é _ptool de verdade
       // [76ª rodada] ferramenta Piso: ghost da laje (10×10 m) seguindo o cursor, como os demais objetos.
       const _pisoGhostAtivo = (this._ptool === 'piso');
       const objectGhost = (((objectGhostAtivo && this._objectStampType) || _pisoGhostAtivo) && !this._draggingObject && this._mouseScreen)
-        ? { stamp: _pisoGhostAtivo ? 'piso' : this._objectStampType, angulo: this._objectGhostAngulo || 0, ...this._renderer.screenToWorld(this._mouseScreen.x, this._mouseScreen.y) }
+        ? { stamp: _pisoGhostAtivo ? 'piso' : this._objectStampType, modelo: _pisoGhostAtivo ? null : ((this._objectStampModelo || {})[this._objectStampType] || null) /* [358ª] */, angulo: this._objectGhostAngulo || 0, ...this._renderer.screenToWorld(this._mouseScreen.x, this._mouseScreen.y) }
         : null;
       // Seleção/retângulo das ferramentas Paint.NET (ver _ptool) — o
       // destaque POR ITEM (retângulo tracejado) só faz sentido nas
@@ -9691,8 +10601,13 @@ const MapView = {
       // selecionados" o destaque passa a ser só a ÁREA de seleção (ver
       // `selectionRegions` abaixo) + o gizmo do grupo — sem o tracejado
       // repetido em cada item.
-      const toolSelection = (this._mode === 'view' && ['select', 'lasso', 'ellipse'].includes(this._ptool) && this._toolSelection.size)
+      /* [324ª] "Quando a opção 'Mover tudo junto' estiver ativada, deve aparecer o destaque de seleção." — o destaque só era desenhado com
+         as ferramentas Selecionar/Laço/Elipse; com uma aba/pasta em "mover tudo junto" (a seleção é a dela, feita na hora em que a opção
+         foi marcada) ele aparece com qualquer ferramenta */
+      const mtj324 = this._toolSelection.size && ((this._map?.camadasNos || []).some((n) => n && n.moverJunto) || (this._map?.layers || []).some((l) => l && l.moverJunto));   /* [328ª] camada também */
+      const toolSelection = (this._mode === 'view' && (['select', 'lasso', 'ellipse'].includes(this._ptool) || mtj324) && this._toolSelection.size)
         ? this._toolSelection : null;
+      if (this._rectSelectStart && this._rectSelectStartW) { const telaInicio = this._renderer.worldToScreen(this._rectSelectStartW.x, this._rectSelectStartW.y); this._rectSelectStart = { x: telaInicio.x, y: telaInicio.y }; } // [224ª]
       const rectSelect = this._rectSelectStart
         ? { x0: this._rectSelectStart.x, y0: this._rectSelectStart.y, x1: (this._rectSelectCur || this._rectSelectStart).x, y1: (this._rectSelectCur || this._rectSelectStart).y }
         : null;
@@ -9717,6 +10632,37 @@ const MapView = {
         const last = pts[pts.length - 1];
         if (!last || Math.hypot(world.x - last.x, world.y - last.y) > 0.03) pts.push(world);
       }
+      let railingPreview = null;   // [100ª] polilinha do Guarda-Corpo: vértices + linha fantasma até o cursor
+      if (window.RailingDraw && window.RailingDraw.sessao.ativa) {
+        const S = window.RailingDraw.sessao;
+        this._gcPrepararSessao();
+        if (this._mouseScreen) { const w = this._renderer.screenToWorld(this._mouseScreen.x, this._mouseScreen.y); S.cursor = S.ajustar({ x: w.x, z: w.y, y: this._gcAlturaEm(w.x, w.y) }); }
+        railingPreview = S.trajetoComCursor();
+      }
+      // [147ª rodada] rota de Eletrocalha/Perfilado/Canaleta em andamento: prévia com o MESMO desenho da rota final (ver js/cabletray/ct-draw.js)
+      let ctPreview = null;
+      try { ctPreview = window.CableTrayDraw?.mv2dPrevia?.(this) || null; } catch (err) { console.warn('[147ª] prévia eletrocalha', err); }
+      // [136ª] hover especial no vértice/poste do corrimão (Selecionar/Objetos), com o cursor sobre a bola
+      let gcVerticeHover = null;
+      if ((this._ptool === 'select' || this._ptool === 'objects') && this._mouseScreen && !this._draggingObject && !this._moveSelDrag && this._map && !(window.RailingDraw && window.RailingDraw.sessao.ativa) && !window.CableTrayDraw?.ativo2D?.()) {   // [147ª] sem hover durante a rota de eletrocalha
+        for (const oo of (this._map.objects || [])) {
+          if (oo.tipo !== 'guarda-corpo') continue;
+          /* [321ª] "se a camada não está selecionada, então, o hover dos objetos nela não devem ser destacados": só o corrimão da camada ativa (visível e destravada) */
+          if ((this._activeLayerId && oo.layerId && oo.layerId !== this._activeLayerId) || (this._layerVisible && !this._layerVisible(oo.layerId)) || (this._elLayerLocked && this._elLayerLocked(oo.layerId))) continue;
+          const w = this._gcPickVertice(oo, this._mouseScreen.x, this._mouseScreen.y);
+          if (w) { gcVerticeHover = { x: w[0], y: w[1], r: Math.max(9, window.CustomRailing.diamPoste(window.CustomRailing.cfgDe(oo)) / 2 * (this._renderer.view.zoom || 32)) }; break; }
+        }
+      }
+      // [130ª] Workspace: o ghost do Corrimão (polilinha em andamento ou estrutura padrão sob o cursor) também aparece no "Ver em 3D" ao lado.
+      try {
+        let g3 = railingPreview;
+        const RD0 = window.RailingDraw;
+        if (!g3 && RD0 && objectGhost && objectGhost.stamp === 'guarda-corpo') {
+          const L = (RD0.COMPRIMENTO_PADRAO || 2) / 2, c = Math.cos(objectGhost.angulo || 0), sn = Math.sin(objectGhost.angulo || 0), y = this._gcAlturaEm ? this._gcAlturaEm(objectGhost.x, objectGhost.y) : 0;
+          g3 = [{ x: objectGhost.x - L * c, z: objectGhost.y - L * sn, y }, { x: objectGhost.x + L * c, z: objectGhost.y + L * sn, y }];
+        }
+        this._gcGhost3D(g3);
+      } catch (e) { /* ignora */ }
       const pencilPreview = this._pencilPoints.length > 1 ? this._pencilPoints : null;
       const lassoPreview = this._lassoDraw?.pts || null;
       const ellipsePreview = this._ellipseDraw
@@ -9804,7 +10750,8 @@ const MapView = {
       // (nenhum caminho cria um rascunho do zero nesta ferramenta), então
       // somar esta condição aqui é seguro — não afeta a ferramenta
       // Selecionar fora de uma reedição.
-      const formaDraftAtivoNestaTool = this._formaDraft && (this._isFormaDraftPTool() || this._ptool === 'select');
+      const formaDraftAtivoNestaTool = this._formaDraft && (this._isFormaDraftPTool() || this._ptool === 'select')
+        && this._layerVisible(this._formaDraft.reedit ? this._formaDraft.reedit.orig.layerId : this._activeLayerId);   /* [216ª] gizmo some junto com a camada oculta */
       // [14/09/2026 UTC] `this._mode === 'view' && ` removido das 2 linhas abaixo —
       // sempre verdadeiro desde a RODADA 30, ver comentário grande em
       // _isFormaDraftPTool (pedido verbatim desta rodada: unificar a troca
@@ -9852,6 +10799,7 @@ const MapView = {
             // do visual sólido de sempre. `_formaDraft.stamp.tipo` já vinha
             // preservado desde `_startFormaReedit` — só faltava repassar
             // aqui.
+            ...((this._formaDraft.reedit && this._formaDraft.reedit.vivoEdicao) || {}),   /* [235ª] campos do painel mudados durante o gizmo (modelo, opções...) também aparecem no rascunho */
             id: this._formaDraft.reedit ? this._formaDraft.reedit.id : undefined,
             tipo: this._formaDraft.stamp.tipo || null,
             x: this._formaDraft.x, y: this._formaDraft.y,
@@ -9995,7 +10943,7 @@ const MapView = {
       // opts.paredeGhost). `_currentDrawLengthMeters` já calcula EXATAMENTE este mesmo comprimento
       // (ver comentário grande lá) — reaproveitado aqui em vez de recalcular.
       const paredeGhost = (this._mode === 'view' && this._ptool === 'parede' && this._paredeStart && this._mouseScreen)
-        ? { from: this._paredeStart, to: this._paredeResolvePoint(this._mouseScreen.x, this._mouseScreen.y), espessura: this._paredeEspessura, mostrarMedida: this._paredeMostrarMedidaAoDesenhar2D, medidaTexto: this._paredeMostrarMedidaAoDesenhar2D ? this._formatLength(this._currentDrawLengthMeters() || 0) : null }
+        ? { from: this._paredeStart, to: this._paredeResolvePoint(this._mouseScreen.x, this._mouseScreen.y), espessura: this._paredeEspessura, mostrarMedida: this._paredeMostrarMedidaAoDesenhar2D, medidaTexto: this._paredeMostrarMedidaAoDesenhar2D ? this._fmtComprimentoPreciso(this._currentDrawLengthMeters() || 0) : null }   /* [287ª] precisão da Trena */
         : null;
       // [30/09/2026] NOVO — quadradinho-ghost ANTES do 1º clique (ver
       // comentário grande em Map2DRenderer.render, opts.paredeSquareGhost).
@@ -10043,7 +10991,8 @@ const MapView = {
         const p = this._renderer.worldToScreen(world.x, world.y);
         placementSnapGhost = { x: p.x, y: p.y, tipo };
       }
-      this._renderer.render({ drawingPoints: this._drawingPoints, ghost, snapPreview, objectGhost, toolSelection, rectSelect, selectionRegions, lassoPreview, ellipsePreview, pencilPreview, curvePreview, curveEdit, curveHover, formaResizeHandles, formaDraft, textHandles, textCreateDraft, groupGizmo, paredeGhost, paredeSquareGhost, paredeJoin, placementSnapGhost, doorWindowGhost: this._doorWindowGhost, fotoOrbGhost: this._fotoOrbGhost, personagem2D: this._navMode ? this._personagem2D : null, hoverEl: this._hoverEl, cursorScreen, selectionBoundsWorld });
+      this._ortoPreparar();   // [122ª] modo 'câmera ortográfica'
+      this._renderer.render({ drawingPoints: this._drawingPoints, ghost, snapPreview, objectGhost, toolSelection, rectSelect, selectionRegions, lassoPreview, ellipsePreview, pencilPreview, railingPreview, ctPreview, gcVerticeHover, curvePreview, curveEdit, curveHover, formaResizeHandles, formaDraft, textHandles, textCreateDraft, groupGizmo, paredeGhost, paredeSquareGhost, paredeJoin, placementSnapGhost, doorWindowGhost: this._doorWindowGhost, fotoOrbGhost: this._fotoOrbGhost, personagem2D: (this._navMode || (window.GrapplingHookEngine && (GrapplingHookEngine.v2d || GrapplingHookEngine.ultimo2D))) ? this._personagem2D : null /* [284ª] depois de um gancho no Modo Desenho, o personagem aparece onde pousou */, hoverEl: this._hoverEl, cursorScreen, selectionBoundsWorld });
       // NOVO (03/09/2026) — "Régua"/"Traço guia" da bandeja lateral (ver
       // _onMedida2DClique/_onTraco2DClique): desenhados numa passada PRÓPRIA,
       // por cima do quadro que Map2DRenderer.render acabou de terminar (o
@@ -10144,7 +11093,9 @@ const MapView = {
    *  seguidas rápido (arrastar, digitar) continua seguro e cada chamada
    *  ainda resolve quando a gravação de fato acontece — só não é mais 1
    *  gravação por chamada. */
-  _saveMap(origem) {
+  _saveMap(origem, opc) {   // [184ª] opc.silencioso: gravação da simulação, sem acender o indicador de salvamento
+    // [314ª] "Apoio na laje" ligado (Configurações 2D): a puxada para o topo da laje é gravada na elevação antes de salvar (campos coerentes)
+    try { if (this._map && window.Mapping && Mapping.aplicarApoioLaje && !(Mapping.apoio3DAtivo && Mapping.apoio3DAtivo()) && Mapping.aplicarApoioLaje(this._map)) this._redrawDirty = true; }   /* [314ª] com o 3D aberto quem grava a puxada é o ApoioLaje3D */ catch (e) { /* ignora */ }
     // [01/10/2026] NOVO (38ª rodada) — ver _sync3DLive: toda gravação do mapa 2D também empurra o que mudou pro "Ver em 3D" aberto ao lado (Workspace).
     try { this._agendarSync3D(); } catch (e) { /* ignora */ }
     // NOVO (06/09/2026) — `_saveMap()` é o "escoadouro" comum de QUASE toda
@@ -10156,6 +11107,7 @@ const MapView = {
     // parte de `this._map` salvo neste método) — ver _refreshItensNoMapa/
     // _refreshFotosNoMapa, que têm sua PRÓPRIA chamada equivalente.
     this._updateBbmItemCount();
+    this._redrawDirty = true;   /* [217ª] 2D por demanda: toda gravação do mapa (escoadouro comum das edições) redesenha 1 vez */
     // [01/10/2026] NOVO — "Coloque no painel do IndexedDB um jeito de poder ver a lista das 29 esperas do mapa [...] um contador de
     // chamadas para cada uma também e os tempos (último, mais rápido e mais demorado)." `origem` = nome da chamada (os 27
     // `await this._saveMap('...')` reais passam um nome fixo; as demais chamadas, sem nome, são identificadas pela pilha de chamadas
@@ -10171,7 +11123,7 @@ const MapView = {
         _nome = m ? `${m[1] || '(anônima)'} · ${m[2]}:${m[3]}` : '(origem desconhecida)';
       } catch (e) { _nome = '(origem desconhecida)'; }
     }
-    return DB.saveMap(this._map).then((r) => {
+    return DB.saveMap(this._map, opc && opc.silencioso ? { silencioso: true } : undefined).then((r) => {
       if (_M && _M.espera) _M.espera(_nome, performance.now() - _t0, 'espera');
       return r;
     }).catch((e) => {
@@ -10188,6 +11140,36 @@ const MapView = {
    *  adicionar/remover) um diff compara objetos/portas/janelas/paredes e atualiza o 3D (mudança de campos = malha incremental; mudança de quantidade/ordem ou de
    *  paredes = _rebuildScene completo). Sem "Ver em 3D" montado para o mesmo mapa (Layout Clássico com o 3D fechado) não faz nada — o 3D lê o mapa salvo ao abrir.
    *  LIMITES: só 2D → 3D (mover no 3D não atualiza o 2D); gizmos de várias peças/redimensionar atualizam ao soltar (via _saveMap), não quadro a quadro. */
+  /** [129ª] 3D → 2D: o "Ver em 3D" mudou o mapa (excluir/editar porta, janela, parede, objeto...). Garante que o 2D usa as MESMAS listas do 3D (nunca cópias),
+   *  fecha painel/seleção de quem sumiu e força o redesenho imediato. Chamado por View3D._afterMapMutated e pelos salvamentos do cartão de abertura. */
+  _externoMudou() {
+    const v = window.View3D;
+    if (!v || !v._map || !this._map || v._map.id !== this._map.id || v._map === this._map) return;
+    /* [337ª] "ao modificar o campo 'Bandeira' (no teste foi de amarelo para vermelho) alguma coisa acontece com os objetos da aba que estava selecionada antes."
+     *  CAUSA: a medida (2D) gravava e logo chamava esta função, que trocava as listas do 2D pelas do View3D._map — uma cópia velha quando o "Ver em 3D" não está aberto
+     *  (ou ainda sem a sincronização 2D → 3D, que só roda no próximo quadro). O que foi colado sumia, e o que era de abas já apagadas voltava sem camada e ia parar na
+     *  1ª camada (Mapping.ensureAllElementsLayered). Agora: com o 3D fechado nada é puxado; com uma gravação do 2D pendente, o 2D é que vai para o 3D. */
+    if (!v._running || !v._engine || !v._engine._ready) return;
+    if (this._sync3DAgendado) { try { this._sync3DLive(); } catch (e) { /* ignora */ } return; }
+    ['objects', 'portas', 'janelas', 'walls', 'textos', 'points', 'tijolos'].forEach((k) => { if (v._map[k] && this._map[k] !== v._map[k]) this._map[k] = v._map[k]; });
+    const some = (k, id) => id != null && !(this._map[k] || []).some((x) => x.id === id);
+    try {
+      if (some('portas', this._selectedDoorId) || some('janelas', this._selectedWindowId) || some('objects', this._selectedObjectId)) this._closePanel();
+    } catch (e) { /* ignora */ }
+    this._sync3DWallsJson = JSON.stringify(this._map.walls || []);
+    this._redrawDirty = true;
+  },
+  /** [130ª] Empurra (ou limpa, com null) o ghost do Corrimão para o "Ver em 3D" montado ao lado (mesmo mapa). pts = [{x,z,y}] já com o cursor. */
+  _gcGhost3D(pts) {
+    const v = window.View3D, RD = window.RailingDraw;
+    if (!v || !RD) return;
+    if (!pts || !pts.length) { if (this._gcGhost3DAtivo && v._gcPrevia) v._gcPrevia.limpar(); this._gcGhost3DAtivo = false; return; }
+    if (!v._engine || !v._engine._ready || !v._engine.THREE || !v._engine.scene || !v._map || !this._map || v._map.id !== this._map.id) return;
+    if (v._gcPrevia && v._gcPreviaModelo !== RD.modelo) { v._gcPrevia.dispose(); v._gcPrevia = null; }
+    if (!v._gcPrevia) { v._gcPrevia = RD.criarPrevia3D(v._engine.THREE, v._engine.scene); v._gcPreviaModelo = RD.modelo; }
+    v._gcPrevia.atualizar(pts, null);
+    this._gcGhost3DAtivo = true;
+  },
   _sync3DAlvo() {
     const v = window.View3D;
     if (!v || !v._engine || !v._engine._ready || !v._map || !this._map || v._map.id !== this._map.id || v._map === this._map) return null;
@@ -10198,6 +11180,8 @@ const MapView = {
   _recalcElev2D(objs) {
     if (!this._map || !window.Mapping || !Mapping.recalcularElevacao) return;
     this._elevPos = this._elevPos || new WeakMap();
+    /* [350ª] "alguns gabinetes ficaram com 'Y global' = '10,060m'" — uma vez por mapa, conserta as elevações que o ciclo antigo de apoio mútuo fez subir */
+    if (this._elevRep350 !== this._map.id && Mapping.repararElevacoes) { this._elevRep350 = this._map.id; try { if (Mapping.repararElevacoes(this._map) && this._renderer) this._renderer.draw && this._renderer.draw(); } catch (e) { /* ignora */ } }
     (objs || this._map.objects || []).forEach((o) => {
       const b = this._elevPos.get(o);
       if (b && (b.x !== o.x || b.y !== o.y)) { try { Mapping.recalcularElevacao(this._map, o); } catch (e) { /* ignora */ } }
@@ -10262,12 +11246,14 @@ const MapView = {
           const eo = (eng.mapData && eng.mapData.objects) || [];
           const lv = vis.objects || [];
           if (lv.length !== eo.length || lv.some((o, i) => o !== eo[i])) completo = true;
+          // [129ª] portas/janelas adicionadas/removidas no 2D também reconstroem o 3D
+          ['portas', 'janelas'].forEach((k) => { const a = (vis[k] || []), b = (eng.mapData && eng.mapData[k]) || []; if (a.length !== b.length || a.some((o, i) => o !== b[i])) completo = true; });
         } catch (e) { /* ignora */ }
       }
       // paredes: a base de comparação é o que o 2D tinha na última sincronização (NÃO o mapa do 3D, que difere em detalhes e forçava reconstrução completa a cada gravação).
       const wj = JSON.stringify(m2.walls || []);
       if (this._sync3DWallsJson === undefined) this._sync3DWallsJson = wj;
-      if (!rapido && wj !== this._sync3DWallsJson) { this._sync3DWallsJson = wj; if (m3.walls !== m2.walls) m3.walls = clone(m2.walls || []); completo = true; }
+      if (!rapido && wj !== this._sync3DWallsJson) { this._sync3DWallsJson = wj; if (m3.walls !== m2.walls) m3.walls = m2.walls; completo = true; }
     }
     if (completo) { this._sync3DMovidos.clear(); try { v._rebuildScene({ liveSync: true }); } catch (e) { console.warn('[MapView] sync 3D (reconstrução completa):', e); } return; }
     // acerto final (só fora do arraste): objetos que só foram deslocados ganham a reconstrução de verdade da malha (selos, luzes, pools de instâncias).
@@ -10351,7 +11337,10 @@ const MapView = {
     // resolve; só a chamada que efetivamente "vence" (nenhuma outra chegou
     // depois dela) chega a criar o timer de verdade, com o valor já
     // resolvido.
-    DB.getMapSaveDebounceMs().then((ms) => {
+    /* [218ª] o aviso não espera mais o tempo de gravação no disco (3 s desde a 217ª, quando a gravação passou a ser adiada): a ação já
+     *  valeu na memória na hora — o aviso só agrupa a rajada (no máximo 0,7 s). */
+    DB.getMapSaveDebounceMs().then((msDisco) => {
+      const ms = Math.min(700, msDisco);
       if (this._toastBurstTimers[key]) clearTimeout(this._toastBurstTimers[key]); // pode ter mudado enquanto o await acima resolvia
       this._toastBurstTimers[key] = setTimeout(() => {
         delete this._toastBurstTimers[key];
@@ -10397,6 +11386,7 @@ const MapView = {
     });
     for (const c of curar) await DB.updateItem(c.id, { mapaLayerId: c.layerId });
     this._updateBbmItemCount(); // NOVO (06/09/2026) — ver comentário grande em _saveMap; itens de catálogo não passam por lá, então precisam do próprio gatilho aqui.
+    this._redrawDirty = true;   /* [217ª] 2D por demanda */
   },
 
   /** Reconstrói os PINOS DE FOTO no mapa (Parte 5) a partir de mapaX/mapaY/
@@ -10417,6 +11407,7 @@ const MapView = {
     // dessincronia entre 2D/3D, ver histórico do campo `historico` abaixo).
     this._map.fotos = await CameraPin.buildFotosArray(this._map);
     this._updateBbmItemCount(); // NOVO (06/09/2026) — ver comentário grande em _saveMap; pinos de foto não passam por lá, então precisam do próprio gatilho aqui.
+    this._redrawDirty = true;   /* [217ª] 2D por demanda */
   },
 
   /** Só reconstrói os pinos se a tela Mapa estiver montada (E na sub-tela
@@ -11267,6 +12258,14 @@ const MapView = {
    *  Paint.NET ativa, pedido explícito do usuário ("selecionar uma ferramenta
    *  deve mostrar botões/campos específicos dela no cabeçalho da página"). */
   _updateToolCtx() {
+    // [100ª] sair do Guarda-Corpo (outra ferramenta/outro objeto) cancela a polilinha em andamento e devolve o cabeçalho ao estado neutro.
+    if (window.RailingDraw && window.RailingDraw.sessao.ativa && !(this._ptool === 'objects' && this._objectStampType === 'guarda-corpo')) { this._gcModo = null; window.RailingDraw.sessao.cancelar(true); }
+    if (this._ptool !== 'objects' || this._objectStampType !== 'guarda-corpo') this._gcModo = null;
+    // [106ª] voltou ao Guarda-Corpo com 'Desenhar Livremente' escolhido antes: religa a polilinha (a escolha só zera ao recarregar a página)
+    if (window.RailingDraw && this._ptool === 'objects' && this._objectStampType === 'guarda-corpo' && window.RailingDraw.modoEscolhido === 'livre' && !window.RailingDraw.sessao.ativa && !this._activeLayerLocked()) { this._gcIniciarSessao(); return; }
+    // [147ª rodada] Eletrocalha/Perfilado/Canaleta — ROTA: armar o objeto liga a sessão de desenho ponto a ponto; trocar de objeto/ferramenta a cancela.
+    //   (mv2dSync → _iniciar2D chama _updateToolCtx de novo; na 2ª vez a sessão já está ativa e devolve false — sem recursão.)
+    try { if (window.CableTrayDraw?.mv2dSync?.(this)) return; } catch (err) { console.warn('[147ª] sessão eletrocalha', err); }
     // A janela "🎨 Cores" (se aberta) reflete a seleção atual — chamada aqui
     // porque _updateToolCtx já roda depois de TODA mudança de seleção
     // (marcar/desmarcar/limpar/mover região etc.), então não precisa de um
@@ -11286,7 +12285,10 @@ const MapView = {
         ${this._selectionQualityToggleHtml()}
         <span class="map2d-toolctx-info">${n} selecionado${n === 1 ? '' : 's'} — ${dicas[this._ptool]}${ctrlHint}</span>
         ${n ? '<button class="icon-btn" id="toolctx-clear">Limpar seleção</button>' : ''}
+        ${this._fusaoBotoesHtml()}
       `;
+      el.querySelector('#toolctx-fundir')?.addEventListener('click', () => this._fusaoAplicar('fundir'));   /* [225ª] */
+      el.querySelector('#toolctx-desfundir')?.addEventListener('click', () => this._fusaoAplicar('desfundir'));
       this._wireSelectionModeButtons(el);
       this._wireSelectionQualityToggle(el);
       el.querySelector('#toolctx-clear')?.addEventListener('click', () => this._clearToolSelection());
@@ -11328,11 +12330,11 @@ const MapView = {
       el.innerHTML = window.MapDynamicCards.wallToolCtx.call(this);
       const espInput = el.querySelector('#toolctx-parede-esp');
       espInput.addEventListener('change', (e) => {
-        const v = Utils.clamp(parseFloat(e.target.value) || 0.12, 0.02, 0.6);
+        const v = Math.max(0.005, parseFloat(String(e.target.value).replace(',', '.')) || 0.12);   /* [287ª] "A espessura está limitada a 0,6 m, não deve ter este limite" */
         this._paredeEspessura = v;
-        e.target.value = v.toFixed(2);
+        e.target.value = Utils.fmtExato ? Utils.fmtExato(v) : String(v);
       });
-      el.querySelector('#toolctx-parede-snap').onclick = () => { this._wallSnapEnabled = !this._wallSnapEnabled; this._updateToolCtx(); };
+      el.querySelector('#toolctx-parede-snap').onclick = () => { this._wallSnapEnabled = !this._wallSnapEnabled; this._updateToolCtx(); try { this._sincBotoesSnap(); } catch (e) { /* ignora */ } };
       // Mesma conversão de unidade do "🧲 Snap na grade" (ver
       // _gridSnapUnitInfo) — pedido do usuário (22/08/2026): "A distância do
       // snap de parede também deve seguir a unidade selecionada". Guardado
@@ -11342,7 +12344,7 @@ const MapView = {
       snapValInput.addEventListener('change', (e) => {
         const info = this._gridSnapUnitInfo();
         const digitado = parseFloat(e.target.value);
-        const meters = Utils.clamp(Number.isFinite(digitado) ? info.toMeters(digitado) : this._wallSnapMeters, 0.001, 50);
+        const meters = Utils.clamp(Number.isFinite(digitado) ? info.toMeters(digitado) : this._wallSnapMeters, 0.00001, 50);
         this._wallSnapMeters = meters;
         e.target.value = String(info.toDisplay(meters));
       });
@@ -11507,6 +12509,22 @@ const MapView = {
     return (this._selectionRegions || []).map((r) => ({ ...r, pts: r.pts ? r.pts.map((p) => ({ ...p })) : r.pts }));
   },
 
+  /** [224ª] "As medidas feitas com a ferramenta 'Trena' devem entrar no histórico de ctrl+z/ctrl+y." — desfazer tira a medida (pelo id), refazer
+   *  devolve a mesma (cópia guardada na criação). */
+  _pushMedidaHistory(md) {
+    if (!md || !window.History) return;
+    const copia = JSON.parse(JSON.stringify(md)), mapId = this._map && this._map.id;
+    const aplicar = async (fn) => {
+      if (this._map && this._map.id === mapId) { fn(this._map); Mapping.recalcBounds(this._map); this._redrawDirty = true; await this._saveMap('Trena (histórico)'); /* [337ª] mudança do 2D: sem puxar o 3D (ver _externoMudou) */ }
+      else { const m = await DB.getMap(mapId); if (m) { fn(m); await DB.saveMap(m); } }
+    };
+    History.push({
+      label: '📏 Medida da Trena',
+      undo: async () => aplicar((m) => { m.medidas2d = (m.medidas2d || []).filter((x) => x.id !== copia.id); }),
+      redo: async () => aplicar((m) => { m.medidas2d = m.medidas2d || []; if (!m.medidas2d.some((x) => x.id === copia.id)) m.medidas2d.push(JSON.parse(JSON.stringify(copia))); }),
+    });
+  },
+
   /** Empilha uma ação de seleção no histórico (Selecionar com Retângulo/
    *  Laço/Elipse, Anular seleção) — desfazer/refazer só troca o estado em
    *  memória (_selectionRegions/_toolSelection), sem mexer no mapa salvo. */
@@ -11538,8 +12556,38 @@ const MapView = {
    *  escolhe o modo "Invertido" explicitamente. */
   _toolSelectEl(kind, id, mode) {
     const key = `${kind}:${id}`;
-    MapSelection.applySetOp(this._toolSelection, mode, new Set([key]));
+    /* [225ª] clicar num objeto FUNDIDO seleciona a fusão inteira (Alt + clique: só aquele membro) */
+    let keys = new Set([key]);
+    if (kind === 'object' && this._map && !window.__altDown) { const o = (this._map.objects || []).find((x) => x.id === id); const f = o && o.fusaoId && window.FusaoObjetos ? FusaoObjetos.fusaoDe(this._map, id) : null; if (f) keys = new Set(f.membros.map((m) => 'object:' + m)); }
+    MapSelection.applySetOp(this._toolSelection, mode, keys);
+    if (this._selectionRegions.length) { if (!this._selBase304) this._selBase304 = new Set(); MapSelection.applySetOp(this._selBase304, mode, keys); }   // [304ª] clique depois das regiões também fica
     this._updateToolCtx();
+  },
+  /** [225ª] Botões "🧩 Fundir" / "Desfundir" da barra da ferramenta de seleção (ver js/fusao-objetos.js). */
+  _fusaoBotoesHtml() {
+    if (!window.FusaoObjetos || !this._map) return '';
+    const ids = [...this._toolSelection].filter((k) => k.startsWith('object:')).map((k) => k.slice(7));
+    const objs = (this._map.objects || []).filter((o) => ids.includes(o.id));
+    const fus = [...new Set(objs.map((o) => o.fusaoId).filter(Boolean))];
+    let h = '';
+    if (objs.length >= 2 && !(fus.length === 1 && objs.every((o) => o.fusaoId === fus[0]) && FusaoObjetos.fusaoDe(this._map, objs[0].id)?.membros.length === objs.length)) h += `<button class="icon-btn" id="toolctx-fundir" title="Funde os ${objs.length} objetos selecionados numa malha só no Ver em 3D: peças do mesmo material viram uma única draw call (renderização mais leve). Os objetos continuam existindo (2D, propriedades); dá para desfundir depois. — [350ª] Diferença para o 🔥 Assar: Fundir junta SÓ os objetos escolhidos, sempre num objeto só (clicar seleciona a fusão inteira, não dá para arrastar no 3D); Assar junta por material e por célula/setor muitas peças de uma vez (até o mapa todo, automático), e cada peça continua clicável e editável sozinha.">🧩 Fundir (${objs.length})</button>`;
+    if (fus.length) h += `<button class="icon-btn" id="toolctx-desfundir" title="Separa de novo os objetos da${fus.length > 1 ? 's ' + fus.length + ' fusões' : ' fusão'} selecionada${fus.length > 1 ? 's' : ''} (cada um volta a ser uma malha própria no 3D)">✂️ Desfundir</button>`;
+    return h;
+  },
+  _fusaoAplicar(acao) {
+    if (!window.FusaoObjetos || !this._map) return;
+    const map = this._map, mapId = map.id, antes = JSON.stringify({ f: map.fusoes || [], m: (map.objects || []).filter((o) => o.fusaoId).map((o) => [o.id, o.fusaoId]) });
+    const ids = [...this._toolSelection].filter((k) => k.startsWith('object:')).map((k) => k.slice(7));
+    const travado = (map.objects || []).some((o) => ids.includes(o.id) && this._elLayerLocked(o.layerId));
+    if (travado) { Utils.toast('🔒 Há objetos numa camada bloqueada na seleção.', { type: 'warn' }); return; }
+    let msg = '';
+    if (acao === 'fundir') { const f = FusaoObjetos.fundir(map, ids); if (!f) return; msg = `🧩 ${f.membros.length} objetos fundidos numa malha só (no Ver em 3D).`; }
+    else { const fus = [...new Set((map.objects || []).filter((o) => ids.includes(o.id) && o.fusaoId).map((o) => o.fusaoId))]; fus.forEach((fid) => FusaoObjetos.desfundir(map, fid)); msg = '✂️ Objetos desfundidos.'; }
+    const depois = JSON.stringify({ f: map.fusoes || [], m: (map.objects || []).filter((o) => o.fusaoId).map((o) => [o.id, o.fusaoId]) });
+    const aplicar = (est) => { const m = this._map && this._map.id === mapId ? this._map : null; if (!m) return; const e = JSON.parse(est); m.fusoes = e.f; const mp = new Map(e.m); (m.objects || []).forEach((o) => { if (mp.has(o.id)) o.fusaoId = mp.get(o.id); else delete o.fusaoId; }); this._saveMap('fusão'); FusaoObjetos.refazer3D(m); this._updateToolCtx(); this._redrawDirty = true; };
+    if (window.History) History.push({ label: acao === 'fundir' ? '🧩 Fundir objetos' : '✂️ Desfundir objetos', undo: () => aplicar(antes), redo: () => aplicar(depois) });
+    this._saveMap('fusão'); FusaoObjetos.refazer3D(map); Utils.toast(msg, { duration: 2600 });
+    this._updateToolCtx(); this._redrawDirty = true;
   },
 
   /** Ctrl+A: seleciona TUDO (todas as camadas VISÍVEIS) — mesmo escopo que a
@@ -11690,7 +12738,7 @@ const MapView = {
    *  sem precisar que ele já esteja em _toolSelection. */
   _refForKindId(kind, id) {
     if (kind === 'itemPin') {
-      const it = (this._map?.itens || []).find((x) => x.id === id);
+      const it = this._acharPorId(this._map?.itens || [], id);
       return it ? { kind, id, ref: it, startX: it.x, startY: it.y } : null;
     }
     // NOVO (03/09/2026) — mesma ideia do itemPin acima, pro pino de foto
@@ -11701,16 +12749,16 @@ const MapView = {
     // (ver blocos de conclusão de _moveSelDrag/_groupDrag), igual itemPin
     // persiste à parte via DB.updateItem.
     if (kind === 'fotoPin') {
-      const f = (this._map?.fotos || []).find((x) => x.id === id);
+      const f = this._acharPorId(this._map?.fotos || [], id);
       return f ? { kind, id, ref: f, startX: f.x, startY: f.y } : null;
     }
-    if (kind === 'wall') {
-      const w = (this._map?.walls || []).find((x) => x.id === id);
+    if (kind === 'wall' || kind === 'medida2d' || kind === 'traco2d') {   /* [305ª] + traço guia · [235ª] medida da Trena: dois pontos, como a parede */
+      const w = this._acharPorId((kind === 'wall' ? this._map?.walls : kind === 'traco2d' ? this._map?.tracos2d : this._map?.medidas2d) || [], id);
       return w ? { kind, id, ref: w, startX1: w.x1, startY1: w.y1, startX2: w.x2, startY2: w.y2 } : null;
     }
     if (kind === 'object' || kind === 'text') {
       const arr = kind === 'object' ? this._map?.objects : this._map?.textos;
-      const el = (arr || []).find((x) => x.id === id);
+      const el = this._acharPorId(arr || [], id);
       if (!el) return null;
       // BUG CORRIGIDO (05/09/2026), pedido verbatim: "Se eu clicar e arrastar
       // um retículo já feito com a intenção de movê-lo [...] a primeira
@@ -11740,7 +12788,7 @@ const MapView = {
     // aqui é o que permite desfazer esse arraste depois.
     if (kind === 'porta' || kind === 'janela') {
       const arr = kind === 'porta' ? this._map?.portas : this._map?.janelas;
-      const el = (arr || []).find((x) => x.id === id);
+      const el = this._acharPorId(arr || [], id);
       if (!el) return null;
       const pos = Mapping.resolveDoorWindowPos(this._map, el);
       return { kind, id, ref: el, startX: pos.x, startY: pos.y, startPosAoLongoDaParede: el.posAoLongoDaParede || 0 };
@@ -11796,32 +12844,58 @@ const MapView = {
     // gizmo só envolve os itens marcados que ESTÃO na camada ativa —
     // pedido do usuário. Item sem `layerId` (mapa antigo) sempre conta.
     const activeLayerId = this._activeLayerId;
-    const onActiveLayer = (layerId) => !layerId || layerId === activeLayerId;
+    /* [279ª] "a região de seleção deve cobrir todos os objetos colados no estado atual quando se seleciona, depois, a ferramenta 'Mover
+       selecionados'": o que acabou de ser colado (seleção = a do Colar) entra na caixa mesmo que esteja numa camada diferente da ativa (o
+       Colar mantém a camada de origem de cada elemento quando a camada ativa não mudou). */
+    const colados = !!(this._colados279 && this._colados279 === this._toolSelection);
+    const onActiveLayer = (layerId) => colados || !layerId || layerId === activeLayerId;
+    const W279 = this._idxRapido279; this._idxRapido279 = W279 || new WeakMap();   /* [279ª] busca por id em O(1) (300+ selecionados a cada quadro) */
+    let _unico330 = null;   /* [330ª] um único elemento selecionado: a caixa segue o contorno dele (girada com ele) */
+    try {
     this._toolSelection.forEach((key) => {
       const sep = key.indexOf(':');
       const kind = key.slice(0, sep), id = key.slice(sep + 1);
-      if (kind === 'wall') {
-        const w = (this._map.walls || []).find((x) => x.id === id);
-        if (w && onActiveLayer(w.layerId)) { consider(w.x1, w.y1); consider(w.x2, w.y2); }
+      if (kind === 'wall' || kind === 'medida2d' || kind === 'traco2d') {   /* [305ª] + traço guia */
+        const w = this._acharPorId((kind === 'wall' ? this._map.walls : kind === 'traco2d' ? this._map.tracos2d : this._map.medidas2d) || [], id);
+        if (w && onActiveLayer(w.layerId)) {
+          if (kind === 'wall') { const dx = w.x2 - w.x1, dy = w.y2 - w.y1, L = Math.hypot(dx, dy) || 1, e = (+w.espessura || 0.12) / 2, nx = -dy / L * e, ny = dx / L * e; consider(w.x1 + nx, w.y1 + ny); consider(w.x1 - nx, w.y1 - ny); consider(w.x2 + nx, w.y2 + ny); consider(w.x2 - nx, w.y2 - ny); _unico330 = { cx: (w.x1 + w.x2) / 2, cy: (w.y1 + w.y2) / 2, w: L, h: 2 * e, a: Math.atan2(dy, dx) }; }   /* [330ª] com a espessura */
+          else { consider(w.x1, w.y1); consider(w.x2, w.y2); }
+        }
         return;
       }
       const arr = kind === 'itemPin' ? this._map.itens : this._mapArrForKind(this._map, kind);
-      const el = (arr || []).find((x) => x.id === id);
+      const el = this._acharPorId(arr || [], id);
       if (!el || !onActiveLayer(el.layerId)) return;
       if (kind === 'porta' || kind === 'janela') {
         const p = Mapping.resolveDoorWindowPos(this._map, el);
-        consider(p.x, p.y);
+        /* [330ª] "ao selecionar um único objetos porta, o retângulo gerado foi mais próximo de um quadrado do que o desenho da porta" — antes a
+           porta/janela entrava como um PONTO (só a folga de 20 cm em volta: um quadradinho de 40 cm). Agora entra o vão inteiro: largura ×
+           espessura da parede, girado com a parede. */
+        const a = p.angulo || 0, c = Math.cos(a), sn = Math.sin(a), hw = (+el.largura || 0.8) / 2, he = Math.max(0.03, +(p.wall && p.wall.espessura) || 0.12) / 2;
+        [[-hw, -he], [hw, -he], [hw, he], [-hw, he]].forEach(([u, v]) => consider(p.x + u * c - v * sn, p.y + u * sn + v * c));
+        _unico330 = { cx: p.x, cy: p.y, w: 2 * hw, h: 2 * he, a };
         return;
       }
       if (kind === 'object' && (el.largura != null || el.raio != null)) {
+        /* [279ª] "ao copiar e colar uma viga-parapeito girada −90° [...] a região de seleção ficou como se estivesse a 0°": a caixa usa os 4
+           cantos do retângulo GIRADO do objeto (e, na viga-parapeito, também a perna do T desenhada atrás da placa) */
         const hw = (el.largura != null ? el.largura : el.raio * 2) / 2;
         const hd = (el.profundidade != null ? el.profundidade : el.raio * 2) / 2;
-        consider(el.x, el.y, hw, hd);
+        let ext = [-hw, -hd, hw, hd];
+        try { const e2 = window.ObjDet && ObjDet.extensao2D && ObjDet.extensao2D(el); if (e2) ext = [Math.min(ext[0], e2[0]), Math.min(ext[1], e2[1]), Math.max(ext[2], e2[2]), Math.max(ext[3], e2[3])]; } catch (e) { /* ignora */ }
+        const a = el.angulo || 0, c = Math.cos(a), sn = Math.sin(a);
+        [[ext[0], ext[1]], [ext[2], ext[1]], [ext[2], ext[3]], [ext[0], ext[3]]].forEach(([lx, ly]) => consider(el.x + lx * c - ly * sn, el.y + lx * sn + ly * c));
+        { const mx = (ext[0] + ext[2]) / 2, my = (ext[1] + ext[3]) / 2; _unico330 = { cx: el.x + mx * c - my * sn, cy: el.y + mx * sn + my * c, w: ext[2] - ext[0], h: ext[3] - ext[1], a }; }   /* [330ª] */
       } else {
         consider(el.x, el.y);
       }
     });
+    } finally { this._idxRapido279 = W279 || null; }
     if (!isFinite(minX)) { this._groupBox = null; return; }
+    /* [330ª] "o retângulo de seleção gerado deve ser de acordo o contorno do objetos ou objetos selecionados" — com UM elemento (objeto,
+       porta, janela ou parede), a caixa é o retângulo dele (com a mesma folga de 20 cm), girada com ele; com vários, a caixa que envolve os
+       contornos de todos (agora com a espessura das paredes e o vão das portas/janelas, antes só pontos). */
+    if (_unico330 && this._toolSelection.size === 1) { const u = _unico330; this._groupBox = { cx: u.cx, cy: u.cy, w: Math.max(0.3, u.w + 2 * pad), h: Math.max(0.3, u.h + 2 * pad), angulo: u.a || 0 }; return; }
     this._groupBox = { cx: (minX + maxX) / 2, cy: (minY + maxY) / 2, w: Math.max(0.3, maxX - minX), h: Math.max(0.3, maxY - minY), angulo: 0 };
   },
 
@@ -11836,6 +12910,13 @@ const MapView = {
    *  ativa) e devolvendo os extremos crus (min/max), não {cx,cy,w,h}. */
   _computeSelectionWorldBoundsForRuler() {
     if (!this._toolSelection.size || !this._map) return null;
+    /* [354ª] "Ao ativar a opção 'Mover tudo junto' [...] acaba gerando um gargalo." — o perfil mostrou esta função como a maior: roda a cada
+       quadro com a régua ligada e procurava cada um dos ~1.000 elementos selecionados com find() nas listas inteiras do mapa (1.000 × 7.000).
+       Agora usa o índice id → elemento (montado uma vez por chamada, O(n)). */
+    if (!this._idxRapido279) { this._idxRapido279 = new WeakMap(); try { return this._computeSelectionWorldBoundsForRuler0(); } finally { this._idxRapido279 = null; } }
+    return this._computeSelectionWorldBoundsForRuler0();
+  },
+  _computeSelectionWorldBoundsForRuler0() {
     let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
     const consider = (x, y, hw = 0, hd = 0) => {
       minX = Math.min(minX, x - hw); minY = Math.min(minY, y - hd);
@@ -11844,13 +12925,13 @@ const MapView = {
     this._toolSelection.forEach((key) => {
       const sep = key.indexOf(':');
       const kind = key.slice(0, sep), id = key.slice(sep + 1);
-      if (kind === 'wall') {
-        const w = (this._map.walls || []).find((x) => x.id === id);
+      if (kind === 'wall' || kind === 'medida2d' || kind === 'traco2d') {   /* [305ª] + traço guia */
+        const w = this._acharPorId((kind === 'wall' ? this._map.walls : kind === 'traco2d' ? this._map.tracos2d : this._map.medidas2d) || [], id);
         if (w) { consider(w.x1, w.y1); consider(w.x2, w.y2); }
         return;
       }
       const arr = kind === 'itemPin' ? this._map.itens : this._mapArrForKind(this._map, kind);
-      const el = (arr || []).find((x) => x.id === id);
+      const el = this._acharPorId(arr || [], id);
       if (!el) return;
       if (kind === 'porta' || kind === 'janela') {
         const p = Mapping.resolveDoorWindowPos(this._map, el);
@@ -11882,12 +12963,13 @@ const MapView = {
    *  sempre `true` (é aqui que a seleção "se aplica de verdade"). */
   _collectGroupItems(layerScoped = false) {
     const out = [];
-    const skip = (layerId) => layerScoped && layerId && layerId !== this._activeLayerId;
+    const colados279 = !!(this._colados279 && this._colados279 === this._toolSelection);   /* [279ª] o que acabou de ser colado move junto (ver _computeGroupBox) */
+    const skip = (layerId) => !colados279 && layerScoped && layerId && layerId !== this._activeLayerId;
     this._toolSelection.forEach((key) => {
       const sep = key.indexOf(':');
       const kind = key.slice(0, sep), id = key.slice(sep + 1);
-      if (kind === 'wall') {
-        const w = (this._map.walls || []).find((x) => x.id === id);
+      if (kind === 'wall' || kind === 'medida2d' || kind === 'traco2d') {   /* [305ª] + traço guia */
+        const w = ((kind === 'wall' ? this._map.walls : kind === 'traco2d' ? this._map.tracos2d : this._map.medidas2d) || []).find((x) => x.id === id);
         if (w && !skip(w.layerId)) out.push({ kind, id, ref: w, x1: w.x1, y1: w.y1, x2: w.x2, y2: w.y2 });
         return;
       }
@@ -11980,6 +13062,7 @@ const MapView = {
   },
 
   _clearToolSelection() {
+    this._selBase304 = null;   // [304ª]
     if (!this._toolSelection.size && !this._selectionRegions.length) return;
     this._toolSelection = new Set();
     this._selectionRegions = [];
@@ -12044,6 +13127,13 @@ const MapView = {
     (this._map?.walls || []).forEach((w) => { if (this._layerVisible(w.layerId) && this._layerInteractable(w.layerId)) cb('wall', w.id, (w.x1 + w.x2) / 2, (w.y1 + w.y2) / 2); });
     (this._map?.portas || []).forEach((d) => { if (this._layerVisible(d.layerId) && this._layerInteractable(d.layerId)) { const p = Mapping.resolveDoorWindowPos(this._map, d); cb('porta', d.id, p.x, p.y); } });
     (this._map?.janelas || []).forEach((j) => { if (this._layerVisible(j.layerId) && this._layerInteractable(j.layerId)) { const p = Mapping.resolveDoorWindowPos(this._map, j); cb('janela', j.id, p.x, p.y); } });
+    /* [235ª] "As medidas devem estar sujeitas as ferramentas de selecionar (Selecionar, Laço, Elipse, Mover seleção e Mover selecionados)" —
+       a medida da Trena entra pela posição do meio da linha (como a parede) */
+    (this._map?.medidas2d || []).forEach((m) => { if (this._layerVisible(m.layerId) && this._layerInteractable(m.layerId)) cb('medida2d', m.id, (m.x1 + m.x2) / 2, (m.y1 + m.y2) / 2); });
+    /* [305ª] pedido verbatim: "os 'Traço guia' [...] não estão sendo selecionados com as ferramentas de seleção. Nem aparece com o CTRL+A,
+       nem aparece com clique e arraste das ferramentas de seleção criando uma área de seleção em que o 'Traço guia' esteja dentro, nem mover
+       com a ferramenta 'Mover selecionados'." — o traço guia entra pelo meio da linha, como a medida e a parede */
+    (this._map?.tracos2d || []).forEach((t) => { if (this._layerVisible(t.layerId) && this._layerInteractable(t.layerId)) cb('traco2d', t.id, (t.x1 + t.x2) / 2, (t.y1 + t.y2) / 2); });
   },
 
   /** Aplica UM modo de combinação de seleção (ver MapSelection.MODES/pedido do
@@ -12063,6 +13153,7 @@ const MapView = {
    *  cada chamada como a versão antiga fazia em 'intersect'/'replace' — reduz alocação, sem
    *  mudar nenhum comportamento observável). */
   _applySelSetOp(mode, keys) {
+    if (this._selectionRegions && this._selectionRegions.length) { if (!this._selBase304) this._selBase304 = new Set(); MapSelection.applySetOp(this._selBase304, mode, keys); }   // [304ª] ver _recomputeToolSelectionFromRegions
     return MapSelection.applySetOp(this._toolSelection, mode, keys);
   },
 
@@ -12074,10 +13165,16 @@ const MapView = {
    *  MapSelection.computeFromRegions — esta função só junta a lista de elementos
    *  "selecionáveis por região" (_forEachSelectableEl, que já sabe filtrar por
    *  visibilidade/camada) num array plano de candidatos, formato que o módulo espera. */
+  /** [304ª] pedido verbatim: "No mapa 2D, ao usar as ferramentas de seleção (na janela 'Ferramentas'), estando o botão 'Substituir'
+   *  ativado (no cabeçalho da grade do mapa 2D), estando alguns objetos selecionados no mapa (um por um por meio do clique, não do clicar e
+   *  arrastar produzindo uma área de seleção) e segurando o CTRL, eles deveriam 'unir' a seleção porém acabam sendo deselecionados."
+   *  CAUSA: a seleção era recalculada SÓ a partir das regiões desenhadas (retângulo/laço/elipse) — o que tinha sido escolhido por clique não
+   *  está em região nenhuma e sumia. Agora as regiões são aplicadas por cima de `_selBase304`: o que estava selecionado (por clique) quando
+   *  a 1ª região da sequência foi desenhada, mais os cliques feitos depois (ver _toolSelectEl). */
   _recomputeToolSelectionFromRegions() {
     const candidates = [];
     this._forEachSelectableEl((kind, id, x, y) => candidates.push({ kind, id, x, y }));
-    this._toolSelection = MapSelection.computeFromRegions(this._selectionRegions, candidates);
+    this._toolSelection = MapSelection.computeFromRegions(this._selectionRegions, candidates, this._selectionRegions.length ? this._selBase304 : null);
     this._updateToolCtx();
   },
 
@@ -12125,6 +13222,7 @@ const MapView = {
       if (hit.kind === 'porta') { const d = (this._map.portas || []).find((x) => x.id === hit.id); if (!d) return false; this._openDoorPanel(d); this._ensureObjPanelVisivelECentralizado(); return true; }
       if (hit.kind === 'janela') { const j = (this._map.janelas || []).find((x) => x.id === hit.id); if (!j) return false; this._openWindowPanel(j); this._ensureObjPanelVisivelECentralizado(); return true; }
       if (hit.kind === 'itemPin') { const it = (this._map.itens || []).find((x) => x.id === hit.id); if (!it) return false; this._openItemPinPanel(it); this._ensureObjPanelVisivelECentralizado(); return true; }
+      if (hit.kind === 'medida2d') { const m = (this._map.medidas2d || []).find((x) => x.id === hit.id); if (!m) return false; this._openMedidaPanel(m); this._ensureObjPanelVisivelECentralizado(); return true; }   /* [214ª] */
       return false;
     };
     if (!abrir()) return false;
@@ -12155,7 +13253,26 @@ const MapView = {
     // duplo clique que abre as propriedades dela precisa do mesmo furo,
     // senão ficaria inacessível justamente no modo em que a ferramenta mais
     // se pretende usar.
-    if ((this._navMode && this._ptool !== 'reticulo') || this._mode !== 'view' || this._ptool === 'hand') return;
+    /* [214ª] Pedido verbatim: "na ferramenta 'Trena', ao dar dois cliques em cima de uma medida feita, deve abrir a janela de propriedades
+       dela também, pois é um objeto." — com a Trena (inclusive no Modo Navegação) ou o Selecionar, duplo clique numa medida abre o painel
+       (o rascunho que o 1º clique tinha começado é descartado). */
+    if (this._mode === 'view' && (this._ptool === 'medida' || this._ptool === 'select') && this._map) {
+      const cv = this._container && this._container.querySelector('#map-canvas');
+      if (cv) { const rc = cv.getBoundingClientRect(), qx = (e.clientX - rc.left) * (cv.width / rc.width), qy = (e.clientY - rc.top) * (cv.height / rc.height); const hm = this._hitTestMedida2D(qx, qy, 12); if (hm) { this._medida2dDraft = null; this._perpSnapInfo = null; this._abrirPainelPorHit({ kind: 'medida2d', id: hm.id || hm }); return; } }
+    }
+    /* [224ª] "às vezes, ao dar dois cliques em um objeto a janela de propriedades não abre [...] Fica o contorno amarelo no objeto" — CAUSA:
+       com o Modo Navegação ligado (ou a ferramenta Mão) o duplo clique saía aqui sem fazer nada, embora o contorno de destaque continuasse
+       aparecendo. Agora, nesses casos, o duplo clique em cima de algo abre a janela de propriedades dele (não edita nada). */
+    if ((this._navMode && this._ptool !== 'reticulo') || this._ptool === 'hand') {
+      if (this._mode === 'view' && this._map) {
+        const cv = this._container.querySelector('#map-canvas'), rc = cv.getBoundingClientRect(), qx = (e.clientX - rc.left) * (cv.width / rc.width), qy = (e.clientY - rc.top) * (cv.height / rc.height);
+        let hit = null; try { hit = this._hitTestDrawable(qx, qy, 16, true); } catch (err) { hit = null; }
+        if (!hit) { const ho = this._hitTestObject(qx, qy); if (ho) hit = { kind: 'object', id: ho.id }; }
+        if (hit) this._abrirPainelPorHit(hit);
+      }
+      return;
+    }
+    if (this._mode !== 'view') return;
     // [13/09/2026 UTC] O atraso de 280ms e o cancelamento dele (RODADA 14)
     // foram removidos — ver comentário grande em _onCanvasClick, ramo
     // 'select'/'object': o clique único volta a chamar `_startFormaReedit`
@@ -12380,6 +13497,7 @@ const MapView = {
     if (typeof AmbientePhotos === 'undefined') { Utils.toast('Módulo de fotos do ambiente não carregado.', { type: 'danger' }); return; }
     // `opts` (ex.: { startPhotoId }) é repassado direto pra AmbientePhotos.open
     // — usado por OrganizeView pra abrir a tira de fotos já na foto certa.
+    if (!window.AmbientePhotos) { Utils.toast('🖼️ As Fotos do ambiente não fazem parte desta versão do app.', { type: 'warn' }); return; }   // [302ª]
     await AmbientePhotos.open(this._map, opts);
   },
 
@@ -12519,6 +13637,15 @@ const MapView = {
 
   async _onCanvasClick(e) {
     if (!this._container) return;   // [79ª rodada] mapa desmontado (painel do Workspace trocado): o canvas antigo ainda dispara eventos
+    /* [216ª] evento 'click' por script (Cena.objeto(...).on('click', fn)) — respeita a camada ativa como o resto da seleção */
+    if (window.Cena && Cena._temOuvintes && Cena._temOuvintes('click') && this._map) {
+      try {
+        const cv = this._container.querySelector('#map-canvas'); const rc = cv.getBoundingClientRect();
+        const hx = (e.clientX - rc.left) * (cv.width / rc.width), hy = (e.clientY - rc.top) * (cv.height / rc.height);
+        const alvo = this._hitTestDrawable(hx, hy, 16, true);
+        if (alvo && alvo.id != null) Cena._dispararPorId(this._map, alvo.id, 'click', { origem: '2d', x: hx, y: hy, evento: e });
+      } catch (_) { /* ignora */ }
+    }
     // Um clique logo depois de arrastar um objeto OU um item pra reposicionar
     // (ver _onObjectsPointerUp) não deve ser tratado como um toque novo — sem
     // isso, soltar o arraste em cima de outro elemento abriria o painel/ficha
@@ -12526,6 +13653,9 @@ const MapView = {
     // no topo (não só dentro do modo Objetos) porque o arraste de item agora
     // também funciona no modo Itens E em modo observação (sem ferramenta).
     if (this._suppressNextClick) { this._suppressNextClick = false; return; }
+    // [100ª] FLUXO DE DESENHO da polilinha do Guarda-Corpo: com a sessão ativa o clique é INTERCEPTADO aqui (vira ponto) e nada do fluxo normal roda.
+    if (window.RailingDraw && window.RailingDraw.sessao.ativa) { this._gcPrepararSessao(); window.RailingDraw.sessao.clicar(this._gcMundoDoEvento(e), undefined, !!e.shiftKey); return; }
+    if (window.CableTrayDraw?.mv2dClique?.(this, e)) return;   // [147ª rodada] rota de eletrocalha: o clique vira ponto (x, z) na Altura do cabeçalho
     // NOVO (04/09/2026), pedido verbatim: "se clicar vai junto com o
     // cursor do mouse (reposicionando-a)." — prioridade MÁXIMA (antes até
     // do Modo Navegação/photoPlacement — mesmo espírito dos outros estados
@@ -12541,9 +13671,9 @@ const MapView = {
       const carry = this._medidaVertexCarry;
       this._medidaVertexCarry = null;
       const world = carry.kind === 'medida' ? this._worldPointForMedida(sx0, sy0) : this._renderer.screenToWorld(sx0, sy0);
-      if (carry.which === 'p1') { carry.item.x1 = world.x; carry.item.y1 = world.y; } else { carry.item.x2 = world.x; carry.item.y2 = world.y; }
+      if (carry.kind === 'medida') this._moverPontaMedida2D(carry.item, carry.which, world); else this._moverPontaTraco2D(carry.item, carry.which, world);   /* [214ª]; [290ª] traço guia também com Shift = 15° */
       await this._saveMap('_onCanvasClick #1');
-      const mapaDepois = JSON.parse(JSON.stringify(this._map));
+      const mapaDepois = (window.MapaSnap341 ? MapaSnap341.instantaneo(this._map) : JSON.parse(JSON.stringify(this._map)));
       const mapId = this._map.id;
       Utils.toast(carry.kind === 'medida' ? 'Medida da Trena reposicionada ✓' : 'Traço guia reposicionado ✓', { type: 'ok' });
       History.push({
@@ -12735,7 +13865,7 @@ const MapView = {
           if (this.selectedFotoId === hitDraw.id) this._closePanel();
           Utils.toast('Câmera apagada.', { type: 'ok' });
           History.push({
-            label: 'apagar câmera (Apagar)',
+            label: 'apagar câmera (Apagar)', recuperados: 1,
             undo: async () => {
               if (!this._map.cameras) this._map.cameras = [];
               if (!this._map.cameras.find((c) => c.id === camBefore.id)) this._map.cameras.push({ ...camBefore });
@@ -12755,7 +13885,7 @@ const MapView = {
         if (this.selectedFotoId === hitDraw.id) this._closePanel();
         Utils.toast('Foto desvinculada do mapa.', { type: 'ok' });
         History.push({
-          label: 'desvincular foto do mapa (Apagar)',
+          label: 'desvincular foto do mapa (Apagar)', recuperados: 1,
           undo: async () => { await DB.saveAmbientePhoto(before); await this._refreshMapaIfShowing(); },
           redo: async () => { await DB.saveAmbientePhoto({ ...before, ...patch }); await this._refreshMapaIfShowing(); },
         });
@@ -12771,7 +13901,7 @@ const MapView = {
       // mão pro "undo" de cada tipo separadamente) — mesmo espírito de
       // outros pontos do arquivo que já restauram o mapa inteiro via
       // DB.saveMap+_reloadMapIfShowing.
-      const mapaAntes = JSON.parse(JSON.stringify(this._map));
+      const mapaAntes = (window.MapaSnap341 ? MapaSnap341.instantaneo(this._map) : JSON.parse(JSON.stringify(this._map)));
       let label = 'Apagar';
       if (hitDraw.kind === 'point') {
         Mapping.removePoint(this._map, hitDraw.id);
@@ -12832,7 +13962,7 @@ const MapView = {
         label = 'apagar cabo';
       }
       await this._saveMap('_onCanvasClick #2');
-      const mapaDepois = JSON.parse(JSON.stringify(this._map));
+      const mapaDepois = (window.MapaSnap341 ? MapaSnap341.instantaneo(this._map) : JSON.parse(JSON.stringify(this._map)));
       const mapId = this._map.id;
       History.push({
         label,
@@ -12869,7 +13999,7 @@ const MapView = {
       // girado (fica 0, o padrão de sempre).
       if (this._bloqueiaColocarAte && Date.now() < this._bloqueiaColocarAte) return;   // [83ª] fim de um duplo clique (abrir janela), não é colocação
       const _novo = isShape ? Mapping.addObject(this._map, world.x, world.y, null, { ...stamp, layerId: this._activeLayerId, angulo: this._objectGhostAngulo || 0 })
-        : Mapping.addObject(this._map, world.x, world.y, stamp, { forma: 'icone', layerId: this._activeLayerId, angulo: this._objectGhostAngulo || 0 });
+        : Mapping.addObject(this._map, world.x, world.y, stamp, Object.assign({ forma: 'icone', layerId: this._activeLayerId, angulo: this._objectGhostAngulo || 0 }, (this._objectStampModelo && this._objectStampModelo[stamp]) ? { modelo: this._objectStampModelo[stamp] } : {}));   /* [214ª] modelo escolhido na barra */
       if (_novo && _novo.id) { this._colocadosRecentes = (this._colocadosRecentes || []).filter((c) => Date.now() - c.t < 700); this._colocadosRecentes.push({ id: _novo.id, t: Date.now() }); }   // [83ª] ver _desfazerColocadosNoDuploClique
       this._saveMap();
       // Só insere — não abre o painel sozinho (ver comentário acima, no modo Câmera).
@@ -12910,15 +14040,22 @@ const MapView = {
       const hit = this._hitTestDrawable(sx, sy, 16, true);
       if (hit && hit.kind !== 'point') {
         if (mode === 'replace') this._selectionRegions = [];
+        /* [306ª] pedido verbatim: "estando o método 'Substituir' ativa no cabeçalho da grade do mapa 2D, ao segurar o CTRL e der um clique em cima
+           de um objeto, ele é selecionado. Se der um clique de novo, ele deve dar o toggle e ser deselecionado." — Ctrl + clique num elemento JÁ
+           selecionado (antes deste clique) o tira da seleção; o que acabou de entrar no pointerdown deste mesmo clique (_ctrlAdd306) fica. */
+        const chave306 = `${hit.kind}:${hit.id}`, ctrl306 = !!(e.ctrlKey || e.metaKey);
+        const toggle306 = ctrl306 && (this._selectionCombineMode || 'replace') === 'replace' && this._toolSelection.has(chave306) && this._ctrlAdd306 !== chave306;
+        this._ctrlAdd306 = null;
+        const modo306 = toggle306 ? 'subtract' : mode;
         if (hit.kind === 'wall') {
           // Reta/Curva é sempre selecionada INTEIRA (a cadeia conectada
           // inteira), nunca um trecho solto — pedido do usuário ("É para
           // selecionar o objeto inteiro... não arestas soltas").
           const chain = this._connectedWallIds(hit.id);
-          this._applySelSetOp(mode, new Set(chain.map((id) => `wall:${id}`)));
+          this._applySelSetOp(modo306, new Set(chain.map((id) => `wall:${id}`)));
           this._updateToolCtx();
         } else {
-          this._toolSelectEl(hit.kind, hit.id, mode);
+          this._toolSelectEl(hit.kind, hit.id, modo306);
         }
         // BUG CORRIGIDO (07/09/2026), pedido verbatim: "No mapa 2D, todos os
         // objetos devem ser selecionados com 1 clique. E, com dois cliques,
@@ -12972,7 +14109,14 @@ const MapView = {
           // esperar um tempo: o clique único SEMPRE chama
           // `_startFormaReedit` na hora, e é o botão — nunca mais o
           // duplo-clique — quem abre a janela de propriedades depois disso.
-          if (obj && !obj.pisoPoligono && (obj.reticuloMetrico || this._tipoObjetoTemGizmoReedicao(obj.tipo))) this._startFormaReedit(obj);
+          /* [306ª] pedido verbatim: "ao ir selecionando 5 objetos por exemplo, um a um com o clique e ctrl pressionado, quando o botão do mouse
+             está baixo fica 5, quando o botão do mouse sobe, fica 4, tanto no 'Fundir' quando para o 'Agrupar'." — CAUSA: o clique num Piso/Teto/
+             Telha/Texto/Retículo abria o gizmo de reedição da forma, que TIRA o objeto da lista do mapa enquanto ele é editado (fica num
+             rascunho): continuava selecionado, mas não era contado. O gizmo (de UM objeto) só abre com um elemento selecionado; com vários, o
+             rascunho aberto é concluído (o objeto volta para a lista). */
+          const umSo306 = this._toolSelection.size <= 1 && !toggle306;
+          if (umSo306 && obj && !obj.pisoPoligono && (obj.reticuloMetrico || this._tipoObjetoTemGizmoReedicao(obj.tipo))) this._startFormaReedit(obj);
+          else if (!umSo306 && this._formaDraft && this._formaDraft.reedit) { this._finalizeFormaDraft(); this._updateToolCtx(); }
         }
         return;
       }
@@ -13137,13 +14281,18 @@ const MapView = {
       // círculo de raio fixo em volta do centro — mesma correção do
       // hit-test geral, senão tocar perto de uma ponta da porta/janela (e
       // não bem no centro) não abria o painel dela.
-      const hitExisting = isDoor
-        ? (this._map.portas || []).find((d) => this._pointInDoorWindowShape(d, true, sx, sy, 16))
-        : (this._map.janelas || []).find((j) => this._pointInDoorWindowShape(j, false, sx, sy, 16));
-      if (hitExisting) { isDoor ? this._openDoorPanel(hitExisting) : this._openWindowPanel(hitExisting); return; }
       const attach = this._hitTestWallForAttach(sx, sy);
+      const contaExistente334 = (el) => (el.parentWallId ? !!(attach && el.parentWallId === attach.wall.id) : (typeof this._layerInteractable !== 'function' || this._layerInteractable(el.layerId) !== false));   /* [334ª] ver o ghost */
+      const hitExisting = isDoor
+        ? (this._map.portas || []).find((d) => contaExistente334(d) && this._pointInDoorWindowShape(d, true, sx, sy, 16))
+        : (this._map.janelas || []).find((j) => contaExistente334(j) && this._pointInDoorWindowShape(j, false, sx, sy, 16));
+      if (hitExisting) { isDoor ? this._openDoorPanel(hitExisting) : this._openWindowPanel(hitExisting); return; }
       const extra = { layerId: this._activeLayerId };
       if (attach) { extra.parentWallId = attach.wall.id; extra.posAoLongoDaParede = attach.t; }
+      /* [332ª] "ao selecionar-se uma camada em que tenha uma parede e esta parede está a alguma altura do chão, quando se colocar um objeto
+         porta (ou janela [...]) nessa parede, o objeto porta já deve vir com a mesma altura em relação ao chão dessa parede." — o vão
+         (alturaPeitoril, do chão) começa na base da parede; a janela soma o peitoril padrão (1 m) */
+      if (attach && +attach.wall.elevacaoBase > 0) extra.alturaPeitoril = +attach.wall.elevacaoBase + (isDoor ? 0 : 1.0);
       // [18/09/2026 UTC] NOVO (RODADA 145) — sem encaixe em parede: testa se
       // o clique caiu em cima de outro objeto (ex. 'piso'), ver
       // _hitTestBaseObjectForAttach acima. `elevacaoBase` guarda a altura do
@@ -13173,7 +14322,7 @@ const MapView = {
         redo: async () => {
           const m = await DB.getMap(this._map.id);
           if (!m) return;
-          const patch = { id: el.id, parentWallId: el.parentWallId, posAoLongoDaParede: el.posAoLongoDaParede, x: el.x, y: el.y, angulo: el.angulo, largura: el.largura, altura: el.altura, tipo: el.tipo, layerId: el.layerId };
+          const patch = { id: el.id, parentWallId: el.parentWallId, posAoLongoDaParede: el.posAoLongoDaParede, x: el.x, y: el.y, angulo: el.angulo, largura: el.largura, altura: el.altura, tipo: el.tipo, layerId: el.layerId, alturaPeitoril: el.alturaPeitoril, elevacaoBase: el.elevacaoBase };   /* [332ª] refazer com a mesma altura */
           isDoor ? Mapping.addDoor(m, el.x, el.y, patch) : Mapping.addWindow(m, el.x, el.y, patch);
           await DB.saveMap(m);
           await this._reloadMapIfShowing(m.id);
@@ -13333,7 +14482,7 @@ const MapView = {
     if (this._medidaVertexCarry && this._mouseScreen && this._map && this._renderer) {
       const carry = this._medidaVertexCarry;
       const world = carry.kind === 'medida' ? this._worldPointForMedida(this._mouseScreen.x, this._mouseScreen.y) : this._renderer.screenToWorld(this._mouseScreen.x, this._mouseScreen.y);
-      if (carry.which === 'p1') { carry.item.x1 = world.x; carry.item.y1 = world.y; } else { carry.item.x2 = world.x; carry.item.y2 = world.y; }
+      if (carry.kind === 'medida') this._moverPontaMedida2D(carry.item, carry.which, world); else this._moverPontaTraco2D(carry.item, carry.which, world);   /* [214ª]; [290ª] traço guia também com Shift = 15° */
     }
     // NOVO (04/09/2026), pedido verbatim: "ao posicionar o cursor sobre as
     // extremidades da medida, ela é destacada." — calculado por FORA de
@@ -13430,7 +14579,7 @@ const MapView = {
     // motivo seria desperdício; _loop só lê `this._hoverEl` pra passar pro
     // render(). Ver _computeHoverEl pras regras de qual ferramenta/modo
     // mostra hover em quê.
-    this._hoverEl = this._computeHoverEl();
+    { const _hvAnt = this._hoverEl; this._hoverEl = this._computeHoverEl(); if (window.Cena && Cena._hover2D) try { Cena._hover2D(this._map, _hvAnt, this._hoverEl); } catch (_) { /* ignora */ } }   /* [216ª] mouseenter/mouseleave por script */
 
     if (this._mode !== 'insert-lines' || !this._map) { this._hoverPoint = null; return; }
     const canvas = this._container.querySelector('#map-canvas');
@@ -13711,7 +14860,9 @@ const MapView = {
   // (reposiciona) por uma distância mínima em pixels de tela — abaixo dela,
   // é tratado como clique (ver _suppressNextClick em _onCanvasClick).
   _onObjectsPointerDown(e) {
-    if (!this._container) return;   // [79ª rodada] mapa desmontado (painel do Workspace trocado): o canvas antigo ainda dispara eventos
+    if (!this._container) return;
+    if (window.CableTrayDraw?.ativo2D?.()) return;   // [147ª rodada] desenhando a rota de eletrocalha: nada de arrastar por baixo do clique
+    if (window.RailingDraw && window.RailingDraw.sessao.ativa) return;   // [100ª] desenhando a polilinha: nada de arrastar objetos por baixo do clique   // [79ª rodada] mapa desmontado (painel do Workspace trocado): o canvas antigo ainda dispara eventos
     // Pedido do usuário (03/09/2026): durante "vincular foto ao mapa" (ver
     // _photoPlacementId), o arraste do botão esquerdo deve SEMPRE ser só
     // pan (mover a grade sob a cruz fixa), nunca arrastar um objeto/item já
@@ -13817,7 +14968,7 @@ const MapView = {
         // Snapshot do mapa ANTES de mexer — mesmo padrão de desfazer/refazer
         // do modo "Apagar" (medidas2d/tracos2d são listas soltas do mapa,
         // sem save próprio no banco como item/foto têm).
-        this._draggingMedida2DVertex = { ...hitVertice, mapaAntes: JSON.parse(JSON.stringify(this._map)) };
+        this._draggingMedida2DVertex = { ...hitVertice, mapaAntes: (window.MapaSnap341 ? MapaSnap341.instantaneo(this._map) : JSON.parse(JSON.stringify(this._map))) };
         this._dragMedidaMoved = false;
         this._dragStartScreen = { x: sx, y: sy };
         canvas.setPointerCapture?.(e.pointerId);
@@ -13832,7 +14983,7 @@ const MapView = {
     if (this._ptool === 'traco' && this._tracoReposicionarExtremidadesAtivo2D && !this._traco2dDraft && !this._medidaVertexCarry) {
       const hitVerticeTraco = this._hitTestTraco2DVertex(sx, sy);
       if (hitVerticeTraco) {
-        this._draggingTraco2DVertex = { ...hitVerticeTraco, mapaAntes: JSON.parse(JSON.stringify(this._map)) };
+        this._draggingTraco2DVertex = { ...hitVerticeTraco, mapaAntes: (window.MapaSnap341 ? MapaSnap341.instantaneo(this._map) : JSON.parse(JSON.stringify(this._map))) };
         this._dragTracoMoved = false;
         this._dragStartScreen = { x: sx, y: sy };
         canvas.setPointerCapture?.(e.pointerId);
@@ -13868,11 +15019,12 @@ const MapView = {
       const hitBodyMedida = this._hitTestMedida2D(sx, sy, 10);
       if (hitBodyMedida) {
         const world = this._renderer.screenToWorld(sx, sy);
+        this._dragStartScreen = { x: sx, y: sy };   /* [235ª] base do arraste contínuo */
         this._draggingMedida2DBody = {
           medida: hitBodyMedida,
           startWorld: world,
           orig: { x1: hitBodyMedida.x1, y1: hitBodyMedida.y1, x2: hitBodyMedida.x2, y2: hitBodyMedida.y2 },
-          mapaAntes: JSON.parse(JSON.stringify(this._map)),
+          mapaAntes: (window.MapaSnap341 ? MapaSnap341.instantaneo(this._map) : JSON.parse(JSON.stringify(this._map))),
         };
         this._dragMedidaBodyMoved = false;
         canvas.setPointerCapture?.(e.pointerId);
@@ -13884,11 +15036,12 @@ const MapView = {
       const hitBodyTraco = this._hitTestTraco2D(sx, sy, 10);
       if (hitBodyTraco) {
         const world = this._renderer.screenToWorld(sx, sy);
+        this._dragStartScreen = { x: sx, y: sy };   /* [235ª] */
         this._draggingTraco2DBody = {
           traco: hitBodyTraco,
           startWorld: world,
           orig: { x1: hitBodyTraco.x1, y1: hitBodyTraco.y1, x2: hitBodyTraco.x2, y2: hitBodyTraco.y2 },
-          mapaAntes: JSON.parse(JSON.stringify(this._map)),
+          mapaAntes: (window.MapaSnap341 ? MapaSnap341.instantaneo(this._map) : JSON.parse(JSON.stringify(this._map))),
         };
         this._dragTracoBodyMoved = false;
         canvas.setPointerCapture?.(e.pointerId);
@@ -13922,6 +15075,8 @@ const MapView = {
     // [14/09/2026 UTC] `this._mode === 'view' && ` removido — sempre verdadeiro
     // desde a RODADA 30 (ver comentário grande em _isFormaDraftPTool). Pedido
     // verbatim desta rodada: unificar a troca silenciosa de _mode do gizmo.
+    /* [307ª] "Mover tudo junto": o gizmo de uma forma (Piso, Retículo…) não edita um elemento só — o rascunho é concluído e o arraste move tudo */
+    if (this._ptool === 'select' && this._formaDraft && this._formaDraft.reedit && this._moverJuntoAtivo && this._moverJuntoAtivo()) this._finalizeFormaDraft();
     if ((this._isFormaDraftPTool() || this._ptool === 'select') && this._formaDraft) {
       if (this._activeLayerLocked()) { this._cancelFormaDraft(); return; }
       // BUG CORRIGIDO (03/09/2026), pedido verbatim: "no 'modo de 2 toques',
@@ -14129,6 +15284,10 @@ const MapView = {
         // no mesmo toque (comportamento correto só pra 'formas'/'reticulo',
         // ferramentas de DESENHO — nunca fez sentido pra "Selecionar", que
         // não cria nada, só seleciona/deseleciona).
+        /* [354ª] "ao selecionar o objeto Piso, o gizmo é ativado e ao clicar em outro objeto, o outro objeto não é clicado de imediato. Acaba
+           sendo em duas etapas" — com a ferramenta Selecionar, se o clique caiu em OUTRO elemento, o gizmo antigo já foi encerrado acima e o
+           mesmo clique segue para selecionar o elemento (sem precisar de um 2º clique). */
+        if (this._ptool === 'select' && !this._formaDraft) { let alvo354 = null; try { alvo354 = this._hitTestDrawable(sx, sy); } catch (er) { alvo354 = null; } if (alvo354 && !this._reentrada354) { this._reentrada354 = true; try { return this._onObjectsPointerDown(e); } finally { this._reentrada354 = false; } } }
         canvas.setPointerCapture?.(e.pointerId);
         e.stopImmediatePropagation();
         this._updateToolCtx();
@@ -14312,6 +15471,15 @@ const MapView = {
       this._draggingObject = hitObj;
       this._dragMoved = false;
       this._dragStartScreen = { x: sx, y: sy };
+      this._gcPostDrag = null;   // [112ª] guarda-corpo livre: clicar num POSTE e arrastar reposiciona só esse poste; clicar no tubo move a estrutura toda
+      if (hitObj.tipo === 'guarda-corpo' && window.CustomRailing && window.CustomRailing.cfgDe(hitObj).formato === 'livre') {
+        let melhor = null, md = 11;
+        // [120ª] candidatos: postes (inclusive automáticos) E todos os vértices do traçado (o poste do vértice compartilhado fica só num dos objetos ligados)
+        const CRg = window.CustomRailing, wv = (m) => { const ca = m.angulo || 0, cc = Math.cos(ca), ss = Math.sin(ca); return CRg.caminho(m).map((q, i) => [m.x + q[0] * cc - q[1] * ss, m.y + q[0] * ss + q[1] * cc, 0, m.id, i, 0]); };
+        md = Math.max(9, CRg.diamPoste(CRg.cfgDe(hitObj)) / 2 * (this._renderer.view.zoom || 32));   // [135ª] pega o vértice/poste: raio real da bola, mas nunca menor que ~9 px (com zoom grande vale o raio real)
+        CRg.postesMundo(hitObj).concat(wv(hitObj)).forEach((w) => { const s2 = this._renderer.worldToScreen(w[0], w[1]), d = Math.hypot(s2.x - sx, s2.y - sy); if (d < md) { md = d; melhor = w; } });
+        if (melhor) this._gcPostDrag = { id: hitObj.id, vert: melhor[4], wx: melhor[0], wz: melhor[1], novo: false };
+      }
       // [21/09/2026 UTC] NOVO (RODADA 214) — guarda a posição ORIGINAL (antes do arraste) pra poder
       // reverter caso o usuário recuse o gate de confirmação de união (ver bloco `_draggingObject` em
       // _onObjectsPointerUp, mesmo espírito do gate já existente pro arraste de EXTREMIDADE isolada,
@@ -14350,6 +15518,10 @@ const MapView = {
     // nem inicia região nenhuma — quem cuida disso é _onCanvasClick (marca/
     // desmarca o item, ou limpa a seleção se a área estava vazia).
     if (this._mode === 'view' && this._ptool === 'select') {
+      /* [284ª] aba/pasta com "✥ Mover tudo junto" (js/camadas/camadas-estrutura.js): arrastar qualquer elemento de lá move todos */
+      /* [284ª] bolinha da ponta da parede selecionada: arrastar move só aquela ponta (js/parede-pontas.js) */
+      if (this._moverJuntoInicio && this._moverJuntoInicio(sx, sy, e, canvas)) return;   /* [307ª] antes de tudo: com "mover tudo junto", nada de editar um elemento só (nem a ponta da parede) */
+      if (this._paredePontaInicio && this._paredePontaInicio(sx, sy, e, canvas)) return;
       const hitEl = this._hitTestDrawable(sx, sy, 16, true); // 22/08/2026 — aqui é um MOVER de verdade (arrastar item), não marcação — continua restrito à camada ativa
       // 'point' (marcador solto do modo antigo "Inserir pontos") fica de
       // fora — igual já era no clique simples (ver _onCanvasClick, mais
@@ -14381,10 +15553,11 @@ const MapView = {
       // "Trena"/"Traço guia" ativa) terminam no mesmo lugar.
       if (hitEl && (hitEl.kind === 'medida2d' || hitEl.kind === 'traco2d')) {
         const world = this._renderer.screenToWorld(sx, sy);
+        this._dragStartScreen = { x: sx, y: sy };   /* [235ª] base do arraste contínuo */
         if (hitEl.kind === 'medida2d') {
           const medida = (this._map.medidas2d || []).find((m) => m.id === hitEl.id);
           if (medida) {
-            this._draggingMedida2DBody = { medida, startWorld: world, orig: { x1: medida.x1, y1: medida.y1, x2: medida.x2, y2: medida.y2 }, mapaAntes: JSON.parse(JSON.stringify(this._map)) };
+            this._draggingMedida2DBody = { medida, startWorld: world, orig: { x1: medida.x1, y1: medida.y1, x2: medida.x2, y2: medida.y2 }, mapaAntes: (window.MapaSnap341 ? MapaSnap341.instantaneo(this._map) : JSON.parse(JSON.stringify(this._map))) };
             this._dragMedidaBodyMoved = false;
             canvas.setPointerCapture?.(e.pointerId);
             e.stopImmediatePropagation();
@@ -14393,7 +15566,7 @@ const MapView = {
         } else {
           const traco = (this._map.tracos2d || []).find((t) => t.id === hitEl.id);
           if (traco) {
-            this._draggingTraco2DBody = { traco, startWorld: world, orig: { x1: traco.x1, y1: traco.y1, x2: traco.x2, y2: traco.y2 }, mapaAntes: JSON.parse(JSON.stringify(this._map)) };
+            this._draggingTraco2DBody = { traco, startWorld: world, orig: { x1: traco.x1, y1: traco.y1, x2: traco.x2, y2: traco.y2 }, mapaAntes: (window.MapaSnap341 ? MapaSnap341.instantaneo(this._map) : JSON.parse(JSON.stringify(this._map))) };
             this._dragTracoBodyMoved = false;
             canvas.setPointerCapture?.(e.pointerId);
             e.stopImmediatePropagation();
@@ -14401,8 +15574,30 @@ const MapView = {
           }
         }
       }
+      // [135ª] Selecionar: clicar num vértice/poste do corrimão arrasta SÓ o vértice (ligados seguem junto, ver _gcPostDrag); clicar no tubo (aresta) move a estrutura toda.
+      if (hitEl && hitEl.kind === 'object') {
+        const oGc = (this._map.objects || []).find((q) => q.id === hitEl.id), vGc = oGc && this._gcPickVertice(oGc, sx, sy);
+        if (vGc && !this._elLayerLocked(oGc.layerId)) {
+          this._draggingObject = oGc; this._dragMoved = false; this._dragStartScreen = { x: sx, y: sy };
+          this._gcPostDrag = { id: oGc.id, vert: vGc[4], wx: vGc[0], wz: vGc[1], novo: false };
+          this._draggingObjectOrig = { x: oGc.x, y: oGc.y };
+          canvas.setPointerCapture?.(e.pointerId);
+          e.stopImmediatePropagation();
+          return;
+        }
+      }
       if (hitEl && hitEl.kind !== 'point') {
         const key = `${hitEl.kind}:${hitEl.id}`;
+        /* [304ª] Ctrl (União) + clique num elemento AINDA NÃO selecionado: ele entra na seleção já no pointerdown. Antes, o mouse andar mais de
+           4 px entre apertar e soltar (o normal num clique à mão) virava um "arraste só deste elemento" e, ao soltar, a seleção virava só ele
+           (os outros eram desmarcados) — e ele saía do lugar uns milímetros (o ΔX do rodapé mostrava valor sem ninguém ter movido nada).
+           Agora o arraste com Ctrl move o grupo todo. */
+        this._ctrlAdd306 = null;   /* [306ª] o que entrou AGORA (no pointerdown) não é desmarcado pelo clique que vem em seguida — ver _onCanvasClick */
+        if ((e.ctrlKey || e.metaKey) && this._toolSelection.size && !this._toolSelection.has(key) && this._effectiveSelMode(e) === 'add') {
+          if (hitEl.kind === 'wall') { this._applySelSetOp('add', new Set(this._connectedWallIds(hitEl.id).map((id) => `wall:${id}`))); this._updateToolCtx(); }
+          else this._toolSelectEl(hitEl.kind, hitEl.id, 'add');
+          this._ctrlAdd306 = key;
+        }
         const moveGroup = (e.ctrlKey || e.metaKey) && this._toolSelection.size > 1 && this._toolSelection.has(key);
         // Reta/Curva: arrastar move a CADEIA inteira, nunca só o trecho
         // tocado — mesmo princípio do clique único (ver _onCanvasClick),
@@ -14412,7 +15607,7 @@ const MapView = {
           : hitEl.kind === 'wall' ? this._connectedWallIds(hitEl.id).map((id) => this._refForKindId('wall', id)).filter(Boolean)
           : [this._refForKindId(hitEl.kind, hitEl.id)].filter(Boolean);
         if (items.length) {
-          this._moveSelDrag = { startWorld: this._renderer.screenToWorld(sx, sy), items };
+          this._moveSelDrag = { startWorld: this._renderer.screenToWorld(sx, sy), items, selAoSoltar: moveGroup ? null : items.map((it) => `${it.kind}:${it.id}`) };   /* [255ª] fica selecionado ao soltar (ver _selecionarAposArraste) */
           this._moveSelDragMoved = false;
           this._dragStartScreen = { x: sx, y: sy };
           canvas.setPointerCapture?.(e.pointerId);
@@ -14421,6 +15616,7 @@ const MapView = {
         }
       }
       this._rectSelectStart = { x: sx, y: sy };
+      this._rectSelectStartW = this._renderer.screenToWorld(sx, sy); // [224ª] âncora no MUNDO: zoom/pan durante o arraste não move o ponto clicado
       this._rectSelectCur = { x: sx, y: sy };
       this._rectSelectMode = this._effectiveSelMode(e);
       // Guarda o "antes" JÁ AQUI (antes de qualquer limpeza) — usado no
@@ -14672,7 +15868,7 @@ const MapView = {
               return { fx: b.w ? lx / (b.w / 2) : 0, fy: b.h ? ly / (b.h / 2) : 0 };
             };
             items.forEach((it) => {
-              if (it.kind === 'wall') {
+              if ((it.kind === 'wall' || it.kind === 'medida2d' || it.kind === 'traco2d')) {   /* [305ª] + traço guia */
                 Object.assign(it, { f1: frac(it.x1, it.y1), f2: frac(it.x2, it.y2) });
               } else {
                 it.f = frac(it.x, it.y);
@@ -14680,11 +15876,14 @@ const MapView = {
             });
             this._groupDrag = { kind: 'resize', sx: boxHit.sx, sy: boxHit.sy, angulo0: b.angulo, anchorWorld, origW: b.w, origD: b.h, items };
           } else if (boxHit.kind === 'rotate') {
-            const b = this._groupBox;
+            const b = this._groupBox, itsG = this._collectGroupItems(true);
+            /* [259ª] um objeto só, com origem de posição fora do centro: gira em volta da ORIGEM (js/origem-objetos.js) */
+            let pvG = { x: b.cx, y: b.cy };
+            if (window.OrigemObj && itsG.length === 1 && itsG[0].kind === 'object' && itsG[0].ref) { const pv = window.OrigemObj.pivo(itsG[0].ref); if (pv) pvG = pv; }
             this._groupDrag = {
-              kind: 'rotate', pivot: { x: b.cx, y: b.cy },
-              startAngle: Math.atan2(world0.y - b.cy, world0.x - b.cx),
-              origAngulo: b.angulo, items: this._collectGroupItems(true), // 22/08/2026 — MOVER (girar) de verdade, restrito à camada ativa
+              kind: 'rotate', pivot: pvG,
+              startAngle: Math.atan2(world0.y - pvG.y, world0.x - pvG.x),
+              origAngulo: b.angulo, cx0: b.cx, cy0: b.cy, items: itsG, // 22/08/2026 — MOVER (girar) de verdade, restrito à camada ativa
             };
           } else { // 'move' — interior da caixa: reaproveita _moveSelDrag de sempre
             // `origBox` (posição inicial da caixa) só existe quando o
@@ -14825,7 +16024,12 @@ const MapView = {
         const step = this._efetivoSnapMetrosMouse();
         if (step) {
           const rawX = drag.orig.x + dx, rawY = drag.orig.y + dy;
-          const newX = Math.round(rawX / step) * step, newY = Math.round(rawY / step) * step;
+          /* [235ª] como no arraste comum (_posArrasteObjeto): encaixa o CENTRO ou uma das BORDAS (a menor correção) — um objeto fora da grade
+             entra nela ao ser arrastado, e peças estreitas (viga de 0,19) encostam umas nas outras. */
+          const a = d.angulo || 0, w = d.largura || 0, p = d.profundidade || 0;
+          const hx = Math.abs(w / 2 * Math.cos(a)) + Math.abs(p / 2 * Math.sin(a)), hy = Math.abs(w / 2 * Math.sin(a)) + Math.abs(p / 2 * Math.cos(a));
+          const eixo = (c, h) => { const cand = [snapPreciso(c, step), snapPreciso(c - h, step) + h, snapPreciso(c + h, step) - h]; let r = cand[0]; cand.forEach((v) => { if (Math.abs(v - c) < Math.abs(r - c) - 1e-12) r = v; }); return +r.toFixed(6); };
+          const newX = eixo(rawX, hx), newY = eixo(rawY, hy);   /* [222ª] sem resíduo */
           dx += newX - rawX; dy += newY - rawY;
         }
         d.x = drag.orig.x + dx;
@@ -14929,8 +16133,14 @@ const MapView = {
         // escalonamento"). Pra âncora = 'centro', `cx0`/`cy0` já nascem
         // (0,0) (o centro É a âncora), então o centro nunca se move —
         // comportamento correto sem nenhum caso especial.
-        const newCenterLocalX = drag.cx0 * scaleX;
-        const newCenterLocalY = drag.cy0 * scaleY;
+        /* [211ª] CORRIGIDO — "ao segurar o SHIFT [...] a imagem, em vez de ficar orientada pela posição da âncora de redimensionamento,
+           começa a andar": com o SHIFT a largura/altura eram trocadas pelas proporcionais (newW/newH), mas o CENTRO continuava escalonado
+           pelos fatores SEM a trava (scaleX/scaleY do cursor) — tamanho e centro discordavam e a âncora deslizava. Agora o centro usa os
+           fatores EFETIVOS sX = ±newW/w0 e sY = ±newH/h0 (mesmo sinal do espelhamento): escalonamento uniforme em volta da âncora fixa. */
+        const sXef = e.shiftKey && drag.w0 ? (scaleX < 0 ? -1 : 1) * newW / drag.w0 : scaleX;
+        const sYef = e.shiftKey && drag.h0 ? (scaleY < 0 ? -1 : 1) * newH / drag.h0 : scaleY;
+        const newCenterLocalX = drag.cx0 * sXef;
+        const newCenterLocalY = drag.cy0 * sYef;
         const cosA = Math.cos(drag.angulo0), sinA = Math.sin(drag.angulo0);
         d.x = drag.anchorWorld.x + newCenterLocalX * cosA - newCenterLocalY * sinA;
         d.y = drag.anchorWorld.y + newCenterLocalX * sinA + newCenterLocalY * cosA;
@@ -15042,7 +16252,7 @@ const MapView = {
     }
     if (this._wallChainDrag) {
       const drag = this._wallChainDrag;
-      if (!drag.moved && Math.hypot(sx - this._dragStartScreen.x, sy - this._dragStartScreen.y) > 4) drag.moved = true;
+      if (!drag.moved && Math.hypot(sx - this._dragStartScreen.x, sy - this._dragStartScreen.y) > this._limiarArraste304()) drag.moved = true;
       if (!drag.moved) return;
       const world = this._renderer.screenToWorld(sx, sy);
       const dx = world.x - drag.startWorld.x, dy = world.y - drag.startWorld.y;
@@ -15072,9 +16282,9 @@ const MapView = {
       return;
     }
     if (this._draggingText) {
-      if (!this._dragTextMoved && Math.hypot(sx - this._dragStartScreen.x, sy - this._dragStartScreen.y) > 4) this._dragTextMoved = true;
+      if (!this._dragTextMoved && Math.hypot(sx - this._dragStartScreen.x, sy - this._dragStartScreen.y) > this._limiarArraste304()) this._dragTextMoved = true;
       if (!this._dragTextMoved) return;
-      const world = this._renderer.screenToWorld(sx, sy);
+      const world = this._snapLimitePt(this._renderer.screenToWorld(sx, sy));   /* [255ª] snap de limite do mapa mesmo com o 🧲 desligado */
       this._draggingText.x = world.x;
       this._draggingText.y = world.y;
       return;
@@ -15112,13 +16322,27 @@ const MapView = {
       return;
     }
     if (this._moveSelDrag) {
-      if (!this._moveSelDragMoved && Math.hypot(sx - this._dragStartScreen.x, sy - this._dragStartScreen.y) > 4) this._moveSelDragMoved = true;
+      if (!this._moveSelDragMoved && Math.hypot(sx - this._dragStartScreen.x, sy - this._dragStartScreen.y) > this._limiarArraste304()) this._moveSelDragMoved = true;
       if (!this._moveSelDragMoved) return;
       const world = this._renderer.screenToWorld(sx, sy);
-      const dx = world.x - this._moveSelDrag.startWorld.x;
-      const dy = world.y - this._moveSelDrag.startWorld.y;
+      let dx = world.x - this._moveSelDrag.startWorld.x;
+      let dy = world.y - this._moveSelDrag.startWorld.y;
+      /* [235ª] "o ajuste ao snap de objetos fora da grade também deve acontecer ao arrastar com o mouse": o deslocamento passa a ser contínuo e
+         a seleção encaixa pela borda ou pelo centro da sua caixa (a menor correção) — como no colar e nas setas. */
+      { const step = this._efetivoSnapMetrosMouse(), R = this._renderer;
+        if (step && R.screenToWorldBruto) {
+          const MS = this._moveSelDrag;
+          if (!MS.bbMalha) { let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; const add = (x, y) => { if (!Number.isFinite(x) || !Number.isFinite(y)) return; x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); };
+            MS.items.forEach((it) => { if (it.startX1 != null) { add(it.startX1, it.startY1); add(it.startX2, it.startY2); } else if (it.startX != null) { const o = it.ref || {}, hw = o.raio ? o.raio : (+o.largura || 0) / 2, hd = o.raio ? o.raio : (+o.profundidade || 0) / 2, a = +o.angulo || 0; const hx = Math.abs(hw * Math.cos(a)) + Math.abs(hd * Math.sin(a)), hy = Math.abs(hw * Math.sin(a)) + Math.abs(hd * Math.cos(a)); add(it.startX - hx, it.startY - hy); add(it.startX + hx, it.startY + hy); } });
+            MS.bbMalha = Number.isFinite(x0) ? { x0, y0, x1, y1 } : null; MS.bruto0 = this._dragStartBruto(); }   /* [255ª] âncora de mundo congelada */
+          if (MS.bbMalha) {
+            const b = R.screenToWorldBruto(sx, sy), bx = b.x - MS.bruto0.x, by = b.y - MS.bruto0.y;
+            const eixo = (v0, v1, d) => { const c0 = v0 + d, c1 = v1 + d, cc = (c0 + c1) / 2; const cand = [snapPreciso(c0, step) - c0, snapPreciso(c1, step) - c1, snapPreciso(cc, step) - cc]; let m = cand[0]; cand.forEach((v) => { if (Math.abs(v) < Math.abs(m) - 1e-12) m = v; }); return +(d + m).toFixed(6); };
+            dx = eixo(MS.bbMalha.x0, MS.bbMalha.x1, bx); dy = eixo(MS.bbMalha.y0, MS.bbMalha.y1, by);
+          }
+        } }
       this._moveSelDrag.items.forEach((it) => {
-        if (it.kind === 'wall') {
+        if ((it.kind === 'wall' || it.kind === 'medida2d' || it.kind === 'traco2d')) {   /* [305ª] + traço guia */
           it.ref.x1 = it.startX1 + dx; it.ref.y1 = it.startY1 + dy;
           it.ref.x2 = it.startX2 + dx; it.ref.y2 = it.startY2 + dy;
         } else if ((it.kind === 'porta' || it.kind === 'janela') && it.ref.parentWallId) {
@@ -15189,7 +16413,7 @@ const MapView = {
       const drag = this._groupDrag;
       const world = this._renderer.screenToWorld(sx, sy);
       const MIN = 0.05;
-      if (!drag.moved && Math.hypot(sx - this._dragStartScreen.x, sy - this._dragStartScreen.y) > 4) drag.moved = true;
+      if (!drag.moved && Math.hypot(sx - this._dragStartScreen.x, sy - this._dragStartScreen.y) > this._limiarArraste304()) drag.moved = true;
       if (!drag.moved) return;
       if (drag.kind === 'resize') {
         const b = this._groupBox;
@@ -15223,7 +16447,7 @@ const MapView = {
           return { x: b.cx + lx * cos0 - ly * sin0, y: b.cy + lx * sin0 + ly * cos0 };
         };
         drag.items.forEach((it) => {
-          if (it.kind === 'wall') {
+          if ((it.kind === 'wall' || it.kind === 'medida2d' || it.kind === 'traco2d')) {   /* [305ª] + traço guia */
             const p1 = applyFrac(it.f1), p2 = applyFrac(it.f2);
             it.ref.x1 = p1.x; it.ref.y1 = p1.y; it.ref.x2 = p2.x; it.ref.y2 = p2.y;
             return;
@@ -15258,8 +16482,9 @@ const MapView = {
           const ox = x - drag.pivot.x, oy = y - drag.pivot.y;
           return { x: drag.pivot.x + ox * cosD - oy * sinD, y: drag.pivot.y + ox * sinD + oy * cosD };
         };
+        if (drag.cx0 != null) { const pc = rot(drag.cx0, drag.cy0); this._groupBox.cx = pc.x; this._groupBox.cy = pc.y; }   /* [259ª] pivô na origem: a caixa acompanha */
         drag.items.forEach((it) => {
-          if (it.kind === 'wall') {
+          if ((it.kind === 'wall' || it.kind === 'medida2d' || it.kind === 'traco2d')) {   /* [305ª] + traço guia */
             const p1 = rot(it.x1, it.y1), p2 = rot(it.x2, it.y2);
             it.ref.x1 = p1.x; it.ref.y1 = p1.y; it.ref.x2 = p2.x; it.ref.y2 = p2.y;
             return;
@@ -15282,13 +16507,33 @@ const MapView = {
       return;
     }
     if (this._draggingObject) {
-      if (!this._dragMoved && Math.hypot(sx - this._dragStartScreen.x, sy - this._dragStartScreen.y) > 4) this._dragMoved = true;
+      if (!this._dragMoved && Math.hypot(sx - this._dragStartScreen.x, sy - this._dragStartScreen.y) > this._limiarArraste304()) this._dragMoved = true;
       if (!this._dragMoved) return;
+      if (this._gcPostDrag && this._gcPostDrag.id === this._draggingObject.id) {   // [112ª] reposiciona só o poste
+        const CR = window.CustomRailing, G = this._gcPostDrag, o = this._draggingObject, wd = this._renderer.screenToWorld(sx, sy);
+        if (!G.novo) {
+          if (G.vert < 0) G.vert = CR.inserirVertice(o, G.wx, G.wz); G.novo = true;
+          G.par = [];   // [119ª] vértice compartilhado com outra estrutura ligada: move junto (só o vértice)
+          (window.Mapping ? Mapping.groupMembers(this._map, o) : []).forEach((m) => { if (m.tipo === 'guarda-corpo') { const ca = m.angulo || 0, cc = Math.cos(ca), ss = Math.sin(ca); CR.caminho(m).forEach((q, i) => { if (Math.hypot(m.x + q[0] * cc - q[1] * ss - G.wx, m.y + q[0] * ss + q[1] * cc - G.wz) < 0.03) G.par.push({ o: m, vert: i }); }); } });
+        }
+        // [136ª] SHIFT trava o ângulo (múltiplos de 15°) da aresta que liga o vértice arrastado ao vértice vizinho
+        if (e.shiftKey && G.vert >= 0) {
+          const cam = CR.caminho(o), ca = o.angulo || 0, cc = Math.cos(ca), ss = Math.sin(ca), vz = cam[G.vert - 1] || cam[G.vert + 1];
+          if (vz) {
+            const rx = o.x + vz[0] * cc - vz[1] * ss, ry = o.y + vz[0] * ss + vz[1] * cc, dxr = wd.x - rx, dyr = wd.y - ry, L = Math.hypot(dxr, dyr);
+            if (L > 1e-6) { const a = this._snapAngleToStep(Math.atan2(dyr, dxr)); wd.x = rx + Math.cos(a) * L; wd.y = ry + Math.sin(a) * L; }
+          }
+        }
+        CR.reposicionarVertice(o, G.vert, wd.x, wd.y);
+        const sy2 = [o]; (G.par || []).forEach((q) => { CR.reposicionarVertice(q.o, q.vert, wd.x, wd.y); sy2.push(q.o); });
+        try { this._sync3DLive(sy2); } catch (e) { /* ignora */ }
+        return;
+      }
       // Muda x/y DIRETO no objeto (mesma referência de dentro de
       // this._map.objects) — o loop de render() já redesenha a cada quadro
       // sozinho, então mover aqui já basta pro objeto "seguir" o cursor em
       // tempo real, sem precisar chamar render() manualmente.
-      const world = this._renderer.screenToWorld(sx, sy);
+      const world = this._posArrasteObjeto(sx, sy, this._draggingObject);   /* [222ª] snap preciso pela pegada do objeto (ver o método) */
       // NOVO (07/09/2026), pedido verbatim ("ligar objetos... deve ser
       // possível agrupá-los"): objeto arrastado tem grupo? Move os OUTROS
       // membros pelo MESMO delta (dx/dy), não pra posição absoluta deles —
@@ -15303,6 +16548,8 @@ const MapView = {
       if (this._draggingObject.grupoId && window.Mapping) {
         Mapping.groupMembers(this._map, this._draggingObject).forEach((o) => { o.x += dxGrupo; o.y += dyGrupo; _sync3DObjs.push(o); });
       }
+      /* [212ª] totem de prédio modular: arrastar o totem leva o prédio inteiro (paredes, portas, janelas e objetos com edificioId) */
+      if (this._draggingObject.tipo === 'edificio-modular' && window.ModularBuildingEngine) { try { ModularBuildingEngine.arrastar(this._map, this._draggingObject, dxGrupo, dyGrupo, _sync3DObjs); } catch (e) { /* ignora */ } }
       try { this._sync3DLive(_sync3DObjs); } catch (e) { /* ignora */ }
       // NOVO (04/09/2026): Retículo métrico — a origem (canto onde foi
       // clicado no 1º ponto da construção) precisa "grudar" no mesmo canto
@@ -15318,7 +16565,7 @@ const MapView = {
       return;
     }
     if (this._draggingFotoPin) {
-      if (!this._dragMoved && Math.hypot(sx - this._dragStartScreen.x, sy - this._dragStartScreen.y) > 4) this._dragMoved = true;
+      if (!this._dragMoved && Math.hypot(sx - this._dragStartScreen.x, sy - this._dragStartScreen.y) > this._limiarArraste304()) this._dragMoved = true;
       if (!this._dragMoved) return;
       // Mesma ideia do objeto/item acima: muda x/y DIRETO no pino (mesma
       // referência de dentro de this._map.fotos, que é o MESMO array de
@@ -15331,7 +16578,7 @@ const MapView = {
       return;
     }
     if (this._draggingItemPin) {
-      if (!this._dragItemMoved && Math.hypot(sx - this._dragStartScreen.x, sy - this._dragStartScreen.y) > 4) this._dragItemMoved = true;
+      if (!this._dragItemMoved && Math.hypot(sx - this._dragStartScreen.x, sy - this._dragStartScreen.y) > this._limiarArraste304()) this._dragItemMoved = true;
       if (!this._dragItemMoved) return;
       const world = this._renderer.screenToWorld(sx, sy);
       // Mesma ideia do objeto: muda x/y DIRETO no pino (referência dentro de
@@ -15342,24 +16589,27 @@ const MapView = {
       return;
     }
     if (this._draggingMedida2DVertex) {
-      if (!this._dragMedidaMoved && Math.hypot(sx - this._dragStartScreen.x, sy - this._dragStartScreen.y) > 4) this._dragMedidaMoved = true;
+      if (!this._dragMedidaMoved && Math.hypot(sx - this._dragStartScreen.x, sy - this._dragStartScreen.y) > this._limiarArraste304()) this._dragMedidaMoved = true;
       if (!this._dragMedidaMoved) return;
       // Muda x1/y1 OU x2/y2 DIRETO no registro (mesma referência de dentro
       // de this._map.medidas2d — ver _hitTestMedida2DVertex) — segue o
       // dedo/cursor em tempo real; só grava no banco (_saveMap) ao soltar,
       // ver _onObjectsPointerUp.
-      const world = this._renderer.screenToWorld(sx, sy);
       const { medida, which } = this._draggingMedida2DVertex;
-      if (which === 'p1') { medida.x1 = world.x; medida.y1 = world.y; } else { medida.x2 = world.x; medida.y2 = world.y; }
+      /* [235ª] Pedido: "com zoom alto, arrastar a Medida fica grudado (só 'destrava' depois de arrastar bastante); deve seguir o cursor". Causa: o
+         arraste da ponta forçava o snap da grade (10 cm) mesmo com o 🧲 desligado. Agora segue a regra de todo arraste: 🧲 ligado → valor dele;
+         zoom máximo → snap padrão do zoom máximo; senão livre. */
+      const world = this._snapLimitePt(this._renderer.screenToWorld(sx, sy));   /* [255ª] snap de limite do mapa */
+      this._moverPontaMedida2D(medida, which, world);
     }
     // NOVO (04/09/2026) — MESMO mecanismo do bloco da Trena logo acima,
     // pra `this._map.tracos2d` (ver _hitTestTraco2DVertex).
     if (this._draggingTraco2DVertex) {
-      if (!this._dragTracoMoved && Math.hypot(sx - this._dragStartScreen.x, sy - this._dragStartScreen.y) > 4) this._dragTracoMoved = true;
+      if (!this._dragTracoMoved && Math.hypot(sx - this._dragStartScreen.x, sy - this._dragStartScreen.y) > this._limiarArraste304()) this._dragTracoMoved = true;
       if (!this._dragTracoMoved) return;
-      const world = this._renderer.screenToWorld(sx, sy);
+      const world = this._snapLimitePt(this._renderer.screenToWorld(sx, sy));   /* [255ª] snap de limite do mapa */
       const { traco, which } = this._draggingTraco2DVertex;
-      if (which === 'p1') { traco.x1 = world.x; traco.y1 = world.y; } else { traco.x2 = world.x; traco.y2 = world.y; }
+      this._moverPontaTraco2D(traco, which, world);   /* [290ª] Shift = 15° */
     }
     // NOVO (07/09/2026) — MESMO mecanismo dos blocos de PONTA logo acima,
     // só que translada x1/y1 E x2/y2 juntos (delta em coordenadas de MUNDO,
@@ -15371,23 +16621,31 @@ const MapView = {
     // à mão e o limiar em metros (bem pequeno) tem o mesmo efeito prático de
     // "não confundir um clique parado com um arraste".
     if (this._draggingMedida2DBody) {
-      const world = this._renderer.screenToWorld(sx, sy);
-      const { medida, startWorld, orig } = this._draggingMedida2DBody;
-      const dx = world.x - startWorld.x, dy = world.y - startWorld.y;
-      if (!this._dragMedidaBodyMoved && Math.hypot(dx, dy) > 0.01) this._dragMedidaBodyMoved = true;
+      /* [235ª] "destrava" por 4 px de TELA (antes 1 cm de mundo = centenas de px com zoom alto) e desloca de forma contínua, encaixando a 1ª ponta */
+      const { medida, orig } = this._draggingMedida2DBody, d = this._deltaArrasteLinha(sx, sy, orig);
+      if (!this._dragMedidaBodyMoved && Math.hypot(sx - this._dragStartScreen.x, sy - this._dragStartScreen.y) > this._limiarArraste304()) this._dragMedidaBodyMoved = true;
       if (!this._dragMedidaBodyMoved) return;
-      medida.x1 = orig.x1 + dx; medida.y1 = orig.y1 + dy;
-      medida.x2 = orig.x2 + dx; medida.y2 = orig.y2 + dy;
+      medida.x1 = orig.x1 + d.dx; medida.y1 = orig.y1 + d.dy;
+      medida.x2 = orig.x2 + d.dx; medida.y2 = orig.y2 + d.dy;
     }
     if (this._draggingTraco2DBody) {
-      const world = this._renderer.screenToWorld(sx, sy);
-      const { traco, startWorld, orig } = this._draggingTraco2DBody;
-      const dx = world.x - startWorld.x, dy = world.y - startWorld.y;
-      if (!this._dragTracoBodyMoved && Math.hypot(dx, dy) > 0.01) this._dragTracoBodyMoved = true;
+      const { traco, orig } = this._draggingTraco2DBody, d = this._deltaArrasteLinha(sx, sy, orig);   /* [235ª] idem Medida */
+      if (!this._dragTracoBodyMoved && Math.hypot(sx - this._dragStartScreen.x, sy - this._dragStartScreen.y) > this._limiarArraste304()) this._dragTracoBodyMoved = true;
       if (!this._dragTracoBodyMoved) return;
-      traco.x1 = orig.x1 + dx; traco.y1 = orig.y1 + dy;
-      traco.x2 = orig.x2 + dx; traco.y2 = orig.y2 + dy;
+      traco.x1 = orig.x1 + d.dx; traco.y1 = orig.y1 + d.dy;
+      traco.x2 = orig.x2 + d.dx; traco.y2 = orig.y2 + d.dy;
     }
+  },
+
+  /** [235ª] Deslocamento de uma linha (Medida/Traço) arrastada pelo corpo: contínuo (posição bruta do cursor) e, havendo snap efetivo (🧲 ou zoom
+   *  máximo), a 1ª ponta encaixa na grade — uma linha fora da grade entra nela ao ser arrastada. */
+  _deltaArrasteLinha(sx, sy, orig) {
+    const R = this._renderer, bruto = R.screenToWorldBruto ? R.screenToWorldBruto.bind(R) : R.screenToWorld.bind(R);
+    const b0 = this._dragStartBruto() || bruto(this._dragStartScreen.x, this._dragStartScreen.y), b = bruto(sx, sy);   /* [255ª] âncora de mundo congelada (zoom durante o arraste) */
+    let dx = b.x - b0.x, dy = b.y - b0.y;
+    const step = this._efetivoSnapMetrosMouse();
+    if (step) { dx = +(snapPreciso(orig.x1 + dx, step) - orig.x1).toFixed(6); dy = +(snapPreciso(orig.y1 + dy, step) - orig.y1).toFixed(6); }
+    return { dx, dy };
   },
 
   async _onObjectsPointerUp() {
@@ -15447,6 +16705,7 @@ const MapView = {
       return;
     }
     if (this._rectSelectStart) {
+      if (this._rectSelectStartW) { const telaInicio = this._renderer.worldToScreen(this._rectSelectStartW.x, this._rectSelectStartW.y); this._rectSelectStart = { x: telaInicio.x, y: telaInicio.y }; this._rectSelectStartW = null; } // [224ª]
       const a = this._rectSelectStart, b = this._rectSelectCur || a;
       const mode = this._rectSelectMode;
       this._rectSelectStart = null;
@@ -15469,6 +16728,7 @@ const MapView = {
         const wa = this._selectionSnapPoint(this._renderer.screenToWorld(a.x, a.y));
         const wb = this._selectionSnapPoint(this._renderer.screenToWorld(b.x, b.y));
         if (mode === 'replace') this._selectionRegions = [];
+        if (!this._selectionRegions.length) this._selBase304 = new Set(this._toolSelection);   // [304ª] o que já estava selecionado (por clique) entra na conta
         this._selectionRegions.push({ type: 'rect', x0: wa.x, y0: wa.y, x1: wb.x, y1: wb.y, mode });
         this._recomputeToolSelectionFromRegions();
         this._suppressNextClick = true; // evita que o "clique solto" ao final do arraste substitua a seleção retangular por um clique único
@@ -15483,6 +16743,7 @@ const MapView = {
       // Mesmo motivo do Retângulo acima — usa o snapshot do pointerdown.
       const before = this._lassoBefore || this._snapshotSelection();
       if (draw.mode === 'replace') this._selectionRegions = [];
+      if (!this._selectionRegions.length) this._selBase304 = new Set(this._toolSelection);   // [304ª]
       this._selectionRegions.push({ type: 'lasso', pts: draw.pts, mode: draw.mode });
       this._recomputeToolSelectionFromRegions();
       this._suppressNextClick = true;
@@ -15498,6 +16759,7 @@ const MapView = {
       // Mesmo motivo do Retângulo/Laço acima — usa o snapshot do pointerdown.
       const before = this._ellipseBefore || this._snapshotSelection();
       if (d.mode === 'replace') this._selectionRegions = [];
+      if (!this._selectionRegions.length) this._selBase304 = new Set(this._toolSelection);   // [304ª]
       this._selectionRegions.push({ type: 'ellipse', cx, cy, rx, ry, mode: d.mode });
       this._recomputeToolSelectionFromRegions();
       this._suppressNextClick = true;
@@ -15682,6 +16944,7 @@ const MapView = {
       this._dragTextMoved = false;
       if (!moved) return; // "clique parado" — o evento click cuida (abre o painel de edição)
       this._suppressNextClick = true;
+      this._selecionarAposArraste(['text:' + txt.id]);   /* [255ª] */
       await this._saveMap('_onObjectsPointerUp #5');
       Utils.toast('Texto reposicionado ✓', { type: 'ok' });
       if (this._selectedTextId === txt.id && this._panelEl) this._openTextPanel(txt);
@@ -15789,6 +17052,7 @@ const MapView = {
       this._moveSelDragMoved = false;
       if (!moved) return; // "clique parado" num elemento já selecionado — não faz nada (a ferramenta só move, não seleciona)
       this._suppressNextClick = true;
+      if (drag.selAoSoltar) { let cx = 0, cy = 0, cn = 0; drag.items.forEach((it) => { if (it.startX1 != null) { cx += (it.startX1 + it.startX2) / 2; cy += (it.startY1 + it.startY2) / 2; cn++; } else if (it.startX != null) { cx += it.startX; cy += it.startY; cn++; } }); this._selecionarAposArraste(drag.selAoSoltar, cn ? { x: cx / cn, y: cy / cn } : null); }   /* [255ª] */
       const mapId = this._map.id;
       // Pinos de item persistem à parte (DB.updateItem, mapaX/mapaY) — os
       // outros tipos (parede/câmera/objeto/texto) já foram mutados DIRETO em
@@ -15801,7 +17065,7 @@ const MapView = {
       const fotoDeltas = drag.items.filter((it) => it.kind === 'fotoPin')
         .map((it) => ({ id: it.id, from: { x: it.startX, y: it.startY }, to: { x: it.ref.x, y: it.ref.y } }));
       const elDeltas = drag.items.filter((it) => it.kind !== 'itemPin' && it.kind !== 'fotoPin').map((it) => {
-        if (it.kind === 'wall') return { kind: it.kind, id: it.id, from: { x1: it.startX1, y1: it.startY1, x2: it.startX2, y2: it.startY2 }, to: { x1: it.ref.x1, y1: it.ref.y1, x2: it.ref.x2, y2: it.ref.y2 } };
+        if ((it.kind === 'wall' || it.kind === 'medida2d' || it.kind === 'traco2d')) return { kind: it.kind, id: it.id, from: { x1: it.startX1, y1: it.startY1, x2: it.startX2, y2: it.startY2 }, to: { x1: it.ref.x1, y1: it.ref.y1, x2: it.ref.x2, y2: it.ref.y2 } };
         // Porta/janela PRESA à parede: o que de fato mudou foi
         // posAoLongoDaParede (ver pointermove acima) — x/y do elemento nem
         // foram tocados, então capturar/desfazer com eles aqui seria um
@@ -15877,7 +17141,7 @@ const MapView = {
       const fotoDeltas = drag.items.filter((it) => it.kind === 'fotoPin')
         .map((it) => ({ id: it.id, from: { x: it.x, y: it.y }, to: { x: it.ref.x, y: it.ref.y } }));
       const elDeltas = drag.items.filter((it) => it.kind !== 'itemPin' && it.kind !== 'fotoPin').map((it) => {
-        if (it.kind === 'wall') {
+        if ((it.kind === 'wall' || it.kind === 'medida2d' || it.kind === 'traco2d')) {   /* [305ª] + traço guia */
           return { kind: it.kind, id: it.id, from: { x1: it.x1, y1: it.y1, x2: it.x2, y2: it.y2 }, to: { x1: it.ref.x1, y1: it.ref.y1, x2: it.ref.x2, y2: it.ref.y2 } };
         }
         // Porta/janela PRESA: o que muda de verdade é `anguloExtra` (ver
@@ -15941,18 +17205,21 @@ const MapView = {
     if (this._draggingObject) {
       const obj = this._draggingObject;
       const moved = this._dragMoved;
+      const origAntes255 = this._draggingObjectOrig;   /* [255ª] base do ΔX/ΔY do rodapé */
       this._draggingObject = null;
       this._draggingObjectOrigemOffset = null;
       this._draggingObjectOrig = null;
       this._dragMoved = false;
+      const gcPost = this._gcPostDrag; this._gcPostDrag = null;
       if (!moved) return; // "clique parado" — deixa o evento click cuidar (abre o painel)
       // [20/09/2026 UTC] RODADA 226 (revertendo RODADA 214) — soltar o objeto inteiro em cima da
       // extremidade de outro objeto volta a ser um reposicionamento simples e silencioso, sem
       // nenhum `confirm()` de união/fusão — mesmo que as pontas fiquem visualmente coincidentes,
       // isso é só coincidência geométrica, sem consequência nenhuma no modelo de dados.
       this._suppressNextClick = true;
+      this._selecionarAposArraste(['object:' + obj.id], gcPost && gcPost.novo ? null : origAntes255);   /* [255ª] */
       await this._saveMap('_onObjectsPointerUp #10');
-      Utils.toast('Objeto reposicionado ✓', { type: 'ok' });
+      Utils.toast(gcPost && gcPost.novo ? 'Poste reposicionado ✓' : 'Objeto reposicionado ✓', { type: 'ok' });
       if (this._selectedObjectId === obj.id && this._panelEl) this._openObjectPanel(obj); // painel aberto na hora — atualiza os campos X/Y mostrados
       return;
     }
@@ -15963,6 +17230,7 @@ const MapView = {
       this._dragItemMoved = false;
       if (!moved) return; // "clique parado" — deixa o evento click cuidar (abre a ficha/painel)
       this._suppressNextClick = true;
+      this._selecionarAposArraste(['itemPin:' + pin.id]);   /* [255ª] */
       const item = await DB.getItem(pin.id);
       if (!item) { await this._refreshItensNoMapa(); return; }
       const before = { ...item };
@@ -15984,6 +17252,7 @@ const MapView = {
       this._dragMoved = false;
       if (!moved) return; // "clique parado" — não faz mais nada sozinho (abrir o painel agora exige DOIS cliques, ver 'dblclick')
       this._suppressNextClick = true;
+      this._selecionarAposArraste(['fotoPin:' + pin.id]);   /* [255ª] */
       // [22/09/2026] MUDADO — reposicionar via arraste passa por
       // `CameraPin.save` (ver js/objecttypes/camera.js), que cuida tanto de
       // câmera nova (`map.cameras`) quanto de linha legada (foto+câmera
@@ -16017,6 +17286,7 @@ const MapView = {
       const moved = this._dragMedidaMoved;
       this._draggingMedida2DVertex = null;
       this._dragMedidaMoved = false;
+      if (moved && medida && medida.id != null) this._selecionarAposArraste(['medida2d:' + medida.id]);   /* [236ª] arrastou a ponta → fica selecionada ([255ª] opção geral das Configurações 2D) */
       // ATUALIZADO (04/09/2026), pedido verbatim: "ao posicionar o cursor
       // sobre as extremidades da medida, ela é destacada e se clicar vai
       // junto com o cursor do mouse (reposicionando-a)." — antes, um
@@ -16037,7 +17307,7 @@ const MapView = {
       }
       this._suppressNextClick = true;
       await this._saveMap('_onObjectsPointerUp #11');
-      const mapaDepois = JSON.parse(JSON.stringify(this._map));
+      const mapaDepois = (window.MapaSnap341 ? MapaSnap341.instantaneo(this._map) : JSON.parse(JSON.stringify(this._map)));
       const mapId = this._map.id;
       Utils.toast('Medida da Trena reposicionada ✓', { type: 'ok' });
       History.push({
@@ -16063,7 +17333,7 @@ const MapView = {
       }
       this._suppressNextClick = true;
       await this._saveMap('_onObjectsPointerUp #12');
-      const mapaDepois = JSON.parse(JSON.stringify(this._map));
+      const mapaDepois = (window.MapaSnap341 ? MapaSnap341.instantaneo(this._map) : JSON.parse(JSON.stringify(this._map)));
       const mapId = this._map.id;
       Utils.toast('Traço guia reposicionado ✓', { type: 'ok' });
       History.push({
@@ -16079,14 +17349,16 @@ const MapView = {
     // logo acima, só que pro corpo inteiro (ver _draggingMedida2DBody/
     // _draggingTraco2DBody, topo do arquivo, e _onObjectsPointerDown/Move).
     if (this._draggingMedida2DBody) {
-      const { mapaAntes } = this._draggingMedida2DBody;
+      const { mapaAntes, medida: medArr, orig: origMed } = this._draggingMedida2DBody;
       const moved = this._dragMedidaBodyMoved;
       this._draggingMedida2DBody = null;
       this._dragMedidaBodyMoved = false;
       if (!moved) return; // "clique parado" — deixa o evento click cuidar (inicia uma medida NOVA dali, comportamento de sempre)
       this._suppressNextClick = true;
+      /* [236ª] Pedido: "ao clicar e arrastar uma medida já feita na grade do mapa 2D, ela deve ficar selecionada" */
+      if (medArr && medArr.id != null) this._selecionarAposArraste(['medida2d:' + medArr.id], origMed ? { x: (origMed.x1 + origMed.x2) / 2, y: (origMed.y1 + origMed.y2) / 2 } : null);   /* [255ª] opção geral das Configurações 2D */
       await this._saveMap('_onObjectsPointerUp #13');
-      const mapaDepois = JSON.parse(JSON.stringify(this._map));
+      const mapaDepois = (window.MapaSnap341 ? MapaSnap341.instantaneo(this._map) : JSON.parse(JSON.stringify(this._map)));
       const mapId = this._map.id;
       Utils.toast('Medida da Trena reposicionada ✓', { type: 'ok' });
       History.push({
@@ -16097,14 +17369,15 @@ const MapView = {
       return;
     }
     if (this._draggingTraco2DBody) {
-      const { mapaAntes } = this._draggingTraco2DBody;
+      const { mapaAntes, traco: trArr } = this._draggingTraco2DBody;
       const moved = this._dragTracoBodyMoved;
       this._draggingTraco2DBody = null;
       this._dragTracoBodyMoved = false;
       if (!moved) return; // "clique parado" — deixa o evento click cuidar (inicia um traço NOVO dali, comportamento de sempre)
       this._suppressNextClick = true;
+      if (trArr && trArr.id != null) this._selecionarAposArraste(['traco2d:' + trArr.id]);   /* [255ª] */
       await this._saveMap('_onObjectsPointerUp #14');
-      const mapaDepois = JSON.parse(JSON.stringify(this._map));
+      const mapaDepois = (window.MapaSnap341 ? MapaSnap341.instantaneo(this._map) : JSON.parse(JSON.stringify(this._map)));
       const mapId = this._map.id;
       Utils.toast('Traço guia transladado ✓', { type: 'ok' });
       History.push({
@@ -16133,10 +17406,10 @@ const MapView = {
     // SEMPRE "só a camada ativa, exata" — agora usa a regra configurável
     // (isolado | atual-e-abaixo), com "isolado" continuando o padrão
     // idêntico ao comportamento antigo.
-    const onActiveLayer = (layerId) => !layerScoped || this._layerInteractable(layerId);
+    const onActiveLayer = (layerId) => this._layerInteractable(layerId);   /* [216ª] hover e seleção SEMPRE por camada ("os destaques, nem a seleção devem ocorrer nestes objetos nas outras camadas") */ void layerScoped;
     let best = null, bestD = thresholdPx;
     (this._map.points || []).forEach((p) => {
-      if (!this._layerVisible(p.layerId)) return;
+      if (!this._layerVisible(p.layerId) || !onActiveLayer(p.layerId)) return;
       const s = this._renderer.worldToScreen(p.x, p.y);
       const d = Math.hypot(s.x - sx, s.y - sy);
       if (d < bestD) { bestD = d; best = { kind: 'point', id: p.id }; }
@@ -16166,12 +17439,26 @@ const MapView = {
       if (!this._pointInDoorWindowShape(janela, false, sx, sy, thresholdPx)) return;
       if (0 < bestD) { bestD = 0; best = { kind: 'janela', id: janela.id }; }
     });
+    /* [326ª] "O clique para selecionar o objeto parede deve ser apenas na área de seu desenho. Atualmente, ao clicar perto da extremidade, a
+       parede acaba sendo selecionada." — antes valia a distância até a linha de centro com uma folga de ~16 px (a ponta "pegava" o clique
+       bem fora do desenho); agora vale o contorno desenhado (com curvatura e ponta com caixa), com 2 px de folga só para paredes finas. */
+    const _contorno326 = window.ParedeVinculos288 && ParedeVinculos288.contornoParede, _z326 = this._renderer.view.zoom || 1;
+    const _dentro326 = (poly, x, y) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j]; if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / ((yj - yi) || 1e-12) + xi)) c = !c; } return c; };
     (this._map.walls || []).forEach((w) => {
       if (!this._layerVisible(w.layerId) || !onActiveLayer(w.layerId)) return;
       const a = this._renderer.worldToScreen(w.x1, w.y1);
       const b = this._renderer.worldToScreen(w.x2, w.y2);
       const d = this._distToSegment(sx, sy, a.x, a.y, b.x, b.y);
-      if (d < bestD) { bestD = d; best = { kind: 'wall', id: w.id }; }
+      if (_contorno326) {
+        const meiaPx = ((+w.espessura || 0.12) * _z326) / 2;
+        let ok = false;
+        if (meiaPx >= 3) { const wp = this._renderer.screenToWorld(sx, sy); ok = _dentro326(_contorno326(w), wp.x, wp.y); }
+        else ok = d <= 3 && this._distToSegment(sx, sy, a.x, a.y, b.x, b.y) <= 3 && (() => { const abx = b.x - a.x, aby = b.y - a.y, l2 = abx * abx + aby * aby || 1e-9, t = ((sx - a.x) * abx + (sy - a.y) * aby) / l2; return t >= 0 && t <= 1; })();
+        if (ok && (!best || best.kind === 'wall' || d < bestD)) { if (!best || best.kind !== 'wall' || d < bestD) { bestD = Math.min(bestD, d); best = { kind: 'wall', id: w.id }; } }
+        return;
+      }
+      const tolW = Math.max(this._tolZoom(thresholdPx), ((w.espessura || 0.12) * this._renderer.view.zoom) / 2 + 2);   // [125ª] a área de teste da parede acompanha o zoom (espessura desenhada)
+      if (d < tolW && (!best || d < bestD)) { bestD = Math.min(bestD, d); best = { kind: 'wall', id: w.id }; }
     });
     // BUG CORRIGIDO (03/09/2026), pedido verbatim do usuário: "Deve dar para
     // mover o objeto de foto... porém, atualmente, nem hover destaca quando
@@ -16189,9 +17476,13 @@ const MapView = {
       const d = Math.hypot(s.x - sx, s.y - sy);
       if (d < bestD) { bestD = d; best = { kind: 'fotoPin', id: f.id }; }
     });
+    const _so = this._ortoObjetoSob(sx, sy);   // [124ª] raio ortográfico (ver _hitTestObject)
+    const _tolO = (this._renderer && this._renderer.ortoImagem) ? Math.min(thresholdPx, 5) : thresholdPx;
     (this._map.objects || []).forEach((o) => {
       if (!this._layerVisible(o.layerId) || !onActiveLayer(o.layerId)) return;
-      if (!this._pointInObjectShape(o, sx, sy, thresholdPx)) return;
+      if (_so && _so.tipo === 'object') { if (o.id !== _so.id) return; }
+      else if (_so && (_so.tipo === 'wall' || _so.tipo === 'porta' || _so.tipo === 'janela')) return;
+      else if (!this._pointInObjectShape(o, sx, sy, _tolO)) return;
       // Uma forma desenhada (retângulo/polígono/imagem) foi testada contra o
       // molde EXATO acima (ver _pointInObjectShape) — "dentro" já é prova
       // suficiente de acerto, então entra com distância ~0 (sempre vence o
@@ -16204,6 +17495,7 @@ const MapView = {
       const d = isShape ? 0 : Math.hypot(s.x - sx, s.y - sy);
       // [49ª rodada] Sobreposição: entre objetos, vence o de maior TOPO (a mesa, mesmo com o centro do gabinete embaixo dela mais perto do cursor); só no empate de topo vale a regra antiga.
       const ant = best && best.kind === 'object' ? (this._map.objects || []).find((q) => q.id === best.id) : null;
+      if (ant && (ant.tipo === 'guarda-corpo') !== (o.tipo === 'guarda-corpo')) { if (o.tipo === 'guarda-corpo') { bestD = 0; best = { kind: 'object', id: o.id }; } return; }   // [121ª] mesma regra de _hitTestObject: o corrimão (tubo/postes) sob o cursor vence a escada/mesa sob ele — igual à ferramenta Objetos
       if (ant) {
         const ta = this._topoObjetoMundo(ant), tn = this._topoObjetoMundo(o);
         if (ant.tipo === 'telha' && o.tipo === 'telha' && Math.abs(tn - ta) < 1e-6) { if (this._areaTelha(o) <= this._areaTelha(ant)) { bestD = 0; best = { kind: 'object', id: o.id }; } return; }   // [89ª] idem _hitTestObject
@@ -16282,7 +17574,7 @@ const MapView = {
     const activeLayerId = this._activeLayerId;
     (this._map.walls || []).forEach((w) => {
       if (!this._layerVisible(w.layerId)) return; // parede numa camada escondida não deve responder a hover/toque
-      if (layerScoped && w.layerId && w.layerId !== activeLayerId) return;
+      if (!this._layerInteractable(w.layerId)) return;   /* [216ª] sempre por camada */ void layerScoped; void activeLayerId;
       const a = this._renderer.worldToScreen(w.x1, w.y1);
       const b = this._renderer.worldToScreen(w.x2, w.y2);
       if (Math.hypot(sx - a.x, sy - a.y) < magnetZone || Math.hypot(sx - b.x, sy - b.y) < magnetZone) return;
@@ -16350,7 +17642,34 @@ const MapView = {
    *  exato aresta-a-aresta. Ícone comum (sem forma desenhada, o "disco" de
    *  sempre) continua um círculo de raio fixo, com a folga de sempre
    *  (`thresholdPx`) — não mudou. */
+  /** [101ª] Guarda-corpo desenhado livremente: pontos do traçado em coordenadas de TELA (mesma conversão do desenho 2D: pontos locais girados por `angulo` em volta do centro). */
+  _trajetoLivreTela(o) {
+    const pts = window.CustomRailing.caminho(o), a = o.angulo || 0, c = Math.cos(a), sn = Math.sin(a);
+    return pts.map((p) => this._renderer.worldToScreen(o.x + p[0] * c - p[1] * sn, o.y + p[0] * sn + p[1] * c));
+  },
+  /** [125ª] Tolerância de hover/clique que ACOMPANHA o zoom: a folga em px só existe para facilitar acertar coisas finas em zoom baixo; ao ampliar, o elemento desenhado cresce e a folga encolhe (até 4 px), então a área de teste passa a ser a do próprio desenho e some a ambiguidade entre objetos vizinhos. */
+  _tolZoom(thresholdPx = 16) {
+    const z = (this._renderer && this._renderer.view && this._renderer.view.zoom) || 32;
+    return Math.max(4, Math.min(thresholdPx, thresholdPx * 32 / Math.max(1, z)));
+  },
+
+  /** [150ª rodada] Configurações 2D › Renderização › "Ocultar tetos e telhados na visão de cima": forros, tetos e telhas não são desenhados nem
+   *  clicáveis no 2D (nos dois modos de renderização), para ver e mexer no que está embaixo. No "Ver em 3D" eles continuam. */
+  _tetoOculto2D(o) { const c = (window.MapConfig && MapConfig._cache) || {}; return !!(c.ortoOcultarTetos && o && /^(teto|telha|laje-teto|forro)/.test(o.tipo || '')); },
   _pointInObjectShape(o, sx, sy, thresholdPx = 16) {
+    if (this._tetoOculto2D(o)) return false;
+    // [101ª] Guarda-corpo LIVRE: hover/clique/arraste só no TUBO — distância ao traçado menor que a tolerância, exatamente como o teste da PAREDE (_hitTestDrawable, kind 'wall'); a caixa do objeto não conta.
+    if (o.tipo === 'guarda-corpo' && window.CustomRailing && window.CustomRailing.cfgDe(o).formato === 'livre') {
+      const t = this._trajetoLivreTela(o); let d = Infinity;
+      for (let i = 0; i < t.length - 1; i++) d = Math.min(d, this._distToSegment(sx, sy, t[i].x, t[i].y, t[i + 1].x, t[i + 1].y));
+      // [124ª] a tolerância acompanha o ZOOM: o tubo desenhado cresce com o zoom, então a área de teste cresce junto (meia-largura do tubo na tela + folga), em vez de ficar sempre do mesmo tamanho
+      const CRz = window.CustomRailing, esp = +CRz.cfgDe(o).espessura || 0.06, meio = esp * (this._renderer.view.zoom || 32) / 2;
+      return d < Math.max(this._tolZoom(thresholdPx), meio + 2);
+    }
+    // [147ª rodada] ROTA de Eletrocalha/Perfilado/Canaleta: só a faixa da calha (largura real + tolerância do zoom), não a caixa envolvente — rotas em L/U não "engolem" o que está dentro delas.
+    // [150ª rodada] TODOS os objetos CT (rotas E peças avulsas: eletrocalhas, perfilados, canaletas, eletrodutos, tubulações) — hover/clique pelo
+    //   DESENHO (faixa da rota, traço do tubo com o diâmetro real, pegada da peça) + folga de poucos pixels; a caixa envolvente não conta.
+    if (window.CableTraySystem && window.CableTraySystem.ehCT(o.tipo) && window.CableTraySystem.contem2D) { const w = this._renderer.screenToWorld(sx, sy), z = this._renderer.view.zoom || 32; return window.CableTraySystem.contem2D(o, w.x, w.y, Math.min(this._tolZoom(thresholdPx), 6) / z); }
     // [89ª rodada] TELHA: a caixa de teste é o CONTORNO real (águas/recortes), não a caixa retangular do objeto — telhados sobrepostos/unidos ficam selecionáveis cada um na sua parte.
     if (o.tipo === 'telha' && window.PisoCustom && window.PisoCustom.tem(o)) { const w = this._renderer.screenToWorld(sx, sy); return Mapping.pointInObjectFootprint(o, w.x, w.y); }
     const s = this._renderer.worldToScreen(o.x, o.y);
@@ -16406,7 +17725,7 @@ const MapView = {
     const cos = Math.cos(-ang), sin = Math.sin(-ang);
     const dx = sx - s.x, dy = sy - s.y;
     const lx = dx * cos - dy * sin, ly = dx * sin + dy * cos;
-    const hw = largura / 2 + thresholdPx, hh = esp / 2 + thresholdPx;
+    const tolDJ = this._tolZoom(thresholdPx), hw = largura / 2 + tolDJ, hh = esp / 2 + tolDJ;
     return Math.abs(lx) <= hw && Math.abs(ly) <= hh;
   },
 
@@ -16453,6 +17772,13 @@ const MapView = {
 
   _hitTestObject(sx, sy, thresholdPx = 16) {
     if (!this._map) return null;
+    // [124ª] modo 'Câmera ortográfica': o raio vertical decide (primeiro objeto atingido por cima); sem acerto cai no teste por proximidade, mas com tolerância pequena
+    const _so = this._ortoObjetoSob(sx, sy);
+    if (_so) {
+      if (_so.tipo === 'object') { const oo = (this._map.objects || []).find((q) => q.id === _so.id); if (oo && this._layerVisible(oo.layerId) && this._layerInteractable(oo.layerId)) return oo; }
+      else if (_so.tipo === 'wall' || _so.tipo === 'porta' || _so.tipo === 'janela') return null;   // algo de parede/abertura está por cima: não é objeto
+    }
+    if (this._renderer && this._renderer.ortoImagem) thresholdPx = Math.min(thresholdPx, 5);
     let best = null;
     // [21/09/2026] O objeto colocado DEPOIS (mais adiante em map.objects = desenhado por cima no 2D) recebe o clique/arraste
     // quando vários se sobrepõem — antes ganhava o de centro mais perto, e a mesa (grande) acabava ficando com o clique
@@ -16469,6 +17795,9 @@ const MapView = {
       // [47ª rodada] Mesmo critério do desenho 2D (_renderFrame): vence o de MAIOR elevação (o que está por cima);
       // empate -> o mais recente na lista. Assim o gabinete sob a mesa não rouba o clique da mesa, e o que está sobre ela, sim.
       if (best && o.tipo === 'telha' && best.tipo === 'telha' && Math.abs(topo(o) - topo(best)) < 1e-6) { if (this._areaTelha(o) <= this._areaTelha(best)) best = o; return; }   // [89ª] telhados na mesma área: o menor (por cima do maior) recebe o clique
+      // [115ª] guarda-corpo/corrimão: se o cursor entrou na SUA área de teste (tubo/postes), ele vence qualquer outro objeto (ex.: a escada sob ele, cujo topo é mais alto)
+      const gcO = o.tipo === 'guarda-corpo', gcB = !!best && best.tipo === 'guarda-corpo';
+      if (best && gcB !== gcO) { if (gcO) best = o; return; }
       if (!best || topo(o) >= topo(best)) best = o;
     });
     return best;
@@ -16484,6 +17813,7 @@ const MapView = {
     // ("Mesa"), não o nome genérico da forma ("Retângulo") — mais claro no
     // histórico ("Desenho Mesa" em vez de "Desenho Retângulo").
     if (obj.tipo) return window.Icons?.labelForAnyKey?.(obj.tipo) || obj.tipo;
+    if (obj.customMesh) return obj.malha317 || 'Malha 3D';   /* [317ª] objeto do Modelador (Novo Cubo, primitivas) */
     if (obj.forma === 'retangulo') return 'Retângulo';
     if (obj.forma === 'poligono') return 'Polígono';
     if (obj.forma === 'imagem') return 'Imagem';
@@ -16560,7 +17890,7 @@ const MapView = {
     try { this._restaurar3DDraft(); } catch (e) { /* ignora */ }   // [82ª rodada] desfaz no 3D o que o gizmo mostrou ao vivo
     if (this._formaDraft.reedit && this._map) {
       this._map.objects = this._map.objects || [];
-      this._map.objects.push(this._formaDraft.reedit.orig);
+      { const re = this._formaDraft.reedit, r = re.ref; if (r && r.id === re.orig.id && !this._map.objects.includes(r)) { Object.keys(r).forEach((k) => { delete r[k]; }); Object.assign(r, re.orig); this._map.objects.push(r); } else this._map.objects.push(re.orig); }   /* [235ª] mesmo objeto do painel */
       Mapping.recalcBounds(this._map);
     }
     this._formaDraft = null;
@@ -16701,7 +18031,7 @@ const MapView = {
       // [71ª rodada] Texto 3D: o objeto sai do mapa durante a reedição e é desenhado a partir do rascunho — precisa levar os parâmetros do texto
       // (mesma referência de `obj.texto3d`, assim o cache da malha do Texto3D.mesh não recalcula a cada quadro).
       texto3d: obj.tipo === 'texto3d' ? (obj.texto3d || (obj.texto3d = {})) : undefined,
-      reedit: { id: obj.id, orig },
+      reedit: { id: obj.id, orig, ref: obj },   /* [235ª] ref: objeto do painel (fora do mapa durante o gizmo) */
     };
     // [73ª rodada] Texto 3D: a caixa do gizmo passa a ser a caixa JUSTA das letras (centro da caixa, não a origem do objeto) e redimensioná-la
     // ESTICA o Texto de verdade. O rascunho guarda a caixa em (x, y, largura, profundidade) como qualquer forma; `textoBase` guarda a relação
@@ -16734,6 +18064,18 @@ const MapView = {
   _applyFormaDraftFieldPatch(patch) {
     const d = this._formaDraft;
     if (!d) return;
+    /* [235ª] Texto: a pose (origem + escala) é lida ANTES — o patch do Texto traz largura/profundidade da caixa simétrica (dimsFor), que não são a caixa do gizmo */
+    let poseT = null;
+    if (patch && 'texto3d' in patch && d.texto3d !== undefined) { poseT = this._texto3dDraftPose(d); patch = Object.assign({}, patch); delete patch.largura; delete patch.profundidade; }
+    /* [337ª] "Ao alterar a Posição X do objeto Texto para '-88', e fechar e abrir novamente o painel, o valor fica '-102,057327'". Com o gizmo do Texto ativo o
+     *  rascunho guarda o CENTRO da caixa justa das letras (texto alinhado à esquerda: longe da origem), e o painel mandava a posição da ORIGEM direto para
+     *  esse centro — ao concluir, a origem andava a distância centro↔origem. Agora X/Z do painel movem a origem (o centro da caixa vai junto). */
+    if (d.textoBase && ('x' in patch || 'y' in patch)) {
+      const pose = this._texto3dDraftPose(d);
+      if (pose && 'x' in patch) d.x += patch.x - pose.x;
+      if (pose && 'y' in patch) d.y += patch.y - pose.y;
+      patch = Object.assign({}, patch); delete patch.x; delete patch.y;
+    }
     if ('x' in patch) d.x = patch.x;
     if ('y' in patch) d.y = patch.y;
     if ('angulo' in patch) d.angulo = patch.angulo;
@@ -16752,14 +18094,43 @@ const MapView = {
     // rascunho enquanto ele está fora de this._map.objects — ver o overlay
     // `formaDraft` montado logo depois de _formaDraft, no render()).
     if ('reticuloOrigemModo' in patch) d.reticuloOrigemModo = patch.reticuloOrigemModo;
-    if ('piso' in patch && d.reedit) d.reedit.orig.piso = patch.piso; // não faz parte do rascunho visual — só vai junto na reinserção final
+    /* [235ª] piso/elevação agora vão para `reedit.vivoEdicao` (abaixo), não para `reedit.orig` — assim o Ctrl+Z da reedição devolve o valor anterior */
     // "Altura em relação ao chão" da imagem (obj.elevacao, ver
     // _openObjectPanel/isImagem, pedido do usuário 25/08/2026) — mesmo
     // padrão do 'piso' logo acima: é um dado só de 3D (2D é vista de cima,
     // sem eixo vertical), não faz parte do desenho do rascunho, então grava
     // direto no objeto original guardado em `reedit.orig` e só volta pra
     // grade de verdade ao finalizar a reedição (ver _finalizeFormaDraft).
-    if ('elevacao' in patch && d.reedit) d.reedit.orig.elevacao = patch.elevacao;
+    /* [235ª] Pedido: "mesmo alterando o campo Texto, o texto na grade do mapa 2D (nem 3D) muda". Causa: com o gizmo ativo o objeto sai do mapa e só
+       as chaves acima chegavam ao rascunho — `texto3d` (e qualquer outra, como modelo/opções do pilar) era descartada, e ao concluir o gizmo o
+       rascunho regravava o texto antigo. Agora: o Texto troca os parâmetros do rascunho mantendo a origem/escala; as demais chaves são guardadas
+       em `reedit.vivoEdicao` (entram no desenho do rascunho e no objeto final) e também no objeto do painel (leituras seguintes veem o valor novo). */
+    if ('texto3d' in patch && d.texto3d !== undefined && window.Texto3D) {
+      const pose = poseT;
+      const novo = Object.assign({}, patch.texto3d || {});
+      if (pose) { novo.escalaX = pose.escalaX; novo.escalaZ = pose.escalaZ; }
+      d.texto3d = novo;
+      const T3 = window.Texto3D, bb = T3.bbox2D({ texto3d: novo });
+      if (bb.x0 <= bb.x1) {
+        const ox = pose ? pose.x : d.x, oy = pose ? pose.y : d.y;
+        const w = Math.max(0.02, bb.x1 - bb.x0), h = Math.max(0.02, bb.y1 - bb.y0), cx = (bb.x0 + bb.x1) / 2, cy = (bb.y0 + bb.y1) / 2;
+        const a0 = d.angulo || 0, c0 = Math.cos(a0), s0 = Math.sin(a0);
+        d.textoBase = { w0: w, h0: h, cx, cy, ex0: novo.escalaX > 0 ? novo.escalaX : 1, ez0: novo.escalaZ > 0 ? novo.escalaZ : 1 };
+        d.x = ox + cx * c0 - cy * s0; d.y = oy + cx * s0 + cy * c0;
+        d.largura = w; d.profundidade = h;
+      }
+    }
+    if (d.reedit) {
+      const TRATADAS = { x: 1, y: 1, angulo: 1, largura: 1, profundidade: 1, altura: 1, cor: 1, lados: 1, raio: 1, reticuloOrigemModo: 1, texto3d: 1 };
+      const resto = {}; let tem = false;
+      Object.keys(patch).forEach((k) => { if (!TRATADAS[k]) { resto[k] = patch[k]; tem = true; } });
+      if (tem) {
+        d.reedit.vivoEdicao = Object.assign(d.reedit.vivoEdicao || {}, resto);
+        if (d.reedit.ref) Object.assign(d.reedit.ref, resto);
+      }
+      this._redrawDirty = true;   /* [235ª] redesenha o rascunho na hora */
+      if (d.reedit.ref) { if ('texto3d' in patch) d.reedit.ref.texto3d = patch.texto3d; ['altura', 'cor', 'lados', 'angulo', 'largura', 'profundidade'].forEach((k) => { if (k in patch) d.reedit.ref[k] = patch[k]; }); }
+    }
     this._agendarSync3DDraft();   // [82ª rodada] campos do painel durante o gizmo -> 3D na hora
   },
 
@@ -16855,10 +18226,15 @@ const MapView = {
       // `before` abaixo) — ao contrário de uma forma nova, não gera id novo
       // nem muda de camada sozinha.
       const before = reedit.orig;
-      const after = { ...before, ...extra, x: ox, y: oy };
+      const after = { ...before, ...(reedit.vivoEdicao || {}), ...extra, x: ox, y: oy };   /* [235ª] campos do painel mudados durante o gizmo */
       if (before.pisoPoligono && window.PisoCustom && before.largura > 0 && before.profundidade > 0) after.pisoPoligono = window.PisoCustom.escalado(before.pisoPoligono, (extra.largura || before.largura) / before.largura, (extra.profundidade || before.profundidade) / before.profundidade);   // [89ª] gizmo estica o contorno
       this._map.objects = this._map.objects || [];
-      this._map.objects.push(after);
+      /* [235ª] devolve ao mapa o MESMO objeto que o painel de propriedades segura (reedit.ref), com os dados finais — antes era um objeto novo e o
+         painel aberto passava a editar uma cópia solta. O Histórico guarda uma cópia congelada (afterSnap). */
+      const afterSnap = { ...after };
+      let vivoObj = after;
+      if (reedit.ref && reedit.ref.id === after.id && !this._map.objects.includes(reedit.ref)) { const r = reedit.ref; Object.keys(r).forEach((k) => { delete r[k]; }); Object.assign(r, after); vivoObj = r; }
+      this._map.objects.push(vivoObj);
       Mapping.recalcBounds(this._map);
       await this._saveMap('_finalizeFormaDraft #1');
       const mapId = this._map.id, objId = after.id;
@@ -16900,7 +18276,7 @@ const MapView = {
           const m = await DB.getMap(mapId);
           if (!m) return;
           m.objects = (m.objects || []).filter((o) => o.id !== objId);
-          m.objects.push({ ...after });
+          m.objects.push({ ...afterSnap });
           Mapping.recalcBounds(m);
           await DB.saveMap(m);
           await this._reloadMapIfShowing(mapId);
@@ -17452,7 +18828,7 @@ const MapView = {
     if (!this._map) return null;
     let best = null, bestD = Infinity;
     (this._map.textos || []).forEach((t) => {
-      if (!this._layerVisible(t.layerId)) return;
+      if (!this._layerVisible(t.layerId) || !this._layerInteractable(t.layerId)) return;   /* [216ª] */
       const s = this._renderer.worldToScreen(t.x, t.y);
       const tam = t.tamanho || 14;
       const largura = Math.max(20, (t.content || '').length * tam * 0.55);
@@ -17791,18 +19167,24 @@ const MapView = {
   /** Todas as paredes conectadas (por vértices EXATAMENTE coincidentes) à
    *  parede "startWallId" — a "polilinha" visual à qual ela pertence. Uma
    *  reta desenhada sem encaixe em nada mais forma uma cadeia de tamanho 1. */
-  _connectedWallIds(startWallId) {
+  _connectedWallIds(startWallId, _idx) {
     const walls = this._map.walls || [];
     const key = (x, y) => `${x.toFixed(4)},${y.toFixed(4)}`;
-    const byPoint = new Map();
-    walls.forEach((w) => {
-      [[w.x1, w.y1], [w.x2, w.y2]].forEach(([x, y]) => {
-        const k = key(x, y);
-        if (!byPoint.has(k)) byPoint.set(k, []);
-        byPoint.get(k).push(w.id);
+    /* [214ª] `_idx` (índice pronto, ver _buildNavElementsList) evita refazer o mapa de vértices a cada parede — antes era O(paredes²)
+       a cada atualização do rodapé ("Itens: N"), ~0,3 s por quadro no arranha-céu (1.351 paredes). */
+    let byPoint = _idx && _idx.byPoint, byId = _idx && _idx.byId;
+    if (!byPoint) {
+      byPoint = new Map();
+      walls.forEach((w) => {
+        [[w.x1, w.y1], [w.x2, w.y2]].forEach(([x, y]) => {
+          const k = key(x, y);
+          if (!byPoint.has(k)) byPoint.set(k, []);
+          byPoint.get(k).push(w.id);
+        });
       });
-    });
-    const byId = new Map(walls.map((w) => [w.id, w]));
+      byId = new Map(walls.map((w) => [w.id, w]));
+      if (_idx) { _idx.byPoint = byPoint; _idx.byId = byId; }
+    }
     const visited = new Set();
     const stack = [startWallId];
     while (stack.length) {
@@ -18095,11 +19477,15 @@ const MapView = {
     // correção do hit-test geral/clique, senão o ghost continuava
     // aparecendo (em vez de sumir) perto de uma ponta de uma porta/janela
     // já existente, não bem no centro dela.
-    const hitExisting = isDoor
-      ? (this._map.portas || []).find((d) => this._pointInDoorWindowShape(d, true, sx, sy, 16))
-      : (this._map.janelas || []).find((j) => this._pointInDoorWindowShape(j, false, sx, sy, 16));
-    if (hitExisting) return null;
+    /* [334ª] "tendo uma parede exatamente em cima da outra, porém em camadas diferentes e na parede de baixo ter uma janela, ao tentar colocar
+       uma janela na parede de cima, o destaque da janela (ghost) não aparece" — só conta como "já existe aqui" a porta/janela da MESMA parede
+       que vai receber a nova (ou, solta, numa camada com que se pode interagir) */
     const attach = this._hitTestWallForAttach(sx, sy);
+    const contaExistente334 = (el) => (el.parentWallId ? !!(attach && el.parentWallId === attach.wall.id) : (typeof this._layerInteractable !== 'function' || this._layerInteractable(el.layerId) !== false));
+    const hitExisting = isDoor
+      ? (this._map.portas || []).find((d) => contaExistente334(d) && this._pointInDoorWindowShape(d, true, sx, sy, 16))
+      : (this._map.janelas || []).find((j) => contaExistente334(j) && this._pointInDoorWindowShape(j, false, sx, sy, 16));
+    if (hitExisting) return null;
     // [18/09/2026 UTC] NOVO (RODADA 145) — mesmo `elevacaoBase` calculado em
     // _onCanvasClick, ver comentário grande lá — o ghost precisa refletir a
     // mesma base (piso etc.) que o clique de verdade usaria, senão a prévia
@@ -18165,7 +19551,9 @@ const MapView = {
     // no ponto médio dos 2 dedos (em vez do cursor do mouse) — afastar os
     // dedos amplia, aproximar reduz, exatamente como o pedido descreve.
     const touchPointers = new Map();
+    this._toquesPan309 = touchPointers;   /* [309ª] o "Mover tudo junto" (js/camadas/camadas-estrutura.js) registra aqui o 1º dedo: com o 2º dedo vira pinça de zoom */
     let pinchStartDist = 0;
+    let chordPan = null;   /* [255ª] pan com o botão do meio apertado durante um arraste do esquerdo (ver pointermove) */
 
     // Botão do meio do mouse: sem isto, o navegador ativa sozinho o
     // "autoscroll" dele (aquele ícone de bússola que rola a página ao mover
@@ -18320,6 +19708,21 @@ const MapView = {
         pinchStartDist = dist; // delta incremental por quadro, igual ao fator por evento do wheel
         return; // pinça consome o gesto — não cai no pan de 1 dedo abaixo
       }
+      /* [255ª] Pedido: "Ao clicar e arrastar um objeto ou grupos de objetos, enquanto se arrasta, deve ser possível usar o botão do meio do mouse
+         para mover a grade." Um 2º botão apertado com outro já pressionado NÃO gera pointerdown (Pointer Events: só um pointermove com
+         `buttons` mudando) — por isso o pan "acordeado" mora aqui: com o arraste do esquerdo ativo e o bit do meio (4) em `buttons`, a grade
+         anda com o cursor e o objeto segue preso ao cursor (âncoras de mundo congeladas, ver _congelarAncoraArraste/_reaplicarArraste). */
+      if (!dragging && e.pointerType !== 'touch' && (e.buttons & 4) && this._arrasteEsquerdoAtivo()) {
+        if (!chordPan) { this._congelarAncoraArraste(); chordPan = { x: e.clientX, y: e.clientY }; this._panDragging = true; return; }
+        const cdx = e.clientX - chordPan.x, cdy = e.clientY - chordPan.y; chordPan = { x: e.clientX, y: e.clientY };
+        const crot = this._renderer.view.rot || 0; let cwx = cdx, cwy = cdy;
+        if (crot) { const cc = Math.cos(crot), cs = Math.sin(crot); cwx = cdx * cc + cdy * cs; cwy = -cdx * cs + cdy * cc; }
+        this._renderer.view.cx -= cwx / this._renderer.view.zoom; this._renderer.view.cy -= cwy / this._renderer.view.zoom;
+        this._redrawDirty = true;
+        this._reaplicarArraste(e);
+        return;
+      }
+      if (chordPan && !(e.buttons & 4)) { chordPan = null; this._panDragging = false; }
       if (!dragging) return;
       const dx = e.clientX - lastX, dy = e.clientY - lastY;
       lastX = e.clientX; lastY = e.clientY;
@@ -18387,9 +19790,9 @@ const MapView = {
         }
         midClickStart = null;
       }
-      dragging = false; this._panDragging = false; this._mapDragRotateDrag = null; _endTouchPinch(e);
+      dragging = false; chordPan = null; this._panDragging = false; this._mapDragRotateDrag = null; _endTouchPinch(e);
     });
-    canvas.addEventListener('pointercancel', (e) => { dragging = false; this._panDragging = false; this._mapDragRotateDrag = null; _endTouchPinch(e); });
+    canvas.addEventListener('pointercancel', (e) => { dragging = false; chordPan = null; this._panDragging = false; this._mapDragRotateDrag = null; _endTouchPinch(e); });
     canvas.addEventListener('wheel', (e) => {
       e.preventDefault();
       // Zoom EM DIREÇÃO AO CURSOR: acha o ponto do mundo que está embaixo do
@@ -18408,6 +19811,7 @@ const MapView = {
       const sx = (e.clientX - rect.left) * (canvas.width / rect.width);
       const sy = (e.clientY - rect.top) * (canvas.height / rect.height);
       const view = this._renderer.view;
+      this._congelarAncoraArraste();   /* [255ª] zoom no meio de um arraste: a pegada fica presa ao cursor */
       const worldBefore = this._screenToWorldRaw(sx, sy);
       // Faixa de zoom widened pra cobrir os degraus do slider (linha B da
       // bottombar-mapa, 1%–200% — ver ZOOM_STEPS_PCT) — antes era um clamp
@@ -18427,6 +19831,7 @@ const MapView = {
       // aqui: ele já lê view.zoom direto a cada quadro, então fica exato/
       // contínuo mesmo com o slider "arredondando" pra um dos 11 degraus.
       this._syncZoomSliderPosition();
+      this._reaplicarArraste(e);   /* [255ª] o objeto arrastado acompanha o zoom sem esperar o mouse mexer */
     }, { passive: false });
   },
 
@@ -18455,6 +19860,7 @@ const MapView = {
     const panel = document.createElement('div');
     panel.className = 'map2d-props-panel';
     panel.innerHTML = html;
+    panel._ctxHist = this;   /* [235ª] PainelHistorico: de quem é este painel (MapView ou View3D) */
     // [15/09/2026 UTC] NOVO — pedido verbatim: "No 'Ver em 3D', ao clicar
     // em 'propriedades', deve aparecer a mesma janela que nas propriedades
     // do mapa 2D." Fallback pra `this._container` direto quando não existe
@@ -18553,22 +19959,61 @@ const MapView = {
 
   /** [91ª] Andar / Y global / Y local das PORTAS e JANELAS (mesmo trio dos demais objetos). Y local = base da peça acima do chão do andar
    *  (`elevacaoBase` + `alturaPeitoril`); Y global = andar × altura do andar + Y local. Presa numa parede, o andar é o DA PAREDE (somente leitura). */
+  /** [216ª] Campo "Camada" (seção Posição, logo abaixo de "Andar"), igual em TODOS os painéis de propriedades (objeto, parede, porta, janela,
+   *  texto, medida, pino de item…). Pedido verbatim: "Nas propriedades de todos os objetos, na seção 'Posição', deve ser possível definir a
+   *  camada do objeto. Este campo deve ficar logo abaixo do campo 'Andar'." */
+  _camadaFieldHtml(prefix, el) {
+    const ls = (this._map && this._map.layers) || []; if (!ls.length || !el) return '';
+    const esc = (t) => Utils.escapeHtml(String(t == null ? '' : t)), atual = el.layerId && ls.some((l) => l.id === el.layerId) ? el.layerId : '';
+    const ops = (atual ? '' : '<option value="" selected>(sem camada)</option>') + ls.map((l) => '<option value="' + esc(l.id) + '"' + (l.id === atual ? ' selected' : '') + '>' + esc((l.nome || l.id) + (l.visivel === false ? ' (oculta)' : '') + (l.bloqueada ? ' 🔒' : '')) + '</option>').join('');
+    return '<label class="map-panel-field" title="Camada em que este elemento está (mesma lista do botão 🗂️ Camadas). Trocar aqui move o elemento para a outra camada — visibilidade, bloqueio e opacidade passam a ser os dela."><span>Camada</span><select id="' + prefix + '-camada">' + ops + '</select></label>';
+  },
+  /** [218ª] mantém a lista "Tipo" (porta/janela) em dia enquanto Largura/Altura são digitadas: medidas diferentes das do tipo → acrescenta e
+   *  seleciona "✏️ Personalizado"; voltando às medidas do tipo → volta ao tipo. `preset` = { largura, altura } do tipo atual (ou null). */
+  _syncTipoPersonalizado(sel, tipoAtual, preset, largura, altura, rotulo) {
+    if (!sel) return;
+    const dif = (a, b) => typeof b === 'number' && Math.abs((a || 0) - b) > 0.0005;
+    const pers = !!(preset && (dif(largura, preset.largura) || dif(altura, preset.altura)));
+    let op = sel.querySelector('option[value="__personalizado"]');
+    if (pers && !op) { op = document.createElement('option'); op.value = '__personalizado'; op.textContent = '✏️ Personalizado (medidas livres, estilo: ' + (rotulo || tipoAtual) + ')'; sel.appendChild(op); }
+    if (pers) sel.value = '__personalizado'; else { if (op) op.remove(); sel.value = tipoAtual; }
+  },
+  /** [217ª] título de seção dos painéis de propriedades — o MESMO visual das seções Posição/Rotação/Forma da janela do objeto
+   *  (js/cards/object-panel-card.js), para padronizar porta, janela e medida. */
+  _secaoHtml(titulo) {
+    return '<div class="map-panel-group-title" style="font-size:11px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--accent,#4f8cff);border-bottom:1px solid var(--border,#3a4250);padding:6px 0 2px;margin-top:4px">' + titulo + '</div>';
+  },
+  /** liga o campo "Camada" de um painel: grava `layerId` no elemento (camada bloqueada recusa; oculta avisa) */
+  _wireCamadaField(panel, prefix, el, depois) {
+    const sel = panel && panel.querySelector('#' + prefix + '-camada'); if (!sel || !el) return;
+    sel.addEventListener('change', (e) => {
+      const id = e.target.value || null, ls = (this._map && this._map.layers) || [], L = ls.find((l) => l.id === id);
+      if (L && L.bloqueada) { Utils.toast('🔒 A camada "' + (L.nome || L.id) + '" está bloqueada — desbloqueie em 🗂️ Camadas para mover elementos para ela.', { type: 'warn' }); e.target.value = el.layerId || ''; return; }
+      if (window.History && window.History.push) { const antes = el.layerId; window.History.push({ label: 'Mudar camada', undo: () => { el.layerId = antes; this._saveMap(); }, redo: () => { el.layerId = id; this._saveMap(); } }); }
+      el.layerId = id; this._saveMap(); this._redrawDirty = true;
+      if (L && L.visivel === false) Utils.toast('Foi para "' + (L.nome || L.id) + '", que está OCULTA — some do mapa até a camada ser mostrada.', { type: 'warn', duration: 4000 });
+      else Utils.toast('🗂️ Movido para a camada "' + ((L && (L.nome || L.id)) || 'sem camada') + '".', { duration: 1800 });
+      try { if (this._layersPanelEl && typeof this._renderLayersPanel === 'function') this._renderLayersPanel(); } catch (err) { /* ignora */ }
+      if (typeof depois === 'function') depois(id);
+    });
+  },
   _yFieldsHtml(prefix, el, padraoPeitoril) {
     const aP = (this._map && this._map.alturaPiso) || 2.8, parede = el.parentWallId ? (this._map.walls || []).find((w) => w.id === el.parentWallId) : null;
     const piso = (parede ? parede.piso : el.piso) || 0, yl = (el.elevacaoBase || 0) + (el.alturaPeitoril != null ? el.alturaPeitoril : padraoPeitoril);
     const ax = '<span class="map-panel-axis-arrow" title="Sentido em que o eixo Y aumenta seus valores: apontando para você, para fora da tela (no mapa 2D, visto de cima, o Y é a altura)">⊙</span>';
     return `<label class="map-panel-field" title="Número inteiro do andar (0 = térreo, 1 = primeiro andar, -1 = subsolo...). ${parede ? 'Presa numa parede, acompanha o andar dela — para mudar, mude o andar da parede ou solte a peça.' : 'Y global = andar × altura do andar + Y local.'}"><span>Andar / piso${parede ? ' <small style="opacity:.7">(da parede)</small>' : ''}</span><input type="number" step="1" id="${prefix}-piso" value="${piso}" ${parede ? 'disabled' : ''}></label>
-      <label class="map-panel-field" title="Altura da base da peça no MUNDO (0 = chão do andar 0). Aceita valores negativos."><span>Y global (m) ${ax} <small style="opacity:.7">(mundo)</small></span><input type="number" step="0.05" id="${prefix}-yg" value="${(piso * aP + yl).toFixed(2)}"></label>
-      <label class="map-panel-field" title="Altura da base da peça RELATIVA ao chão do andar (peitoril). Y global − andar × altura do andar."><span>Y local (m) ${ax} <small style="opacity:.7">(no andar)</small></span><input type="number" step="0.05" min="0" id="${prefix}-yl" value="${yl.toFixed(2)}"></label>`;
+      ${(window.MapView && MapView._camadaFieldHtml ? MapView._camadaFieldHtml : this._camadaFieldHtml).call(this, prefix, el)}
+      <label class="map-panel-field" title="Altura da base da peça no MUNDO (0 = chão do andar 0). Aceita valores negativos."><span>Y global (m) ${ax} <small style="opacity:.7">(mundo)</small></span><input type="number" step="any" id="${prefix}-yg" value="${Utils.fmtAuto(piso * aP + yl)}"></label>
+      <label class="map-panel-field" title="Altura da base da peça RELATIVA ao chão do andar (peitoril). Y global − andar × altura do andar."><span>Y local (m) ${ax} <small style="opacity:.7">(no andar)</small></span><input type="number" step="any" min="0" id="${prefix}-yl" value="${Utils.fmtAuto(yl)}"></label>`;
   },
   _wireYFields(panel, prefix, el, salvar, max) {
     const aP = () => (this._map && this._map.alturaPiso) || 2.8, base = el.elevacaoBase || 0;
     const q = (k) => panel.querySelector('#' + prefix + '-' + k), pisoAtual = () => (parseInt((q('piso') || {}).value, 10) || 0);
     const yl = q('yl'), yg = q('yg'), pi = q('piso');
     const gravaLocal = (v) => salvar({ alturaPeitoril: Utils.clamp(v - base, 0, max) });
-    if (yl) yl.addEventListener('input', (e) => { const v = parseFloat(e.target.value); if (!Number.isFinite(v)) return; if (yg) yg.value = (v + pisoAtual() * aP()).toFixed(2); gravaLocal(v); });
-    if (yg) yg.addEventListener('input', (e) => { const v = parseFloat(e.target.value); if (!Number.isFinite(v)) return; const loc = v - pisoAtual() * aP(); if (yl) yl.value = loc.toFixed(2); gravaLocal(loc); });
-    if (pi && !pi.disabled) pi.addEventListener('input', () => { salvar({ piso: pisoAtual() }); if (yg && yl) yg.value = ((parseFloat(yl.value) || 0) + pisoAtual() * aP()).toFixed(2); });
+    if (yl) yl.addEventListener('input', (e) => { const v = parseFloat(e.target.value); if (!Number.isFinite(v)) return; if (yg) yg.value = Utils.fmtPrec(v + pisoAtual() * aP(), e.target.value); gravaLocal(v); });   /* [214ª] mesma precisão digitada */
+    if (yg) yg.addEventListener('input', (e) => { const v = parseFloat(e.target.value); if (!Number.isFinite(v)) return; const loc = v - pisoAtual() * aP(); if (yl) yl.value = Utils.fmtPrec(loc, e.target.value); gravaLocal(loc); });
+    if (pi && !pi.disabled) pi.addEventListener('input', () => { salvar({ piso: pisoAtual() }); if (yg && yl) yg.value = Utils.fmtPrec((parseFloat(yl.value) || 0) + pisoAtual() * aP(), yl.value); });
   },
 
   /** Torna o painel de propriedades (câmera/parede/objeto/item — todos usam
@@ -18597,16 +20042,24 @@ const MapView = {
     // arrastar, ver abaixo) conta como "ganhar o foco" — inclusive mexer
     // num campo/botão do CORPO do painel (ex.: digitar num campo com o
     // painel já semi-encoberto por outra coisa aberta depois dele).
-    panel.addEventListener('pointerdown', () => this._bringPanelToFront(panel));
-    // [15/09/2026 UTC] NOVO — pedido verbatim: "toda vez que se clicar em
-    // uma janela, ela deve assumir a frente [...] No clique e após soltar
-    // o botão esquerdo do mouse." O pointerdown acima já cobre "no
-    // clique"; este pointerup cobre "após soltar" (útil quando o clique
-    // começa dentro do painel mas termina depois de um arraste que passou
-    // por cima de outra janela sobreposta, ver onPointerUp/onMove logo
-    // abaixo — o painel garante o foco de novo ao soltar, não só ao
-    // pressionar).
-    panel.addEventListener('pointerup', () => this._bringPanelToFront(panel));
+    /* [354ª] "Depois de algum tempo, sem fechar e abrir o navegador, começa a ficar muito lento e travado." CAUSA (medida com um retrato da
+       memória): os painéis persistentes (objeto, porta, janela, parede, texto) são refeitos a cada mudança (cada seta, cada campo) e esta
+       função era chamada de novo a cada vez — e cada chamada somava 2 ouvintes NO PRÓPRIO PAINEL (que nunca sai da página). Depois de 40
+       setas havia 41 cópias inteiras do painel presas na memória (cada ouvinte segurava o cabeçalho antigo) e cada clique no painel rodava
+       todos eles. Agora os 2 ouvintes do painel entram uma vez só. */
+    if (!panel._frente354) {
+      panel._frente354 = true;
+      panel.addEventListener('pointerdown', () => this._bringPanelToFront(panel));
+      // [15/09/2026 UTC] NOVO — pedido verbatim: "toda vez que se clicar em
+      // uma janela, ela deve assumir a frente [...] No clique e após soltar
+      // o botão esquerdo do mouse." O pointerdown acima já cobre "no
+      // clique"; este pointerup cobre "após soltar" (útil quando o clique
+      // começa dentro do painel mas termina depois de um arraste que passou
+      // por cima de outra janela sobreposta, ver onPointerUp/onMove logo
+      // abaixo — o painel garante o foco de novo ao soltar, não só ao
+      // pressionar).
+      panel.addEventListener('pointerup', () => this._bringPanelToFront(panel));
+    }
     let dragging = false, startX = 0, startY = 0, startLeft = 0, startTop = 0, _foW = window.innerWidth, _foH = window.innerHeight;
 
     const onPointerDown = (e) => {
@@ -18681,10 +20134,8 @@ const MapView = {
     panel.style.top = pos.top + 'px';
     const panelRect = panel.getBoundingClientRect();
     const _fo = Utils.fixedOrigin(panel);   // [44ª] limites = bloco contentor (tela do Workspace ou navegador)
-    const maxLeft = Math.max(0, _fo.w - panelRect.width);
-    const maxTop = Math.max(0, _fo.h - panelRect.height);
-    const left = Utils.clamp(pos.left, 0, maxLeft);
-    const top = Utils.clamp(pos.top, 0, maxTop);
+    // [327ª] "apenas se o cabeçalho dela ficar fora da tela é que ela deve ser reposicionada" — só o título precisa ficar à vista
+    const { left, top } = Utils.posCabecalhoNaTela327 ? Utils.posCabecalhoNaTela327(panel, pos.left, pos.top) : { left: Utils.clamp(pos.left, 0, Math.max(0, _fo.w - panelRect.width)), top: Utils.clamp(pos.top, 0, Math.max(0, _fo.h - panelRect.height)) };
     panel.style.left = left + 'px';
     panel.style.top = top + 'px';
     this._panelPositions[posKey] = { left, top };
@@ -19328,8 +20779,8 @@ const MapView = {
     const linhasHtml = pts.map((p, i) => `
       <div class="map-panel-comp-row" data-trajeto-idx="${i}" style="display:flex; align-items:center; gap:4px; flex-wrap:wrap; padding:4px 0">
         <span style="opacity:.6; width:18px; text-align:right; font-size:11px">${i + 1}</span>
-        <input type="number" step="0.1" class="trajeto-x" data-idx="${i}" value="${Number(p?.x || 0).toFixed(2)}" title="Posição X (m) — → aumenta seus valores para a direita" style="width:64px">
-        <input type="number" step="0.1" class="trajeto-y" data-idx="${i}" value="${Number(p?.y || 0).toFixed(2)}" title="Posição Z (m) — ↓ aumenta seus valores para baixo" style="width:64px">
+        <input type="number" step="0.1" class="trajeto-x" data-idx="${i}" value="${Utils.fmtExato(Number(p?.x || 0))}" title="Posição X (m) — → aumenta seus valores para a direita" style="width:64px">
+        <input type="number" step="0.1" class="trajeto-y" data-idx="${i}" value="${Utils.fmtExato(Number(p?.y || 0))}" title="Posição Z (m) — ↓ aumenta seus valores para baixo" style="width:64px">
         <input type="number" step="100" min="0" class="trajeto-espera" data-idx="${i}" value="${Number(p?.esperaMs || 0)}" title="Espera neste ponto (ms) — 0 = não espera" style="width:64px">
         <button type="button" class="icon-btn sm trajeto-subir" data-idx="${i}" title="Mover para cima" ${i === 0 ? 'disabled' : ''}>↑</button>
         <button type="button" class="icon-btn sm trajeto-descer" data-idx="${i}" title="Mover para baixo" ${i === pts.length - 1 ? 'disabled' : ''}>↓</button>
@@ -19943,6 +21394,30 @@ const MapView = {
     return erro ? `⚠️ Erro no componente de script: ${erro}` : '';
   },
 
+  /** [315ª] pedido verbatim: "No mapa 2D, ao acessar a janela de propriedades de um objeto, na seção '🧩 Componentes (Scripts / Gatilhos)', em
+   *  'Editar componentes...', ao clicar em 'Ver/editar código', no código do script que aparece, o clicar e arrastar para selecionar o texto
+   *  acaba movendo os scrolls. Deveria ser para selecionar o texto. Ou é uma configuração do Codemirror ou é no app mesmo."
+   *  CAUSA: o editor era criado com `viewportMargin: Infinity` e altura automática — o CodeMirror ficava do tamanho do código inteiro e quem
+   *  rolava era a JANELA de fora (a folha do script). Ao arrastar para selecionar, o CodeMirror pede "mostrar o cursor" (scrollIntoView) a
+   *  cada movimento e quem andava era a rolagem de fora (e também a horizontal, nas linhas compridas); com o texto já selecionado, arrastar
+   *  ainda MOVIA o trecho (dragDrop). AGORA: o editor tem altura fixa (o que cabe na janela, recalculada ao redimensionar), a rolagem é só a
+   *  dele (o arraste rola o próprio editor, como em qualquer IDE), o "arrastar o texto selecionado" fica desligado e os eventos do mouse não
+   *  sobem para os ouvintes do app. */
+  _cmEditorFixo315(cm, overlay) {
+    try {
+      cm.setOption('viewportMargin', 10); cm.setOption('dragDrop', false); cm.setOption('cursorScrollMargin', 8);
+      const w = cm.getWrapperElement(); w.classList.add('cm-fixo315');
+      ['mousedown', 'pointerdown', 'touchstart', 'wheel'].forEach((t) => w.addEventListener(t, (e) => e.stopPropagation()));
+      const ajustar = () => {
+        if (!w.isConnected) { window.removeEventListener('resize', ajustar); return; }
+        const box = overlay.getBoundingClientRect(), topo = w.getBoundingClientRect().top - box.top + (overlay.scrollTop || 0);
+        const alt = Math.max(220, Math.min(box.height || window.innerHeight, window.innerHeight) - topo - 110);
+        cm.setSize(null, alt); cm.refresh();
+      };
+      requestAnimationFrame(ajustar); window.addEventListener('resize', ajustar);
+    } catch (e) { /* ignora */ }
+  },
+
   _renderScriptCodeEditor(overlay, entity, comp, salvar) {
     const fns = window.Components.extractFunctionNames(comp.code || '');
     overlay.innerHTML = window.MapDynamicCards.scriptCodeEditor.call(this, entity, comp);
@@ -19971,6 +21446,7 @@ const MapView = {
         matchBrackets: true,
         viewportMargin: Infinity, // altura cresce com o conteúdo (mesmo espírito de `resize:vertical` da textarea antiga)
       });
+      this._cmEditorFixo315(cm, overlay);   // [315ª] arrastar seleciona o texto (rolagem só dentro do editor)
       cm.on('change', () => {
         cm.save(); // sincroniza de volta pra ta.value
         comp.code = ta.value;
@@ -19988,6 +21464,21 @@ const MapView = {
         updateFnsInfo(comp.code);
         this._updateScriptErrorBannerLive(overlay, '#comp-code-error-banner', comp);
       };
+    }
+    /* [214ª] chave "🧩 Sandbox (SDK)": põe/tira a diretiva "use sandbox"; na 1ª linha (ver js/script-sandbox.js) */
+    {
+      const SB = window.ScriptSandboxEngine, alvo = cm ? cm.getWrapperElement() : ta;
+      if (SB && alvo && alvo.parentNode && !overlay.querySelector('#comp-code-sandbox')) {
+        const bar = document.createElement('label'); bar.id = 'comp-code-sandbox'; bar.style.cssText = 'display:flex;gap:6px;align-items:center;font-size:12px;margin:4px 0;cursor:pointer';
+        bar.title = 'Executa a folha num SANDBOX: só o SDK (entidade, cena, tempo, aguardar, depois, aCada) e globais seguros; window/document/fetch/DB ficam indisponíveis e laços longos demais são interrompidos.';
+        bar.innerHTML = '<input type="checkbox" style="width:auto"' + (SB.ehSandbox(comp.code) ? ' checked' : '') + '> 🧩 Executar no sandbox (SDK <code>entidade</code> / <code>cena</code>)';
+        alvo.parentNode.insertBefore(bar, alvo);
+        bar.querySelector('input').onchange = (e) => {
+          let code = cm ? cm.getValue() : ta.value; const tem = SB.ehSandbox(code);
+          if (e.target.checked && !tem) code = SB.DIRETIVA_TEXTO + '\n' + code; else if (!e.target.checked && tem) code = code.replace(/^\s*(['"])use sandbox\1\s*;?[ \t]*\n?/m, '');
+          if (cm) cm.setValue(code); else { ta.value = code; ta.oninput && ta.oninput(); }
+        };
+      }
     }
     overlay.querySelector('#comp-code-back').onclick = () => {
       if (cm) { comp.code = cm.getValue(); cm.toTextArea(); } // destrói a instância, evita vazar listeners entre folhas
@@ -20076,12 +21567,25 @@ const MapView = {
       const hex = '#' + [r, g, b].map((v) => Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0')).join('');
       return `
         <div class="map-panel-head"><b>📏 Parede</b><button type="button" class="icon-btn sm map-panel-close" title="Fechar">✕</button></div>
-        <label class="map-panel-field"><span>Espessura (m)</span><input type="number" step="0.01" min="0.02" max="0.6" id="wall-esp" value="${(w.espessura || 0.12).toFixed(2)}"></label>
-        <label class="map-panel-field"><span>Cor</span><input type="color" id="wall-cor" value="${hex}"></label>
+        <label class="map-panel-field"><span>Espessura (m)</span><input type="number" step="0.01" min="0.005" id="wall-esp" value="${Utils.fmtExato((w.espessura || 0.12))}"></label>
+        <label class="map-panel-field" title="Altura da parede (do chão do andar até o topo)"><span>Altura (m)</span><input type="number" step="0.05" min="0.05" max="50" id="wall-alt" value="${Utils.fmtExato(+w.height || 2.6)}"></label>
+        <label class="map-panel-field" title="Comprimento da parede: o ponto inicial fica onde está e o final anda na mesma direção (portas e janelas presas continuam no mesmo lugar ao longo dela)"><span>Comprimento (m)</span><input type="number" step="0.01" min="0.02" id="wall-comp" value="${Utils.fmtExato(+Math.hypot(w.x2 - w.x1, w.y2 - w.y1).toFixed(6))}"></label>
+        <label class="map-panel-field" title="Flecha do arco em metros (0 = reta; positivo/negativo = curva para cada lado). Paredes com porta/janela ficam retas."><span>Curvatura (m)</span><input type="number" step="0.1" min="-20" max="20" id="wall-curva" value="${Utils.fmtExato((+w.curva || 0))}"></label>
+        <label class="map-panel-field" title="[287ª] Desligado (padrão): de vértice a vértice exato — uma parede de 2 m mede 2 m no 2D e no 3D. Ligado: cada ponta SOLTA (que não encosta em outra parede) ganha o resto da caixa, meia espessura além do vértice (o vértice fica no centro do quadrado da ponta). As pontas que se ligam a outra parede seguem a junção das Configurações 2D (sem tratamento, chanfro, poste, arredondada, bico exato)."><span>Ponta solta com a caixa inteira</span><input type="checkbox" id="wall-pontascaixa"${w.pontasCaixa ? ' checked' : ''}></label>
+        ${this._paredePosicaoHtml284 ? this._paredePosicaoHtml284(w) : ''}${'' /* [284ª] seção Posição (X, Z, pontas, andar, Y global/local) */}
+        ${window.Divisorias ? Divisorias.painelHtml(w) : ''}
+        <div class="map-panel-section" id="wall-sec-mat"><div class="map-panel-section-title">🎨 Material e cor</div>
+        <label class="map-panel-field" title="${w.divisoria ? 'A divisória usa os materiais do tipo escolhido acima (painel, perfis, vidro).' : 'Material da parede no 3D (também por Script: parede.material = \'vidro\' ou Select().material(\'vidro\')).'}"${w.divisoria ? ' style="opacity:.55"' : ''}><span>Material</span><select id="wall-mat"${w.divisoria ? ' disabled' : ''}>${(() => { const L = [['padrao', 'Padrão (alvenaria pintada)'], ['vidro', 'Vidro (pele de vidro)'], ['concreto', 'Concreto aparente'], ['drywall', 'Drywall'], ['tijolo', 'Tijolo aparente (cor)'], ['tijolo_laminado', 'Tijolo laminado cerâmico maciço com junta frisada (textura)'], ['ceramica', 'Cerâmica 41 × 41 cm (azulejo branco liso)'], ['gres', 'Pedra grês (blocos de arenito)'], ['cobogo', 'Cobogó (blocos vazados)'], ['tijolo6', 'Tijolo cerâmico de 6 furos aparente (deitado ou com os furos para fora)'], ['carpete', 'Carpete (parede forrada)'], ['tecido', 'Tecido / papel de parede texturizado']].concat(window.ParedeFaces326 && ParedeFaces326.MATS && ParedeFaces326.TEX359 ? ParedeFaces326.MATS.filter(([k]) => ParedeFaces326.TEX359[k]) : []), m = w.material || 'padrao', conhecido = L.some(([k]) => k === m); return L.map(([k, r]) => `<option value="${k}"${m === k ? ' selected' : ''}>${r}</option>`).join('') + (conhecido ? '' : `<option value="${Utils.escapeHtml(String(m))}" selected>✏️ Personalizado (${Utils.escapeHtml(String(m))})</option>`); })()}</select></label>
+        ${window.ParedeGres282 ? ParedeGres282.painelHtml(w) : ''}${'' /* [282ª] pedra grês: bloco, junta, tom, limo */}
+        ${window.CobogoParede ? CobogoParede.painelHtml(w) : ''}${'' /* [253ª] parede de cobogó: desenho do bloco, junta e cor da junta */}
+        ${window.RevestimentoParede ? RevestimentoParede.painelHtml(w) : ''}${'' /* [266ª] carpete / barra com o detalhe entre as cores, subida em diagonal */}
+        <div class="map-panel-field" style="flex-direction:row;align-items:center;gap:6px" title="A cor vale no 2D e no 3D (em qualquer modo de cor). Nos materiais com textura (tijolo laminado, cerâmica) ela tinge a textura; no vidro, tinge o vidro."><span style="flex:1">Cor${w.colorRGB ? '' : ' <span style="opacity:.6;font-size:11px">(padrão do material)</span>'}</span><input type="color" id="wall-cor" value="${hex}"><button type="button" class="btn secondary sm" id="wall-cor-reset" title="Volta para a cor padrão do material"${w.colorRGB ? '' : ' disabled'}>Padrão</button></div>
+        </div>
+        ${this._camadaFieldHtml('wall', w)}
+        ${w.edificioId ? `<div style="font-size:11px;opacity:.75;margin:2px 0 6px">🏢 Peça de prédio modular (${w.edificio && w.edificio.papel ? w.edificio.papel : 'parede'}, andar ${w.edificio ? w.edificio.andar : '?'})</div>` : ''}
         ${this._scriptFieldsetHtml('wall', w)}
         ${this._historicoFieldsetHtml('wall', w)}
         <div class="map-panel-actions">
-          <button class="btn secondary sm" id="wall-cor-reset">Cor padrão</button>
           <button class="btn danger sm" id="wall-excluir">🗑️ Excluir parede</button>
         </div>
       `;
@@ -20096,17 +21600,45 @@ const MapView = {
       this._wireScriptFieldset(panel, 'wall', w, (patch) => { Object.assign(w, patch); this._saveMap(); });
       this._wireHistoricoFieldset(panel, 'wall', w, () => this._saveMap());
       panel.querySelector('#wall-esp').oninput = (e) => {
-        w.espessura = Utils.clamp(parseFloat(e.target.value) || 0.12, 0.02, 0.6);
+        w.espessura = Math.max(0.005, parseFloat(String(e.target.value).replace(',', '.')) || 0.12);   /* [287ª] sem o limite de 0,6 m */
         // Vira o padrão pegajoso pra próxima parede/curva NOVA (ver
         // _lastWallStyle) — só nesta sessão do app, até recarregar a página.
         this._lastWallStyle = { ...this._wallStyleDefaults(), espessura: w.espessura };
         this._saveMap();
+        try { if (window.Divisorias && Divisorias.atualizarPersonalizado) Divisorias.atualizarPersonalizado(panel, w); } catch (err) { /* ignora */ }   /* [243ª] */
       };
+      panel.querySelector('#wall-pontascaixa')?.addEventListener('change', (e) => { if (e.target.checked) w.pontasCaixa = true; else delete w.pontasCaixa; this._redrawDirty = true; this._saveMap(); });   /* [287ª] */
+      this._wireCamadaField(panel, 'wall', w);   /* [216ª] */
+      if (this._paredePosicaoWire284) this._paredePosicaoWire284(panel, w);   /* [284ª] */
+      /* [227ª] "Na janela de propriedades, além da espessura, deve ser possível modificar os campos das outras duas dimensões também (altura e comprimento)." */
+      panel.querySelector('#wall-alt').onchange = (e) => { const v = parseFloat(e.target.value); if (!(v > 0)) return; if (this._elLayerLocked && this._elLayerLocked(w.layerId)) return; w.height = Utils.clamp(v, 0.05, 50); this._saveMap(); };
+      panel.querySelector('#wall-comp').onchange = (e) => {
+        const L = parseFloat(e.target.value); if (!(L > 0.01)) return; if (this._elLayerLocked && this._elLayerLocked(w.layerId)) return;
+        const dx = w.x2 - w.x1, dy = w.y2 - w.y1, L0 = Math.hypot(dx, dy) || 1;
+        /* [329ª] "ao definir a parede com alguma medida em diversas situações ela fica no mapa desenhada com exatamente esta medida" — a
+           parede alinhada a um eixo (inclusive invertida, depois de arrastar uma ponta para o outro lado) continua EXATAMENTE no eixo: a
+           ponta final anda só em X (ou só em Z), sem resto de seno/cosseno, e fica a exatamente L do início. Desfazer volta o anterior. */
+        const antes329 = { x2: w.x2, y2: w.y2 }, eixoX = Math.abs(dy) <= 1e-6 * L0, eixoZ = Math.abs(dx) <= 1e-6 * L0;
+        if (eixoX) { w.x2 = +(w.x1 + Math.sign(dx || 1) * L).toFixed(6); w.y2 = w.y1; }
+        else if (eixoZ) { w.y2 = +(w.y1 + Math.sign(dy || 1) * L).toFixed(6); w.x2 = w.x1; }
+        else { w.x2 = +(w.x1 + dx / L0 * L).toFixed(6); w.y2 = +(w.y1 + dy / L0 * L).toFixed(6); }
+        try { const dep329 = { x2: w.x2, y2: w.y2 }, ap = (v) => { Object.assign(w, v); try { Mapping.recalcBounds(this._map); } catch (er) { /* ignora */ } this._saveMap(); this._redrawDirty = true; }; if (window.History && History.push) History.push({ label: 'Comprimento da parede', undo: () => ap(antes329), redo: () => ap(dep329) }); } catch (err) { /* ignora */ }
+        try { if (panel.__atualizarPos329) panel.__atualizarPos329(); } catch (err) { /* ignora */ }
+        try { Mapping.recalcBounds(this._map); } catch (err) { /* ignora */ }
+        this._saveMap(); this._redrawDirty = true;
+      };
+      panel.querySelector('#wall-mat').onchange = (e) => { w.material = e.target.value === 'padrao' ? undefined : e.target.value; if (!w.material) delete w.material; this._saveMap(); this._redrawDirty = true; };   /* [212ª] */
+      if (window.ParedeGres282) ParedeGres282.wirePainel(panel, w, () => { this._saveMap(); this._redrawDirty = true; });   /* [282ª] pedra grês */
+      if (window.CobogoParede) CobogoParede.wirePainel(panel, w, () => { this._saveMap(); this._redrawDirty = true; });   /* [253ª] parede de cobogó */
+      if (window.RevestimentoParede) RevestimentoParede.wirePainel(panel, w, () => { this._saveMap(); this._redrawDirty = true; });   /* [266ª] revestimento em faixas */
+      if (window.Divisorias) Divisorias.wirePainel(panel, w, () => { this._saveMap(); const ms = panel.querySelector('#wall-mat'); if (ms) { ms.disabled = !!w.divisoria; const lb = ms.closest('label'); if (lb) lb.style.opacity = w.divisoria ? '.55' : ''; } });   /* [220ª] divisória modular (eucatex, vidro, compensado, PVC); [243ª] Material inativo com divisória */
+      panel.querySelector('#wall-curva').onchange = (e) => { const f = Utils.clamp(parseFloat(e.target.value) || 0, -20, 20); if (Math.abs(f) < 0.01) delete w.curva; else w.curva = f; this._saveMap(); };   /* [212ª] */
       panel.querySelector('#wall-cor').oninput = (e) => {
         const hexv = e.target.value;
         w.colorRGB = [parseInt(hexv.slice(1, 3), 16), parseInt(hexv.slice(3, 5), 16), parseInt(hexv.slice(5, 7), 16)];
         this._lastWallStyle = { ...this._wallStyleDefaults(), colorRGB: w.colorRGB };
-        this._saveMap();
+        const rs = panel.querySelector('#wall-cor-reset'); if (rs) rs.disabled = false;
+        this._saveMap(); this._redrawDirty = true;
       };
       panel.querySelector('#wall-cor-reset').onclick = () => {
         w.colorRGB = null;
@@ -20140,6 +21672,88 @@ const MapView = {
         this._rewireDragResize(panel);
       },
     };
+  },
+
+  /** [214ª] Janela de propriedades da MEDIDA da Trena (map.medidas2d). Pedido verbatim: "ao dar dois cliques em cima de uma medida feita,
+   *  deve abrir a janela de propriedades dela também, pois é um objeto. Na janela de propriedades da medida, deve ser possível alterar a
+   *  medida feita." Campos: nome, modo (grade/manual), comprimento (mantém a 1ª ponta e a direção), ângulo (gira em torno da 1ª ponta),
+   *  pontas X/Z, valor (manual), visibilidade; ações Copiar e Excluir. A precisão do comprimento digitado vira o passo do rótulo. */
+  _openMedidaPanel(m) {
+    const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    /* [288ª] campos com até 6 casas (0,001 mm): o snap pode ser menor que o limite da grade (ex.: 0,005 cm) e o Utils.fmtAuto (4 casas) cortava */
+    const fmt6 = (v) => { if (!Number.isFinite(v)) return ''; let t = (Math.round(v * 1e6) / 1e6).toFixed(6); while (/\.\d{3,}0$/.test(t)) t = t.slice(0, -1); return t; };
+    const comp = (x) => Math.hypot(x.x2 - x.x1, x.y2 - x.y1), ang = (x) => Math.atan2(x.y2 - x.y1, x.x2 - x.x1) * 180 / Math.PI;
+    const buildHtml = (x) => `
+      <div class="map-panel-head"><b>📏 Medida (Trena)</b><button type="button" class="icon-btn sm map-panel-close" title="Fechar">✕</button></div>
+      <label class="map-panel-field"><span>Nome</span><input type="text" id="md-nome" value="${esc(x.nome || '')}"></label>
+      <label class="map-panel-field"><span>Modo</span><select id="md-modo"><option value="grade"${x.modo !== 'manual' ? ' selected' : ''} title="O comprimento é calculado sozinho a partir das duas pontas (o tamanho real no mapa)">Conforme a grade (comprimento real)</option><option value="manual"${x.modo === 'manual' ? ' selected' : ''} title="Útil para indicar uma medida estimada ou que não é conforme a grade (na perspectiva de topo para baixo): o rótulo mostra o valor que você digitar, não o comprimento desenhado">Manual (valor digitado)</option></select></label>
+      <div style="font-size:11px;opacity:.8;margin:-2px 0 6px">Rótulo: <b id="md-rotulo">${esc(x.modo === 'manual' ? (x.valor || '(sem valor)') : this._formatMedida2DLabel(comp(x), x.passo || 0))}</b></div>
+      <label class="map-panel-field" style="${x.modo === 'manual' ? '' : 'display:none'}" id="md-valor-wrap"><span>Valor (manual)</span><input type="text" id="md-valor" value="${esc(x.valor || '')}" placeholder="ex.: 1,20 m"></label>
+      ${this._secaoHtml('Posição')}
+      <label class="map-panel-field"><span>Ponta 1 — X (m)</span><input type="number" step="any" id="md-x1" value="${fmt6(x.x1)}"></label>
+      <label class="map-panel-field"><span>Ponta 1 — Z (m)</span><input type="number" step="any" id="md-y1" value="${fmt6(x.y1)}"></label>
+      <label class="map-panel-field"><span>Ponta 2 — X (m)</span><input type="number" step="any" id="md-x2" value="${fmt6(x.x2)}"></label>
+      <label class="map-panel-field"><span>Ponta 2 — Z (m)</span><input type="number" step="any" id="md-y2" value="${fmt6(x.y2)}"></label>
+      <!-- [217ª] NOVO — pedido verbatim: "A medida deve poder ter o campo 'Andar', também." Mesmo campo dos outros painéis (inteiro;
+           no "Ver em 3D" a medida sobe andar × altura do andar). A Camada fica logo abaixo dele, como em todo painel. -->
+      <label class="map-panel-field" title="Número inteiro do andar (0 = térreo, 1 = primeiro andar, -1 = subsolo...). No 3D, a medida sobe andar × altura do andar (Y global = andar × altura do andar + Y local das pontas)."><span>Andar / piso</span><input type="number" step="1" id="md-piso" value="${x.piso || 0}"></label>
+      ${this._camadaFieldHtml('md', x)}
+      ${this._secaoHtml('Rotação')}
+      <label class="map-panel-field" title="Ângulo da medida (0° = para a direita no mapa). Gira em torno da 1ª ponta."><span>Ângulo (°) <span class="map-panel-axis-arrow" title="Rotação em torno do eixo Y (vertical) — é a rotação do mapa 2D, visto de cima">⟳Y</span></span><input type="number" step="any" id="md-ang" value="${fmt6(ang(x))}"></label>
+      ${this._secaoHtml('Forma')}
+      <label class="map-panel-field" title="Comprimento da medida. Muda a 2ª ponta, mantendo a 1ª e a direção. A precisão digitada (ex.: 0,185) passa a ser a do rótulo."><span>Comprimento (m)</span><input type="number" step="any" min="0.0001" id="md-comp" value="${fmt6(comp(x))}"></label>
+      ${this._secaoHtml('Aparência')}
+      <label class="map-panel-field" style="flex-direction:row;gap:6px;align-items:center"><input type="checkbox" id="md-vis" style="width:auto"${x.visibility === false ? '' : ' checked'}><span>Visível</span></label>
+      <!-- [284ª] "Deve haver outras bandeiras, além da 'Medida estimada', por exemplo, 'Medida de referência' [...] A amarela, que é a padrão, é
+           para ser uma medida tirada em loco": x.bandeira = 'loco' (padrão, amarela) | 'estimada' (vermelha, ≈) | 'referencia' (lilás, ⌖). -->
+      <label class="map-panel-field" title="Origem desta medida. Em loco (amarela, padrão): medida tirada no mundo real (trena/laser) e registrada na grade. Estimada (vermelha, ≈): não conferida — alguns centímetros de erro podem comprometer uma obra. Referência (lilás, ⌖): medida feita no app pela grade, usada como base para posicionar outras medidas."><span>🚩 Bandeira</span><select id="md-bandeira">${[['loco', '🟡 Medida em loco (tirada no mundo real)'], ['estimada', '🔴 Medida estimada (não conferida)'], ['referencia', '🟣 Medida de referência (feita na grade)']].map(([v, t]) => `<option value="${v}"${this._bandeiraMedida(x) === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+      <div id="md-bandeira-dica" style="font-size:11px;opacity:.75;margin:-4px 0 6px">${this._bandeiraMedida(x) === 'estimada' ? '≈ Confira com trena antes de usar em obra — veja por quê na 📘 Documentação.' : this._bandeiraMedida(x) === 'referencia' ? '⌖ Base para posicionar outras medidas na grade.' : 'Medida real, conferida no local.'}</div>
+      <div class="map-panel-actions">
+        <button class="btn secondary sm" id="md-doc" title="Documentação do objeto Medida: bandeiras, como medir e por que a medida correta importa (exemplos de estruturas que caíram por erro de cálculo/medida)">📘 Documentação</button>
+        <button class="btn secondary sm" id="md-copiar" title="Copia esta medida (depois Ctrl+V ou o botão Colar)">📋 Copiar</button>
+        <button class="btn danger sm" id="md-excluir">🗑️ Excluir medida</button>
+      </div>`;
+    const panel = this._openPanel(buildHtml(m));
+    panel.dataset.panelType = 'medida2d'; panel.dataset.entityId = String(m.id);
+    this._toolSelection = new Set(['medida2d:' + m.id]);
+    const salvar = () => { this._saveMap('medida (painel)'); const r = panel.querySelector('#md-rotulo'); if (r) r.textContent = m.modo === 'manual' ? (m.valor || '(sem valor)') : this._formatMedida2DLabel(comp(m), m.passo || 0); };
+    const set = (id, v) => { const el = panel.querySelector(id); if (el && document.activeElement !== el) el.value = fmt6(v); };
+    const espelhar = () => { set('#md-comp', comp(m)); set('#md-ang', ang(m)); set('#md-x1', m.x1); set('#md-y1', m.y1); set('#md-x2', m.x2); set('#md-y2', m.y2); };
+    const num = (e) => { const v = parseFloat(String(e.target.value).replace(',', '.')); return Number.isFinite(v) ? v : null; };
+    const q = (id) => panel.querySelector(id);
+    q('.map-panel-close').onclick = () => this._closePanel();
+    q('#md-nome').oninput = (e) => { m.nome = e.target.value; salvar(); };
+    /* [253ª] o select mostra no title a explicação da opção escolhida (os titles das <option> só aparecem com a lista aberta) */
+    const tituloModo = () => { const sel = q('#md-modo'); const op = sel && sel.options[sel.selectedIndex]; if (sel) sel.title = op ? op.title : ''; };
+    tituloModo();
+    q('#md-modo').onchange = (e) => { m.modo = e.target.value; tituloModo(); q('#md-valor-wrap').style.display = m.modo === 'manual' ? '' : 'none'; salvar(); };
+    q('#md-valor').oninput = (e) => { m.valor = e.target.value; salvar(); };
+    q('#md-comp').oninput = (e) => { const L = num(e); if (!(L > 0)) return; /* [235ª] antes "|| 1" virava 1 quando a direção era vertical (ux = 0) → ângulo 45°. Agora só cai no fallback com comprimento nulo, e guarda a última direção válida. */ const d = comp(m); let ux, uy; if (d > 1e-12) { ux = (m.x2 - m.x1) / d; uy = (m.y2 - m.y1) / d; panel._dir = [ux, uy]; } else { [ux, uy] = panel._dir || [1, 0]; } m.x2 = m.x1 + ux * L; m.y2 = m.y1 + uy * L; m.passo = Math.pow(10, -Math.max(2, Utils.decimaisDe(e.target.value))); espelhar(); salvar(); };
+    q('#md-ang').oninput = (e) => { const a = num(e); if (a == null) return; const L = comp(m), r = a * Math.PI / 180; m.x2 = m.x1 + Math.cos(r) * L; m.y2 = m.y1 + Math.sin(r) * L; espelhar(); salvar(); };
+    [['#md-x1', 'x1'], ['#md-y1', 'y1'], ['#md-x2', 'x2'], ['#md-y2', 'y2']].forEach(([id, k]) => { q(id).oninput = (e) => { const v = num(e); if (v == null) return; m[k] = v; m.passo = Math.min(m.passo || 1, Math.pow(10, -Math.max(2, Utils.decimaisDe(e.target.value)))); espelhar(); salvar(); }; });
+    this._wireCamadaField(panel, 'md', m);   /* [216ª] */
+    q('#md-piso').oninput = (e) => { const v = parseInt(e.target.value, 10); if (!Number.isFinite(v)) return; if (v === 0) delete m.piso; else m.piso = v; salvar(); };   /* [217ª] Andar da medida */
+    q('#md-vis').onchange = (e) => { m.visibility = e.target.checked ? undefined : false; if (m.visibility === undefined) delete m.visibility; salvar(); };
+    q('#md-doc').onclick = () => { if (window.ObjDocs) ObjDocs.abrir('medida2d'); };   /* [284ª] */
+    q('#md-bandeira').onchange = (e) => {   /* [284ª] bandeira da medida (em loco / estimada / referência), com desfazer; 'estimada' continua gravando estimada = true (3D e mapas antigos) */
+      const mapId = this._map.id, id = m.id, novo = e.target.value, velho = this._bandeiraMedida(m);
+      const aplicar = async (v) => { const alvo = this._map && this._map.id === mapId ? (this._map.medidas2d || []).find((x) => x.id === id) : null; if (!alvo) return; if (v === 'estimada') alvo.estimada = true; else delete alvo.estimada; if (v && v !== 'loco') alvo.bandeira = v; else delete alvo.bandeira; this._redrawDirty = true; await this._saveMap('medida estimada'); /* [337ª] sem puxar o 3D aqui: a mudança é do 2D (ver _externoMudou) */ const cb = this._panelEl && this._panelEl.querySelector('#md-estimada'); if (cb) cb.checked = v; };
+      /* [285ª] "Ao trocar a opção da bandeira, a janela não deve ser reconstruída, apenas trocada a opção (a janela fica estática)": só o texto de
+         dica embaixo da lista muda; o select já mostra a escolha */
+      const dica285 = (v) => { const d = panel.querySelector('#md-bandeira-dica'); if (d) d.textContent = v === 'estimada' ? '≈ Confira com trena antes de usar em obra — veja por quê na 📘 Documentação.' : v === 'referencia' ? '⌖ Base para posicionar outras medidas na grade.' : 'Medida real, conferida no local.'; const sl = panel.querySelector('#md-bandeira'); if (sl && sl.value !== (v || 'loco')) sl.value = v || 'loco'; };
+      aplicar(novo).then(() => dica285(novo));
+      const aplicar0 = aplicar;
+      if (window.History) History.push({ label: '🚩 Bandeira da medida: ' + novo, undo: () => aplicar0(velho).then(() => dica285(velho)), redo: () => aplicar0(novo).then(() => dica285(novo)) });
+    };
+    q('#md-copiar').onclick = () => { this._toolSelection = new Set(['medida2d:' + m.id]); this._clipboardCutOrCopy('copy'); };
+    q('#md-excluir').onclick = () => {
+      if (this._elLayerLocked && this._elLayerLocked(m.layerId)) { Utils.toast('🔒 Esta medida está numa camada bloqueada.', { type: 'warn' }); return; }
+      const antes = (window.MapaSnap341 ? MapaSnap341.instantaneo(this._map) : JSON.parse(JSON.stringify(this._map))), mapId = this._map.id;
+      this._map.medidas2d = (this._map.medidas2d || []).filter((x) => x.id !== m.id); this._toolSelection.delete('medida2d:' + m.id);
+      this._saveMap('excluir medida'); const depois = (window.MapaSnap341 ? MapaSnap341.instantaneo(this._map) : JSON.parse(JSON.stringify(this._map))); this._closePanel(); Utils.toast('Medida excluída.', { type: 'warn' });
+      if (window.History) History.push({ label: 'excluir medida da Trena', recuperados: 1, undo: async () => { await DB.saveMap(antes); await this._reloadMapIfShowing(mapId); }, redo: async () => { await DB.saveMap(depois); await this._reloadMapIfShowing(mapId); } });
+    };
+    return panel;
   },
 
   // ---------- Painel: porta (tipo/dimensões/posição/abertura) ----------
@@ -20195,25 +21809,84 @@ const MapView = {
         <div class="map-panel-head"><b>🚪 Porta</b><button type="button" class="icon-btn sm map-panel-close" title="Fechar">✕</button></div>
         <label class="map-panel-field"><span>Nome</span><input type="text" id="porta-nome" value="${Utils.escapeHtml(d.nome || '')}"></label>
         <label class="map-panel-field"><span>Tipo</span>
-          <select id="porta-tipo">${Object.entries(DOOR_TYPES).map(([k, v]) => `<option value="${k}" ${k === (d.tipo || 'padrao') ? 'selected' : ''}>${Utils.escapeHtml(v.label)}</option>`).join('')}</select>
+          <select id="porta-tipo">${(() => {
+            /* [217ª] tipos com medidas pré-definidas (portas de metal: largura/altura do conjunto) ganham "✏️ Personalizado" quando a largura/altura
+             *  digitada não bate com a do tipo — pedido: "deve haver a opção personalizado para quando se coloca valores arbitrários" */
+            const tp = d.tipo || 'padrao', pr = window.MetalDoors && MetalDoors.presetDe ? MetalDoors.presetDe(tp) : {}, dif = (a, b) => typeof b === 'number' && Math.abs((a || 0) - b) > 0.0005;
+            const pers = !!(pr && (dif(d.largura, pr.largura) || dif(d.altura, pr.altura)));
+            return Object.entries(DOOR_TYPES).sort((a, b) => ((a[1]._num329 || 999) - (b[1]._num329 || 999)) || 0).map(([k, v]) =>   /* [332ª] em ordem crescente de número (Porta 1, 2, 3…) */ `<option value="${k}" ${k === tp && !pers ? 'selected' : ''}>${Utils.escapeHtml(v.label)}</option>`).join('')
+              + (pers ? `<option value="__personalizado" selected>✏️ Personalizado (medidas livres, estilo: ${Utils.escapeHtml((DOOR_TYPES[tp] || {}).label || tp)})</option>` : '');
+          })()}</select>
         </label>
-        <label class="map-panel-field"><span>Abertura (lado da dobradiça)</span>
-          <select id="porta-abertura">
-            <option value="esquerda" ${d.abertura === 'esquerda' ? 'selected' : ''}>Esquerda</option>
-            <option value="direita" ${d.abertura !== 'esquerda' ? 'selected' : ''}>Direita</option>
-          </select>
-        </label>
-        <label class="map-panel-field"><span>Largura (m)</span><input type="number" step="0.05" min="0.4" max="3" id="porta-largura" value="${(d.largura || 0.8).toFixed(2)}"></label>
-        <label class="map-panel-field"><span>Altura (m)</span><input type="number" step="0.05" min="1.2" max="3" id="porta-altura" value="${(d.altura || 2.1).toFixed(2)}"></label>
+        ${(() => {
+          /* [223ª] "Como a porta tem duas folhas, o campo 'Abertura (lado da dobradiça)' deve ser usado para fazer com que as folhas abram para um
+             lado ou para o outro da porta" — porta de 2 folhas iguais: Abertura = lado da parede para o qual as folhas abrem (sentidoAbertura);
+             demais portas: Abertura continua sendo o lado da dobradiça e ganham o campo "Abre para" (frente/trás). */
+          const duas = !!(window.MetalDoors && MetalDoors.folhasIguais && MetalDoors.folhasIguais(d.tipo)), tras = d.sentidoAbertura === 'tras';
+          const selSentido = (id) => `<select id="${id}"><option value="frente" ${!tras ? 'selected' : ''}>Para a frente</option><option value="tras" ${tras ? 'selected' : ''}>Para trás</option></select>`;
+          return duas
+            ? `<label class="map-panel-field" title="As duas folhas abrem juntas para o mesmo lado da parede: para a frente ou para trás"><span>Abertura (lado para onde as folhas abrem)</span>${selSentido('porta-sentido')}</label>`
+            : `<label class="map-panel-field"><span>Abertura (lado da dobradiça)</span>
+                 <select id="porta-abertura">
+                   <option value="esquerda" ${d.abertura === 'esquerda' ? 'selected' : ''}>Esquerda</option>
+                   <option value="direita" ${d.abertura !== 'esquerda' ? 'selected' : ''}>Direita</option>
+                 </select>
+               </label>
+               <label class="map-panel-field" title="Para qual lado da parede a folha abre"><span>Abre para</span>${selSentido('porta-sentido')}</label>`;
+        })()}
+        ${d.tipo === 'azul_visor_oval_dupla' ? `<label class="map-panel-field" title="A folha estreita fica presa pelo ferrolho; marque para soltar o ferrolho e abri-la também"><span>Folha estreita (ferrolho)</span><select id="porta-sec"><option value="" ${!d.folhaSecundariaAberta ? 'selected' : ''}>Fechada (ferrolho passado)</option><option value="1" ${d.folhaSecundariaAberta ? 'selected' : ''}>Aberta</option></select></label>` : ''}
+        ${(() => {
+          /* [223ª] postigo (vidro na folha) e bandeira (vidro em cima) opcionais: ligados por padrão na porta de metal, desligados nas demais */
+          const metal = !!(window.MetalDoors && MetalDoors.ehMetal(d)), pOn = metal ? d.postigo !== false : d.postigo === true, bOn = metal ? d.bandeira !== false : d.bandeira === true;
+          return `<div class="map-panel-field porta-opc" style="display:flex; flex-direction:column; gap:2px; align-items:stretch">
+            <span>Vidros</span>
+            <label title="Partes de vidro embutidas na folha da porta"><input type="checkbox" id="porta-postigo" ${pOn ? 'checked' : ''}> 🔲 Postigo (vidro na folha)</label>
+            <label title="Caixilho com vidro em cima da porta"><input type="checkbox" id="porta-bandeira" ${bOn ? 'checked' : ''}> 🪟 Bandeira (vidro em cima)</label>
+            ${!metal && bOn ? `<label class="map-panel-field" style="margin-top:2px"><span>Altura da bandeira (m)</span><input type="number" step="0.05" min="0.15" max="1.5" id="porta-alt-bandeira" value="${Utils.fmtExato((+d.alturaBandeira || 0.4))}"></label>` : ''}
+            ${!metal && bOn && window.PortasReais && PortasReais.eh(d) && !PortasReais.MODELOS[d.tipo].divisoria ? `<label title="Bandeira só com o quadro de madeira (vão aberto, sem vidro)"><input type="checkbox" id="porta-band-vazada" ${d.bandeiraVazada === true ? 'checked' : ''}> Bandeira vazada (sem vidro)</label>` : ''}
+          </div>`;
+        })()}
+        ${window.PortaMola ? PortaMola.painelHtml(d) : ''}
+        ${window.PortasModelos ? PortasModelos.painelHtml(d) : ''}${'' /* [253ª] medidas configuráveis dos modelos de porta (placa metálica, fixadores, pegador, cadeado) */}
+        ${window.MetalDoors && MetalDoors.ehMetal(d) ? (() => {
+          /* [221ª] porta de metal: cada parte abre sozinha — pedido verbatim: "cada uma das 4 partes (2 folhas + 2 janelões) responde à sua própria abertura"
+           *  (no 3D o duplo clique já abria cada peça; agora o painel 2D também tem um controle por peça) */
+          const ab1 = d.anguloAbertura != null ? +d.anguloAbertura > 45 : !!d.aberta;
+          const ab2 = d.anguloFolha2 != null ? +d.anguloFolha2 > 45 : (!!d.ambasFolhas && ab1);
+          const bs = [0, 1].map((k) => MetalDoors.basculanteAlvo ? MetalDoors.basculanteAlvo(d, k) : 0), temB = d.bandeira !== false && MetalDoors.temBasculantes && MetalDoors.temBasculantes(d.tipo);
+          /* [223ª] "Para esta variação de porta, as duas folhas têm o mesmo tamanho, devendo ficar 'Folha esquerda' e 'Folha direita' e, em vez de
+             janelão, ficar 'Bandeira esquerda' e 'Bandeira direita'" — a folha principal (com a maçaneta) fica do lado da dobradiça (Abertura). */
+          const iguais = !!(MetalDoors.folhasIguais && MetalDoors.folhasIguais(d.tipo)), ladoP = d.abertura === 'esquerda' ? 'esquerda' : 'direita', ladoS = ladoP === 'esquerda' ? 'direita' : 'esquerda';
+          const nF1 = iguais ? 'Folha ' + ladoP : 'Folha maior', nF2 = iguais ? 'Folha ' + ladoS : 'Folha menor', nB1 = iguais ? 'Bandeira ' + ladoP : 'Janelão 1', nB2 = iguais ? 'Bandeira ' + ladoS : 'Janelão 2';
+          return `<div class="map-panel-field porta-partes" style="display:flex; flex-direction:column; gap:2px; align-items:stretch">
+            <span title="Cada peça abre e fecha sozinha (no 3D: duplo clique na peça)">Partes que abrem</span>
+            <label title="Folha com a maçaneta. Abrir levanta a trava do chão dela"><input type="checkbox" id="porta-f1" ${ab1 ? 'checked' : ''}> 🚪 ${nF1} aberta</label>
+            <label title="Folha sem maçaneta. Abrir levanta a trava do chão dela"><input type="checkbox" id="porta-f2" ${ab2 ? 'checked' : ''}> 🚪 ${nF2} aberta</label>
+            ${temB ? `<label title="Vidro basculante da bandeira sobre a ${nF1.toLowerCase()}: gira no eixo horizontal do meio"><input type="checkbox" id="porta-basc0" ${+bs[0] > 1 ? 'checked' : ''}> 🪟 ${nB1} aberta</label>
+            <label title="Vidro basculante da bandeira sobre a ${nF2.toLowerCase()}: gira no eixo horizontal do meio"><input type="checkbox" id="porta-basc1" ${+bs[1] > 1 ? 'checked' : ''}> 🪟 ${nB2} aberta</label>` : ''}
+            ${temB ? `<label title="[337ª] Onde fica o eixo em que os vidros da bandeira giram: no meio da altura (pivotante — a parte de cima entra e a de baixo sai) ou em cima (maxim-ar — a borda de baixo vai para fora)" style="display:flex;gap:6px;align-items:center">Eixo da bandeira <select id="porta-eixo337"><option value="meio"${d.eixoBandeira337 !== 'topo' ? ' selected' : ''}>No meio (pivotante)</option><option value="topo"${d.eixoBandeira337 === 'topo' ? ' selected' : ''}>Em cima (maxim-ar)</option></select></label>` : ''}
+            <label title="A ${nF2.toLowerCase()} acompanha a ${nF1.toLowerCase()} (abre e fecha junto)"><input type="checkbox" id="porta-ambas" ${d.ambasFolhas && d.anguloFolha2 == null ? 'checked' : ''}> ${nF2} abre junto com a ${iguais ? ladoP : 'maior'}</label>
+          </div>`;
+        })() : ''}
+        <!-- [217ª] seções Posição / Rotação / Forma — pedido verbatim: "Padronize a janela de propriedades dos objeto porta,
+             colocando em seções também: Posição, Rotação, Forma. Para que fique mais organizado." (mesmo visual da janela do objeto) -->
+        ${this._secaoHtml('Posição')}
         ${presa
-          ? `<label class="map-panel-field"><span>Posição na parede (m)</span><input type="number" step="0.05" id="porta-pos" value="${(d.posAoLongoDaParede || 0).toFixed(2)}"></label>
-             <div class="map2d-toolctx-info" style="display:block;margin:4px 0;">🔗 presa à parede — se move junto com ela</div>
-             <label class="map-panel-field" title="Rotação adicional em relação ao alinhamento com a parede — 0° = alinhada à parede (padrão)."><span>Rotação (°, relativa à parede)</span><input type="number" step="1" id="porta-rotacao" value="${Math.round((d.anguloExtra || 0) * 180 / Math.PI)}"></label>`
-          : `<label class="map-panel-field"><span>Posição X (m) <span class="map-panel-axis-arrow" title="Sentido em que o eixo X aumenta seus valores">→</span></span><input type="number" step="0.1" id="porta-x" value="${(d.x || 0).toFixed(2)}"></label>
-             <label class="map-panel-field"><span>Posição Z (m) <span class="map-panel-axis-arrow" title="Sentido em que este eixo aumenta seus valores (para baixo no mapa 2D)">↓</span></span><input type="number" step="0.1" id="porta-y" value="${(d.y || 0).toFixed(2)}"></label>
-             <label class="map-panel-field"><span>Rotação (°)</span><input type="number" step="1" id="porta-rotacao-solta" value="${Math.round((d.angulo || 0) * 180 / Math.PI)}"></label>`}
+          ? `${window.OrigemObj ? OrigemObj.htmlBotao(d) : ''}${'' /* [325ª] "Na janela de propriedades da porta, está faltando o botão para definir o 'Ponto do objeto que vale como a posição dele'. Todos os objetos devem ter este botão na janela de propriedades." */}
+             <label class="map-panel-field"><span>Posição na parede (m)${window.OrigemObj && d.origem ? ' <small style="opacity:.7">(da origem)</small>' : ''}</span><input type="number" step="0.05" id="porta-pos" value="${Utils.fmtExato((d.posAoLongoDaParede || 0) + (window.OrigemObj ? OrigemObj.deslocPJ(d).along : 0))}"></label>
+             <div class="map2d-toolctx-info" style="display:block;margin:4px 0;">🔗 presa à parede — se move junto com ela</div>`
+          : `<label class="map-panel-field"><span>Posição X (m) <span class="map-panel-axis-arrow" title="Sentido em que o eixo X aumenta seus valores">→</span></span><input type="number" step="0.1" id="porta-x" value="${Utils.fmtExato((d.x || 0))}"></label>
+             <label class="map-panel-field"><span>Posição Z (m) <span class="map-panel-axis-arrow" title="Sentido em que este eixo aumenta seus valores (para baixo no mapa 2D)">↓</span></span><input type="number" step="0.1" id="porta-y" value="${Utils.fmtExato((d.y || 0))}"></label>`}
         ${this._yFieldsHtml('porta', d, 0)}
         ${(d.elevacaoBase || 0) > 0 ? `<div class="map2d-toolctx-info" style="display:block;margin:4px 0;">🧱 apoiada em cima de outro objeto a ${(d.elevacaoBase || 0).toFixed(2)}m do chão — altura ABSOLUTA final: ${Mapping.doorWindowAlturaEfetiva(d).toFixed(2)}m</div>` : ''}
+        ${this._secaoHtml('Rotação')}
+        ${presa
+          ? `<label class="map-panel-field" title="Rotação adicional em relação ao alinhamento com a parede — 0° = alinhada à parede (padrão)."><span>Rotação (°, relativa à parede) <span class="map-panel-axis-arrow" title="Rotação em torno do eixo Y (vertical) — é a rotação do mapa 2D, visto de cima">⟳Y</span></span><input type="number" step="1" id="porta-rotacao" value="${Math.round((d.anguloExtra || 0) * 180 / Math.PI)}"></label>`
+          : `<label class="map-panel-field" title="Rotação em torno do eixo Y (o eixo vertical). No mapa 2D, que é visto de cima, girar é sempre girar em Y."><span>Rotação (°) <span class="map-panel-axis-arrow" title="Rotação em torno do eixo Y (vertical) — é a rotação do mapa 2D, visto de cima">⟳Y</span></span><input type="number" step="1" id="porta-rotacao-solta" value="${Math.round((d.angulo || 0) * 180 / Math.PI)}"></label>`}
+        ${this._secaoHtml('Forma')}
+        <label class="map-panel-field"><span>Largura (m)</span><input type="number" step="0.05" min="0.4" max="3" id="porta-largura" value="${Utils.fmtExato((d.largura || 0.8))}"></label>
+        <label class="map-panel-field"><span>Altura (m)</span><input type="number" step="any" min="0.1" id="porta-altura" value="${Utils.fmtAuto ? Utils.fmtAuto(d.altura || 2.1) : (d.altura || 2.1).toFixed(2)}" title="Altura da folha da porta (livre — sem teto de 3 m)"></label>
+        ${this._secaoHtml('Aparência')}
         <label class="map-panel-field" title="Só afeta a representação 3D — aberta corta um buraco de verdade na parede; fechada (padrão) não mexe na parede, só mostra a porta encostada nela. No 2D (vista de cima) não muda nada."><span>Aberta (3D)</span><input type="checkbox" id="porta-aberta" ${d.aberta ? 'checked' : ''}></label>
         <label class="map-panel-field"><span>Cor</span><input type="color" id="porta-cor" value="${hex}"></label>
         ${this._scriptFieldsetHtml('porta', d)}
@@ -20245,11 +21918,63 @@ const MapView = {
         if (corrigido !== e.target.value) e.target.value = corrigido;
         salvar({ nome: corrigido });
       };
-      panel.querySelector('#porta-tipo').onchange = (e) => salvar({ tipo: e.target.value });
-      panel.querySelector('#porta-abertura').onchange = (e) => salvar({ abertura: e.target.value });
-      panel.querySelector('#porta-largura').oninput = (e) => salvar({ largura: Utils.clamp(parseFloat(e.target.value) || 0.8, 0.4, 3) });
-      panel.querySelector('#porta-altura').oninput = (e) => salvar({ altura: Utils.clamp(parseFloat(e.target.value) || 2.1, 1.2, 3) });
-      this._wireYFields(panel, 'porta', d, salvar, 3);   // [91ª] andar + Y global + Y local
+      panel.querySelector('#porta-tipo').onchange = (e) => {
+        if (e.target.value === '__personalizado') return;   /* [217ª] mantém o tipo e as medidas livres */
+        // [174ª] portas de metal amarelas: ao escolher o tipo, largura/altura viram as medidas do conjunto (batente incluso)
+        const patch = Object.assign({ tipo: e.target.value }, (window.MetalDoors && MetalDoors.presetDe(e.target.value)) || {});
+        salvar(patch);
+        const fresh = (this._map.portas || []).find((x) => x.id === d.id);
+        this._doorPanelApi.refresh(fresh || { ...d, ...patch });   // reabre com as medidas novas e a opção das 2 folhas
+      };
+      /* [221ª] porta de metal: 4 partes independentes (folha maior, folha menor, janelão 1, janelão 2). gravarPorta replica nas cópias do 3D (Workspace) */
+      const salvarMetal = (patch) => { salvar(patch); try { if (window.MetalDoors && MetalDoors.gravarPorta) MetalDoors.gravarPorta(d.id, patch); } catch (e) { /* ignora */ } };
+      const travasAtuais = () => Object.assign({}, (window.MetalDoors && MetalDoors.travas) ? MetalDoors.travas(d) : {});
+      panel.querySelector('#porta-f1')?.addEventListener('change', (e) => {
+        const on = e.target.checked, patch = { aberta: on, anguloAbertura: on ? 90 : 0 };
+        if (on) { const t = travasAtuais(); if (t.f1) { t.f1 = false; patch.ferrolhos = t; } }   /* abrir levanta a trava do chão */
+        salvarMetal(patch); const a = panel.querySelector('#porta-aberta'); if (a) a.checked = on;
+        if (d.ambasFolhas && d.anguloFolha2 == null) { const f2 = panel.querySelector('#porta-f2'); if (f2) f2.checked = on; }
+      });
+      panel.querySelector('#porta-f2')?.addEventListener('change', (e) => {
+        const on = e.target.checked, patch = { anguloFolha2: on ? 90 : 0, ambasFolhas: false };
+        if (on) { const t = travasAtuais(); if (t.f2) { t.f2 = false; patch.ferrolhos = t; } }
+        salvarMetal(patch); const am = panel.querySelector('#porta-ambas'); if (am) am.checked = false;
+      });
+      panel.querySelector('#porta-ambas')?.addEventListener('change', (e) => {
+        const on = e.target.checked, patch = { ambasFolhas: on, anguloFolha2: null };
+        if (on) { const t = travasAtuais(); if (t.f2) { t.f2 = false; patch.ferrolhos = t; } }
+        salvarMetal(patch); const f2 = panel.querySelector('#porta-f2'), f1 = panel.querySelector('#porta-f1'); if (f2 && f1) f2.checked = on && f1.checked;
+      });
+      [0, 1].forEach((i) => panel.querySelector('#porta-basc' + i)?.addEventListener('change', (e) => {   /* [220ª→221ª] cada janelão da bandeira sozinho */
+        const b = [0, 1].map((k) => MetalDoors.basculanteAlvo(d, k));
+        b[i] = e.target.checked ? MetalDoors.BASC_ABERTO : 0; salvarMetal({ basculantes: b });
+      }));
+      panel.querySelector('#porta-eixo337')?.addEventListener('change', (e) => salvar({ eixoBandeira337: e.target.value === 'topo' ? 'topo' : null }));   /* [337ª] eixo da bandeira: meio × em cima */
+      panel.querySelector('#porta-abertura')?.addEventListener('change', (e) => { salvar({ abertura: e.target.value }); const fresh = (this._map.portas || []).find((x) => x.id === d.id); if (fresh && window.MetalDoors && MetalDoors.ehMetal(fresh)) this._doorPanelApi.refresh(fresh); });
+      /* [223ª] lado para onde a(s) folha(s) abre(m); postigo/bandeira opcionais */
+      panel.querySelector('#porta-sentido')?.addEventListener('change', (e) => salvar({ sentidoAbertura: e.target.value === 'tras' ? 'tras' : 'frente' }));
+      panel.querySelector('#porta-sec')?.addEventListener('change', (e) => salvar({ folhaSecundariaAberta: e.target.value === '1' }));   /* [228ª] */
+      panel.querySelector('#porta-postigo')?.addEventListener('change', (e) => salvar({ postigo: e.target.checked }));
+      panel.querySelector('#porta-band-vazada')?.addEventListener('change', (e) => salvar({ bandeiraVazada: e.target.checked }));   /* [229ª] */
+      if (window.PortaMola) PortaMola.ligarPainel(panel, d, salvar, () => { const fresh = (this._map.portas || []).find((x) => x.id === d.id); this._doorPanelApi.refresh(fresh || d); });   /* [229ª] mola aérea e calço */
+      if (window.PortasModelos) PortasModelos.ligarPainel(panel, d, salvar, () => { const fresh = (this._map.portas || []).find((x) => x.id === d.id); this._doorPanelApi.refresh(fresh || d); });   /* [253ª] detalhes dos modelos de porta */
+      panel.querySelector('#porta-bandeira')?.addEventListener('change', (e) => {
+        const on = e.target.checked, atual = (this._map.portas || []).find((x) => x.id === d.id) || d, patch = { bandeira: on };
+        if (on && atual.alturaBandeira == null && /^azul_visor_oval/.test(atual.tipo || '')) patch.alturaBandeira = 0.55;   /* [229ª] porta 1: bandeira de ~55 cm (estimada pela foto) */
+        if (window.MetalDoors && MetalDoors.ehMetal(atual)) {   /* porta de metal: a altura do conjunto perde/ganha a bandeira (o vão na parede acompanha) */
+          const m = MetalDoors.MODELOS[atual.tipo], hCom = m.H, hSem = MetalDoors.alturaSemBandeira(m), velho = atual.bandeira !== false ? hCom : hSem, novo = on ? hCom : hSem;
+          patch.altura = +((atual.altura || velho) * novo / velho).toFixed(4);
+        }
+        salvar(patch);
+        const fresh = (this._map.portas || []).find((x) => x.id === d.id); this._doorPanelApi.refresh(fresh || { ...d, ...patch });
+      });
+      panel.querySelector('#porta-alt-bandeira')?.addEventListener('input', (e) => { const v = parseFloat(e.target.value); if (Number.isFinite(v)) salvar({ alturaBandeira: Utils.clamp(v, 0.15, 1.5) }); });
+      /* [218ª] "✏️ Personalizado" acompanha a digitação (portas de metal com medidas do tipo) */
+      const syncPersPorta = () => { const atual = (this._map.portas || []).find((x) => x.id === d.id) || d, tp = atual.tipo || 'padrao', pr = window.MetalDoors && MetalDoors.presetDe ? MetalDoors.presetDe(tp) : null; this._syncTipoPersonalizado(panel.querySelector('#porta-tipo'), tp, pr && pr.largura != null ? pr : null, atual.largura, atual.altura, (DOOR_TYPES[tp] || {}).label); };
+      panel.querySelector('#porta-largura').oninput = (e) => { salvar({ largura: Utils.clamp(parseFloat(e.target.value) || 0.8, 0.4, 3) }); syncPersPorta(); };
+      panel.querySelector('#porta-altura').oninput = (e) => { const v = parseFloat(e.target.value); if (Number.isFinite(v) && v > 0) salvar({ altura: Math.max(0.1, v) }); syncPersPorta(); };   /* [216ª] altura livre */
+      this._wireYFields(panel, 'porta', d, salvar, 1000);   /* [216ª] Y local da porta sem teto de 3 m */   // [91ª] andar + Y global + Y local
+      this._wireCamadaField(panel, 'porta', d);   /* [216ª] */
       // CORRIGIDO (29/09/2026), pedido verbatim: "Ao colocar uma porta, ir no
       // 'Ver em 3D', abrir a porta, depois, ir no mapa 2D, trocar para abrir
       // para a 'Esquerda' e ir no 'Ver em 3D' de novo, a porta deixa de
@@ -20267,8 +21992,11 @@ const MapView = {
       // imediata porque toda troca de propriedade já dispara `_saveMap()` +
       // rebuild completo da cena 3D (`_doorRuntime` é recriado do zero a cada
       // `setScene`, então não há estado de animação antigo para "colar").
-      panel.querySelector('#porta-aberta').onchange = (e) => salvar({ aberta: e.target.checked, anguloAbertura: null });
-      panel.querySelector('#porta-pos')?.addEventListener('input', (e) => salvar({ posAoLongoDaParede: parseFloat(e.target.value) || 0 }));
+      panel.querySelector('#porta-aberta').onchange = (e) => { salvar({ aberta: e.target.checked, anguloAbertura: null }); const f1 = panel.querySelector('#porta-f1'); if (f1) f1.checked = e.target.checked; };   /* [221ª] sincroniza com "Folha maior aberta" */
+      panel.querySelector('#porta-pos')?.addEventListener('input', (e) => salvar({ posAoLongoDaParede: (parseFloat(e.target.value) || 0) - (window.OrigemObj ? OrigemObj.deslocPJ(d).along : 0) }));   /* [325ª] o campo mostra a posição da ORIGEM */
+      panel.querySelector('#obj-origem-btn')?.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); if (!window.OrigemObj) return; const lista = (this._map.portas || []), vivo = lista.find((x) => x.id === d.id) || d; OrigemObj.abrirJanela(vivo, () => { try { this._saveMap && this._saveMap('origem'); } catch (er) { /* ignora */ } this._doorPanelApi && this._doorPanelApi.refresh(vivo); }); });
+      /* [325ª] "Na janela de propriedades, está sem o botão de exportar." — o 📤 Exportar (322ª) também para portas e janelas (.glb/.gltf/.obj/.stl/.ply/.dae) */
+      try { if (window.ExportarObjeto && ExportarObjeto.botaoPeca) ExportarObjeto.botaoPeca(panel, 'porta', () => (this._map.portas || []).find((x) => x.id === d.id) || d); } catch (er) { /* ignora */ }
       panel.querySelector('#porta-x')?.addEventListener('input', (e) => salvar({ x: parseFloat(e.target.value) || 0 }));
       panel.querySelector('#porta-y')?.addEventListener('input', (e) => salvar({ y: parseFloat(e.target.value) || 0 }));
       panel.querySelector('#porta-rotacao')?.addEventListener('input', (e) => salvar({ anguloExtra: (parseFloat(e.target.value) || 0) * Math.PI / 180 }));
@@ -20374,22 +22102,27 @@ const MapView = {
         <div class="map-panel-head"><b>🪟 Janela</b><button type="button" class="icon-btn sm map-panel-close" title="Fechar">✕</button></div>
         <label class="map-panel-field"><span>Nome</span><input type="text" id="janela-nome" value="${Utils.escapeHtml(j.nome || '')}"></label>
         <label class="map-panel-field"><span>Tipo</span>
-          <select id="janela-tipo">${Object.entries(WINDOW_TYPES).map(([k, v]) => `<option value="${k}" ${k === (j.tipo || 'padrao') ? 'selected' : ''}>${Utils.escapeHtml(v.label)}</option>`).join('')}</select>
+          <select id="janela-tipo">${(() => {
+            /* [218ª] tipos com medidas pré-definidas ganham "✏️ Personalizado" quando Largura/Altura não batem (mesma regra da porta, 217ª) */
+            const tp = j.tipo || 'padrao', pr = (WINDOW_TYPES[tp] && WINDOW_TYPES[tp].preset) || (tp === 'correr_2folhas' ? { largura: 2.045, altura: 1.08 } : null), dif = (a, b) => typeof b === 'number' && Math.abs((a || 0) - b) > 0.0005;
+            const pers = !!(pr && (dif(j.largura, pr.largura) || dif(j.altura, pr.altura)));
+            return Object.entries(WINDOW_TYPES).map(([k, v]) => `<option value="${k}" ${k === tp && !pers ? 'selected' : ''}>${Utils.escapeHtml(v.label)}</option>`).join('')
+              + (pers ? `<option value="__personalizado" selected>✏️ Personalizado (medidas livres, estilo: ${Utils.escapeHtml((WINDOW_TYPES[tp] || {}).label || tp)})</option>` : '');
+          })()}</select>
         </label>
         <!-- [18/09/2026 UTC] MUDANÇA (RODADA 144) — pedido verbatim: limite
              de LARGURA e ALTURA do vão da janela (tamanho físico) ajustado
              de 4m/3m pra 10m cada (ver comentário grande abaixo, no campo
              "Altura em relação ao chão — peitoril", sobre a distinção entre
              este limite — dimensão do vão — e o limite de instalação). -->
-        <label class="map-panel-field"><span>Largura (m)</span><input type="number" step="0.05" min="0.3" max="10" id="janela-largura" value="${(j.largura || 1.2).toFixed(2)}"></label>
-        <label class="map-panel-field"><span>Altura (m)</span><input type="number" step="0.05" min="0.3" max="10" id="janela-altura" value="${(j.altura || 1.2).toFixed(2)}"></label>
+        <!-- [217ª] mesmas seções da porta (Posição / Rotação / Forma), para as duas janelas ficarem padronizadas -->
+        ${this._secaoHtml('Posição')}
         ${presa
-          ? `<label class="map-panel-field"><span>Posição na parede (m)</span><input type="number" step="0.05" id="janela-pos" value="${(j.posAoLongoDaParede || 0).toFixed(2)}"></label>
-             <div class="map2d-toolctx-info" style="display:block;margin:4px 0;">🔗 presa à parede — se move junto com ela</div>
-             <label class="map-panel-field" title="Rotação adicional em relação ao alinhamento com a parede — 0° = alinhada à parede (padrão)."><span>Rotação (°, relativa à parede)</span><input type="number" step="1" id="janela-rotacao" value="${Math.round((j.anguloExtra || 0) * 180 / Math.PI)}"></label>`
-          : `<label class="map-panel-field"><span>Posição X (m) <span class="map-panel-axis-arrow" title="Sentido em que o eixo X aumenta seus valores">→</span></span><input type="number" step="0.1" id="janela-x" value="${(j.x || 0).toFixed(2)}"></label>
-             <label class="map-panel-field"><span>Posição Z (m) <span class="map-panel-axis-arrow" title="Sentido em que este eixo aumenta seus valores (para baixo no mapa 2D)">↓</span></span><input type="number" step="0.1" id="janela-y" value="${(j.y || 0).toFixed(2)}"></label>
-             <label class="map-panel-field"><span>Rotação (°)</span><input type="number" step="1" id="janela-rotacao-solta" value="${Math.round((j.angulo || 0) * 180 / Math.PI)}"></label>`}
+          ? `${window.OrigemObj ? OrigemObj.htmlBotao(j) : ''}${'' /* [325ª] "Na janela de propriedades da porta, está faltando o botão para definir o 'Ponto do objeto que vale como a posição dele'. Todos os objetos devem ter este botão na janela de propriedades." */}
+             <label class="map-panel-field"><span>Posição na parede (m)${window.OrigemObj && j.origem ? ' <small style="opacity:.7">(da origem)</small>' : ''}</span><input type="number" step="0.05" id="janela-pos" value="${Utils.fmtExato((j.posAoLongoDaParede || 0) + (window.OrigemObj ? OrigemObj.deslocPJ(j).along : 0))}"></label>
+             <div class="map2d-toolctx-info" style="display:block;margin:4px 0;">🔗 presa à parede — se move junto com ela</div>`
+          : `<label class="map-panel-field"><span>Posição X (m) <span class="map-panel-axis-arrow" title="Sentido em que o eixo X aumenta seus valores">→</span></span><input type="number" step="0.1" id="janela-x" value="${Utils.fmtExato((j.x || 0))}"></label>
+             <label class="map-panel-field"><span>Posição Z (m) <span class="map-panel-axis-arrow" title="Sentido em que este eixo aumenta seus valores (para baixo no mapa 2D)">↓</span></span><input type="number" step="0.1" id="janela-y" value="${Utils.fmtExato((j.y || 0))}"></label>`}
         <!-- [18/09/2026 UTC] MUDANÇA (RODADA 144) — pedido verbatim: "a
              altura do objeto janela está limitado a 3m, não deve haver este
              limite, coloque 1000m." Este campo (peitoril = altura de
@@ -20400,6 +22133,14 @@ const MapView = {
              de 3m removido, virou 1000m (permite paredes/prédios altos). -->
         ${this._yFieldsHtml('janela', j, 1)}
         ${(j.elevacaoBase || 0) > 0 ? `<div class="map2d-toolctx-info" style="display:block;margin:4px 0;">🧱 apoiada em cima de outro objeto a ${(j.elevacaoBase || 0).toFixed(2)}m do chão — altura ABSOLUTA final: ${Mapping.doorWindowAlturaEfetiva(j).toFixed(2)}m</div>` : ''}
+        ${this._secaoHtml('Rotação')}
+        ${presa
+          ? `<label class="map-panel-field" title="Rotação adicional em relação ao alinhamento com a parede — 0° = alinhada à parede (padrão)."><span>Rotação (°, relativa à parede) <span class="map-panel-axis-arrow" title="Rotação em torno do eixo Y (vertical) — é a rotação do mapa 2D, visto de cima">⟳Y</span></span><input type="number" step="1" id="janela-rotacao" value="${Math.round((j.anguloExtra || 0) * 180 / Math.PI)}"></label>`
+          : `<label class="map-panel-field" title="Rotação em torno do eixo Y (o eixo vertical). No mapa 2D, que é visto de cima, girar é sempre girar em Y."><span>Rotação (°) <span class="map-panel-axis-arrow" title="Rotação em torno do eixo Y (vertical) — é a rotação do mapa 2D, visto de cima">⟳Y</span></span><input type="number" step="1" id="janela-rotacao-solta" value="${Math.round((j.angulo || 0) * 180 / Math.PI)}"></label>`}
+        ${this._secaoHtml('Forma')}
+        <label class="map-panel-field"><span>Largura (m)</span><input type="number" step="0.05" min="0.3" max="10" id="janela-largura" value="${Utils.fmtExato((j.largura || 1.2))}"></label>
+        <label class="map-panel-field"><span>Altura (m)</span><input type="number" step="0.05" min="0.3" max="10" id="janela-altura" value="${Utils.fmtExato((j.altura || 1.2))}"></label>
+        ${this._secaoHtml('Aparência')}
         <label class="map-panel-field"><span>Grade de proteção</span><input type="checkbox" id="janela-grade" ${j.grade ? 'checked' : ''}></label>
         <label class="map-panel-field"><span>Bandeira (abre só o topo)</span><input type="checkbox" id="janela-bandeira" ${j.bandeira ? 'checked' : ''}></label>
         <label class="map-panel-field" title="Só afeta a representação 3D — aberta corta um buraco de verdade na parede; fechada (padrão) não mexe na parede, só mostra a janela encostada nela. No 2D (vista de cima) não muda nada."><span>Aberta (3D)</span><input type="checkbox" id="janela-aberta" ${j.aberta ? 'checked' : ''}></label>
@@ -20445,6 +22186,11 @@ const MapView = {
         // preenche ao ENTRAR neste tipo (não ao sair) — trocar de volta pra
         // outro tipo não mexe nas dimensões, que podem já ter sido ajustadas.
         if (tipo === 'correr_2folhas') Object.assign(patch, { largura: 2.045, altura: 1.08, alturaPeitoril: 0.92 });
+        if (tipo === '__personalizado') return;   /* [218ª] mantém o tipo e as medidas livres */
+        if (WINDOW_TYPES[tipo] && WINDOW_TYPES[tipo].preset) Object.assign(patch, WINDOW_TYPES[tipo].preset);   /* [218ª] medidas do tipo medido */
+        /* [332ª] "ao trocar o Tipo, só os campos necessários devem mudar. O campo de 'Y global (m)' e 'Y local (m)' não devem ser alterados" —
+           o tipo traz só largura e altura; a altura em relação ao chão (peitoril → Y local/global) e a base ficam como estão */
+        delete patch.alturaPeitoril; delete patch.elevacaoBase;
         salvar(patch);
         // Reabre com os valores frescos (mesmo padrão de "Cor padrão"/
         // "Soltar da parede" abaixo) via _windowPanelApi.refresh, que
@@ -20457,9 +22203,12 @@ const MapView = {
       // novos limites dos atributos min/max acima: largura/altura do vão
       // até 10m; peitoril (instalação) sem o limite antigo de 3m, agora até
       // 1000m.
-      panel.querySelector('#janela-largura').oninput = (e) => salvar({ largura: Utils.clamp(parseFloat(e.target.value) || 1.2, 0.3, 10) });
-      panel.querySelector('#janela-altura').oninput = (e) => salvar({ altura: Utils.clamp(parseFloat(e.target.value) || 1.2, 0.3, 10) });
+      /* [218ª] "✏️ Personalizado" acompanha a digitação (tipos com medidas pré-definidas) */
+      const syncPersJanela = () => { const atual = (this._map.janelas || []).find((x) => x.id === j.id) || j, tp = atual.tipo || 'padrao', pr = (WINDOW_TYPES[tp] && WINDOW_TYPES[tp].preset) || (tp === 'correr_2folhas' ? { largura: 2.045, altura: 1.08 } : null); this._syncTipoPersonalizado(panel.querySelector('#janela-tipo'), tp, pr, atual.largura, atual.altura, (WINDOW_TYPES[tp] || {}).label); };
+      panel.querySelector('#janela-largura').oninput = (e) => { salvar({ largura: Utils.clamp(parseFloat(e.target.value) || 1.2, 0.3, 10) }); syncPersJanela(); };
+      panel.querySelector('#janela-altura').oninput = (e) => { salvar({ altura: Utils.clamp(parseFloat(e.target.value) || 1.2, 0.3, 10) }); syncPersJanela(); };
       this._wireYFields(panel, 'janela', j, salvar, 1000);   // [91ª] andar + Y global + Y local (peitoril)
+      this._wireCamadaField(panel, 'janela', j);   /* [216ª] */
       panel.querySelector('#janela-grade').onchange = (e) => salvar({ grade: e.target.checked });
       panel.querySelector('#janela-bandeira').onchange = (e) => salvar({ bandeira: e.target.checked });
       // CORRIGIDO (29/09/2026) — mesma causa raiz/correção do checkbox
@@ -20467,7 +22216,10 @@ const MapView = {
       // devolve o controle ao checkbox mesmo depois de um Script ter animado
       // a janela via `.abrirPorta()`/`.fecharPorta()`.
       panel.querySelector('#janela-aberta').onchange = (e) => salvar({ aberta: e.target.checked, anguloAbertura: null });
-      panel.querySelector('#janela-pos')?.addEventListener('input', (e) => salvar({ posAoLongoDaParede: parseFloat(e.target.value) || 0 }));
+      panel.querySelector('#janela-pos')?.addEventListener('input', (e) => salvar({ posAoLongoDaParede: (parseFloat(e.target.value) || 0) - (window.OrigemObj ? OrigemObj.deslocPJ(j).along : 0) }));   /* [325ª] o campo mostra a posição da ORIGEM */
+      panel.querySelector('#obj-origem-btn')?.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); if (!window.OrigemObj) return; const lista = (this._map.janelas || []), vivo = lista.find((x) => x.id === j.id) || j; OrigemObj.abrirJanela(vivo, () => { try { this._saveMap && this._saveMap('origem'); } catch (er) { /* ignora */ } this._windowPanelApi && this._windowPanelApi.refresh(vivo); }); });
+      /* [325ª] "Na janela de propriedades, está sem o botão de exportar." — o 📤 Exportar (322ª) também para portas e janelas (.glb/.gltf/.obj/.stl/.ply/.dae) */
+      try { if (window.ExportarObjeto && ExportarObjeto.botaoPeca) ExportarObjeto.botaoPeca(panel, 'janela', () => (this._map.janelas || []).find((x) => x.id === j.id) || j); } catch (er) { /* ignora */ }
       panel.querySelector('#janela-x')?.addEventListener('input', (e) => salvar({ x: parseFloat(e.target.value) || 0 }));
       panel.querySelector('#janela-y')?.addEventListener('input', (e) => salvar({ y: parseFloat(e.target.value) || 0 }));
       panel.querySelector('#janela-rotacao')?.addEventListener('input', (e) => salvar({ anguloExtra: (parseFloat(e.target.value) || 0) * Math.PI / 180 }));
@@ -20542,6 +22294,7 @@ const MapView = {
     // da sobreposição, não existe "pilha" nenhuma pra gerenciar de verdade
     // aqui — fechar simplesmente revela a tela de novo, já no estado exato
     // de antes.
+    if (!window.AmbientePhotos) { Utils.toast('🖼️ As Fotos do ambiente não fazem parte desta versão do app.', { type: 'warn' }); return; }   // [302ª]
     await AmbientePhotos.open(this._map, { startPhotoId: photo.id });
   },
 
@@ -20644,7 +22397,7 @@ const MapView = {
            (não é um dado de posicionamento no mapa, é do registro da foto
            em si). -->
       <label class="map-panel-field"><span>Nome</span><input type="text" id="fotopin-nome" value="${Utils.escapeHtml(pin.nome || '')}" placeholder="ex: Câmera do corredor"></label>
-      <label class="map-panel-field"><span>Altura (m, acima do chão)</span><input type="number" step="0.1" id="fotopin-altura" value="${(pin.altura || 0).toFixed(2)}"></label>
+      <label class="map-panel-field"><span>Altura (m, acima do chão)</span><input type="number" step="0.1" id="fotopin-altura" value="${Utils.fmtExato((pin.altura || 0))}"></label>
       <!-- NOVO (03/09/2026) — pedido do usuário: "Preserve os botões de
            giro, mas faça uma estrutura com três botões (adicione outro no
            meio). Este botão do meio deve funcionar do mesmo jeito que o
@@ -20829,6 +22582,7 @@ const MapView = {
         }
         return;
       }
+      if (!window.AmbientePhotos) { Utils.toast('🖼️ As Fotos do ambiente não fazem parte desta versão do app.', { type: 'warn' }); return; }   // [302ª]
       const displayAntes = panel.style.display;
       panel.style.display = 'none';
       const volta = () => { if (panel.isConnected) { panel.style.display = displayAntes || ''; try { WindowManager.focus(panel); } catch (e) { /* ignora */ } } };
@@ -21112,7 +22866,7 @@ const MapView = {
         this._closePanel();
         Utils.toast('Câmera apagada.', { type: 'ok' });
         History.push({
-          label: 'apagar câmera',
+          label: 'apagar câmera', recuperados: 1,
           undo: async () => {
             if (!this._map.cameras) this._map.cameras = [];
             if (!this._map.cameras.find((c) => c.id === camBefore.id)) this._map.cameras.push({ ...camBefore });
@@ -21395,13 +23149,15 @@ const MapView = {
     // dela (a janela) deve ter uma botão para concluir. Ao clicar neste
     // botão de confirmação, as informações da câmera são guardadas e a
     // janela fecha." — o vanishCam agora tem uma API de integração própria
-    // (vanishcam/js/embed-api.js, ver vanishcam/README-embed.md,
+    // (vendor/vanishcam/js/embed-api.js, ver vendor/vanishcam/README-embed.md,
     // funções vanishCamMount/vanishCamGetCamProps/vanishCamUnmount): nada
     // de exportar/importar arquivo .json na mão mais — ver
     // `_openVanishCamScreen` abaixo, que já recebe `photoId` e cuida de
     // tudo (montar com a foto, ler os parâmetros da câmera no "Concluir",
     // salvar no registro da foto, desmontar).
     cameraLinhasBtn.onclick = () => this._openVanishCamScreen(photoId);
+    // [301ª] numa versão exportada sem o VanishCam (ver js/modulos-app.js) o botão some em vez de abrir o aviso de pasta ausente
+    if (window.ModulosApp && !window.ModulosApp.tem('vanishcam')) cameraLinhasBtn.style.display = 'none';
 
     this._fotoPinWheelMode = this._fotoPinWheelMode || 'dir'; // 'dir' (rotação em Y) | 'tilt' (inclinação) — lembra o último modo usado enquanto o mapa continuar aberto
     const modeBtn = el.querySelector('#map2d-fotopin-wheel-mode');
@@ -22344,9 +24100,9 @@ const MapView = {
    *  vanishCam deve aparecer com a imagem da foto tirada. No contêiner
    *  dela (a janela) deve ter uma botão para concluir. Ao clicar neste
    *  botão de confirmação, as informações da câmera são guardadas e a
-   *  janela fecha." — a versão nova do vanishCam (pasta `vanishcam/`, ver
-   *  `vanishcam/README-embed.md`) tem API própria de integração
-   *  (`vanishcam/js/embed-api.js`, incluído em index.html): `vanishCamMount
+   *  janela fecha." — a versão nova do vanishCam (pasta `vendor/vanishcam/`, ver
+   *  `vendor/vanishcam/README-embed.md`) tem API própria de integração
+   *  (`vendor/vanishcam/js/embed-api.js`, incluído em index.html): `vanishCamMount
    *  (container, {imageFile})` monta a interface dele DENTRO do
    *  `container` já com a foto carregada, `vanishCamGetCamProps()` lê os
    *  parâmetros calculados a qualquer momento (mesmo formato do JSON que
@@ -22364,10 +24120,10 @@ const MapView = {
    *  aparecer o vanishCam um botão de voltar para a tela anterior, e um
    *  aviso de que o vanishcam não foi encontrado e que pode ser baixado
    *  pelo link do projeto". As 3 situações batem, na prática, com os
-   *  próprios pontos onde `vanishcam/js/embed-api.js` (que define
+   *  próprios pontos onde `vendor/vanishcam/js/embed-api.js` (que define
    *  `vanishCamMount`) e o que ELE carrega dinamicamente (ver
    *  `ensureLoaded()` em embed-api.js) já falham sozinhos: (1) pasta
-   *  inexistente/vazia → a tag `<script src="vanishcam/js/embed-api.js">`
+   *  inexistente/vazia → a tag `<script src="vendor/vanishcam/js/embed-api.js">`
    *  de index.html dá 404 → `vanishCamMount` nunca é definida (checado
    *  abaixo, ANTES de criar a tela); (2) pasta presente mas incompleta
    *  (faltando `js/embed-root-template.js`, `css/style.css` ou algum dos
@@ -22378,220 +24134,11 @@ const MapView = {
    *  tela de aviso pedida, em vez de só um texto de status. Nenhuma
    *  mudança em embed-api.js: os erros que ele já lançava são exatamente
    *  os sinais usados aqui para decidir mostrar o aviso. */
-  async _openVanishCamScreen(photoId) {
-    if (document.getElementById('vanishcam-screen-overlay')) return;
-    const el = document.createElement('div');
-    el.id = 'vanishcam-screen-overlay';
-    el.className = 'vanishcam-screen-overlay';
-    el.innerHTML = `
-      <div class="vanishcam-screen-topbar">
-        <span class="vanishcam-screen-title">📐 vanishCam — definição da câmera por linhas de referência</span>
-        <span class="vanishcam-screen-status" id="vanishcam-screen-status"></span>
-        <button type="button" class="btn sm" id="vanishcam-screen-concluir" title="Salvar os parâmetros de câmera calculados no vanishCam nesta foto e fechar">✅ Concluir</button>
-        <button type="button" class="btn secondary sm" id="vanishcam-screen-cancelar" title="Fechar sem salvar">✖ Cancelar</button>
-      </div>
-      <div class="vanishcam-screen-container" id="vanishcam-screen-container"></div>
-    `;
-    document.body.appendChild(el);
-    const container = el.querySelector('#vanishcam-screen-container');
-    const statusEl = el.querySelector('#vanishcam-screen-status');
-    const fechar = () => {
-      try { vanishCamUnmount(); } catch (e) { console.warn('[vanishCam] falha ao desmontar:', e); }
-      el.remove();
-    };
-    el.querySelector('#vanishcam-screen-cancelar').onclick = fechar;
-    // pasta 'vanishcam' não encontrada (ou vazia) na raiz do projeto — a
-    // tag <script src="vanishcam/js/embed-api.js"> de index.html deu 404 e
-    // `vanishCamMount` nunca chegou a existir. Mostra o aviso já aqui, sem
-    // sequer tentar montar (não há o que tentar).
-    try {
-      if (typeof vanishCamMount !== 'function') {
-        throw new Error("A pasta 'vanishcam' não foi encontrada na raiz do projeto (ou está vazia) — vanishcam/js/embed-api.js não carregou.");
-      }
-    } catch (e) {
-      console.warn('[vanishCam] indisponível:', e);
-      el.querySelector('.vanishcam-screen-topbar')?.remove();
-      container.innerHTML = this._vanishCamAvisoNaoEncontradoHTML(this._vanishCamClassificarErro(e));
-      container.querySelector('#vanishcam-aviso-voltar').onclick = fechar;
-      return;
-    }
-    // "No contêiner dela (a janela) deve ter uma botão para concluir. Ao
-    // clicar neste botão de confirmação, as informações da câmera são
-    // guardadas e a janela fecha." — ATUALIZADO (09/09/2026), pedido
-    // verbatim: "Elimine a restrição de 'marque pelo menos 2 pontos de
-    // fuga antes de concluir'." — salva o que `vanishCamGetCamProps()`
-    // devolver (inclusive `null`, se ainda não há calibração válida — os
-    // mesmos casos em que o painel do próprio vanishCam mostra "—") e
-    // SEMPRE fecha a janela, sem bloquear.
-    el.querySelector('#vanishcam-screen-concluir').onclick = async () => {
-      let props = null;
-      try { props = vanishCamGetCamProps(); } catch (e) { console.warn('[vanishCam] falha ao ler os parâmetros da câmera:', e); }
-      try {
-        // NOVO (09/09/2026) — mesmo campo de sempre (`mapaVanishCam`, ver
-        // js/view3d.js _fotoCamFovFor e js/mapview.js _refreshFotosNoMapa):
-        // "Todo o JSON gerado deve ser colocado junto no bundle de
-        // informações do orb de câmera."
-        // [22/09/2026] MUDADO — `CameraPin.save` cobre Câmera nova E linha
-        // legada (o FIELD_MAP interno já traduz `mapaVanishCam`/
-        // `mapaVanishCamDefinidoEm`, ver js/objecttypes/camera.js).
-        const salvo = await CameraPin.save(this._map, photoId, { mapaVanishCam: props, mapaVanishCamDefinidoEm: DB.nowISO() });
-        if (!salvo) throw new Error('Foto/Câmera não encontrada.');
-        EventLog?.log?.('Câmera definida por linhas de referência (vanishCam) para uma foto do mapa.', { tipo: 'ok' });
-        Utils.toast?.('✅ Câmera salva.', { type: 'ok' });
-      } catch (e) {
-        console.warn('[FotoPin] falha ao salvar os parâmetros do vanishCam:', e);
-        if (statusEl) statusEl.textContent = '⚠️ Falha ao salvar — tente de novo.';
-        return;
-      }
-      fechar();
-    };
-    if (statusEl) statusEl.textContent = 'Carregando…';
-    try {
-      // NOVO (09/09/2026), pedido verbatim (bug relatado): "Ao mudar os
-      // eixos de fuga [...] e clicar em 'concluir', ao clicar novamente em
-      // 'linhas de referência' as alterações que tinham acabado de serem
-      // feitas são resetadas. Tudo que for mudado ali deve ser preservado
-      // abrindo e fechando a janela do vanishCam várias vezes." — CAUSA
-      // RAIZ: `vanishCamMount()` sem `{keepState:true}` sempre começa uma
-      // instância NOVA (chama `resetProject()` por dentro — ver
-      // vanishcam/js/embed-api.js `vanishCamMount`), e estávamos chamando
-      // assim TODA vez, mesmo reabrindo a MESMA foto. Agora: só recarrega
-      // a imagem do zero (sem `keepState`) na 1ª vez que esta foto é
-      // aberta nesta carga de página, OU ao trocar pra uma foto DIFERENTE
-      // (`this._vanishCamLastPhotoId`, guardado na instância do MapView,
-      // que sobrevive a fechar/reabrir a janela) — reabrindo a MESMA foto
-      // de novo, usa `{keepState:true}` e NÃO passa `imageFile` de novo
-      // (evita re-tocar em `vanishCamLoadImage` à toa), preservando 100%
-      // do que estava lá (pontos de fuga, eixos, tudo).
-      const mesmaFotoDeAntes = this._vanishCamLastPhotoId === photoId;
-      this._vanishCamLastPhotoId = photoId;
-      if (mesmaFotoDeAntes) {
-        await vanishCamMount(container, { keepState: true });
-      } else {
-        // "a interface do vanishCam deve aparecer com a imagem da foto
-        // tirada" — busca o registro CRU da foto (não depende dela já
-        // estar em `this._map.fotos`, mesmo motivo documentado em
-        // `_openFotoPinWheel`) e converte o `dataUrl` (data: URL) num
-        // Blob/File — `vanishCamMount`/`vanishCamLoadImage` aceitam os
-        // dois (ver vanishcam/README-embed.md).
-        // [22/09/2026] MUDADO — `CameraPin.get` (não `DB.getAmbientePhoto`
-        // direto) pra achar a foto acessória certa quando `photoId` é uma
-        // Câmera nova independente (id da foto real é outro, via `fotoId`).
-        const photo = await CameraPin.get(this._map, photoId);
-        const imgSrc = photo?.dataUrl || photo?.thumbDataUrl || null;
-        let imageFile = null;
-        if (imgSrc) {
-          const resp = await fetch(imgSrc);
-          imageFile = await resp.blob();
-        }
-        // [15/09/2026 UTC] NOVO — pedido verbatim: "Ao clicar no botão do
-        // 'vanishCam' [...], na primeira vez em que for usado para aquela
-        // foto (sem ter salvado nada do vanishCam ainda para ela), a imagem
-        // deve aparecer centralizada na tela. Se já ter algo salvo, isto não
-        // deve acontecer." "Nada salvo ainda" = `photo.mapaVanishCam` ainda
-        // não existe (nunca se clicou em "✅ Concluir" com uma calibração
-        // válida pra esta foto — ver o handler do botão "Concluir" acima,
-        // que grava exatamente este campo). `vanishCamMount`/`loadImageFile`
-        // (vanishcam/js/project-io.js) sempre centralizavam a imagem ao
-        // carregar um `imageFile` novo (`centerImage()`, incondicional) —
-        // adicionado nesta rodada `opts.skipCenterImage` em `vanishCamMount`
-        // (repassado a `vanishCamLoadImage`/`loadImageFile` como
-        // `{skipCenter}`, ver vanishcam/js/embed-api.js e
-        // vanishcam/js/project-io.js) pra poder pedir explicitamente "não
-        // centralize desta vez" quando a foto já tiver algo salvo.
-        const jaTemVanishCamSalvo = !!(photo?.mapaVanishCam || photo?.vanishCam);
-        await vanishCamMount(container, imageFile ? { imageFile, skipCenterImage: jaTemVanishCamSalvo } : undefined);
-      }
-      if (statusEl) statusEl.textContent = '';
-    } catch (e) {
-      // pasta 'vanishcam' presente mas incompleta (algum dos arquivos que
-      // ensureLoaded() carrega em sequência — css/style.css,
-      // js/embed-root-template.js, ou qualquer um dos demais js/*.js —
-      // faltando/corrompido) — mesmo aviso de "vanishCam não encontrado".
-      console.warn('[vanishCam] falha ao montar:', e);
-      el.querySelector('.vanishcam-screen-topbar')?.remove();
-      container.innerHTML = this._vanishCamAvisoNaoEncontradoHTML(this._vanishCamClassificarErro(e));
-      container.querySelector('#vanishcam-aviso-voltar').onclick = fechar;
-    }
-  },
-
-  /** [17/09/2026] NOVO — pedido verbatim: "Uma caixa deve aparecer
-   *  exatamente o que faltou: a pasta, os arquivos, arquivos corrompidos e
-   *  a mensagem do try{}catch(){}." Classifica o `Error` capturado em
-   *  `_openVanishCamScreen` (tanto o lançado à mão pra pasta ausente/vazia,
-   *  quanto os que o próprio `vanishcam/js/embed-api.js#ensureLoaded()` já
-   *  lançava sozinho — ver os 2 pontos de `throw`/reject citados nos
-   *  comentários de `_openVanishCamScreen`) num resumo direto: qual das 3
-   *  situações foi (pasta ausente/vazia, arquivo faltando — com o nome do
-   *  arquivo exato, extraído da própria mensagem — ou arquivo presente mas
-   *  corrompido/inválido), além da mensagem crua do erro, pra exibir tudo
-   *  isso na caixa de detalhes do aviso. */
-  _vanishCamClassificarErro(e) {
-    const mensagem = (e && e.message) || String(e);
-    let situacao = 'Falha ao carregar o vanishCam.';
-    let arquivo = null;
-    let m;
-    if (/pasta 'vanishcam' não foi encontrada/.test(mensagem)) {
-      situacao = "Pasta faltando: a pasta 'vanishcam/' não existe na raiz do projeto (ou existe, mas está vazia).";
-    } else if ((m = mensagem.match(/falha ao carregar o (?:CSS|script) \(([^)]+)\)/))) {
-      arquivo = m[1];
-      situacao = `Arquivo faltando dentro da pasta 'vanishcam/': ${arquivo}`;
-    } else if (/não definiu __VANISHCAM_ROOT_HTML__/.test(mensagem)) {
-      arquivo = 'vanishcam/js/embed-root-template.js';
-      situacao = `Arquivo corrompido/inválido dentro da pasta 'vanishcam/': ${arquivo} (vazio ou sem o conteúdo esperado).`;
-    } else if (/markup de #vanishcamRoot inválido/.test(mensagem)) {
-      arquivo = 'vanishcam/js/embed-root-template.js';
-      situacao = `Arquivo corrompido/inválido dentro da pasta 'vanishcam/': ${arquivo} (conteúdo não reconhecido).`;
-    }
-    return { situacao, arquivo, mensagem };
-  },
-
-  /** Monta o HTML da tela de aviso "vanishCam não encontrado" (ver
-   *  `_openVanishCamScreen` acima, as 3 situações de pasta
-   *  ausente/vazia/incompleta) — botão de voltar para a tela anterior +
-   *  aviso com o caminho exato até o download (repo → "Releases" → a
-   *  release "Latest" → "Source code (zip)"), reproduzindo as cores reais
-   *  do GitHub para esses 2 elementos (conferidas contra a documentação do
-   *  Primer, design system do GitHub, 17/09/2026): o rótulo "Latest" usa o
-   *  verde de sucesso do GitHub, `#1a7f37`, tanto no TEXTO quanto na BORDA
-   *  (fundo transparente — pedido verbatim, 17/09/2026: "o texto ('Latest')
-   *  deve ser o verde a borda deve ser o mesmo verde [...] e o fundo do
-   *  botão deve ser transparente"), com `border-width` em
-   *  `var(--borderWidth-thin, .0625rem)` (mesma variável de espessura de
-   *  borda fina do Primer, com fallback pro valor fixo caso o app hospedeiro
-   *  não tenha essa variável definida) e cantos totalmente arredondados
-   *  (formato "pill"/estádio); o link "Source code (zip)" usa o azul de
-   *  link do GitHub, `#096bdf`. Link direto já com o caminho todo percorrido
-   *  (`/releases`) incluído, como pedido. Recebe `detalhe` (objeto de
-   *  `_vanishCamClassificarErro`) pra montar a caixa "o que faltou". */
-  _vanishCamAvisoNaoEncontradoHTML(detalhe) {
-    detalhe = detalhe || { situacao: 'Falha ao carregar o vanishCam.', arquivo: null, mensagem: '' };
-    return `
-      <div class="vanishcam-aviso-nao-encontrado" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;height:100%;padding:32px 24px;text-align:center;box-sizing:border-box;overflow:auto;">
-        <button type="button" id="vanishcam-aviso-voltar" class="btn secondary" title="Voltar para a tela anterior">← Voltar</button>
-        <div style="font-size:2.4em;line-height:1;">⚠️</div>
-        <div style="max-width:560px;font-size:1.05em;line-height:1.5;">
-          <strong>vanishCam não encontrado.</strong><br>
-          A pasta <code>vanishcam/</code> não foi encontrada na raiz do projeto, está vazia, ou está incompleta (faltam arquivos do vanishCam nela, ou algum deles está corrompido).
-        </div>
-        <div style="max-width:560px;width:100%;text-align:left;font-size:0.85em;line-height:1.5;background:rgba(127,127,127,0.12);border:1px solid rgba(127,127,127,0.3);border-radius:8px;padding:10px 14px;font-family:monospace;">
-          <div style="font-weight:600;font-family:inherit;margin-bottom:4px;">O que faltou:</div>
-          <div>${Utils.escapeHtml ? Utils.escapeHtml(detalhe.situacao) : detalhe.situacao}</div>
-          <div style="margin-top:6px;opacity:0.75;">Mensagem do try/catch: ${Utils.escapeHtml ? Utils.escapeHtml(detalhe.mensagem) : detalhe.mensagem}</div>
-        </div>
-        <div style="max-width:560px;font-size:0.95em;line-height:1.6;opacity:0.85;">
-          Você pode baixar o vanishCam pelo link do projeto
-          <a href="https://github.com/dinthclex/vanishCam" target="_blank" rel="noopener noreferrer">github.com/dinthclex/vanishCam</a>
-          → no canto direito da página, logo abaixo de "About", em "Releases" a que diz
-          <span style="display:inline-block;padding:2px 12px;border-radius:999px;background:transparent;border-style:solid;border-width:var(--borderWidth-thin, .0625rem);border-color:#1A7F37;color:#1A7F37;font-weight:600;font-size:0.9em;">Latest</span>
-          → <a href="https://github.com/dinthclex/vanishCam/releases" target="_blank" rel="noopener noreferrer" style="color:#096BDF;font-weight:600;">Source code (zip)</a>.
-        </div>
-        <div>
-          <a href="https://github.com/dinthclex/vanishCam/releases" target="_blank" rel="noopener noreferrer" class="btn sm" style="text-decoration:none;">📦 Abrir as Releases do vanishCam</a>
-        </div>
-      </div>
-    `;
-  },
+  // [302ª] MOVIDO para js/vanishcam-foto.js (VanishCamFoto, módulo 'vanishcam') — as Fotos do ambiente usam o mesmo
+  // VanishCam numa versão sem a Planta baixa. Estes métodos só repassam (com o mapa atual do 2D).
+  async _openVanishCamScreen(photoId) { return window.VanishCamFoto?.abrir(photoId, this._map); },
+  _vanishCamClassificarErro(e) { return window.VanishCamFoto?._vanishCamClassificarErro(e); },
+  _vanishCamAvisoNaoEncontradoHTML(detalhe) { return window.VanishCamFoto ? window.VanishCamFoto._vanishCamAvisoNaoEncontradoHTML(detalhe) : ''; },
 
   /** Desenha o preview 3D em perspectiva do painel de propriedades da foto
    *  no mapa (ver _openFotoPinPopover, pedido #7 do usuário: "uma pequena
@@ -23024,9 +24571,10 @@ const MapView = {
       <label class="map-panel-field"><span>Conteúdo</span><textarea id="txt-conteudo" rows="2" style="resize:vertical">${Utils.escapeHtml(t.content || '')}</textarea></label>
       <label class="map-panel-field"><span>Cor</span><input type="color" id="txt-cor" value="${t.cor || '#ffffff'}"></label>
       <label class="map-panel-field"><span>Tamanho (px)</span><input type="number" step="1" min="8" max="72" id="txt-tamanho" value="${t.tamanho || 14}"></label>
-      <label class="map-panel-field"><span>Posição X (m) <span class="map-panel-axis-arrow" title="Sentido em que o eixo X aumenta seus valores">→</span></span><input type="number" step="0.1" id="txt-x" value="${t.x.toFixed(2)}"></label>
-      <label class="map-panel-field"><span>Posição Z (m) <span class="map-panel-axis-arrow" title="Sentido em que este eixo aumenta seus valores (para baixo no mapa 2D)">↓</span></span><input type="number" step="0.1" id="txt-y" value="${t.y.toFixed(2)}"></label>
+      <label class="map-panel-field"><span>Posição X (m) <span class="map-panel-axis-arrow" title="Sentido em que o eixo X aumenta seus valores">→</span></span><input type="number" step="0.1" id="txt-x" value="${Utils.fmtExato(t.x)}"></label>
+      <label class="map-panel-field"><span>Posição Z (m) <span class="map-panel-axis-arrow" title="Sentido em que este eixo aumenta seus valores (para baixo no mapa 2D)">↓</span></span><input type="number" step="0.1" id="txt-y" value="${Utils.fmtExato(t.y)}"></label>
       <label class="map-panel-field"><span>Rotação (°)</span><input type="number" step="1" id="txt-angulo" value="${Math.round((t.angulo || 0) * 180 / Math.PI)}"></label>
+      ${this._camadaFieldHtml('txt', t)}
       ${this._scriptFieldsetHtml('txt', t)}
       ${this._historicoFieldsetHtml('txt', t)}
       <div class="map-panel-actions">
@@ -23144,6 +24692,7 @@ const MapView = {
         Mapping.updateText(this._map, t.id, { y: parseFloat(e.target.value) || 0 });
         this._saveMap();
       };
+      this._wireCamadaField(panel, 'txt', t);   /* [216ª] */
       panel.querySelector('#txt-angulo').oninput = (e) => {
         Mapping.updateText(this._map, t.id, { angulo: (parseFloat(e.target.value) || 0) * Math.PI / 180 });
         this._saveMap();
@@ -23304,6 +24853,9 @@ const MapView = {
     if (_mySeq !== this._objPanelOpenSeq) return this._panelEl;
     const { html, wire } = window.ObjectPanelCard.build(obj, { formasTool, itemEntries, linkedItems, ctx: this, modoVer3D });
     let panel;
+    /* [282ª] campo com foco dentro do painel que vai ser remontado (setas do campo numérico, seções que remontam): devolve o foco ao campo
+       equivalente, com o cursor no fim — antes o foco ia para o corpo da página e a digitação seguinte se perdia */
+    const _foco282 = (() => { const ae = document.activeElement; return ae && objectPanelCacheado?.isConnected && objectPanelCacheado.contains(ae) && ae.id && (ae.tagName === 'INPUT' || ae.tagName === 'SELECT' || ae.tagName === 'TEXTAREA') ? ae.id : null; })();
     if (objectPanelCacheado?.isConnected) {
       panel = objectPanelCacheado;
       if (this._panelEl && this._panelEl !== panel) this._hideOrRemovePanel(this._panelEl);
@@ -23331,6 +24883,7 @@ const MapView = {
     panel.dataset.persistCard = 'true';
     panel.dataset.entityId = String(obj.id);
     wire(panel);
+    if (_foco282) { const el = panel.querySelector('#' + (window.CSS && CSS.escape ? CSS.escape(_foco282) : _foco282)); if (el && document.activeElement !== el) { try { el.focus({ preventScroll: true }); if (el.tagName === 'INPUT') { const tp = el.type, n = String(el.value).length; if (tp === 'number') { el.type = 'text'; el.setSelectionRange(n, n); el.type = 'number'; } else if (el.setSelectionRange && /^(text|search)$/.test(tp)) el.setSelectionRange(n, n); } } catch (e) { /* ignora */ } } }
     return panel;
   },
 
@@ -23490,7 +25043,17 @@ const MapView = {
       window.App?.navigate?.('modelos3d');
       return;
     }
-    if (!this._container || this._acessarModelosOverlay) return;
+    if (!this._container) return;
+    /* [236ª] Pedido: "ao clicar em 'Acessar modelos' no Workspace e trocar para o layout clássico, não abria mais". Causa: a referência ao
+       overlay antigo ficava guardada (o elemento tinha saído da tela junto com o container antigo) e bloqueava a reabertura. Agora: overlay
+       vivo neste container → só vem para a frente; overlay órfão → descartado e a janela abre de novo. */
+    const ov0 = this._acessarModelosOverlay;
+    if (ov0) {
+      if (ov0.isConnected && this._container.contains(ov0) && ov0.style.display !== 'none') { ov0.style.display = ''; try { Utils.bringToFront(ov0); } catch (e) { /* ignora */ } ov0.style.zIndex = String(Math.max(80, +ov0.style.zIndex || 0)); return; }
+      try { if (window.Modelos3DView?.unmount) window.Modelos3DView.unmount(); } catch (e) { /* ignora */ }
+      try { ov0.remove(); } catch (e) { /* ignora */ }
+      this._acessarModelosOverlay = null;
+    }
     const overlay = document.createElement('div');
     overlay.className = 'map2d-acessarmodelos-confinado';
     overlay.style.cssText = 'position:absolute; inset:0; z-index:80; background:#0a0d11; overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain;';
@@ -23617,6 +25180,26 @@ const MapView = {
 
   async _openObjectPickerPanel() {
     if (this._suprimirPickerObjetos) return; // [69ª] ver _ativarBotaoFerramenta('texto')
+    // [148ª rodada] pedido: "A janela 'Objetos' não deve ser reconstruída toda hora. Deve permanecer com as dimensões que estava antes de ser fechada e
+    //   preservar o scroll feito." Fechar pelo ✕ agora só ESCONDE o painel (ver _closeObjectPickerPanel); reabrir reaproveita o MESMO DOM (grade, busca,
+    //   tamanho e rolagem intactos) — só refaz a grade se o catálogo mudou (objeto importado/excluído). Se o DOM se perdeu (saiu da Planta baixa), o painel
+    //   novo nasce com o tamanho e a rolagem lembrados (`_objPickerMem`, até recarregar a página).
+    {
+      const velho = this._objPickerOculto;
+      if (velho && velho.isConnected && this._container && this._container.contains(velho)) {
+        this._objPickerOculto = null;
+        velho.style.display = '';
+        this._objectPickerEl = velho;
+        this._objectPickerFechadoPeloUsuario = false;
+        Utils.bringToFront(velho);
+        const sigAgora = ((window.Icons?.mapObjectCatalog?.() || []).concat(window.Icons?.ferramentaCatalog?.() || [])).map((o) => o.key).join('|');
+        if (velho._ctSigCatalogo !== sigAgora && typeof velho._recarregar === 'function') { velho.remove(); this._objectPickerEl = null; return this._openObjectPickerPanel(); }
+        if (typeof velho._marcarAtivo === 'function') velho._marcarAtivo();
+        const g = velho.querySelector('#map-obj-picker-grid'); if (g && this._objPickerMem && this._objPickerMem.scroll != null) g.scrollTop = this._objPickerMem.scroll;
+        return;
+      }
+      if (velho) { velho.remove(); this._objPickerOculto = null; }
+    }
     this._closeObjectPickerPanel();
     // `_closeObjectPickerPanel()` (linha acima, só pra descartar uma
     // instância anterior antes de recriar) acabou de marcar a flag como
@@ -23694,11 +25277,18 @@ const MapView = {
     // fica menor que 500); senão segue o tamanho de sempre (salvo ou 300x360). O 500x500 NÃO é gravado como
     // tamanho salvo (só um redimensionamento manual do usuário grava, via onResizeEnd).
     const _telaPaisagem = window.innerWidth > window.innerHeight;
-    if (_telaPaisagem) {
+    // [148ª rodada] (1) tamanho da última vez que a janela esteve aberta nesta página (fechar/reabrir/sair e voltar mantém); (2) 1ª abertura com a tela
+    //   em paisagem: largura 560 px (o máximo da janela), limitada ao que cabe no mapa — pedido: "na primeira vez que abrir a janela 'Objetos', deve ficar
+    //   com a largura máxima 560px".
+    const _mem = this._objPickerMem;
+    if (_mem && _mem.w && _mem.h) {
+      panel.style.width = _mem.w + 'px';
+      panel.style.height = _mem.h + 'px';
+    } else if (_telaPaisagem) {
       const wrapEl = this._container.querySelector('.map2d-wrap');
-      const maxW = wrapEl ? Math.max(220, wrapEl.clientWidth - 20) : 500;
+      const maxW = wrapEl ? Math.max(220, wrapEl.clientWidth - 20) : 560;
       const maxH = wrapEl ? Math.max(200, wrapEl.clientHeight - 20) : 500;
-      panel.style.width = Math.min(500, maxW) + 'px';
+      panel.style.width = Math.min(560, maxW) + 'px';
       panel.style.height = Math.min(500, maxH) + 'px';
     } else if (savedSize && savedSize.w && savedSize.h) {
       panel.style.width = savedSize.w + 'px';
@@ -23709,7 +25299,7 @@ const MapView = {
     }
     this._makePanelResizable(panel, {
       minWidth: 220, minHeight: 200, maxWidth: 560, maxHeight: 640,
-      onResizeEnd: (w, h) => { DB.setSetting('mapa2dObjPickerPanelSize', { w, h }); },
+      onResizeEnd: (w, h) => { DB.setSetting('mapa2dObjPickerPanelSize', { w, h }); this._objPickerMem = Object.assign({}, this._objPickerMem || {}, { w, h }); },
     });
     // Arrastável (pedido do usuário) — mesmo mecanismo do resto dos painéis
     // flutuantes do Mapa (Ferramentas/Camadas), com posição lembrada entre
@@ -23730,6 +25320,18 @@ const MapView = {
       grid.querySelectorAll('.map-obj-pick-item[data-key]').forEach((b) => {
         b.classList.toggle('active', b.dataset.key === this._objectStampType);
       });
+      /* [214ª] Seletor "Modelo" do objeto armado (postes/luminárias retrô, pilares…) também AQUI — no Modo Navegação o cabeçalho de desenho fica
+         oculto e não daria para escolher o modelo antes de colocar. */
+      let barra = panel.querySelector('#map-obj-picker-modelo');
+      const mh = typeof this._objectStampType === 'string' ? this._modeloStampHtml(this._objectStampType) : '';
+      if (!mh) { if (barra) barra.remove(); }
+      else {
+        if (!barra) { barra = document.createElement('div'); barra.id = 'map-obj-picker-modelo'; barra.style.cssText = 'padding:6px 8px;border-top:1px solid rgba(148,163,184,.25)'; grid.insertAdjacentElement('afterend', barra); }
+        barra.innerHTML = mh.replace('id="toolctx-od-modelo"', 'id="picker-od-modelo"');
+        const sm = barra.querySelector('#picker-od-modelo');
+        ['click', 'mousedown', 'pointerdown', 'keydown'].forEach((ev) => sm.addEventListener(ev, (e) => e.stopPropagation()));
+        sm.addEventListener('change', (e) => { this._objectStampModelo = Object.assign({}, this._objectStampModelo || {}, { [this._objectStampType]: e.target.value }); this._redrawDirty = true; this._updateToolCtx(); });
+      }
     };
 
     const escolherTipo = (key) => {
@@ -23814,8 +25416,10 @@ const MapView = {
         // [83ª rodada] dentro de cada categoria: dois blocos — "Mobiliário Padrão" (básicos) e "Objetos Especiais" (ver ObjCategorias.separarPorUso).
         const subRotulo = (u) => `<div class="map-obj-pick-subgroup-label map-obj-pick-uso-${u.id}" title="${Utils.escapeHtml(u.dica)}"><span class="uso-ic">${u.icone}</span><span>${Utils.escapeHtml(u.label)}</span></div>`;
         window.ObjCategorias.CATEGORIAS.forEach((c) => {
-          const itens = grupos.get(c.id);
+          let itens = grupos.get(c.id);
           if (!itens || !itens.length) return;
+          /* [223ª] Hardware: cada família junta (gabinetes do escritório logo depois dos gabinetes montáveis, monitores juntos, etc.) */
+          if (c.id === 'hardware' && window.ObjCategorias.ordemHardware) { const ord = (k) => { const i = window.ObjCategorias.ordemHardware(k); return i < 0 ? 999 : i; }; itens = itens.map((o, i) => [o, i]).sort((a, b) => (ord(a[0].key) - ord(b[0].key)) || (a[1] - b[1])).map((x) => x[0]); }
           // [30/09/2026] MUDADO (12ª rodada) — pedido verbatim: "Ao fazer uma busca por um nome de objeto [...] todos os títulos devem permanecer. Se não houver correspondências ali, fica só o título mesmo." Antes o título sumia (visibility) quando nenhum item da categoria batia; agora SEMPRE fica visível.
           partes.push(rotulo(c.label, c.cor, c.icone, false));
           const sep = window.ObjCategorias.separarPorUso ? window.ObjCategorias.separarPorUso(itens) : { itensBasicos: itens, itensEspeciais: [] };
@@ -23839,6 +25443,11 @@ const MapView = {
       marcarAtivo();
     };
     renderGrid();
+    // [148ª rodada] ganchos para reaproveitar o painel ao reabrir (ver topo desta função) + rolagem lembrada
+    panel._marcarAtivo = marcarAtivo; panel._recarregar = true;
+    panel._ctSigCatalogo = catalogoBase.map((o) => o.key).join('|');
+    if (this._objPickerMem && this._objPickerMem.scroll != null) requestAnimationFrame(() => { if (grid.isConnected) grid.scrollTop = this._objPickerMem.scroll; });
+    grid.addEventListener('scroll', () => { this._objPickerMem = Object.assign({}, this._objPickerMem || {}, { scroll: grid.scrollTop }); }, { passive: true });
 
     panel.querySelector('#map-obj-picker-organize').onchange = (e) => {
       organizeMode = e.target.value;
@@ -23907,6 +25516,9 @@ const MapView = {
     // antigo (tela cheia via App.navigate) se o usuário ligar essa opção
     // nas configurações.
     panel.querySelector('#map-obj-picker-modelos3d').onclick = () => this._openAcessarModelos();
+    /* [322ª] 📥 Importar direto do painel Objetos (a mesma janela do "Acessar modelos › Importar objeto") */
+    const bImp322 = panel.querySelector('#map-obj-picker-importar');
+    if (bImp322) bImp322.onclick = () => window.ImportarObjetoCard?.open({ onTestar: async (files) => { const n = await window.ObjImport?.importFiles?.(files); return n; } });
     // [RODADA 128] O wiring de clique por item ("Mesa" incluída — objeto
     // comum do catálogo como qualquer outro, sem gizmo, ver comentários
     // antigos removidos aqui) agora mora dentro de `renderGrid()` acima
@@ -23933,7 +25545,14 @@ const MapView = {
   // estar aberta ou fechada).
   _closeObjectPickerPanel(peloUsuario = true) {
     Utils.releaseFront(this._objectPickerEl); // [15/09/2026 UTC] "ao fechar, volta pro z-index normal"
-    this._objectPickerEl?.remove();
+    // [148ª rodada] guarda tamanho e rolagem; fechar pelo usuário só ESCONDE (o DOM é reaproveitado ao reabrir — ver _openObjectPickerPanel)
+    const el = this._objectPickerEl;
+    if (el) {
+      const g = el.querySelector('#map-obj-picker-grid');
+      if (el.offsetWidth && el.offsetHeight) this._objPickerMem = Object.assign({}, this._objPickerMem || {}, { w: el.offsetWidth, h: el.offsetHeight, scroll: g ? g.scrollTop : 0 });
+      if (peloUsuario && el.isConnected) { el.style.display = 'none'; if (this._objPickerOculto && this._objPickerOculto !== el) this._objPickerOculto.remove(); this._objPickerOculto = el; }
+      else el.remove();
+    }
     this._objectPickerEl = null;
     // [27/09/2026] NOVO — ver comentário grande em `_setPTool` (onde esta
     // flag é lida) — marca que o usuário fechou o painel POR CONTA
@@ -24053,7 +25672,12 @@ const MapView = {
       <button type="button" class="icon-btn sm" id="toolctx-objects-pick" title="Escolher o objeto — o mesmo tipo continua sendo usado até trocar de novo">
         ${item ? `<span class="map2d-formactx-svgwrap">${item.svg}</span> ${Utils.escapeHtml(item.label)}` : '<span class="map2d-toolctx-info">nenhum objeto escolhido ainda</span>'}
       </button>
-      <span class="map2d-toolctx-info">${item ? 'clique/arraste na grade pra colocar mais um' : 'escolha um tipo na janela de Objetos'}</span>
+      ${key && window.CableTrayDraw?.trata?.(key) ? window.CableTrayDraw.cabecalhoHtml(key, 'toolctx-ct') : ''}
+      ${this._modeloStampHtml(key)}
+      ${key === 'escada' && window.EscadaModelos ? `<label class="map2d-toolctx-info" style="display:inline-flex;gap:4px;align-items:center" title="Tipo da próxima escada colocada: medidas e degraus de fábrica (a escada já colocada muda o tipo nas propriedades dela).">Tipo <select id="toolctx-escada-modelo">${Object.keys(window.EscadaModelos.MODELOS).map((k) => `<option value="${k}"${k === window.EscadaModelos.atual ? ' selected' : ''} title="${Utils.escapeHtml(window.EscadaModelos.MODELOS[k].rotulo)}">${Utils.escapeHtml(window.EscadaModelos.MODELOS[k].rotulo)}</option>`).join('')}</select></label><label class="map2d-toolctx-info" style="display:inline-flex;gap:4px;align-items:center" title="[297ª] Bocel nas próximas escadas (placa de 2 cm na borda de cada pisada). Não muda as medidas do tipo."><input type="checkbox" id="toolctx-escada-bocel"${window.EscadaModelos.atualBocel ? ' checked' : ''}> Bocel</label>` : ''}
+      ${key && window.CableTrayDraw?.trata?.(key) ? '' : key === 'guarda-corpo' && window.RailingDraw
+        ? window.RailingDraw.cabecalhoHtml(this._gcModo, 'toolctx-gc') + `<span class="map2d-toolctx-info" style="font-size:11px">${this._gcModo === 'livre' ? 'clique ponto a ponto · Enter, Esc ou duplo clique finalizam · Backspace desfaz' : 'estrutura pronta: clique na grade para colocar · ou ative a polilinha'}</span>`
+        : `<span class="map2d-toolctx-info">${item ? 'clique/arraste na grade pra colocar mais um' : 'escolha um tipo na janela de Objetos'}</span>`}
     `;
   },
 
@@ -24062,10 +25686,110 @@ const MapView = {
    *  (_wireFormasToolctx), só que reabre o painel "🪑 Objetos — escolha o
    *  tipo" (_openObjectPickerPanel/_closeObjectPickerPanel) em vez do de
    *  Formas. */
+  /** [214ª] Modelo do PRÓXIMO objeto colocado (tipos com vários modelos do ObjDet — postes retrô, luminárias, pilares…). Antes o modelo só
+   *  podia ser trocado no painel depois de colocar (o poste sempre nascia "reto") — por isso as luminárias de rua retrô "não apareciam". */
+  _modeloStampHtml(key) {
+    const OD = window.ObjDet, d = key && OD && OD.REG && OD.REG[key]; if (!d || !d.modelos || Object.keys(d.modelos).length < 2) return '';
+    const atual = (this._objectStampModelo || {})[key] || d.padrao, esc = (t) => Utils.escapeHtml(String(t));
+    const ops = Object.keys(d.modelos).map((k) => `<option value="${esc(k)}"${k === atual ? ' selected' : ''}>${esc(d.modelos[k].rotulo || k)}</option>`).join('');
+    return `<label class="map2d-toolctx-info" style="display:inline-flex;gap:4px;align-items:center" title="Modelo do próximo objeto colocado (o já colocado muda o modelo nas propriedades dele)">Modelo <select id="toolctx-od-modelo" style="max-width:260px">${ops}</select></label>`;
+  },
   _wireObjectsToolctx(el) {
+    { const sm = el.querySelector('#toolctx-od-modelo'); if (sm) { ['click', 'mousedown', 'pointerdown', 'keydown'].forEach((ev) => sm.addEventListener(ev, (e) => e.stopPropagation())); sm.addEventListener('change', (e) => { this._objectStampModelo = Object.assign({}, this._objectStampModelo || {}, { [this._objectStampType]: e.target.value }); this._redrawDirty = true; const ps = this._objectPickerEl && this._objectPickerEl.querySelector('#picker-od-modelo'); if (ps) ps.value = e.target.value; }); } }   /* [214ª] */
     el.querySelector('#toolctx-objects-pick').onclick = () => {
       if (this._objectPickerEl) this._closeObjectPickerPanel(); else this._openObjectPickerPanel();
     };
+    if (this._objectStampType === 'guarda-corpo' && window.RailingDraw) window.RailingDraw.ligarCabecalho(el, { padrao: () => this._gcEstruturaPadrao(), livre: () => this._gcAlternarLivre(), modelo: () => {} }, 'toolctx-gc');
+    if (typeof this._objectStampType === 'string' && window.CableTrayDraw?.trata?.(this._objectStampType)) window.CableTrayDraw.ligarCabecalho(el, this._objectStampType, 'toolctx-ct', () => this._updateToolCtx());   // [147ª rodada]
+    // [148ª rodada] tipo de escada (próximas escadas): o ghost (perfil do catálogo) passa a ter as medidas do tipo escolhido
+    const _selEsc = el.querySelector('#toolctx-escada-modelo');
+    if (_selEsc) {
+      ['click', 'mousedown', 'pointerdown', 'keydown'].forEach((ev) => _selEsc.addEventListener(ev, (e) => e.stopPropagation()));
+      _selEsc.addEventListener('change', (e) => {
+        const EM = window.EscadaModelos; EM.atual = e.target.value in EM.MODELOS ? e.target.value : 'padrao';
+        const m = EM.MODELOS[EM.atual], pf = typeof OBJECT3D_PROFILES !== 'undefined' && OBJECT3D_PROFILES.escada;
+        if (pf) { pf.w = m.largura; pf.d = m.profundidade; pf.h = m.altura; }
+        this._redrawDirty = true;
+      });
+    }
+    const _chkBocel = el.querySelector('#toolctx-escada-bocel');   /* [297ª] bocel como checkbox também no cabeçalho */
+    if (_chkBocel) { ['click', 'mousedown', 'pointerdown', 'keydown'].forEach((ev) => _chkBocel.addEventListener(ev, (e) => e.stopPropagation())); _chkBocel.addEventListener('change', (e) => { window.EscadaModelos.atualBocel = !!e.target.checked; }); }
+  },
+
+  // ───────── [100ª] Guarda-Corpo/Corrimão: Estrutura Padrão × Desenhar Livremente (Polilinha) — ver js/railing-draw.js (máquina de estados + comentário do fluxo do mouse) ─────────
+  /** Botão A (toggle): liga o modo 'estrutura padrão' (ghost + clique para colocar, fluxo normal) e DESLIGA a polilinha. */
+  /** [135ª] Poste/vértice do corrimão livre sob o cursor (px de tela): devolve [wx, wz, 0, id, vértice, n] ou null. Raio = raio real da bola (zoom), nunca menor que ~9 px. */
+  _gcPickVertice(obj, sx, sy) {
+    const CRg = window.CustomRailing; if (!CRg || !obj || obj.tipo !== 'guarda-corpo' || CRg.cfgDe(obj).formato !== 'livre') return null;
+    const wv = (m) => { const ca = m.angulo || 0, cc = Math.cos(ca), ss = Math.sin(ca); return CRg.caminho(m).map((q, i) => [m.x + q[0] * cc - q[1] * ss, m.y + q[0] * ss + q[1] * cc, 0, m.id, i, 0]); };
+    let md = Math.max(9, CRg.diamPoste(CRg.cfgDe(obj)) / 2 * (this._renderer.view.zoom || 32)), melhor = null;
+    CRg.postesMundo(obj).concat(wv(obj)).forEach((w) => { const s2 = this._renderer.worldToScreen(w[0], w[1]), d = Math.hypot(s2.x - sx, s2.y - sy); if (d < md) { md = d; melhor = w; } });
+    return melhor;
+  },
+
+  _gcEstruturaPadrao() {
+    if (window.RailingDraw.sessao.ativa) window.RailingDraw.sessao.cancelar(true);
+    window.RailingDraw.modoEscolhido = 'padrao'; this._gcModo = null; this._updateToolCtx();
+  },
+  /** Botão B: liga/desliga o modo polilinha. Ativo → o clique no mapa vira ponto (interceptado em _onCanvasClick/_onObjectsPointerDown). */
+  _gcAlternarLivre() {
+    const S = window.RailingDraw.sessao;
+    if (S.ativa) { window.RailingDraw.modoEscolhido = 'padrao'; S.cancelar(); return; }
+    if (this._activeLayerLocked()) return;
+    this._gcIniciarSessao();
+  },
+  /** Liga (ou religa) a sessão da polilinha. Ao CONCLUIR um corrimão o modo livre é MANTIDO (nova sessão); cancelar/desligar volta ao padrão. */
+  _gcIniciarSessao() {
+    const S = window.RailingDraw.sessao;
+    this._gcModo = 'livre'; window.RailingDraw.modoEscolhido = 'livre';   // a escolha vale até recarregar a página
+    S.iniciar({
+      onFinish: (pts) => { this._gcFinalizar(pts); if (this._gcModo === 'livre' && this._ptool === 'objects' && this._objectStampType === 'guarda-corpo') this._gcIniciarSessao(); else this._updateToolCtx(); },
+      onCancel: () => { if (window.RailingDraw.modoEscolhido === 'livre' && this._ptool === 'objects' && this._objectStampType === 'guarda-corpo') this._gcIniciarSessao(); else { this._gcModo = null; this._updateToolCtx(); } },
+    });
+    this._updateToolCtx();
+  },
+  /** Fonte dos postes já inseridos (outros guarda-corpos do mapa, camada ativa) + tolerância do snap em px→metros. */
+  _gcPrepararSessao() {
+    const S = window.RailingDraw.sessao, CR = window.CustomRailing;
+    { const RDm = window.RailingDraw, MD = (CR && CR.MODELOS && CR.MODELOS[RDm.modelo]) || null; S.tolerancia = CR && CR.diamPoste ? CR.diamPoste({ ...(CR.PADRAO || {}), ...((MD && MD.gc) || {}), modelo: RDm.modelo }) : 0.07; }   // [125ª] colisão de poste = só as dimensões do poste (sem tolerância em px)
+    S.fontePostes = () => { const out = []; ((this._map && this._map.objects) || []).forEach((o) => { if (o.tipo === 'guarda-corpo' && CR && CR.postesMundo) out.push(...CR.postesMundo(o)); }); return out; };
+  },
+  /** Conclui a polilinha: se ela começa/termina num poste que é a PONTA de outro guarda-corpo, os dois viram UM SÓ objeto (move/seleciona junto); senão cria um novo. */
+  _gcFinalizar(pts) {
+    const RD = window.RailingDraw, fim = (p) => (p && p.ext && p.ext.vert >= 0 && (p.ext.vert === 0 || p.ext.vert === p.ext.n - 1)) ? p.ext : null;
+    const a = fim(pts[0]), b = fim(pts[pts.length - 1]), alvo = a || b;
+    let res = null, base = null;
+    if (alvo) {
+      const T = (this._map.objects || []).find((o) => o.id === alvo.id);
+      if (T && T.tipo === 'guarda-corpo' && RD.unir(T, alvo.vert, a ? pts : pts.slice().reverse())) { res = T; this._saveMapPendente = true; Utils.toast('Unido ao guarda-corpo existente ✓', { type: 'ok', duration: 1500 }); }
+    }
+    if (!res) res = this._gcCriarObjeto(RD.criarSpec(pts));
+    // [119ª] ligou em QUALQUER vértice/poste já posto (meio de outra estrutura, poste automático, ou mais de um ponto): vira UMA estrutura só (grupo) — move/seleciona junto e o vértice compartilhado acompanha
+    if (res && window.Mapping && Mapping.linkObjects) {
+      let ligou = false;
+      pts.forEach((p) => { if (p && p.ext && p.ext.id && p.ext.id !== res.id && Mapping.linkObjects(this._map, res.id, p.ext.id)) ligou = true; });
+      if (ligou && !alvo) Utils.toast('Ligado à estrutura existente ✓', { type: 'ok', duration: 1500 });
+    }
+    this._saveMapPendente = false; this._saveMap();
+  },
+  _gcCriarObjeto(spec) {
+    const o = Mapping.addObject(this._map, spec.x, spec.y, 'guarda-corpo', { ...spec.extra, layerId: this._activeLayerId, angulo: 0 });
+    if (o && o.id) { this._colocadosRecentes = (this._colocadosRecentes || []).filter((c) => Date.now() - c.t < 700); this._colocadosRecentes.push({ id: o.id, t: Date.now() }); }
+    this._saveMap();
+    Utils.toast('Guarda-corpo inserido ✓', { type: 'ok', duration: 1500 });
+    return o;
+  },
+  _gcMundoDoEvento(e) {
+    const cv = this._container.querySelector('#map-canvas'), r = cv.getBoundingClientRect();
+    const w = this._renderer.screenToWorld((e.clientX - r.left) * (cv.width / r.width), (e.clientY - r.top) * (cv.height / r.height));
+    return { x: w.x, z: w.y, y: this._gcAlturaEm(w.x, w.y) };
+  },
+  /** Altura do piso/degrau/plataforma sob (x, z) — o guarda-corpo desenhado no 2D acompanha escadas e pisos elevados também no 3D (Mapping.alturaDoPiso). */
+  _gcAlturaEm(x, z) {
+    // [126ª] sem tolerância folgada: só a base do poste (ex.: 3,5 cm de raio no alumínio roscado) — escada ao lado, fora da base, não conta
+    const CR = window.CustomRailing, RD = window.RailingDraw, MD = CR && CR.MODELOS && RD ? CR.MODELOS[RD.modelo] : null;
+    const tol = CR && CR.diamPoste ? CR.diamPoste({ ...(CR.PADRAO || {}), ...((MD && MD.gc) || {}), modelo: RD && RD.modelo }) / 2 : 0.035;
+    return window.Mapping ? window.Mapping.alturaDoPiso(this._map, x, z, { tol, piso: 0, ignorarTipos: ['guarda-corpo'] }) : 0;
   },
 
   /** Barra de contexto de Mesa/Coluna (_ptool==='objects' com um tipo que
@@ -24475,17 +26199,26 @@ const MapView = {
    *  INDEPENDENTE do snap global, de propósito (pedido é sobre a Trena
    *  especificamente, não sobre mudar a configuração geral do mapa). */
   _worldPointForMedida(sx, sy) {
-    const r = this._renderer;
-    const prevSnap = r.gridSnap, prevMeters = r.gridSnapMeters;
-    if (this._medidaModoInsercao === 'manual') {
-      r.gridSnap = false;
-    } else {
-      r.gridSnap = true;
-      if (!(r.gridSnapMeters > 0)) r.gridSnapMeters = 1;
-    }
+    /* [245ª] Pedido: "quando a ferramenta 'Trena' está selecionada, no cabeçalho, o snap deve funcionar para os dois botões 'Conforme a grade'
+       e 'Manual'. Quando o botão de snap estiver ativo, segue o valor que estiver ali. Caso não esteja ativo, fica limitado apenas ao limite
+       da grade (quando o zoom está no máximo, é a distância entre um ponto e outro da grade). [...] Mesmo com o snap desligado e o botão
+       'Conforme a grade' ativo, o snap ainda age como se estivesse ligado." — antes: 'Conforme a grade' LIGAVA o snap à força (1 m se não
+       houvesse valor) e 'Manual' DESLIGAVA tudo. Agora os dois seguem o 🧲 do cabeçalho: ligado → o passo dele; desligado → o menor passo da
+       grade (a distância entre dois pontos da grade com o zoom no máximo). */
+    const r = this._renderer, prevSnap = r.gridSnap, prevMeters = r.gridSnapMeters, passo = this._passoMedida2D();   /* passo lido ANTES de forçar o snap (senão o 🧲 desligado pareceria ligado) */
+    r.gridSnap = true; r.gridSnapMeters = passo;
     const world = r.screenToWorld(sx, sy);
     r.gridSnap = prevSnap; r.gridSnapMeters = prevMeters;
     return world;
+  },
+  /** [245ª] Menor passo da grade: a distância entre dois pontos da subgrade com o zoom no MÁXIMO (mesma regra de _gridLineStepMeters/10). */
+  _passoGradeMinimo() {
+    /* passo da grade no zoom máximo — o mesmo do snap padrão do 2D (Configurações 2D → "🧲 Snap da grade 2D": valor fixo, se houver);
+       se aquele snap estiver desligado lá, ainda assim a Trena fica no limite da grade (distância entre os pontos no zoom máximo) */
+    const r = this._renderer; if (!r) return 0.001;
+    const v = typeof r.passoZoomMax === 'function' ? r.passoZoomMax() : 0;
+    if (v > 0) return v;
+    return typeof r._gridDotStepAtMaxZoomMeters === 'function' ? r._gridDotStepAtMaxZoomMeters() : 0.001;
   },
 
   /** NOVO (04/09/2026), pedido verbatim (item 4): "Deve ser possível
@@ -24682,22 +26415,15 @@ const MapView = {
       // (Shift/Ctrl/grade), só esticando ou encolhendo o comprimento até o múltiplo mais próximo do
       // snap configurado (`this._gridSnapMeters`) -- assim a medida sempre fecha num múltiplo exato,
       // como o nome "Conforme a grade" já prometia.
-      const passoMedida = (this._gridSnap && this._gridSnapMeters > 0) ? this._gridSnapMeters : 0;
-      if (passoMedida > 0) {
-        const dx = world.x - p1.x, dy = world.y - p1.y;
-        const distAtual = Math.hypot(dx, dy);
-        if (distAtual > 1e-9) {
-          const distSnap = Math.round(distAtual / passoMedida) * passoMedida;
-          if (distSnap > 0) {
-            const escala = distSnap / distAtual;
-            world = { x: p1.x + dx * escala, y: p1.y + dy * escala };
-          }
-        }
-      }
+      /* [214ª] o passo é SEMPRE o da Trena (o mesmo que encaixou as pontas), não depende do 🧲 global — ver _formatMedida2DLabel */
+      const passoMedida = this._passoMedida2D();
+      world = this._ajustarComprimentoMedida(p1, world, passoMedida);
+      if (Math.hypot(world.x - p1.x, world.y - p1.y) < 1e-9) return;   /* [214ª] 2 cliques no mesmo ponto (duplo clique) não criam medida de comprimento zero */
       // NOVO (07/09/2026), pedido verbatim: "...'Trena'... devem ter
       // nomes... implemente algo semelhante [ao bpy.data.objects] no app."
-      this._map.medidas2d.push({ id: DB.uuid(), x1: p1.x, y1: p1.y, x2: world.x, y2: world.y, modo: 'grade', layerId: this._activeLayerId, criadoEm: DB.nowISO(), nome: Mapping._nextObjectName(this._map, 'Trena') }); // BUG CORRIGIDO (03/09/2026) — nascia sem layerId, ver Mapping.ensureAllElementsLayered
+      this._map.medidas2d.push({ id: DB.uuid(), x1: p1.x, y1: p1.y, x2: world.x, y2: world.y, modo: 'grade', passo: passoMedida, layerId: this._activeLayerId, criadoEm: DB.nowISO(), nome: Mapping._nextObjectName(this._map, 'Trena') }); // BUG CORRIGIDO (03/09/2026) — nascia sem layerId, ver Mapping.ensureAllElementsLayered
       this._saveMap();
+      this._pushMedidaHistory(this._map.medidas2d[this._map.medidas2d.length - 1]);   /* [224ª] a medida entra no ctrl+z/ctrl+y */
     }
   },
 
@@ -24734,6 +26460,7 @@ const MapView = {
       // NOVO (07/09/2026), pedido verbatim: "...'Trena'... devem ter nomes..."
       this._map.medidas2d.push({ id: DB.uuid(), x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y, modo: 'manual', valor, layerId: this._activeLayerId, criadoEm: DB.nowISO(), nome: Mapping._nextObjectName(this._map, 'Trena') }); // BUG CORRIGIDO (03/09/2026) — nascia sem layerId, ver Mapping.ensureAllElementsLayered
       this._saveMap();
+      this._pushMedidaHistory(this._map.medidas2d[this._map.medidas2d.length - 1]);   /* [224ª] a medida entra no ctrl+z/ctrl+y */
     };
     modal.querySelector('#map2d-medida-valor-cancelar').onclick = () => modal.remove();
     modal.querySelector('#map2d-medida-valor-inserir').onclick = salvar;
@@ -24772,8 +26499,8 @@ const MapView = {
     return `
       <span class="map2d-toolctx-label">📏 Trena</span>
       <span class="map2d-medida-modo-group">
-        <button type="button" class="icon-btn sm ${modoGrade ? 'active' : ''}" id="toolctx-medida-modo-grade" title="Conforme a grade: cada ponto encaixa na grade de 1m (ou na distância de '🧲 Snap na grade', se configurada) — igual a desenhar com o snap sempre ligado, mesmo que ele esteja desligado no cabeçalho.">🧲 Conforme a grade</button>
-        <button type="button" class="icon-btn sm ${!modoGrade ? 'active' : ''}" id="toolctx-medida-modo-manual" title="Manual: cada ponto vai exatamente onde o dedo/cursor tocou, sem encaixar em nada — útil pra medir uma distância que não é um múltiplo redondo da grade.">✋ Manual</button>
+        <button type="button" class="icon-btn sm ${modoGrade ? 'active' : ''}" id="toolctx-medida-modo-grade" title="Conforme a grade: o comprimento é calculado e gravado sozinho. Os pontos encaixam conforme o 🧲 Snap do cabeçalho: ligado, no passo dele; desligado, só no menor passo da grade (a distância entre dois pontos da grade com o zoom no máximo)">🧲 Conforme a grade</button>
+        <button type="button" class="icon-btn sm ${!modoGrade ? 'active' : ''}" id="toolctx-medida-modo-manual" title="Manual: ao concluir, você digita o valor medido de verdade (a trena física). Útil para indicar uma medida estimada ou que não é conforme a grade (na perspectiva de topo para baixo), por exemplo uma altura, uma profundidade ou uma medida inclinada que a planta não mostra em tamanho real. Os pontos encaixam do mesmo jeito: 🧲 Snap ligado, no passo dele; desligado, só no menor passo da grade">✋ Manual</button>
       </span>
       <button type="button" class="icon-btn sm ${reposicionar ? 'active' : ''}" id="toolctx-medida-reposicionar" title="Reposicionar medidas pelas extremidades: ${reposicionar ? 'LIGADO' : 'desligado'} — quando ligado, passe o cursor sobre uma ponta de uma medida já feita (ela é destacada) e toque nela: ela passa a seguir o cursor até o próximo toque, que a solta ali (também dá pra tocar e arrastar segurando, do jeito tradicional); quando desligado, as medidas já feitas ficam fixas na grade. Mesma opção de '⚙️ Configurações do mapa › 2D › 📏 Trena'.">${reposicionar ? '🔓' : '🔒'} Reposicionar pontas</button>
       <span class="map2d-toolctx-info" title="Shift: trava o ângulo em múltiplos de 15°. Ctrl (+ setas ↑/↓ p/ trocar de cruzamento, se houver mais de um): encaixa perpendicular (90°) a uma Trena/Traço guia já feito que a nova medida cruza ou parte dela — um quadradinho marca o ângulo reto.">${this._medida2dDraft ? 'toque no 2º ponto para concluir (Esc cancela)' : 'toque em 2 pontos do mapa para medir — use "🗑️ Apagar" para remover uma medida já feita'} · Shift: 15° · Ctrl: perpendicular</span>
@@ -24835,6 +26562,7 @@ const MapView = {
     for (const m of this._map.medidas2d) {
       const a = this._renderer.worldToScreen(m.x1, m.y1);
       const b = this._renderer.worldToScreen(m.x2, m.y2);
+      if (m.visibility === false || !Mapping.isLayerVisible(this._map, m.layerId) || !this._layerInteractable(m.layerId)) continue;   /* [214ª] medida oculta não é clicável; [216ª] só na camada selecionada */
       if (this._distToSegment(sx, sy, a.x, a.y, b.x, b.y) <= thresholdPx) return m;
     }
     return null;
@@ -24850,6 +26578,7 @@ const MapView = {
   _hitTestMedida2DVertex(sx, sy, thresholdPx = 14) {
     if (!this._map?.medidas2d?.length || !this._renderer) return null;
     for (const m of this._map.medidas2d) {
+      if (m.visibility === false || !Mapping.isLayerVisible(this._map, m.layerId) || !this._layerInteractable(m.layerId)) continue;   /* [297ª] "Todos os objetos devem pertencer a uma camada e a uma camada apenas" — ponta da medida só na camada ativa */
       const a = this._renderer.worldToScreen(m.x1, m.y1);
       if (Math.hypot(a.x - sx, a.y - sy) < thresholdPx) return { medida: m, which: 'p1' };
       const b = this._renderer.worldToScreen(m.x2, m.y2);
@@ -24866,6 +26595,7 @@ const MapView = {
   _hitTestTraco2DVertex(sx, sy, thresholdPx = 14) {
     if (!this._map?.tracos2d?.length || !this._renderer) return null;
     for (const t of this._map.tracos2d) {
+      if (!this._tracoInterativo297(t)) continue;   /* [297ª] ponta do traço só na camada dele (ativa) */
       const a = this._renderer.worldToScreen(t.x1, t.y1);
       if (Math.hypot(a.x - sx, a.y - sy) < thresholdPx) return { traco: t, which: 'p1' };
       const b = this._renderer.worldToScreen(t.x2, t.y2);
@@ -24925,9 +26655,18 @@ const MapView = {
     this._updateToolCtx();
   },
 
+  /** [297ª] Pedido (verbatim): "O objeto 'Traço guia' [...] deve pertencer apenas a camada em que ele está e estar sujeito a sistemática das
+   *  camadas, ou seja, se um 'Traço guia' estiver em uma camada e for selecionado outra camada, então, nem o hover, nem o clicar e arrastar
+   *  deve funcionar nele". Os testes de clique/hover do traço não olhavam a camada (as medidas da Trena já olhavam desde a 216ª): agora o traço
+   *  só responde se estiver visível, na camada visível e interagível pelo método de camadas escolhido (só a ativa, por padrão). */
+  _tracoInterativo297(t) {
+    return !!t && t.visibility !== false && Mapping.isLayerVisible(this._map, t.layerId) && this._layerInteractable(t.layerId);
+  },
+
   _hitTestTraco2D(sx, sy, thresholdPx = 10) {
     if (!this._map?.tracos2d?.length || !this._renderer) return null;
     for (const t of this._map.tracos2d) {
+      if (!this._tracoInterativo297(t)) continue;   /* [297ª] só na camada ativa */
       const a = this._renderer.worldToScreen(t.x1, t.y1);
       const b = this._renderer.worldToScreen(t.x2, t.y2);
       if (this._distToSegment(sx, sy, a.x, a.y, b.x, b.y) <= thresholdPx) return t;
@@ -24955,9 +26694,54 @@ const MapView = {
    *  que existe pro rótulo MINÚSCULO da régua de fundo em zoom extremo):
    *  abaixo de 1m mostra em cm (sem casas decimais), acima mostra em metros
    *  com 2 casas. */
-  _formatMedida2DLabel(metros) {
-    if (metros < 1) return `${Math.round(metros * 100)} cm`;
-    return `${metros.toFixed(2)} m`;
+  _formatMedida2DLabel(metros, passo) {
+    /* [214ª] CORRIGIDO — pedido verbatim: "As medidas devem ser precisas, também com o snap ativado. Fiz um teste, com o snap em 0,5, fiz
+       duas medidas, ambas diziam 19cm, porém seu tamanho era diferente. Se diz 19cm, deve ser 19cm de medida no mapa." CAUSA: o rótulo
+       arredondava para o cm INTEIRO (Math.round(m*100)), enquanto o snap de 0,5 cm deixa medidas de 18,5 / 19,0 / 19,5 cm — todas viravam
+       "19 cm"; e o comprimento só era arredondado ao passo com o 🧲 global ligado (com ele desligado ficava a hipotenusa crua, ex. 18,87).
+       AGORA: o comprimento é sempre múltiplo exato do passo da Trena (_ajustarComprimentoMedida) e o rótulo mostra as casas que o passo
+       exige (0,5 cm → 1 casa: "18,5 cm"; 1 mm → "18,7 cm"…), sem zeros sobrando ("19 cm" só quando é exatamente 19,0 cm). */
+    let v = metros; if (passo > 0) v = Math.round(metros / passo) * passo;
+    const casas = (x, max) => { for (let d = 0; d <= max; d++) { const k = Math.pow(10, d); if (Math.abs(Math.round(x * k) - x * k) < 1e-6) return d; } return max; };
+    const fmt = (x, d) => { let t = (Math.round(x * Math.pow(10, d)) / Math.pow(10, d)).toFixed(d); if (d > 0) t = t.replace(/\.?0+$/, ''); return t.replace('.', ','); };
+    /* [288ª] "se o encaixe (snap) estiver ativado, a precisão das Medidas deverá ser de acordo com o valor que estiver naquele campo. Mesmo que
+       o valor seja menor que o limite da grade. Por exemplo, '0,005' (cm)" — as casas acompanham o passo até 0,0001 cm (antes: no máximo 2
+       casas em cm e 4 em m, então 0,005 cm virava 0,01 cm no rótulo) */
+    if (v < 1) { const d = passo > 0 ? Math.min(4, casas(passo * 100, 4)) : 1; return `${fmt(v * 100, Math.max(d, casas(v * 100, d)))} cm`; }
+    const d = passo > 0 ? Math.max(2, Math.min(6, casas(passo, 6))) : 2; return `${fmt(v, d)} m`;
+  },
+  /** [214ª] Passo da Trena no modo "Conforme a grade" (o mesmo que encaixa as pontas, ver _worldPointForMedida). */
+  _passoMedida2D() { const r = this._renderer; return (r && r.gridSnap && r.gridSnapMeters > 0) ? r.gridSnapMeters : this._passoGradeMinimo(); },   /* [245ª] 🧲 ligado → o passo dele; desligado → o menor passo da grade */
+  /** [214ª] Ajusta a 2ª ponta para o comprimento ser múltiplo EXATO do passo (mantém a direção já resolvida — Shift/Ctrl/grade). Usado no
+   *  clique final, na prévia ao vivo (o rótulo da prévia = o rótulo salvo), no arraste/“pegar” das pontas e no painel de propriedades. */
+  _ajustarComprimentoMedida(p1, world, passo) {
+    passo = passo || this._passoMedida2D(); const dx = world.x - p1.x, dy = world.y - p1.y, d = Math.hypot(dx, dy);
+    if (!(passo > 0) || d < 1e-9) return world; const L = Math.round(d / passo) * passo; if (!(L > 0)) return world;
+    return { x: p1.x + dx / d * L, y: p1.y + dy / d * L };
+  },
+  /** [290ª] Pedido: "Ao habilitar o 'reposicionar pontas' (no cabeçalho da grade do mapa 2D), ao segurar o shift, deve dar snap a cada 15
+   *  graus, mesmo quando o 'Traço guia' já estiver inserido na grade do mapa 2D." — a ponta de um TRAÇO GUIA já inserido (pegar e mover com
+   *  "Reposicionar pontas", ou arrastar) não tinha a trava de ângulo: só a Trena tinha (255ª). Agora as duas: com Shift, a direção a partir da
+   *  OUTRA ponta trava em k·15°, mantendo o comprimento até o cursor. */
+  _moverPontaTraco2D(t, which, world) {
+    if (this._shiftDown || (window.event && window.event.shiftKey)) {
+      const o = which === 'p1' ? { x: t.x2, y: t.y2 } : { x: t.x1, y: t.y1 }, L = Math.hypot(world.x - o.x, world.y - o.y);
+      if (L > 1e-9) { const a = this._snapAngleToStep(Math.atan2(world.y - o.y, world.x - o.x), 15); world = { x: +(o.x + Math.cos(a) * L).toFixed(6), y: +(o.y + Math.sin(a) * L).toFixed(6) }; }
+    }
+    if (which === 'p1') { t.x1 = world.x; t.y1 = world.y; } else { t.x2 = world.x; t.y2 = world.y; }
+  },
+  /** [214ª] Move a ponta `which` de uma medida (Trena) para `world`, mantendo a precisão do modo grade. */
+  _moverPontaMedida2D(m, which, world) {
+    /* [255ª] Pedido: "Ao ativar o 'Reposicionar pontas', no cabeçalho da grade, o segurar shift para snap de 15° deve funcionar, também." —
+       vale para arrastar a ponta e para o "pegar e mover" (clique pega, clique solta): a direção a partir da OUTRA ponta trava em k·15°. */
+    if (this._shiftDown || (window.event && window.event.shiftKey)) {
+      const o = which === 'p1' ? { x: m.x2, y: m.y2 } : { x: m.x1, y: m.y1 }, L = Math.hypot(world.x - o.x, world.y - o.y);
+      if (L > 1e-9) { const a = this._snapAngleToStep(Math.atan2(world.y - o.y, world.x - o.x), 15); world = { x: +(o.x + Math.cos(a) * L).toFixed(6), y: +(o.y + Math.sin(a) * L).toFixed(6) }; }
+    }
+    /* [235ª] com zoom alto o passo do comprimento (ex.: 10 cm) vira dezenas de px e a ponta "grudava": acima de 16 px por passo ela segue o cursor */
+    const pxPasso = (m.passo || this._passoMedida2D() || 0) * ((this._renderer && this._renderer.view && this._renderer.view.zoom) || 0);
+    if (m.modo !== 'manual' && !(pxPasso > 16)) { const outra = which === 'p1' ? { x: m.x2, y: m.y2 } : { x: m.x1, y: m.y1 }; world = this._ajustarComprimentoMedida(outra, world, m.passo); }
+    if (which === 'p1') { m.x1 = world.x; m.y1 = world.y; } else { m.x2 = world.x; m.y2 = world.y; }
   },
 
   /** Desenha "Régua" (medidas2d) e "Traço guia" (tracos2d) do mapa 2D — ver
@@ -24995,7 +26779,12 @@ const MapView = {
       // isLayerVisible) usada em todo o resto do app -- nenhuma migração de dados foi necessária,
       // já tinham layerId salvo, só faltava respeitá-lo aqui no desenho.
       if (!Mapping.isLayerVisible(this._map, t.layerId)) return;
-      const a = toScreen(t.x1, t.y1), b = toScreen(t.x2, t.y2);
+      let a = toScreen(t.x1, t.y1), b = toScreen(t.x2, t.y2);
+      /* [328ª] pedido verbatim: "No mapa 2D, ao ter um 'Traço guia' desenhado com um comprimento extenso, ao dar zoom até o limite, começa a
+         'gargalar' próximo do limite." — no zoom máximo um traço longo tem centenas de milhares de px e o Canvas tracejava o traço inteiro, fora
+         da tela (o mesmo caso do arco da porta, 277ª). Agora só o pedaço que cai na tela (mais uma folga) é desenhado, com o tracejado no mesmo
+         compasso (lineDashOffset = quanto foi cortado do começo). */
+      { const r = this._recorteSeg2D328(ctx, a, b); if (!r) return; a = r.a; b = r.b; ctx.lineDashOffset = r.off; }
       // NOVO (06/09/2026), pedido verbatim: "Todos selecionáveis." — BUG
       // CORRIGIDO: `_drawMedidasTracos2D` (chamada 1x por quadro, à parte
       // do resto do desenho do mapa, ver Map2DRenderer.render) nunca
@@ -25051,8 +26840,14 @@ const MapView = {
       const w = this._resolveMedidaOuTracoPonto(this._mouseScreen.x, this._mouseScreen.y, this._traco2dDraft, false);
       const a = toScreen(this._traco2dDraft.x, this._traco2dDraft.y);
       const b = toScreen(w.x, w.y);
-      ctx.strokeStyle = '#7cffb2';
+      ctx.strokeStyle = '#c9a3ff';   /* [284ª] a prévia na cor do traço (era verde) */
       ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      ctx.save(); ctx.setLineDash([]); ctx.fillStyle = '#c9a3ff'; ctx.globalAlpha = 0.9; [a, b].forEach((p) => { ctx.beginPath(); ctx.arc(p.x, p.y, 4, 0, Math.PI * 2); ctx.fill(); }); ctx.restore();   /* bolinhas nas pontas */
+    } else if (this._ptool === 'traco' && !this._medidaVertexHover && !this._medidaVertexCarry && this._mouseScreen && this._map) {
+      /* [284ª] "Deve ter uma bolinha como ghost também com a sua cor": antes do 1º clique, a bolinha-ghost do Traço guia (lilás, a cor do
+         traço) segue o cursor no ponto que o 1º clique usaria — como na Trena */
+      const w = this._renderer.screenToWorld(this._mouseScreen.x, this._mouseScreen.y);   /* o mesmo ponto do 1º clique (_onTraco2DClique) */
+      const p = toScreen(w.x, w.y); ctx.save(); ctx.setLineDash([]); ctx.fillStyle = '#c9a3ff'; ctx.globalAlpha = 0.85; ctx.beginPath(); ctx.arc(p.x, p.y, 4, 0, Math.PI * 2); ctx.fill(); ctx.restore();
     }
     ctx.restore();
 
@@ -25074,10 +26869,25 @@ const MapView = {
     ctx.save();
     ctx.lineWidth = 2;
     ctx.setLineDash([]);
-    const desenharMedida = (x1, y1, x2, y2, { draft, medida } = {}) => {
+    const desenharMedida = (x1, y1, x2, y2, { draft, medida, cursor } = {}) => {
       const isManual = !draft && medida?.modo === 'manual';
-      const cor = draft ? '#7cffb2' : (isManual ? '#00e5ff' : '#ffcc4d');
+      /* [255ª] Pedido: o ghost da Trena (1º ponto, traço e 2º ponto) é uma bolinha na cor do modo escolhido no cabeçalho — amarela
+         "Conforme a grade" / azul "Manual", as mesmas cores da medida já feita. E a bandeira "Medida estimada" (propriedades) pinta de
+         vermelho ("alguns centímetros de erro podem fazer uma ponte desmoronar"). */
+      /* [290ª] Pedido: "ao fazer uma Medida, o ghost da Medida deve ser de acordo com a bandeira escolhida no cabeçalho da grade do mapa 2D,
+         nos botões de atalho de acesso rápido" — a prévia usa a cor (e o símbolo no rótulo) da bandeira das medidas NOVAS
+         (this._bandeiraNova289, js/medida-extras.js): estimada = vermelha ≈, referência = lilás ⌖; em loco segue como antes. */
+      const bandDraft = draft ? (this._bandeiraNova289 === 'estimada' || this._bandeiraNova289 === 'referencia' ? this._bandeiraNova289 : null) : null;
+      const cor = draft ? (bandDraft === 'estimada' ? '#ff4d4d' : bandDraft === 'referencia' ? '#c084fc' : this._medidaModoInsercao === 'manual' ? '#00e5ff' : '#ffcc4d') : (medida && this._bandeiraMedida(medida) === 'estimada' ? '#ff4d4d' : medida && this._bandeiraMedida(medida) === 'referencia' ? '#c084fc' : (isManual ? '#00e5ff' : '#ffcc4d'));   /* [284ª] referência = lilás */
+      const selec = !draft && medida && this._toolSelection.has(`medida2d:${medida.id}`), hov = !draft && medida && !selec && this._hoverEl?.kind === 'medida2d' && this._hoverEl.id === medida.id;
       const a = toScreen(x1, y1), b = toScreen(x2, y2);
+      /* [244ª] GARGALO DO ZOOM COM MUITAS MEDIDAS (Trena): toda medida era desenhada a cada quadro com setas, caixa e texto — inclusive as
+         fora da tela e as que, com zoom afastado, viram um risco de poucos pixels (medido: 473 medidas no campus = o maior custo do quadro,
+         quase todo em fillText/measureText). Agora: fora da tela não desenha; com menos de 28 px na tela só o traço (sem setas nem rótulo);
+         a largura de cada texto fica guardada (measureText 1× por texto). A prévia (draft) continua sempre completa. */
+      if (!draft) { const cw0 = ctx.canvas.width, ch0 = ctx.canvas.height; if (Math.max(a.x, b.x) < -40 || Math.min(a.x, b.x) > cw0 + 40 || Math.max(a.y, b.y) < -40 || Math.min(a.y, b.y) > ch0 + 40) return; }
+      const curta = !draft && Math.hypot(b.x - a.x, b.y - a.y) < 28 && !(medida && (this._toolSelection.has(`medida2d:${medida.id}`) || (this._hoverEl?.kind === 'medida2d' && this._hoverEl.id === medida.id)));
+      if (curta) { ctx.strokeStyle = cor; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); return; }
       // NOVO (06/09/2026) — mesmo destaque de seleção do "traço guia" acima
       // (ver comentário grande lá): sem isto, uma medida da Trena
       // selecionada com a ferramenta "Selecionar" nunca mostrava NENHUM
@@ -25102,7 +26912,10 @@ const MapView = {
         ctx.restore();
       }
       ctx.strokeStyle = cor;
+      const _tr360 = !draft && medida && window.MedidaSubflag360 && MedidaSubflag360.tracejada(medida);   /* [360ª] compensação de simetria: linha tracejada */
+      if (_tr360) ctx.setLineDash([8, 5]);
       ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      if (_tr360) ctx.setLineDash([]);
       if (draft) {
         [a, b].forEach((p) => { ctx.beginPath(); ctx.arc(p.x, p.y, 4, 0, Math.PI * 2); ctx.fillStyle = cor; ctx.fill(); });
       } else {
@@ -25116,13 +26929,20 @@ const MapView = {
       // pontas apareciam) — agora o texto/caixinha com a medida corrente
       // também é desenhado durante o arraste, igual à medida já concluída
       // (sem as setas nas pontas, que só fazem sentido pra medida final).
-      const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
-      const texto = isManual ? (medida.valor ? String(medida.valor) : '(sem valor)') : this._formatMedida2DLabel(Math.hypot(x2 - x1, y2 - y1));
+      let mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+      const _sf360 = (medida && !draft && window.MedidaSubflag360) ? MedidaSubflag360.de(medida) : null;   /* [360ª] subbandeira: simetria ◫ (tracejada), EQ, TÍP. */
+      const texto = (_sf360 ? _sf360.antes : '') + (medida && !draft ? ({ estimada: '≈ ', referencia: '⌖ ' }[this._bandeiraMedida(medida)] || '') : (bandDraft ? ({ estimada: '≈ ', referencia: '⌖ ' }[bandDraft]) : '')) +   /* [290ª] símbolo da bandeira também na prévia */ (isManual ? (medida.valor ? String(medida.valor) : '(sem valor)') : this._formatMedida2DLabel(Math.hypot(x2 - x1, y2 - y1), draft ? (this._medidaModoInsercao !== 'manual' ? this._passoMedida2D() : 0) : (medida && medida.passo) || 0)) + (_sf360 ? _sf360.depois : '');
       ctx.font = '600 12px sans-serif';
-      const padX = 7, textW = ctx.measureText(texto).width, boxW = textW + padX * 2, boxH = 19;
+      const mt = this._larguraTexto || (this._larguraTexto = new Map()); let textW = mt.get(texto); if (textW == null) { textW = ctx.measureText(texto).width; if (mt.size > 4000) mt.clear(); mt.set(texto, textW); }
+      const padX = 7, boxW = textW + padX * 2, boxH = 19;
+      /* [214ª] Pedido verbatim: "Quando se der zoom de modo que o valor fique fora da tela, a caixa com o valor deve ser colocada para próximo
+         do ponto que está sendo definido pelo cursor do mouse." Na prévia, se a caixa no meio do traço sair do canvas, ela vai para junto do
+         cursor (a 2ª ponta), presa às bordas. */
+      if (cursor) { const cw = ctx.canvas.width, ch = ctx.canvas.height, fora = mx - boxW / 2 < 0 || mx + boxW / 2 > cw || my - boxH / 2 < 0 || my + boxH / 2 > ch; if (fora) { mx = Math.max(boxW / 2 + 2, Math.min(cw - boxW / 2 - 2, cursor.x + boxW / 2 + 14)); my = Math.max(boxH / 2 + 2, Math.min(ch - boxH / 2 - 2, cursor.y - boxH - 6)); } }
       ctx.fillStyle = 'rgba(10,12,16,.85)';
       ctx.beginPath();
       const r = 5, x0 = mx - boxW / 2, y0 = my - boxH / 2;
+      if (medida && !draft) { (this._caixaValor298 || (this._caixaValor298 = new Map())).set(medida.id, { x: x0, y: y0, w: boxW, h: boxH, cor }); }   /* [298ª] caixa do valor (a descrição se posiciona por ela e pega a cor da bandeira) */
       ctx.moveTo(x0 + r, y0);
       ctx.arcTo(x0 + boxW, y0, x0 + boxW, y0 + boxH, r);
       ctx.arcTo(x0 + boxW, y0 + boxH, x0, y0 + boxH, r);
@@ -25131,6 +26951,17 @@ const MapView = {
       ctx.closePath();
       ctx.fill();
       ctx.strokeStyle = cor; ctx.lineWidth = 1; ctx.stroke();
+      /* [255ª] Pedido: "ao passar o cursor do mouse por cima, além do destaque tracejado que já há, deve ter um destaque na caixa de texto
+         também. Ao selecionar o objeto Medida, deve haver um destaque na caixa de texto também." Hover: moldura branca tracejada em volta
+         da caixa; seleção: moldura ciano sólida (mesmas cores dos destaques da linha). */
+      if (selec || hov) {
+        const g = 3, rr = r + g, xa = x0 - g, ya = y0 - g, wa = boxW + 2 * g, ha = boxH + 2 * g;
+        ctx.save(); ctx.beginPath();
+        ctx.moveTo(xa + rr, ya); ctx.arcTo(xa + wa, ya, xa + wa, ya + ha, rr); ctx.arcTo(xa + wa, ya + ha, xa, ya + ha, rr); ctx.arcTo(xa, ya + ha, xa, ya, rr); ctx.arcTo(xa, ya, xa + wa, ya, rr); ctx.closePath();
+        if (selec) { ctx.strokeStyle = '#00e5ff'; ctx.lineWidth = 2; ctx.setLineDash([]); ctx.shadowColor = '#00e5ff'; ctx.shadowBlur = 6; }
+        else { ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.setLineDash([3, 3]); ctx.globalAlpha = 0.9; }
+        ctx.stroke(); ctx.restore();
+      }
       ctx.fillStyle = cor;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(texto, mx, my + 0.5);
@@ -25142,13 +26973,16 @@ const MapView = {
       // [30/09/2026] CORRIGIDO -- mesma causa raiz/mesmo fix do bloco de "tracos2d" logo acima (ver
       // comentário grande lá) -- a medida da Trena também nunca respeitava a camada desligada.
       if (!Mapping.isLayerVisible(this._map, m.layerId)) return;
-      desenharMedida(m.x1, m.y1, m.x2, m.y2, { medida: m });
+      /* [286ª] arrastando uma ponta desta medida: a caixa do valor também vai para junto do cursor quando sairia da tela */
+      const carr = this._medidaVertexCarry, cur286 = carr && carr.kind === 'medida' && carr.item === m ? this._mouseScreen : null;
+      desenharMedida(m.x1, m.y1, m.x2, m.y2, cur286 ? { medida: m, cursor: cur286 } : { medida: m });
     });
     if (this._medida2dDraft && this._mouseScreen) {
       // ATUALIZADO (04/09/2026), itens 3 e 4 — mesmo motivo do bloco do
       // Traço guia acima: preview passa por _resolveMedidaOuTracoPonto.
-      const w = this._resolveMedidaOuTracoPonto(this._mouseScreen.x, this._mouseScreen.y, this._medida2dDraft, true);
-      desenharMedida(this._medida2dDraft.x, this._medida2dDraft.y, w.x, w.y, { draft: true });
+      let w = this._resolveMedidaOuTracoPonto(this._mouseScreen.x, this._mouseScreen.y, this._medida2dDraft, true);
+      if (this._medidaModoInsercao !== 'manual') w = this._ajustarComprimentoMedida(this._medida2dDraft, w);   /* [214ª] prévia = valor que será salvo */
+      desenharMedida(this._medida2dDraft.x, this._medida2dDraft.y, w.x, w.y, { draft: true, cursor: this._mouseScreen });
     } else if (this._ptool === 'medida' && !this._medidaVertexHover && this._mouseScreen && this._map) {
       // [30/09/2026] NOVO — pedido verbatim: "No mapa 2D, o ghost da
       // 'Trena' deve ser o ponto que aparece após o primeiro clique." ANTES
@@ -25160,7 +26994,7 @@ const MapView = {
       const w = this._worldPointForMedida(this._mouseScreen.x, this._mouseScreen.y);
       const p = toScreen(w.x, w.y);
       ctx.save();
-      ctx.fillStyle = '#7cffb2';
+      ctx.fillStyle = this._bandeiraNova289 === 'estimada' ? '#ff4d4d' : this._bandeiraNova289 === 'referencia' ? '#c084fc' : this._medidaModoInsercao === 'manual' ? '#00e5ff' : '#ffcc4d';   /* [255ª] cor do modo do cabeçalho (era verde); [290ª] bandeira escolhida no cabeçalho */
       ctx.globalAlpha = 0.85;
       ctx.beginPath(); ctx.arc(p.x, p.y, 4, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
@@ -25263,6 +27097,16 @@ const MapView = {
    *  (ângulo entre `from`/`to`, 2 segmentos formando a ponta), reaproveitada
    *  aqui em vez de duplicar com valores diferentes (pedido verbatim: "as
    *  extremidades produzidas para ambas as opções devem ser a seta"). */
+  /** [328ª] recorte de um segmento (px de tela) pela área do canvas com folga (Liang–Barsky); devolve { a, b, off } ou null (todo fora) */
+  _recorteSeg2D328(ctx, a, b, folga = 24) {
+    const W = ctx.canvas.width, H = ctx.canvas.height, x0 = -folga, y0 = -folga, x1 = W + folga, y1 = H + folga, dx = b.x - a.x, dy = b.y - a.y;
+    let t0 = 0, t1 = 1;
+    const p = [-dx, dx, -dy, dy], q = [a.x - x0, x1 - a.x, a.y - y0, y1 - a.y];
+    for (let i = 0; i < 4; i++) { if (p[i] === 0) { if (q[i] < 0) return null; continue; } const r = q[i] / p[i]; if (p[i] < 0) { if (r > t1) return null; if (r > t0) t0 = r; } else { if (r < t0) return null; if (r < t1) t1 = r; } }
+    const L = Math.hypot(dx, dy);
+    return { a: { x: a.x + dx * t0, y: a.y + dy * t0 }, b: { x: a.x + dx * t1, y: a.y + dy * t1 }, off: (L * t0) % 1e6 };
+  },
+
   _drawSetaPontaMedida2D(ctx, from, to, cor) {
     const ang = Math.atan2(to.y - from.y, to.x - from.x);
     const tam = 9, abertura = Math.PI / 7;
@@ -26194,6 +28038,7 @@ const MapView = {
         mode: 'javascript', lineNumbers: true, theme: 'catalogo-dark',
         indentUnit: 2, tabSize: 2, smartIndent: true, matchBrackets: true, viewportMargin: Infinity,
       });
+      this._cmEditorFixo315(cm, overlay);   // [315ª]
       cm.on('change', () => {
         cm.save();
         salvar(ta.value);
@@ -26255,9 +28100,12 @@ const MapView = {
     }
   },
 
+  /** [284ª] bandeira de uma medida da Trena: 'loco' (padrão), 'estimada' ou 'referencia' (mapas antigos: estimada = true). */
+  _bandeiraMedida(m) { return !m ? 'loco' : m.bandeira === 'referencia' ? 'referencia' : (m.bandeira === 'estimada' || m.estimada) ? 'estimada' : 'loco'; },
+
   _elLayerLocked(layerId) {
     if (!layerId) return false;
-    return !!(this._map?.layers || []).find((l) => l.id === layerId)?.bloqueada;
+    return !!(this._map && Mapping.layerPorId340(this._map, layerId))?.bloqueada;   /* [340ª] índice por id */
   },
 
   /** Camada visível? (mesma lógica de Map2DRenderer._layerVisible, mas do
@@ -26265,7 +28113,7 @@ const MapView = {
    *  camada também ficar fora de alcance de toque/clique, não só invisível.) */
   _layerVisible(layerId) {
     if (!layerId) return true;
-    const l = (this._map?.layers || []).find((l) => l.id === layerId);
+    const l = this._map ? Mapping.layerPorId340(this._map, layerId) : null;   /* [340ª] */
     return !l || l.visivel !== false;
   },
 
@@ -26294,7 +28142,7 @@ const MapView = {
    *  `_paredeConfig` em view3d.js) porque os hit-tests daqui rodam
    *  sincronamente a cada clique/arraste, sem `await` disponível. */
   _layerInteractable(layerId) {
-    if (!layerId) return true;
+    if (!layerId || this._metodoInteracaoCamadas === 'todas') return true;
     if ((this._metodoInteracaoCamadas || 'isolado') !== 'atual-e-abaixo') return layerId === this._activeLayerId;
     const layers = this._map?.layers || [];
     const idxAtual = layers.findIndex((l) => l.id === this._activeLayerId);
@@ -26485,117 +28333,16 @@ const MapView = {
   // Inserido entre "Log de alterações" e "Sobre" (ou seja, no meio dos dois
   // itens que já existiam), abrindo `_openDownloadAppModal` (ver abaixo),
   // que segue o mesmo padrão visual de `_openAboutModal`.
-  _toggleHelpMenu(anchorBtn) {
-    if (this._helpMenuEl) { this._closeHelpMenu(); return; }
-    const pop = document.createElement('div');
-    pop.className = 'map2d-formactx-popover';
-    // [10/09/2026] Pedido verbatim: "Em ajuda ('?'), coloque um traço
-    // horizontal depois de 'Sobre' e, embaixo desta traço, coloque 'Tela
-    // de Abertura'." — item novo abre de novo a splash screen "Modo de
-    // operação" (ver `ClassicMode.openSplashScreen`/`_showSplashScreenModal`
-    // em js/classicmode.js, `force:true` pra reabrir mesmo já tendo um modo
-    // salvo de antes — sem isso ela não reabriria sozinha depois da 1ª vez).
-    pop.innerHTML = `
-      <button type="button" class="map2d-formactx-popitem" id="help-changelog"><span class="t">🗒️ Log de alterações</span></button>
-      <button type="button" class="map2d-formactx-popitem" id="help-download"><span class="t">⬇️ Baixar o app</span></button>
-      <button type="button" class="map2d-formactx-popitem" id="help-about"><span class="t">ℹ️ Sobre</span></button>
-      <hr class="map2d-formactx-popover-sep">
-      <button type="button" class="map2d-formactx-popitem" id="help-splash"><span class="t">🎬 Tela de Abertura</span></button>
-    `;
-    document.body.appendChild(pop);
-    const r = anchorBtn.getBoundingClientRect();
-    pop.style.top = `${Math.round(r.bottom + 6)}px`;
-    pop.style.right = `${Math.round(window.innerWidth - r.right)}px`;
-    pop.style.left = 'auto';
-    pop.querySelector('#help-changelog').onclick = () => { this._closeHelpMenu(); this._openChangelogModal(); };
-    pop.querySelector('#help-download').onclick = () => { this._closeHelpMenu(); this._openDownloadAppModal(); };
-    pop.querySelector('#help-about').onclick = () => { this._closeHelpMenu(); this._openAboutModal(); };
-    pop.querySelector('#help-splash').onclick = () => { this._closeHelpMenu(); window.ClassicMode?.openSplashScreen({ force: true }); };
-    this._helpMenuOutsideHandler = (e) => { if (!pop.contains(e.target) && e.target !== anchorBtn && !anchorBtn.contains(e.target)) this._closeHelpMenu(); };
-    setTimeout(() => document.addEventListener('pointerdown', this._helpMenuOutsideHandler), 0);
-    this._helpMenuEl = pop;
-  },
-
-  _closeHelpMenu() {
-    if (!this._helpMenuEl) return;
-    document.removeEventListener('pointerdown', this._helpMenuOutsideHandler);
-    this._helpMenuEl.remove();
-    this._helpMenuEl = null;
-    this._helpMenuOutsideHandler = null;
-  },
-
-  /** Log de alterações (histórico de versões do programa) — pedido do
-   *  usuário. As entradas com data são as que dá pra datar com confiança
-   *  (esta sessão); as de rodadas mais antigas aparecem sem data, agrupadas
-   *  como recursos já implementados, pra não inventar datas que não se sabe
-   *  ao certo. */
-  _openChangelogModal() {
-    // Conteúdo extraído para js/cards/changelog-card.js (pedido verbatim:
-    // "As inserções de innerHTML devem se tornar Cards"). mapview.js só
-    // pede pro ModalCards montar/abrir o card 'changelog'.
-    window.ModalCards.open('changelog');
-  },
-
-  /** "Sobre" — pedido do usuário: nome do programa, que foi feito pra
-   *  ajudar as pessoas (sem citar nomes de quem participou), menção de que
-   *  a Claude participou da criação/elaboração, e o ano da última
-   *  atualização. Sempre o ÚLTIMO item do menu de Ajuda. */
-  // NOVO (03/09/2026) — Pedido do usuário: janela do botão "Baixar o app"
-  // (menu do "?" no cabeçalho). Deve ter o link do GitHub
-  // (https://github.com/dinthclex/catalogacao-itens) e a informação de
-  // buscar pelo arquivo 'index.html' e dar duplo clique nele. Mesmo padrão
-  // visual/estrutural de `_openAboutModal` (modal-backdrop/modal-sheet).
-  _openDownloadAppModal() {
-    const modal = document.createElement('div');
-    modal.className = 'modal-backdrop';
-    modal.innerHTML = window.ModalCards._cards['download-app']();
-    document.body.appendChild(modal);
-    const close = () => modal.remove();
-    modal.querySelector('#download-app-fechar').onclick = close;
-    modal.querySelector('#download-app-mobile').onclick = () => this._openMobileNoServerModal();
-    modal.addEventListener('mousedown', (e) => { if (e.target === modal) close(); });
-  },
-
-  /** NOVO (03/09/2026) — pedido do usuário, ver comentário grande em
-   *  `_openDownloadAppModal` acima: métodos de baixa fricção pra rodar o
-   *  app no CELULAR sem precisar montar um servidor "de verdade" (XAMPP/
-   *  PHP CLI, já documentado em server/LEIA-ME-servidor.txt — aquele
-   *  continua sendo a opção certa pra quem já quer usar o "modo servidor",
-   *  ver LEIA-ME). Aqui são só formas RÁPIDAS de servir os arquivos por
-   *  http:// (nenhum navegador de celular abre o app direto de
-   *  file:///), cada uma cabendo num único toque/comando. */
-  _openMobileNoServerModal() {
-    const modal = document.createElement('div');
-    modal.className = 'modal-backdrop';
-    modal.innerHTML = window.ModalCards._cards['mobile-noserver']();
-    document.body.appendChild(modal);
-    const close = () => modal.remove();
-    modal.querySelector('#mobile-noserver-fechar').onclick = close;
-    modal.addEventListener('mousedown', (e) => { if (e.target === modal) close(); });
-  },
-
-  _openAboutModal() {
-    const ano = new Date().getFullYear();
-    const modal = document.createElement('div');
-    modal.className = 'modal-backdrop';
-    modal.innerHTML = `
-      <div class="modal-sheet" style="text-align:center">
-        <div class="handle"></div>
-        <h3 style="margin-top:0">📦 Catalogação de Itens</h3>
-        <p style="font-size:13.5px; color:var(--text-dim); line-height:1.6">
-          Um programa feito para ajudar pessoas a catalogar, localizar e organizar seus itens e ambientes — com mapa 2D, fotos, reconhecimento automático e tudo funcionando direto do aparelho, sem precisar de internet.
-        </p>
-        <p style="font-size:13.5px; color:var(--text-dim); line-height:1.6">
-          A Claude (Anthropic) participou da criação e elaboração deste projeto.
-        </p>
-        <p style="font-size:12px; color:var(--text-dim); margin-top:12px">Última atualização: ${ano}</p>
-        <button class="btn secondary block" id="about-fechar" style="margin-top:10px">Fechar</button>
-      </div>`;
-    document.body.appendChild(modal);
-    const close = () => modal.remove();
-    modal.querySelector('#about-fechar').onclick = close;
-    modal.addEventListener('mousedown', (e) => { if (e.target === modal) close(); });
-  },
+  // [301ª] MUDADO — pedido verbatim: "O que ainda não é modular no app torne modular primeiro, de modo que continue a
+  // funcionar em 'file:///'." — o menu ❓ do cabeçalho (Log de alterações, Baixar o app, Sobre, Tela de Abertura)
+  // não é do Mapa: foi para js/menu-ajuda.js (window.MenuAjuda, núcleo), assim funciona também numa versão do app
+  // sem a Planta baixa. Estes métodos ficam só como atalhos, para quem já os chamava pelo MapView.
+  _toggleHelpMenu(anchorBtn) { return window.MenuAjuda?.toggle(anchorBtn); },
+  _closeHelpMenu() { return window.MenuAjuda?.close(); },
+  _openChangelogModal() { return window.MenuAjuda?.abrirLogDeAlteracoes(); },
+  _openDownloadAppModal() { return window.MenuAjuda?.abrirBaixarApp(); },
+  _openMobileNoServerModal() { return window.MenuAjuda?.abrirCelularSemServidor(); },
+  _openAboutModal() { return window.MenuAjuda?.abrirSobre(); },
 
 
   /** Alças de redimensionar genéricas — 8 no total, uma em cada borda e
@@ -26721,6 +28468,7 @@ const MapView = {
     const panel = this._openPanel(`
       <div class="map-panel-head"><b>🎯 ${Utils.escapeHtml(pin.label || 'Item')}</b><button type="button" class="icon-btn sm map-panel-close" title="Fechar">✕</button></div>
       <label class="map-panel-field"><span>Andar / piso</span><input type="number" step="1" id="pin-piso" value="${pin.piso || 0}"></label>
+      ${this._camadaFieldHtml('pin', pin)}
       <div class="map-panel-actions">
         <button class="btn secondary sm" id="pin-ver">👁️ Ver detalhes</button>
         <button class="btn danger sm" id="pin-remover">🗑️ Remover do mapa</button>
@@ -26734,6 +28482,7 @@ const MapView = {
       await DB.updateItem(pin.id, { mapaPiso: piso });
       await this._refreshItensNoMapa();
     };
+    panel.querySelector('#pin-camada')?.addEventListener('change', async (e) => { const id = e.target.value || null, L = (this._map.layers || []).find((l) => l.id === id); if (L && L.bloqueada) { Utils.toast('🔒 Camada bloqueada.', { type: 'warn' }); e.target.value = pin.layerId || ''; return; } pin.layerId = id; await DB.updateItem(pin.id, { mapaLayerId: id }); await this._refreshItensNoMapa(); });   /* [216ª] */
   },
 
   /** Coloca (ou escolhe e coloca) um item na planta — o "orb no mapa 2D":
@@ -26790,7 +28539,7 @@ const MapView = {
     await this._refreshItensNoMapa();
     Utils.toast('Item removido do mapa (ele continua no catálogo).', { type: 'warn' });
     History.push({
-      label: 'remover item do mapa',
+      label: 'remover item do mapa', recuperados: 1,
       undo: async () => { await DB.putItemRaw(before); await this._refreshMapaIfShowing(); },
       redo: async () => { await DB.updateItem(id, patch); await this._refreshMapaIfShowing(); },
     });

@@ -1,0 +1,68 @@
+MAPA E INVENTÁRIO DE REDE — VERSÃO PARA O SERVIDOR DO ZNUNY (pacote MapaInventario, 343ª rodada do catalogacao-itens)
+=====================================================================================================================
+
+O que é
+-------
+O mesmo mapa 3D leve e o mesmo inventário de rede da extensão de navegador (pasta extensao-znuny), só que instalados
+DENTRO do Znuny (feito para o Znuny::ITSM 6.5.x, o da UFRGS): ninguém precisa instalar extensão e o inventário é um só,
+guardado no servidor, igual para todos os atendentes.
+
+  • item "Mapa" no menu do atendente (tela cheia do visualizador);
+  • botão "🗺️ Mapa" em todas as telas do atendente (abre o visualizador por cima da página);
+  • na tela do chamado, o quadro "Mapa e inventário" com os dispositivos citados no texto e os vinculados;
+  • quem grava: atendentes com permissão rw num dos grupos de MapaInventario::GruposEscrita (padrão: users); os demais só leem.
+
+Arquivo para instalar
+---------------------
+  MapaInventario-1.0.351.opm        ← o pacote (tem tudo dentro)
+
+Como instalar (precisa de acesso de administrador ao Znuny)
+-----------------------------------------------------------
+Pela tela:   Admin › Gerenciador de Pacotes › "Instalar pacote" › escolher o .opm.
+             Se o Znuny recusar por ser "pacote não verificado": Admin › Configuração do Sistema ›
+             Package::AllowNotVerifiedPackages = Sim (e depois instalar).
+Pelo console (como o usuário do Znuny, na pasta do Znuny — normalmente /opt/otrs):
+             bin/otrs.Console.pl Admin::Package::Install /caminho/MapaInventario-1.0.351.opm
+Depois:      recarregar a página do atendente (Ctrl+F5). O item "Mapa" aparece no menu.
+
+Onde os dados ficam
+-------------------
+  <pasta do Znuny>/var/mapa-inventario/inventario.json       o inventário (PCs, impressoras, IP, MAC…)
+  <pasta do Znuny>/var/mapa-inventario/mapa-importado.json   o mapa trazido por "Mapa › Importar mapa…" (vale para todos)
+  <pasta do Znuny>/var/mapa-inventario/config.json           raio de detalhe, nível, mapa escolhido
+  (cada gravação deixa a anterior em <arquivo>.bak). Inclua essa pasta no backup do Znuny.
+A pasta é criada na primeira gravação; o usuário do servidor web precisa poder escrever em var/ (é o normal do Znuny).
+
+Trocar o mapa
+-------------
+Qualquer atendente com permissão de escrita: Mapa › aba Mapa › "Importar mapa…" (o .json do botão 🧊 Mapa simples do
+catalogacao-itens, ou a exportação inteira do app). Passa a valer para todos, sem reinstalar o pacote.
+Para trocar o mapa que vem embutido no pacote, o pacote precisa ser gerado de novo (na próxima rodada do app).
+
+Conviver com a extensão
+-----------------------
+Podem ficar os dois: onde o pacote está instalado, a extensão continua funcionando (com os dados dela, no navegador).
+Para levar o inventário da extensão para o servidor: na extensão, Dados › "Exportar .json"; no Znuny, Mapa › Dados ›
+"Importar .json ou .csv…".
+
+Remover
+-------
+Admin › Gerenciador de Pacotes › Desinstalar. Os arquivos de var/mapa-inventario ficam (apague à mão se quiser).
+
+O que tem dentro do pacote (em servidor-znuny/fontes estão os três arquivos próprios do servidor, para leitura)
+--------------------------------------------------------------------------------------------------------------
+  Kernel/Modules/AgentMapaInventario.pm                              tela "Mapa" + ler/gravar o JSON (com ChallengeToken)
+  Kernel/Config/Files/XML/MapaInventario.xml                         registro do módulo, item do menu, scripts e opções
+  Kernel/Output/HTML/Templates/Standard/AgentMapaInventario.tt       a tela (um quadro com o visualizador)
+  var/httpd/htdocs/js/Core.Agent.MapaInventario.js                   botão, janela e quadro do chamado (os mesmos da extensão)
+  var/httpd/htdocs/skins/Agent/default/css/Core.Agent.MapaInventario.css
+  var/httpd/htdocs/mapa-inventario/…                                 o visualizador leve e os mapas embutidos
+
+Limites conhecidos
+------------------
+  • NÃO foi testado num Znuny real: o lado do navegador foi testado com um servidor de teste que imita o Znuny (ordem de
+    carga dos scripts, ler/gravar, token); o módulo Perl só teve a sintaxe conferida (perl -c). Instale primeiro num
+    Znuny de homologação.
+  • Se depois de instalar o menu do atendente ficar sem scripts (o compactador de JavaScript do Znuny é antigo):
+    Admin › Configuração do Sistema › Loader::Enabled::JS = Não, e avise para eu ajustar o arquivo.
+  • Dois atendentes gravando ao mesmo tempo: vale a última gravação (cada um recebe a mudança do outro em até 20 s).

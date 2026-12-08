@@ -1,0 +1,258 @@
+{
+ "versao": 1,
+ "exportadoEm": "2026-10-13T04:16:59.377Z",
+ "maps": [
+  {
+   "id": "ex235-estrutura",
+   "nome": "Exemplo 235 — Pilares, vigas, pisos, paredes (reentrâncias, abertura, cantos, cerâmica)",
+   "walls": [
+    {
+     "id": "wall_ikxg69x",
+     "x1": 0,
+     "y1": 8,
+     "x2": 6,
+     "y2": 8,
+     "height": 2.6,
+     "espessura": 0.2,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Parede.001",
+     "material": "ceramica"
+    },
+    {
+     "id": "wall_454b3p5",
+     "x1": 0,
+     "y1": 10,
+     "x2": 6,
+     "y2": 10,
+     "height": 2.6,
+     "espessura": 0.12,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Parede.002",
+     "divisoria": {
+      "tipo": "eucatex",
+      "composicao": "cega",
+      "modulo": 1.05
+     }
+    }
+   ],
+   "objects": [
+    {
+     "id": "obj_r72wibx",
+     "x": 0,
+     "y": 0,
+     "tipo": "pilar",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-13T04:16:59.343Z",
+     "nome": "Pilar.001",
+     "_naoEmpilhar": true,
+     "layerId": "ex235-estrutura-l1",
+     "modelo": "reentrancia_41",
+     "largura": 0.41,
+     "profundidade": 0.41,
+     "altura": 2.8,
+     "pilarRe": {
+      "lados": {
+       "esq": {
+        "re": true,
+        "cima": true,
+        "meio": true,
+        "baixo": true
+       }
+      }
+     },
+     "pilarAbertura": {
+      "ativo": true
+     },
+     "classes": [
+      "pilar"
+     ],
+     "forma": "retangulo",
+     "cor": "#9aa4b2"
+    },
+    {
+     "id": "obj_f3d35s0",
+     "x": 2,
+     "y": 0,
+     "tipo": "pilar",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-13T04:16:59.343Z",
+     "nome": "Pilar.002",
+     "_naoEmpilhar": true,
+     "layerId": "ex235-estrutura-l1",
+     "modelo": "concreto_30x30",
+     "largura": 0.3,
+     "profundidade": 0.3,
+     "altura": 2.8,
+     "pilarAbertura": {
+      "ativo": true,
+      "dir": "ll"
+     },
+     "cantosArred": true,
+     "classes": [
+      "pilar"
+     ],
+     "forma": "retangulo",
+     "cor": "#9aa4b2"
+    },
+    {
+     "id": "obj_tks1wu3",
+     "x": 6,
+     "y": 0,
+     "tipo": "viga",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-13T04:16:59.343Z",
+     "nome": "Viga.001",
+     "_naoEmpilhar": true,
+     "layerId": "ex235-estrutura-l1",
+     "modelo": "concreto",
+     "vigaRe": {
+      "ativo": true
+     },
+     "classes": [
+      "viga"
+     ],
+     "forma": "retangulo",
+     "largura": 3,
+     "profundidade": 0.2,
+     "altura": 0.4,
+     "cor": "#9aa4b2",
+     "elevacao": 2.4,
+     "semY0": true,
+     "_odElevPadrao": true
+    },
+    {
+     "id": "obj_xb3g7wi",
+     "x": 11,
+     "y": 0,
+     "tipo": "viga-calha",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-13T04:16:59.343Z",
+     "nome": "Viga-calha.001",
+     "_naoEmpilhar": true,
+     "layerId": "ex235-estrutura-l1",
+     "cantosArred": true,
+     "classes": [
+      "viga-calha"
+     ],
+     "forma": "retangulo",
+     "largura": 6,
+     "profundidade": 0.91,
+     "altura": 0.55,
+     "cor": "#a7a9a8",
+     "elevacao": 3,
+     "semY0": true,
+     "_odElevPadrao": true
+    },
+    {
+     "id": "obj_aqe4hnk",
+     "x": 2,
+     "y": 5,
+     "tipo": "piso",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-13T04:16:59.343Z",
+     "nome": "Piso.001",
+     "_naoEmpilhar": true,
+     "layerId": "ex235-estrutura-l1",
+     "largura": 10,
+     "profundidade": 10,
+     "altura": 0.2,
+     "classes": [
+      "piso"
+     ],
+     "forma": "retangulo",
+     "cor": "#b0b0b0",
+     "elevacao": 2.8,
+     "semY0": true,
+     "_elevAuto": true
+    },
+    {
+     "id": "obj_brychuh",
+     "x": 8,
+     "y": 5,
+     "tipo": "piso",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-13T04:16:59.343Z",
+     "nome": "Piso.002",
+     "_naoEmpilhar": true,
+     "layerId": "ex235-estrutura-l1",
+     "largura": 10,
+     "profundidade": 10,
+     "altura": 0.2,
+     "padrao": "concreto",
+     "cantosArred": true,
+     "classes": [
+      "piso"
+     ],
+     "forma": "retangulo",
+     "cor": "#b0b0b0",
+     "elevacao": 3,
+     "semY0": true,
+     "_elevAuto": true
+    },
+    {
+     "id": "obj_8zjvrqo",
+     "x": 2,
+     "y": 5,
+     "tipo": "teto-modular",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-13T04:16:59.343Z",
+     "nome": "Teto-modular.001",
+     "_naoEmpilhar": true,
+     "layerId": "ex235-estrutura-l1",
+     "largura": 10,
+     "profundidade": 10,
+     "elevacao": 2.8,
+     "classes": [
+      "teto-modular"
+     ],
+     "forma": "retangulo",
+     "altura": 0.2,
+     "cor": "#f3f4f6",
+     "semY0": true
+    }
+   ],
+   "portas": [],
+   "janelas": [],
+   "textos": [],
+   "medidas2d": [],
+   "layers": [
+    {
+     "id": "ex235-estrutura-l1",
+     "nome": "Prédios",
+     "visivel": true,
+     "opacidade": 255
+    },
+    {
+     "id": "ex235-estrutura-l2",
+     "nome": "Detalhes",
+     "visivel": true,
+     "opacidade": 255
+    }
+   ],
+   "alturaPiso": 2.8,
+   "cameras": [],
+   "tracos2d": [],
+   "parentId": null,
+   "cabos": [],
+   "bounds": {
+    "minX": -4,
+    "minY": -4,
+    "maxX": 11,
+    "maxY": 10
+   },
+   "atualizadoEm": 1791865019344,
+   "criadoEm": 1791865019344
+  }
+ ]
+}

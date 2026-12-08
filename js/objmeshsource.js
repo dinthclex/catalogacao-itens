@@ -314,6 +314,11 @@ window.ObjMeshSource = (function () {
      *  `ObjectAssets.ensureMeshesReadyForMap` (chamado por view3d.js
      *  `_rebuildScene`, mesmo espírito de `Model3DLoader.preloadAll`). */
     hasModel(nome) { return !!(nome && _texts[nome]); },
+    /** [322ª] texto do .obj e materiais registrados (para "📤 Exportar objeto" levar a malha de um objeto importado no .json do app). */
+    getTexto(nome) { return (nome && _texts[nome]) || null; },
+    getMateriais(nome) { return (nome && _materiais[nome]) || null; },
+    /** [322ª] objeto instalado pela janela "Importar objeto" sem recarregar: esquece a tentativa anterior de carregar o .malha.js. */
+    esquecer(nome) { if (!nome) return; delete _texts[nome]; delete _attempted[nome]; delete _preloadPromises[nome]; },
 
     /** Mensagem do último erro de parse, ou `null`. */
     getError(nome) { return _erros[nome] || null; },

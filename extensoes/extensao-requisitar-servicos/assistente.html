@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Requisitar serviços pelo mapa</title>
+<link rel="stylesheet" href="assistente.css">
+</head>
+<body>
+<!-- [343ª] "Perceba que as telas só variam o zoom, pois todo o cenário está ali. A ideia é que cada tela forneça um nível de proximidade (zoom)
+     fixo, podendo selecionar uma região (com uma caixa de teste por áreas, salas, mesa de um corredor, etc)." — assistente em 6 passos:
+     Instituto › Prédio › Sala › Mesa/Equipamento › Especificação › Serviço. Sem script embutido (regra das extensões). -->
+<div id="app">
+  <header id="topo">
+    <nav id="trilha" aria-label="Passos"></nav>
+    <span id="andares" class="grupo"></span>
+    <button id="bt-dados" title="Mapa e inventário usados pelo assistente: importar outro mapa ou inventário, voltar ao mapa da extensão, e a barra Fluidez ⇄ Detalhe">⚙</button>
+  </header>
+  <div id="meio">
+    <main id="palco">
+      <canvas id="tela"></canvas>
+      <div id="regioes"></div>
+      <!-- [349ª] passo opcional "outros institutos": cartões (local, padrão) e, se ligado na configuração, o Google Maps -->
+      <div id="campus" hidden></div>
+      <div id="sem-webgl" hidden>Este navegador não liberou o WebGL: escolha pela lista ao lado.</div>
+    </main>
+    <aside id="lateral">
+      <h1 id="titulo"></h1>
+      <p id="dica" class="miudo"></p>
+      <ul id="opcoes" class="lista"></ul>
+      <div id="final" hidden></div>
+      <div id="dados" hidden>
+        <h2>Mapa e inventário</h2>
+        <p class="miudo" id="dados-resumo"></p>
+        <!-- [350ª] "os botões devem ter titles explicativos" -->
+        <div class="linha"><button id="bt-imp-mapa" title="Troca o mapa usado pelo assistente. Aceita o .json do mapa simples (no app: 🧰 Ferramentas › 🧊 Mapa simples › Baixar… › .json) ou a exportação inteira do app (.json com o mapa). Fica guardado nesta extensão até voltar ao mapa que veio nela.">Importar mapa…</button><button id="bt-imp-inv" title="Junta equipamentos ao mapa (PCs, impressoras… com patrimônio, IP, MAC). Aceita o .json ou .csv exportado pela extensão do Znuny (aba Dados › Exportar) ou pelo app (Ver em 3D › 🧰 Ferramentas › 🖧 Dispositivos › ⬇️ Exportar inventário). O que já está no mapa continua.">Importar inventário…</button></div>
+        <p class="miudo">Mapa: o .json do botão 🧊 Mapa simples do catalogacao-itens (ou a exportação inteira do app). Inventário: o .json ou .csv exportado pela extensão “Mapa e inventário de rede para o Znuny”.</p>
+        <!-- [349ª] "um modo de detalhamento [...] (priorizando o detalhamento ou a fluidez) [...] Uma barra deve controlar isso." -->
+        <label class="miudo" title="Quanto desenhar: à esquerda o mapa fica leve e fluido (prédios como caixas); à direita, todos os objetos com todos os detalhes, a qualquer distância (mais pesado)">⚡ Fluidez <input id="detalhe" type="range" min="0" max="10" step="1" value="5"> Detalhe 🔍</label>
+        <label class="miudo" title="Enquanto a câmera anda vale a barra acima; parada, o que está na tela é refeito com o detalhe máximo"><input id="det-parado" type="checkbox"> detalhar ao parar</label>
+        <div class="linha"><button id="bt-limpar" class="perigo" title="Esquece o mapa e o inventário importados e volta a usar o mapa embutido na extensão (mapas/if-navegavel.js)">Voltar ao mapa que veio na extensão</button><button id="bt-fecha-dados" title="Fecha este painel e volta ao passo em que estava">Fechar</button></div>
+        <p class="miudo" id="dados-msg"></p>
+      </div>
+      <div class="rodape"><button id="bt-voltar">← Voltar</button><button id="bt-inicio">Recomeçar</button></div>
+    </aside>
+  </div>
+</div>
+<input id="arq-mapa" type="file" accept=".json,application/json" hidden>
+<input id="arq-inv" type="file" accept=".json,.csv,text/csv,application/json" hidden>
+<script src="js/guarda-dados.js"></script>
+<script src="js/inventario-rede.js"></script>
+<script src="js/mapa-simples-exportar.js"></script>
+<script src="js/visualizador-leve.js"></script>
+<script src="mapas/if-navegavel.js"></script>
+<script src="config-assistente.js"></script>   <!-- [349ª] nomes, passos, listas e botões: gerado pelo app (🧩 Construtor de extensões) -->
+<script src="js/assistente-requisitar.js"></script>
+</body>
+</html>

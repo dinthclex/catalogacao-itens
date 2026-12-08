@@ -403,7 +403,7 @@
     _wfAplicarManterAnteriorGlobal(tipo, v) {
       const WS = raiz.WifiSignal;
       if (!WS || !this._map || !Array.isArray(this._map.objects) || !this._engine) return;
-      this._map.objects.forEach((o) => {
+      (window.Desempenho && Desempenho.filtro ? Desempenho.filtro(this._map, 'filtroAP', (x) => WS.ehAP(x)) : this._map.objects).forEach((o) => {   /* [242ª] só os APs (lista guardada) */
         if (!WS.ehAP(o)) return;
         if (tipo === 'avancada') WS.paraAvancado(o, this._engine).manterAnterior = v;
         else WS.para(o, this._engine).manterAnterior = v;
@@ -633,7 +633,7 @@
       if (!this._wfMiniEls) this._wfMiniEls = {};
       const janelas = this._wfMiniEls;
       const vivos = new Set();
-      this._map.objects.forEach((o) => {
+      (window.Desempenho && Desempenho.filtro ? Desempenho.filtro(this._map, 'filtroAP', (x) => WS.ehAP(x)) : this._map.objects).forEach((o) => {   /* [242ª] só os APs (lista guardada) */
         if (!WS.ehAP(o)) return;
         const ap = WS.para(o, this._engine);
         if (!ap.miniJanela) return;
@@ -703,17 +703,28 @@
         if (e.code === 'KeyQ') { e.preventDefault(); if (!e.repeat) this._caboMoldarDesselecionar(); return true; }
         return false;
       }
-      if (e.code === 'KeyE' && !e.repeat && !this._carroControlado && !this._buildTool && document.pointerLockElement) { e.preventDefault(); this._redePegar(null); return true; }
+      /* [222ª] teclas de rede viram teclas GERAIS de interação: só agem quando o alvo é de rede. Pedido: "mesmo que não tenha nada de rede no
+       *  mapa, pressionando a tecla 'E', fica aparecendo mensagens de rede. Os botões devem se tornar gerais… Os modos devem ser preservados, mas
+       *  funcionam quando for aquele objeto que tem como inerência aquela função." E = pegar só se a mira está num item de rede; L = ligar cabo só
+       *  mirando um equipamento de rede; M = moldar só se o mapa tem cabos de rede. Senão a tecla segue adiante (sem mensagem). */
+      if (e.code === 'KeyE' && !e.repeat && !this._carroControlado && !this._buildTool && document.pointerLockElement) { const alvo = this._redeAlvoMirado(); if (!alvo) return false; e.preventDefault(); this._redePegar(alvo); return true; }
       // [18/09/2026 UTC] NOVO (RODADA 169) -- tecla L inicia o modo "Ligar cabo clicando nas portas"
       // (ver comentario grande no topo do arquivo). Mesmas guardas de KeyE logo acima (sem carro/
       // ferramenta de construcao ativa, ponteiro travado).
-      if (e.code === 'KeyL' && !e.repeat && !this._carroControlado && !this._buildTool && document.pointerLockElement) { e.preventDefault(); this._caboLigIniciar(); return true; }
+      if (e.code === 'KeyL' && !e.repeat && !this._carroControlado && !this._buildTool && document.pointerLockElement) { if (!this._redeEquipMirado()) return false; e.preventDefault(); this._caboLigIniciar(); return true; }
       // [19/09/2026 UTC] NOVO (RODADA 189) -- tecla M inicia o modo "Moldar cabo" (ver comentário grande
       // na seção 2b acima). Mesmas guardas de KeyL/KeyE.
-      if (e.code === 'KeyM' && !e.repeat && !this._carroControlado && !this._buildTool && document.pointerLockElement) { e.preventDefault(); this._caboMoldarIniciar(); return true; }
+      if (e.code === 'KeyM' && !e.repeat && !this._carroControlado && !this._buildTool && document.pointerLockElement) { if (!(this._map && Array.isArray(this._map.cabos) && this._map.cabos.length)) return false; e.preventDefault(); this._caboMoldarIniciar(); return true; }
       return false;
     },
 
+    /** [222ª] Item de rede que pode ser pego, na mira (até o alcance de pegar) — ou null (aí a tecla E fica para as outras interações). */
+    _redeAlvoMirado() { const RE = raiz.RedeEquip, eng = this._engine; if (!RE || !eng || !eng.redeAlvoParaPegar || !this._camera) return null; try { const ray = eng.centerRay(this._camera); return eng.redeAlvoParaPegar(ray.origin, ray.dir, ALCANCE_PEGAR) || null; } catch (e) { return null; } },
+    /** [222ª] A mira está num equipamento de rede (switch, patch panel, roteador, tomada de rede…) a até 4 m? */
+    _redeEquipMirado() {
+      const RE = raiz.RedeEquip, eng = this._engine; if (!RE || !eng || !this._camera) return false;
+      try { const ray = eng.centerRay(this._camera), h = eng.pickFromRay(ray.origin, ray.dir), o = h && h.ref; if (!o || !(RE.ehEquipRede && RE.ehEquipRede(o.tipo))) return !!this._redeAlvoMirado(); const p = h.pos || { x: o.x, z: o.y }; return Math.hypot(p.x - this._camera.x, p.z - this._camera.z) < 4; } catch (e) { return false; }
+    },
     /** Pega `pre` (ou o item de rede mirado). O item e retirado do rack (se estava) e passa a ser carregado. */
     _redePegar(pre) {
       const RE = raiz.RedeEquip, eng = this._engine;
@@ -864,7 +875,7 @@
     _v3dSairDesligarMapasAP() {
       const WS = raiz.WifiSignal, cfg = window.MapConfig && window.MapConfig._cache;
       if (!WS || !cfg || !cfg.apDesligarMapaAoSairDoVer3D || !this._map || !Array.isArray(this._map.objects)) return;
-      this._map.objects.forEach((o) => {
+      (window.Desempenho && Desempenho.filtro ? Desempenho.filtro(this._map, 'filtroAP', (x) => WS.ehAP(x)) : this._map.objects).forEach((o) => {   /* [242ª] só os APs (lista guardada) */
         if (!WS.ehAP(o)) return;
         const ap = WS.para(o, this._engine);
         if (ap.mostrar !== false) ap.mostrar = false;
@@ -921,7 +932,7 @@
         // AP novo/nunca escaneado) -- aí não há nada pra reanexar.
         const cfg = window.MapConfig && window.MapConfig._cache;
         const refazer = !!(cfg && cfg.apRefazerVarreduraAoEntrarNoVer3D);
-        this._map.objects.forEach((o) => {
+        (window.Desempenho && Desempenho.filtro ? Desempenho.filtro(this._map, 'filtroAP', (x) => WS.ehAP(x)) : this._map.objects).forEach((o) => {   /* [242ª] só os APs (lista guardada) */
           if (!WS.ehAP(o)) return;
           const ap = WS.para(o, eng);
           if (ap.mostrar === false) return;
@@ -936,7 +947,7 @@
           }
         });
         // [24/09/2026] NOVO -- mesma restauração para a varredura AVANÇADA (só se ela já tinha sido feita: nunca dispara uma sozinha).
-        this._map.objects.forEach((o) => {
+        (window.Desempenho && Desempenho.filtro ? Desempenho.filtro(this._map, 'filtroAP', (x) => WS.ehAP(x)) : this._map.objects).forEach((o) => {   /* [242ª] só os APs (lista guardada) */
           if (!WS.ehAP(o)) return;
           const av = WS.paraAvancado(o, eng);
           if (av.mostrar === false || !av.ultimoResultado || av.scanning || !av.emiteSinal) return;
@@ -947,7 +958,7 @@
           av.raiosRaycastPorNivel.forEach((l) => { if (l) eng._group.add(l); });
         });
       }
-      this._map.objects.forEach((o) => {
+      (window.Desempenho && Desempenho.filtro ? Desempenho.filtro(this._map, 'filtroAP', (x) => WS.ehAP(x)) : this._map.objects).forEach((o) => {   /* [242ª] só os APs (lista guardada) */
         if (!WS.ehAP(o)) return;
         const ap = WS.para(o, eng), av = WS.paraAvancado(o, eng);
         // [24/09/2026] MUDADO -- pedido verbatim: "As barrinhas [...] devem aparecer na mesma caixa próximo
@@ -969,7 +980,7 @@
     _atualizarEtiquetasAP() {
       const WS = raiz.WifiSignal, RE = raiz.RedeEquip, eng = this._engine;
       if (!WS || !RE || !this._map || !Array.isArray(this._map.objects)) return;
-      this._map.objects.forEach((o) => {
+      (window.Desempenho && Desempenho.filtro ? Desempenho.filtro(this._map, 'filtroAP', (x) => WS.ehAP(x)) : this._map.objects).forEach((o) => {   /* [242ª] só os APs (lista guardada) */
         if (!WS.ehAP(o)) return;
         const ap = WS.para(o, eng), r = RE.garantirRede(o);
         ap.atualizarEtiqueta(r.labelID || RE.especificar(o.tipo).rotulo);
@@ -1022,7 +1033,8 @@
           }
           const txt = '🏷️ ' + esc(c.labelID || 'Cabo');
           if (div._txt !== txt) { div._txt = txt; div.innerHTML = txt; }
-          const px = (vetorTmp.x * 0.5 + 0.5) * cw, py = (1 - (vetorTmp.y * 0.5 + 0.5)) * ch;
+          const q329 = window.View3D && View3D._ndcParaTela329 && View3D._ndcParaTela329(vetorTmp, this._container);   /* [329ª] caixa real da imagem */
+          const px = q329 ? q329.x : (vetorTmp.x * 0.5 + 0.5) * cw, py = q329 ? q329.y : (1 - (vetorTmp.y * 0.5 + 0.5)) * ch;
           div.style.left = px + 'px'; div.style.top = py + 'px';
           div.style.display = 'block';
         });

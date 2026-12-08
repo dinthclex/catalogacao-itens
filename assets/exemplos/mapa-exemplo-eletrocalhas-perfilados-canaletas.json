@@ -1,0 +1,853 @@
+{
+ "versao": 1,
+ "exportadoEm": "2026-10-04T18:43:10.959Z",
+ "maps": [
+  {
+   "id": "b847faa0-06b7-40f9-b778-e307ca08a3cf",
+   "nome": "Exemplo — Eletrocalhas, perfilados e canaletas",
+   "modo": "manual",
+   "walls": [
+    {
+     "id": "wall_0br5lhh",
+     "x1": 0,
+     "y1": 0,
+     "x2": 12,
+     "y2": 0,
+     "height": 3,
+     "espessura": 0.12,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Parede.001"
+    },
+    {
+     "id": "wall_nmrae8j",
+     "x1": 12,
+     "y1": 0,
+     "x2": 12,
+     "y2": 8,
+     "height": 3,
+     "espessura": 0.12,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Parede.002"
+    },
+    {
+     "id": "wall_gz7pe67",
+     "x1": 12,
+     "y1": 8,
+     "x2": 0,
+     "y2": 8,
+     "height": 3,
+     "espessura": 0.12,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Parede.003"
+    },
+    {
+     "id": "wall_twdszen",
+     "x1": 0,
+     "y1": 8,
+     "x2": 0,
+     "y2": 0,
+     "height": 3,
+     "espessura": 0.12,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Parede.004"
+    }
+   ],
+   "points": [],
+   "trilha": [],
+   "objects": [
+    {
+     "id": "obj_y0o84n6",
+     "x": 6,
+     "y": 4,
+     "tipo": "viga",
+     "piso": 0,
+     "angulo": 1.5707963267948966,
+     "criadoEm": "2026-10-04T18:43:08.383Z",
+     "nome": "Viga (fundo a 2,60 m)",
+     "profundidade": 0.2,
+     "altura": 0.4,
+     "elevacao": 2.6,
+     "classes": [
+      "viga"
+     ],
+     "layerId": "layer_qlq80dy",
+     "forma": "retangulo",
+     "largura": 8,
+     "cor": "#9aa4b2",
+     "semY0": true
+    },
+    {
+     "id": "obj_sct74w2",
+     "x": 10.5,
+     "y": 5.6,
+     "tipo": "pilar",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-04T18:43:08.383Z",
+     "nome": "Pilar",
+     "largura": 0.3,
+     "profundidade": 0.3,
+     "altura": 3,
+     "elevacao": 0,
+     "classes": [
+      "pilar"
+     ],
+     "layerId": "layer_qlq80dy",
+     "forma": "retangulo",
+     "cor": "#9aa4b2",
+     "semY0": true
+    },
+    {
+     "id": "obj_2tm8rt1",
+     "x": 6,
+     "y": 4,
+     "tipo": "teto-gesso",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-04T18:43:08.383Z",
+     "nome": "Forro (teto)",
+     "elevacao": 3,
+     "altura": 0.2,
+     "layerId": "layer_ub4c7v4",
+     "classes": [
+      "teto-gesso"
+     ],
+     "forma": "retangulo",
+     "largura": 10,
+     "profundidade": 10,
+     "cor": "#ffffff",
+     "semY0": true
+    },
+    {
+     "id": "obj_4thhdzx",
+     "x": 6,
+     "y": 2,
+     "tipo": "ct-ec-rota",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-04T18:43:08.384Z",
+     "nome": "Tronco no teto (suspenso; passa sob a viga)",
+     "forma": "retangulo",
+     "largura": 10.3,
+     "profundidade": 0.3,
+     "altura": 0.1,
+     "elevacao": 2.35,
+     "semY0": true,
+     "calha": {
+      "familia": "eletrocalha",
+      "subtipo": "perf-c",
+      "medida": "300x100",
+      "tampa": true,
+      "curvas": "chanfro",
+      "espacamento": 1.5,
+      "fixacao": "raycast",
+      "terminais": true,
+      "emendas": true,
+      "suporte": "auto",
+      "pontos": [
+       [
+        -5,
+        0,
+        0
+       ],
+       [
+        5,
+        0,
+        0
+       ]
+      ]
+     },
+     "cor": "#b7bec6",
+     "classes": [
+      "ct-ec-rota"
+     ],
+     "layerId": "layer_qlq80dy"
+    },
+    {
+     "id": "obj_d882lb5",
+     "x": 5,
+     "y": 4.8,
+     "tipo": "ct-ec-rota",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-04T18:43:08.384Z",
+     "nome": "Ramal (tê) → desce na parede → mão francesa",
+     "forma": "retangulo",
+     "largura": 4.2,
+     "profundidade": 5.8,
+     "altura": 1.35,
+     "elevacao": 1.1,
+     "semY0": true,
+     "calha": {
+      "familia": "eletrocalha",
+      "subtipo": "perf-c",
+      "medida": "200x100",
+      "tampa": true,
+      "curvas": "chanfro",
+      "espacamento": 1.5,
+      "fixacao": "raycast",
+      "terminais": true,
+      "emendas": true,
+      "suporte": "auto",
+      "pontos": [
+       [
+        -2,
+        -2.8,
+        1.25
+       ],
+       [
+        -2,
+        2.8,
+        1.25
+       ],
+       [
+        -2,
+        2.8,
+        0
+       ],
+       [
+        2,
+        2.8,
+        0
+       ]
+      ]
+     },
+     "cor": "#b7bec6",
+     "classes": [
+      "ct-ec-rota"
+     ],
+     "layerId": "layer_qlq80dy"
+    },
+    {
+     "id": "obj_abfb5wy",
+     "x": 5,
+     "y": 3.05,
+     "tipo": "ct-ec-rota",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-04T18:43:08.384Z",
+     "nome": "Ramal que cruza o tronco (cruzeta)",
+     "forma": "retangulo",
+     "largura": 0.2,
+     "profundidade": 5.1,
+     "altura": 0.1,
+     "elevacao": 2.35,
+     "semY0": true,
+     "calha": {
+      "familia": "eletrocalha",
+      "subtipo": "perf-c",
+      "medida": "200x100",
+      "tampa": true,
+      "curvas": "chanfro",
+      "espacamento": 1.5,
+      "fixacao": "raycast",
+      "terminais": true,
+      "emendas": true,
+      "suporte": "auto",
+      "pontos": [
+       [
+        0,
+        -2.45,
+        0
+       ],
+       [
+        0,
+        2.45,
+        0
+       ]
+      ]
+     },
+     "cor": "#b7bec6",
+     "classes": [
+      "ct-ec-rota"
+     ],
+     "layerId": "layer_qlq80dy"
+    },
+    {
+     "id": "obj_r3k7rw3",
+     "x": 8.5,
+     "y": 2.7,
+     "tipo": "ct-ec-rota",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-04T18:43:08.384Z",
+     "nome": "Rota que contorna o tronco (passa por cima)",
+     "forma": "retangulo",
+     "largura": 0.1,
+     "profundidade": 4.3,
+     "altura": 0.191,
+     "elevacao": 2.35,
+     "semY0": true,
+     "calha": {
+      "familia": "eletrocalha",
+      "subtipo": "lisa-u",
+      "medida": "100x50",
+      "tampa": true,
+      "curvas": "chanfro",
+      "espacamento": 1.5,
+      "fixacao": "raycast",
+      "terminais": true,
+      "emendas": true,
+      "suporte": "auto",
+      "pontos": [
+       [
+        0,
+        -2.1,
+        0
+       ],
+       [
+        0,
+        2.1,
+        0
+       ]
+      ],
+      "contornar": true
+     },
+     "cor": "#b7bec6",
+     "classes": [
+      "ct-ec-rota"
+     ],
+     "layerId": "layer_qlq80dy"
+    },
+    {
+     "id": "obj_djmrroi",
+     "x": 10.375,
+     "y": 5.2,
+     "tipo": "ct-ec-rota",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-04T18:43:08.384Z",
+     "nome": "Eletrocalha na parede (suporte balanço, curvas lisas)",
+     "forma": "retangulo",
+     "largura": 2.9,
+     "profundidade": 4.55,
+     "altura": 0.05,
+     "elevacao": 1.8,
+     "semY0": true,
+     "calha": {
+      "familia": "eletrocalha",
+      "subtipo": "perf-u",
+      "medida": "150x50",
+      "tampa": false,
+      "curvas": "raio",
+      "espacamento": 1.5,
+      "fixacao": "raycast",
+      "terminais": true,
+      "emendas": true,
+      "suporte": "balanco",
+      "pontos": [
+       [
+        1.375,
+        -2.2,
+        0
+       ],
+       [
+        1.375,
+        2.2,
+        0
+       ],
+       [
+        -1.375,
+        2.2,
+        0
+       ]
+      ]
+     },
+     "cor": "#b7bec6",
+     "classes": [
+      "ct-ec-rota"
+     ],
+     "layerId": "layer_qlq80dy"
+    },
+    {
+     "id": "obj_oz54458",
+     "x": 0.062,
+     "y": 3.75,
+     "tipo": "ct-cn-rota",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-04T18:43:08.385Z",
+     "nome": "Canaleta na parede (parafusada)",
+     "forma": "retangulo",
+     "largura": 0.05,
+     "profundidade": 5.55,
+     "altura": 0.02,
+     "elevacao": 1.1,
+     "semY0": true,
+     "calha": {
+      "familia": "canaleta",
+      "subtipo": "lisa",
+      "medida": "50x20",
+      "tampa": true,
+      "espacamento": 1.5,
+      "fixacao": "raycast",
+      "terminais": true,
+      "emendas": true,
+      "suporte": "auto",
+      "orientacao": "parede",
+      "ladoParede": 1,
+      "pontos": [
+       [
+        0,
+        -2.75,
+        0
+       ],
+       [
+        0,
+        2.75,
+        0
+       ]
+      ],
+      "nv": [
+       [
+        0,
+        -2.75,
+        1,
+        0
+       ],
+       [
+        0,
+        2.75,
+        1,
+        0
+       ]
+      ]
+     },
+     "cor": "#f1f1ec",
+     "classes": [
+      "ct-cn-rota"
+     ],
+     "layerId": "layer_qlq80dy"
+    },
+    {
+     "id": "obj_pct1r6l",
+     "x": 8.5,
+     "y": 6.2,
+     "tipo": "ct-cn-rota",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-04T18:43:08.385Z",
+     "nome": "Canaleta fixada no teto (abertura para baixo)",
+     "forma": "retangulo",
+     "largura": 3.05,
+     "profundidade": 0.05,
+     "altura": 0.02,
+     "elevacao": 2.998,
+     "semY0": true,
+     "calha": {
+      "familia": "canaleta",
+      "subtipo": "lisa",
+      "medida": "50x20",
+      "tampa": true,
+      "espacamento": 1.5,
+      "fixacao": "raycast",
+      "terminais": true,
+      "emendas": true,
+      "suporte": "auto",
+      "orientacao": "invertida",
+      "pontos": [
+       [
+        -1.5,
+        0,
+        0
+       ],
+       [
+        1.5,
+        0,
+        0
+       ]
+      ]
+     },
+     "cor": "#f1f1ec",
+     "classes": [
+      "ct-cn-rota"
+     ],
+     "layerId": "layer_qlq80dy"
+    },
+    {
+     "id": "obj_ke5aftu",
+     "x": 2.85,
+     "y": 4.6,
+     "tipo": "ct-pf-rota",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-04T18:43:08.385Z",
+     "nome": "Perfilado no chão (ômega)",
+     "forma": "retangulo",
+     "largura": 2.738,
+     "profundidade": 0.038,
+     "altura": 0.038,
+     "elevacao": 0.003,
+     "semY0": true,
+     "calha": {
+      "familia": "perfilado",
+      "subtipo": "perf",
+      "medida": "38x38",
+      "tampa": true,
+      "espacamento": 1.5,
+      "fixacao": "raycast",
+      "terminais": true,
+      "emendas": true,
+      "suporte": "auto",
+      "pontos": [
+       [
+        -1.35,
+        0,
+        0
+       ],
+       [
+        1.35,
+        0,
+        0
+       ]
+      ]
+     },
+     "cor": "#b7bec6",
+     "classes": [
+      "ct-pf-rota"
+     ],
+     "layerId": "layer_qlq80dy"
+    },
+    {
+     "id": "obj_t6kp8lh",
+     "x": 8,
+     "y": 3.6,
+     "tipo": "ct-ec-rota",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-04T18:43:08.385Z",
+     "nome": "Eletrocalha no chão (pedestais)",
+     "forma": "retangulo",
+     "largura": 3.2,
+     "profundidade": 0.2,
+     "altura": 0.1,
+     "elevacao": 0.35,
+     "semY0": true,
+     "calha": {
+      "familia": "eletrocalha",
+      "subtipo": "perf-c",
+      "medida": "200x100",
+      "tampa": true,
+      "curvas": "chanfro",
+      "espacamento": 1.5,
+      "fixacao": "raycast",
+      "terminais": true,
+      "emendas": true,
+      "suporte": "pedestal",
+      "pontos": [
+       [
+        -1.5,
+        0,
+        0
+       ],
+       [
+        1.5,
+        0,
+        0
+       ]
+      ]
+     },
+     "cor": "#b7bec6",
+     "classes": [
+      "ct-ec-rota"
+     ],
+     "layerId": "layer_qlq80dy"
+    },
+    {
+     "id": "obj_buxcuxi",
+     "x": 6,
+     "y": 6,
+     "tipo": "ct-pf-rota",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-04T18:43:08.385Z",
+     "nome": "Perfilado preso na viga",
+     "forma": "retangulo",
+     "largura": 0.038,
+     "profundidade": 2.838,
+     "altura": 0.038,
+     "elevacao": 2.45,
+     "semY0": true,
+     "calha": {
+      "familia": "perfilado",
+      "subtipo": "perf",
+      "medida": "38x38",
+      "tampa": true,
+      "espacamento": 1.5,
+      "fixacao": "raycast",
+      "terminais": true,
+      "emendas": true,
+      "suporte": "auto",
+      "pontos": [
+       [
+        0,
+        -1.4,
+        0
+       ],
+       [
+        0,
+        1.4,
+        0
+       ]
+      ]
+     },
+     "cor": "#b7bec6",
+     "classes": [
+      "ct-pf-rota"
+     ],
+     "layerId": "layer_qlq80dy"
+    },
+    {
+     "id": "obj_64iqofy",
+     "x": 8.8,
+     "y": 5.6,
+     "tipo": "ct-pf-rota",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-04T18:43:08.385Z",
+     "nome": "Perfilado subindo pelo pilar",
+     "forma": "retangulo",
+     "largura": 2.638,
+     "profundidade": 0.038,
+     "altura": 2.138,
+     "elevacao": 0.4,
+     "semY0": true,
+     "calha": {
+      "familia": "perfilado",
+      "subtipo": "perf",
+      "medida": "38x38",
+      "tampa": true,
+      "espacamento": 1.5,
+      "fixacao": "raycast",
+      "terminais": true,
+      "emendas": true,
+      "suporte": "auto",
+      "pontos": [
+       [
+        1.3,
+        0,
+        0
+       ],
+       [
+        1.3,
+        0,
+        2.1
+       ],
+       [
+        -1.3,
+        0,
+        2.1
+       ]
+      ]
+     },
+     "cor": "#b7bec6",
+     "classes": [
+      "ct-pf-rota"
+     ],
+     "layerId": "layer_qlq80dy"
+    },
+    {
+     "id": "obj_5gvputt",
+     "x": 1,
+     "y": 6.6,
+     "tipo": "ct-ec-curva-h90",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-04T18:43:08.391Z",
+     "nome": "Peça avulsa",
+     "calha": {
+      "familia": "eletrocalha",
+      "subtipo": "perf-c",
+      "medida": "200x100",
+      "tampa": true,
+      "curvas": "chanfro"
+     },
+     "forma": "retangulo",
+     "semY0": true,
+     "largura": 0.353,
+     "profundidade": 0.353,
+     "altura": 0.101,
+     "cor": "#b7bec6",
+     "elevacao": 0,
+     "classes": [
+      "ct-ec-curva-h90"
+     ],
+     "layerId": "layer_qlq80dy"
+    },
+    {
+     "id": "obj_etuutyo",
+     "x": 1.9,
+     "y": 6.6,
+     "tipo": "ct-ec-curva-inversao",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-04T18:43:08.403Z",
+     "nome": "Peça avulsa",
+     "calha": {
+      "familia": "eletrocalha",
+      "subtipo": "perf-c",
+      "medida": "200x100",
+      "tampa": true,
+      "curvas": "chanfro"
+     },
+     "forma": "retangulo",
+     "semY0": true,
+     "largura": 0.431,
+     "profundidade": 0.402,
+     "altura": 0.601,
+     "cor": "#b7bec6",
+     "elevacao": 0,
+     "classes": [
+      "ct-ec-curva-inversao"
+     ],
+     "layerId": "layer_qlq80dy"
+    },
+    {
+     "id": "obj_nr45brv",
+     "x": 2.6,
+     "y": 6.6,
+     "tipo": "ct-ec-te-vs",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-04T18:43:08.405Z",
+     "nome": "Peça avulsa",
+     "calha": {
+      "familia": "eletrocalha",
+      "subtipo": "perf-c",
+      "medida": "200x100",
+      "tampa": true,
+      "curvas": "chanfro"
+     },
+     "forma": "retangulo",
+     "semY0": true,
+     "largura": 0.512,
+     "profundidade": 0.202,
+     "altura": 0.352,
+     "cor": "#b7bec6",
+     "elevacao": 0,
+     "classes": [
+      "ct-ec-te-vs"
+     ],
+     "layerId": "layer_qlq80dy"
+    },
+    {
+     "id": "obj_iak8w48",
+     "x": 3.6,
+     "y": 6.6,
+     "tipo": "ct-ec-te-h",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-04T18:43:08.410Z",
+     "nome": "Peça avulsa",
+     "calha": {
+      "familia": "eletrocalha",
+      "subtipo": "perf-c",
+      "medida": "200x100",
+      "tampa": true,
+      "curvas": "chanfro"
+     },
+     "forma": "retangulo",
+     "semY0": true,
+     "largura": 0.44,
+     "profundidade": 0.321,
+     "altura": 0.101,
+     "cor": "#b7bec6",
+     "elevacao": 0,
+     "classes": [
+      "ct-ec-te-h"
+     ],
+     "layerId": "layer_qlq80dy"
+    },
+    {
+     "id": "obj_kmjycu9",
+     "x": 4.4,
+     "y": 6.6,
+     "tipo": "ct-sp-balanco",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-04T18:43:08.413Z",
+     "nome": "Peça avulsa",
+     "calha": {},
+     "forma": "retangulo",
+     "semY0": true,
+     "largura": 0.09,
+     "profundidade": 0.235,
+     "altura": 0.12,
+     "cor": "#b7bec6",
+     "elevacao": 0,
+     "classes": [
+      "ct-sp-balanco"
+     ],
+     "layerId": "layer_qlq80dy"
+    },
+    {
+     "id": "obj_l1z8go0",
+     "x": 4.8,
+     "y": 6.6,
+     "tipo": "ct-sp-mao-francesa",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-04T18:43:08.414Z",
+     "nome": "Peça avulsa",
+     "calha": {},
+     "forma": "retangulo",
+     "semY0": true,
+     "largura": 0.08,
+     "profundidade": 0.235,
+     "altura": 0.203,
+     "cor": "#b7bec6",
+     "elevacao": 0,
+     "classes": [
+      "ct-sp-mao-francesa"
+     ],
+     "layerId": "layer_qlq80dy"
+    }
+   ],
+   "textos": [],
+   "portas": [],
+   "janelas": [],
+   "layers": [
+    {
+     "id": "layer_qlq80dy",
+     "nome": "Camada 1",
+     "visivel": true,
+     "bloqueada": false,
+     "opacidade": 255,
+     "criadoEm": "2026-10-04T18:43:00.591Z"
+    },
+    {
+     "id": "layer_ub4c7v4",
+     "nome": "Teto / forro (semitransparente no 2D)",
+     "visivel": true,
+     "bloqueada": false,
+     "opacidade": 70,
+     "criadoEm": "2026-10-04T18:43:08.383Z"
+    }
+   ],
+   "bounds": {
+    "minX": -4,
+    "minY": -4,
+    "maxX": 12,
+    "maxY": 8
+   },
+   "parentId": null,
+   "criadoEm": "2026-10-04T18:43:00.591Z",
+   "atualizadoEm": "2026-10-04T18:43:08.417Z",
+   "alturaPiso": 3,
+   "cameras": [],
+   "medidas2d": [],
+   "tracos2d": [],
+   "cabos": [],
+   "itens": [],
+   "fotos": []
+  }
+ ]
+}

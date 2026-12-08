@@ -1,0 +1,107 @@
+{
+ "versao": 1,
+ "exportadoEm": "2026-10-13T04:16:59.377Z",
+ "maps": [
+  {
+   "id": "ex235-biblioteca",
+   "nome": "Exemplo 235 — Bibliotecas (clássica, rotunda com 3 níveis, moderna)",
+   "walls": [],
+   "objects": [
+    {
+     "id": "obj_vw9i71k",
+     "x": 0,
+     "y": 0,
+     "tipo": "biblioteca",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-13T04:16:59.337Z",
+     "nome": "Biblioteca.001",
+     "_naoEmpilhar": true,
+     "layerId": "ex235-biblioteca-l1",
+     "modelo": "classica",
+     "classes": [
+      "biblioteca"
+     ],
+     "forma": "retangulo",
+     "largura": 46,
+     "profundidade": 22,
+     "altura": 17,
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_dgczw3n",
+     "x": 0,
+     "y": 50,
+     "tipo": "biblioteca",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-13T04:16:59.338Z",
+     "nome": "Biblioteca.002",
+     "_naoEmpilhar": true,
+     "layerId": "ex235-biblioteca-l1",
+     "modelo": "rotunda",
+     "classes": [
+      "biblioteca"
+     ],
+     "forma": "retangulo",
+     "largura": 34,
+     "profundidade": 40,
+     "altura": 22,
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_7qazwz6",
+     "x": 60,
+     "y": 0,
+     "tipo": "biblioteca",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-13T04:16:59.338Z",
+     "nome": "Biblioteca.003",
+     "_naoEmpilhar": true,
+     "layerId": "ex235-biblioteca-l1",
+     "modelo": "moderna",
+     "classes": [
+      "biblioteca"
+     ],
+     "forma": "retangulo",
+     "largura": 42,
+     "profundidade": 32,
+     "altura": 10,
+     "cor": "#8a92a3"
+    }
+   ],
+   "portas": [],
+   "janelas": [],
+   "textos": [],
+   "medidas2d": [],
+   "layers": [
+    {
+     "id": "ex235-biblioteca-l1",
+     "nome": "Prédios",
+     "visivel": true,
+     "opacidade": 255
+    },
+    {
+     "id": "ex235-biblioteca-l2",
+     "nome": "Detalhes",
+     "visivel": true,
+     "opacidade": 255
+    }
+   ],
+   "alturaPiso": 2.8,
+   "cameras": [],
+   "tracos2d": [],
+   "parentId": null,
+   "cabos": [],
+   "bounds": {
+    "minX": -4,
+    "minY": -4,
+    "maxX": 60,
+    "maxY": 50
+   },
+   "atualizadoEm": 1791865019344,
+   "criadoEm": 1791865019344
+  }
+ ]
+}

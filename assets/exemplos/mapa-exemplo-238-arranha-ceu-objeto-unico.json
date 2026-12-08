@@ -1,0 +1,64 @@
+{
+ "versao": 1,
+ "exportadoEm": "2026-10-13T15:00:00.000Z",
+ "maps": [
+  {
+   "id": "map_ex238_arranha",
+   "nome": "Exemplo 238 — Arranha-céus (objeto único)",
+   "modo": "planta",
+   "walls": [],
+   "points": [],
+   "objects": [
+    {
+     "id": "ex238_t1",
+     "tipo": "arranha-ceu-compacto",
+     "modelo": "torre_24",
+     "x": 0,
+     "y": 0,
+     "piso": 0,
+     "angulo": 0,
+     "largura": 46,
+     "profundidade": 32,
+     "altura": 101.4,
+     "elevacao": 0,
+     "nome": "Torre Atlântica (objeto único)",
+     "arranha": {
+      "andares": 24,
+      "nome": "TORRE ATLÂNTICA",
+      "slogan": "Centro Empresarial",
+      "fachada": "azul"
+     }
+    },
+    {
+     "id": "ex238_t2",
+     "tipo": "arranha-ceu-compacto",
+     "modelo": "torre_16",
+     "x": 70,
+     "y": 0,
+     "piso": 0,
+     "angulo": 0,
+     "largura": 46,
+     "profundidade": 32,
+     "altura": 72.6,
+     "elevacao": 0,
+     "nome": "Edifício Verde (objeto único)",
+     "arranha": {
+      "andares": 16,
+      "nome": "EDIFÍCIO VERDE",
+      "slogan": "Escritórios",
+      "fachada": "verde"
+     }
+    }
+   ],
+   "textos": [],
+   "portas": [],
+   "janelas": [],
+   "layers": [],
+   "alturaPiso": 2.8,
+   "personagem": {
+    "x": 0,
+    "y": 45
+   }
+  }
+ ]
+}

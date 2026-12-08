@@ -93,12 +93,20 @@ window.ObjectPanelCard = {
     // _MESA_FORMA_DEF) mostra o nome DAQUELE tipo ("Mesa"), não o rótulo
     // genérico da forma ("Retângulo/quadrado desenhado") — mantém a
     // identidade do objeto mesmo sendo editável como uma forma desenhada.
-    const label = (obj.tipo && (isRetangulo || isPoligono)) ? ((obj.tipo === 'texto3d') ? 'Texto' : (window.Icons?.labelForAnyKey?.(obj.tipo) || obj.tipo))
+    /* [317ª] "No cabeçalho, há outro botão, o 'Novo Cubo'. Este objeto, ao ser inserido no cenário, no título da janela de propriedades
+       aparece: '▭ Retângulo/quadrado desenhado'. Verifique sobre isso para todos os objetos" — objeto sem tipo com malha do Modelador
+       (Novo Cubo, primitivas, tijolos fundidos): o título diz o que ele é */
+    const isMalha = !obj.tipo && !!obj.customMesh;
+    const label = isMalha ? (obj.malha317 || 'Malha 3D') + ' — malha 3D editável (Modelador)'
+      : (obj.tipo && (isRetangulo || isPoligono)) ? ((obj.tipo === 'texto3d') ? 'Texto' : (window.Icons?.labelForAnyKey?.(obj.tipo) || obj.tipo))
       : isRetangulo ? 'Retângulo/quadrado desenhado'
       : isPoligono ? `Polígono desenhado (${Math.max(3, Math.round(obj.lados || 24))} lados)`
       : isImagem ? 'Imagem'
       : ((obj.tipo === 'texto3d') ? 'Texto' : (window.Icons?.labelForAnyKey?.(obj.tipo) || obj.tipo));
-    const emoji = isRetangulo ? '▭' : isPoligono ? '⬡' : isImagem ? '🖼️' : '🧱';
+    /* [317ª] título com o ícone do tipo e o MODELO que gerou o objeto (ex.: "🚗 Carro (dirigível) · Hatch moderno arredondado 1.0 turbo") */
+    const regDet = obj.tipo && window.ObjDet && ObjDet.REG ? ObjDet.REG[obj.tipo] : null;
+    let modeloRot = ''; try { const md = regDet && regDet.modelos && regDet.modelos[ObjDet.modeloDe(obj)]; if (md && md.rotulo) { modeloRot = String(md.rotulo).split(' — ')[0].trim(); if (modeloRot.length > 60) modeloRot = modeloRot.slice(0, 58) + '…'; if (label && modeloRot.toLowerCase() === String(label).toLowerCase()) modeloRot = ''; } } catch (e) { modeloRot = ''; }
+    const emoji = isMalha ? '🧊' : (obj.tipo && (isRetangulo || isPoligono)) ? '🧱' : isRetangulo ? '▭' : isPoligono ? '⬡' : isImagem ? '🖼️' : '🧱';   /* [317ª] forma com tipo de catálogo não leva o ▭ do retângulo */
     // Objeto pode opcionalmente representar MAIS DE UM item já catalogado
     // (obj.itemIds — pedido do usuário, 26/08/2026: "se houver um único
     // objeto com mais de um patrimônio marcado nele") — o mesmo objeto
@@ -113,7 +121,7 @@ window.ObjectPanelCard = {
     // (singleton), que não tem `_renderer` (isso é exclusivo do canvas 2D,
     // `Map2DRenderer`) — sem o índice de duplicação, o selo "🔁 Nª" só não
     // aparece (degrada graciosamente, não quebra o painel inteiro).
-    const assocIndex = ctx._renderer?._computeItemAssocIndex(ctx._map) || new Map();
+    const assocIndex = (typeof ctx._renderer?._computeItemAssocIndex === 'function' ? ctx._renderer._computeItemAssocIndex(ctx._map) : null) || new Map();   /* [243ª] stub de renderer do 3D sem o método */
     const itemRows = itemEntries.map((entry, i) => {
       const item = linkedItems[i];
       const ocorrencias = assocIndex.get(entry.id);
@@ -170,8 +178,38 @@ window.ObjectPanelCard = {
     // que a altura mostrada acima é sempre fixa em 2m no 3D (não editável
     // de verdade, só existe pra uniformidade com outras formas retângulo).
     const isEscada = obj.tipo === 'escada';
+    // [148ª rodada] + "Tipo de escada" (padrão × com bocel) — troca em tempo real as medidas/degraus do tipo (ver js/objecttypes/escada.js EscadaModelos).
     const escadaDegrausField = isEscada
-      ? `<label class="map-panel-field" title="A escada é gerada por código a partir de Largura, Profundidade, Altura e Degraus desta janela (o 3D e o Modelador usam estes valores)."><span>Degraus</span><input type="number" step="1" min="1" max="60" id="obj-escada-degraus" value="${Math.max(1, Math.round(obj.escadaDegraus) || 11)}"></label>`
+      ? (window.EscadaModelos ? `<label class="map-panel-field" title="Tipo de escada: medidas e degraus de fábrica. O bocel é a caixa logo abaixo (não muda o tipo nem as medidas)."><span>Tipo de escada</span><select id="obj-escada-modelo">${(() => {
+          /* [217ª] "✏️ Personalizado" quando as medidas/degraus não batem com as do tipo (pedido: "deve haver a opção personalizado para quando se coloca valores arbitrários") */
+          const EM = window.EscadaModelos, mid = EM.modeloDe(obj), m = EM.MODELOS[mid], dif = (a, b) => typeof a === 'number' && a > 0.001 && Math.abs(a - b) > 0.0005;
+          const pers = dif(obj.largura, m.largura) || dif(obj.profundidade, m.profundidade) || dif(obj.altura || obj.alturaEscada, m.altura) || (Number.isFinite(obj.escadaDegraus) && Math.round(obj.escadaDegraus) !== m.degraus);
+          return Object.keys(EM.MODELOS).map((k) => `<option value="${k}" ${k === mid && !pers ? 'selected' : ''}>${Utils.escapeHtml(EM.MODELOS[k].rotulo)}</option>`).join('')
+            + `<option value="__personalizado" ${pers ? 'selected' : ''}>✏️ Personalizado (medidas/degraus livres, estilo: ${Utils.escapeHtml(m.rotulo)})</option>`;
+        })()}</select></label>` : '') + `<label class="map-panel-field" title="A escada é gerada por código a partir de Largura, Profundidade, Altura e Degraus desta janela (o 3D e o Modelador usam estes valores)."><span>Degraus</span><input type="number" step="1" min="1" max="60" id="obj-escada-degraus" value="${Math.max(1, Math.round(obj.escadaDegraus) || 11)}"></label>`
+        /* [227ª] curva de 90° com degraus em leque + reentrância da pisada sob o bocel (controlável, padrão 3 mm) */
+        + (window.EscadaModelos ? (() => {
+          const EM = window.EscadaModelos, cv = EM.curvaDe(obj), bc = EM.temBocel ? EM.temBocel(obj) : !!(EM.MODELOS[EM.modeloDe(obj)] || {}).bocel, comPat = !!(EM.patamarDe && EM.patamarDe(obj));   /* [297ª] bocel pelo checkbox */   /* [282ª] com patamar a curva em leque não vale: campo desativado (antes trocar a curva somava largura "do nada") */
+          return `<label class="map-panel-field" style="flex-direction:row;gap:6px;align-items:center" title="[297ª] Bocel: placa de 2 cm na borda de cada pisada (110,5 cm na largura de referência de 140,5 cm, escalando com a largura), avançando 4 cm sobre o espelho. Ligar ou desligar não muda a forma, as medidas nem os degraus da escada."><input type="checkbox" id="obj-escada-bocel" style="width:auto"${bc ? ' checked' : ''}><span>Bocel nos degraus</span></label>`
+            + `<label class="map-panel-field" title="${comPat ? 'Com &quot;Patamar entre lances&quot; ligado, a curva em leque não vale — escolha o formato (L ou U) no campo Formato do patamar, mais abaixo.' : 'Escada que faz uma curva de 90°: 1º lance reto, degraus em leque no canto (seguindo a linha da curva) e 2º lance saindo para o lado. A pegada continua sendo Largura × Profundidade (em L).'}"${comPat ? ' style="opacity:.55"' : ''}><span>Curva de 90°${comPat ? ' <small>(use o Formato do patamar)</small>' : ''}</span><select id="obj-escada-curva"${comPat ? ' disabled' : ''}>
+              <option value="" ${!cv ? 'selected' : ''}>Sem curva (reta)</option><option value="direita" ${cv === 'direita' ? 'selected' : ''}>Vira à direita de quem sobe</option><option value="esquerda" ${cv === 'esquerda' ? 'selected' : ''}>Vira à esquerda de quem sobe</option></select></label>`
+            + (cv ? `<label class="map-panel-field" title="Largura útil de cada lance (a faixa onde se pisa). O canto da curva é um quadrado deste tamanho."><span>Largura do lance (m)</span><input type="number" step="0.01" min="0.3" id="obj-escada-lance" value="${+EM.lanceDe(obj).toFixed(3)}"></label>`
+              + `<label class="map-panel-field" title="Quantos degraus em leque ocupam o canto (os demais são repartidos entre os dois lances retos)."><span>Degraus em leque</span><input type="number" step="1" min="1" max="8" id="obj-escada-leque" value="${Math.max(1, Math.round(obj.escadaDegrausCurva) || 3)}"></label>` : '')
+            + (bc ? `<label class="map-panel-field" title="[305ª] Quanto o topo da placa do bocel fica ACIMA da pisada: a placa SOBE e o degrau continua com a mesma altura (espelho = altura ÷ degraus). O resto da espessura fica embutido no degrau; valor = espessura → placa inteira por cima. O bocel é uma extensão — não entra na medida da escada."><span>Bocel acima da pisada (mm)</span><input type="number" step="0.5" min="0" max="${+(((EM.bocelDe(obj) || EM.BOCEL).esp) * 1000).toFixed(1)}" id="obj-escada-saliencia" value="${+(EM.saliencia(obj) * 1000).toFixed(2)}"></label>`
+              /* [306ª] "deve ser possível definir se ao modificar suas dimensões os degraus ficam como estão e o bocel vai se projetando para fora ou se os degraus é que vão encolhendo" */
+              + (EM.MODOS_BOCEL ? `<label class="map-panel-field" title="Projetar (padrão): a altura dos degraus não muda; o bocel sobe acima da pisada e avança para fora (extensão). Encolher: a placa fica na altura de projeto da pisada e o corpo de cada degrau baixa para dar lugar a ela (como era até a 304ª)."><span>Ao mudar o bocel</span><select id="obj-escada-bocel-modo">${Object.keys(EM.MODOS_BOCEL).map((k) => `<option value="${k}"${EM.bocelModo(obj) === k ? ' selected' : ''}>${Utils.escapeHtml(EM.MODOS_BOCEL[k])}</option>`).join('')}</select></label>` : '')
+              /* [298ª] "controle sobre as dimensões (as 3) e posição do bocel dos degraus" — vazio = automático */
+              + (() => { const k = EM.bocelDim ? EM.bocelDim(obj) : {}, B = EM.BOCEL, cm = (v) => +(v * 100).toFixed(2);
+                const q1 = (EM.boceis(Object.assign({}, obj, { escadaBocelDim: undefined })) || []).find((q) => !q.poly), auto = q1 ? { comp: cm(q1.x1 - q1.x0), prof: cm(q1.z1 - q1.z0) } : { comp: 'auto', prof: 'auto' };
+                const campo = (id, rot, chave, val, ph, tit, min) => `<label class="map-panel-field" title="${tit}"><span>${rot}</span><input type="number" step="0.1"${min != null ? ` min="${min}"` : ''} id="obj-escada-bocel-${id}" data-chave="${chave}" placeholder="${ph}" value="${val == null ? '' : cm(val)}"></label>`;
+                return `<div class="map-panel-field" style="font-size:11px;opacity:.8;margin-top:4px">Bocel — medidas e posição (cm; vazio = automático):</div>`
+                  + campo('comp', 'Comprimento (ao longo do degrau)', 'comp', k.comp, auto.comp, 'Comprimento da placa ao longo do degrau. Automático: a largura menos as folgas laterais (15,5 cm à direita e 14,5 cm à esquerda de quem sobe, na largura de 140,5 cm).', 1)
+                  + campo('prof', 'Profundidade (do nariz para dentro)', 'prof', k.prof, auto.prof, 'Profundidade da placa medida a partir do nariz (a borda da frente). Automático: a pisada inteira mais o avanço.', 0.5)
+                  + campo('esp', 'Espessura', 'esp', k.esp, cm(B.esp), 'Espessura (altura) da placa. Automático: 2 cm.', 0.1)
+                  + campo('lat', 'Deslocamento lateral (+ esquerda / − direita)', 'lateral', k.lateral || null, '0', 'Move a placa ao longo do degrau, a partir da posição automática: positivo para a esquerda de quem sobe, negativo para a direita. [305ª] Com o comprimento informado, a sobra da largura é repartida entre os dois lados na proporção das folgas automáticas — comprimento = largura e deslocamento 0 deixam a placa exatamente nas bordas da escada.')
+                  + campo('av', 'Avanço sobre o espelho', 'avanco', k.avanco, cm(B.avanco), 'Quanto o nariz da placa passa da linha do espelho (negativo = recuado). Automático: 4 cm.');
+              })() : '');
+        })() : '')
       : '';
     // [13/09/2026] NOVO — "Acabamento" do objeto "Piso" (pedido do usuário:
     // "chão lajotado"). Só aparece pra `obj.tipo === 'piso'` (nenhum outro
@@ -189,9 +227,51 @@ window.ObjectPanelCard = {
       <label class="map-panel-field" title="Desenho de referência sobre a superfície, em escala real. 'Sem' mantém o objeto liso (cinza). No Teto aparece nos dois lados (em cima e embaixo).">
         <span>Desenho de referência</span>
         <select id="obj-padrao">${Object.keys(PCx.PADROES).map((k) => `<option value="${k}" ${k === atual ? 'selected' : ''}>${PCx.PADROES[k]}</option>`).join('')}</select>
-      </label>`;
+      </label>
+      <!-- [235ª] ladrilho com medida livre (padrão 39,4 × 39,4 cm) e cantos arredondados (opcional, padrão desligado) -->
+      <div id="obj-ladrilho-wrap" style="display:${atual === 'ladrilho' ? 'flex' : 'none'};gap:6px">
+        <label class="map-panel-field" style="flex:1" title="Largura de cada ladrilho do desenho"><span>Ladrilho L (cm)</span><input type="number" id="obj-ladrilho-w" min="2" max="300" step="0.1" value="${Math.round((+obj.ladrilhoW || 0.394) * 1000) / 10}"></label>
+        <label class="map-panel-field" style="flex:1" title="Profundidade de cada ladrilho do desenho"><span>Ladrilho P (cm)</span><input type="number" id="obj-ladrilho-d" min="2" max="300" step="0.1" value="${Math.round((+obj.ladrilhoD || +obj.ladrilhoW || 0.394) * 1000) / 10}"></label>
+      </div>
+      ${window.PisosReferencia && window.PisosReferencia.painelHtml ? window.PisosReferencia.painelHtml(obj, atual) : ''}<!-- [270ª] configuração do desenho (cesteiro: bordas de concreto e limo; granilite: sequência e borda; manta: peças e junta) -->
+      <label class="map-panel-field" style="flex-direction:row;gap:6px;align-items:center" title="Arredonda as quinas da laje (como na viga de concreto). Padrão: desligado."><input type="checkbox" id="obj-cantos-arred" style="width:auto" ${obj.cantosArred ? 'checked' : ''}><span>Cantos arredondados</span></label>
+      <label class="map-panel-field" title="Raio do arredondamento das quinas"><span>Raio dos cantos (cm)</span><input type="number" id="obj-cantos-raio" min="0.2" max="20" step="0.1" value="${Math.round((+obj.cantosRaio || 0.012) * 1000) / 10}" ${obj.cantosArred ? '' : 'disabled'}></label>`;
     })() : '';
     // [87ª rodada] Telha (CustomRoof): material comercial × formato × inclinação (graus). Troca ao vivo no 3D (só material/textura; a inclinação refaz só a geometria).
+    // [94ª] Guarda-Corpo/Corrimão (CustomRailing): trajeto, desnível (escada), postes, perfil, espessura, barras intermediárias e material. A altura é o campo "Altura (m)" do objeto.
+    // [147ª rodada] GANCHO GENÉRICO: o tipo registrado em ObjectTypes pode trazer campos próprios (panelHtml) e ligá-los (wirePanel) — usado pelas
+    //   Eletrocalhas/Perfilados/Canaletas (js/cabletray/ct-types.js: tipo, medida, tampa, divisor, chapa, suportes, lista de peças da rota).
+    let tipoPanelHtml = '';
+    try { const defT = window.ObjectTypes?.get?.(obj.tipo); if (defT && typeof defT.panelHtml === 'function') tipoPanelHtml = defT.panelHtml(obj, ctx) || ''; } catch (e) { console.warn('[147ª] panelHtml', obj.tipo, e); }
+    const guardaField = obj.tipo === 'guarda-corpo' && window.CustomRailing ? (() => {
+      const R = window.CustomRailing, g = R.cfgDe(obj), opt = (D, sel) => Object.keys(D).map((k) => `<option value="${k}" ${k === sel ? 'selected' : ''}>${D[k]}</option>`).join('');
+      const optM = Object.keys(R.MODELOS).map((k) => `<option value="${k}" ${k === g.modelo ? 'selected' : ''}>${R.MODELOS[k].rotulo}</option>`).join(''), vis = (m) => (g.modelo === m ? '' : 'display:none');
+      return `
+      <label class="map-panel-field" title="Tipo de guarda-corpo/corrimão: tubular (postes + barras), alumínio (conexões roscadas) ou inox com balaústres e corrimão duplo."><span>Tipo de guarda-corpo</span><select id="obj-gc-modelo">${optM}</select></label>
+      <label class="map-panel-field gc-m gc-m-amarelo gc-m-inox gc-m-inox_corrimao" style="${g.modelo === 'tubular' || g.modelo === 'parede' ? 'display:none' : ''}" title="Os postes entram no piso/chão (padrão: ligado, 10 cm)."><span>Postes entram no piso</span><input type="checkbox" id="obj-gc-entrada" ${g.entradaPiso !== false ? 'checked' : ''}></label>
+      <label class="map-panel-field gc-m gc-m-amarelo gc-m-inox gc-m-inox_corrimao" style="${g.modelo === 'tubular' || g.modelo === 'parede' ? 'display:none' : ''}" title="Quanto cada poste entra no piso/chão."><span>Entrada no piso (cm)</span><input type="number" step="1" min="0" max="50" id="obj-gc-entrada-cm" value="${g.entradaPisoCm != null ? g.entradaPisoCm : 10}"></label>
+      <label class="map-panel-field gc-m gc-m-amarelo" style="${vis('amarelo')}" title="Chapa soldada entre postes de estruturas separadas e próximas (vão de até 18 cm). Padrão: desligada."><span>Chapa de solda</span><input type="checkbox" id="obj-gc-chapa" ${g.chapaSolda ? 'checked' : ''}></label>
+      <label class="map-panel-field gc-m gc-m-amarelo" style="${vis('amarelo')}" title="[277ª] Chapa de ligação na parte de DENTRO da curva de cada T curvo (quinas): chapa plana entre os dois braços da conexão. Padrão: desligada."><span>Chapa no T curvo</span><input type="checkbox" id="obj-gc-chapacurva" ${g.chapaCurva ? 'checked' : ''}></label>
+      <label class="map-panel-field gc-m gc-m-amarelo" style="${vis('amarelo')}" title="Projeção horizontal mínima (cm) do tubo, reta, para fora de cada conexão antes de inclinar. 0 = automática (cresce com a inclinação para o tubo não atravessar a conexão)."><span>Projeção mínima (cm, 0 = auto)</span><input type="number" step="0.5" min="0" max="50" id="obj-gc-projmin" value="${g.projecaoMinCm != null ? g.projecaoMinCm : 0}"></label>
+      <label class="map-panel-field gc-m gc-m-inox gc-m-inox_corrimao" style="${g.modelo === 'inox' || g.modelo === 'inox_corrimao' ? '' : 'display:none'}" title="Prato de acabamento virado para baixo no pé dos postes principais."><span>Prato no pé do poste</span><input type="checkbox" id="obj-gc-prato" ${g.prato !== false ? 'checked' : ''}></label>
+      <label class="map-panel-field gc-m gc-m-inox_corrimao" style="${vis('inox_corrimao')}" title="Distância vertical entre o tubo de cima e o de baixo do corrimão em laço (NBR 9050: 92 e 70 cm → 22 cm)."><span>Distância entre os tubos (cm)</span><input type="number" step="1" min="8" max="80" id="obj-gc-sep" value="${Number.isFinite(+g.separacaoCm) ? +g.separacaoCm : 22}"></label>
+      <label class="map-panel-field gc-m gc-m-inox_corrimao" style="${vis('inox_corrimao')}" title="Quanto o semicírculo da ponta passa além do último poste."><span>Projeção das pontas (cm)</span><input type="number" step="1" min="0" max="80" id="obj-gc-proj" value="${Number.isFinite(+g.projecaoCm) ? +g.projecaoCm : 30}"></label>
+      <label class="map-panel-field gc-m gc-m-inox" style="${vis('inox')}" title="Lado do traçado em que fica o corrimão secundário."><span>Corrimão secundário</span><select id="obj-gc-lado"><option value="1" ${g.lado !== -1 ? 'selected' : ''}>Lado A</option><option value="-1" ${g.lado === -1 ? 'selected' : ''}>Lado B</option></select></label>
+      <!-- [271ª] corrimão fixado na parede: lado da parede, afastamento, pontas -->
+      <label class="map-panel-field gc-m gc-m-parede" style="${vis('parede')}" title="De que lado do trajeto fica a parede (A = à esquerda de quem vai do 1º ao último ponto)."><span>Parede do lado</span><select id="obj-gc-plado"><option value="1" ${g.lado !== -1 ? 'selected' : ''}>Lado A</option><option value="-1" ${g.lado === -1 ? 'selected' : ''}>Lado B</option></select></label>
+      <label class="map-panel-field gc-m gc-m-parede" style="${vis('parede')}" title="Espaço livre entre a parede e o tubo (NBR 9050: no mínimo 4 cm)."><span>Afastamento da parede (cm)</span><input type="number" step="0.5" min="2" max="20" id="obj-gc-afast" value="${Number.isFinite(+g.afastamentoCm) ? +g.afastamentoCm : 4}"></label>
+      <label class="map-panel-field gc-m gc-m-parede" style="${vis('parede')}" title="Acabamento das pontas: curva de 90° para baixo (como nas fotos), voltando para a parede ou reta com tampão."><span>Pontas</span><select id="obj-gc-pontas"><option value="baixo" ${(g.pontas || 'baixo') === 'baixo' ? 'selected' : ''}>Curvadas para baixo</option><option value="parede" ${g.pontas === 'parede' ? 'selected' : ''}>Voltam para a parede</option><option value="reta" ${g.pontas === 'reta' ? 'selected' : ''}>Retas (tampão)</option></select></label>
+      <label class="map-panel-field gc-m gc-m-parede" style="${vis('parede')}" title="Quanto a ponta curvada desce."><span>Descida das pontas (cm)</span><input type="number" step="1" min="0" max="40" id="obj-gc-pontacm" value="${Number.isFinite(+g.pontaCm) ? +g.pontaCm : 10}"></label>
+      <label class="map-panel-field" title="Formato do trajeto dentro da caixa (Largura × Profundidade): reto, em L, em U ou perímetro fechado."><span>Formato do trajeto</span><select id="obj-gc-formato">${opt(R.FORMATOS, g.formato)}</select></label>
+      <label class="map-panel-field" title="Desnível entre o início e o fim do trajeto: 0 = guarda-corpo de passarela plana; maior que 0 = corrimão de escada (os postes seguem a rampa)."><span>Desnível / escada (m)</span><input type="number" step="0.05" id="obj-gc-desnivel" value="${g.desnivel}"></label>
+      <label class="map-panel-field" title="Distância máxima aproximada entre postes; o vão é dividido igualmente."><span>Espaçamento dos postes (m)</span><input type="number" step="0.05" min="0.1" id="obj-gc-esp" value="${g.espacamentoPostes}"></label>
+      <label class="map-panel-field"><span>Perfil das barras</span><select id="obj-gc-perfil">${opt(R.PERFIS, g.perfil)}</select></label>
+      <label class="map-panel-field" title="Diâmetro (tubo) ou lado (quadrado) do corrimão."><span>Espessura do corrimão (m)</span><input type="number" step="0.005" min="0.01" max="0.3" id="obj-gc-espessura" value="${g.espessura}"></label>
+      <label class="map-panel-field" title="Barras horizontais de proteção abaixo do corrimão."><span>Barras intermediárias</span><input type="number" step="1" min="0" max="8" id="obj-gc-barras" value="${g.barras}"></label>
+      <label class="map-panel-field"><span>Material</span><select id="obj-gc-material">${opt(R.MATERIAIS, g.material)}</select></label>`
+      /* [306ª] postes um a um: automático/manual, altura de cada poste, ⤓ snap, excluir/adicionar (js/railing-postes.js) */
+      + (window.RailingPostes ? window.RailingPostes.painelHtml(obj, ctx) : '');
+    })() : '';
     const telhaField = obj.tipo === 'telha' ? (() => {
       const R = window.CustomRoof, t = R ? R.cfgDe(obj) : {};
       const opt = (D, sel) => Object.keys(D).map((k) => `<option value="${k}" ${k === sel ? 'selected' : ''}>${D[k].rotulo}</option>`).join('');
@@ -219,7 +299,7 @@ window.ObjectPanelCard = {
       const optUs = RC.ALTURAS_U.map((u) => `<option value="${u}" ${u === r.us ? 'selected' : ''}>${u}U</option>`).join('');
       const optProf = RC.PROFUNDIDADES_MM.map((pf) => `<option value="${pf}" ${pf === r.profundidade ? 'selected' : ''}>${pf} mm</option>`).join('');
       const elevField = r.tipo === 'parede'
-        ? `<label class="map-panel-field" title="Distancia do chao ate a base do rack de parede."><span>Altura da base (m)</span><input type="number" step="0.05" min="0" id="obj-rack-elev" value="${(obj.elevacao || 0).toFixed(2)}"></label>`
+        ? `<label class="map-panel-field" title="Distancia do chao ate a base do rack de parede."><span>Altura da base (m)</span><input type="number" step="any" min="0" id="obj-rack-elev" value="${Utils.fmtAuto(obj.elevacao || 0)}"></label>`
         : '';
       // [18/09/2026 UTC] RODADA 164 -- Montagem (pecas desmontaveis) e Equipamentos.
       const mont = Object.assign({ frente: true, traseira: true, lateralEsq: true, lateralDir: true, topo: true, base: true }, obj.rackMontagem || {});
@@ -246,10 +326,19 @@ window.ObjectPanelCard = {
         ${eqRede.length ? eqRede.map((e) => { const sq = RE0.especificar(e.tipo); return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px"><span>U${e.rackU}${sq.alturaU > 1 ? '\u2013' + (e.rackU + sq.alturaU - 1) : ''} \u00b7 ${Utils.escapeHtml(sq.rotulo)} \u2014 ${Utils.escapeHtml(e.nome || '')}</span><button type="button" class="btn btn-sm" data-rack-rede-ret="${e.id}">Retirar</button></div>`; }).join('') : '<div style="font-size:12.5px;color:var(--text-dim)">Nenhum instalado.</div>'}
         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><select id="obj-rack-rede-tipo">${RE0.TIPOS_RACKAVEIS.map((t) => `<option value="${t}">${Utils.escapeHtml(RE0.especificar(t).rotulo)}</option>`).join('')}</select><button type="button" class="btn btn-sm" data-rack-rede-add="sel">\uff0b Instalar na 1\u00aa U livre</button></div>
       </fieldset>` : '';
+      /* [350ª] pedido: "a janela do rack vira um botão nas propriedades 'Montagem (peças)', arrastável pelo título; as opções de montagem vão
+         para ela" — o quadro inteiro de montagem fica numa janela flutuante (botão abaixo); + recuo dos trilhos 19" (frente e trás, mm) */
+      const tr350 = Object.assign({ frente: 60, tras: 60 }, obj.rackTrilhos350 || {});
       const montagemHtml = `
-      <fieldset class="map-panel-field" style="border:1px solid var(--border,#3a4250);border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:6px">
+      <button type="button" class="btn btn-sm" id="obj-rack-mont350" style="width:100%" title="Abre a janela de montagem do rack (peças, trilhos, saída de cabos, traseira; arraste pelo título). No Ver em 3D, o clique no rack (Modo Edição) abre a janela de montagem com os equipamentos.">🧩 Montagem (peças)…</button>
+      <fieldset class="map-panel-field rack-mont350" style="border:1px solid var(--border,#3a4250);border-radius:8px;padding:8px;display:none;flex-direction:column;gap:6px">
         <legend style="font-size:12.5px;padding:0 4px">Montagem (pe\u00e7as)</legend>
         ${checks}
+        <div style="border-top:1px solid var(--border,#3a4250);padding-top:6px;display:flex;flex-direction:column;gap:4px" title="Posição dos 4 trilhos verticais furados (19&quot;, EIA-310): recuo de cada par a partir da frente e de trás do rack. Os equipamentos são presos neles.">
+          <div style="font-size:12.5px">📏 Trilhos 19&quot; (hastes verticais)</div>
+          <label style="display:flex;gap:8px;align-items:center;font-size:13px">Recuo da frente <input type="number" id="obj-rack-trf350" min="20" max="400" step="5" value="${tr350.frente}" style="width:64px"> mm</label>
+          <label style="display:flex;gap:8px;align-items:center;font-size:13px">Recuo de trás <input type="number" id="obj-rack-trt350" min="20" max="400" step="5" value="${tr350.tras}" style="width:64px"> mm</label>
+        </div>
         <div style="border-top:1px solid var(--border,#3a4250);padding-top:6px;display:flex;flex-direction:column;gap:6px" title="Roteamento autom\u00e1tico dos cabos traseiros do patch panel: barra de apoio (5 cm) \u2192 guia vertical \u2192 furo da tampa.">
           <div style="font-size:12.5px">\ud83d\udd0c Sa\u00edda de cabos</div>
           <label style="display:flex;gap:8px;align-items:center;font-size:13px"><span>Dire\u00e7\u00e3o:</span><select id="obj-rack-saida-dir"><option value="nenhum" ${obj.rackCableEntry !== 'top' && obj.rackCableEntry !== 'bottom' ? 'selected' : ''}>Desligado</option><option value="top" ${obj.rackCableEntry === 'top' ? 'selected' : ''}>Topo</option><option value="bottom" ${obj.rackCableEntry === 'bottom' ? 'selected' : ''}>Base</option></select></label>
@@ -312,6 +401,8 @@ window.ObjectPanelCard = {
       <fieldset class="map-panel-field" style="border:1px solid var(--border,#3a4250);border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:6px"><legend style="font-size:12.5px;padding:0 4px">Identificação e portas</legend>
         <label style="display:flex;gap:8px;align-items:center;font-size:13px"><span>labelID</span><input type="text" id="obj-rede-label" value="${esc(r.labelID || '')}" placeholder="ex.: PP-A01 / TOM-12" style="flex:1"></label>
         ${sp.familia === 'dio' ? `<label style="display:flex;gap:8px;align-items:center;font-size:13px"><span>Conector</span><select data-rede-cfg="conector">${['LC', 'SC', 'ST'].map((k) => `<option value="${k}" ${(r.conector || 'LC') === k ? 'selected' : ''}>${k}</option>`).join('')}</select><span>Fibra</span><select data-rede-cfg="fibra">${['SMF', 'OM3', 'OM4'].map((k) => `<option value="${k}" ${(r.fibra || 'SMF') === k ? 'selected' : ''}>${k}</option>`).join('')}</select></label>` : ''}
+        ${sp.familia === 'tomada' ? `<label style="display:flex;gap:8px;align-items:center;font-size:13px" title="Tirar a tampa (espelho): a caixa fica aberta com os keystones e o bloco IDC à mostra."><span>Tampa</span><select data-rede-cfg="tampa"><option value="colocada" ${r.tampa !== 'retirada' ? 'selected' : ''}>Colocada</option><option value="retirada" ${r.tampa === 'retirada' ? 'selected' : ''}>Retirada (caixa aberta)</option></select></label>
+        <label style="display:flex;gap:8px;align-items:center;font-size:13px" title="Só aparece quando escolhido: corre pela parede até o teto (ou o piso)."><span>Eletroduto</span><select data-rede-cfg="eletroduto"><option value="">Nenhum</option>${window.EletricaDisp ? Object.keys(EletricaDisp.ELETRODUTOS).map((k) => `<option value="${k}" ${r.eletroduto === k ? 'selected' : ''}>${esc(EletricaDisp.ELETRODUTOS[k].rotulo)}</option>`).join('') : ''}</select><select data-rede-cfg="sentido"><option value="cima" ${r.sentido !== 'baixo' ? 'selected' : ''}>sobe</option><option value="baixo" ${r.sentido === 'baixo' ? 'selected' : ''}>desce</option></select></label>` : ''}
         ${(sp.familia === 'patchpanel' || sp.familia === 'tomada') ? `<label style="display:flex;gap:8px;align-items:center;font-size:13px"><span>Keystone</span><select data-rede-cfg="categoria">${['cat5e', 'cat6', 'cat6a', 'cat7'].map((k) => `<option value="${k}" ${(r.categoria || 'cat6') === k ? 'selected' : ''}>${({ cat5e: 'Cat5e', cat6: 'Cat6', cat6a: 'Cat6A', cat7: 'Cat7' })[k]}</option>`).join('')}</select><span>Blindagem</span><select data-rede-cfg="blindagem">${['U/UTP', 'F/UTP', 'S/FTP'].map((k) => `<option value="${k}" ${(r.blindagem || 'U/UTP') === k ? 'selected' : ''}>${k}</option>`).join('')}</select></label>` : ''}
       </fieldset>
       ${(RE.ehAP(obj.tipo) && !modoVer3D && window.View3D) ? `<fieldset class="map-panel-field" style="border:1px solid var(--border,#3a4250);border-radius:8px;padding:8px">
@@ -337,37 +428,45 @@ window.ObjectPanelCard = {
     const texto3dFields = isTexto3d ? `${window.Texto3D.fieldsHtml(obj)}
       <label class="map-panel-field"><span>Preenchimento</span><input type="color" id="obj-cor" value="${obj.cor || '#e6e9ee'}"></label>
       <label class="map-panel-field" title="Cor do contorno no mapa 2D"><span>Contorno</span><input type="color" id="obj-cor-contorno" value="${obj.corContorno || '#222222'}"></label>` : '';
+    // [150ª rodada] material "de fábrica" do tipo (eletrocalhas/perfilados/canaletas/tubos): a cor e o material que o objeto JÁ TEM aparecem marcados
+    const _defTipoMat = window.ObjectTypes && window.ObjectTypes.get ? window.ObjectTypes.get(obj.tipo) : null;
+    let _matPadrao = null; try { _matPadrao = _defTipoMat && typeof _defTipoMat.materialPadrao === 'function' ? _defTipoMat.materialPadrao(obj) : null; } catch (_) { _matPadrao = null; }
     const formaFields = isTexto3d ? texto3dFields : isRede ? redeFieldsHtml : isRack ? rackFieldsHtml : isRetangulo ? `
-      <!-- [01/10/2026] NOVO — "Na seção 'FORMA', deve haver, também, os caracteres (com titles correspondentes) que indicam a direção e o sentido em que cada campo (Largura,Profundidade e Altura) atua." --><label class="map-panel-field"><span>Largura (m) <span class="map-panel-axis-arrow" title="Largura: atua ao longo do eixo X — direção horizontal, aumentando para a direita no mapa 2D">→</span></span><input type="number" step="0.05" min="0.05" id="obj-largura" value="${(obj.largura ?? 0.5).toFixed(2)}"></label>
-      <label class="map-panel-field"><span>Profundidade (m) <span class="map-panel-axis-arrow" title="Profundidade: atua ao longo do eixo Z — direção vertical na tela do mapa 2D, aumentando para baixo">↓</span></span><input type="number" step="0.05" min="0.05" id="obj-profundidade" value="${(obj.profundidade ?? 0.5).toFixed(2)}"></label>
-      <label class="map-panel-field"><span>Altura (m) <span class="map-panel-axis-arrow" title="Altura: atua ao longo do eixo Y — a seta aponta para você, para fora da tela (no mapa 2D, visto de cima, a altura vem na sua direção); só aparece no Ver em 3D">⊙</span></span><input type="number" step="0.05" min="0.05" id="obj-altura" value="${(isEscada ? (obj.altura || obj.alturaEscada || 2.0) : (obj.altura ?? 0.5)).toFixed(2)}"></label>
+      <!-- [01/10/2026] NOVO — "Na seção 'FORMA', deve haver, também, os caracteres (com titles correspondentes) que indicam a direção e o sentido em que cada campo (Largura,Profundidade e Altura) atua." --><label class="map-panel-field"><span>Largura (m) <span class="map-panel-axis-arrow" title="Largura: atua ao longo do eixo X — direção horizontal, aumentando para a direita no mapa 2D">→</span></span><input type="number" step="0.05" min="0.05" id="obj-largura" value="${Utils.fmtExato((obj.largura ?? 0.5))}"></label>
+      <label class="map-panel-field"><span>Profundidade (m) <span class="map-panel-axis-arrow" title="Profundidade: atua ao longo do eixo Z — direção vertical na tela do mapa 2D, aumentando para baixo">↓</span></span><input type="number" step="0.05" min="0.05" id="obj-profundidade" value="${Utils.fmtExato((obj.profundidade ?? 0.5))}"></label>
+      <label class="map-panel-field"><span>Altura (m) <span class="map-panel-axis-arrow" title="Altura: atua ao longo do eixo Y — a seta aponta para você, para fora da tela (no mapa 2D, visto de cima, a altura vem na sua direção); só aparece no Ver em 3D">⊙</span></span><input type="number" step="0.05" min="0.05" id="obj-altura" value="${Utils.fmtExato((isEscada ? (obj.altura || obj.alturaEscada || 2.0) : (obj.altura ?? 0.5)))}"></label>
       ${escadaDegrausField}
       ${acabamentoField}
       ${telhaField}
+      ${guardaField}
+      ${tipoPanelHtml}
+      ${window.RevestimentoCarpete ? window.RevestimentoCarpete.painelHtml(obj) : ''}<!-- [278ª] carpete no pilar/viga -->
       ${pisoEditField}
-      <label class="map-panel-field"><span>Preenchimento</span><input type="color" id="obj-cor" value="${obj.cor || '#8a92a3'}"></label>
+      <label class="map-panel-field" title="${_matPadrao ? _matPadrao.titleCor : 'Cor do MATERIAL aplicado ao objeto no 3D (e do preenchimento no 2D): trocar a cor aplica um material com essa cor.'}"><span>Preenchimento</span><span style="display:inline-flex;gap:4px;align-items:center"><input type="color" id="obj-cor" value="${obj.cor || (_matPadrao && _matPadrao.cor) || '#8a92a3'}" title="${_matPadrao ? _matPadrao.titleCor : 'Cor do material aplicado ao objeto.'}">${_matPadrao && obj.cor ? `<button type="button" class="btn secondary sm" id="obj-cor-original" title="Volta ao material/cor de fábrica do tipo escolhido (${_matPadrao.cor})" style="padding:1px 6px">↺</button>` : ''}</span></label>
       <label class="map-panel-field" title="Cor do contorno — independente do preenchimento (ver também a janela 🎨 Cores, na barra de cima)"><span>Contorno</span><input type="color" id="obj-cor-contorno" value="${obj.corContorno || obj.cor || '#8a92a3'}"></label>
     ` : isPoligono ? `
-      <label class="map-panel-field"><span>Raio (m)</span><input type="number" step="0.05" min="0.05" id="obj-raio" value="${(obj.largura != null ? (obj.largura + (obj.profundidade ?? obj.largura)) / 4 : (obj.raio ?? 0.3)).toFixed(2)}" title="Formas desenhadas pela ferramenta Formas podem ter largura/profundidade diferentes (elípticas) — editar aqui volta a deixar simétrico (círculo/polígono regular)."></label>
+      <label class="map-panel-field"><span>Raio (m)</span><input type="number" step="0.05" min="0.05" id="obj-raio" value="${Utils.fmtExato((obj.largura != null ? (obj.largura + (obj.profundidade ?? obj.largura)) / 4 : (obj.raio ?? 0.3)))}" title="Formas desenhadas pela ferramenta Formas podem ter largura/profundidade diferentes (elípticas) — editar aqui volta a deixar simétrico (círculo/polígono regular)."></label>
       <label class="map-panel-field"><span>Lados</span><input type="number" step="1" min="3" max="64" id="obj-lados" value="${Math.max(3, Math.round(obj.lados || 24))}"></label>
-      <label class="map-panel-field"><span>Altura (m) <span class="map-panel-axis-arrow" title="Altura: atua ao longo do eixo Y — a seta aponta para você, para fora da tela (no mapa 2D, visto de cima, a altura vem na sua direção); só aparece no Ver em 3D">⊙</span></span><input type="number" step="0.05" min="0.05" id="obj-altura" value="${(obj.altura ?? 0.5).toFixed(2)}"></label>
+      <label class="map-panel-field"><span>Altura (m) <span class="map-panel-axis-arrow" title="Altura: atua ao longo do eixo Y — a seta aponta para você, para fora da tela (no mapa 2D, visto de cima, a altura vem na sua direção); só aparece no Ver em 3D">⊙</span></span><input type="number" step="0.05" min="0.05" id="obj-altura" value="${Utils.fmtExato((obj.altura ?? 0.5))}"></label>
       <label class="map-panel-field"><span>Preenchimento</span><input type="color" id="obj-cor" value="${obj.cor || '#8a92a3'}"></label>
       <label class="map-panel-field" title="Cor do contorno — independente do preenchimento (ver também a janela 🎨 Cores, na barra de cima)"><span>Contorno</span><input type="color" id="obj-cor-contorno" value="${obj.corContorno || obj.cor || '#8a92a3'}"></label>
     ` : isImagem ? `
-      <label class="map-panel-field" title="Distância vertical entre o chão daquele andar/piso e a base da imagem — 0 = deitada no chão (comportamento de sempre). Só tem efeito no 3D (o 2D é vista de cima, sem eixo vertical) — mesmo campo obj.elevacao já usado por outros objetos (ex.: luminária de teto), ver engine3d.js/mapping.js objectTopHeight."><span>Altura em relação ao chão (m)</span><input type="number" step="0.05" min="0" id="obj-elevacao" value="${(obj.elevacao || 0).toFixed(2)}"></label>
+      <label class="map-panel-field" title="Distância vertical entre o chão daquele andar/piso e a base da imagem — 0 = deitada no chão (comportamento de sempre). Só tem efeito no 3D (o 2D é vista de cima, sem eixo vertical) — mesmo campo obj.elevacao já usado por outros objetos (ex.: luminária de teto), ver engine3d.js/mapping.js objectTopHeight."><span>Altura em relação ao chão (m)</span><input type="number" step="any" min="0" id="obj-elevacao" value="${Utils.fmtAuto(obj.elevacao || 0)}"></label>
     ` : '';
     // [21/09/2026] "Ver em 3D": campo Posição Y (altura) junto de X/Z — pedido verbatim: "deve aparecer o campo Y (para definir a
     // altura). Atualmente, só aparece os campos Z e X. O andar fica como offset." Y = obj.elevacao (metros acima do chão do
     // andar); a altura no mundo é (andar × altura do piso) + Y. Imagem e rack de parede já trazem o próprio campo de elevação.
     const temElevacaoPropria = isImagem || /id="obj-rack-elev"/.test(formaFields || '');
     const _aPiso = (ctx._map && ctx._map.alturaPiso) || 2.8, _y0e = window.Mapping ? window.Mapping.y0Efetivo(obj) : 0;
-    const _yLocal = (obj.elevacao || 0) + _y0e, _yGlobal = (obj.piso || 0) * _aPiso + _yLocal;
+    const _org = window.OrigemObj ? window.OrigemObj.ponto(obj) : { x: obj.x, y: obj.y, d: { ly: 0 } };   /* [259ª] posição = ponto de ORIGEM do objeto (js/origem-objetos.js) */
+    const _offA = (window.Mapping && Mapping.offsetAndar && ctx._map) ? Mapping.offsetAndar(ctx._map, obj, _aPiso) : 0;   /* [313ª] chão do andar na laje dele */
+    const _yLocal = (obj.elevacao || 0) + _y0e + _org.d.ly, _yGlobal = (obj.piso || 0) * _aPiso + _offA + _yLocal;
     // [01/10/2026] MUDADO — "o caractere que indica a direção e sentido do eixo Y não deve ser o '↑', mas deve ser algum caractere que indique que a 'flecha' está apontando para a tela. Redefina o title de forma equivalente também." (vale também pra Altura, na seção Forma). Causa raiz: o '↑' sugeria "para cima na tela" — mas o Y é o eixo que aponta PARA O OBSERVADOR (o mapa 2D é visto de cima: X→ direita, Z↓ baixo, Y saindo da tela). Agora '⊙' (ponto num círculo = seta apontando pra quem olha), com title equivalente.
     // [91ª] TODO objeto mostra Y global e Y local (2D e 3D). Imagem/Rack de parede já têm o próprio campo de elevação (= Y local): mostram só o Y global ao lado.
     const _lblY = '<span class="map-panel-axis-arrow" title="Sentido em que o eixo Y aumenta seus valores: apontando para você, para fora da tela (no mapa 2D, visto de cima, o Y é a altura)">⊙</span>';
-    const _fYG = `<label class="map-panel-field" title="Altura da base do objeto no MUNDO (referência 0 = chão do andar 0). Y global = andar × altura do andar + Y local. Aceita valores negativos."><span>Y global (m) ${_lblY} <small style="opacity:.7">(mundo)</small></span><input type="number" step="0.05" id="obj-pos-y" value="${_yGlobal.toFixed(2)}"></label>`;
-    const _fYL = `<label class="map-panel-field" title="Altura da base do objeto RELATIVA ao chão do andar dele (Y global − andar × altura do andar). Aceita valores negativos."><span>Y local (m) ${_lblY} <small style="opacity:.7">(no andar)</small></span><input type="number" step="0.05" id="obj-pos-yl" value="${_yLocal.toFixed(2)}"></label>`;
-    const campoYHtml = temElevacaoPropria ? _fYG : (_fYG + _fYL);
+    const _fYG = `<label class="map-panel-field" title="Altura da base do objeto no MUNDO (referência 0 = chão do andar 0). Y global = andar × altura do andar + Y local${_offA ? ' — aqui o chão do andar é o topo da laje dele, ' + Utils.fmtAuto(_offA) + ' m acima' : ''}. Aceita valores negativos."><span>Y global (m) ${_lblY} <small style="opacity:.7">(mundo${_offA ? ' · laje +' + Utils.fmtAuto(_offA) + ' m' : ''})</small></span><input type="number" step="any" id="obj-pos-y" value="${Utils.fmtAuto(_yGlobal)}"></label>`;
+    const _fYL = `<label class="map-panel-field" title="Altura da base do objeto RELATIVA ao chão do andar dele (Y global − andar × altura do andar). Aceita valores negativos."><span>Y local (m) ${_lblY} <small style="opacity:.7">(no andar)</small></span><input type="number" step="any" id="obj-pos-yl" value="${Utils.fmtAuto(_yLocal)}"></label>`;
+    const campoYHtml = (temElevacaoPropria ? _fYG : (_fYG + _fYL)) + (window.ObjDet && window.ObjDet.apoioPainelHtml ? (() => { try { return window.ObjDet.apoioPainelHtml(ctx._map, obj); } catch (e) { return ''; } })() : '');   /* [273ª] "Apoiado em" (prateleiras da vitrine) */
     // NOVO (05/09/2026), pedido verbatim: "no cabeçalho de propriedades da
     // ferramenta, deve ter mais um controle. O método atual de desenho da
     // grade interna ('na origem do retículo') e outro que deve ser orientado
@@ -467,7 +566,7 @@ window.ObjectPanelCard = {
     const _criarEspecRowHtml = (it) => `
       <div class="obj-espec-row" data-specid="${it.id}" style="display:flex; gap:6px; align-items:center; margin-top:4px">
         <input type="text" class="obj-espec-label" data-specid="${it.id}" value="${Utils.escapeHtml(it.label || '')}" placeholder="ex: Processador" style="flex:1" ${especReadOnly ? 'disabled' : ''}>
-        <input type="text" class="obj-espec-value" data-specid="${it.id}" value="${Utils.escapeHtml(it.value || '')}" placeholder="ex: Intel i5-10400" style="flex:1" ${especReadOnly ? 'disabled' : ''}>
+        <input type="text" class="obj-espec-value" data-specid="${it.id}" value="${Utils.escapeHtml(it.value || '')}" placeholder="ex: processador de 6 núcleos" style="flex:1" ${especReadOnly ? 'disabled' : ''}>
         ${especReadOnly ? '' : `<button type="button" class="icon-btn sm obj-espec-remover" data-specid="${it.id}" title="Remover esta especificação">🗑️</button>`}
       </div>`;
     const especRowsHtml = especItens.map(_criarEspecRowHtml).join('');
@@ -501,7 +600,7 @@ window.ObjectPanelCard = {
         </div>
       </div>`;
     const html = `
-      <div class="map-panel-head"><b>${emoji} ${Utils.escapeHtml(label)}</b>
+      <div class="map-panel-head"><b>${regDet && regDet.icone && !isMalha ? regDet.icone : emoji} ${Utils.escapeHtml(label)}${modeloRot ? '<small style="font-weight:400;opacity:.78"> · ' + Utils.escapeHtml(modeloRot) + '</small>' : ''}</b>
         <button type="button" class="icon-btn sm map-panel-toggle" id="obj-panel-toggle" title="${ctx._objPanelCollapsed ? 'Mostrar os campos deste painel' : 'Ocultar os campos deste painel'}">${ctx._objPanelCollapsed ? '▸' : '▾'}</button>
         <button type="button" class="icon-btn sm map-panel-close" title="Fechar">✕</button>
       </div>
@@ -525,15 +624,19 @@ window.ObjectPanelCard = {
            varredura. Mesmo padrão visual/rótulo ("→" pro X, "↓" pro Z, mesmo quando o campo/propriedade se
            chama "y" internamente, igual porta-y/janela-y/cam-y/txt-y) das outras janelas.-->
       <div class="map-panel-group-title" style="font-size:11px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--accent,#4f8cff);border-bottom:1px solid var(--border,#3a4250);padding:6px 0 2px;margin-top:4px">Posição</div>
-      <label class="map-panel-field"><span>Posição X (m) <span class="map-panel-axis-arrow" title="Sentido em que este eixo aumenta seus valores (para a direita no mapa 2D)">→</span></span><input type="number" step="0.1" id="obj-x" value="${obj.x.toFixed(2)}"></label>
-      <label class="map-panel-field"><span>Posição Z (m) <span class="map-panel-axis-arrow" title="Sentido em que este eixo aumenta seus valores (para baixo no mapa 2D)">↓</span></span><input type="number" step="0.1" id="obj-y" value="${obj.y.toFixed(2)}"></label>
+      ${window.OrigemObj ? window.OrigemObj.htmlBotao(obj) : ''}   <!-- [259ª] botão ⌖ Origem: abre a janela da origem deste objeto -->
+      <label class="map-panel-field"><span>Posição X (m) <span class="map-panel-axis-arrow" title="Sentido em que este eixo aumenta seus valores (para a direita no mapa 2D)">→</span></span><input type="number" step="0.1" id="obj-x" value="${Utils.fmtExato(+(+_org.x).toFixed(6))}"></label>
+      <label class="map-panel-field"><span>Posição Z (m) <span class="map-panel-axis-arrow" title="Sentido em que este eixo aumenta seus valores (para baixo no mapa 2D)">↓</span></span><input type="number" step="0.1" id="obj-y" value="${Utils.fmtExato(+(+_org.y).toFixed(6))}"></label>
       ${campoYHtml}
       <!-- [01/10/2026] MUDADO — "O ' (offset)' deve ser retirado, pois parece que pode aceitar outros valores, senão inteiros para este campo." O offset em metros agora vive no campo 'Posição Y'. --><label class="map-panel-field"><span title="Número inteiro do andar (0 = térreo, 1 = primeiro andar, -1 = subsolo...). Cada andar soma a altura do andar ao Y local do objeto (Y global = andar × altura do andar + Y local).">Andar / piso</span><input type="number" step="1" id="obj-piso" value="${obj.piso || 0}"></label>
+      ${ctx && ctx._camadaFieldHtml ? ctx._camadaFieldHtml('obj', obj) : ''}   <!-- [216ª] Camada logo abaixo de Andar, na seção Posição -->
       <div class="map-panel-group-title" style="font-size:11px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--accent,#4f8cff);border-bottom:1px solid var(--border,#3a4250);padding:6px 0 2px;margin-top:4px">Rotação</div>
       <!-- [01/10/2026] NOVO — "Na seção 'Rotação', deve haver um title explicando que a rotação ali é em Y no mapa 2D." --><label class="map-panel-field" title="Rotação em torno do eixo Y (o eixo vertical). No mapa 2D, que é visto de cima, girar o objeto é sempre girar em Y."><span title="Rotação em torno do eixo Y (vertical) — é a rotação do mapa 2D, visto de cima">Rotação (°) <span class="map-panel-axis-arrow" title="Rotação em torno do eixo Y (vertical) — é a rotação do mapa 2D, visto de cima">⟳Y</span></span><input type="number" step="1" id="obj-angulo" value="${grausAngulo}"></label>
+      ${window.Cotas2D && obj.forma !== 'poligono' ? window.Cotas2D.html(obj) : ''}   <!-- [239ª] desenho da largura/profundidade que gira com o objeto -->
+      ${window.Assador ? window.Assador.htmlPainel(obj) : ''}   <!-- [240ª] assar/desassar esta peça -->
       ${/id="obj-(largura|altura|profundidade|raio)"/.test(formaFields || '') ? `<div class="map-panel-group-title" style="font-size:11px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--accent,#4f8cff);border-bottom:1px solid var(--border,#3a4250);padding:6px 0 2px;margin-top:4px">Forma</div>` : ''}
       ${formaFields}
-      <label class="map-panel-field" title="Pedido do usuário (28/08/2026, Modelador 3D): objeto marcado aqui pode servir de 'chão' para navegação entre andares vista de cima. NOTA: este campo hoje só é PERSISTIDO/EXPOSTO — a movimentação em 1ª pessoa de verdade que subiria em cima dele (e trocaria de andar) ainda não existe neste app (só câmera orbital/andar no chão fixo do piso atual), ver changelog."><span>🧱 Colisão (serve de chão visto de cima)</span><input type="checkbox" id="obj-colisao-topo" ${obj.colisaoTopo !== false ? 'checked' : ''}></label>
+      <!-- [318ª] "vamos centralizar globalmente as duas colisões (servir de chão e lateral). Atualmente, há um controle no próprio objeto, remova das janelas de propriedades deles" — o antigo "🧱 Colisão (serve de chão visto de cima)" saiu daqui: Configurações 3D › 🧍 Colisão -->
       <!-- NOVO (07/09/2026), pedido verbatim: "carregar imagens como
            texturas... a possibilidade de mudar de cor as faces. Deve ser
            possível texturizar as faces. Definir cor para as faces. Também,
@@ -547,6 +650,9 @@ window.ObjectPanelCard = {
       ${obj.tipo === 'folha-papel' ? `<div class="map-panel-field">
         <span>📄 Folha de papel</span>
         <button type="button" class="btn sm" id="obj-papel-editor" style="margin-top:6px; width:100%" title="Abre o editor da folha (o mesmo do HTML enviado): cor da folha, cor do texto, fonte e texto, com a folha 3D mudando na hora">✏️ Editar folha</button>
+        <!-- [253ª] documento formatado na folha (processador de texto / planilha / imagem), gravado numa textura -->
+        <div style="display:flex; gap:6px; margin-top:6px"><button type="button" class="btn sm" id="obj-papel-doc" style="flex:1" title="Abre o editor de documentos (texto formatado, tabelas, formas, planilha ou imagem) e grava o resultado na folha, na resolução escolhida">📝 Documento na folha${obj.conteudo && obj.conteudo.dataUrl ? ' (editar)' : ''}</button>${obj.conteudo && obj.conteudo.dataUrl ? '<button type="button" class="btn sm" id="obj-papel-doc-limpar" title="Remove o documento e volta ao texto simples da folha">↺</button>' : ''}</div>
+        ${obj.noMural && obj.noMural.id ? `<label style="display:flex; align-items:center; gap:8px; margin-top:6px; font-size:12.5px" title="[274ª] A folha está presa no mural: altura do pé do mural até o centro da folha (arraste a folha para longe do mural para soltar)"><span style="flex:0 0 150px">📌 Altura no mural (cm)</span><input type="number" id="obj-papel-nomural" step="0.5" value="${(Math.round(obj.noMural.h * 1000) / 10)}" style="flex:1"></label>` : ''}
         <textarea id="obj-papel-texto" rows="5" style="width:100%; margin-top:6px" placeholder="Escreva a anotação...">${Utils.escapeHtml(obj.texto != null ? obj.texto : '')}</textarea>
         <label style="display:flex; align-items:center; gap:8px; margin-top:6px; font-size:12.5px">
           <span style="flex:0 0 90px">Fonte</span>
@@ -571,15 +677,16 @@ window.ObjectPanelCard = {
       </div>` : ''}
       <div class="map-panel-field">
         <span>🧪 Material 3D</span>
+        ${window.Materiais284 ? Materiais284.campoHtml(obj) : ''}<!-- [284ª] material do objeto × padrão × concreto × concreto lavado -->
         <label style="display:flex; align-items:center; gap:8px; margin-top:6px; font-size:12.5px">
           <span style="flex:0 0 90px">Rugosidade</span>
-          <input type="range" id="obj-rugosidade" min="0" max="1" step="0.05" value="${obj.rugosidade ?? 0.85}" style="flex:1">
-          <span id="obj-rugosidade-val" style="width:32px; text-align:right">${(obj.rugosidade ?? 0.85).toFixed(2)}</span>
+          <input type="range" id="obj-rugosidade" min="0" max="1" step="0.05" value="${obj.rugosidade ?? (_matPadrao ? _matPadrao.rugosidade : 0.85)}" style="flex:1">
+          <span id="obj-rugosidade-val" style="width:32px; text-align:right">${(obj.rugosidade ?? (_matPadrao ? _matPadrao.rugosidade : 0.85)).toFixed(2)}</span>
         </label>
         <label style="display:flex; align-items:center; gap:8px; margin-top:6px; font-size:12.5px">
           <span style="flex:0 0 90px">Metálico</span>
-          <input type="range" id="obj-metalico" min="0" max="1" step="0.05" value="${obj.metalico ?? 0.05}" style="flex:1">
-          <span id="obj-metalico-val" style="width:32px; text-align:right">${(obj.metalico ?? 0.05).toFixed(2)}</span>
+          <input type="range" id="obj-metalico" min="0" max="1" step="0.05" value="${obj.metalico ?? (_matPadrao ? _matPadrao.metalico : 0.05)}" style="flex:1">
+          <span id="obj-metalico-val" style="width:32px; text-align:right">${(obj.metalico ?? (_matPadrao ? _matPadrao.metalico : 0.05)).toFixed(2)}</span>
         </label>
         <label style="display:flex; align-items:center; gap:8px; margin-top:6px; font-size:12.5px">
           <span style="flex:0 0 90px">Opacidade</span>
@@ -759,6 +866,7 @@ window.ObjectPanelCard = {
     const emReedit = () => ctx._formaDraft?.reedit?.id === obj.id;
     const ensureCommitted = () => { if (emReedit()) ctx._finalizeFormaDraft(); };
     const salvarCampo = (patch) => {
+      try { if (window.OrigemObj && !emReedit()) patch = window.OrigemObj.ajustarPatch(objAtual(), patch); } catch (e) { /* segue sem a origem */ }   /* [259ª] giro e medidas com a ORIGEM parada */
       // [30/09/2026] NOVO -- pedido verbatim: o selo de "Especificações" no 3D
       // (losango) também deve indicar o TEMPO decorrido por cor (igual ao
       // pontinho de Histórico), então carimba `especModificadoEm` sempre que
@@ -787,7 +895,7 @@ window.ObjectPanelCard = {
         if (patch && window.PisoCustom && window.PisoCustom.tem(obj) && !('pisoPoligono' in patch) && ('largura' in patch || 'profundidade' in patch)) {
           const cur = (ctx._map.objects || []).find((o) => o.id === obj.id) || obj, pp = JSON.parse(JSON.stringify(cur.pisoPoligono)), bb = window.PisoCustom.bbox(cur);
           const kx = 'largura' in patch ? Math.max(0.05, patch.largura) / Math.max(1e-6, bb.x1 - bb.x0) : 1, ky = 'profundidade' in patch ? Math.max(0.05, patch.profundidade) / Math.max(1e-6, bb.y1 - bb.y0) : 1;
-          const esc = (p) => { p[0] *= kx; p[1] *= ky; }; pp.contorno.forEach(esc); pp.furos.forEach((f) => f.forEach(esc));
+          const esc = (p) => { p[0] *= kx; p[1] *= ky; }; pp.contorno.forEach(esc); pp.furos.forEach((f) => f.forEach(esc)); (pp.regioes || []).forEach((r) => (r.pts || []).forEach(esc));   /* [290ª] regiões esticam junto */
           patch = { ...patch, pisoPoligono: pp };
         }
         const alvo = Mapping.updateObject(ctx._map, obj.id, patch);
@@ -829,7 +937,38 @@ window.ObjectPanelCard = {
       if (campoNome) campoNome.value = nomeGerado;
       salvarCampo({ nome: nomeGerado });
     }
-    panel.querySelector('#obj-nome').oninput = (e) => salvarCampo({ nome: e.target.value });
+    /* [285ª] "Ao tentar mudar o nome, deve ser feita uma verificação em segundo plano para ver se o nome está disponível. Um indicador visual deve
+       confirmar. Caso não esteja disponível, deve ser acrescentado ou aumentado o sufixo no nome fornecido." — enquanto digita (com uma pausa de
+       250 ms, fora do fluxo da digitação) o selo ao lado do campo diz ✓ disponível / ⚠ em uso (→ o nome que será usado); ao sair do campo o
+       sufixo é acrescentado/aumentado (Mapping.ensureUniqueName, abaixo) e o selo confirma o nome final. */
+    const nomeInp284 = panel.querySelector('#obj-nome');
+    let nomeSelo = panel.querySelector('#obj-nome-selo285');
+    if (nomeInp284 && !nomeSelo) { nomeSelo = document.createElement('span'); nomeSelo.id = 'obj-nome-selo285'; nomeSelo.style.cssText = 'display:block;font-size:11px;margin-top:2px;min-height:14px;transition:color .2s'; nomeInp284.insertAdjacentElement('afterend', nomeSelo); }
+    let nomeT285 = 0;
+    /* o "oninput" já grava o nome digitado no próprio objeto, e ensureUniqueName trata "o nome atual da entidade" como livre — por isso a
+       verificação tira o nome do objeto (vivo e cópia) da conta durante o teste */
+    const unico285 = (nome) => {
+      const vivo = ((ctx._map && ctx._map.objects) || []).find((o2) => o2.id === obj.id), alvos = [obj, vivo].filter(Boolean), ant = alvos.map((a) => a.nome);
+      alvos.forEach((a) => { a.nome = '\u0000nome285'; });
+      try {
+        const r = Mapping.ensureUniqueName(ctx._map, nome, null), mm = String(nome).trim().match(/^(.*)\.(\d+)$/);
+        if (r === String(nome).trim() || !mm) return r;
+        /* "acrescentado OU AUMENTADO o sufixo": "Mesa.001" ocupado vira "Mesa.002" (não "Mesa.001.001") */
+        const usados = new Set(Mapping._allSceneNames(ctx._map)); let k = +mm[2] + 1, cand; const w = Math.max(3, mm[2].length);
+        do { cand = mm[1] + '.' + String(k).padStart(w, '0'); k++; } while (usados.has(cand) && k < 100000);
+        return cand;
+      } finally { alvos.forEach((a, i) => { a.nome = ant[i]; }); }
+    };
+    const verificarNome285 = (v, final) => {
+      if (!nomeSelo) return; const nome = String(v || '').trim();
+      if (!nome) { nomeSelo.textContent = ''; return; }
+      let livre = true, sugest = nome;
+      try { sugest = unico285(nome); livre = sugest === nome; } catch (er) { /* sem verificação */ }
+      nomeSelo.style.color = livre ? '#22c55e' : '#f59e0b';
+      nomeSelo.textContent = livre ? (final ? '✓ Nome salvo (disponível)' : '✓ Disponível') : '⚠ Já existe outro com este nome → será "' + sugest + '"';
+      nomeSelo.title = livre ? 'Nenhum outro elemento do mapa usa este nome' : 'Ao sair do campo, o sufixo é acrescentado/aumentado automaticamente';
+    };
+    panel.querySelector('#obj-nome').oninput = (e) => { salvarCampo({ nome: e.target.value }); clearTimeout(nomeT285); if (nomeSelo) { nomeSelo.style.color = 'var(--text-dim,#9aa3ae)'; nomeSelo.textContent = '… verificando'; } const v = e.target.value; nomeT285 = setTimeout(() => verificarNome285(v, false), 250); };
     // [27/09/2026] NOVO — ver comentário grande de `Mapping.ensureUniqueName`:
     // garante nome único em TODA a cena ao sair do campo (não a cada tecla —
     // corrigir "no meio" da digitação, tipo virar ".001" antes do usuário
@@ -837,9 +976,10 @@ window.ObjectPanelCard = {
     // exibido no campo também, pra não ficar mostrando um nome que na
     // prática já foi trocado por outro (por colisão) por baixo dos panos.
     panel.querySelector('#obj-nome').onchange = (e) => {
-      const corrigido = Mapping.ensureUniqueName(ctx._map, e.target.value, obj);
+      e.target.dataset.digitado285 = String(e.target.value || '').trim(); const corrigido = unico285(e.target.value);   /* [285ª] antes o oninput já tinha gravado o nome e a colisão nunca era corrigida */
       if (corrigido !== e.target.value) { e.target.value = corrigido; }
       salvarCampo({ nome: corrigido });
+      clearTimeout(nomeT285); const digitado285 = String(e.target.dataset.digitado285 || ''); verificarNome285(corrigido, true); if (nomeSelo && digitado285 && digitado285 !== corrigido) { nomeSelo.style.color = '#f59e0b'; nomeSelo.textContent = '✓ Salvo como "' + corrigido + '" ("' + digitado285 + '" já existia — sufixo ajustado)'; }   /* [285ª] */
     };
     panel.querySelector('#obj-classes').oninput = (e) => salvarCampo({ classes: Mapping.parseClassesInput(e.target.value) });
     // NOVO (29/09/2026) — wiring da seção "📋 Especificações / Hardware"
@@ -976,6 +1116,8 @@ window.ObjectPanelCard = {
     // [01/10/2026] NOVO (39ª rodada) — "Implemente o HTML do arquivo que te enviei e coloque como um botão nas propriedades do objeto 'Folha' para que se possa editá-lo daquele jeito."
     // Porta o modal "Escrever na Folha de Papel" do HTML (editor_2d_3d_com_folhas_de_anota_o_realistas.html): 5 cores de folha, 5 cores de texto, seletor de fonte e textarea
     // que mostra a folha (fundo/cor/fonte) e atualiza a folha no mapa/3D a cada alteração (via salvarCampo, que já reconstrói a malha do 3D).
+    /* [274ª] folha presa no mural: altura no mural */
+    panel.querySelector('#obj-papel-nomural')?.addEventListener('change', (e) => { const v = parseFloat(String(e.target.value).replace(',', '.')); if (!Number.isFinite(v) || !window.PlacasConteudo || !PlacasConteudo.ancorarFolha) return; const c = Object.assign({}, objAtual(), { noMural: Object.assign({}, objAtual().noMural, { h: v / 100 }) }); PlacasConteudo.ancorarFolha(ctx._map, c); salvarCampo({ noMural: c.noMural, elevacao: c.elevacao, semY0: true }); e.target.value = Math.round(c.noMural.h * 1000) / 10; });
     panel.querySelector('#obj-papel-editor')?.addEventListener('click', () => {
       if (document.getElementById('papel-editor-backdrop')) return;
       const CORES_FOLHA = [['Amarelo Post-it', '#fef08a', '#1e293b'], ['Branco', '#ffffff', '#0f172a'], ['Azul Claro', '#bae6fd', '#0369a1'], ['Verde Claro', '#bbf7d0', '#15803d'], ['Rosa', '#fbcfe8', '#be185d']];
@@ -1095,7 +1237,11 @@ window.ObjectPanelCard = {
     panel.querySelector('#obj-papel-fonte')?.addEventListener('change', (e) => salvarCampo({ papelFonte: e.target.value }));
     panel.querySelector('#obj-papel-cortexto')?.addEventListener('input', (e) => salvarCampo({ papelCorTexto: e.target.value }));
     panel.querySelector('#obj-papel-texto')?.addEventListener('input', (e) => salvarCampo({ texto: e.target.value }));
+    /* [253ª] documento do editor de escritório na folha: obj.conteudo = { dataUrl, resolucao, doc } (mesmo contrato dos murais) */
+    panel.querySelector('#obj-papel-doc')?.addEventListener('click', () => { if (window.EditorConteudo) EditorConteudo.abrir({ obj, face: 'conteudo', largura: 0.21, altura: 0.297, salvar: (c) => salvarCampo({ conteudo: c }) }); });
+    panel.querySelector('#obj-papel-doc-limpar')?.addEventListener('click', () => salvarCampo({ conteudo: null }));
     if (isTexto3d) window.Texto3D.wireFields(panel, () => ((ctx._map.objects || []).find((o) => o.id === obj.id) || obj), (patch) => salvarCampo(patch)); // [69ª]
+    panel.querySelector('#obj-mat284')?.addEventListener('change', (e) => salvarCampo({ material284: e.target.value || null }));   /* [284ª] */
     panel.querySelector('#obj-rugosidade').oninput = (e) => {
       const v = parseFloat(e.target.value) || 0;
       panel.querySelector('#obj-rugosidade-val').textContent = v.toFixed(2);
@@ -1206,15 +1352,20 @@ window.ObjectPanelCard = {
       ctx._updateToolCtx?.();
     });
     // [46ª rodada] sentido inverso: barra lateral "Transformação" -> campos deste painel (não toca em campo com foco)
+    ctx._objPanelSyncId = obj.id; ctx._painelObjSig = null;   /* [216ª] o laço do 2D (_sincronizarPaineisAbertos) chama esta função quando o objeto muda no cenário */
     ctx._objPanelSyncFromObject = (o) => {
       if (!o || o.id !== obj.id || !panel.isConnected) return;
+      { const sc = panel.querySelector('#obj-camada'); if (sc && document.activeElement !== sc && (o.layerId || '') !== sc.value && [...sc.options].some((op) => op.value === (o.layerId || ''))) sc.value = o.layerId || ''; }
       const aP = (ctx._map && ctx._map.alturaPiso) || 2.8;
-      const set = (sel, v, dec) => { const el = panel.querySelector(sel); if (el && document.activeElement !== el && Number.isFinite(v)) el.value = dec == null ? String(v) : v.toFixed(dec); };
-      set('#obj-x', o.x, 2); set('#obj-y', o.y, 2);
+      const set = (sel, v, dec) => { const el = panel.querySelector(sel); if (el && document.activeElement !== el && Number.isFinite(v)) el.value = dec == null ? String(v) : Utils.fmtExato(v); };   /* [224ª] valor exato (antes v.toFixed(dec)) */
+      let og = window.OrigemObj ? window.OrigemObj.ponto(o) : { x: o.x, y: o.y, d: { ly: 0 } };   /* [259ª] posição da ORIGEM */
+      /* [337ª] Texto com o gizmo ativo: o rascunho guarda o centro da caixa das letras; o campo mostra a origem do Texto (ver MapView._applyFormaDraftFieldPatch) */
+      if (o && o.textoBase && ctx._texto3dDraftPose) { const ps = ctx._texto3dDraftPose(o); if (ps) og = { x: ps.x, y: ps.y, d: og.d }; }
+      set('#obj-x', +(+og.x).toFixed(6), 2); set('#obj-y', +(+og.y).toFixed(6), 2);
+      { const bo = panel.querySelector('#obj-origem-btn span'); if (bo && window.OrigemObj) bo.textContent = '⌖ ' + window.OrigemObj.texto(window.OrigemObj.de(o)); }
       set('#obj-piso', o.piso || 0);
-      const loc = (o.elevacao || 0) + window.Mapping.y0Efetivo(o);
-      set('#obj-pos-yl', loc, 2);
-      set('#obj-pos-y', (o.piso || 0) * aP + loc, 2);
+      const loc = (o.elevacao || 0) + window.Mapping.y0Efetivo(o) + og.d.ly;
+      { const el1 = panel.querySelector('#obj-pos-yl'), el2 = panel.querySelector('#obj-pos-y'); if (el1 && document.activeElement !== el1 && Number.isFinite(loc)) el1.value = Utils.fmtAuto(loc); if (el2 && document.activeElement !== el2) el2.value = Utils.fmtAuto((o.piso || 0) * aP + loc); }   /* [214ª] até 4 casas */
       const g = Math.round((o.angulo || 0) * 180 / Math.PI * 100) / 100; set('#obj-angulo', g);
       // [61ª rodada] CORRIGIDO -- as dimensões (Largura/Profundidade/Altura/Raio/Lados) e as cores NÃO eram espelhadas: editar pela janela "Transformação" deixava esses campos mostrando o valor ANTIGO, e digitar neles o mesmo valor que o objeto já tinha não mudava nada ("os campos não funcionam").
       set('#obj-largura', o.largura, 2); set('#obj-profundidade', o.profundidade, 2);
@@ -1223,9 +1374,10 @@ window.ObjectPanelCard = {
       const setCor = (sel, v) => { const el = panel.querySelector(sel); if (el && typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) && document.activeElement !== el) el.value = v; };
       setCor('#obj-cor', o.cor); setCor('#obj-cor-contorno', o.corContorno);
     };
+    const _dOrg = () => { const oa = objAtual(); if (oa && oa.textoBase && window.OrigemObj) return window.OrigemObj.deslocamento(obj, null, null, oa.angulo); return window.OrigemObj ? window.OrigemObj.deslocamento(oa) : { dx: 0, dy: 0, ly: 0 }; };   /* [337ª] Texto em reedição: caixa simétrica do objeto, não a do gizmo */   /* [259ª] campo = origem; grava o centro */
     panel.querySelector('#obj-x').oninput = (e) => {
-      const novoX = parseFloat(e.target.value) || 0;
-      const patch = { x: novoX };
+      const novoX = (parseFloat(e.target.value) || 0) - _dOrg().dx;
+      const patch = { x: +novoX.toFixed(6) };
       // BUG CORRIGIDO (05/09/2026) — mesma causa raiz já corrigida nos
       // outros 3 jeitos de mover um Retículo métrico (arrastar direto,
       // arrastar pela ferramenta Formas, ferramenta "Selecionar"): editar
@@ -1237,29 +1389,109 @@ window.ObjectPanelCard = {
       salvarCampo(patch);
     };
     panel.querySelector('#obj-y').oninput = (e) => {
-      const novoY = parseFloat(e.target.value) || 0;
-      const patch = { y: novoY };
+      const novoY = (parseFloat(e.target.value) || 0) - _dOrg().dy;
+      const patch = { y: +novoY.toFixed(6) };
       const d = objAtual();
       if (d?.reticuloMetrico) patch.reticuloOrigemY = (d.reticuloOrigemY ?? d.y) + (novoY - d.y);
       salvarCampo(patch);
     };
     // Y global (mundo) e Y local (no andar) — o outro campo acompanha; grava `elevacao` = Y local − y0 efetivo (negativo permitido).
     {
-      const yG = panel.querySelector('#obj-pos-y'), yL = panel.querySelector('#obj-pos-yl'), aP = () => (ctx._map && ctx._map.alturaPiso) || 2.8;
-      const gravar = (local) => { const o = objAtual(); salvarCampo({ elevacao: local - window.Mapping.y0Efetivo(o) }); };
-      if (yG) yG.addEventListener('input', (e) => { const v = parseFloat(e.target.value); if (!Number.isFinite(v)) return; const o = objAtual(), local = v - (o.piso || 0) * aP(); if (yL) yL.value = local.toFixed(2); const pe = panel.querySelector('#obj-elevacao') || panel.querySelector('#obj-rack-elev'); if (pe) pe.value = local.toFixed(2); gravar(local); });
-      if (yL) yL.addEventListener('input', (e) => { const v = parseFloat(e.target.value); if (!Number.isFinite(v)) return; const o = objAtual(); if (yG) yG.value = (v + (o.piso || 0) * aP()).toFixed(2); gravar(v); });
+      const yG = panel.querySelector('#obj-pos-y'), yL = panel.querySelector('#obj-pos-yl'), aP0 = () => (ctx._map && ctx._map.alturaPiso) || 2.8;
+      const offA = (o) => { try { return (window.Mapping && Mapping.offsetAndar && ctx._map) ? Mapping.offsetAndar(ctx._map, o, aP0()) : 0; } catch (er) { return 0; } };   /* [313ª] */
+      const aP = () => aP0(); void aP;
+      const gravar = (local) => { const o = objAtual(); salvarCampo({ elevacao: local - window.Mapping.y0Efetivo(o) - _dOrg().ly, _elevAuto: false }); };   /* [313ª] elevação escolhida à mão: vale como foi digitada */   /* [259ª] menos a altura da origem */
+      if (yG) yG.addEventListener('input', (e) => { const v = parseFloat(e.target.value); if (!Number.isFinite(v)) return; const o = objAtual(), local = v - (o.piso || 0) * aP0() - offA(o); if (yL) yL.value = Utils.fmtPrec(local, e.target.value); const pe = panel.querySelector('#obj-elevacao') || panel.querySelector('#obj-rack-elev'); if (pe) pe.value = Utils.fmtPrec(local, e.target.value); gravar(local); });   /* [214ª] mesma precisão */
+      if (yL) yL.addEventListener('input', (e) => { const v = parseFloat(e.target.value); if (!Number.isFinite(v)) return; const o = objAtual(); if (yG) yG.value = Utils.fmtPrec(v + (o.piso || 0) * aP0() + offA(o), e.target.value); gravar(v); });
     }
     // [91ª] Imagem/Rack: ao mexer no próprio campo de elevação (= Y local), o Y global acompanha
-    ['#obj-elevacao', '#obj-rack-elev'].forEach((q) => { const el = panel.querySelector(q), g = panel.querySelector('#obj-pos-y'); if (el && g) el.addEventListener('input', () => { const v = parseFloat(el.value); if (Number.isFinite(v)) g.value = (v + (objAtual().piso || 0) * ((ctx._map && ctx._map.alturaPiso) || 2.8)).toFixed(2); }); });
+    ['#obj-elevacao', '#obj-rack-elev'].forEach((q) => { const el = panel.querySelector(q), g = panel.querySelector('#obj-pos-y'); if (el && g) el.addEventListener('input', () => { const v = parseFloat(el.value); if (Number.isFinite(v)) g.value = Utils.fmtPrec(v + (objAtual().piso || 0) * ((ctx._map && ctx._map.alturaPiso) || 2.8), el.value); }); });
     panel.querySelector('#obj-angulo').oninput = (e) => salvarCampo({ angulo: (parseFloat(e.target.value) || 0) * Math.PI / 180 });
+    { const bo = panel.querySelector('#obj-origem-btn'); if (bo && window.OrigemObj) bo.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); window.OrigemObj.abrirJanela(objAtual(), (o) => { try { ctx._objPanelSyncFromObject && ctx._objPanelSyncFromObject(o); } catch (er) { /* ignora */ } const lb = bo.closest('label'); const sp = lb && lb.querySelector('span'); if (sp) sp.innerHTML = 'Origem de posição' + (o.origem ? '' : ' <small style="opacity:.7">(do mapa)</small>'); }); }); }   /* [259ª] */
+    try { if (window.Cotas2D) window.Cotas2D.wire(panel, obj); } catch (e) { /* ignora */ }   // [239ª]
+    try { if (window.Assador) window.Assador.wirePainel(panel, obj); } catch (e) { /* ignora */ }   // [240ª]
+    /* [243ª] "As alterações nas propriedades dos objetos devem ter efeito imediato, enquanto se arrasta, e não só quando se solta." Muitos campos
+       (Cúpula, Pilar, Reentrâncias, Projeções, Cantos…) só ouviam 'change' — que no controle deslizante só dispara ao soltar e no campo numérico
+       só ao sair dele. Ponte única para o painel inteiro: cada 'input' de controle deslizante/cor vira um 'change' no máximo a cada 50 ms
+       (enquanto arrasta), e o campo numérico (setas, roda do mouse, digitação) aplica 160 ms depois da última mudança. Se o painel for redesenhado
+       nesse meio tempo, o foco volta para o campo equivalente. */
+    {
+      let pend = null, tmr = 0;
+      const disparar = () => {
+        tmr = 0; const el = pend; pend = null; if (!el || !el.isConnected) return;
+        const id = el.id, focado = document.activeElement === el, pos = (() => { try { return el.selectionStart; } catch (e) { return null; } })();
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+        if (focado && id && !el.isConnected) { const novo = document.getElementById(id); if (novo && novo.tagName === 'INPUT') { novo.focus(); try { if (pos != null) novo.setSelectionRange(pos, pos); } catch (e) { /* number não tem seleção */ } } }
+      };
+      /* [282ª] "Nos campos de valores, não está se podendo digitar mais de um dígito em sequência. Por exemplo, o número '244,5', ao digitar o '2',
+         parece que algo atualiza e o campo perde o foco." — a ponte disparava o 'change' 160 ms depois de cada tecla; nos campos cuja seção remonta
+         o painel (rampa, escada, canteiro…) a remontagem levava o campo embora no meio da digitação. Agora, DIGITANDO (teclas de caractere, Backspace,
+         Delete), o valor só é aplicado com Enter ou ao sair do campo (o 'change' nativo); setas, roda do mouse e os botõezinhos continuam ao vivo. */
+      /* [354ª] "Depois de algum tempo [...] começa a ficar muito lento e travado." — o painel persistente do objeto é o MESMO elemento a cada
+         refação (cada seta, cada campo); estes 2 ouvintes eram somados de novo a cada vez (40 setas = 40 cópias: cada mudança num campo
+         disparava 40 'change' e prendia 40 painéis antigos na memória). Agora o ouvinte anterior sai antes de o novo entrar. */
+      if (panel._ponteTecla354) panel.removeEventListener('keydown', panel._ponteTecla354, true);
+      if (panel._ponteInput354) panel.removeEventListener('input', panel._ponteInput354);
+      panel._ponteTecla354 = (e) => { const el = e.target; if (el && el.tagName === 'INPUT' && el.type === 'number' && (e.key.length === 1 || e.key === 'Backspace' || e.key === 'Delete')) el._digitando282 = performance.now(); };
+      panel.addEventListener('keydown', panel._ponteTecla354, true);
+      panel.addEventListener('input', panel._ponteInput354 = (e) => {
+        const el = e.target; if (!el || el.tagName !== 'INPUT' || el.dataset.semVivo != null) return;
+        const t = el.type; if (t !== 'number' && t !== 'range' && t !== 'color') return;
+        if (t === 'number' && performance.now() - (el._digitando282 || 0) < 400) { if (pend === el) { clearTimeout(tmr); tmr = 0; pend = null; } return; }   /* [282ª] digitando: espera Enter/sair do campo */
+        if (pend && pend !== el) { clearTimeout(tmr); disparar(); }
+        pend = el;
+        if (t === 'number') { clearTimeout(tmr); tmr = setTimeout(disparar, 160); } else if (!tmr) tmr = setTimeout(disparar, 50);
+      });
+    }
+    /* [215ª] trocar a camada do objeto pelo painel */
+    panel.querySelector('#obj-camada')?.addEventListener('change', (e) => {
+      const id = e.target.value || null, ls = (ctx._map && ctx._map.layers) || [], L = ls.find((l) => l.id === id);
+      if (L && L.bloqueada) { Utils.toast('🔒 A camada "' + (L.nome || L.id) + '" está bloqueada — desbloqueie em 🗂️ Camadas para mover objetos para ela.', { type: 'warn' }); e.target.value = obj.layerId || ''; return; }
+      salvarCampo({ layerId: id });
+      if (L && L.visivel === false) Utils.toast('O objeto foi para "' + (L.nome || L.id) + '", que está OCULTA — ele some do mapa até a camada ser mostrada.', { type: 'warn', duration: 4000 });
+      else Utils.toast('🗂️ Objeto movido para a camada "' + ((L && (L.nome || L.id)) || 'sem camada') + '".', { duration: 1800 });
+      try { if (ctx._layersPanelEl && typeof ctx._renderLayersPanel === 'function') ctx._renderLayersPanel(); } catch (err) { /* ignora */ }
+      if (ctx._renderer) ctx._redrawDirty = true;
+    });
     panel.querySelector('#obj-piso').oninput = (e) => {
       salvarCampo({ piso: parseInt(e.target.value, 10) || 0 });
       const yG = panel.querySelector('#obj-pos-y'), yL = panel.querySelector('#obj-pos-yl') || panel.querySelector('#obj-elevacao') || panel.querySelector('#obj-rack-elev'); // Y global acompanha o andar (o local não muda)
-      if (yG && yL) yG.value = (parseFloat(yL.value) + (parseInt(e.target.value, 10) || 0) * ((ctx._map && ctx._map.alturaPiso) || 2.8)).toFixed(2);
+      if (yG && yL) { let of = 0; try { if (window.Mapping && Mapping.invalidarApoioLaje) Mapping.invalidarApoioLaje(); of = (window.Mapping && Mapping.offsetAndar && ctx._map) ? Mapping.offsetAndar(ctx._map, objAtual(), (ctx._map && ctx._map.alturaPiso) || 2.8) : 0; } catch (er) { of = 0; } yG.value = Utils.fmtPrec(parseFloat(yL.value) + (parseInt(e.target.value, 10) || 0) * ((ctx._map && ctx._map.alturaPiso) || 2.8) + of, yL.value); }   /* [313ª] + chão do andar na laje */
     };
     // [13/09/2026] NOVO — "Acabamento" do Piso ('liso'/'lajota', ver
     // `acabamentoField` acima e engine3d.js `_getProceduralFloorTexture`).
+    // [94ª] Guarda-Corpo/Corrimão: cada troca grava obj.guardaCorpo e o motor reconstrói postes/barras na hora (2D e 3D)
+    if (window.CustomRailing && panel.querySelector('#obj-gc-formato')) {
+      const gc = () => window.CustomRailing.cfgDe((ctx._map.objects || []).find((o) => o.id === obj.id) || obj);
+      const num = (id, k, f) => panel.querySelector(id).addEventListener('input', (e) => { const v = parseFloat(e.target.value); if (Number.isFinite(v)) { const g0 = gc(); salvarCampo({ guardaCorpo: { ...g0, [k]: f ? f(v) : v, editado: { ...(g0.editado || {}), [k]: true } } }); } });
+      // [105ª] tipo (modelo) + opções do modelo: trocar o tipo aplica espaçamento/cor/altura padrão do tipo e mostra só os campos dele
+      panel.querySelector('#obj-gc-modelo').addEventListener('change', (e) => {
+        const md = window.CustomRailing.aplicarModelo(e.target.value);
+        panel.querySelectorAll('.gc-m').forEach((el) => { el.style.display = el.classList.contains('gc-m-' + e.target.value) ? '' : 'none'; });
+        salvarCampo({ guardaCorpo: { ...gc(), ...md.gc }, cor: md.cor, altura: md.altura });
+        if (window.RailingDraw) window.RailingDraw.modelo = e.target.value;
+      });
+      const chk = (id, k) => panel.querySelector(id).addEventListener('change', (e) => salvarCampo({ guardaCorpo: { ...gc(), [k]: e.target.checked } }));
+      chk('#obj-gc-entrada', 'entradaPiso'); chk('#obj-gc-chapa', 'chapaSolda'); chk('#obj-gc-chapacurva', 'chapaCurva');   /* [277ª] */ chk('#obj-gc-prato', 'prato');
+      panel.querySelector('#obj-gc-projmin')?.addEventListener('input', (e) => { const v = parseFloat(e.target.value); if (Number.isFinite(v)) salvarCampo({ guardaCorpo: { ...gc(), projecaoMinCm: Math.max(0, Math.min(50, v)) } }); });
+      panel.querySelector('#obj-gc-entrada-cm').addEventListener('input', (e) => { const v = parseFloat(e.target.value); if (Number.isFinite(v)) salvarCampo({ guardaCorpo: { ...gc(), entradaPisoCm: Math.max(0, Math.min(50, v)) } }); });
+      panel.querySelector('#obj-gc-lado').addEventListener('change', (e) => salvarCampo({ guardaCorpo: { ...gc(), lado: +e.target.value } }));
+      /* [271ª] corrimão de parede */
+      panel.querySelector('#obj-gc-plado')?.addEventListener('change', (e) => salvarCampo({ guardaCorpo: { ...gc(), lado: +e.target.value } }));
+      panel.querySelector('#obj-gc-pontas')?.addEventListener('change', (e) => salvarCampo({ guardaCorpo: { ...gc(), pontas: e.target.value } }));
+      panel.querySelector('#obj-gc-afast')?.addEventListener('change', (e) => { const v = parseFloat(e.target.value); if (Number.isFinite(v)) salvarCampo({ guardaCorpo: { ...gc(), afastamentoCm: Math.max(2, Math.min(20, v)) } }); });
+      panel.querySelector('#obj-gc-pontacm')?.addEventListener('change', (e) => { const v = parseFloat(e.target.value); if (Number.isFinite(v)) salvarCampo({ guardaCorpo: { ...gc(), pontaCm: Math.max(0, Math.min(40, v)) } }); });
+      panel.querySelector('#obj-gc-sep')?.addEventListener('change', (e) => { const v = parseFloat(e.target.value); if (Number.isFinite(v)) salvarCampo({ guardaCorpo: { ...gc(), separacaoCm: Math.max(8, Math.min(80, v)) } }); });   /* [223ª] */
+      panel.querySelector('#obj-gc-proj')?.addEventListener('change', (e) => { const v = parseFloat(e.target.value); if (Number.isFinite(v)) salvarCampo({ guardaCorpo: { ...gc(), projecaoCm: Math.max(0, Math.min(80, v)) } }); });
+      panel.querySelector('#obj-gc-formato').addEventListener('change', (e) => salvarCampo({ guardaCorpo: { ...gc(), formato: e.target.value } }));
+      panel.querySelector('#obj-gc-perfil').addEventListener('change', (e) => salvarCampo({ guardaCorpo: { ...gc(), perfil: e.target.value } }));
+      panel.querySelector('#obj-gc-material').addEventListener('change', (e) => salvarCampo({ guardaCorpo: { ...gc(), material: e.target.value } }));
+      num('#obj-gc-desnivel', 'desnivel'); num('#obj-gc-esp', 'espacamentoPostes', (v) => Math.max(0.1, v)); num('#obj-gc-espessura', 'espessura', (v) => Math.min(0.3, Math.max(0.01, v))); num('#obj-gc-barras', 'barras', (v) => Math.max(0, Math.min(8, Math.round(v))));
+      try { if (window.RailingPostes) window.RailingPostes.ligar(panel, obj, ctx, salvarCampo); } catch (e) { console.warn('[306ª] postes do corrimão', e); }   /* [306ª] */
+    }
+    try { if (window.RevestimentoCarpete) window.RevestimentoCarpete.ligar(panel, obj, salvarCampo); } catch (e) { console.warn('[278ª] carpete', e); }   /* [278ª] */
+    // [147ª rodada] campos próprios do tipo (ver tipoPanelHtml acima)
+    try { const defT = window.ObjectTypes?.get?.(obj.tipo); if (defT && typeof defT.wirePanel === 'function') defT.wirePanel(panel, obj, ctx, salvarCampo); } catch (e) { console.warn('[147ª] wirePanel', obj.tipo, e); }
     {
       const tl = () => window.CustomRoof.cfgDe((ctx._map.objects || []).find((o) => o.id === obj.id) || obj);
       panel.querySelector('#obj-telha-material')?.addEventListener('change', (e) => salvarCampo({ telha: { ...tl(), material: e.target.value } }));
@@ -1290,7 +1522,15 @@ window.ObjectPanelCard = {
         ctx._openObjectPanel(tels().find((o) => o.id === obj.id) || obj);
       }));
     }
-    panel.querySelector('#obj-padrao')?.addEventListener('change', (e) => salvarCampo({ padrao: e.target.value, acabamento: e.target.value === 'lajota60' ? 'lajota' : 'liso' }));   // [88ª] muda na hora no 3D (a assinatura de sincronização inclui `padrao`)
+    panel.querySelector('#obj-padrao')?.addEventListener('change', (e) => { const lw = panel.querySelector('#obj-ladrilho-wrap'); if (lw) lw.style.display = e.target.value === 'ladrilho' ? 'flex' : 'none'; });   /* [235ª] */
+    { const nm = (id, k) => panel.querySelector(id)?.addEventListener('change', (e) => { const v = parseFloat(String(e.target.value).replace(',', '.')); if (Number.isFinite(v) && v >= 2 && v <= 300) salvarCampo({ [k]: +(v / 100).toFixed(5) }); });   /* [235ª] ladrilho livre */
+      nm('#obj-ladrilho-w', 'ladrilhoW'); nm('#obj-ladrilho-d', 'ladrilhoD');
+      const ca = panel.querySelector('#obj-cantos-arred'), cr = panel.querySelector('#obj-cantos-raio');
+      ca?.addEventListener('change', () => { if (cr) cr.disabled = !ca.checked; salvarCampo({ cantosArred: ca.checked }); });
+      cr?.addEventListener('change', () => { const v = parseFloat(String(cr.value).replace(',', '.')); if (Number.isFinite(v) && v > 0) salvarCampo({ cantosRaio: Math.max(0.002, Math.min(0.2, v / 100)) }); }); }
+    panel.querySelector('#obj-padrao')?.addEventListener('change', (e) => salvarCampo({ padrao: e.target.value, acabamento: e.target.value === 'lajota60' ? 'lajota' : 'liso' }));
+    try { if (window.ObjDet && window.ObjDet.apoioLigarPainel) window.ObjDet.apoioLigarPainel(panel, ctx._map, obj, salvarCampo); } catch (e) { console.warn('[273ª] apoio', e); }
+    try { if (window.PisosReferencia && window.PisosReferencia.ligarPainel) window.PisosReferencia.ligarPainel(panel, obj, salvarCampo); } catch (e) { console.warn('[270ª] pisoRef', e); }   // [88ª] muda na hora no 3D (a assinatura de sincronização inclui `padrao`)
     // [74ª rodada] Piso editável: converter / + furo / − furo / voltar a retângulo (copia o contorno atual, edita e grava via salvarCampo).
     const _pisoAtual = () => (ctx._map.objects || []).find((o) => o.id === obj.id) || obj;
     const _pisoPP = () => JSON.parse(JSON.stringify(_pisoAtual().pisoPoligono || null));
@@ -1298,7 +1538,7 @@ window.ObjectPanelCard = {
     panel.querySelector('#obj-piso-furo')?.addEventListener('click', () => { const o = JSON.parse(JSON.stringify(_pisoAtual())); window.PisoCustom.adicionarFuro(o); salvarCampo({ pisoPoligono: o.pisoPoligono }); ctx._openObjectPanel(_pisoAtual()); });
     panel.querySelector('#obj-piso-furo-rm')?.addEventListener('click', () => { const o = JSON.parse(JSON.stringify(_pisoAtual())); window.PisoCustom.removerUltimoFuro(o); salvarCampo({ pisoPoligono: o.pisoPoligono }); ctx._openObjectPanel(_pisoAtual()); });
     panel.querySelector('#obj-piso-rect')?.addEventListener('click', () => { salvarCampo({ pisoPoligono: null }); ctx._openObjectPanel(_pisoAtual()); });
-    panel.querySelector('#obj-colisao-topo').onchange = (e) => salvarCampo({ colisaoTopo: !!e.target.checked });
+    { const cb = panel.querySelector('#obj-colisao-topo'); if (cb) cb.onchange = (e) => salvarCampo({ colisaoTopo: !!e.target.checked }); }   /* [318ª] campo saiu do painel (colisão global) */
     // "🔧 Modelar em 3D" (pedido do usuário, 28/08/2026 — Modelador 3D):
     // abre a Visualização 3D (view3d.js) já no Modo de Edição do modelador
     // (js/modeler/*.js), pra editar a malha deste objeto vértice a vértice,
@@ -1464,6 +1704,21 @@ window.ObjectPanelCard = {
       panel.querySelector('#obj-rack-cabos-fator').onchange = (e) => { salvarCampo(RM.patchCabosFator(objAtual(), parseFloat(e.target.value))); reabrir(); };
       panel.querySelector('#obj-rack-traseira').onchange = (e) => { salvarCampo(RM.patchTraseiraTipo(objAtual(), e.target.value)); reabrir(); };
       panel.querySelector('#obj-rack-desmontar').onclick = () => { salvarCampo(RM.patchDesmontarTudo(objAtual())); reabrir(); };
+      /* [350ª] trilhos ajustáveis e a janela flutuante de montagem (o quadro é MOVIDO para a janela: os campos continuam ligados) */
+      ['#obj-rack-trf350', '#obj-rack-trt350'].forEach((id) => { const el = panel.querySelector(id); if (el) el.onchange = () => { const f = +panel.querySelector('#obj-rack-trf350').value || 60, t = +panel.querySelector('#obj-rack-trt350').value || 60; salvarCampo({ rackTrilhos350: { frente: f, tras: t } }); }; });
+      { const bt = panel.querySelector('#obj-rack-mont350'), fs = panel.querySelector('.rack-mont350');
+        if (bt && fs) bt.onclick = () => {
+          document.querySelectorAll('.rack-jan350').forEach((j) => j.remove());
+          const j = document.createElement('div'); j.className = 'rack-jan350'; j.dataset.oid = obj.id;
+          j.style.cssText = 'position:fixed;right:24px;top:90px;z-index:10085;width:min(380px,calc(100vw - 32px));max-height:calc(100vh - 120px);display:flex;flex-direction:column;background:var(--surface,#151a22);color:var(--text,#e5e7eb);border:1px solid var(--border,#334155);border-radius:10px;box-shadow:0 12px 34px rgba(0,0,0,.5)';
+          j.innerHTML = '<div class="rj-cab" style="display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid var(--border,#334155);cursor:move;user-select:none;font-weight:600"><span style="flex:1">🗄️ Rack — montagem (peças)</span><button type="button" data-x style="background:#dc2626;color:#fff;border:0;border-radius:5px;padding:2px 8px;cursor:pointer">✕</button></div><div class="rj-corpo" style="overflow:auto;padding:8px 10px"></div>';
+          document.body.appendChild(j); ['pointerdown', 'keydown', 'wheel', 'mousedown'].forEach((t) => j.addEventListener(t, (e) => e.stopPropagation()));
+          fs.style.display = 'flex'; j.querySelector('.rj-corpo').appendChild(fs);
+          if (window.JanelaArrastavel) { try { JanelaArrastavel.ligar(j, j.querySelector('.rj-cab')); } catch (e) { /* ignora */ } }
+          j.querySelector('[data-x]').onclick = () => { fs.style.display = 'none'; if (bt.isConnected) bt.parentNode.insertBefore(fs, bt.nextSibling); j.remove(); };
+        };
+        /* painel refeito (depois de uma mudança) com a janela aberta: o quadro novo entra no lugar do antigo, com os valores atualizados */
+        const ja = document.querySelector('.rack-jan350'); if (ja && fs && ja.dataset.oid === obj.id) { const corpo = ja.querySelector('.rj-corpo'); corpo.innerHTML = ''; fs.style.display = 'flex'; corpo.appendChild(fs); const bx = ja.querySelector('[data-x]'); if (bx) bx.onclick = () => { fs.style.display = 'none'; if (bt && bt.isConnected) bt.parentNode.insertBefore(fs, bt.nextSibling); ja.remove(); }; } }
       panel.querySelector('#obj-rack-montar').onclick = () => { salvarCampo(RM.patchMontarTudo(objAtual())); reabrir(); };
       panel.querySelectorAll('[data-rack-rem]').forEach((b) => {
         b.onclick = () => { salvarCampo(RM.patchRemoveAcessorio(objAtual(), b.getAttribute('data-rack-rem'))); reabrir(); };
@@ -1539,8 +1794,44 @@ window.ObjectPanelCard = {
       panel.querySelector('#obj-profundidade').oninput = (e) => resizeMantendoCantoOrigem('profundidade', parseFloat(e.target.value) || 0.05);
       panel.querySelector('#obj-altura').oninput = (e) => { const h = parseFloat(e.target.value) || 0.05; salvarCampo(isEscada ? { altura: h, alturaEscada: h } : { altura: h }); };
       // NOVO (01/09/2026) — escada 3D paramétrica, ver comentário grande em formaFields.
+      if (isEscada) panel.querySelector('#obj-escada-modelo')?.addEventListener('change', (e) => {   // [148ª] troca o tipo: medidas e degraus do tipo, 2D/3D na hora
+        if (e.target.value === '__personalizado') return;   /* [217ª] Personalizado: não impõe nada, as medidas ficam livres */
+        { const vivoE = (ctx._map.objects || []).find((o) => o.id === obj.id) || obj; salvarCampo(window.EscadaModelos.patch(e.target.value, window.EscadaModelos.temBocel ? window.EscadaModelos.temBocel(vivoE) : undefined)); }   /* [297ª] trocar o tipo mantém o bocel como estava */
+        const atual = (ctx._map.objects || []).find((o) => o.id === obj.id) || obj;
+        if (ctx._openObjectPanel) ctx._openObjectPanel(atual);
+      });
       if (isEscada) panel.querySelector('#obj-escada-degraus').oninput = (e) => salvarCampo({ escadaDegraus: Utils.clamp(parseInt(e.target.value, 10) || 11, 1, 60) });
+      if (isEscada) {   /* [227ª] curva de 90° / leque / bocel acima da pisada */
+        /* [305ª] "Ativar/desativar o bocel não deve desativar as texturas ou interferir em outros campos desnecessariamente" — reabre no MESMO modo (no Ver em 3D
+           continua no modo 3D, com as texturas e os destaques) e na mesma rolagem */
+        const reabrir = () => { const atual = (ctx._map.objects || []).find((o) => o.id === obj.id) || obj, st = panel.scrollTop; if (ctx._openObjectPanel) Promise.resolve(ctx._openObjectPanel(atual, ctx._engine ? { modoVer3D: true } : undefined)).then((p) => { if (p && p.scrollTop !== undefined) p.scrollTop = st; }).catch(() => {}); };
+        panel.querySelector('#obj-escada-curva')?.addEventListener('change', (e) => {
+          const v = e.target.value, antes = window.EscadaModelos.curvaDe(obj), L = obj.largura || 1.3;
+          if (window.EscadaModelos.patamarDe && window.EscadaModelos.patamarDe(obj)) { salvarCampo({ escadaCurva: v }); reabrir(); return; }   /* [282ª] com patamar: só guarda (sem mexer na largura) */
+          if (v && !antes) salvarCampo({ escadaCurva: v, escadaLance: L, largura: +(L + Math.max(1.0, L)).toFixed(3) });   // a largura antiga vira a do lance; a pegada ganha o 2º lance
+          else if (!v && antes) salvarCampo({ escadaCurva: '', largura: window.EscadaModelos.lanceDe(obj) });
+          else salvarCampo({ escadaCurva: v });
+          reabrir();
+        });
+        panel.querySelector('#obj-escada-lance')?.addEventListener('input', (e) => { const v = parseFloat(e.target.value); if (v > 0) salvarCampo({ escadaLance: v }); });
+        panel.querySelector('#obj-escada-leque')?.addEventListener('input', (e) => salvarCampo({ escadaDegrausCurva: Utils.clamp(parseInt(e.target.value, 10) || 3, 1, 8) }));
+        panel.querySelector('#obj-escada-bocel')?.addEventListener('change', (e) => { salvarCampo({ escadaBocel: !!e.target.checked }); reabrir(); });   /* [297ª] bocel como checkbox */
+        /* [298ª] medidas e posição do bocel (cm → m; vazio = automático) */
+        /* [305ª] "A cada alteração nos campos, os destaques visuais devem ser atualizados" — também ao digitar (número válido); vazio volta ao automático ao sair do campo.
+           Lê o objeto VIVO (o `obj` do painel pode estar defasado depois de outra alteração). */
+        const vivoBocel = () => (ctx._map.objects || []).find((o) => o.id === obj.id) || obj;
+        panel.querySelectorAll('[id^="obj-escada-bocel-"]').forEach((el) => { const gravar = (ev) => { const ch = el.dataset.chave, v = parseFloat(String(el.value).replace(',', '.')), d = Object.assign({}, vivoBocel().escadaBocelDim || {});
+          if (el.value === '' || !Number.isFinite(v)) { if (ev.type === 'input') return; delete d[ch]; } else d[ch] = (ch === 'lateral' || ch === 'avanco') ? Utils.clamp(v, -200, 200) / 100 : Utils.clamp(v, 0.1, 1000) / 100;
+          salvarCampo({ escadaBocelDim: Object.keys(d).length ? d : undefined }); }; el.addEventListener('input', gravar); el.addEventListener('change', gravar); });
+        panel.querySelector('#obj-escada-bocel-modo')?.addEventListener('change', (e) => salvarCampo({ escadaBocelModo: e.target.value === 'encolher' ? 'encolher' : 'projetar' }));   /* [306ª] */
+        panel.querySelector('#obj-escada-saliencia')?.addEventListener('input', (e) => { const v = parseFloat(e.target.value), B = window.EscadaModelos.bocelDe(vivoBocel()) || window.EscadaModelos.BOCEL; if (Number.isFinite(v)) salvarCampo({ escadaBocelSaliencia: Utils.clamp(v, 0, B.esp * 1000) / 1000 }); });   /* [305ª] o bocel sobe; a pisada fica */
+      }
       panel.querySelector('#obj-cor').oninput = (e) => salvarCampo({ cor: e.target.value });
+      panel.querySelector('#obj-cor-original')?.addEventListener('click', () => {   // [150ª] volta ao material de fábrica do tipo
+        salvarCampo({ cor: null });
+        const atual = (ctx._map.objects || []).find((o) => o.id === obj.id) || obj;
+        if (ctx._openObjectPanel) ctx._openObjectPanel(atual);
+      });
       panel.querySelector('#obj-cor-contorno').oninput = (e) => salvarCampo({ corContorno: e.target.value });
     } else if (isPoligono) {
       // Editar o raio aqui sempre volta a forma a ficar simétrica (círculo/
@@ -1738,7 +2029,7 @@ window.ObjectPanelCard = {
       // conceito da flag 🔁 desenhada na grade) — o usuário pode não
       // perceber na hora, já que a busca não filtra itens já associados em
       // OUTRO lugar (só nunca duplica no MESMO objeto, ver addItemToObject).
-      const outrasOcorrencias = ctx._renderer?._computeItemAssocIndex(ctx._map).get(itemId) || []; // ver nota "ctx._renderer opcional" acima
+      const outrasOcorrencias = (typeof ctx._renderer?._computeItemAssocIndex === "function" ? ctx._renderer._computeItemAssocIndex(ctx._map).get(itemId) : null) || []; // ver nota "ctx._renderer opcional" acima
       if (outrasOcorrencias.length > 1) {
         const ordinal = outrasOcorrencias.findIndex((o) => o.objId === alvo.id) + 1;
         Utils.toast(`🔁 Este patrimônio já estava associado a outro objeto — esta é a ${ordinal}ª associação dele no mapa.`, { type: 'warn', duration: 4000 });

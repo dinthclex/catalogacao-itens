@@ -1,0 +1,852 @@
+{
+ "versao": 1,
+ "exportadoEm": "2026-10-15T15:42:00.592Z",
+ "maps": [
+  {
+   "modo": "manual",
+   "walls": [],
+   "points": [],
+   "trilha": [],
+   "objects": [
+    {
+     "id": "ex249c-serra",
+     "x": 0,
+     "y": -260,
+     "tipo": "terreno",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-15T15:41:41.804Z",
+     "nome": "Serra",
+     "forma": "retangulo",
+     "layerId": "ex249-construtora-l1",
+     "modelo": "serra",
+     "largura": 300,
+     "profundidade": 160,
+     "altura": 40,
+     "terreno": {
+      "modelo": "serra",
+      "altura": 40,
+      "semente": 7
+     },
+     "classes": [
+      "terreno"
+     ],
+     "itemIds": []
+    },
+    {
+     "id": "ex249c-cv",
+     "x": -150,
+     "y": 60,
+     "tipo": "construtora-viaria",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-15T15:41:41.805Z",
+     "nome": "Construtora viária",
+     "forma": "retangulo",
+     "layerId": "ex249-construtora-l1",
+     "modelo": "sede",
+     "largura": 50,
+     "profundidade": 36,
+     "altura": 8,
+     "classes": [
+      "construtora-viaria"
+     ],
+     "itemIds": [],
+     "construtora": {
+      "obraId": "ex249c-est"
+     },
+     "departamento": {
+      "estado": {
+       "registro": [
+        "12:41 · 📐 Nova obra: Estrada planejada (em obra) — 207 m, 34 tarefas",
+        "12:41 · 🏗️ Construtora viária em operação — 7 máquinas e 4 operário(s)"
+       ],
+       "em": 1792078914701,
+       "maq": {
+        "grader": {
+         "x": -168,
+         "z": 80.5,
+         "s": 0
+        },
+        "escav": {
+         "x": -159.2,
+         "z": 81.3,
+         "s": 25
+        },
+        "cacamba": {
+         "x": -154.1,
+         "z": 80.7,
+         "s": 22
+        },
+        "rolo": {
+         "x": -150.8,
+         "z": 80.5,
+         "s": 0
+        },
+        "paver": {
+         "x": -144.9,
+         "z": 80.7,
+         "s": 0
+        },
+        "rolo2": {
+         "x": -138.9,
+         "z": 80.9,
+         "s": 0
+        },
+        "guind": {
+         "x": -133.7,
+         "z": 81.5,
+         "s": 0
+        }
+       }
+      }
+     },
+     "eletrica": {
+      "potencia": 7000
+     }
+    },
+    {
+     "id": "ex249c-op",
+     "x": 150,
+     "y": 60,
+     "tipo": "empresa-ferroviaria",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-15T15:41:41.805Z",
+     "nome": "Operadora e construtora ferroviária",
+     "forma": "retangulo",
+     "layerId": "ex249-construtora-l1",
+     "modelo": "sede",
+     "largura": 40,
+     "profundidade": 30,
+     "altura": 8.5,
+     "classes": [
+      "empresa-ferroviaria"
+     ],
+     "itemIds": [],
+     "operadora": {
+      "obra": {
+       "ferroviaId": "ex249c-fer",
+       "fila": [
+        {
+         "tipo": "trilho",
+         "ate": 20
+        },
+        {
+         "tipo": "trilho",
+         "ate": 40
+        },
+        {
+         "tipo": "trilho",
+         "ate": 60
+        },
+        {
+         "tipo": "tunel",
+         "de": 75.48,
+         "ate": 83.48
+        },
+        {
+         "tipo": "tunel",
+         "de": 83.48,
+         "ate": 91.48
+        },
+        {
+         "tipo": "tunel",
+         "de": 91.48,
+         "ate": 99.48
+        },
+        {
+         "tipo": "tunel",
+         "de": 99.48,
+         "ate": 107.48
+        },
+        {
+         "tipo": "tunel",
+         "de": 107.48,
+         "ate": 115.48
+        },
+        {
+         "tipo": "tunel",
+         "de": 115.48,
+         "ate": 123.48
+        },
+        {
+         "tipo": "tunel",
+         "de": 123.48,
+         "ate": 131.48
+        },
+        {
+         "tipo": "tunel",
+         "de": 131.48,
+         "ate": 139.48
+        },
+        {
+         "tipo": "tunel",
+         "de": 139.48,
+         "ate": 147.48
+        },
+        {
+         "tipo": "tunel",
+         "de": 147.48,
+         "ate": 155.48
+        },
+        {
+         "tipo": "tunel",
+         "de": 155.48,
+         "ate": 163.48
+        },
+        {
+         "tipo": "tunel",
+         "de": 163.48,
+         "ate": 171.48
+        },
+        {
+         "tipo": "tunel",
+         "de": 171.48,
+         "ate": 179.48
+        },
+        {
+         "tipo": "tunel",
+         "de": 179.48,
+         "ate": 187.48
+        },
+        {
+         "tipo": "tunel",
+         "de": 187.48,
+         "ate": 195.48
+        },
+        {
+         "tipo": "tunel",
+         "de": 195.48,
+         "ate": 203.48
+        },
+        {
+         "tipo": "tunel",
+         "de": 203.48,
+         "ate": 210.55
+        },
+        {
+         "tipo": "trilho",
+         "ate": 80
+        },
+        {
+         "tipo": "trilho",
+         "ate": 100
+        },
+        {
+         "tipo": "trilho",
+         "ate": 120
+        },
+        {
+         "tipo": "trilho",
+         "ate": 140
+        },
+        {
+         "tipo": "trilho",
+         "ate": 160
+        },
+        {
+         "tipo": "trilho",
+         "ate": 180
+        },
+        {
+         "tipo": "trilho",
+         "ate": 200
+        },
+        {
+         "tipo": "trilho",
+         "ate": 220
+        },
+        {
+         "tipo": "trilho",
+         "ate": 240
+        },
+        {
+         "tipo": "trilho",
+         "ate": 260
+        },
+        {
+         "tipo": "trilho",
+         "ate": 280
+        },
+        {
+         "tipo": "trilho",
+         "ate": 290
+        }
+       ],
+       "i": 0,
+       "concluida": false,
+       "plano": true,
+       "inicio": 1792078903785
+      }
+     },
+     "departamento": {
+      "estado": {
+       "registro": [
+        "12:41 · 📐 Nova obra (planta): Linha planejada (tuneladora na serra) — 290 m, 32 tarefas, 1 túnel(is) com tuneladora",
+        "12:41 · 🏢 Operadora ferroviária em operação"
+       ],
+       "em": 1792078914701,
+       "equipe": {
+        "x": 144.3,
+        "z": 76.4
+       }
+      }
+     },
+     "eletrica": {
+      "potencia": 8400
+     }
+    },
+    {
+     "id": "ex249c-est",
+     "x": -60,
+     "y": -40,
+     "tipo": "estrada",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-15T15:41:41.805Z",
+     "nome": "Estrada planejada (em obra)",
+     "forma": "retangulo",
+     "layerId": "ex249-construtora-l1",
+     "modelo": "rua",
+     "largura": 20,
+     "profundidade": 200,
+     "altura": 1,
+     "tracado": {
+      "pts": [
+       [
+        -100,
+        70,
+        0
+       ],
+       [
+        -40,
+        70,
+        0,
+        0
+       ],
+       [
+        0,
+        20,
+        0,
+        1
+       ],
+       [
+        0,
+        -60,
+        0
+       ]
+      ],
+      "fechado": false,
+      "auto": true,
+      "pilares": true
+     },
+     "obra": {
+      "plano": true,
+      "empresa": "ex249c-cv",
+      "fila": [
+       {
+        "tipo": "terra",
+        "ate": 20
+       },
+       {
+        "tipo": "terra",
+        "ate": 40
+       },
+       {
+        "tipo": "base",
+        "ate": 20
+       },
+       {
+        "tipo": "terra",
+        "ate": 60
+       },
+       {
+        "tipo": "base",
+        "ate": 40
+       },
+       {
+        "tipo": "asfalto",
+        "ate": 20
+       },
+       {
+        "tipo": "terra",
+        "ate": 80
+       },
+       {
+        "tipo": "base",
+        "ate": 60
+       },
+       {
+        "tipo": "asfalto",
+        "ate": 40
+       },
+       {
+        "tipo": "terra",
+        "ate": 100
+       },
+       {
+        "tipo": "base",
+        "ate": 80
+       },
+       {
+        "tipo": "asfalto",
+        "ate": 60
+       },
+       {
+        "tipo": "terra",
+        "ate": 120
+       },
+       {
+        "tipo": "base",
+        "ate": 100
+       },
+       {
+        "tipo": "asfalto",
+        "ate": 80
+       },
+       {
+        "tipo": "terra",
+        "ate": 140
+       },
+       {
+        "tipo": "base",
+        "ate": 120
+       },
+       {
+        "tipo": "asfalto",
+        "ate": 100
+       },
+       {
+        "tipo": "terra",
+        "ate": 160
+       },
+       {
+        "tipo": "base",
+        "ate": 140
+       },
+       {
+        "tipo": "asfalto",
+        "ate": 120
+       },
+       {
+        "tipo": "terra",
+        "ate": 180
+       },
+       {
+        "tipo": "base",
+        "ate": 160
+       },
+       {
+        "tipo": "asfalto",
+        "ate": 140
+       },
+       {
+        "tipo": "terra",
+        "ate": 200
+       },
+       {
+        "tipo": "base",
+        "ate": 180
+       },
+       {
+        "tipo": "asfalto",
+        "ate": 160
+       },
+       {
+        "tipo": "terra",
+        "ate": 207.35
+       },
+       {
+        "tipo": "base",
+        "ate": 200
+       },
+       {
+        "tipo": "asfalto",
+        "ate": 180
+       },
+       {
+        "tipo": "base",
+        "ate": 207.35
+       },
+       {
+        "tipo": "asfalto",
+        "ate": 200
+       },
+       {
+        "tipo": "asfalto",
+        "ate": 207.35
+       },
+       {
+        "tipo": "sinalizacao",
+        "ate": 207.35
+       }
+      ],
+      "i": 22,
+      "inicio": 1792078903782,
+      "terra": 180,
+      "base": 140,
+      "progresso": 120
+     },
+     "classes": [
+      "estrada"
+     ],
+     "itemIds": []
+    },
+    {
+     "id": "ex249c-fer",
+     "x": -100,
+     "y": -260,
+     "tipo": "ferrovia",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-15T15:41:41.808Z",
+     "nome": "Linha planejada (tuneladora na serra)",
+     "forma": "retangulo",
+     "layerId": "ex249-construtora-l1",
+     "modelo": "livre",
+     "largura": 12,
+     "profundidade": 300,
+     "altura": 1,
+     "tracado": {
+      "pts": [
+       [
+        0,
+        145,
+        0
+       ],
+       [
+        0,
+        -145,
+        0
+       ]
+      ],
+      "fechado": false,
+      "auto": true,
+      "pilares": true
+     },
+     "obra": {
+      "plano": true,
+      "progresso": 69.74226804123717,
+      "catenaria": 290.00000000000017,
+      "tunel": 142.5085910652922,
+      "concluida": false,
+      "inicio": 1792078901808,
+      "empresa": "ex249c-op"
+     },
+     "classes": [
+      "ferrovia"
+     ],
+     "itemIds": []
+    },
+    {
+     "id": "ex249c-tbm",
+     "x": 300,
+     "y": 260,
+     "tipo": "tuneladora",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-15T15:41:41.808Z",
+     "nome": "Tuneladora (vitrine)",
+     "forma": "retangulo",
+     "layerId": "ex249-construtora-l1",
+     "modelo": "metro",
+     "largura": 46,
+     "profundidade": 7.6,
+     "altura": 7.6,
+     "classes": [
+      "tuneladora"
+     ],
+     "itemIds": []
+    },
+    {
+     "id": "ex249c-mq0",
+     "x": 260,
+     "y": 300,
+     "tipo": "maquina-obra",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-15T15:41:41.808Z",
+     "nome": "escavadeira",
+     "layerId": "ex249-construtora-l1",
+     "modelo": "escavadeira",
+     "classes": [
+      "maquina-obra"
+     ],
+     "forma": "retangulo",
+     "largura": 9.5,
+     "profundidade": 3.2,
+     "altura": 3.4,
+     "cor": "#f2b705",
+     "itemIds": []
+    },
+    {
+     "id": "ex249c-mq1",
+     "x": 282,
+     "y": 300,
+     "tipo": "maquina-obra",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-15T15:41:41.809Z",
+     "nome": "motoniveladora",
+     "layerId": "ex249-construtora-l1",
+     "modelo": "motoniveladora",
+     "classes": [
+      "maquina-obra"
+     ],
+     "forma": "retangulo",
+     "largura": 8.8,
+     "profundidade": 2.6,
+     "altura": 3.4,
+     "cor": "#f2b705",
+     "itemIds": []
+    },
+    {
+     "id": "ex249c-mq2",
+     "x": 304,
+     "y": 300,
+     "tipo": "maquina-obra",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-15T15:41:41.809Z",
+     "nome": "basculante",
+     "layerId": "ex249-construtora-l1",
+     "modelo": "basculante",
+     "classes": [
+      "maquina-obra"
+     ],
+     "forma": "retangulo",
+     "largura": 8.2,
+     "profundidade": 2.5,
+     "altura": 3.2,
+     "cor": "#f2b705",
+     "itemIds": []
+    },
+    {
+     "id": "ex249c-mq3",
+     "x": 326,
+     "y": 300,
+     "tipo": "maquina-obra",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-15T15:41:41.810Z",
+     "nome": "rolo",
+     "layerId": "ex249-construtora-l1",
+     "modelo": "rolo",
+     "classes": [
+      "maquina-obra"
+     ],
+     "forma": "retangulo",
+     "largura": 5.6,
+     "profundidade": 2.4,
+     "altura": 3.4,
+     "cor": "#f2b705",
+     "itemIds": []
+    },
+    {
+     "id": "ex249c-mq4",
+     "x": 260,
+     "y": 316,
+     "tipo": "maquina-obra",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-15T15:41:41.810Z",
+     "nome": "vibroacabadora",
+     "layerId": "ex249-construtora-l1",
+     "modelo": "vibroacabadora",
+     "classes": [
+      "maquina-obra"
+     ],
+     "forma": "retangulo",
+     "largura": 6.4,
+     "profundidade": 3.9,
+     "altura": 3.3,
+     "cor": "#f2b705",
+     "itemIds": []
+    },
+    {
+     "id": "ex249c-mq5",
+     "x": 282,
+     "y": 316,
+     "tipo": "maquina-obra",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-15T15:41:41.810Z",
+     "nome": "guindaste",
+     "layerId": "ex249-construtora-l1",
+     "modelo": "guindaste",
+     "classes": [
+      "maquina-obra"
+     ],
+     "forma": "retangulo",
+     "largura": 10,
+     "profundidade": 5.4,
+     "altura": 3.6,
+     "cor": "#f2b705",
+     "itemIds": []
+    },
+    {
+     "id": "ex249c-mq6",
+     "x": 304,
+     "y": 316,
+     "tipo": "maquina-obra",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-15T15:41:41.810Z",
+     "nome": "autoLinha",
+     "layerId": "ex249-construtora-l1",
+     "modelo": "autoLinha",
+     "classes": [
+      "maquina-obra"
+     ],
+     "forma": "retangulo",
+     "largura": 18.4,
+     "profundidade": 3,
+     "altura": 4.6,
+     "cor": "#f2b705",
+     "itemIds": []
+    },
+    {
+     "id": "ex249c-mq7",
+     "x": 326,
+     "y": 316,
+     "tipo": "maquina-obra",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-15T15:41:41.810Z",
+     "nome": "catenaria",
+     "layerId": "ex249-construtora-l1",
+     "modelo": "catenaria",
+     "classes": [
+      "maquina-obra"
+     ],
+     "forma": "retangulo",
+     "largura": 14.4,
+     "profundidade": 2.9,
+     "altura": 4.6,
+     "cor": "#f2b705",
+     "itemIds": []
+    }
+   ],
+   "textos": [],
+   "portas": [],
+   "janelas": [],
+   "layers": [
+    {
+     "id": "ex249-construtora-l1",
+     "nome": "Camada 1",
+     "visivel": true,
+     "opacidade": 255
+    }
+   ],
+   "criadoEm": "2026-10-15T15:41:41.803Z",
+   "id": "ex249-construtora",
+   "nome": "Exemplo 249 — Obras: construtora viária (estrada planejada em andamento), operadora ferroviária e tuneladora",
+   "atualizadoEm": "2026-10-15T15:42:00.592Z",
+   "bounds": {
+    "minX": -150,
+    "minY": -260,
+    "maxX": 326,
+    "maxY": 316
+   },
+   "alturaPiso": 2.8,
+   "cameras": [],
+   "medidas2d": [],
+   "tracos2d": [],
+   "parentId": null,
+   "cabos": [],
+   "itens": [],
+   "fotos": [],
+   "banheiro": {
+    "vazamentos": [],
+    "simularUso": true,
+    "usosPorHora": 6
+   },
+   "energia": {
+    "concessionaria": true,
+    "ups": {},
+    "reativo": {
+     "kWhExcedente": 0,
+     "reais": 0,
+     "horasAbaixo": 0
+    },
+    "bipe": true
+   },
+   "orcamento": {
+    "verba": 500000,
+    "precos": {},
+    "desperdicio": {
+     "kWh": 0,
+     "reais": 0
+    },
+    "serie": [
+     {
+      "r": "15 de 12h",
+      "opex": 0,
+      "capex": 0
+     }
+    ],
+    "bonus": 0,
+    "multasSla": 0,
+    "terceiros": 0,
+    "expediente": [
+     7,
+     19
+    ],
+    "_ultSerie": "288:12"
+   },
+   "pcCabos": [],
+   "redesProtecao": [],
+   "chamados": {
+    "lista": [],
+    "pontos": 0,
+    "auto": false,
+    "intervaloH": 8,
+    "n": 0
+   },
+   "seguranca": {
+    "alarme": {
+     "estado": "DISARMED",
+     "desde": 1792078904150,
+     "senha": "1234",
+     "atrasoSaida": 10
+    },
+    "usuarios": [
+     {
+      "id": "u1",
+      "nome": "Ana Souza (TI)",
+      "cracha": "000123",
+      "digital": true,
+      "permitido": "todas",
+      "ativo": true
+     },
+     {
+      "id": "u2",
+      "nome": "Bruno Lima (Portaria)",
+      "cracha": "000245",
+      "digital": true,
+      "permitido": "todas",
+      "ativo": true
+     },
+     {
+      "id": "u3",
+      "nome": "Visitante temporário",
+      "cracha": "900001",
+      "digital": false,
+      "permitido": [],
+      "ativo": true
+     }
+    ],
+    "eventos": [],
+    "acessos": []
+   },
+   "etiquetas": [],
+   "ambiente": {
+    "insetos": {
+     "ativo": true,
+     "ancoras": []
+    }
+   }
+  }
+ ]
+}

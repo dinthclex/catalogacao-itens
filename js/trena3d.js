@@ -69,6 +69,8 @@
  * o histórico do git de antes desta rodada), mas não
  * fazem parte do contrato público da classe.
  */
+/* [279ª] distâncias da Trena 3D no MESMO formato das medidas do mapa 2D ("1,75 cm", "2,30 m") — MapView._formatMedida2DLabel */
+function _fmtM279(d) { try { if (window.MapView && typeof MapView._formatMedida2DLabel === 'function') return MapView._formatMedida2DLabel(d, 0); } catch (e) { /* segue */ } return (d < 1 ? (Math.round(d * 1000) / 10) + ' cm' : d.toFixed(2) + ' m').replace('.', ','); }
 class Trena3D {
   constructor(opts = {}) {
     this._opts = opts || {};
@@ -971,9 +973,11 @@ class Trena3D {
       const dist = Math.hypot(px - cx, py - cy, pz - cz);
       if (dist < melhorDist) { melhorDist = dist; melhor = { x: px, y: py, z: pz }; }
     };
+    const aP = (this._map && this._map.alturaPiso) || 2.8;   /* [217ª] campo "Andar" da medida: Y global = andar × altura do andar + Y local */
     medidas.forEach((m) => {
-      testarPonta(m.x1, m.z1 || 0, m.y1);
-      testarPonta(m.x2, m.z2 || 0, m.y2);
+      const ya = (m.piso || 0) * aP;
+      testarPonta(m.x1, (m.z1 || 0) + ya, m.y1);
+      testarPonta(m.x2, (m.z2 || 0) + ya, m.y2);
     });
     return melhor;
   }
@@ -1132,7 +1136,12 @@ class Trena3D {
       t = Math.max(0, t);
     }
     const y = ray.origin.y + t * ray.dir.y;
-    return { x: this._trena3DSnap(ax), y: this._trena3DSnap(Math.max(0, y)), z: this._trena3DSnap(az) };
+    /* [354ª] "o valor em laranja que aparece logo após segurar o ctrl e clicar [...] não está sendo atualizado corretamente. Acaba pulando
+       valores: do 0 para o 1,1, depois 2m, 3m. Deveria ser variações como de 0,1m em 0,1m." — a altura na reta vertical usava o MESMO passo
+       do snap das pontas no chão (Configurações 3D › Trena 3D › snap, que pode ser de 1 m): agora a altura anda no máximo de 10 em 10 cm
+       (ou no passo configurado, se for menor). */
+    const passoY = Math.min(0.1, this._trena3DSnapStep()), yS = this._trena3DSnapAtivo() ? Math.round(Math.max(0, y) / passoY) * passoY : Math.max(0, y);
+    return { x: this._trena3DSnap(ax), y: +yS.toFixed(4), z: this._trena3DSnap(az) };
   }
 
   /** Grava a medida finalizada em `map.medidas2d` (MESMO array/formato da
@@ -1197,6 +1206,13 @@ class Trena3D {
       nome: Mapping._nextObjectName(this._map, 'Trena'),
       ...(grupoIdAtual ? { grupoId: grupoIdAtual, grupoOrdem: grupoOrdemAtual } : {}),
     });
+    /* [224ª] a medida da Trena 3D também entra no ctrl+z/ctrl+y (mesma lógica do 2D: MapView._pushMedidaHistory, com o mapa do 3D) */
+    try {
+      if (window.History && window.MapView && MapView._pushMedidaHistory) {
+        const md = this._map.medidas2d[this._map.medidas2d.length - 1], V = this;
+        MapView._pushMedidaHistory.call({ _map: V._map, _saveMap: () => DB.saveMap(V._map), _redrawDirty: false, _externoMudou: () => { try { V._rebuildScene && V._rebuildScene(); window.MapView && MapView._externoMudou && MapView._externoMudou(); } catch (e) { /* ignora */ } } }, md);
+      }
+    } catch (e) { /* ignora */ }
     // [18/09/2026 UTC] NOVO (RODADA 146) — pedido verbatim: modo "medidas em
     // sequência" (alternativa ao modo padrão "apenas uma medida"). Quando
     // ativo (`cfg.trena3DModoSequencia`), o ponto que acabou de ser
@@ -1266,6 +1282,7 @@ class Trena3D {
    *  quadro) tenta de novo sozinho a cada quadro enquanto essa flag estiver
    *  ligada, e para de tentar assim que conseguir (ver `_loop`). */
   _trena3DRebuildLines() {
+    this._trena3DLabelsSujos = true; this._oclVolta = 0;   /* [227ª] medidas mudaram: reposiciona as caixas e refaz a oclusão */
     const THREE = window.THREE;
     const grupo = this._trena3DEnsureGroup();
     if (!THREE || !grupo || !this._map) { this._trena3DPendingRebuild = true; return; }
@@ -1298,12 +1315,14 @@ class Trena3D {
     // `_trena3DRemoverMedida` (excluir a medida clicando nela no 3D).
     this._trena3DEntries = [];
     const cfg = this._trena3DCfg();
-    const corLinhaInt = this._trena3DHexToInt(cfg.corLinha, 0xffd166);
+    const corLinhaBase3D = this._trena3DHexToInt(cfg.corLinha, 0xffd166);   /* [255ª] cada medida escolhe a sua (vermelha se "Medida estimada") */
     // cm → raio em metros: espessura configurada é o DIÂMETRO do "tubo" (o
     // que a palavra "espessura de uma linha" normalmente quer dizer), então
     // raio = (cm/100)/2.
     const raioLinha = Math.max(0.001, (cfg.espessuraCm || 2) / 200);
-    const medidas = this._map.medidas2d || [];
+    /* [216ª] camada oculta / medida oculta não aparecem no 3D — pedido verbatim: "Todos os objetos devem responder ao habilitar/desabilitar das
+       camadas. [...] mesmo desabilitando uma camada que só tinha medidas, no mapa 2D, as medidas continuaram aparecendo, no mapa 3D." */
+    const medidas = (this._map.medidas2d || []).filter((m) => m && m.visibility !== false && (!window.Mapping || !Mapping.isLayerVisible || Mapping.isLayerVisible(this._map, m.layerId)));
     // [18/09/2026 UTC] NOVO (RODADA 141) — modo "formas 2D": junta aqui os
     // pontos/cor de cada medida (linha PRINCIPAL só — escopo reduzido
     // conscientemente, ver comentário grande na subseção "Aparência da
@@ -1313,9 +1332,14 @@ class Trena3D {
     // `this._engine.render(renderCam)`.
     const modo2D = cfg.modoRenderizacao === '2d';
     this._trena3D2DMedidas = modo2D ? [] : null;
+    const alturaAndar = (this._map && this._map.alturaPiso) || 2.8;
     medidas.forEach((m) => {
-      const p1 = new THREE.Vector3(m.x1, m.z1 || 0, m.y1);
-      const p2 = new THREE.Vector3(m.x2, m.z2 || 0, m.y2);
+      /* [255ª] bandeira "Medida estimada" (painel da medida no 2D): linha, pontas e rótulo vermelhos também no 3D */
+      const corLinhaInt = m.estimada ? 0xff3b3b : m.bandeira === 'referencia' ? 0xc084fc : corLinhaBase3D;   /* [284ª] referência = lilás */
+      /* [217ª] campo "Andar" (piso) da medida: sobe a medida inteira andar × altura do andar (pedido: "A medida deve poder ter o campo 'Andar', também.") */
+      const ya = (m.piso || 0) * alturaAndar;
+      const p1 = new THREE.Vector3(m.x1, (m.z1 || 0) + ya, m.y1);
+      const p2 = new THREE.Vector3(m.x2, (m.z2 || 0) + ya, m.y2);
       if (modo2D) {
         this._trena3D2DMedidas.push({ p1, p2 });
         // Nada de geometria 3D pra esta medida no modo 2D — pula direto pra
@@ -1431,7 +1455,7 @@ class Trena3D {
               padding: '2px 6px', borderRadius: '4px', whiteSpace: 'nowrap', pointerEvents: 'none', zIndex: '5',
               border: '1px dashed #ff9f4d',
             });
-            labelF.textContent = `⬍ ${pt.y.toFixed(2)}m`;
+            labelF.textContent = `⬍ ${_fmtM279(pt.y)}`;
             labelF.dataset.mx = String(meioF.x); labelF.dataset.my = String(meioF.y); labelF.dataset.mz = String(meioF.z);
             document.body.appendChild(labelF);
             this._trena3DLabelEls.push(labelF);
@@ -1511,8 +1535,8 @@ class Trena3D {
             document.body.appendChild(labelG);
             this._trena3DLabelEls.push(labelG);
           };
-          if (distX > 0.005) criarGuia(new THREE.Vector3(pt.x, 0, pt.z), new THREE.Vector3(gradeX, 0, pt.z), `↔ ${distX.toFixed(2)}m`);
-          if (distZ > 0.005) criarGuia(new THREE.Vector3(pt.x, 0, pt.z), new THREE.Vector3(pt.x, 0, gradeZ), `↕ ${distZ.toFixed(2)}m`);
+          if (distX > 0.005) criarGuia(new THREE.Vector3(pt.x, 0, pt.z), new THREE.Vector3(gradeX, 0, pt.z), `↔ ${_fmtM279(distX)}`);
+          if (distZ > 0.005) criarGuia(new THREE.Vector3(pt.x, 0, pt.z), new THREE.Vector3(pt.x, 0, gradeZ), `↕ ${_fmtM279(distZ)}`);
         });
       }
       // [16/09/2026 UTC] NOVO — pedido verbatim: "Deve haver outra opção:
@@ -1570,7 +1594,7 @@ class Trena3D {
             padding: '2px 6px', borderRadius: '4px', whiteSpace: 'nowrap', pointerEvents: 'none', zIndex: '5',
             border: `1px dashed ${cfg.guiaChaoCorTexto || '#d9ff8a'}`,
           });
-          labelChaoFin.textContent = `⬌ ${distChaoFin.toFixed(2)}m`;
+          labelChaoFin.textContent = `⬌ ${_fmtM279(distChaoFin)}`;
           // [17/09/2026 UTC] NOVO (RODADA 127) — ver comentário grande junto
           // de 'label.dataset.tipoLabel' (rótulo da medida principal, acima)
           // — mesmo conceito, pra 'cfg.guiaChaoLabelVisivel'.
@@ -1673,11 +1697,16 @@ class Trena3D {
       Object.assign(label.style, {
         position: 'fixed', left: '0', top: '0',
         transform: 'translate(-50%,-50%)',
-        background: 'rgba(20,22,28,0.85)', color: cfg.corLinha || '#ffd166', font: '600 12px/1.2 system-ui, sans-serif',
+        background: 'rgba(20,22,28,0.85)', color: m.estimada ? '#ff5a5a' : m.bandeira === 'referencia' ? '#d8b4fe' : (cfg.corLinha || '#ffd166'), font: '600 12px/1.2 system-ui, sans-serif',   /* [255ª] estimada = vermelha */
         padding: '2px 6px', borderRadius: '4px', whiteSpace: 'nowrap', pointerEvents: 'none', zIndex: '5',
       });
       const dist = p1.distanceTo(p2);
-      label.textContent = `📏 ${dist.toFixed(2)}m`;
+      /* [279ª] "do mesmo jeito que aparecem as medidas no mapa 2D, devem aparecer no 3D (ex.: '1,75cm'); atualmente aparece '0.02m'": o
+         rótulo usa o MESMO formatador do 2D (MapView._formatMedida2DLabel — cm abaixo de 1 m, vírgula decimal, as casas que o passo da
+         Trena exige), o valor manual quando a medida é manual e o "≈" das estimadas */
+      { const MV = window.MapView, fmt2D = MV && typeof MV._formatMedida2DLabel === 'function' ? (d) => MV._formatMedida2DLabel(d, m.passo || 0) : (d) => (d < 1 ? (Math.round(d * 1000) / 10 + ' cm') : (d.toFixed(2) + ' m')).replace('.', ',');
+        const txt = m.modo === 'manual' ? (m.valor ? String(m.valor) : '(sem valor)') : fmt2D(dist);
+        label.textContent = `📏 ${m.estimada ? '≈ ' : m.bandeira === 'referencia' ? '⌖ ' : ''}${txt}`; }
       // [17/09/2026 UTC] NOVO (RODADA 123) — DEBUG TEMPORÁRIO (ver
       // comentário grande no bloco da esfera vermelha, acima) — guarda o
       // texto "de verdade" (sem as coordenadas) pra `_trena3DUpdateLabels`
@@ -1797,7 +1826,45 @@ class Trena3D {
     }
     const cam = this._camera;
     const origem = { x: cam.x, y: cam.y, z: cam.z };
-    entries.forEach((e) => {
+    { const PQ = window.PainelQuadro, ag = performance.now(); if (PQ && PQ.ult && PQ.ult.cpu > 25 && ag - (this._oclT || 0) < 250) return; this._oclT = ag; }   /* [242ª] quadro pesado: oclusão das medidas 4×/s */
+    /* [227ª] "quando tem muitas medidas aparecendo no cenário, tudo fica muito mais lento" — CAUSA: este teste de oclusão fazia, A CADA
+       QUADRO, um raycast contra a cena inteira para cada trecho, cada ponta e o meio de TODAS as medidas (dezenas de medidas = centenas de
+       raycasts por quadro). Agora o teste é feito por partes: no máximo ~48 raycasts por quadro, continuando de onde parou no quadro seguinte
+       (a visibilidade de cada medida fica como estava até chegar a vez dela) — com a câmera parada, uma volta completa a cada 0,5 s basta. */
+    const ORC = (window.PainelQuadro && PainelQuadro.ult && PainelQuadro.ult.cpu > 25) ? 12 : 48, agoraO = performance.now(),   /* [242ª] quadro pesado: menos raios por quadro */ camKey = Math.round(cam.x * 20) + ',' + Math.round(cam.y * 20) + ',' + Math.round(cam.z * 20);
+    if (camKey === this._oclCamKey && this._oclVolta && agoraO - this._oclVolta < 500) return;   /* parado e já testado há pouco */
+    /* [341ª] "As medidas no 3D aparecem mesmo configurado para ocultar atrás dos objetos." — com muitas medidas (o IF-mapa tem ~2 000) a volta
+       de testes levava muitos quadros e, enquanto isso, as medidas ainda não testadas (e as de antes de a câmera andar) apareciam através de
+       paredes. Agora: (1) medida ainda não testada fica escondida até o primeiro teste; (2) a volta segue da MAIS PERTO da câmera para a mais
+       longe (reordenada quando a câmera anda 1 m ou mudam as medidas) — as que se vê de perto acertam em poucos quadros. */
+    entries.forEach((e) => { if (!e._oclT341) { if (e.obj3d) e.obj3d.visible = false; if (e.labelEl && e.labelEl.dataset.oculto !== '1') { e.labelEl.dataset.oculto = '1'; this._trena3DLabelsSujos = true; } } });
+    const ordKey = Math.round(cam.x) + ',' + Math.round(cam.y) + ',' + Math.round(cam.z) + '|' + entries.length;
+    if (this._oclOrdKey341 !== ordKey || !this._oclOrd341 || this._oclOrdSrc341 !== entries || this._oclOrd341.length !== entries.length) {
+      const d2 = (e) => { const m = e.midpoint || e.p1 || { x: 0, y: 0, z: 0 }; return (m.x - cam.x) ** 2 + (m.y - cam.y) ** 2 + (m.z - cam.z) ** 2; };
+      this._oclOrd341 = entries.map((e) => [d2(e), e]).sort((x, y) => x[0] - y[0]).map((x) => x[1]); this._oclOrdKey341 = ordKey; this._oclOrdSrc341 = entries; this._oclIdx = 0;
+    }
+    const ordem = this._oclOrd341;
+    let gastos = 0, inicio = this._oclIdx || 0; if (inicio >= ordem.length) inicio = 0;
+    const lista = ordem.slice(inicio).concat(ordem.slice(0, inicio));
+    let feitos = 0;
+    const t0O = performance.now();
+    for (const e of lista) {
+      if (gastos >= ORC && feitos > 0) break;
+      if (feitos > 0 && performance.now() - t0O > 2) break;   /* [242ª] no máximo ~2 ms por quadro; continua de onde parou */
+      feitos++;
+      gastos += (e.segMeshes ? e.segMeshes.length : 1) + (e.ponta1 ? 1 : 0) + (e.ponta2 ? 1 : 0) + (e.meioMesh ? 1 : 0);
+      const ocultoAntes = e.labelEl ? e.labelEl.dataset.oculto : null;
+      e._oclT341 = true;   /* [341ª] testada (até aqui ficava escondida) — marcada aqui: o _oclUm pode ser trocado (desempenho.js, medidas longe) */
+      this._oclUm(e, origem);
+      if (e.labelEl && e.labelEl.dataset.oculto !== ocultoAntes) this._trena3DLabelsSujos = true;
+    }
+    this._oclIdx = (inicio + feitos) % Math.max(1, entries.length);
+    if (this._oclIdx === 0 || feitos >= entries.length) { this._oclVolta = agoraO; this._oclCamKey = camKey; }
+    else if (camKey !== this._oclCamKey) this._oclVolta = 0;
+  }
+  /** [227ª] teste de oclusão de UMA medida (o corpo do laço antigo). */
+  _oclUm(e, origem) {
+    {
       e.obj3d.visible = true;
       let algumaParteVisivel = false;
       if (e.segMeshes && e.segMeshes.length) {
@@ -1826,7 +1893,7 @@ class Trena3D {
       // mesmo com a linha, as pontas e o rótulo escondidos. Agora segue a mesma regra ("Visibilidade: só se visível"): some quando o ponto médio está bloqueado.
       if (e.meioMesh) e.meioMesh.visible = !this._engine.isSegmentOccluded(origem, { x: e.midpoint.x, y: e.midpoint.y, z: e.midpoint.z });
       if (e.labelEl) e.labelEl.dataset.oculto = algumaParteVisivel ? '' : '1';
-    });
+    }
   }
 
   /** [16/09/2026 UTC] NOVO — pedido verbatim: "deixar de fazer o destaque
@@ -2009,7 +2076,7 @@ class Trena3D {
     const camera = this._engine?.camera3;
     const canvas = this._container?.querySelector('#v3d-canvas');
     if (!THREE || !camera || !camera.isCamera || !canvas) { el.style.display = 'none'; return; }
-    const rect = canvas.getBoundingClientRect();
+    const rect = (window.View3D && View3D._caixaImagem3D329 && View3D._caixaImagem3D329(canvas)) || canvas.getBoundingClientRect();   /* [329ª] caixa real da imagem (resolução personalizada em "Caber"/"Original") */
     const pMundo = new THREE.Vector3(wx, wy, wz);
     // [16/09/2026 UTC] NOVO (RODADA 93) — mesmo guard-clause de
     // "atrás da câmera" aplicado em `_trena3DUpdateLabels` (ver comentário
@@ -2068,7 +2135,7 @@ class Trena3D {
     const camera = this._engine?.camera3;
     const canvas = this._container?.querySelector('#v3d-canvas');
     if (!THREE || !camera || !camera.isCamera || !canvas) { el.style.display = 'none'; return; }
-    const rect = canvas.getBoundingClientRect();
+    const rect = (window.View3D && View3D._caixaImagem3D329 && View3D._caixaImagem3D329(canvas)) || canvas.getBoundingClientRect();   /* [329ª] caixa real da imagem (resolução personalizada em "Caber"/"Original") */
     const projetar = (p) => {
       const pCam = p.clone().applyMatrix4(camera.matrixWorldInverse);
       if (pCam.z >= 0) return null; // atrás da câmera
@@ -2279,7 +2346,16 @@ class Trena3D {
     // mais acontecer depois da correção lá, mas sair calado em vez de
     // travar tudo de novo é mais seguro que confiar cegamente no chamador.
     if (!camera.isCamera) return;
-    const rect = canvas.getBoundingClientRect();
+    const rect = (window.View3D && View3D._caixaImagem3D329 && View3D._caixaImagem3D329(canvas)) || canvas.getBoundingClientRect();   /* [329ª] caixa real da imagem (resolução personalizada em "Caber"/"Original") */
+    /* [227ª] câmera parada, mesmas medidas e nada mudou: as caixas de texto já estão no lugar — não reposiciona (antes eram dezenas de
+       escritas de estilo por quadro, mesmo com tudo parado). Durante a medição (prévia/guias) sempre atualiza. */
+    {
+      const m = camera.matrixWorld.elements, pm = camera.projectionMatrix.elements;
+      const chave = m.map((x) => Math.round(x * 1e4)).join(',') + '|' + Math.round(pm[0] * 1e4) + ',' + Math.round(pm[5] * 1e4) + '|' + Math.round(rect.left) + ',' + Math.round(rect.top) + ',' + Math.round(rect.width) + ',' + Math.round(rect.height) + '|' + (els ? els.length : 0) + '|' + (this._isDebugTrena3DCoordenadasAtivo() ? 1 : 0);
+      const soFixos = !previewVisivel && !gradeXVisivel && !gradeZVisivel && !gradeX2Visivel && !gradeZ2Visivel;
+      if (soFixos && !this._trena3DLabelsSujos && chave === this._trena3DLabelsChave) return;
+      this._trena3DLabelsChave = chave; this._trena3DLabelsSujos = false;
+    }
     const v = new THREE.Vector3();
     // [16/09/2026 UTC] NOVO (RODADA 93) — pedido verbatim: "Certifique-se que
     // os textos [...] é impresso só quando está dentro da frustrum e à
@@ -2704,7 +2780,7 @@ class Trena3D {
       const pA = new THREE.Vector3(alvo.x, alvo.y, alvo.z);
       const pB = new THREE.Vector3(gradeX, alvo.y, alvo.z);
       construirLinha(kXLine, pA, pB);
-      construirLabel(kXLabel, `↔ ${distX.toFixed(2)}m`, pA.clone().add(pB).multiplyScalar(0.5));
+      construirLabel(kXLabel, `↔ ${_fmtM279(distX)}`, pA.clone().add(pB).multiplyScalar(0.5));
     } else {
       if (this[kXLine]) this[kXLine].visible = false;
       if (this[kXLabel]) this[kXLabel].style.display = 'none';
@@ -2714,7 +2790,7 @@ class Trena3D {
       const pA = new THREE.Vector3(alvo.x, alvo.y, alvo.z);
       const pB = new THREE.Vector3(alvo.x, alvo.y, gradeZ);
       construirLinha(kZLine, pA, pB);
-      construirLabel(kZLabel, `↕ ${distZ.toFixed(2)}m`, pA.clone().add(pB).multiplyScalar(0.5));
+      construirLabel(kZLabel, `↕ ${_fmtM279(distZ)}`, pA.clone().add(pB).multiplyScalar(0.5));
     } else {
       if (this[kZLine]) this[kZLine].visible = false;
       if (this[kZLabel]) this[kZLabel].style.display = 'none';
@@ -3187,7 +3263,7 @@ class Trena3D {
       // `_trena3DRebuildLines`), mesmo conceito pro rótulo AO VIVO.
       this._trena3DPreviewLabelEl.dataset.tipoLabel = 'medida';
       const dist = p1v.distanceTo(p2v);
-      this._trena3DPreviewLabelEl.textContent = `📏 ${dist.toFixed(2)}m`;
+      this._trena3DPreviewLabelEl.textContent = `📏 ${_fmtM279(dist)}`;
       // [17/09/2026 UTC] NOVO (RODADA 119) — mesmo deslocamento vertical
       // (`cfg.labelDeslocVerticalM`) do rótulo já FINALIZADO (ver
       // `_trena3DRebuildLines`), aplicado aqui também pro rótulo AO VIVO
@@ -3273,7 +3349,7 @@ class Trena3D {
           document.body.appendChild(el);
           this._trena3DP1HeightLabelEl = el;
         }
-        this._trena3DP1HeightLabelEl.textContent = `⬍ ${p1.y.toFixed(2)}m`;
+        this._trena3DP1HeightLabelEl.textContent = `⬍ ${_fmtM279(p1.y)}`;
         // [16/09/2026 UTC] NOVO — o rótulo fica sempre no meio do trecho REAL
         // da medida (chão até `p1.y`), nunca no meio da linha "infinita"
         // inteira (`_trena3DAlturaLinhaAncoraSemTeto()`) — senão, no modo
@@ -3385,7 +3461,7 @@ class Trena3D {
         document.body.appendChild(el);
         this._trena3DLiveHeightLabelEl = el;
       }
-      this._trena3DLiveHeightLabelEl.textContent = `⬍ ${alvo.y.toFixed(2)}m`;
+      this._trena3DLiveHeightLabelEl.textContent = `⬍ ${_fmtM279(alvo.y)}`;
       // [17/09/2026 UTC] MUDANÇA (RODADA 110) — pedido verbatim: "ao
       // aparecer da linha laranja tracejada infinita, o texto que apresenta
       // a sua medida deve ficar próximo do ponto que está sendo definido
@@ -3494,7 +3570,7 @@ class Trena3D {
       this._trena3DGuiaChaoLabelEl.style.color = cfg.guiaChaoCorTexto;
       this._trena3DGuiaChaoLabelEl.style.border = `1px dashed ${cfg.guiaChaoCorTexto}`;
       const distChao = p1Chao.distanceTo(alvoChao);
-      this._trena3DGuiaChaoLabelEl.textContent = `⬌ ${distChao.toFixed(2)}m`;
+      this._trena3DGuiaChaoLabelEl.textContent = `⬌ ${_fmtM279(distChao)}`;
       // [17/09/2026 UTC] NOVO (RODADA 119) — mesmo deslocamento vertical da
       // versão finalizada (ver `_trena3DRebuildLines`), aplicado aqui pro
       // rótulo AO VIVO desta guia.
@@ -5146,6 +5222,7 @@ class Trena3D {
    *  que preferir). `c` é o objeto de config completo mais recente (mesmo
    *  formato do `MapConfig._cache`/evento `onChange` original). */
   onMapConfigChange(c) {
+    this._trena3DLabelsSujos = true; this._oclVolta = 0;   /* [227ª] */
         const trena3DRetratoAgora = JSON.stringify({
           le: c.trena3DLabelEstilo, vi: c.trena3DVisibilidade, es: c.trena3DEspessuraCm,
           cl: c.trena3DCorLinha, ca: c.trena3DCorAncora, cm: c.trena3DCorMira, po: c.trena3DPonta,

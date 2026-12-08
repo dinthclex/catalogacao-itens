@@ -1,0 +1,93 @@
+{
+ "versao": 1,
+ "exportadoEm": "2026-12-03T12:00:00.000Z",
+ "maps": [
+  {
+   "id": "map_exemplo_359a",
+   "nome": "Exemplo 359ª A — cores, deltas e recortar 3D",
+   "modo": "manual",
+   "points": [],
+   "trilha": [],
+   "textos": [],
+   "portas": [],
+   "janelas": [],
+   "layers": [
+    {
+     "id": "layer_base357d",
+     "nome": "Camada 1",
+     "visivel": true,
+     "bloqueada": false
+    }
+   ],
+   "walls": [
+    {
+     "id": "w359a1",
+     "x1": 0,
+     "y1": 0,
+     "x2": 5,
+     "y2": 0,
+     "altura": 2.7,
+     "espessura": 0.15,
+     "layerId": "layer_base357d",
+     "piso": 0,
+     "colorRGB": [
+      200,
+      60,
+      40
+     ],
+     "material": "tijolo"
+    },
+    {
+     "id": "w359a2",
+     "x1": 5,
+     "y1": 0,
+     "x2": 5,
+     "y2": 4,
+     "altura": 2.7,
+     "espessura": 0.15,
+     "layerId": "layer_base357d",
+     "piso": 0,
+     "material": "concreto",
+     "pintura357": "semcor",
+     "corGuardada359": {
+      "a": [
+       60,
+       120,
+       200
+      ],
+      "b": null,
+      "o": null
+     }
+    }
+   ],
+   "objects": [
+    {
+     "id": "o359a1",
+     "tipo": "cadeira",
+     "modelo": "presidente",
+     "x": 1.5,
+     "y": 1.5,
+     "largura": 0.6,
+     "profundidade": 0.6,
+     "altura": 1.1,
+     "layerId": "layer_base357d",
+     "piso": 0,
+     "angulo": 0
+    },
+    {
+     "id": "o359a2",
+     "tipo": "mesa",
+     "x": 3,
+     "y": 1.5,
+     "largura": 1.2,
+     "profundidade": 0.6,
+     "altura": 0.75,
+     "layerId": "layer_base357d",
+     "piso": 0,
+     "angulo": 0
+    }
+   ]
+  }
+ ],
+ "_leiaMe359a": "Parede de tijolo vermelha: ↺ ⧉ 📋 ao lado da Cor. Parede de concreto: \"A cor sobre a textura\" em \"Sem cor\" (campo Cor esmaecido; escolha outra opção e a cor azul volta). Selecione a mesa com \"Mover selecionados\" e digite -0,0225 na janela dos deltas. No Ver em 3D › Modo Edição recorte a cadeira e cole no 2D."
+}

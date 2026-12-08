@@ -45,8 +45,13 @@ class FolhaPapelMeshBuilder {
     const bg = (typeof obj.cor === 'string' && obj.cor) ? obj.cor : '#fef08a';
     const geo = new THREE.BoxGeometry(w, h, d);
     let mat, slotAtlas = null, paramsAtlas = null;
+    const comDoc = !wireframe && window.FolhaPapelDoc && window.FolhaPapelDoc.tem(obj);   /* [253ª] documento do editor de escritório (obj.conteudo.dataUrl) */
     if (wireframe) {
       mat = new THREE.MeshBasicMaterial({ color: colWireframe, wireframe: true });
+    } else if (comDoc) {
+      // [253ª] textura própria (fora do atlas), gravada uma vez pelo OfficeTextureEngine; UV padrão do BoxGeometry: topo da página = −z local
+      const lado = window.FolhaPapelDoc.lado(THREE, bg);
+      mat = [lado, lado, window.FolhaPapelDoc.material(THREE, obj), lado, lado, lado];
     } else {
       // [50ª rodada] ATLAS: sem canvas/textura/material por folha -- a folha só aponta (UV) para a sua célula do atlas compartilhado (ver folha-atlas.js).
       const FA = window.FolhaAtlas.init(THREE, { maxTex: this.renderer && this.renderer.capabilities && this.renderer.capabilities.maxTextureSize });
@@ -64,15 +69,18 @@ class FolhaPapelMeshBuilder {
     }
     const mesh = new THREE.Mesh(geo, mat);
     const rotY = objAnguloToRotY(obj.angulo);
-    mesh.position.set(obj.x, baseY + h / 2, obj.y);
-    mesh.rotation.y = rotY;
+    /* [274ª] folha PRESA NO MURAL (obj.noMural, ver od-murais-placas.js): de pé, com a face escrita para a frente do mural e o topo da página para
+       cima; obj.x/obj.y já estão na face do mural e a elevação é a do pé da folha */
+    const noMural = !!(obj.noMural && obj.noMural.id);
+    if (noMural) { mesh.rotation.set(Math.PI / 2, rotY, 0, 'YXZ'); mesh.position.set(obj.x, baseY + d / 2, obj.y); }
+    else { mesh.position.set(obj.x, baseY + h / 2, obj.y); mesh.rotation.y = rotY; }
     this._group.add(mesh);
-    const objPos = { x: obj.x, y: baseY + h / 2, z: obj.y };
-    const objPick = { id: obj.id, type: 'object', pos: objPos, center: objPos, radius: Math.max(w, d) * 0.6, ref: obj, obb: { half: { x: w / 2, y: Math.max(h / 2, 0.01), z: d / 2 }, rotY, shape: 'box', segments: 14 } };
+    const objPos = { x: obj.x, y: noMural ? baseY + d / 2 : baseY + h / 2, z: obj.y };
+    const objPick = { id: obj.id, type: 'object', pos: objPos, center: objPos, radius: Math.max(w, d) * 0.6, ref: obj, obb: { half: noMural ? { x: w / 2, y: d / 2, z: 0.01 } : { x: w / 2, y: Math.max(h / 2, 0.01), z: d / 2 }, rotY, shape: 'box', segments: 14 } };
     this.pickables.push(objPick);
     mesh.userData.pick = objPick;
     this._pickMeshes.push(mesh);
-    if (!wireframe && window.FolhaAtlas) window.FolhaAtlas.registrar(obj.id, mesh, geo, slotAtlas, paramsAtlas);   // LOD + instanciamento (ver folha-atlas.js)
+    if (!wireframe && !comDoc && !noMural && window.FolhaAtlas) window.FolhaAtlas.registrar(obj.id, mesh, geo, slotAtlas, paramsAtlas);   // LOD + instanciamento (ver folha-atlas.js)
   }
 }
 

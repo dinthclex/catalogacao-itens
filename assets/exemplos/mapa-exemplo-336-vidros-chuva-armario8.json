@@ -1,0 +1,300 @@
+{
+ "versao": null,
+ "exportadoEm": "2026-11-08T23:30:00.000Z",
+ "maps": [
+  {
+   "id": "mapa-exemplo-336",
+   "nome": "Exemplo 336 — vidros, chuva torrencial e Armário 8",
+   "criadoEm": "2026-11-08T23:30:00.000Z",
+   "walls": [
+    {
+     "id": "w336a",
+     "x1": 0,
+     "y1": 0,
+     "x2": 10,
+     "y2": 0,
+     "height": 2.8,
+     "espessura": 0.15,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Parede sul",
+     "layerId": "layer_t330"
+    },
+    {
+     "id": "w336b",
+     "x1": 10,
+     "y1": 0,
+     "x2": 10,
+     "y2": 8,
+     "height": 2.8,
+     "espessura": 0.15,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Parede leste",
+     "layerId": "layer_t330"
+    },
+    {
+     "id": "w336c",
+     "x1": 10,
+     "y1": 8,
+     "x2": 0,
+     "y2": 8,
+     "height": 2.8,
+     "espessura": 0.15,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Parede norte",
+     "layerId": "layer_t330"
+    },
+    {
+     "id": "w336d",
+     "x1": 0,
+     "y1": 8,
+     "x2": 0,
+     "y2": 0,
+     "height": 2.8,
+     "espessura": 0.15,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Parede oeste",
+     "layerId": "layer_t330"
+    },
+    {
+     "id": "w336e",
+     "x1": 0,
+     "y1": 4,
+     "x2": 6,
+     "y2": 4,
+     "height": 2.8,
+     "espessura": 0.15,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Parede com porta de vidro (fechada)",
+     "layerId": "layer_t330"
+    },
+    {
+     "id": "w336f",
+     "x1": 6,
+     "y1": 4,
+     "x2": 10,
+     "y2": 4,
+     "height": 2.6,
+     "espessura": 0.05,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Divisória de vidro",
+     "layerId": "layer_t330",
+     "divisoria": {
+      "tipo": "vidro"
+     }
+    }
+   ],
+   "portas": [
+    {
+     "id": "d336a",
+     "parentWallId": "w336e",
+     "posAoLongoDaParede": 3.0,
+     "anguloExtra": 0,
+     "piso": 0,
+     "elevacaoBase": 0,
+     "x": 0,
+     "y": 0,
+     "angulo": 0,
+     "alturaPeitoril": 0,
+     "largura": 1.21,
+     "altura": 2.71,
+     "tipo": "aluminio_vidro_bandeira",
+     "abertura": "direita",
+     "aberta": false,
+     "comManeneta": true,
+     "nome": "Porta de vidro fechada — o outro lado continua visível",
+     "colorRGB": null,
+     "layerId": "layer_t330",
+     "criadoEm": "2026-11-08T23:30:00.000Z"
+    },
+    {
+     "id": "d336b",
+     "parentWallId": "w336a",
+     "posAoLongoDaParede": 2.0,
+     "anguloExtra": 0,
+     "piso": 0,
+     "elevacaoBase": 0,
+     "x": 0,
+     "y": 0,
+     "angulo": 0,
+     "alturaPeitoril": 0,
+     "largura": 0.9,
+     "altura": 2.1,
+     "tipo": "padrao",
+     "abertura": "direita",
+     "aberta": false,
+     "comManeneta": true,
+     "nome": "Entrada",
+     "colorRGB": null,
+     "layerId": "layer_t330",
+     "criadoEm": "2026-11-08T23:30:00.000Z"
+    }
+   ],
+   "janelas": [],
+   "medidas2d": [],
+   "cameras": [],
+   "textos": [
+    {
+     "id": "t336a",
+     "x": 5,
+     "y": -0.8,
+     "content": "336ª — vidros, Temporal (Tempo e clima › 🌊) e Armário 8",
+     "cor": "#ffffff",
+     "tamanho": 16,
+     "piso": 0,
+     "layerId": "layer_t330"
+    }
+   ],
+   "tracos2d": [],
+   "cabos": [],
+   "itens": [],
+   "fotos": [],
+   "objects": [
+    {
+     "id": "o336a",
+     "x": 2,
+     "y": 6.6,
+     "tipo": "armario",
+     "piso": 0,
+     "angulo": 3.14159265,
+     "criadoEm": "2026-11-08T23:30:00.000Z",
+     "nome": "Armário 8 — abas de cima e tampo de uma tábua",
+     "layerId": "layer_t330",
+     "classes": [
+      "armario"
+     ],
+     "modelo": "real_madeira1"
+    },
+    {
+     "id": "o336b",
+     "x": 4.5,
+     "y": 6.5,
+     "tipo": "cadeira",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-11-08T23:30:00.000Z",
+     "nome": "Cadeira semitransparente atrás da porta de vidro",
+     "layerId": "layer_t330",
+     "classes": [
+      "cadeira"
+     ],
+     "opacidade": 0.55
+    },
+    {
+     "id": "o336c",
+     "x": 8,
+     "y": 6,
+     "tipo": "mesa",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-11-08T23:30:00.000Z",
+     "nome": "Mesa atrás da divisória de vidro",
+     "layerId": "layer_t330",
+     "classes": [
+      "mesa"
+     ]
+    },
+    {
+     "id": "o336d",
+     "x": 8,
+     "y": 1.5,
+     "tipo": "piso",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-11-08T23:30:00.000Z",
+     "nome": "Cobertura (não chove embaixo)",
+     "layerId": "layer_t330",
+     "classes": [
+      "piso"
+     ],
+     "forma": "retangulo",
+     "largura": 3,
+     "profundidade": 2.5,
+     "altura": 0.12,
+     "elevacao": 2.6
+    }
+   ],
+   "layers": [
+    {
+     "id": "layer_t330",
+     "nome": "Térreo",
+     "visivel": true,
+     "bloqueada": false,
+     "opacidade": 255,
+     "criadoEm": "2026-11-07T18:00:00.000Z"
+    }
+   ],
+   "camadasNos": [],
+   "camadasOrdem": {},
+   "camadasAbaAtiva": null,
+   "alturaPiso": 2.8,
+   "parentId": null,
+   "bounds": {
+    "minX": -2,
+    "minY": -6,
+    "maxX": 21.211,
+    "maxY": 14
+   },
+   "atualizadoEm": "2026-11-08T23:30:00.000Z",
+   "energia": {
+    "concessionaria": true,
+    "ups": {},
+    "reativo": {
+     "kWhExcedente": 0,
+     "reais": 0,
+     "horasAbaixo": 0
+    },
+    "bipe": true
+   },
+   "orcamento": {
+    "verba": 500000,
+    "precos": {},
+    "desperdicio": {
+     "kWh": 0,
+     "reais": 0
+    },
+    "serie": [],
+    "bonus": 0,
+    "multasSla": 0,
+    "terceiros": 0,
+    "expediente": [
+     7,
+     19
+    ]
+   },
+   "pcCabos": [],
+   "chamados": {
+    "lista": [],
+    "pontos": 0,
+    "auto": false,
+    "intervaloH": 8,
+    "n": 0
+   },
+   "ambiente": {
+    "clima": {
+     "estado": "STORM",
+     "intensidadeChuva": 3,
+     "automatico": false
+    }
+   },
+   "vista2D336": {
+    "cx": 5,
+    "cy": 4,
+    "zoom": 60,
+    "rot": 0,
+    "em": "2026-11-08T23:30:00.000Z"
+   }
+  }
+ ]
+}

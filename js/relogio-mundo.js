@@ -198,6 +198,12 @@
     };
   }
 
+  /** [173ª] Hora do mundo com milissegundos (0–24, fracionária) — para os ponteiros de varredura contínua (TimeManager.horaExata). */
+  function getHoraExata() {
+    const totalSimMs = _baseSimMs + (Date.now() - _baseRealMs) * (Number(_config.velocidade) || 1);
+    return (((totalSimMs % 86400000) + 86400000) % 86400000) / 3600000;
+  }
+
   function getHoraAtual() {
     const h = _calcularAgora();
     return { horas: h.horas, minutos: h.minutos, segundos: h.segundos, diaDaSemana: h.diaDaSemana };
@@ -390,6 +396,7 @@
 
   window.RelogioMundo = {
     getHoraAtual,
+    getHoraExata,
     isHorarioComercial,
     isHoraAlmoco,
     getConfig,

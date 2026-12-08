@@ -1,0 +1,795 @@
+{
+ "versao": 1,
+ "exportadoEm": "2026-10-04T19:40:22.872Z",
+ "maps": [
+  {
+   "id": "334a03dc-3819-4c4b-bfef-858864d78fd2",
+   "nome": "Exemplo — Eletrodutos e tubulações (água fria/quente)",
+   "modo": "manual",
+   "walls": [
+    {
+     "id": "wall_43r4qos",
+     "x1": 0,
+     "y1": 0,
+     "x2": 10,
+     "y2": 0,
+     "height": 3,
+     "espessura": 0.12,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Parede.001"
+    },
+    {
+     "id": "wall_f02pblj",
+     "x1": 10,
+     "y1": 0,
+     "x2": 10,
+     "y2": 7,
+     "height": 3,
+     "espessura": 0.12,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Parede.002"
+    },
+    {
+     "id": "wall_uehq6rk",
+     "x1": 10,
+     "y1": 7,
+     "x2": 0,
+     "y2": 7,
+     "height": 3,
+     "espessura": 0.12,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Parede.003"
+    },
+    {
+     "id": "wall_v73tk9q",
+     "x1": 0,
+     "y1": 7,
+     "x2": 0,
+     "y2": 0,
+     "height": 3,
+     "espessura": 0.12,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Parede.004"
+    }
+   ],
+   "points": [],
+   "trilha": [],
+   "objects": [
+    {
+     "id": "obj_pox9q3b",
+     "x": 5,
+     "y": 3.5,
+     "tipo": "teto-gesso",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-04T19:40:20.295Z",
+     "nome": "Forro (teto)",
+     "elevacao": 3,
+     "altura": 0.2,
+     "layerId": "layer_rm22zs4",
+     "classes": [
+      "teto-gesso"
+     ],
+     "forma": "retangulo",
+     "largura": 10,
+     "profundidade": 10,
+     "cor": "#ffffff",
+     "semY0": true
+    },
+    {
+     "id": "obj_o5m23v2",
+     "x": 2.25,
+     "y": 0.08,
+     "tipo": "ct-ed-rota",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-04T19:40:20.296Z",
+     "nome": "Eletroduto PVC roscável ¾\" aparente na parede (curva 90°, condulete na ponta)",
+     "forma": "retangulo",
+     "largura": 3.526,
+     "profundidade": 0.026,
+     "altura": 1.526,
+     "elevacao": 1.1,
+     "semY0": true,
+     "calha": {
+      "familia": "eletroduto",
+      "subtipo": "pvc-roscavel",
+      "medida": "3/4",
+      "fixacao": "raycast",
+      "pontos": [
+       [
+        -1.75,
+        0,
+        1.5
+       ],
+       [
+        1.75,
+        0,
+        1.5
+       ],
+       [
+        1.75,
+        0,
+        0
+       ]
+      ],
+      "instalacao": "aparente",
+      "nn": [
+       [
+        0,
+        0,
+        1
+       ],
+       [
+        0,
+        0,
+        1
+       ],
+       [
+        0,
+        0,
+        1
+       ]
+      ]
+     },
+     "classes": [
+      "ct-ed-rota"
+     ],
+     "layerId": "layer_2mr3oqp"
+    },
+    {
+     "id": "obj_2r5xd2y",
+     "x": 4.75,
+     "y": 3.75,
+     "tipo": "ct-ed-rota",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-04T19:40:20.296Z",
+     "nome": "Eletroduto aço galvanizado a fogo 1\" no teto (luvas a cada 3 m)",
+     "forma": "retangulo",
+     "largura": 7.534,
+     "profundidade": 3.534,
+     "altura": 0.034,
+     "elevacao": 2.97,
+     "semY0": true,
+     "calha": {
+      "familia": "eletroduto",
+      "subtipo": "aco-fogo",
+      "medida": "1",
+      "fixacao": "raycast",
+      "pontos": [
+       [
+        -3.75,
+        -1.75,
+        0
+       ],
+       [
+        3.75,
+        -1.75,
+        0
+       ],
+       [
+        3.75,
+        1.75,
+        0
+       ]
+      ],
+      "instalacao": "aparente",
+      "nn": [
+       [
+        0,
+        -1,
+        0
+       ],
+       [
+        0,
+        -1,
+        0
+       ],
+       [
+        0,
+        -1,
+        0
+       ]
+      ]
+     },
+     "classes": [
+      "ct-ed-rota"
+     ],
+     "layerId": "layer_2mr3oqp"
+    },
+    {
+     "id": "obj_yoyxbej",
+     "x": 5,
+     "y": 3.25,
+     "tipo": "ct-ed-rota",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-04T19:40:20.296Z",
+     "nome": "Derivação (condulete T automático no tronco)",
+     "forma": "retangulo",
+     "largura": 0.034,
+     "profundidade": 2.534,
+     "altura": 0.034,
+     "elevacao": 2.97,
+     "semY0": true,
+     "calha": {
+      "familia": "eletroduto",
+      "subtipo": "aco-fogo",
+      "medida": "1",
+      "fixacao": "raycast",
+      "pontos": [
+       [
+        0,
+        -1.25,
+        0
+       ],
+       [
+        0,
+        1.25,
+        0
+       ]
+      ],
+      "instalacao": "aparente",
+      "nn": [
+       [
+        0,
+        -1,
+        0
+       ],
+       [
+        0,
+        -1,
+        0
+       ]
+      ]
+     },
+     "classes": [
+      "ct-ed-rota"
+     ],
+     "layerId": "layer_2mr3oqp"
+    },
+    {
+     "id": "obj_0c20sxd",
+     "x": 7,
+     "y": 1.25,
+     "tipo": "ct-ed-rota",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-04T19:40:20.296Z",
+     "nome": "Eletroduto com \"sempre caixa/condulete\" nas mudanças",
+     "forma": "retangulo",
+     "largura": 1.034,
+     "profundidade": 1.534,
+     "altura": 0.034,
+     "elevacao": 2.97,
+     "semY0": true,
+     "calha": {
+      "familia": "eletroduto",
+      "subtipo": "aco-fogo",
+      "medida": "1",
+      "fixacao": "raycast",
+      "pontos": [
+       [
+        -0.5,
+        0.75,
+        0
+       ],
+       [
+        -0.5,
+        -0.75,
+        0
+       ],
+       [
+        0.5,
+        -0.75,
+        0
+       ]
+      ],
+      "instalacao": "aparente",
+      "mudancas": "caixas",
+      "nn": [
+       [
+        0,
+        -1,
+        0
+       ],
+       [
+        0,
+        -1,
+        0
+       ],
+       [
+        0,
+        -1,
+        0
+       ]
+      ]
+     },
+     "classes": [
+      "ct-ed-rota"
+     ],
+     "layerId": "layer_2mr3oqp"
+    },
+    {
+     "id": "obj_beoemnd",
+     "x": 9.72,
+     "y": 2.1,
+     "tipo": "ct-ed-rota",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-04T19:40:20.296Z",
+     "nome": "Flexível amarelo embutido na parede: caixa 4×2\" → octogonal no teto",
+     "forma": "retangulo",
+     "largura": 0.465,
+     "profundidade": 2.225,
+     "altura": 2.645,
+     "elevacao": 0.3,
+     "semY0": true,
+     "calha": {
+      "familia": "eletroduto",
+      "subtipo": "flex-leve",
+      "medida": "25",
+      "fixacao": "raycast",
+      "pontos": [
+       [
+        0.22,
+        -1.1,
+        0
+       ],
+       [
+        0.22,
+        -1.1,
+        0.9
+       ],
+       [
+        0.22,
+        0.4,
+        1
+       ],
+       [
+        -0.22,
+        1.1,
+        2.62
+       ]
+      ],
+      "instalacao": "embutido",
+      "nn": [
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        -1,
+        0,
+        0
+       ],
+       [
+        0,
+        -1,
+        0
+       ]
+      ]
+     },
+     "classes": [
+      "ct-ed-rota"
+     ],
+     "layerId": "layer_2mr3oqp"
+    },
+    {
+     "id": "obj_8by8bta",
+     "x": 4,
+     "y": 5.2,
+     "tipo": "ct-ed-rota",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-04T19:40:20.297Z",
+     "nome": "Flexível laranja reforçado no piso (curva contínua)",
+     "forma": "retangulo",
+     "largura": 4.032,
+     "profundidade": 0.832,
+     "altura": 0.032,
+     "elevacao": 0.03,
+     "semY0": true,
+     "calha": {
+      "familia": "eletroduto",
+      "subtipo": "flex-reforcado",
+      "medida": "32",
+      "fixacao": "raycast",
+      "pontos": [
+       [
+        -2,
+        0.3,
+        0
+       ],
+       [
+        0,
+        -0.4,
+        0
+       ],
+       [
+        2,
+        0.4,
+        0
+       ]
+      ],
+      "instalacao": "embutido",
+      "pontas": "livre"
+     },
+     "classes": [
+      "ct-ed-rota"
+     ],
+     "layerId": "layer_2mr3oqp"
+    },
+    {
+     "id": "obj_gdk1snd",
+     "x": 1,
+     "y": 6,
+     "tipo": "ct-ha-caixa-dagua-1000",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-04T19:40:20.302Z",
+     "nome": "Caixa d'água 1.000 L",
+     "elevacao": 0,
+     "calha": {
+      "familia": "hidraulica",
+      "subtipo": "padrao",
+      "medida": "25"
+     },
+     "forma": "retangulo",
+     "semY0": true,
+     "largura": 1.54,
+     "profundidade": 1.54,
+     "altura": 0.97,
+     "classes": [
+      "ct-ha-caixa-dagua-1000"
+     ],
+     "layerId": "layer_2mr3oqp"
+    },
+    {
+     "id": "obj_bzahg8x",
+     "x": 5.07,
+     "y": 6.46,
+     "tipo": "ct-af-rota",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-04T19:40:20.302Z",
+     "nome": "Água fria 32 mm (saída da caixa) → bucha de redução → 25 mm (barriga média entre apoios; ponto de consumo)",
+     "forma": "retangulo",
+     "largura": 6.892,
+     "profundidade": 0.952,
+     "altura": 2.342,
+     "elevacao": 0.09,
+     "semY0": true,
+     "calha": {
+      "familia": "agua-fria",
+      "subtipo": "pvc-soldavel",
+      "medida": "32",
+      "fixacao": "raycast",
+      "bitolas": [
+       "32",
+       "32",
+       "32",
+       "32",
+       "32",
+       "25",
+       "25"
+      ],
+      "pontos": [
+       [
+        -3.43,
+        -0.46,
+        0
+       ],
+       [
+        -2.67,
+        -0.46,
+        0
+       ],
+       [
+        -2.67,
+        -0.46,
+        2.31
+       ],
+       [
+        -2.67,
+        0.46,
+        2.31
+       ],
+       [
+        0.43,
+        0.46,
+        2.31
+       ],
+       [
+        3.43,
+        0.46,
+        2.31
+       ],
+       [
+        3.43,
+        0.46,
+        1.11
+       ]
+      ],
+      "pontaInicio": "livre",
+      "pontaFim": "consumo",
+      "barriga": "media"
+     },
+     "classes": [
+      "ct-af-rota"
+     ],
+     "layerId": "layer_2mr3oqp"
+    },
+    {
+     "id": "obj_k56e5d2",
+     "x": 4,
+     "y": 6.92,
+     "tipo": "ct-af-rota",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-04T19:40:20.303Z",
+     "nome": "Ramal 25 mm (tê automático no tronco) → ponto de consumo (joelho azul)",
+     "forma": "retangulo",
+     "largura": 0.025,
+     "profundidade": 0.025,
+     "altura": 1.825,
+     "elevacao": 0.6,
+     "semY0": true,
+     "calha": {
+      "familia": "agua-fria",
+      "subtipo": "pvc-soldavel",
+      "medida": "25",
+      "fixacao": "raycast",
+      "pontos": [
+       [
+        0,
+        0,
+        1.8
+       ],
+       [
+        0,
+        0,
+        0
+       ]
+      ],
+      "pontas": "consumo"
+     },
+     "classes": [
+      "ct-af-rota"
+     ],
+     "layerId": "layer_2mr3oqp"
+    },
+    {
+     "id": "obj_f5gk1ws",
+     "x": 2.4,
+     "y": 6,
+     "tipo": "ct-ha-registro-gaveta",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-04T19:40:20.305Z",
+     "nome": "Registro de gaveta (prumada)",
+     "elevacao": 1.4,
+     "calha": {
+      "familia": "hidraulica",
+      "subtipo": "padrao",
+      "medida": "25"
+     },
+     "forma": "retangulo",
+     "semY0": true,
+     "largura": 0.064,
+     "profundidade": 0.064,
+     "altura": 0.104,
+     "classes": [
+      "ct-ha-registro-gaveta"
+     ],
+     "layerId": "layer_2mr3oqp"
+    },
+    {
+     "id": "obj_5rmz2k8",
+     "x": 6.2,
+     "y": 6.96,
+     "tipo": "ct-ha-valvula-descarga",
+     "piso": 0,
+     "angulo": 3.141592653589793,
+     "criadoEm": "2026-10-04T19:40:20.306Z",
+     "nome": "Válvula de descarga (acabamento)",
+     "elevacao": 1.05,
+     "calha": {
+      "familia": "hidraulica",
+      "subtipo": "padrao",
+      "medida": "25"
+     },
+     "forma": "retangulo",
+     "semY0": true,
+     "largura": 0.13,
+     "profundidade": 0.106,
+     "altura": 0.13,
+     "classes": [
+      "ct-ha-valvula-descarga"
+     ],
+     "layerId": "layer_2mr3oqp"
+    },
+    {
+     "id": "obj_bljky5t",
+     "x": 0.08,
+     "y": 2.5,
+     "tipo": "ct-af-rota",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-04T19:40:20.306Z",
+     "nome": "Água fria PVC branco roscável ¾\" (caps)",
+     "forma": "retangulo",
+     "largura": 0.026,
+     "profundidade": 3.026,
+     "altura": 0.026,
+     "elevacao": 1.6,
+     "semY0": true,
+     "calha": {
+      "familia": "agua-fria",
+      "subtipo": "pvc-roscavel",
+      "medida": "3/4",
+      "fixacao": "raycast",
+      "pontos": [
+       [
+        0,
+        -1.5,
+        0
+       ],
+       [
+        0,
+        1.5,
+        0
+       ]
+      ],
+      "pontas": "cap"
+     },
+     "classes": [
+      "ct-af-rota"
+     ],
+     "layerId": "layer_2mr3oqp"
+    },
+    {
+     "id": "obj_6u4bmbi",
+     "x": 9.92,
+     "y": 5.5,
+     "tipo": "ct-aq-rota",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-04T19:40:20.306Z",
+     "nome": "Água quente PPR verde 25 mm (joelhos, luvas)",
+     "forma": "retangulo",
+     "largura": 0.025,
+     "profundidade": 2.025,
+     "altura": 1.225,
+     "elevacao": 1,
+     "semY0": true,
+     "calha": {
+      "familia": "agua-quente",
+      "subtipo": "ppr",
+      "medida": "25",
+      "fixacao": "raycast",
+      "pontos": [
+       [
+        0,
+        1,
+        1.2
+       ],
+       [
+        0,
+        -1,
+        1.2
+       ],
+       [
+        0,
+        -1,
+        0
+       ]
+      ],
+      "pontaInicio": "cap",
+      "pontaFim": "consumo"
+     },
+     "classes": [
+      "ct-aq-rota"
+     ],
+     "layerId": "layer_2mr3oqp"
+    },
+    {
+     "id": "obj_d3r1f6n",
+     "x": 8.1,
+     "y": 6.92,
+     "tipo": "ct-aq-rota",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-04T19:40:20.306Z",
+     "nome": "Água quente CPVC bege 22 mm",
+     "forma": "retangulo",
+     "largura": 2.222,
+     "profundidade": 0.022,
+     "altura": 1.122,
+     "elevacao": 0.9,
+     "semY0": true,
+     "calha": {
+      "familia": "agua-quente",
+      "subtipo": "cpvc",
+      "medida": "22",
+      "fixacao": "raycast",
+      "pontos": [
+       [
+        -1.1,
+        0,
+        1.1
+       ],
+       [
+        1.1,
+        0,
+        1.1
+       ],
+       [
+        1.1,
+        0,
+        0
+       ]
+      ],
+      "pontas": "cap"
+     },
+     "classes": [
+      "ct-aq-rota"
+     ],
+     "layerId": "layer_2mr3oqp"
+    }
+   ],
+   "textos": [],
+   "portas": [],
+   "janelas": [],
+   "layers": [
+    {
+     "id": "layer_2mr3oqp",
+     "nome": "Camada 1",
+     "visivel": true,
+     "bloqueada": false,
+     "opacidade": 255,
+     "criadoEm": "2026-10-04T19:40:12.444Z"
+    },
+    {
+     "id": "layer_rm22zs4",
+     "nome": "Teto / forro (semitransparente no 2D)",
+     "visivel": true,
+     "bloqueada": false,
+     "opacidade": 70,
+     "criadoEm": "2026-10-04T19:40:20.294Z"
+    }
+   ],
+   "bounds": {
+    "minX": -4,
+    "minY": -4,
+    "maxX": 10,
+    "maxY": 7
+   },
+   "parentId": null,
+   "criadoEm": "2026-10-04T19:40:12.444Z",
+   "atualizadoEm": "2026-10-04T19:40:20.310Z",
+   "alturaPiso": 3,
+   "cameras": [],
+   "medidas2d": [],
+   "tracos2d": [],
+   "cabos": [],
+   "itens": [],
+   "fotos": []
+  }
+ ]
+}

@@ -1,0 +1,824 @@
+{
+ "versao": 1,
+ "exportadoEm": "2026-10-28T00:14:45.004Z",
+ "maps": [
+  {
+   "id": "map_lab_jardim_materiais",
+   "nome": "(296ª rodada) Laboratório de PCs, bancada, cabos ajustáveis, jardim vivo e materiais",
+   "criadoEm": "2026-10-28T00:14:37.517Z",
+   "walls": [],
+   "portas": [],
+   "janelas": [],
+   "medidas2d": [],
+   "camadasNos": [],
+   "layers": [
+    {
+     "id": "lay_lab",
+     "nome": "Laboratório de PCs",
+     "visivel": true,
+     "opacidade": 255
+    },
+    {
+     "id": "lay_limpeza",
+     "nome": "Limpeza (cabos ajustáveis)",
+     "visivel": true,
+     "opacidade": 255
+    },
+    {
+     "id": "lay_jardim",
+     "nome": "Jardim vivo",
+     "visivel": true,
+     "opacidade": 255
+    },
+    {
+     "id": "lay_mat",
+     "nome": "Biblioteca de materiais",
+     "visivel": true,
+     "opacidade": 255
+    }
+   ],
+   "cameras": [
+    {
+     "id": "camera_jardim296",
+     "x": 0.2,
+     "y": 3.6,
+     "piso": 0,
+     "layerId": "lay_jardim",
+     "nome": "Câmera do jardim (para o 📸 Render)",
+     "dirAngulo": 0,
+     "altura": 1.5,
+     "rotPerp": 0.32,
+     "roll": 0,
+     "camProps": null,
+     "components": [],
+     "historico": [],
+     "vanishCam": null,
+     "fotoId": null,
+     "criadoEm": "2026-10-28T00:14:37.517Z"
+    }
+   ],
+   "objects": [
+    {
+     "id": "obj_mesa_lab",
+     "tipo": "mesa",
+     "x": -3,
+     "y": -2,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-28T00:14:37.517Z",
+     "nome": "Bancada do laboratório",
+     "layerId": "lay_lab",
+     "classes": [
+      "mesa"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0,
+     "largura": 1.6,
+     "profundidade": 0.8,
+     "altura": 0.74,
+     "itemIds": []
+    },
+    {
+     "id": "obj_pc_lab1",
+     "tipo": "pc_laboratorio",
+     "x": -3.45,
+     "y": -2,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-28T00:14:37.517Z",
+     "nome": "PC de laboratório (modelo das fotos)",
+     "layerId": "lay_lab",
+     "classes": [
+      "pc_laboratorio"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0.74,
+     "largura": 0.18,
+     "profundidade": 0.39,
+     "altura": 0.37,
+     "itemIds": []
+    },
+    {
+     "id": "obj_pc_lab2",
+     "tipo": "pc_laboratorio",
+     "x": -2.95,
+     "y": -2,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-28T00:14:37.517Z",
+     "nome": "PC de laboratório com a tampa aberta",
+     "layerId": "lay_lab",
+     "classes": [
+      "pc_laboratorio"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0.74,
+     "largura": 0.18,
+     "profundidade": 0.39,
+     "altura": 0.37,
+     "pc": {
+      "tampaAberta": true
+     },
+     "itemIds": []
+    },
+    {
+     "id": "obj_mesa_banc",
+     "tipo": "mesa",
+     "x": -1.2,
+     "y": -2,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-28T00:14:37.517Z",
+     "nome": "Bancada de testes",
+     "layerId": "lay_lab",
+     "classes": [
+      "mesa"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0,
+     "largura": 1.2,
+     "profundidade": 0.7,
+     "altura": 0.74,
+     "itemIds": []
+    },
+    {
+     "id": "obj_testador",
+     "tipo": "testador-fonte-atx",
+     "x": -1.55,
+     "y": -2.1,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-28T00:14:37.517Z",
+     "nome": "Testador de fonte ATX",
+     "layerId": "lay_lab",
+     "classes": [
+      "testador-fonte-atx"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0.74,
+     "itemIds": [],
+     "largura": 0.118,
+     "profundidade": 0.056,
+     "altura": 0.023
+    },
+    {
+     "id": "obj_case_hd",
+     "tipo": "case-hd-externo",
+     "x": -1.25,
+     "y": -2.1,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-28T00:14:37.517Z",
+     "nome": "Case de HD externo (deitado)",
+     "layerId": "lay_lab",
+     "classes": [
+      "case-hd-externo"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0.74,
+     "itemIds": [],
+     "largura": 0.125,
+     "profundidade": 0.19,
+     "altura": 0.035
+    },
+    {
+     "id": "obj_case_hd2",
+     "tipo": "case-hd-externo",
+     "x": -1,
+     "y": -2.1,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-28T00:14:37.517Z",
+     "nome": "Case de HD externo (em pé)",
+     "layerId": "lay_lab",
+     "classes": [
+      "case-hd-externo"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0.74,
+     "modelo": "em_pe",
+     "itemIds": [],
+     "largura": 0.065,
+     "profundidade": 0.19,
+     "altura": 0.13
+    },
+    {
+     "id": "obj_fonte12",
+     "tipo": "fonte-12v-adaptador",
+     "x": -0.8,
+     "y": -1.9,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-28T00:14:37.517Z",
+     "nome": "Fonte 12 V",
+     "layerId": "lay_lab",
+     "classes": [
+      "fonte-12v-adaptador"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0.74,
+     "itemIds": [],
+     "largura": 0.14,
+     "profundidade": 0.06,
+     "altura": 0.037
+    },
+    {
+     "id": "obj_paraf",
+     "tipo": "parafuso-6-32",
+     "x": -1.4,
+     "y": -1.85,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-28T00:14:37.517Z",
+     "nome": "Parafuso 6-32",
+     "layerId": "lay_lab",
+     "classes": [
+      "parafuso-6-32"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0.74,
+     "itemIds": [],
+     "largura": 0.0095,
+     "profundidade": 0.012,
+     "altura": 0.0045
+    },
+    {
+     "id": "obj_vass1",
+     "tipo": "vassoura",
+     "x": 1,
+     "y": -2.2,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-28T00:14:37.517Z",
+     "nome": "Vassoura (cabo de fábrica)",
+     "layerId": "lay_limpeza",
+     "classes": [
+      "vassoura"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0,
+     "largura": 0.3,
+     "profundidade": 0.05,
+     "altura": 1.34,
+     "modelo": "pelo",
+     "itemIds": []
+    },
+    {
+     "id": "obj_vass2",
+     "tipo": "vassoura",
+     "x": 1.5,
+     "y": -2.2,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-28T00:14:37.517Z",
+     "nome": "Vassoura (cabo de bambu 1,50 m, gancho, empunhadura)",
+     "layerId": "lay_limpeza",
+     "classes": [
+      "vassoura"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0,
+     "largura": 0.3,
+     "profundidade": 0.05,
+     "altura": 1.67,
+     "modelo": "pelo",
+     "cabo": {
+      "comp": 1.5,
+      "mat": "bambu",
+      "ponta": "gancho",
+      "grip": true
+     },
+     "itemIds": []
+    },
+    {
+     "id": "obj_rodo1",
+     "tipo": "rodo",
+     "x": 2.1,
+     "y": -2.2,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-28T00:14:37.517Z",
+     "nome": "Rodo 60 cm (cabo inox 0,90 m)",
+     "layerId": "lay_limpeza",
+     "classes": [
+      "rodo"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0,
+     "largura": 0.6,
+     "profundidade": 0.03,
+     "altura": 0.99,
+     "modelo": "r60",
+     "cabo": {
+      "comp": 0.9,
+      "mat": "inox"
+     },
+     "itemIds": []
+    },
+    {
+     "id": "obj_pa1",
+     "tipo": "pa-lixo",
+     "x": 2.7,
+     "y": -2.2,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-28T00:14:37.517Z",
+     "nome": "Pá de lixo de cabo longo (1,10 m, aço pintado vermelho)",
+     "layerId": "lay_limpeza",
+     "classes": [
+      "pa-lixo"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0,
+     "largura": 0.28,
+     "profundidade": 0.22,
+     "altura": 1.25,
+     "modelo": "longa",
+     "cabo": {
+      "comp": 1.1,
+      "mat": "aco",
+      "cor": "#dc2626"
+     },
+     "itemIds": []
+    },
+    {
+     "id": "obj_vaso1",
+     "tipo": "vaso-cultivo",
+     "x": -1,
+     "y": 1.6,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-28T00:14:37.517Z",
+     "nome": "Vaso com maranta",
+     "layerId": "lay_jardim",
+     "classes": [
+      "vaso-cultivo"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0,
+     "largura": 0.32,
+     "profundidade": 0.32,
+     "altura": 0.29,
+     "modelo": "vaso",
+     "jardim": {
+      "u": 60,
+      "t": 1793146477719,
+      "plantas": [
+       {
+        "id": "pm1",
+        "esp": "maranta",
+        "lugar": 0,
+        "d": 40,
+        "s": 100,
+        "podas": 0,
+        "bonus": 0
+       }
+      ]
+     },
+     "itemIds": []
+    },
+    {
+     "id": "obj_jard1",
+     "tipo": "vaso-cultivo",
+     "x": -0.2,
+     "y": 1.6,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-28T00:14:37.517Z",
+     "nome": "Jardineira de alfaces (3 idades)",
+     "layerId": "lay_jardim",
+     "classes": [
+      "vaso-cultivo"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0,
+     "largura": 0.6,
+     "profundidade": 0.2,
+     "altura": 0.18,
+     "modelo": "jardineira",
+     "jardim": {
+      "u": 60,
+      "t": 1793146477719,
+      "plantas": [
+       {
+        "id": "pa1",
+        "esp": "alface",
+        "lugar": 0,
+        "d": 3,
+        "s": 100,
+        "podas": 0,
+        "bonus": 0
+       },
+       {
+        "id": "pa2",
+        "esp": "alface",
+        "lugar": 1,
+        "d": 12,
+        "s": 100,
+        "podas": 0,
+        "bonus": 0
+       },
+       {
+        "id": "pa3",
+        "esp": "alface",
+        "lugar": 2,
+        "d": 32,
+        "s": 100,
+        "podas": 0,
+        "bonus": 0
+       }
+      ]
+     },
+     "itemIds": []
+    },
+    {
+     "id": "obj_cant1",
+     "tipo": "vaso-cultivo",
+     "x": 0.9,
+     "y": 1.4,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-28T00:14:37.517Z",
+     "nome": "Canteiro elevado (girassol, tomate, manjericão — 2 lugares livres)",
+     "layerId": "lay_jardim",
+     "classes": [
+      "vaso-cultivo"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0,
+     "largura": 1.2,
+     "profundidade": 0.6,
+     "altura": 0.36,
+     "modelo": "canteiro",
+     "jardim": {
+      "u": 50,
+      "t": 1793146477719,
+      "plantas": [
+       {
+        "id": "pg1",
+        "esp": "girassol",
+        "lugar": 0,
+        "d": 60,
+        "s": 100,
+        "podas": 0,
+        "bonus": 0
+       },
+       {
+        "id": "pt1",
+        "esp": "tomate",
+        "lugar": 1,
+        "d": 50,
+        "s": 100,
+        "podas": 0,
+        "bonus": 0
+       },
+       {
+        "id": "pj1",
+        "esp": "manjericao",
+        "lugar": 2,
+        "d": 30,
+        "s": 100,
+        "podas": 0,
+        "bonus": 0
+       },
+       {
+        "id": "pt2",
+        "esp": "tomate",
+        "lugar": 3,
+        "d": 8,
+        "s": 100,
+        "podas": 0,
+        "bonus": 0
+       }
+      ]
+     },
+     "itemIds": []
+    },
+    {
+     "id": "obj_sem1",
+     "tipo": "semente-pacote",
+     "x": -0.5,
+     "y": 2.2,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-28T00:14:37.517Z",
+     "nome": "Sementes de girassol",
+     "layerId": "lay_jardim",
+     "classes": [
+      "semente-pacote"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0,
+     "largura": 0.09,
+     "profundidade": 0.01,
+     "altura": 0.14,
+     "modelo": "girassol",
+     "itemIds": []
+    },
+    {
+     "id": "obj_sem2",
+     "tipo": "semente-pacote",
+     "x": -0.35,
+     "y": 2.2,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-28T00:14:37.517Z",
+     "nome": "Sementes de manjericão",
+     "layerId": "lay_jardim",
+     "classes": [
+      "semente-pacote"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0,
+     "largura": 0.09,
+     "profundidade": 0.01,
+     "altura": 0.14,
+     "modelo": "manjericao",
+     "itemIds": []
+    },
+    {
+     "id": "obj_tes1",
+     "tipo": "tesoura-poda",
+     "x": -0.15,
+     "y": 2.2,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-28T00:14:37.517Z",
+     "nome": "Tesoura de poda",
+     "layerId": "lay_jardim",
+     "classes": [
+      "tesoura-poda"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0,
+     "largura": 0.06,
+     "profundidade": 0.2,
+     "altura": 0.03,
+     "modelo": "padrao",
+     "itemIds": []
+    },
+    {
+     "id": "obj_reg1",
+     "tipo": "regador",
+     "x": 0.2,
+     "y": 2.2,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-28T00:14:37.517Z",
+     "nome": "Regador cheio",
+     "layerId": "lay_jardim",
+     "classes": [
+      "regador"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0,
+     "modelo": "plastico_5",
+     "liquido": {
+      "tipo": "agua",
+      "nivel": 1
+     },
+     "itemIds": [],
+     "largura": 0.18,
+     "profundidade": 0.46,
+     "altura": 0.3
+    },
+    {
+     "id": "obj_paz1",
+     "tipo": "pazinha-jardim",
+     "x": 0.5,
+     "y": 2.2,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-28T00:14:37.517Z",
+     "nome": "Pazinha com cabo longo (25 cm, furo para pendurar)",
+     "layerId": "lay_jardim",
+     "classes": [
+      "pazinha-jardim"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0,
+     "largura": 0.06,
+     "profundidade": 0.44,
+     "altura": 0.035,
+     "modelo": "estreita",
+     "cabo": {
+      "comp": 0.25,
+      "ponta": "furo"
+     },
+     "itemIds": []
+    },
+    {
+     "id": "obj_mat_carvalho",
+     "tipo": "caixa",
+     "x": 3.6,
+     "y": -0.6,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-28T00:14:37.517Z",
+     "nome": "Carvalho",
+     "layerId": "lay_mat",
+     "classes": [
+      "caixa"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0,
+     "largura": 0.6,
+     "profundidade": 0.6,
+     "altura": 0.6,
+     "material284": "bib:carvalho",
+     "itemIds": []
+    },
+    {
+     "id": "obj_mat_inox",
+     "tipo": "caixa",
+     "x": 4.4,
+     "y": -0.6,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-28T00:14:37.517Z",
+     "nome": "Aço inox escovado",
+     "layerId": "lay_mat",
+     "classes": [
+      "caixa"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0,
+     "largura": 0.6,
+     "profundidade": 0.6,
+     "altura": 0.6,
+     "material284": "bib:inox",
+     "itemIds": []
+    },
+    {
+     "id": "obj_mat_latao",
+     "tipo": "caixa",
+     "x": 5.2,
+     "y": -0.6,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-28T00:14:37.517Z",
+     "nome": "Latão",
+     "layerId": "lay_mat",
+     "classes": [
+      "caixa"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0,
+     "largura": 0.6,
+     "profundidade": 0.6,
+     "altura": 0.6,
+     "material284": "bib:latao",
+     "itemIds": []
+    },
+    {
+     "id": "obj_mat_galvanizado",
+     "tipo": "caixa",
+     "x": 6,
+     "y": -0.6,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-28T00:14:37.517Z",
+     "nome": "Aço galvanizado",
+     "layerId": "lay_mat",
+     "classes": [
+      "caixa"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0,
+     "largura": 0.6,
+     "profundidade": 0.6,
+     "altura": 0.6,
+     "material284": "bib:galvanizado",
+     "itemIds": []
+    },
+    {
+     "id": "obj_mat_granito-preto",
+     "tipo": "caixa",
+     "x": 3.6,
+     "y": 0.20000000000000007,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-28T00:14:37.517Z",
+     "nome": "Granito preto",
+     "layerId": "lay_mat",
+     "classes": [
+      "caixa"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0,
+     "largura": 0.6,
+     "profundidade": 0.6,
+     "altura": 0.6,
+     "material284": "bib:granito-preto",
+     "itemIds": []
+    },
+    {
+     "id": "obj_mat_marmore",
+     "tipo": "caixa",
+     "x": 4.4,
+     "y": 0.20000000000000007,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-28T00:14:37.517Z",
+     "nome": "Mármore branco",
+     "layerId": "lay_mat",
+     "classes": [
+      "caixa"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0,
+     "largura": 0.6,
+     "profundidade": 0.6,
+     "altura": 0.6,
+     "material284": "bib:marmore",
+     "itemIds": []
+    },
+    {
+     "id": "obj_mat_couro",
+     "tipo": "caixa",
+     "x": 5.2,
+     "y": 0.20000000000000007,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-28T00:14:37.517Z",
+     "nome": "Couro",
+     "layerId": "lay_mat",
+     "classes": [
+      "caixa"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0,
+     "largura": 0.6,
+     "profundidade": 0.6,
+     "altura": 0.6,
+     "material284": "bib:couro",
+     "itemIds": []
+    },
+    {
+     "id": "obj_mat_vidro-fume",
+     "tipo": "caixa",
+     "x": 6,
+     "y": 0.20000000000000007,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-28T00:14:37.517Z",
+     "nome": "Vidro fumê",
+     "layerId": "lay_mat",
+     "classes": [
+      "caixa"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0,
+     "largura": 0.6,
+     "profundidade": 0.6,
+     "altura": 0.6,
+     "material284": "bib:vidro-fume",
+     "itemIds": []
+    }
+   ],
+   "atualizadoEm": "2026-10-28T00:14:42.899Z",
+   "alturaPiso": 2.8,
+   "textos": [],
+   "tracos2d": [],
+   "parentId": null,
+   "cabos": [],
+   "itens": [],
+   "fotos": [
+    {
+     "id": "camera_jardim296",
+     "x": 0.2,
+     "y": 3.6,
+     "piso": 0,
+     "nome": "Câmera do jardim (para o 📸 Render)",
+     "layerId": "lay_jardim",
+     "dirAngulo": 0,
+     "altura": 1.5,
+     "rotPerp": 0.32,
+     "roll": 0,
+     "dataUrl": null,
+     "thumbDataUrl": null,
+     "vanishCam": null,
+     "camProps": null,
+     "components": [],
+     "historico": [],
+     "fotoId": null,
+     "__cameraObjeto": true
+    }
+   ],
+   "bounds": {
+    "minX": -4,
+    "minY": -4,
+    "maxX": 6,
+    "maxY": 4
+   },
+   "pcCabos": [],
+   "chamados": {
+    "lista": [],
+    "pontos": 0,
+    "auto": false,
+    "intervaloH": 8,
+    "n": 0
+   }
+  }
+ ]
+}

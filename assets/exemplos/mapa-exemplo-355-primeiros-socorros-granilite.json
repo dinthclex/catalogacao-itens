@@ -1,0 +1,202 @@
+{
+ "versao": 1,
+ "exportadoEm": "2026-11-30T23:00:00.000Z",
+ "_leiaMe355": "No Ver em 3D, E ou 2 cliques abre a tampa/porta das caixas de primeiros socorros. Os granilites A e B usam \"Continuar o desenho\" (as juntas se alinham); o C está deslocado e inclinado (🧭 Ajuste da textura).",
+ "maps": [
+  {
+   "id": "map_exemplo_355",
+   "nome": "Exemplo 355ª — primeiros socorros e granilite (deslocar, inclinar, contínuo)",
+   "modo": "manual",
+   "walls": [],
+   "points": [],
+   "trilha": [],
+   "textos": [],
+   "portas": [],
+   "janelas": [],
+   "medidas2d": [],
+   "objects": [
+    {
+     "id": "m355_0",
+     "tipo": "mesa",
+     "modelo": "escritorio120",
+     "x": 1.0,
+     "y": 2,
+     "angulo": 0,
+     "layerId": "layer_ex355",
+     "piso": 0,
+     "largura": 1.0,
+     "profundidade": 0.6,
+     "altura": 0.75,
+     "forma": "retangulo"
+    },
+    {
+     "id": "ps355_maleta",
+     "tipo": "caixa-primeiros-socorros",
+     "modelo": "maleta",
+     "x": 1.0,
+     "y": 2,
+     "angulo": 0,
+     "layerId": "layer_ex355",
+     "piso": 0,
+     "largura": 0.4,
+     "profundidade": 0.22,
+     "altura": 0.18,
+     "forma": "retangulo",
+     "nome": "Primeiros socorros — maleta",
+     "elevacao": 0.75
+    },
+    {
+     "id": "ps355_armario",
+     "tipo": "caixa-primeiros-socorros",
+     "modelo": "armario",
+     "x": 2.2,
+     "y": 2,
+     "angulo": 0,
+     "layerId": "layer_ex355",
+     "piso": 0,
+     "largura": 0.4,
+     "profundidade": 0.15,
+     "altura": 0.5,
+     "forma": "retangulo",
+     "nome": "Primeiros socorros — armario",
+     "elevacao": 1.3
+    },
+    {
+     "id": "m355_2",
+     "tipo": "mesa",
+     "modelo": "escritorio120",
+     "x": 3.4,
+     "y": 2,
+     "angulo": 0,
+     "layerId": "layer_ex355",
+     "piso": 0,
+     "largura": 1.0,
+     "profundidade": 0.6,
+     "altura": 0.75,
+     "forma": "retangulo"
+    },
+    {
+     "id": "ps355_bolsa",
+     "tipo": "caixa-primeiros-socorros",
+     "modelo": "bolsa",
+     "x": 3.4,
+     "y": 2,
+     "angulo": 0,
+     "layerId": "layer_ex355",
+     "piso": 0,
+     "largura": 0.3,
+     "profundidade": 0.15,
+     "altura": 0.2,
+     "forma": "retangulo",
+     "nome": "Primeiros socorros — bolsa",
+     "elevacao": 0.75
+    },
+    {
+     "id": "m355_3",
+     "tipo": "mesa",
+     "modelo": "escritorio120",
+     "x": 4.6,
+     "y": 2,
+     "angulo": 0,
+     "layerId": "layer_ex355",
+     "piso": 0,
+     "largura": 1.0,
+     "profundidade": 0.6,
+     "altura": 0.75,
+     "forma": "retangulo"
+    },
+    {
+     "id": "ps355_medicamentos",
+     "tipo": "caixa-primeiros-socorros",
+     "modelo": "medicamentos",
+     "x": 4.6,
+     "y": 2,
+     "angulo": 0,
+     "layerId": "layer_ex355",
+     "piso": 0,
+     "largura": 0.32,
+     "profundidade": 0.22,
+     "altura": 0.12,
+     "forma": "retangulo",
+     "nome": "Primeiros socorros — medicamentos",
+     "elevacao": 0.75
+    },
+    {
+     "id": "pg355_a",
+     "tipo": "piso",
+     "x": 3,
+     "y": 6,
+     "angulo": 0,
+     "layerId": "layer_ex355",
+     "piso": 0,
+     "largura": 6,
+     "profundidade": 2.03,
+     "altura": 0.02,
+     "forma": "retangulo",
+     "padrao": "granilite",
+     "texTransf354": {
+      "mundo": true
+     },
+     "nome": "Granilite A (contínuo)"
+    },
+    {
+     "id": "pg355_b",
+     "tipo": "piso",
+     "x": 9,
+     "y": 6,
+     "angulo": 0,
+     "layerId": "layer_ex355",
+     "piso": 0,
+     "largura": 6,
+     "profundidade": 2.03,
+     "altura": 0.02,
+     "forma": "retangulo",
+     "padrao": "granilite",
+     "texTransf354": {
+      "mundo": true
+     },
+     "nome": "Granilite B (contínuo com o A)"
+    },
+    {
+     "id": "pg355_c",
+     "tipo": "piso",
+     "x": 6,
+     "y": 9,
+     "angulo": 0,
+     "layerId": "layer_ex355",
+     "piso": 0,
+     "largura": 6,
+     "profundidade": 2.03,
+     "altura": 0.02,
+     "forma": "retangulo",
+     "padrao": "granilite",
+     "texTransf354": {
+      "offX": 40,
+      "skew": 20
+     },
+     "nome": "Granilite C (deslocado 40 cm e inclinado 20°)"
+    }
+   ],
+   "layers": [
+    {
+     "id": "layer_ex355",
+     "nome": "Objetos 355",
+     "visivel": true,
+     "bloqueada": false,
+     "opacidade": 255,
+     "criadoEm": "2026-11-30T23:00:00.000Z"
+    }
+   ],
+   "bounds": {
+    "minX": 0,
+    "minY": 0,
+    "maxX": 12,
+    "maxY": 11
+   },
+   "parentId": null,
+   "criadoEm": "2026-11-30T23:00:00.000Z",
+   "atualizadoEm": "2026-11-30T23:00:00.000Z",
+   "alturaPiso": 2.8
+  }
+ ]
+}

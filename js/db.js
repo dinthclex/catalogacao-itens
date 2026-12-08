@@ -46,7 +46,7 @@
  *   /salvo" da barra de status (ver infobar.js).
  * - _notifyDbError: toast padronizado de erro de banco (storage cheio etc.).
  * - tx: helper de transação IndexedDB (Promise em cima de `IDBTransaction`).
- * - _flushMapSave/flushPendingMapSaves: força a gravação de um `saveMap`
+ * - flushPendingMapSaves ([217ª] → PersistenceStateManager.salvarAgora): força a gravação de um `saveMap`
  *   debounced pendente (ex. antes de fechar a aba/trocar de tela).
  * - reqToPromise: `IDBRequest` -> Promise.
  * - uuid/nowISO: geração de id/timestamp ISO usados em todo registro novo.
@@ -117,7 +117,8 @@ const DB_NAME = 'catalogacao_itens_db' + (function () { try { return localStorag
 // já usado pelas outras stores) associado a um NOME (o mesmo texto que vai
 // no campo `modeloArquivo` do perfil, ex. 'monitor.glb') — não por tipo, já
 // que o mesmo arquivo pode, em tese, ser reaproveitado por perfis diferentes.
-const DB_VERSION = 6;
+/* [217ª] 6 → 7: store nova `mapChunks` (blocos regionais do mapa, ver js/persistence-state.js). */
+const DB_VERSION = 7;
 
 const STORES = {
   items: 'items',
@@ -136,18 +137,14 @@ const STORES = {
   // dá pra ler/gravar cada nível independente sem precisar reescrever o
   // outro.
   objectModels: 'objectModels',
+  /* [217ª] blocos regionais dos mapas (chave `k` = "mapa|coleção|andar|célula|faixa#n"), índice por mapa — ver js/persistence-state.js */
+  mapChunks: 'mapChunks',
 };
 
 let _dbPromise = null;
 
-function openDB() {
-  if (_dbPromise) return _dbPromise;
-  _dbPromise = new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB_NAME, DB_VERSION);
-
-    req.onupgradeneeded = (ev) => {
-      const db = req.result;
-      const upgradeTx = req.transaction;
+/* [235ª] estrutura do banco (criação DEFENSIVA: só cria store/índice que ainda não existe) — usada pelo cão de guarda de conexão */
+function _upgradeDB(db, upgradeTx, ev) {
 
       if (!db.objectStoreNames.contains(STORES.items)) {
         const items = db.createObjectStore(STORES.items, { keyPath: 'id' });
@@ -212,8 +209,31 @@ function openDB() {
       if (!db.objectStoreNames.contains(STORES.modelos3d)) {
         db.createObjectStore(STORES.modelos3d, { keyPath: 'nome' });
       }
-    };
+      /* [217ª] blocos regionais dos mapas — só os blocos alterados são regravados (PersistenceStateManager) */
+      if (!db.objectStoreNames.contains(STORES.mapChunks)) {
+        const ch = db.createObjectStore(STORES.mapChunks, { keyPath: 'k' });
+        ch.createIndex('mapId', 'mapId', { unique: false });
+      }
+    
+}
 
+/* [235ª] CÃES DE GUARDA (js/core/ResilientIndexedDBWatchdog.js): a conexão deixou de ser uma Promise eterna em cache — se ela for fechada
+ * por fora (versionchange, navegador, limpeza de dados) é descartada e reaberta; transações têm prazo e são repetidas quando a conexão
+ * estava fechando (o erro "The database connection is closing" que travava o app); VersionError abre na versão do disco; banco fora do
+ * ar → contingência em memória. Sem o arquivo do cão de guarda, o comportamento antigo continua abaixo. */
+const _KEYPATHS = { items: 'id', types: 'nome', sectors: 'nome', maps: 'id', mapPhotos: 'id', settings: 'key', modelos3d: 'nome', objectModels: 'id', mapChunks: 'k' };
+const DBWatchdog = window.ResilientIndexedDBWatchdog ? new window.ResilientIndexedDBWatchdog({
+  nome: DB_NAME, versao: DB_VERSION, upgrade: _upgradeDB, stores: Object.values(STORES), keyPaths: _KEYPATHS,
+  notificar: (err, contexto, amigavel, extra) => _notifyDbError(err, contexto, { amigavel, recuperavel: !!(extra && extra.recuperavel) }),
+}) : null;
+window.DBWatchdog = DBWatchdog;
+
+function openDB() {
+  if (DBWatchdog) return DBWatchdog.conexao();
+  if (_dbPromise) return _dbPromise;
+  _dbPromise = new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = (ev) => _upgradeDB(req.result, req.transaction, ev);
     req.onsuccess = () => {
       const db = req.result;
       // Permite várias abas/janelas deste app abertas AO MESMO TEMPO sem
@@ -353,18 +373,28 @@ function _emitSaveStatus(status) {
 // ---------- Notificação centralizada de erro (ver comentário no topo do arquivo) ----------
 let _lastDbErrorMsg = '';
 let _lastDbErrorAt = 0;
-function _notifyDbError(err, contexto) {
+function _notifyDbError(err, contexto, extra) {
   const msg = (err && err.message) || String(err || 'Erro desconhecido');
   const agora = Date.now();
+  /* [235ª] pedido verbatim: "ao dar algum problema no salvamento do IndexedDB, o erro deve ficar na aba erros [...] Além do erro de console
+   * (F12), deve aparecer uma mensagem do que se trata, por exemplo, 'Ao tentar guardar no banco de dados do navegador, houve um erro no
+   * processo de gravação', em seguida o erro do console." — todo erro vai para a aba "Erros" do Monitor do IndexedDB (sem o filtro de
+   * repetição: lá aparece cada ocorrência, com contador). */
+  extra = extra || {};
+  const W = window.ResilientIndexedDBWatchdog, chave = W ? W.classificar(err, extra.modo || (/abrir/.test(contexto) ? 'abrir' : (/readwrite/.test(contexto) ? 'readwrite' : 'readonly'))) : '';
+  const amigavel = extra.amigavel || (W ? W.AMIGAVEL[chave] : '') || 'Houve um erro ao acessar o banco de dados do navegador';
+  const textoConsole = `Erro no banco de dados (${contexto}): ${(err && err.name) || 'Error'}: ${msg}`;
+  try { window.DBMonitor?.registrarErro?.({ em: agora, contexto, amigavel, console: textoConsole, nome: (err && err.name) || '', mensagem: msg, pilha: (err && err.stack) || '', rotulo: extra.rotulo || '', recuperavel: !!extra.recuperavel }); } catch (e) { /* o registro nunca derruba o app */ }
+  if (extra.recuperavel) { console.warn(amigavel + ' — ' + textoConsole); return; }
   // Evita "spam" de toasts idênticos quando várias operações falham quase ao
   // mesmo tempo (ex.: excluir vários itens em lote com o disco sem espaço) —
   // um aviso já visível de sobra pra entender que algo deu errado; a mesma
   // mensagem só aparece de novo depois de 4s sem repetir.
   if (msg === _lastDbErrorMsg && (agora - _lastDbErrorAt) < 4000) return;
   _lastDbErrorMsg = msg; _lastDbErrorAt = agora;
-  console.error(`Erro no banco de dados (${contexto}):`, err);
+  console.error(amigavel + '. ' + `Erro no banco de dados (${contexto}):`, err);
   if (window.Utils && typeof Utils.toast === 'function') {
-    Utils.toast(`⚠️ Erro ao acessar o banco de dados: ${msg}`, { type: 'danger', duration: 6000 });
+    Utils.toast(`⚠️ ${amigavel}. ${msg} (detalhes na aba "Erros" do Monitor do IndexedDB)`, { type: 'danger', duration: 7000 });
   }
   window.EventLog?.log?.(`Erro no banco de dados (${contexto}): ${msg}`, { tipo: 'erro' });
 }
@@ -387,24 +417,34 @@ function _notifyDbError(err, contexto) {
 // readwrite sobre a MESMA store rodam uma de cada vez, e o `openDB()` também entra na conta) e/ou thread principal ocupada
 // (a conclusão só é entregue quando o JS livra — ver o JSON.stringify de 22 s citado acima). O rótulo (ex.: `setSetting("x")`)
 // agora aparece no log e na janela 💾 do monitor, para identificar QUEM gravou.
-function tx(storeNames, mode, fn, rotulo) {
+// [184ª] 5º parâmetro opcional `opc.silencioso`: grava sem acender o indicador de salvamento (gravações da SIMULAÇÃO — relógio do
+// cenário, bateria do no-break, vazamento escorrendo — não são alterações da pessoa; pedido verbatim: "deve salvar coisas só quando
+// houver alterações"). Erro continua aparecendo sempre.
+function tx(storeNames, mode, fn, rotulo, opc) {
   const isWrite = mode === 'readwrite'; // só grava de verdade nesse modo — leitura não dispara o aviso
-  if (isWrite) _emitSaveStatus('saving');
+  const _avisa = isWrite && !(opc && opc.silencioso);
+  if (_avisa) _emitSaveStatus('saving');
   const _dbgNomes = Array.isArray(storeNames) ? storeNames.join('+') : storeNames;
   const _dbgInicio = performance.now();
   const _mon = window.DBMonitor && window.DBMonitor.inicio ? window.DBMonitor.inicio({ stores: _dbgNomes, modo: mode, rotulo: rotulo || '' }) : 0;
   const _rot = rotulo ? ` [${rotulo}]` : '';
   console.log(`[DB] tx(${_dbgNomes}, ${mode})${_rot} iniciada...`);
-  return openDB().then((db) => new Promise((resolve, reject) => {
-    const t = db.transaction(storeNames, mode);
+  /* [235ª] com o cão de guarda: prazo (5 s nos lotes do mapa), repetição em "connection is closing", contingência */
+  const _exec = DBWatchdog ? DBWatchdog.executeSafeTransaction(storeNames, mode, fn, { durabilidade: opc && opc.durabilidade, lote: !!(opc && opc.lote), timeout: opc && opc.timeout, silencioso: !!(opc && opc.silencioso), rotulo, instrumentar: _mon ? (t) => window.DBMonitor.instrumentar(t, _mon) : null }) : null;
+  return (_exec || openDB().then((db) => new Promise((resolve, reject) => {
+    /* [217ª] opc.durabilidade ('relaxed'): o 'complete' chega quando o SO recebeu os dados, sem esperar o flush do disco
+     *  (padrão do Firefox/Safari e do Chrome 121+; aqui explícito para navegadores mais antigos — ver pesquisa, seção 30) */
+    let t;
+    try { t = (opc && opc.durabilidade && isWrite) ? db.transaction(storeNames, mode, { durability: opc.durabilidade }) : db.transaction(storeNames, mode); }
+    catch (e) { t = db.transaction(storeNames, mode); }
     if (_mon) { try { window.DBMonitor.instrumentar(t, _mon); } catch (e) { /* só métrica */ } }
     let result;
     Promise.resolve(fn(t)).then((r) => { result = r; }).catch(reject);
     t.oncomplete = () => resolve(result);
     t.onerror = () => reject(t.error);
     t.onabort = () => reject(t.error || new Error('Transação abortada'));
-  })).then((result) => {
-    if (isWrite) _emitSaveStatus('saved');
+  }))).then((result) => {
+    if (_avisa) _emitSaveStatus('saved');
     if (_mon) { try { window.DBMonitor.fim(_mon, true); } catch (e) { /* só métrica */ } }
     console.log(`[DB] tx(${_dbgNomes}, ${mode})${_rot} concluída em ${(performance.now() - _dbgInicio).toFixed(0)}ms`);
     return result;
@@ -412,7 +452,10 @@ function tx(storeNames, mode, fn, rotulo) {
     if (isWrite) _emitSaveStatus('error');
     if (_mon) { try { window.DBMonitor.fim(_mon, false); } catch (e) { /* só métrica */ } }
     console.log(`[DB] tx(${_dbgNomes}, ${mode})${_rot} FALHOU após ${(performance.now() - _dbgInicio).toFixed(0)}ms:`, err);
-    _notifyDbError(err, `${mode} em ${_dbgNomes}`);
+    /* [236ª] gravação em lote do mapa que estourou o prazo (máquina sobrecarregada) é refeita sozinha pelo gerenciador de persistência —
+       vai para a aba Erros como recuperável (aviso), não como erro grave no console */
+    const _rec = !!(opc && opc.lote) && !!err && (err.name === 'TimeoutError' || /prazo|timeout/i.test(String(err.message || '')));
+    _notifyDbError(err, `${mode} em ${_dbgNomes}`, { modo: mode, rotulo, recuperavel: _rec });
     throw err;
   });
 }
@@ -456,20 +499,10 @@ function txBg(storeNames, mode, fn, rotulo) {
 // que esse debounce resolveu; nem um valor absurdamente alto, que devolve
 // o próprio arquivo/notificação "salvo" atrasada demais pro gosto de
 // alguém que queira aumentar em vez de diminuir).
-const MAP_SAVE_DEBOUNCE_DEFAULT_MS = 1000;
+const MAP_SAVE_DEBOUNCE_DEFAULT_MS = 3000;   /* [217ª] 1 s → 3 s: pedido "acione um timer interno (ex: 3 a 5 segundos de atraso)" — agora é debounce de verdade (reinicia a cada alteração) */
 const MAP_SAVE_DEBOUNCE_MIN_MS = 200;
 const MAP_SAVE_DEBOUNCE_MAX_MS = 15000;
-const _pendingMapSaves = new Map(); // id do mapa -> { rec, timer, waiters:[{resolve,reject}] }
-
-function _flushMapSave(id) {
-  const pending = _pendingMapSaves.get(id);
-  if (!pending) return Promise.resolve();
-  _pendingMapSaves.delete(id);
-  clearTimeout(pending.timer);
-  return tx([STORES.maps], 'readwrite', (t) => reqToPromise(t.objectStore(STORES.maps).put(pending.rec)), `saveMap(${id})`)
-    .then(() => { pending.waiters.forEach((w) => w.resolve(cloneRec(pending.rec))); })
-    .catch((e) => { pending.waiters.forEach((w) => w.reject(e)); });
-}
+/* [217ª] `_pendingMapSaves`/`_flushMapSave`/assinatura da 184ª REMOVIDOS — substituídos pelo PersistenceStateManager (ver saveMap). */
 
 // Chamado por mapview.js ao sair da tela Mapa (ver _unmountPlanta) — não faz
 // sentido deixar uma gravação pendente "no ar" depois que a pessoa já saiu
@@ -478,9 +511,10 @@ function _flushMapSave(id) {
 // janela de espera (o próprio risco que passa a existir por adiar a
 // gravação — antes disso, gravação imediata não tinha essa lacuna).
 function flushPendingMapSaves() {
-  return Promise.all([..._pendingMapSaves.keys()].map(_flushMapSave));
+  /* [217ª] agora quem guarda as pendências é o PersistenceStateManager (blocos sujos, uma transação por mapa) */
+  return PSM.salvarAgora('flushPendingMapSaves');
 }
-window.addEventListener('pagehide', () => { flushPendingMapSaves(); });
+/* [217ª] pagehide/visibilitychange/beforeunload/Ctrl+S: ver PSM.instalarGatilhos() logo abaixo de `_mapsCache`. */
 
 function reqToPromise(req) {
   return new Promise((resolve, reject) => {
@@ -541,9 +575,40 @@ function makeStoreCache(storeName, keyPath) {
 const _itemsCache = makeStoreCache(STORES.items, 'id');
 const _typesCache = makeStoreCache(STORES.types, 'nome');
 const _sectorsCache = makeStoreCache(STORES.sectors, 'nome');
-const _mapsCache = makeStoreCache(STORES.maps, 'id');
+/* [217ª] O cache dos mapas É o estado em RAM do PersistenceStateManager (`activeState`): a carga lê `maps` + `mapChunks` numa
+ *  transação e remonta os mapas; depois disso toda leitura é síncrona na RAM e toda gravação passa pelo debounce/blocos sujos. */
+const PSM = new window.PersistenceStateManager({ tx, reqToPromise, STORES, openDB });
+window.PSM = PSM;
+const _mapsCache = (function () {
+  let pronto = null;
+  return {
+    async ensure() {
+      if (!pronto) pronto = PSM.carregarTudo().catch((e) => { pronto = null; throw e; });
+      await pronto;
+      return PSM.activeState;
+    },
+  };
+})();
+PSM.instalarGatilhos();
 const _mapPhotosCache = makeStoreCache(STORES.mapPhotos, 'id');
 const _settingsCache = makeStoreCache(STORES.settings, 'key');
+/* [305ª] PADRÕES DO APP da versão exportada — pedido verbatim: "Deve haver algum jeito de definir os 'padrões do app' para a versão exportada. Isto pode
+ * se dar, navegando pela prévia do app, na janela de exportação da versão do app, no modo 'detalhado', ir ativando e desativando opções, selecionando
+ * outras opções que tem esta sistemática. Um botão de 'definir padrões' pega todos os estados atuais da prévia e define como padrões da versão exportada."
+ * js/funcionalidades-ativas.js da versão exportada traz window.PADROES_APP = { settings: {chave: valor}, local: {chave: texto}, id }; na pré-visualização
+ * vem de window.__PADROES_PREVIA (js/previa-exportacao.js). Configuração AUSENTE no banco → vale o padrão (DB.getSetting/getAllSettings): o que a pessoa
+ * mudar continua dela, e "Configurações de fábrica" volta para estes padrões. localStorage: as chaves ausentes são preenchidas uma vez por conjunto de
+ * padrões (marca 'padroesAppAplicados'). No app completo PADROES_APP = null: nada muda. */
+function _padroesApp() { const p = window.__PADROES_PREVIA || window.PADROES_APP; return p && typeof p === 'object' ? p : null; }
+const _copiaPadrao = (v) => { try { return v && typeof v === 'object' ? JSON.parse(JSON.stringify(v)) : v; } catch (e) { return v; } };
+(function aplicarPadroesLocais() {
+  try {
+    const p = _padroesApp(); if (!p || !p.local || typeof p.local !== 'object') return;
+    const marca = String(p.id || ''); if (localStorage.getItem('padroesAppAplicados') === marca && marca) return;
+    Object.keys(p.local).forEach((k) => { if (localStorage.getItem(k) === null && typeof p.local[k] === 'string') localStorage.setItem(k, p.local[k]); });
+    localStorage.setItem('padroesAppAplicados', marca);
+  } catch (e) { /* sem localStorage */ }
+})();
 
 // NOVO (07/09/2026) — população inicial de `_saveDestinoCache` (declarado
 // mais acima, perto de `_emitSaveStatus`) — precisa vir AQUI, depois de
@@ -564,6 +629,9 @@ _settingsCache.ensure().then((map) => {
   // comentário grande acima de '_saveDestinoCache') — default false, igual
   // sempre foi.
   _saveDestinoCache.guardarServidor = !!map.get('autoSaveAtivo')?.value;
+  /* [217ª] tempo de inatividade antes de gravar o mapa (Configurações › ⏱️ Velocidade de salvamento) */
+  const dbms = Number(map.get('mapSaveDebounceMs')?.value);
+  if (Number.isFinite(dbms)) PSM.debounceMs = Math.min(MAP_SAVE_DEBOUNCE_MAX_MS, Math.max(MAP_SAVE_DEBOUNCE_MIN_MS, dbms));
 }).catch(() => {});
 const _objectModelsCache = makeStoreCache(STORES.objectModels, 'id');
 
@@ -976,6 +1044,14 @@ const DBApi = {
     return cloneRec(map.get(id));
   },
 
+  /** [217ª] índice patrimônio → item, montado UMA vez a partir do cache em RAM (para importações em lote como o TextDataBridge,
+   *  que antes varria todos os itens a cada patrimônio lido). Devolve Map(patrimonio → item clonado). */
+  async mapaPatrimonios() {
+    const map = await _itemsCache.ensure(), idx = new Map();
+    for (const it of map.values()) { if (it.patrimonio != null && !idx.has(it.patrimonio)) idx.set(it.patrimonio, cloneRec(it)); }
+    return idx;
+  },
+
   async getItemByPatrimonio(patrimonio) {
     const map = await _itemsCache.ensure();
     for (const it of map.values()) { if (it.patrimonio === patrimonio) return cloneRec(it); }
@@ -1161,75 +1237,43 @@ const DBApi = {
   // slot global) porque duplicar um ambiente salva vários mapas em sequência
   // (ver `_duplicarComFilhos` abaixo) — cada um deve poder ter sua própria
   // janela sem interferir nas dos outros.
+  /* [243ª] "mesmo clicando no botão de excluir um mapa [...] Ao importar um novo mapa, o que foi excluído acaba aparecendo na lista de
+   *  novo." CAUSA: nada lembrava que o mapa tinha sido excluído — qualquer cópia antiga ainda aberta em outra tela (Ver em 3D, Organizar,
+   *  desfazer) ou um ciclo de gravação já em andamento gravava o objeto de novo, e a lista o mostrava outra vez. Agora a exclusão deixa
+   *  uma "lápide" (id guardado nas configurações): saveMap ignora esse id, o ciclo de gravação também, e a importação só traz de volta
+   *  um mapa excluído quando o arquivo importado contém SÓ ele (importação explícita para recuperar). */
+  _lapides: null,
+  async _carregarLapides() {
+    if (this._lapides) return this._lapides;
+    let L = []; try { L = (await this.getSetting('mapasExcluidos', [])) || []; } catch (e) { L = []; }
+    this._lapides = new Set(Array.isArray(L) ? L : []); return this._lapides;
+  },
+  mapaExcluido(id) { return !!(this._lapides && this._lapides.has(id)); },
+  async _gravarLapides() { try { await this.setSetting('mapasExcluidos', [...this._lapides].slice(-500)); } catch (e) { /* ignora */ } },
+  async ressuscitarMapa(id) { await this._carregarLapides(); if (this._lapides.delete(id)) await this._gravarLapides(); },
+
   async saveMap(mapObj, opts = {}) {
     const id = mapObj.id || uuid();
+    if (mapObj.id) { await this._carregarLapides(); if (this._lapides.has(mapObj.id)) { if (opts.ressuscitar) await this.ressuscitarMapa(mapObj.id); else { console.warn('[DB] saveMap ignorado: o mapa ' + mapObj.id + ' foi excluído'); return cloneRec({ ...mapObj, id }); } } }   /* [243ª] */
     // [26/09/2026] NOVO -- opts.preservarCarimbo: usado só por importMaps (mapa NOVO vindo de backup), pra o mapa
     // importado manter o atualizadoEm original do backup (senão todo mapa importado ganharia a hora da importação).
     const rec = { ...mapObj, id, atualizadoEm: (opts.preservarCarimbo && mapObj.atualizadoEm) || nowISO() };
     const map = await _mapsCache.ensure();
-    map.set(id, rec); // otimista — ver comentário acima
-    // [26/09/2026] NOVO -- opts.immediate: pedido verbatim: "Veja por que
-    // demora entre a mensagem 'Lendo arquivo (x/x)...' e 'Salvando mapa,
-    // tipo, fotos' e 'Salvando (x/x)...'. O que está acontecendo enquanto
-    // estas mensagens estão na tela." CAUSA RAIZ: `importMaps` (abaixo)
-    // chama `saveMap` uma vez por mapa importado, SEQUENCIALMENTE (await
-    // dentro de um for), e o debounce padrão (1s) é pago inteiro em CADA
-    // chamada, porque cada mapa novo abre sua PRÓPRIA janela (`id` só
-    // existe depois do primeiro `saveMap` daquele mapa) — importar N mapas
-    // novos custa ~N segundos de espera pura, só pra agrupar rajadas de
-    // edição interativa que não existem numa importação em lote. Com
-    // `immediate:true`, pula o debounce (que só faz sentido pra edição
-    // manual, uma tela por vez) e grava direto: se já havia uma janela
-    // pendente pra este mapa (outra edição em andamento), cancela o timer
-    // dela e absorve o registro mais recente nesta gravação imediata.
+    map.set(id, rec); // otimista — ver comentário acima (é o `activeState` do PersistenceStateManager)
+    PSM._emitir('alterado', { id });   /* [217ª] avisa telas abertas (o 2D por demanda redesenha 1 vez) */
+    /* [217ª] REESCRITO — antes: janela fixa de 1 s + `put` do mapa INTEIRO (structured clone de ~8 MB na thread principal no
+     *  arranha-céu: "[DB] tx(maps, readwrite) [saveMap(exemplo-arranha-ceu-213)] concluída em 6152ms") + JSON.stringify do mapa
+     *  inteiro para a "assinatura" da 184ª. Agora: o PersistenceStateManager (js/persistence-state.js) reinicia o timer de
+     *  inatividade a cada chamada (debounce de verdade, 3 s por padrão, teto de 20 s) e, quando vence, compara os blocos
+     *  regionais em fatias ociosas e grava SÓ os sujos numa única transação. A "assinatura" da 184ª deixou de existir: se nenhum
+     *  bloco mudou, não há transação nenhuma (nem indicador aceso).
+     *  `opts.immediate` (importação/backup, TextMapas.aplicar): grava já, sem debounce, e espera a transação. */
     if (opts.immediate) {
-      const pendingAntigo = _pendingMapSaves.get(id);
-      if (pendingAntigo) {
-        clearTimeout(pendingAntigo.timer);
-        _pendingMapSaves.delete(id);
-      }
-      try {
-        await tx([STORES.maps], 'readwrite', (t) => reqToPromise(t.objectStore(STORES.maps).put(rec)), 'saveMap(immediate)');
-        if (pendingAntigo) pendingAntigo.waiters.forEach((w) => w.resolve(cloneRec(rec)));
-        return cloneRec(rec);
-      } catch (e) {
-        if (pendingAntigo) pendingAntigo.waiters.forEach((w) => w.reject(e));
-        throw e;
-      }
+      await PSM.salvarImediato(rec, { silencioso: !!opts.silencioso });
+      return cloneRec(rec);
     }
-    let pending = _pendingMapSaves.get(id);
-    let abrindoJanelaNova = false;
-    const resultado = new Promise((resolve, reject) => {
-      if (pending) {
-        pending.rec = rec; // absorve nesta janela já aberta — não reinicia o timer
-        pending.waiters.push({ resolve, reject });
-      } else {
-        abrindoJanelaNova = true;
-        // Reserva a janela JÁ AQUI, de forma síncrona (dentro do executor da
-        // Promise, que roda na hora) — antes de qualquer `await` abaixo pra
-        // ler a configuração de velocidade. Sem isso, duas chamadas de
-        // `saveMap` pro MESMO mapa, disparadas em sequência rápida, poderiam
-        // as duas caírem no `else` (nenhuma via a outra como "pending" ainda,
-        // porque a leitura da config é assíncrona) e abrir 2 janelas/2
-        // gravações em vez de 1.
-        pending = { rec, waiters: [{ resolve, reject }], timer: null };
-        _pendingMapSaves.set(id, pending);
-      }
-    });
-    if (abrindoJanelaNova) {
-      // [01/10/2026] MUDADO — o timer agora é armado em segundo plano (antes: `await getMapSaveDebounceMs()` bloqueava `saveMap`).
-      const armaTimer = (debounceMs) => {
-        // `pending` pode já ter um `rec` mais novo aqui (uma chamada seguinte absorveu nesta mesma janela) — sem problema,
-        // `_flushMapSave` sempre lê `pending.rec` na hora de gravar, então pega a versão mais recente.
-        if (_pendingMapSaves.get(id) === pending) pending.timer = setTimeout(() => _flushMapSave(id), debounceMs);
-      };
-      this.getMapSaveDebounceMs().then(armaTimer, () => armaTimer(MAP_SAVE_DEBOUNCE_DEFAULT_MS));
-    }
-    // [01/10/2026] MUDADO — pedido verbatim: "Ao 'copiar' e, depois, 'colar', a troca da seleção [...] demora em torno de 1s [...]
-    // Deve ser por causa da espera para gravação no IndexedDB, novamente." CAUSA RAIZ: devolvia `resultado`, que só resolve quando
-    // a gravação de verdade acontece (~1 s depois) — e os chamadores fazem `await`. O cache em RAM já foi atualizado acima, então
-    // ninguém precisa esperar: por padrão devolve na hora. Quem quiser esperar a gravação passa `opts.aguardar: true` (ou usa
-    // `immediate`). Falha de gravação continua avisada por tx() (toast); `resultado` é consumido aqui pra não gerar rejeição solta.
+    const resultado = PSM.agendar(id, { silencioso: !!opts.silencioso }).then(() => cloneRec(rec));
+    // [01/10/2026] Quem quiser esperar a gravação passa `opts.aguardar: true` (ou usa `immediate`); por padrão devolve na hora.
     if (opts.aguardar) return resultado;
     resultado.catch(() => { /* já notificado por tx() */ });
     return cloneRec(rec);
@@ -1245,8 +1289,9 @@ const DBApi = {
    *  algo tenha gravado um valor fora da faixa por fora desta função. */
   async getMapSaveDebounceMs() {
     const v = Number(await this.getSetting('mapSaveDebounceMs', MAP_SAVE_DEBOUNCE_DEFAULT_MS));
-    if (!Number.isFinite(v)) return MAP_SAVE_DEBOUNCE_DEFAULT_MS;
-    return Math.min(MAP_SAVE_DEBOUNCE_MAX_MS, Math.max(MAP_SAVE_DEBOUNCE_MIN_MS, v));
+    const ms = !Number.isFinite(v) ? MAP_SAVE_DEBOUNCE_DEFAULT_MS : Math.min(MAP_SAVE_DEBOUNCE_MAX_MS, Math.max(MAP_SAVE_DEBOUNCE_MIN_MS, v));
+    PSM.debounceMs = ms;   /* [217ª] o debounce do PersistenceStateManager acompanha a configuração */
+    return ms;
   },
 
   /** Grava a nova velocidade (ms), já clampada entre MIN/MAX — usado pelo
@@ -1258,6 +1303,7 @@ const DBApi = {
   async setMapSaveDebounceMs(ms) {
     const v = Math.min(MAP_SAVE_DEBOUNCE_MAX_MS, Math.max(MAP_SAVE_DEBOUNCE_MIN_MS, Number(ms) || MAP_SAVE_DEBOUNCE_DEFAULT_MS));
     await this.setSetting('mapSaveDebounceMs', v);
+    PSM.debounceMs = v;   /* [217ª] vale a partir da próxima alteração */
     return v;
   },
 
@@ -1292,11 +1338,22 @@ const DBApi = {
    * Nome do método mantido por compatibilidade (não é mais "single" de
    * verdade, mas trocar o nome exigiria mexer em muitos outros arquivos).
    */
+  /** [302ª] NOVO — mapa novo pelo Mapping (js/mapping.js) quando ele existe; numa versão do app sem nenhum módulo de
+   *  mapa (ex.: só a Conferência ou só o Ruidário — ver js/modulos-app.js) o Mapping não é carregado, e um mapa vazio
+   *  mínimo (mesmos campos básicos) evita que quem pede "o mapa atual" quebre. */
+  _novoMapa(data) {
+    if (window.Mapping && Mapping.newMap) return Mapping.newMap(data);
+    const id = this.uuid();
+    return { id, nome: (data && data.nome && String(data.nome).trim()) || 'Ambiente', modo: 'manual', walls: [], points: [], trilha: [], objects: [], textos: [], portas: [], janelas: [],
+      layers: [{ id: 'layer_' + id.slice(0, 8), nome: 'Camada 1', visivel: true, bloqueada: false, opacidade: 255, criadoEm: this.nowISO() }],
+      bounds: { minX: -6, minY: -6, maxX: 6, maxY: 6 }, parentId: null, criadoEm: this.nowISO() };
+  },
+
   async getOrCreateSingleMap() {
     const maps = await this.getAllMaps();
 
     if (maps.length === 0) {
-      const map = Mapping.newMap({ nome: 'Ambiente' });
+      const map = this._novoMapa({ nome: 'Ambiente' });   // [302ª] sem depender do Mapping (ver _novoMapa)
       await this.saveMap(map);
       await this.setSetting('ambienteAtualId', map.id);
       return map;
@@ -1317,7 +1374,7 @@ const DBApi = {
    *  decide se/quando trocar pra ele (ver MapView._openMapSwitcherModal,
    *  que chama `setCurrentMap` logo em seguida). */
   async addMap(data) {
-    const map = Mapping.newMap(data || {});
+    const map = this._novoMapa(data || {});   // [302ª]
     await this.saveMap(map);
     return map;
   },
@@ -1335,6 +1392,7 @@ const DBApi = {
   },
 
   async deleteMap(id) {
+    /* [217ª] (a "assinatura" da 184ª saiu — o PSM.esquecer(id) abaixo descarta as impressões dos blocos) */
     // Aninhamento de ambientes (rodada 10, ver mapping.js parentId): se o
     // ambiente removido tinha ambientes FILHOS "dentro" dele, eles não podem
     // ficar com um parentId apontando pra uma id que não existe mais — cada
@@ -1347,7 +1405,14 @@ const DBApi = {
     const novoParentId = removed?.parentId || null;
     const filhos = [...map.values()].filter((m) => (m.parentId || null) === id);
     for (const filho of filhos) await this.saveMap({ ...filho, parentId: novoParentId });
-    await tx([STORES.maps], 'readwrite', (t) => reqToPromise(t.objectStore(STORES.maps).delete(id)), 'deleteMap');
+    /* [243ª] lápide ANTES de apagar: qualquer gravação dele daqui em diante é ignorada */
+    await this._carregarLapides(); this._lapides.add(id); await this._gravarLapides();
+    /* [217ª] apaga o registro meta E todos os blocos do mapa (índice mapId) na mesma transação */
+    PSM.esquecer(id);
+    await tx([STORES.maps, STORES.mapChunks], 'readwrite', (t) => {
+      t.objectStore(STORES.maps).delete(id);
+      return reqToPromise(t.objectStore(STORES.mapChunks).index('mapId').getAllKeys(id)).then((ks) => Promise.all(ks.map((k) => reqToPromise(t.objectStore(STORES.mapChunks).delete(k)))));
+    }, 'deleteMap');
     map.delete(id);
 
     // Rodada 11 (ação "Excluir ambiente" no menu do Mapa): excluir um
@@ -1475,7 +1540,9 @@ const DBApi = {
     return [...map.values()]
       .filter((r) => r.ambienteId === ambienteId && r.tipo !== 'patrimonio')
       .map(cloneRec)
-      .sort((a, b) => (a.criadoEm || '').localeCompare(b.criadoEm || ''));
+      /* [270ª] "Ao se clicar e arrastar uma foto dentro do mesmo mapa, a ordem em que as fotos ficaram deve ser guardada também": a ordem
+         arrastada no Organizar é gravada em cada foto (`ordem`) — vale para todas as telas que listam as fotos do mapa; sem `ordem`, a de criação */
+      .sort((a, b) => { const oa = Number.isFinite(a.ordem) ? a.ordem : Infinity, ob = Number.isFinite(b.ordem) ? b.ordem : Infinity; return oa !== ob ? (oa < ob ? -1 : 1) : (a.criadoEm || '').localeCompare(b.criadoEm || ''); });
   },
 
   /** [25/09/2026] NOVO -- pedido verbatim: "Há uma opção ('Foto desse patrimônio') que é possível 'Anexar
@@ -1565,7 +1632,10 @@ const DBApi = {
   async getSetting(key, fallback = null) {
     const map = await _settingsCache.ensure();
     const rec = map.get(key);
-    return rec ? rec.value : fallback;
+    if (rec) return rec.value;
+    const p = _padroesApp();   /* [305ª] padrões do app (versão exportada) */
+    if (p && p.settings && Object.prototype.hasOwnProperty.call(p.settings, key)) return _copiaPadrao(p.settings[key]);
+    return fallback;
   },
 
   async setSetting(key, value) {
@@ -1573,6 +1643,10 @@ const DBApi = {
     // [01/10/2026] MUDADO — cache primeiro, gravação em segundo plano (ver txBg no topo): antes `await tx(...)` vinha ANTES e a
     // chamada ficava presa atrás de qualquer transação lenta (log "tx(settings, readwrite) concluída em 1731ms").
     const map = await _settingsCache.ensure();
+    /* [236ª] "ao clicar em 'Ver em 3D' é acessado o IndexedDB; as informações já estão na RAM" — o 3D já lê mapa/ajustes dos caches em RAM;
+       o acesso que aparecia era uma gravação de ajuste com o MESMO valor. Valor igual ao do cache → nada é gravado no disco. */
+    const ant = map.get(key);
+    if (ant) { let igual = ant.value === value; if (!igual && value && typeof value === 'object') { try { igual = JSON.stringify(ant.value) === JSON.stringify(value); } catch (e) { igual = false; } } if (igual) return; }
     map.set(key, rec);
     txBg([STORES.settings], 'readwrite', (t) => reqToPromise(t.objectStore(STORES.settings).put(rec)), `setSetting("${key}")`);
     // NOVO (01/09/2026), item GRANDE #3 do pedido de 12 itens: "As
@@ -1747,7 +1821,7 @@ const DBApi = {
 
   async getAllSettings() {
     const map = await _settingsCache.ensure();
-    const obj = {};
+    const p = _padroesApp(), obj = p && p.settings ? _copiaPadrao(p.settings) : {};   /* [305ª] padrões do app por baixo do que está gravado */
     map.forEach((r, k) => { obj[k] = r.value; });
     return obj;
   },
@@ -2001,8 +2075,11 @@ const DBApi = {
   async countMapConflicts(maps) {
     if (!maps?.length) return 0;
     const local = await _mapsCache.ensure();
-    return maps.filter((m) => m?.id && local.has(m.id)).length;
+    return maps.filter((m) => m?.id && local.has(m.id) && this._mesmoNomeMapa352(m, local.get(m.id))).length;   // [352ª] nome diferente = outro mapa
   },
+  /** [352ª] pedido: "Ao importar um mapa, se o nome for diferente, então, deve ser tratado como um mapa diferente, mesmo se o conteúdo seja
+   *  idêntico." — o mesmo id só é "o mesmo mapa" quando o nome também é o mesmo (espaços nas pontas não contam). */
+  _mesmoNomeMapa352(a, b) { const n = (x) => String((x && x.nome) || '').trim(); return n(a) === n(b); },
 
   /** Igual a `countMapConflicts`, mas devolve o PAR completo `{m, existente}`
    *  de cada mapa colidente (não só a contagem) — pedido do usuário
@@ -2018,7 +2095,7 @@ const DBApi = {
     for (const m of maps) {
       if (!m?.id) continue;
       const existente = local.get(m.id);
-      if (existente) pares.push({ m, existente: cloneRec(existente) });
+      if (existente && this._mesmoNomeMapa352(m, existente)) pares.push({ m, existente: cloneRec(existente) });
     }
     return pares;
   },
@@ -2076,12 +2153,22 @@ const DBApi = {
   async importMaps(maps, onDuplicate = 'ambos') {
     const idRemap = new Map();
     let criados = 0, atualizados = 0, mantidos = 0;
-    const criadosMaps = [], atualizadosAntes = [];
+    const criadosMaps = [], atualizadosAntes = [], copiasPorNome = new Map();   // [352ª] id do arquivo → id do mapa novo (nome diferente)
     const local = await _mapsCache.ensure();
     const CAMPOS_PLANTA = ['walls', 'points', 'trilha', 'objects', 'textos', 'portas', 'janelas', 'layers', 'bounds', 'modo'];
+    await this._carregarLapides(); let ignoradosExcluidos = 0;
+    const validos = (maps || []).filter((m) => m && m.id);
     for (const m of maps || []) {
       if (!m || !m.id) continue;
+      /* [243ª] mapa que foi excluído: só volta se o arquivo importado for SÓ ele (recuperar de propósito); num backup com vários mapas, fica de fora */
+      if (this._lapides.has(m.id)) { if (validos.length === 1) await this.ressuscitarMapa(m.id); else { ignoradosExcluidos++; continue; } }
       const existente = local.get(m.id);
+      /* [352ª] mesmo id, nome diferente: é OUTRO mapa — entra como mapa novo (id novo, o nome do arquivo), sem perguntar */
+      if (existente && !this._mesmoNomeMapa352(m, existente)) {
+        const salvo = await this.saveMap({ ...m, id: uuid() }, { preservarCarimbo: true, immediate: true });
+        idRemap.set(m.id, salvo.id); copiasPorNome.set(m.id, salvo.id); criados++; criadosMaps.push(salvo);
+        continue;
+      }
       if (!existente) {
         // [26/09/2026] MUDADO -- immediate:true: pedido verbatim (ver
         // comentário grande em saveMap acima): pula o debounce de 1s, que
@@ -2117,7 +2204,7 @@ const DBApi = {
       idRemap.set(m.id, existente.id);
       mantidos++;
     }
-    return { idRemap, criados, atualizados, mantidos, criadosMaps, atualizadosAntes };
+    return { idRemap, criados, atualizados, mantidos, criadosMaps, atualizadosAntes, ignoradosExcluidos, copiasPorNome };
   },
 
   /** Mescla as listas complementares de um backup (tipos/setores/fotos de

@@ -1,0 +1,4 @@
+{
+ "descricao": "[287ª] Pasta de definições de texturas do 🎨 Editor de texturas. Servido por http(s), o botão '📁 Pasta do servidor' lê esta lista e importa cada arquivo para a biblioteca do aparelho. Para acrescentar: exporte do editor (⇪ Exportar arquivo), copie o .json para esta pasta e inclua o nome em 'arquivos'.",
+ "arquivos": ["granilite-placas.json"]
+}

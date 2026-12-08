@@ -554,6 +554,11 @@ const MAP_OBJECT_EXTRAS = {
   // engine3d.js `_getProceduralFloorTexture`) — só muda o traço mais denso
   // (modular, quadrados menores) do mais esparso com um círculo central
   // (gesso, sugerindo UMA rodela de acesso).
+  'guarda-corpo': { label: 'Guarda-Corpo/Corrimão', svg: _iconSvg(`
+    <line x1="3" y1="7" x2="21" y2="7"/><line x1="3" y1="12" x2="21" y2="12"/>
+    <line x1="5" y1="7" x2="5" y2="20"/><line x1="12" y1="7" x2="12" y2="20"/><line x1="19" y1="7" x2="19" y2="20"/>
+    <line x1="2" y1="20" x2="22" y2="20"/>
+  `) },
   'telha': { label: 'Telha (telhado de 2 águas)', svg: _iconSvg(`
     <path d="M2 12 L12 4 L22 12"/><path d="M4 12 v7 h16 v-7"/>
     <path d="M7 15 q1.5 -2 3 0 q1.5 2 3 0 q1.5 -2 3 0"/>
@@ -920,7 +925,9 @@ const Icons = {
     // gizmo"/`_MESA_FORMA_DEF` de antes (removido, não volta).
     // [18/09/2026 UTC] RODADA 166 -- 'switch' ("Switch / roteador") SAIU da grade: virou dois
     // objetos independentes, "Switch de 24 portas" e "Switch de 48 portas" (MAP_OBJECT_EXTRAS).
-    Object.keys(this.LIBRARY).filter((key) => key !== 'switch').forEach((key) => out.push({ key, label: this.LIBRARY[key].label, svg: this.LIBRARY[key].svg }));
+    // [152ª rodada] 'impressora' (era só uma caixa) SAIU da janela Objetos — pedido: "Há o objeto impressora em 'Objetos'. Pode exclui-lo, pois é só uma
+    // caixa." O ícone continua na biblioteca (é também um TIPO DE ITEM do catálogo de patrimônio) e objetos já postos continuam desenhando.
+    Object.keys(this.LIBRARY).filter((key) => key !== 'switch' && key !== 'impressora' && key !== 'notebook').forEach((key) => out.push({ key, label: this.LIBRARY[key].label, svg: this.LIBRARY[key].svg }));
     // 'porta'/'janela' SAÍRAM daqui (pedido do usuário: "como porta e janela
     // têm ferramentas separadas, as que estão ali dentro dos objetos deve
     // ser eliminada") — já existem como ferramentas dedicadas (🚪 Porta / 🪟

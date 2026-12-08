@@ -1,0 +1,184 @@
+{
+ "versao": 1,
+ "exportadoEm": "2026-10-13T04:16:59.377Z",
+ "maps": [
+  {
+   "id": "ex235-teatro-opera",
+   "nome": "Exemplo 235 — Teatro Colón, Ópera Garnier e outros teatros (com A Paixão de Cristo)",
+   "walls": [],
+   "objects": [
+    {
+     "id": "obj_8vfazad",
+     "x": 0,
+     "y": 0,
+     "tipo": "teatro-colon",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-13T04:16:59.338Z",
+     "nome": "Teatro-colon.001",
+     "_naoEmpilhar": true,
+     "layerId": "ex235-teatro-opera-l1",
+     "classes": [
+      "teatro-colon"
+     ],
+     "forma": "retangulo",
+     "largura": 58,
+     "profundidade": 109,
+     "altura": 52,
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_df1pr2o",
+     "x": 110,
+     "y": 0,
+     "tipo": "opera-garnier",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-13T04:16:59.338Z",
+     "nome": "Opera-garnier.001",
+     "_naoEmpilhar": true,
+     "layerId": "ex235-teatro-opera-l1",
+     "classes": [
+      "opera-garnier"
+     ],
+     "forma": "retangulo",
+     "largura": 64,
+     "profundidade": 115,
+     "altura": 56,
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_r1hvb8z",
+     "x": 220,
+     "y": 0,
+     "tipo": "teatro-municipal",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-13T04:16:59.338Z",
+     "nome": "Teatro-municipal.001",
+     "_naoEmpilhar": true,
+     "layerId": "ex235-teatro-opera-l1",
+     "classes": [
+      "teatro-municipal"
+     ],
+     "forma": "retangulo",
+     "largura": 36,
+     "profundidade": 67,
+     "altura": 38,
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_yibbeqb",
+     "x": 0,
+     "y": 110,
+     "tipo": "teatro-elisabetano",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-13T04:16:59.339Z",
+     "nome": "Teatro-elisabetano.001",
+     "_naoEmpilhar": true,
+     "layerId": "ex235-teatro-opera-l1",
+     "classes": [
+      "teatro-elisabetano"
+     ],
+     "forma": "retangulo",
+     "largura": 32,
+     "profundidade": 32,
+     "altura": 12,
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_4lxvz7v",
+     "x": 110,
+     "y": 110,
+     "tipo": "teatro-arena",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-13T04:16:59.339Z",
+     "nome": "Teatro-arena.001",
+     "_naoEmpilhar": true,
+     "layerId": "ex235-teatro-opera-l1",
+     "classes": [
+      "teatro-arena"
+     ],
+     "forma": "retangulo",
+     "largura": 40,
+     "profundidade": 44,
+     "altura": 14,
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_6kcho5v",
+     "x": 220,
+     "y": 110,
+     "tipo": "teatro-black-box",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-13T04:16:59.339Z",
+     "nome": "Teatro-black-box.001",
+     "_naoEmpilhar": true,
+     "layerId": "ex235-teatro-opera-l1",
+     "classes": [
+      "teatro-black-box"
+     ],
+     "forma": "retangulo",
+     "largura": 24,
+     "profundidade": 28,
+     "altura": 10,
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_9goqup3",
+     "x": 0,
+     "y": 220,
+     "tipo": "teatro-anfiteatro",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-13T04:16:59.339Z",
+     "nome": "Teatro-anfiteatro.001",
+     "_naoEmpilhar": true,
+     "layerId": "ex235-teatro-opera-l1",
+     "classes": [
+      "teatro-anfiteatro"
+     ],
+     "forma": "retangulo",
+     "largura": 64,
+     "profundidade": 46,
+     "altura": 10,
+     "cor": "#8a92a3"
+    }
+   ],
+   "portas": [],
+   "janelas": [],
+   "textos": [],
+   "medidas2d": [],
+   "layers": [
+    {
+     "id": "ex235-teatro-opera-l1",
+     "nome": "Prédios",
+     "visivel": true,
+     "opacidade": 255
+    },
+    {
+     "id": "ex235-teatro-opera-l2",
+     "nome": "Detalhes",
+     "visivel": true,
+     "opacidade": 255
+    }
+   ],
+   "alturaPiso": 2.8,
+   "cameras": [],
+   "tracos2d": [],
+   "parentId": null,
+   "cabos": [],
+   "bounds": {
+    "minX": -4,
+    "minY": -4,
+    "maxX": 220,
+    "maxY": 220
+   },
+   "atualizadoEm": 1791865019344,
+   "criadoEm": 1791865019344
+  }
+ ]
+}

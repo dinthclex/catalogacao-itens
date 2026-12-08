@@ -923,6 +923,14 @@ body:not(.view-mapa-planta) .bottombar-mapa { display: none; }
   background: linear-gradient(to bottom, var(--bg, #0f1216) 70%, transparent);
 }
 .settings-close-bar .btn { min-height: 38px; padding-left: 14px; padding-right: 14px; }
+/* [312ª] cadeado da seleção de texto nas Configurações do app (botão 🔒/🔓 em .settings-close-bar, js/settings.js):
+   fechado = nada selecionável (menos os campos de digitar); aberto = tudo selecionável, como o das Configurações 3D. */
+.settings-raiz:not(.settings-raiz--selecionavel), .settings-raiz:not(.settings-raiz--selecionavel) *:not(input):not(textarea) {
+  user-select: none; -webkit-user-select: none; -moz-user-select: none;
+}
+.settings-raiz--selecionavel, .settings-raiz--selecionavel * {
+  user-select: text !important; -webkit-user-select: text !important; -moz-user-select: text !important;
+}
 
 /* ---------- Forms ---------- */
 label.field {
@@ -2332,6 +2340,14 @@ datalist {}
    contexto usa `overflow-x:auto` (já existente) pra rolar horizontalmente
    em vez de crescer verticalmente caso algum conteúdo futuro não caiba. */
 #tbm-row4 { height: 30px; }
+/* [129ª] Workspace (painel estreito): a linha 4 tem altura fixa; o cabeçalho do Corrimão quebrava em 2 linhas e era cortado.
+   Agora nunca quebra: a barra de contexto rola na horizontal (como as outras linhas) e os itens não encolhem. */
+.map2d-toolctx.in-topbar { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; flex-wrap: nowrap; touch-action: pan-x; }
+.map2d-toolctx.in-topbar::-webkit-scrollbar { display: none; }
+.map2d-toolctx.in-topbar > * { flex: none; }
+.map2d-toolctx .gc-header-btns { flex-wrap: nowrap !important; flex: none; }
+.map2d-toolctx .gc-header-btns .btn, .map2d-toolctx .gc-header-btns select { white-space: nowrap; flex: none; }
+.map2d-toolctx.in-topbar > .map2d-toolctx-info { overflow: visible; text-overflow: clip; }
 /* Botão da linha 4 (ícone da ferramenta atual) + popover com todas as
    ferramentas (ver mapview.js _toggleToolPicker) — mesmos botões/estilo da
    barra lateral (.map2d-ptool-btn), só numa grade flutuante ancorada perto
@@ -2720,8 +2736,123 @@ datalist {}
 }
 .map-layer-row:hover { background: var(--bg-elev-2); }
 .map-layer-row.active { border-color: #00e5ff; background: rgba(0,229,255,0.10); }
+/* [313ª] camada ativa sem seleção (clique numa área vazia da janela Camadas): só o contorno, sem o preenchimento */
+.map-layer-row.ativaContorno { border-color: rgba(0,229,255,.75); background: transparent; }
 .map-layer-name-label { flex: 1; min-width: 0; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .map-layer-vis { flex: none; } /* olho sempre à direita — a ordem no HTML já cuida disso, isto só evita que encolha */
+/* [224ª] cadeado ao lado do olho; olho encostado na direita; camadas subdivididas (mesma altura da linha simples) */
+.map-layer-row { padding-right: 3px; }
+.map-layer-row .map-layer-lock { flex: none; font-size: 12px; margin-right: -4px; }
+.map-layer-row .map-layer-vis { padding: 2px 3px; min-width: 0; }
+/* [225ª] "se deixar 2 divisões, elas devem ocupar toda a altura da camada e ficar coladas uma na outra lateralmente" — no retângulo do grupo
+   as subdivisões vão de cima a baixo da linha (sem a folga de cima/baixo) e ficam encostadas, sem espaço entre elas */
+.map-layer-row { min-height: 37px; box-sizing: border-box; }
+.map-layer-row.map-layer-grupo { padding-top: 0; padding-bottom: 0; padding-left: 0; align-items: stretch; }
+.map-layer-row.map-layer-grupo > .map-layer-lock, .map-layer-row.map-layer-grupo > .map-layer-vis { align-self: center; }
+.map-layer-subs { flex: 1; min-width: 0; display: grid; gap: 0; align-self: stretch; }
+.map-layer-sub { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; line-height: 1.1; display: flex; align-items: center; padding: 0 6px; border: 0; border-right: 1px solid var(--border, #444); border-bottom: 1px solid var(--border, #444); border-radius: 0; background: var(--bg-elev-2, rgba(255,255,255,.04)); }
+.map-layer-sub:hover { border-color: #7fdcff; }
+.map-layer-sub.oculta { opacity: .38; text-decoration: line-through; background: transparent; }
+.map-layer-sub.ativa { border-color: #00e5ff; box-shadow: inset 0 0 0 1px #00e5ff; }
+.cadeadoTrava-faixa { margin: 6px 0 8px; padding: 6px 8px; border-radius: 6px; background: rgba(255,170,0,.14); border: 1px solid rgba(255,170,0,.45); font-size: 12px; }
+
+/* [227ª] Camadas: abas de escopo, árvore, linha compacta em grade (mesclas), pasta com trilha, célula bloqueada, segurar 2 s, arrastar */
+.camadas-abas { display: flex; gap: 2px; padding: 2px 6px 4px; overflow-x: auto; flex: none; }
+/* [235ª] "Quando aparece o scroll nas abas [...] deve ser no estilo do app" — o `scrollbar-width: thin` fazia o Chrome usar a barra nativa
+   (as regras ::-webkit-scrollbar do app são ignoradas quando há scrollbar-width); agora vale a mesma barra fina e arredondada do app */
+.camadas-abas::-webkit-scrollbar { height: 6px; }
+.camadas-abas::-webkit-scrollbar-track { background: transparent; }
+.camadas-abas::-webkit-scrollbar-thumb { background: var(--border); border-radius: 6px; }
+.camadas-abas::-webkit-scrollbar-thumb:hover { background: #00e5ff; }
+@supports not selector(::-webkit-scrollbar) { .camadas-abas { scrollbar-width: thin; scrollbar-color: var(--border) transparent; } }
+/* [235ª] grupo/aba selecionado inteiro (clique na área da linha, fora do olho e da ⚙️) */
+.map-layer-row.selPasta { border-color: #00e5ff; background: rgba(0,229,255,0.10); box-shadow: inset 3px 0 0 #00e5ff; }
+.camadas-aba { flex: none; font-size: 12px; padding: 3px 8px; border-radius: 6px 6px 0 0; border: 1px solid var(--border, #444); border-bottom-width: 2px; background: transparent; color: inherit; cursor: pointer; white-space: nowrap; display: inline-flex; gap: 4px; align-items: center; }
+.camadas-aba.ativa { border-bottom-color: #00e5ff; background: rgba(0,229,255,.10); }
+.camadas-aba.abaOculta { opacity: .55; text-decoration: line-through; }
+.camadas-aba-olho { font-size: 11px; }
+/* [295ª] modo "só o olho reposiciona": o quadradinho do olho (e o ⠿ de "Todas") é a alça de arraste */
+.camadas-aba-olho[data-arrasto-proprio] { cursor: grab; border-radius: 3px; padding: 0 2px; outline: 1px dashed rgba(0,229,255,.45); }
+.camadas-aba-pega { opacity: .8; }
+.camadas-aba.camadas-alvo, .camadas-tr.camadas-alvo { outline: 2px solid #00e5ff; }
+/* [319ª] "No mapa 2D, na janela 'Camadas', deve ter um hover ao passar o cursor pelas abas e nos botões de exibir (olho) e configurações
+   (engrenagem). O cursor deve ser o pointer, não a mão." — seta comum (não a mãozinha) nas abas, no olho e na ⚙️; o retorno visual passa a ser
+   o destaque ao passar o cursor (fundo + borda ciano). */
+.map-layers-panel .camadas-aba, .map-layers-panel .camadas-aba-olho, .map-layers-panel .camadas-aba-olho[data-arrasto-proprio],
+.map-layers-panel .map-layer-vis, .map-layers-panel .camadas-cfg, .map-layers-panel .camadas-tr { cursor: default; }
+.map-layers-panel .camadas-aba { transition: background .12s ease, border-color .12s ease, color .12s ease; }
+.map-layers-panel .camadas-aba:not(.ativa):hover { background: rgba(0,229,255,.08); border-color: rgba(0,229,255,.6); color: #e6fbff; }
+.map-layers-panel .camadas-aba.ativa:hover { background: rgba(0,229,255,.2); }
+.map-layers-panel .camadas-aba-olho { border-radius: 3px; padding: 0 2px; transition: background .12s ease; }
+.map-layers-panel .camadas-aba-olho:hover { background: rgba(0,229,255,.25); }
+.map-layers-panel .map-layer-vis, .map-layers-panel .camadas-cfg { transition: background .12s ease, border-color .12s ease, box-shadow .12s ease; }
+.map-layers-panel .map-layer-vis:hover, .map-layers-panel .camadas-cfg:hover { background: rgba(0,229,255,.18); border-color: #00e5ff; box-shadow: 0 0 0 1px rgba(0,229,255,.25); }
+.map-layers-panel .camadas-tr:hover { border-color: #00e5ff; background: rgba(0,229,255,.1); }
+.camadas-trilha { display: flex; align-items: center; gap: 3px; padding: 2px 8px 4px; font-size: 12px; flex: none; }
+.camadas-tr { border: 1px solid var(--border, #444); background: transparent; color: inherit; border-radius: 4px; padding: 1px 4px; cursor: pointer; }
+.camadas-tr.atual { border-color: #00e5ff; }
+.camadas-tr-sep { opacity: .55; }
+.camadas-tr-nome { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: .8; }
+/* [245ª] caminho com o nome de cada pasta (opcional: Configurações 2D › Camadas) */
+.camadas-trilha.camadas-nomes { flex-wrap: wrap; row-gap: 3px; }
+.camadas-tr.camadas-com-nome { display: inline-flex; align-items: center; gap: 3px; max-width: 11em; min-width: 0; }
+.camadas-tr-txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.camadas-trilha.camadas-nomes .camadas-tr-nome { flex: 1 0 0; }
+.camadas-vazio { padding: 10px; font-size: 12px; opacity: .65; }
+.camadas-row .camadas-exp { padding: 0 2px; min-width: 0; flex: none; }
+.camadas-row .camadas-cfg { padding: 2px 3px; min-width: 0; flex: none; align-self: center; }
+.camadas-grupo { gap: 4px; }
+.camadas-grupo.contemAtiva { border-left: 2px solid rgba(0,229,255,.55); }
+.camadas-compacto.camadas-estilo-nome { padding-left: 2px; gap: 4px; }
+.camadas-compacto.camadas-estilo-nome > .camadas-exp { align-self: center; }
+.camadas-gnome { flex: 0 1 34%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; align-self: center; }
+.camadas-estilo-nome .map-layer-sub { justify-content: center; font-weight: 600; padding: 0 2px; }
+.map-layer-sub { position: relative; user-select: none; }
+.map-layer-sub.subVazia { background: repeating-linear-gradient(45deg, transparent 0 4px, rgba(127,127,127,.12) 4px 8px); }
+.map-layer-sub.subHerdada { opacity: .55; font-style: italic; }
+/* célula bloqueada: canto cortado + contorno tracejado (sem cadeado ao lado do olho do grupo) */
+.map-layer-sub.camadaBloq, .grupoConfig-bloco.camadaBloq { outline: 1px dashed rgba(255,170,0,.9); outline-offset: -3px; clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 0 100%); background-image: linear-gradient(225deg, rgba(255,170,0,.9) 0 6px, transparent 6px); }
+.camadas-row.camadaBloq { border-left: 2px dashed rgba(255,170,0,.8); }
+/* segurar 2 s: barra que enche por baixo da célula */
+.map-layer-sub.segurandoAba::after { content: ''; position: absolute; left: 0; bottom: 0; height: 3px; width: 0; background: #00e5ff; animation: camadasSegurar var(--segurar, 1s) linear forwards; }
+@keyframes camadasSegurar { from { width: 0; } to { width: 100%; } }
+.camadas-alvo-antes { box-shadow: inset 0 2px 0 #00e5ff; }
+.camadas-alvo-depois { box-shadow: inset 0 -2px 0 #00e5ff; }
+.camadas-alvo-dentro { outline: 2px dashed #00e5ff; outline-offset: -2px; }
+.map-layer-sub.camadas-alvo { box-shadow: inset 0 0 0 2px #00e5ff; background: rgba(0,229,255,.18); }
+.camadas-fantasma { position: fixed; z-index: 100000; pointer-events: none; padding: 4px 8px; border-radius: 6px; background: rgba(0,229,255,.9); color: #001; font-size: 12px; font-weight: 600; box-shadow: 0 4px 14px rgba(0,0,0,.35); }
+.camadas-sub { display: flex; flex-direction: column; gap: 3px; }
+/* janela do grupo */
+.grupoConfig .grupoConfig-sec { margin: 10px 0 4px; font-weight: 700; font-size: 12px; opacity: .9; }
+.grupoConfig .grupoConfig-dim { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 4px 0; font-size: 12px; }
+.grupoConfig .grupoConfig-dim input[type=number] { width: 3.6em; }
+.grupoConfig-grade { display: grid; gap: 2px; margin: 6px 0; user-select: none; touch-action: none; }
+.grupoConfig-bloco { border: 1px solid var(--border, #555); border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 11px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 0 3px; cursor: pointer; background: var(--bg-elev-2, rgba(255,255,255,.04)); }
+.grupoConfig-bloco.sel { background: rgba(0,229,255,.22); border-color: #00e5ff; }
+.grupoConfig-bloco.alvo { box-shadow: inset 0 0 0 2px #ffd54a; }
+.grupoConfig-lista { max-height: 150px; overflow: auto; border: 1px solid var(--border, #444); border-radius: 6px; }
+.grupoConfig-item { padding: 4px 6px; font-size: 12px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.grupoConfig-item.sel { background: rgba(0,229,255,.16); }
+.grupoConfig-item.grupoConfig-sub { cursor: default; opacity: .8; font-weight: 600; }
+.grupoConfig-status { font-size: 12px; opacity: .85; }
+/* [227ª] cartão do otimizador de FPS (mesmo visual dos cartões do "🧩 Customizado": borda âmbar, cantos 8px) */
+.otf-card { position: fixed; right: 16px; bottom: 76px; width: 330px; max-width: calc(100vw - 32px); z-index: 99995; background: var(--bg-elev, #1b2130); color: var(--text, #e7ecf5); border: 2px solid #ffb300; border-radius: 8px; padding: 10px 12px; box-shadow: 0 10px 30px rgba(0,0,0,.45); font-size: 13px; }
+.otf-topo { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.otf-msg { font-size: 12px; line-height: 1.4; opacity: .92; margin-bottom: 6px; }
+.otf-medidor { position: relative; height: 16px; border-radius: 8px; background: rgba(255,255,255,.08); overflow: hidden; margin: 4px 0; }
+.otf-medidor > div { height: 100%; transition: width .3s; }
+.otf-medidor > span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; }
+.otf-grafico { width: 100%; height: 56px; display: block; background: rgba(0,0,0,.18); border-radius: 6px; margin: 4px 0; }
+.otf-prog { height: 6px; border-radius: 3px; background: rgba(255,255,255,.08); overflow: hidden; margin: 6px 0 4px; }
+.otf-prog > div { height: 100%; background: #ffb300; transition: width .3s; }
+.otf-passos { margin: 4px 0 6px 0; padding-left: 4px; list-style: none; font-size: 12px; max-height: 150px; overflow: auto; }
+.otf-passos li { padding: 1px 0; opacity: .7; }
+.otf-passos li.feito { opacity: 1; color: #7fe3a3; }
+.otf-passos li.agora { opacity: 1; color: #ffd54a; font-weight: 600; }
+.otf-botoes { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+/* [255ª] checkbox espelho de "Sugerir otimização quando o FPS ficar baixo" */
+.otf-sugerir { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 12px; opacity: .85; cursor: pointer; user-select: none; }
+.otf-sugerir input { margin: 0; }
 
 /* [26/09/2026] Painel 'Scripts' (2D: botão 🎬 #map-scripts / 3D: #v3d-scripts)
    — a lista de scripts (2D) e o resumo somente-toggle (3D) reaproveitam
@@ -2955,14 +3086,19 @@ datalist {}
   position: absolute; touch-action: none; z-index: 2;
 }
 .map-panel-resize-handle:hover { opacity: 1; }
-.map-panel-resize-handle.dir-n, .map-panel-resize-handle.dir-s { left: 10px; right: 10px; height: 10px; cursor: ns-resize; }
-.map-panel-resize-handle.dir-n { top: -10px; }
-.map-panel-resize-handle.dir-s { bottom: -10px; }
-.map-panel-resize-handle.dir-e, .map-panel-resize-handle.dir-w { top: 10px; bottom: 10px; width: 10px; cursor: ew-resize; }
-.map-panel-resize-handle.dir-e { right: -10px; }
-.map-panel-resize-handle.dir-w { left: -10px; }
+/* [313ª] pedido verbatim: "Quanto aos cantos, ao passar o cursor próximo do canto, mais para a parte de detro da janela (em diagonal), acaba
+   tendo uma região sem contato com a janela. Se clicar nessa região, acaba clicando no mapa." — as bordas começavam a 10 px do canto e o
+   quadrado do canto ficava todo para fora (−16…0): entre os dois sobrava um "L" vazio de 10 × 10 px colado no canto, por onde o clique ia
+   para o mapa. Agora as bordas vão de ponta a ponta (12 px de espessura) e o canto é um quadrado de 20 px que cobre a quina por fora e
+   avança 4 px para dentro, por cima das bordas: chegando ao canto por qualquer direção, o cursor já vira a seta diagonal. */
+.map-panel-resize-handle.dir-n, .map-panel-resize-handle.dir-s { left: 0; right: 0; height: 12px; cursor: ns-resize; }
+.map-panel-resize-handle.dir-n { top: -12px; }
+.map-panel-resize-handle.dir-s { bottom: -12px; }
+.map-panel-resize-handle.dir-e, .map-panel-resize-handle.dir-w { top: 0; bottom: 0; width: 12px; cursor: ew-resize; }
+.map-panel-resize-handle.dir-e { right: -12px; }
+.map-panel-resize-handle.dir-w { left: -12px; }
 .map-panel-resize-handle.dir-ne, .map-panel-resize-handle.dir-nw,
-.map-panel-resize-handle.dir-se, .map-panel-resize-handle.dir-sw { width: 16px; height: 16px; }
+.map-panel-resize-handle.dir-se, .map-panel-resize-handle.dir-sw { width: 20px; height: 20px; z-index: 3; }
 .map-panel-resize-handle.dir-ne { top: -16px; right: -16px; cursor: nesw-resize; }
 .map-panel-resize-handle.dir-nw { top: -16px; left: -16px; cursor: nwse-resize; }
 .map-panel-resize-handle.dir-se { bottom: -16px; right: -16px; cursor: nwse-resize; }
@@ -3103,7 +3239,9 @@ datalist {}
    pra reabrir; não fecha o painel nem interrompe a reedição-com-alças em
    progresso (ver _openObjectPanel/_startFormaReedit em mapview.js). */
 .map2d-props-panel.collapsed { max-height: none; overflow: visible; }
-.map2d-props-panel.collapsed > *:not(.map-panel-head) { display: none; }
+/* [284ª] "ao minimizá-la, um campo ainda está ficando amostra, o campo 'Desenho de baixo' (piso) [...] todos os campos ficam escondidos
+   para quaisquer objetos": blocos com display inline (style="display:grid/flex") venciam esta regra — agora com !important. */
+.map2d-props-panel.collapsed > *:not(.map-panel-head) { display: none !important; }
 .map-panel-toggle { font-size: 11px; }
 .map-panel-field {
   display: flex; align-items: center; justify-content: space-between;
@@ -4102,7 +4240,7 @@ datalist {}
 .vanishcam-screen-status { font-size: 12px; color: rgba(255,255,255,.75); }
 .vanishcam-screen-topbar #vanishcam-screen-concluir { margin-left: auto; }
 /* "No contêiner dela (a janela) deve ter uma botão para concluir" — o
-   vanishCam (vanishCamMount, ver vanishcam/js/embed-api.js) é montado
+   vanishCam (vanishCamMount, ver vendor/vanishcam/js/embed-api.js) é montado
    DENTRO deste elemento, ocupando 100% da largura/altura dele (pedido do
    próprio guia de integração do vanishCam, README-embed.md). */
 .vanishcam-screen-container { flex: 1 1 auto; width: 100%; min-height: 0; position: relative; background: #000; }
@@ -4324,6 +4462,29 @@ datalist {}
 .ambphotos-caption .ic { font-size: 12px; opacity: .85; flex-shrink: 0; }
 .ambphotos-caption.is-empty { color: var(--text-dim); border-style: dashed; font-weight: 600; }
 .ambphotos-caption.hidden { display: none; }
+/* [145ª rodada] Celular: TODOS os botões do cabeçalho de Fotos (Fechar, Tirar foto, Adicionar foto, Fotos de patrimônio, nome da foto, Baixar,
+   🗺️, 👁️2D, 👁️3D) ficam na MESMA linha, com o texto completo. Botões compactos (seletor com 2 classes vence a regra de toque grosso
+   .icon-btn) e sem quebra de texto; se mesmo assim não couber (tela estreita), a linha rola na horizontal em vez de quebrar. O grupo
+   central "dissolve" (display:contents) e o nome da foto encolhe com reticências. */
+/* [146ª rodada] Indicador de "tem mais botão pra esse lado" no cabeçalho de Fotos — MESMO efeito da barra do Mapa
+   (.topbar-mapa-row-wrap): gradiente claro/transparente nas bordas onde ainda dá para rolar. As classes .can-scroll-left/-right vão
+   no .ambphotos-topbar (fixo no topo; a linha que rola é filha dele) e são mantidas por ambientephotos.js (_bindTopbarFade). */
+.ambphotos-topbar::before, .ambphotos-topbar::after {
+  content: ''; position: absolute; top: 0; bottom: 0; width: 26px;
+  pointer-events: none; opacity: 0; transition: opacity .15s ease; z-index: 3;
+}
+.ambphotos-topbar::before { left: 0; background: linear-gradient(to right, rgba(200,220,255,.28), rgba(200,220,255,0)); }
+.ambphotos-topbar::after { right: 0; background: linear-gradient(to left, rgba(200,220,255,.28), rgba(200,220,255,0)); }
+.ambphotos-topbar.can-scroll-left::before { opacity: 1; }
+.ambphotos-topbar.can-scroll-right::after { opacity: 1; }
+@media (max-width: 560px) {
+  .ambphotos-topbar-row { flex-wrap: nowrap; gap: 3px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .ambphotos-topbar-row::-webkit-scrollbar { display: none; }
+  .ambphotos-topbar-row .ambphotos-topbar-center { display: contents; }
+  .ambphotos-topbar-row .icon-btn { font-size: 11px; padding: 7px 5px; gap: 3px; white-space: nowrap; flex: 0 0 auto; }
+  .ambphotos-topbar-row .icon-btn svg { width: 16px; height: 16px; }
+  .ambphotos-topbar-row .ambphotos-caption { flex: 0 0 auto; max-width: 110px; font-size: 11px; padding: 7px 8px; gap: 3px; }
+}
 .ambphotos-strip {
   /* top: 56px é só o valor inicial/fallback — ambientephotos.js mede a
      altura real do cabeçalho (que pode ter 1 ou 2 linhas) e ajusta este
@@ -7063,6 +7224,7 @@ datalist {}
   max-width: 80vw; width: max-content; margin: 0 auto; text-align: center; pointer-events: none;
 }
 .toast--show { opacity: 1; transform: translateY(0); }
+.toast--pausada { box-shadow: 0 0 0 2px rgba(255,255,255,.45) inset; } /* [354ª] mouse em cima: o contador da notificação parou */
 .toast--warn { border-color: var(--warn); }
 .toast--danger { border-color: var(--danger); }
 .toast--ok { border-color: var(--ok); }
@@ -7120,6 +7282,18 @@ html.catalogo-boot-classic #app { display: none; }
 .boot-bar--determinate .boot-bar-fill {
   animation: none; width: 0%; transition: width .1s linear;
 }
+/* [279ª] "deve haver alguma barra indicando que algo está sendo carregado na inicialização": além do preenchimento (que depende do JS), uma
+   faixa luminosa que corre SEMPRE — animada só com transform (o navegador a anima fora da thread principal, então continua andando mesmo
+   enquanto o app está ocupado carregando muitos mapas). Barra mais grossa (4 px) para ser vista. */
+.boot-bar { overflow: hidden; }
+.boot-bar-fill { height: 4px; }
+.boot-bar::after {
+  content: ''; position: absolute; left: 0; bottom: 0; height: 4px; width: 28%;
+  background: linear-gradient(90deg, transparent, var(--accent), #fff8, var(--accent), transparent);
+  animation: boot-bar-varre 1.15s linear infinite; will-change: transform; pointer-events: none;
+}
+@keyframes boot-bar-varre { 0% { transform: translateX(-110%); } 100% { transform: translateX(380%); } }
+.boot-bar.hidden::after { animation: none; }
 
 /* ---------- Aviso de aba desatualizada (outra aba abriu versão mais nova) ---------- */
 .stale-banner {
@@ -7286,7 +7460,9 @@ body.view3d-aberto .history-widget:not(.always) { display: none; }
    `.mapconfig-sheet`, sem a classe extra). `!important` necessário pra
    vencer a regra genérica acima, que é mais específica só por listar vários
    seletores mas tem a mesma especificidade de uma classe. */
-.mapconfig-sheet--2d, .mapconfig-sheet--2d * {
+/* [348ª] "Nas 'configurações 2D', deve ter o cadeado que controlar a seleção do texto, assim como tem nas 'configurações 3D'." — o 2D também
+   passa a obedecer ao cadeado (classe --selecionavel); padrão do 2D: destravado (como sempre foi). */
+.mapconfig-sheet--2d.mapconfig-sheet--selecionavel, .mapconfig-sheet--2d.mapconfig-sheet--selecionavel * {
   user-select: text !important;
   -webkit-user-select: text !important;
   -moz-user-select: text !important;
@@ -7317,9 +7493,9 @@ body.view3d-aberto .history-widget:not(.always) { display: none; }
    estiver no modo selecionavel/2d -- a regra --selecionavel acima
    continua vencendo (universal com !important) quando o toggle esta
    ligado. */
-.mapconfig-sheet:not(.mapconfig-sheet--selecionavel):not(.mapconfig-sheet--2d) .d,
-.mapconfig-sheet:not(.mapconfig-sheet--selecionavel):not(.mapconfig-sheet--2d) .t,
-.mapconfig-sheet:not(.mapconfig-sheet--selecionavel):not(.mapconfig-sheet--2d) .lbl {
+.mapconfig-sheet:not(.mapconfig-sheet--selecionavel) .d,
+.mapconfig-sheet:not(.mapconfig-sheet--selecionavel) .t,
+.mapconfig-sheet:not(.mapconfig-sheet--selecionavel) .lbl {
   user-select: none;
   -webkit-user-select: none;
   -moz-user-select: none;
@@ -8278,6 +8454,12 @@ body.classic-mode-active .settings-section.only-workspace{display:none !importan
 .bl-add-busca { width: 100%; box-sizing: border-box; padding: 4px 6px; font-size: 12px; margin: 2px 0; }
 .bl-add-list { flex-direction: column; align-items: stretch; }
 .bl-add-list:not([hidden]) { display: flex; }
+/* [352ª] a lista do ➕ Adicionar é UMA coluna (antes quebrava em colunas para a direita e os resultados ficavam escondidos no scroll) e a busca
+   fica no topo, grudada, acima dos resultados */
+.bl-add-list { flex-wrap: nowrap !important; max-height: min(340px, 50vh); justify-content: flex-start; }
+.bl-add-list .bl-add-busca { position: sticky; top: 0; z-index: 1; flex: none; background: var(--bg-elev, #1b1f27); }
+.bl-add-list .bl-add-grp, .bl-add-list .bl-add-tit { flex: none; }
+.mc-sub352 { font-weight: 600; font-size: 12.5px; margin: 10px 0 4px; padding-top: 8px; border-top: 1px solid var(--border, #3a3f4a); }
 .v3d-hotbar-icon svg { width: 18px; height: 18px; }
 .mc-layout-grid.map2d-toolsidebar-grid { grid-template-columns: repeat(2, 58px); justify-content: start; overflow: visible; flex: none; }
 .mc-layout-grid + .bl-bar { align-items: flex-start; max-width: 320px; }
@@ -8307,3 +8489,449 @@ body.classic-mode-active .settings-section.only-workspace{display:none !importan
 
 /* [53ª rodada] Workspace: painel com o foco do teclado (o último em que se clicou) ganha um contorno discreto. */
 .bsp-leaf.bsp-leaf-foco { box-shadow: inset 0 0 0 1px rgba(79,209,255,.55); }
+
+/* [221ª] Ver em 3D — véu "abaixo do chão" (js/subsolo.js, modoTerra): marrom que escurece com a profundidade + selo com a profundidade */
+.v3d-subterraneo { position: absolute; inset: 0; pointer-events: none; opacity: 0; z-index: 1;
+  background:
+    radial-gradient(ellipse at 50% 50%, rgba(60,40,22,0.10) 0%, rgba(42,28,15,0.55) 62%, rgba(20,13,7,0.92) 100%),
+    repeating-linear-gradient(115deg, rgba(90,62,36,0.10) 0 3px, rgba(0,0,0,0) 3px 9px); }
+.v3d-subterraneo-selo { position: absolute; left: 50%; top: 96px; transform: translateX(-50%); padding: 4px 12px; border-radius: 999px;
+  background: rgba(40,26,14,0.85); color: #f3dcc0; font-size: 12px; border: 1px solid rgba(214,170,120,0.5); white-space: nowrap; pointer-events: auto; }
+.v3d-subterraneo:not(.ativo) .v3d-subterraneo-selo { display: none; }
+
+/* [221ª] Configurações 3D: campo esmaecido/desabilitado, subtítulos, grupo de desempenho e descrições levadas para o title */
+.mapconfig-sheet .mc-desabilitado { opacity: 0.42; pointer-events: none; filter: grayscale(0.6); }
+.mapconfig-sheet .mc-d-oculta { display: none !important; }
+.mapconfig-sheet h5.mc-subtitulo { margin: 12px 0 6px; font-size: 12.5px; font-weight: 700; color: var(--text); opacity: 0.85; border-top: 1px solid var(--border); padding-top: 8px; }
+.mapconfig-sheet h5.mc-subtitulo:first-of-type { border-top: 0; padding-top: 0; margin-top: 4px; }
+.mapconfig-sheet .mc-grupo-titulo { margin: 18px 0 6px; padding: 6px 10px; border-radius: 8px; font-weight: 700; font-size: 13px; letter-spacing: .02em;
+  background: linear-gradient(90deg, rgba(250,204,21,0.18), rgba(250,204,21,0)); border-left: 3px solid #facc15; color: var(--text); }
+.mapconfig-sheet .mc-grupo-fim { height: 1px; margin: 4px 0 14px; background: linear-gradient(90deg, rgba(250,204,21,0.45), rgba(250,204,21,0)); }
+.mapconfig-sheet label[title] .t, .mapconfig-sheet label[title] .lbl { text-decoration: underline dotted rgba(148,163,184,0.45); text-underline-offset: 3px; }
+
+/* [221ª] Ver em 3D: cabeçalho só com o cenário solto (ESC); ferramentas no "+" (aba Ferramentas); cabeçalho no cabeçalho do app */
+.view3d-wrap .camera-topbar { transition: opacity .09s ease, transform .09s ease; }   /* [224ª] 2x mais rápido no ESC (era .18s) */
+.view3d-wrap.v3d-jogando .camera-topbar { opacity: 0; transform: translateY(-10px); pointer-events: none; }
+.camera-topbar:not(.v3d-ferr-visiveis) .v3d-btn-ferr { display: none !important; }
+header.topbar .camera-topbar.v3d-topbar-no-app { position: static !important; display: flex; flex-wrap: nowrap; gap: 4px; overflow-x: auto; max-width: 62vw; padding: 0 6px; background: none; border: 0; box-shadow: none; transform: none; opacity: 1; pointer-events: auto; }
+.v3d-ferr-panel { padding: 6px 4px; }
+.v3d-ferr-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
+.v3d-ferr-btn { display: flex; align-items: center; gap: 6px; padding: 8px 8px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.18); background: rgba(15,18,24,0.65); color: #e5e7eb; font-size: 12.5px; cursor: pointer; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.v3d-ferr-btn:hover { background: rgba(59,130,246,0.25); border-color: rgba(59,130,246,0.6); }
+.v3d-ferr-btn.active { background: rgba(250,204,21,0.22); border-color: rgba(250,204,21,0.7); }
+.bsp-leaf-header .camera-topbar.v3d-topbar-no-app { position: static !important; display: flex; flex-wrap: nowrap; gap: 4px; overflow-x: auto; flex: 1 1 auto; min-width: 0; padding: 0 4px; background: none; border: 0; box-shadow: none; transform: none; opacity: 1; pointer-events: auto; }
+
+/* [222ª] dica de interação (tecla E) no rodapé do Ver em 3D */
+.v3d-interacao-dica{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);z-index:40;pointer-events:none;background:rgba(15,18,24,.78);color:#f1f5f9;
+  padding:6px 12px;border-radius:999px;font-size:13px;border:1px solid rgba(255,255,255,.15);white-space:nowrap}
+.v3d-interacao-dica kbd{display:inline-block;min-width:18px;text-align:center;padding:0 5px;margin-right:4px;border-radius:4px;background:#f5b83d;color:#1b1404;font-weight:800;font-family:inherit}
+
+/* [222ª] captura de sessão: selo REC e barra de reprodução */
+.v3d-sessao-rec{position:absolute;top:58px;left:50%;transform:translateX(-50%);z-index:45;background:rgba(20,6,6,.82);color:#fecaca;border:1px solid #ef4444;border-radius:999px;padding:3px 10px;font:700 12px system-ui;display:flex;align-items:center;gap:6px}
+.v3d-sessao-rec span{width:9px;height:9px;border-radius:50%;background:#ef4444;animation:sgPisca 1s infinite}
+.v3d-sessao-rec button{background:none;border:0;color:#fecaca;cursor:pointer;font-size:12px}
+@keyframes sgPisca{50%{opacity:.25}}
+.v3d-sessao-player{position:absolute;left:12px;right:12px;bottom:132px;z-index:45;display:flex;align-items:center;gap:8px;background:rgba(15,18,24,.86);color:#e2e8f0;border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:6px 10px;font-size:12px}
+.v3d-sessao-player button,.v3d-sessao-player select{background:#262b37;color:#e2e8f0;border:1px solid #3a4150;border-radius:6px;padding:2px 8px;cursor:pointer}
+.v3d-sessao-player select{width:auto!important;flex:none!important;min-width:0}.v3d-sessao-player button{flex:none}
+.v3d-sessao-player .sg-barra{position:relative;flex:1 1 auto;min-width:120px;height:10px;background:#262b37;border-radius:5px;cursor:pointer}
+.v3d-sessao-player .sg-prog{position:absolute;left:0;top:0;bottom:0;background:#4fc3f7;border-radius:5px}
+.v3d-sessao-player .sg-barra i{position:absolute;top:-3px;width:4px;height:16px;margin-left:-2px;background:#ef4444;border-radius:2px}
+.v3d-sessao-player .sg-info{white-space:nowrap;font-variant-numeric:tabular-nums}
+
+/* [222ª] Janela Camadas dentro do "Ver em 3D" (js/camadas-3d.js) */
+.v3d-camadas-painel { position: absolute; top: 110px; left: 12px; z-index: 40; width: 250px; max-height: 60%; display: flex; flex-direction: column; background: rgba(15,18,24,0.92); color: #e5e7eb; border: 1px solid rgba(255,255,255,0.18); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,0.45); font-size: 12.5px; }
+.v3d-camadas-painel .c3d-cab { display: flex; align-items: center; justify-content: space-between; padding: 7px 10px; cursor: move; border-bottom: 1px solid rgba(255,255,255,0.12); font-weight: 600; user-select: none; }
+.v3d-camadas-painel .c3d-cab small { opacity: 0.6; font-weight: 400; }
+.v3d-camadas-painel button { background: transparent; border: 1px solid transparent; color: inherit; cursor: pointer; border-radius: 6px; padding: 2px 5px; font-size: 12.5px; width: auto; }
+.v3d-camadas-painel button:hover { background: rgba(59,130,246,0.25); }
+.v3d-camadas-painel .c3d-lista { overflow-y: auto; flex: 1 1 auto; padding: 4px; }
+.v3d-camadas-painel .c3d-linha { display: flex; align-items: center; gap: 4px; padding: 3px 4px; border-radius: 6px; cursor: pointer; }
+.v3d-camadas-painel .c3d-linha:hover { background: rgba(255,255,255,0.06); }
+.v3d-camadas-painel .c3d-linha.ativa { background: rgba(250,204,21,0.18); outline: 1px solid rgba(250,204,21,0.55); }
+.v3d-camadas-painel .c3d-linha.oculta .c3d-nome { opacity: 0.5; text-decoration: line-through; }
+.v3d-camadas-painel .c3d-nome { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.v3d-camadas-painel .c3d-qtd { opacity: 0.55; font-size: 11px; }
+.v3d-camadas-painel .c3d-rodape { display: flex; gap: 4px; padding: 6px; border-top: 1px solid rgba(255,255,255,0.12); flex-wrap: wrap; }
+.v3d-camadas-painel .c3d-rodape button { border-color: rgba(255,255,255,0.18); }
+.v3d-camadas-painel .c3d-dica { padding: 0 8px 7px; font-size: 10.5px; opacity: 0.6; line-height: 1.3; }
+.v3d-camadas-painel .c3d-vazio { padding: 10px; opacity: 0.7; }
+
+/* [223ª] abas do "Exportar backup" (.json / .txt) */
+.exp-abas { display: flex; gap: 6px; margin: 4px 0 10px; border-bottom: 1px solid var(--border); }
+.exp-aba-btn { background: transparent; border: 1px solid transparent; border-bottom: none; border-radius: 8px 8px 0 0; padding: 6px 14px; color: var(--text-dim); cursor: pointer; font-weight: 600; width: auto; }
+.exp-aba-btn.active { background: var(--bg-elev-2); border-color: var(--border); color: var(--text); }
+.exp-txt-cat { padding: 10px 12px; background: var(--bg-elev-2); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 10px; }
+.exp-txt-cat h4 { margin: 0 0 8px; font-size: 14px; }
+.exp-txt-cat h4 .d { font-weight: 400; font-size: 11.5px; color: var(--text-dim); }
+/* [235ª] janela "Conteúdo identificado" da importação */
+.imp-tab td { padding: 5px 6px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.imp-tab tr.ign { opacity: .6; }
+.imp-tab .d { font-size: 11px; color: var(--text-dim); }
+.exp-txt-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* [223ª] aviso na divisão "Botões" sem nenhuma divisão "Telas" */
+.bsp-botoes-aviso { margin: 8px; padding: 8px 10px; border-radius: 8px; background: rgba(234,179,8,0.12); border: 1px solid rgba(234,179,8,0.5); color: #facc15; font-size: 12.5px; line-height: 1.35; }
+
+/* [224ª] "ao marcar 'Cabeçalho do 3D no cabeçalho do app', a altura do cabeçalho do app deve ser mantida": os botões do 3D se ajustam à
+   altura da linha do cabeçalho (sem barra de rolagem horizontal visível, sem padding vertical extra). */
+header.topbar .camera-topbar.v3d-topbar-no-app, .bsp-leaf-header .camera-topbar.v3d-topbar-no-app { align-items: center; align-self: center; max-height: 100%; overflow-y: hidden; scrollbar-width: none; margin: 0 !important; min-height: 0 !important; height: auto !important; }
+header.topbar .camera-topbar.v3d-topbar-no-app::-webkit-scrollbar, .bsp-leaf-header .camera-topbar.v3d-topbar-no-app::-webkit-scrollbar { display: none; height: 0; }
+header.topbar .camera-topbar.v3d-topbar-no-app > *, .bsp-leaf-header .camera-topbar.v3d-topbar-no-app > * { height: 26px !important; min-height: 0 !important; max-height: 26px; padding-top: 0 !important; padding-bottom: 0 !important; margin-top: 0 !important; margin-bottom: 0 !important; line-height: 24px; font-size: 12px; box-sizing: border-box; flex: none; }
+/* [225ª] no cabeçalho do app: o seletor Sólido/Wireframe não estica (o width:100% geral de select empurrava os demais botões para fora) e
+   os botões ficam compactos; a barra ocupa o espaço livre do cabeçalho e rola na horizontal com a roda do mouse quando não couber */
+header.topbar .camera-topbar.v3d-topbar-no-app > select, .bsp-leaf-header .camera-topbar.v3d-topbar-no-app > select { width: auto !important; min-width: 0 !important; max-width: 92px; flex: none !important; padding: 0 4px !important; }
+header.topbar .camera-topbar.v3d-topbar-no-app > button, .bsp-leaf-header .camera-topbar.v3d-topbar-no-app > button { padding-left: 6px !important; padding-right: 6px !important; white-space: nowrap; width: auto !important; min-width: 0 !important; }
+header.topbar .camera-topbar.v3d-topbar-no-app { flex: 1 1 auto; min-width: 0; max-width: none; gap: 3px; }
+.camera-topbar.v3d-topbar-no-app .v3d-rot { display: none; }
+
+/* [225ª] Interagir em tela cheia: os avisos continuam visíveis por cima dele */
+body.interagirTela-ativo #toast-host { z-index: 100010; }
+/* [225ª] com os botões 🔗/✂️ a barra de baixo da janela Camadas ganhou 9 botões: eles encolhem para caber numa linha só */
+.map-layers-toolbar { flex-wrap: nowrap; }
+.map-layers-toolbar .map-layers-tbtn { flex: 1 1 0; width: auto; min-width: 18px; max-width: 26px; }
+
+/* [235ª] campo de valor de snap com o botão desligado: o valor não está valendo */
+.snap-inativo { opacity: .45; }
+.snap-inativo input { text-decoration: line-through; text-decoration-color: rgba(255,255,255,.35); }
+
+/* [235ª] controle dos 4 lados (reentrâncias do pilar/viga): vista de cima com um botão por lado */
+.re4-grade { display: grid; grid-template-areas: ". n ." "w c e" ". s ."; grid-template-columns: 1fr 1.2fr 1fr; grid-template-rows: auto 46px auto; gap: 4px; margin: 4px 0 8px; }
+.re4-lado { font: inherit; font-size: 11.5px; padding: 4px 6px; border-radius: 6px; border: 1px dashed var(--border, #3a4250); background: transparent; color: inherit; cursor: pointer; }
+.re4-lado.re4-on { background: rgba(79,140,255,.22); border-style: solid; border-color: var(--accent, #4f8cff); }
+.re4-lado.re4-sel { outline: 2px solid #00e5ff; outline-offset: 1px; }
+.re4-centro { display: flex; align-items: center; justify-content: center; border: 2px solid var(--text-dim, #9aa3b2); border-radius: 4px; font-size: 11px; opacity: .85; background: repeating-linear-gradient(45deg, rgba(160,165,170,.18) 0 6px, transparent 6px 12px); }
+
+/* [235ª] Camadas no 3D: opções (atada ao 2D / grupos) e árvore com abas e grupos */
+.v3d-camadas-painel .c3d-opcoes { display: flex; gap: 10px; flex-wrap: wrap; padding: 4px 10px; font-size: 11.5px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+.v3d-camadas-painel .c3d-opcoes label { display: flex; gap: 4px; align-items: center; cursor: pointer; }
+.v3d-camadas-painel .c3d-abas { display: flex; gap: 3px; flex-wrap: wrap; padding: 2px 2px 6px; }
+.v3d-camadas-painel .c3d-aba { font: inherit; font-size: 11px; padding: 2px 8px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.18); background: transparent; color: inherit; cursor: pointer; }
+.v3d-camadas-painel .c3d-aba.ativa { background: var(--accent, #4f8cff); border-color: var(--accent, #4f8cff); color: #fff; }
+.v3d-camadas-painel .c3d-aba.oculta { opacity: .5; }
+.v3d-camadas-painel .c3d-grupo { display: flex; align-items: center; gap: 4px; padding: 3px 4px; border-radius: 6px; cursor: pointer; font-weight: 600; box-shadow: inset 3px 0 0 rgba(0,229,255,.55); }
+.v3d-camadas-painel .c3d-grupo:hover { background: rgba(255,255,255,0.06); }
+.v3d-camadas-painel .c3d-grupo.oculta { opacity: .55; }
+.v3d-camadas-painel .c3d-seta { width: 12px; text-align: center; opacity: .8; }
+
+/* [236ª] rodapé do 3D controlável */
+.hudV3d-off { display: none !important; }
+.hudV3d-painel { position: absolute; right: 12px; bottom: 44px; z-index: 70; min-width: 230px; background: rgba(17,24,39,.96); color: #e5e7eb; border: 1px solid rgba(255,255,255,.15); border-radius: 10px; padding: 8px 10px; font-size: 12.5px; box-shadow: 0 8px 24px rgba(0,0,0,.45); }
+.hudV3d-cab { display: flex; justify-content: space-between; align-items: center; font-weight: 600; margin-bottom: 6px; }
+.hudV3d-x { background: transparent; border: 0; color: inherit; cursor: pointer; }
+.hudV3d-item { display: flex; gap: 6px; align-items: center; padding: 2px 0; cursor: pointer; }
+.hudV3d-acoes { display: flex; gap: 6px; margin-top: 6px; }
+.hudV3d-acoes button { flex: 1; font: inherit; font-size: 11.5px; padding: 3px 6px; border-radius: 6px; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.06); color: inherit; cursor: pointer; }
+.hudV3d-dica { font-size: 11px; opacity: .7; margin-top: 6px; }
+/* [253ª] botão "Info" amarelo com a janela aberta; cabeçalho da janela serve de alça para arrastar */
+#v3d-hud.active, .v3d-ferr-btn[data-alvo="v3d-hud"].active { background: rgba(250,204,21,.3) !important; border-color: #facc15 !important; color: #fde68a !important; box-shadow: 0 0 0 1px rgba(250,204,21,.55); }
+.hudV3d-cab { user-select: none; touch-action: none; }
+
+/* [236ª] aviso da trava de gravação */
+.restauroPonto-aviso { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 2147483000; max-width: 560px; background: #1f2937; color: #f9fafb; border: 2px solid #f59e0b; border-radius: 12px; padding: 12px 14px; font-size: 13px; box-shadow: 0 10px 30px rgba(0,0,0,.5); display: flex; flex-direction: column; gap: 6px; }
+.restauroPonto-acoes { display: flex; gap: 6px; flex-wrap: wrap; }
+.restauroPonto-acoes button { font: inherit; padding: 5px 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.08); color: inherit; cursor: pointer; }
+.restauroPonto-acoes button[data-a="restaurar"] { background: #2563eb; border-color: #2563eb; }
+
+/* [237ª] escolas, torres do relógio, igrejas e cemitérios: legenda da voz e janelas (planta em texto, versículos) */
+.civ-legenda { position: fixed; left: 50%; bottom: 74px; transform: translateX(-50%); z-index: 9996; max-width: 80vw; background: rgba(15, 12, 8, .78); color: #fef3c7; font: 16px Georgia, serif; padding: 8px 16px; border-radius: 8px; text-align: center; pointer-events: none; box-shadow: 0 4px 14px rgba(0,0,0,.35); }
+.civ-modal { position: fixed; inset: 0; z-index: 10050; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.civ-modal-caixa { background: var(--card, #1f2937); color: var(--text, #f1f5f9); border-radius: 12px; padding: 14px; width: min(900px, 96vw); max-height: 88vh; overflow: auto; box-shadow: 0 12px 40px rgba(0,0,0,.5); }
+.civ-modal-caixa pre { font: 12px/1.15 ui-monospace, Consolas, monospace; background: #0b1020; color: #cbd5e1; padding: 8px; border-radius: 8px; overflow: auto; white-space: pre; }
+.civ-modal-caixa a { color: #93c5fd; }
+.igr-v { border-top: 1px solid rgba(148,163,184,.25); padding: 6px 0; font-size: 13px; }
+.igr-v label { display: block; font-size: 12px; margin-top: 3px; }
+.igr-v textarea { width: 100%; box-sizing: border-box; font: 12px system-ui, sans-serif; background: rgba(15,23,42,.6); color: inherit; border: 1px solid rgba(148,163,184,.35); border-radius: 6px; padding: 4px; }
+.igr-par { font-size: 12px; opacity: .8; font-style: italic; }
+
+/* [238ª] "as informações que aparecem em baixo da tela (X,Y,Z, draw calls, etc) devem aparecer como lista, uma em baixo da outra na parte
+   direita da tela, pois algumas, em baixo acabavam não aparecendo" — antes era uma linha só (flex space-between) que, em telas estreitas ou
+   com textos longos (mira, objetos), empurrava itens para fora. Agora: coluna à direita, cada informação numa linha, alinhada à direita;
+   a dica de teclas fica sozinha no canto inferior esquerdo. Mesmo contorno escuro do texto (legível em cena clara ou escura). */
+.hud3d.hud3d-lista {
+  left: auto; right: 14px; bottom: 14px;
+  flex-direction: column; justify-content: flex-end; align-items: flex-end; gap: 2px;
+  max-width: min(46vw, 460px); text-align: right; line-height: 1.35;
+  background: rgba(10,12,16,.22); padding: 6px 9px; border-radius: 8px;
+}
+.hud3d.hud3d-lista > span { display: block; min-width: 0; text-align: right; white-space: normal; overflow-wrap: anywhere; }
+.hud3d.hud3d-lista > span:empty, .hud3d.hud3d-lista > span.hudV3d-off { display: none; }
+.hud3d.hud3d-lista #v3d-objcount, .hud3d.hud3d-lista #v3d-geom { white-space: pre-line; }   /* [239ª] geometria em 3 linhas */
+.hud3d.hud3d-lista #v3d-clima { pointer-events: auto; }
+.hud3d-dica {
+  position: absolute; bottom: 14px; left: 52px; right: auto; max-width: 40vw;
+  pointer-events: none; font-size: 11px; color: #fff; z-index: 3;
+  text-shadow: -1px -1px 0 rgba(0,0,0,.9), 1px -1px 0 rgba(0,0,0,.9), -1px 1px 0 rgba(0,0,0,.9), 1px 1px 0 rgba(0,0,0,.9), 0 0 4px rgba(0,0,0,.7);
+}
+@media (max-width: 900px) {
+  .hud3d.hud3d-lista { bottom: 96px; max-width: 60vw; }   /* acima da hotbar centralizada */
+  .hud3d-dica { display: none; }
+}
+
+/* [238ª] legenda do debug "Setores e chunks como caixas" (js/core/DebugSetores.js) */
+.debugCaixas-legenda { position: absolute; left: 14px; bottom: 44px; z-index: 31; pointer-events: none; background: rgba(10,12,16,.78); color: #e5e7eb; font: 11px/1.45 system-ui, sans-serif; padding: 7px 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,.12); max-width: min(44vw, 340px); }
+.debugCaixas-legenda .debugCaixas-tit { font-weight: 700; margin-bottom: 3px; }
+.debugCaixas-legenda i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+/* [238ª] painel do elevador do arranha-céu objeto único (js/objetos/od-arranha-ceu-compacto.js) */
+.arranhaCompacto-elevador { position: absolute; left: 50%; top: 96px; transform: translateX(-50%); z-index: 60; background: rgba(15,23,42,.94); color: #e2e8f0; font: 13px system-ui, sans-serif; padding: 9px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,.14); max-width: min(92%, 560px); box-shadow: 0 6px 22px rgba(0,0,0,.4); outline: none; }
+.arranhaCompacto-elevador .arranhaCompacto-el-cab { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.arranhaCompacto-elevador .arranhaCompacto-x { margin-left: auto; background: none; border: none; color: #cbd5e1; cursor: pointer; font-size: 14px; }
+.arranhaCompacto-elevador .arranhaCompacto-el-bt { display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 4px; }
+.arranhaCompacto-elevador .arranhaCompacto-el-bt button { padding: 6px 0; border-radius: 50%; border: 1px solid rgba(255,255,255,.25); background: #1e293b; color: #f8fafc; cursor: pointer; font-weight: 600; }
+.arranhaCompacto-elevador .arranhaCompacto-el-bt button:hover:not([disabled]) { background: #f59e0b; color: #111; }
+.arranhaCompacto-elevador .arranhaCompacto-el-bt button[disabled] { opacity: .45; cursor: default; }
+.arranhaCompacto-elevador .arranhaCompacto-el-dica { font-size: 11px; opacity: .7; margin-top: 6px; }
+
+/* [239ª] desenho de largura/profundidade no painel de propriedades (js/cotas-2d.js) */
+.cotasObj { margin: 4px 0 6px; }
+.cotasObj-desenho { display: flex; justify-content: center; background: rgba(15,23,42,.45); border: 1px solid var(--border, #3a4250); border-radius: 8px; padding: 2px; }
+.cotasObj-svg { display: block; }
+
+/* [239ª] minimapa do "Ver em 3D" (js/minimapa-3d.js) — sem interação */
+.v3d-minimapa { position: absolute; z-index: 30; pointer-events: none; box-shadow: 0 2px 10px rgba(0,0,0,.45); border: 2px solid rgba(255,255,255,.55); background: #0a0d11; }
+.v3d-minimapa[data-formato="circulo"] { border-radius: 50%; }
+.v3d-minimapa[data-formato="arredondado"] { border-radius: 12%; }
+.v3d-minimapa[data-pos="inf-esq"] { left: 14px; bottom: 40px; }
+.v3d-minimapa[data-pos="inf-dir"] { right: 14px; bottom: 210px; }
+.v3d-minimapa[data-pos="sup-esq"] { left: 14px; top: 112px; }
+.v3d-minimapa[data-pos="sup-dir"] { right: 40px; top: 200px; }
+
+/* [239ª] Perseguição policial — HUD e janelas */
+.perseguicao-hud { position: absolute; inset: 0; pointer-events: none; z-index: 30; font: 600 13px system-ui, sans-serif; color: #fff; text-shadow: 0 1px 2px #000; }
+.perseguicao-hud .perseguicao-rot { font-size: 11px; letter-spacing: .08em; opacity: .85; }
+.perseguicao-dano { position: absolute; left: 14px; top: 64px; width: 170px; background: rgba(8,12,18,.6); border-radius: 8px; padding: 6px 8px; }
+.perseguicao-barra { height: 9px; background: #1f2937; border-radius: 5px; overflow: hidden; margin: 4px 0 2px; }
+.perseguicao-barra i { display: block; height: 100%; width: 100%; background: #22c55e; transition: width .2s; }
+.perseguicao-pct { font-size: 11px; }
+.perseguicao-arma { position: absolute; right: 160px; top: 64px; background: rgba(8,12,18,.6); border-radius: 8px; padding: 6px 10px; text-align: right; }
+.perseguicao-mun { font-size: 18px; }
+.perseguicao-topo { position: absolute; left: 50%; top: 64px; transform: translateX(-50%); max-width: min(560px, calc(100% - 560px)); text-align: center; background: rgba(8,12,18,.6); border-radius: 8px; padding: 5px 12px; }
+.perseguicao-missao { font-size: 11px; opacity: .85; }
+.perseguicao-info { font-size: 13px; }
+.perseguicao-radio { position: absolute; left: 14px; top: 132px; max-width: 320px; font-size: 12px; color: #a7f3d0; }
+.perseguicao-radio div { background: rgba(6,40,30,.65); border-left: 3px solid #34d399; padding: 3px 8px; margin-bottom: 4px; border-radius: 4px; }
+.perseguicao-legenda { position: absolute; left: 50%; bottom: 70px; transform: translateX(-50%); max-width: min(720px, calc(100% - 32px)); background: rgba(0,0,0,.72); padding: 6px 14px; border-radius: 6px; font: 500 15px Georgia, serif; text-align: center; }
+.perseguicao-botoes { position: absolute; right: 14px; top: 200px; display: flex; flex-direction: column; gap: 8px; pointer-events: auto; }
+.perseguicao-botoes button { width: 46px; height: 46px; border-radius: 50%; border: 2px solid rgba(255,255,255,.5); background: rgba(8,12,18,.65); font-size: 20px; cursor: pointer; }
+.perseguicao-modal { position: fixed; inset: 0; z-index: 10050; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.perseguicao-caixa { position: relative; background: var(--panel, #111827); color: var(--text, #e5e7eb); border-radius: 12px; padding: 18px 20px; width: min(440px, 100%); max-height: calc(100vh - 32px); overflow: auto; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
+.perseguicao-caixa h3 { margin: 0 0 4px; }
+.perseguicao-caixa label { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 8px 0; font-size: 13px; }
+.perseguicao-caixa label select { flex: 1; max-width: 230px; }
+.perseguicao-caixa .perseguicao-chk { justify-content: flex-start; }
+.perseguicao-sub { font-size: 12px; color: var(--text-dim, #9ca3af); margin: 0 0 8px; }
+.perseguicao-ajuda { font-size: 12px; line-height: 1.5; background: rgba(148,163,184,.12); border-radius: 8px; padding: 8px 10px; margin-top: 10px; }
+.perseguicao-acoes { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; flex-wrap: wrap; }
+.perseguicao-x { position: absolute; right: 10px; top: 8px; background: none; border: 0; color: inherit; font-size: 18px; cursor: pointer; }
+.perseguicao-res { font-size: 13px; line-height: 1.7; padding-left: 18px; }
+@media (max-width: 900px) { .perseguicao-topo { max-width: calc(100% - 32px); top: 150px; } .perseguicao-arma { top: 64px; right: 140px; } .perseguicao-radio { top: 200px; max-width: calc(100% - 32px); } }
+
+/* [240ª] Assador (bake/unbake) */
+.assadorJanela { position: fixed; left: 16px; top: 90px; width: 360px; max-width: calc(100vw - 32px); max-height: calc(100vh - 120px); overflow: auto; background: #0f172a; color: #e2e8f0; border: 1px solid #334155; border-radius: 10px; z-index: 9000; box-shadow: 0 10px 30px rgba(0,0,0,.5); font: 12px system-ui, sans-serif; }
+.assadorUi-cab { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 1px solid #334155; cursor: move; position: sticky; top: 0; background: #0f172a; }
+.assadorUi-cab b { flex: 1; }
+.assadorUi-corpo { padding: 8px 10px; }
+.assadorUi-sel { margin-bottom: 6px; }
+.assadorUi-lin { display: flex; gap: 4px; margin: 4px 0; flex-wrap: wrap; }
+.assadorUi-lin input, .assadorUi-lin select { flex: 1; min-width: 120px; }
+.assadorUi-info { font-size: 11px; opacity: .85; margin: 6px 0 4px; }
+.assadorUi-g { display: flex; gap: 4px; align-items: center; border-top: 1px solid #1e293b; padding: 4px 0; }
+.assadorUi-g input { flex: 1; min-width: 0; }
+.assadorUi-cor { width: 10px; height: 10px; border-radius: 3px; display: inline-block; flex: none; }
+.assadorUi-n { font-size: 11px; opacity: .75; min-width: 32px; text-align: right; }
+.assadorUi-nota { font-size: 11px; opacity: .7; margin-top: 6px; line-height: 1.45; }
+/* [241ª] documentação do assador (js/assador.js, abrirDoc) */
+.assadorUi-doc { position: fixed; left: 50%; top: 70px; transform: translateX(-50%); width: 640px; max-width: calc(100vw - 32px); max-height: calc(100vh - 100px); overflow: auto; background: #0f172a; color: #e2e8f0; border: 1px solid #334155; border-radius: 10px; z-index: 9100; box-shadow: 0 12px 36px rgba(0,0,0,.55); font: 13px/1.5 system-ui, sans-serif; }
+.assadorUi-doc[style*="left"] { transform: none; }
+.assadorUi-doc-corpo { padding: 10px 14px 14px; }
+.assadorUi-doc-intro { background: #1e293b; border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; }
+.assadorUi-doc-sec h3 { font-size: 13.5px; margin: 12px 0 4px; color: #fdba74; }
+.assadorUi-doc-sec ul, .assadorUi-doc-sec ol { margin: 0; padding-left: 18px; }
+.assadorUi-doc-sec li { margin: 3px 0; }
+.assadorUi-doc-sec code { background: #1e293b; padding: 0 4px; border-radius: 4px; }
+.assadorUi-doc-tab { border-collapse: collapse; width: 100%; font-size: 12px; }
+.assadorUi-doc-tab th, .assadorUi-doc-tab td { border-top: 1px solid #1e293b; padding: 4px 6px; vertical-align: top; text-align: left; }
+.assadorUi-doc-tab th { width: 34%; color: #cbd5e1; font-weight: 600; }
+@media (max-width: 480px) { .assadorUi-doc { top: 12px; font-size: 12px; } }
+
+/* [242ª] painel do quadro (js/painel-quadro.js) */
+.painelQuadro { position: fixed; top: 70px; right: 16px; width: 380px; max-width: calc(100vw - 32px); max-height: calc(100vh - 100px); display: flex; flex-direction: column; z-index: 10050; background: rgba(15, 23, 42, .94); color: #e2e8f0; border: 1px solid rgba(148, 163, 184, .4); border-radius: 10px; box-shadow: 0 10px 30px rgba(0, 0, 0, .45); font: 12px/1.35 system-ui, sans-serif; }
+.painelQuadro .pq-cab { display: flex; align-items: center; justify-content: space-between; padding: 7px 10px; cursor: move; border-bottom: 1px solid rgba(148, 163, 184, .25); user-select: none; }
+.painelQuadro .pq-cab button { background: transparent; border: 0; color: inherit; font-size: 14px; cursor: pointer; padding: 2px 6px; border-radius: 6px; }
+.painelQuadro .pq-cab button:hover { background: rgba(148, 163, 184, .2); }
+.painelQuadro .pq-corpo { overflow: auto; padding: 6px 10px 10px; }
+.painelQuadro .pq-sec { margin-top: 6px; }
+.painelQuadro .pq-st { font-weight: 600; color: #93c5fd; margin: 4px 0 2px; }
+.painelQuadro .pq-l { display: flex; justify-content: space-between; gap: 10px; padding: 1px 0; border-bottom: 1px dotted rgba(148, 163, 184, .15); }
+.painelQuadro .pq-l span { opacity: .85; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.painelQuadro .pq-l b { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.painelQuadro .pq-det summary { cursor: pointer; margin-top: 4px; opacity: .85; }
+.painelQuadro .pq-vazio { opacity: .8; }
+
+/* [243ª] subtítulo dentro de uma seção das Configurações do app (ex.: 🧩 Workspace › "Abrir em tela cheia?") */
+.settings-section h4.st-sub { margin:10px 0 4px; font-size:13.5px; font-weight:600; color:var(--text); }
+
+/* [243ª] importar arrastando arquivos para a janela (js/importar-arrastando.js) */
+.importarArq-faixa { position:fixed; inset:10px; z-index:20000; border:3px dashed #4f8cff; border-radius:14px; background:rgba(15,23,42,.55); display:flex; align-items:center; justify-content:center; pointer-events:none; }
+.importarArq-faixa > div { background:#0f172a; color:#e2e8f0; padding:14px 20px; border-radius:10px; text-align:center; box-shadow:0 8px 30px rgba(0,0,0,.5); }
+.importarArq-faixa b { display:block; font-size:16px; margin-bottom:4px; }
+.importarArq-faixa span { font-size:12.5px; opacity:.8; }
+.importarArq .d { font-size:12px; opacity:.75; }
+.importarArq .importarArq-msg { font-size:13.5px; background:rgba(245,158,11,.12); border:1px solid rgba(245,158,11,.45); border-radius:8px; padding:8px 10px; }
+.importarArq-tab { width:100%; border-collapse:collapse; font-size:12.5px; }
+.importarArq-tab td { padding:5px 6px; border-bottom:1px solid var(--border, #2a3140); vertical-align:top; }
+.importarArq-tab tr.nao td { opacity:.65; }
+.importarArq-tab td.tam { white-space:nowrap; text-align:right; opacity:.7; }
+
+/* [270ª] "No 'Organizar', no modo de visualização 'Grade', ao aumentar o número de colunas, a caixa cinza escuro (que representa todo o mapa)
+   deve cobrir todas as colunas." O cartão-mapa era `width: max-content` mas com `max-width: min(96vw, 1400px)` — com muitas colunas de
+   plaquinhas/fotos o conteúdo passava da caixa. A grade tem pan/zoom, então o cartão cresce sem limite e sempre cobre todas as colunas. */
+.organize-grid-card { max-width: none; }
+.organize-grid-card-body { width: max-content; }
+
+/* ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+   [298ª rodada, 28/10/2026] VERSÃO PARA CELULAR — pedido (verbatim): "Na versão para celular, certifique-se de que os botões de
+   rodapé a as telas ocupam toda a parte horizontal, ajustando-se a largura da tela. E que a tela de abertura aparece no meio sem
+   rolagens. Para ambos casos, estando o celular na vertical ou na horizontal."
+   Causa: no celular em pé (390 px) os botões do cabeçalho somavam ~430 px numa linha sem quebra; o navegador alargava a página para
+   caber e encolhia tudo — o rodapé e as telas ficavam mais largos que a tela (parte para fora) e a tela de abertura, presa embaixo,
+   saía pela direita e pedia rolagem.
+   1) Nada pode alargar a página: html/body cortam o que passar da largura (overflow-x: clip) e a linha do cabeçalho rola sozinha
+      (como a barra do Mapa), sem barra visível.
+   2) Rodapé, cabeçalho e telas com a largura exata da tela (100%, sem mínimo maior).
+   3) Tela de abertura ("Modo de operação"): sempre no MEIO da tela, inteira, sem rolagem — em pé, empilhada; deitado (pouca altura),
+      as duas escolhas lado a lado e os textos mais compactos. Respeita as bordas seguras (entalhe da câmera).
+   ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════ */
+html, body { max-width: 100%; overflow-x: clip; }
+#classic-shell, #classic-shell > *, .topbar, .bottomnav { max-width: 100vw; min-width: 0; }
+.bottomnav { width: 100%; box-sizing: border-box; }
+.bottomnav button { min-width: 0; }
+.topbar-default, .topbar-default-row { min-width: 0; }
+.topbar-default-row { overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.topbar-default-row::-webkit-scrollbar { display: none; }
+.topbar-default-row > * { flex-shrink: 0; }
+.topbar-default-row > h1, .topbar-default-row > .spacer { flex-shrink: 1; min-width: 0; }
+@media (max-width: 480px) {
+  .topbar { padding: 6px 8px; }
+  .topbar-default-row { gap: 6px; }
+  .topbar-default-row > .icon-btn { padding: 7px 8px; }
+  .topbar-default-row > .save-proj, .topbar-default-row > .save-ind { margin-left: 2px; }
+}
+@media (max-width: 370px) {
+  .topbar-default-row { gap: 4px; }
+  .topbar-default-row > .icon-btn { padding: 6px 6px; }
+  #storage-status-widget { padding: 0 2px; gap: 2px; }
+}
+/* tela de abertura no meio, inteira */
+.modal-backdrop.classicmode-opmode-backdrop {
+  align-items: center; justify-content: center;
+  padding: max(10px, env(safe-area-inset-top, 0)) max(10px, env(safe-area-inset-right, 0)) max(10px, env(safe-area-inset-bottom, 0)) max(10px, env(safe-area-inset-left, 0));
+  box-sizing: border-box; overflow: hidden;
+}
+.classicmode-opmode-backdrop .modal-sheet.classicmode-opmode-sheet {
+  border-radius: 18px; width: 100%; max-width: min(560px, 100%); box-sizing: border-box;
+  max-height: none; overflow: visible; padding: 16px 16px 18px; margin: auto;
+}
+.classicmode-opmode-sheet h3 { margin-right: 36px; }
+@media (max-height: 520px) and (orientation: landscape) {
+  .classicmode-opmode-backdrop .modal-sheet.classicmode-opmode-sheet { max-width: min(760px, 100%); padding: 10px 14px 12px; }
+  .classicmode-opmode-sheet .handle { display: none; }
+  .classicmode-opmode-sheet h3 { margin: 0 36px 2px 0; font-size: 17px; }
+  .classicmode-opmode-sheet p { margin: 0 0 8px; font-size: 12.5px; }
+  .classicmode-opmode-choices { flex-direction: row; gap: 8px; }
+  .classicmode-opmode-choice { padding: 9px 11px; }
+}
+@media (max-height: 340px) and (orientation: landscape) {
+  .classicmode-opmode-sheet p, .classicmode-opmode-choice .desc { display: none; }
+}
+
+/* [301ª] NOVO — pedido verbatim: "Se a 'Planta baixa' não for selecionada, então, o app fica só com o modo de
+   operação 'Conferência de patrimônios' [...] o 2D e 3D também ficariam de fora." — numa versão exportada sem a
+   Planta baixa, js/modulos-app.js marca <html class="sem-planta">; o que é só do Mapa some daqui. */
+html.sem-planta .so-planta,
+/* [302ª] cada módulo esconde o que é dele; "so-mapa2d3d" some só sem a Planta baixa E sem o 3D */
+html.sem-conferencia .so-conferencia, html.sem-fotos .so-fotos, html.sem-organizar .so-organizar, html.sem-ver3d .so-ver3d,
+html.sem-planta.sem-ver3d .so-mapa2d3d, html.sem-mapeamento .so-mapeamento,
+html.sem-pcs .so-pcs, html.sem-office .so-office, html.sem-metro .so-metro, html.sem-renderrealista .so-renderrealista,
+html.sem-ruidario .so-ruidario, html.sem-vanishcam .so-vanishcam, html.sem-motor .so-motor { display: none !important; }
+/* [302ª] botões de outras telas que levam a um módulo ausente (Mapa, Fotos do ambiente) */
+html.sem-fotos #mapa-entry-foto, html.sem-fotos #mapa-entry-caixa, html.sem-organizar #mapa-entry-organize,
+html.sem-ver3d #tbm-view3d-btn, html.sem-planta #ambphotos-map-link, html.sem-planta #ambphotos-view2d,
+html.sem-ver3d #ambphotos-view3d, html.sem-vanishcam #ambphotos-vanishcam-btn,
+html.sem-organizar #ambphotos-voltar-organizar { display: none !important; }
+
+/* [303ª] "Se deixar marcado só o 'VanishCam', após exportar e acessar, fica uma tarja azul com o nome vanishCam na parte de
+   baixo da tela." — rodapé com um botão só (versão de uma ferramenta) não aparece (ver ClassicMode._marcarRodapeUnico) */
+html.rodape-unico #classic-shell .bottomnav { display: none !important; }
+/* [303ª] "As opções das 'configurações do app' devem ser de acordo com os recursos disponíveis também." — seções das
+   Configurações (e outros pontos) que só existem com patrimônios/mapas/fotos, com o servidor, com os 2 modos de operação
+   ou com a câmera de cadastro (ver js/modulos-app.js) */
+html.sem-dados header.topbar #storage-status-widget, html.sem-dados header.topbar .save-proj, html.sem-dados header.topbar .save-ind,
+html.sem-dados .so-dados, html.sem-servidor .so-servidor, html.um-modo .so-doismodos, html.sem-captura .so-captura { display: none !important; }
+html.sem-planta #mapa-entry-planta { display: none !important; }
+
+/* [301ª] janela "📦 Exportar versão do app" (js/exportar-app.js) */
+.expapp-sheet { max-width: 640px; text-align: left; }
+.expapp-lista { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 12px; }
+.expapp-item { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-elev-2, rgba(255,255,255,.03)); cursor: pointer; }
+.expapp-item.sub { margin-left: 22px; }
+.expapp-item.desab { opacity: .55; cursor: default; }
+.expapp-item input { margin-top: 3px; flex: none; }
+.expapp-item .t { font-weight: 600; font-size: 13.5px; }
+.expapp-item .d { font-size: 12px; color: var(--text-dim); line-height: 1.45; }
+.expapp-item .tam { margin-left: auto; flex: none; font-size: 11.5px; color: var(--text-dim); white-space: nowrap; padding-left: 8px; }
+.expapp-h4 { margin: 14px 0 4px; font-size: 13px; color: var(--text-dim); text-transform: uppercase; letter-spacing: .04em; }
+.expapp-resumo { font-size: 12.5px; color: var(--text-dim); margin: 8px 0; line-height: 1.5; }
+.expapp-barra { height: 8px; border-radius: 6px; background: var(--bg-elev-2, rgba(255,255,255,.06)); overflow: hidden; margin: 10px 0 4px; }
+.expapp-barra > div { height: 100%; width: 0; background: var(--accent, #4a9eff); transition: width .15s; }
+.expapp-status { font-size: 12px; color: var(--text-dim); min-height: 1.4em; }
+.expapp-acoes { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.expapp-acoes .btn { flex: 1 1 180px; }
+/* [303ª] abas ⚡ Simples / 🔬 Detalhada, sub-opção "só ele" do Ruidário/VanishCam e a pré-visualização ao lado */
+.expapp-topo { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: space-between; }
+.expapp-abas { display: inline-flex; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.expapp-aba { background: none; border: 0; color: var(--text-dim); padding: 6px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+.expapp-aba.active { background: var(--accent-dim, rgba(0,229,255,.14)); color: var(--accent, #00e5ff); font-weight: 600; }
+.expapp-item-wrap.sub { margin-left: 22px; }
+.expapp-item-wrap { display: flex; flex-direction: column; gap: 4px; }
+.expapp-subop { display: flex; flex-direction: column; gap: 4px; margin: 0 0 2px 30px; padding: 6px 10px; border-left: 2px solid var(--accent, #00e5ff); font-size: 12.5px; }
+.expapp-subop label { display: flex; gap: 6px; align-items: center; cursor: pointer; }
+.expapp-subop label.desab { opacity: .5; cursor: default; }
+.expapp-subop .d { font-size: 11.5px; color: var(--text-dim); }
+.expapp-sheet .expapp-so-det { display: none; }
+.expapp-sheet.detalhada { max-width: min(1500px, 97vw); width: 97vw; }
+.expapp-sheet.detalhada .expapp-so-det { display: block; }
+.expapp-sheet.detalhada .expapp-corpo { display: grid; grid-template-columns: minmax(320px, 420px) 1fr; gap: 14px; align-items: start; }
+.expapp-sheet.detalhada .expapp-col-esq { max-height: 70vh; overflow: auto; padding-right: 6px; }
+@media (max-width: 900px) { .expapp-sheet.detalhada .expapp-corpo { grid-template-columns: 1fr; } .expapp-sheet.detalhada .expapp-col-esq { max-height: none; } }
+.expapp-previa-barra { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; font-size: 13px; }
+.expapp-seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.expapp-seg button { background: none; border: 0; color: var(--text-dim); padding: 4px 9px; font: inherit; font-size: 12.5px; cursor: pointer; }
+.expapp-seg button.active { background: var(--accent-dim, rgba(0,229,255,.14)); color: var(--accent, #00e5ff); }
+.expapp-previa-barra select { max-width: 190px; font-size: 12.5px; }
+.expapp-previa-caixa { position: relative; width: 100%; overflow: hidden; border: 1px solid var(--border); border-radius: 10px; background: #000; }
+.expapp-previa-caixa iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; background: var(--bg, #0f1115); }
+.expapp-previa-nota { font-size: 11.5px; color: var(--text-dim); margin-top: 6px; line-height: 1.45; }
+.expapp-busca { width: 100%; box-sizing: border-box; margin: 4px 0 8px; }
+.expapp-bt-lista { display: flex; flex-direction: column; gap: 6px; }
+.expapp-bt-grupo { border: 1px solid var(--border); border-radius: 8px; padding: 4px 8px; }
+.expapp-bt-grupo summary { cursor: pointer; font-size: 13px; font-weight: 600; padding: 3px 0; }
+.expapp-bt-grupo .d { font-weight: 400; color: var(--text-dim); font-size: 11.5px; }
+.expapp-bt { display: flex; gap: 6px; align-items: center; font-size: 12.5px; padding: 2px 0 2px 6px; cursor: pointer; }
+.expapp-bt.oculto { color: var(--text-dim); text-decoration: line-through; }
+/* [313ª] 📦 Exportar versão do app — "🗂️ App inteiro, sem faltar nada": destaque da opção, escolhas apagadas e indicativo no rodapé */
+.expapp-inteiro { border: 1px solid rgba(56, 189, 248, .45); border-radius: 8px; background: rgba(56, 189, 248, .08); margin: 4px 0 8px; }
+.expapp-modo-inteiro #expapp-funcs, .expapp-modo-inteiro #expapp-apoio { opacity: .45; }
+.expapp-rodape-inteiro { font-size: 12.5px; line-height: 1.5; margin: 6px 0 2px; padding: 6px 10px; border-radius: 8px; color: var(--text-dim); border: 1px dashed var(--border, #334155); }
+.expapp-modo-inteiro .expapp-rodape-inteiro { color: var(--text, #e5e7eb); border: 1px solid rgba(56, 189, 248, .6); background: rgba(56, 189, 248, .12); }
+.expapp-rodape-inteiro code { font-size: 11.5px; padding: 0 3px; border-radius: 3px; background: rgba(148, 163, 184, .18); }
+
+/* [304ª] aviso "O app foi atualizado" (App._avisoAtualizacao304) */
+.aviso-atualizacao304 { position: fixed; left: 50%; bottom: 76px; transform: translateX(-50%); z-index: 100000; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; max-width: min(640px, calc(100vw - 24px)); padding: 10px 12px; border-radius: 12px; background: var(--bg-elev, #1b2130); border: 1px solid var(--ok, #22c55e); box-shadow: 0 10px 30px rgba(0,0,0,.45); font-size: 13px; transition: opacity .8s; }
+.aviso-atualizacao304.saindo { opacity: 0; }
+
+/* [304ª] Organizar: 📋 copiar a foto com as informações (ao lado do 🗑️) e 📥 colar no cartão do mapa (js/foto-json.js) */
+.organize-foto-copiar304 { position: absolute; top: 2px; right: 26px; border: none; background: rgba(10,13,17,.65); color: #fff; font-size: 10.5px; line-height: 1; padding: 3px 4px; border-radius: 5px; cursor: pointer; opacity: 0; transition: opacity .12s ease; }
+.organize-foto-item:hover .organize-foto-copiar304, .organize-grid-foto-item:hover .organize-foto-copiar304 { opacity: .85; }
+.organize-foto-copiar304:hover, .organize-foto-copiar304:focus-visible { opacity: 1 !important; }
+html:not(.tem-foto-copiada304) .organize-colar-foto304 { opacity: .45; }

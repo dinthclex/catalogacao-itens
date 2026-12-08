@@ -1,0 +1,125 @@
+{
+ "id": "map_ex361e",
+ "nome": "Exemplo 361 — telhados, telhas, madeiras e tijolos",
+ "modo": "manual",
+ "walls": [],
+ "portas": [],
+ "janelas": [],
+ "objects": [
+  {
+   "id": "tl",
+   "tipo": "telhado361",
+   "x": 0,
+   "y": 0,
+   "largura": 8,
+   "profundidade": 6,
+   "altura": 2,
+   "layerId": "layer_ex361e",
+   "piso": 0,
+   "angulo": 0,
+   "modelo": "retangular",
+   "telhado361": {
+    "aguas": 2,
+    "incl": 30,
+    "calha": true
+   }
+  },
+  {
+   "id": "es",
+   "tipo": "estrutura-cobertura361",
+   "x": 12,
+   "y": 0,
+   "largura": 4,
+   "profundidade": 3.72,
+   "altura": 1.2,
+   "layerId": "layer_ex361e",
+   "piso": 0,
+   "angulo": 0,
+   "modelo": "tesouras",
+   "est361": {
+    "aguas": 1,
+    "incl": 12
+   }
+  },
+  {
+   "id": "ct",
+   "tipo": "cobertura-translucida",
+   "x": 12,
+   "y": 0,
+   "largura": 4,
+   "profundidade": 3.72,
+   "altura": 0.2,
+   "layerId": "layer_ex361e",
+   "piso": 0,
+   "angulo": 0,
+   "elevacao": 1.25
+  },
+  {
+   "id": "t1",
+   "tipo": "telha361",
+   "x": 18,
+   "y": 0,
+   "largura": 0.18,
+   "profundidade": 0.46,
+   "altura": 0.06,
+   "layerId": "layer_ex361e",
+   "piso": 0,
+   "angulo": 0,
+   "modelo": "colonial",
+   "telha361": {
+    "qtd": 8
+   }
+  },
+  {
+   "id": "t2",
+   "tipo": "telha361",
+   "x": 18,
+   "y": 2,
+   "largura": 0.98,
+   "profundidade": 3,
+   "altura": 0.06,
+   "layerId": "layer_ex361e",
+   "piso": 0,
+   "angulo": 0,
+   "modelo": "trapezoidal"
+  },
+  {
+   "id": "m1",
+   "tipo": "madeira-telhado361",
+   "x": 18,
+   "y": 5,
+   "largura": 3,
+   "profundidade": 0.06,
+   "altura": 0.12,
+   "layerId": "layer_ex361e",
+   "piso": 0,
+   "angulo": 0,
+   "modelo": "terca"
+  },
+  {
+   "id": "pv",
+   "tipo": "piso",
+   "x": 0,
+   "y": 8,
+   "largura": 4,
+   "profundidade": 3,
+   "altura": 0.1,
+   "layerId": "layer_ex361e",
+   "piso": 0,
+   "angulo": 0,
+   "pisoPadrao": "tijVidro"
+  }
+ ],
+ "textos": [],
+ "points": [],
+ "trilha": [],
+ "layers": [
+  {
+   "id": "layer_ex361e",
+   "nome": "Camada 1",
+   "visivel": true,
+   "bloqueada": false,
+   "opacidade": 255
+  }
+ ]
+}

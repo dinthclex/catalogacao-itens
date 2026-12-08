@@ -1,0 +1,633 @@
+{
+ "id": "map_ex361g",
+ "nome": "Exemplo 361 — fauna e flora, colmeia, formigueiro e robôs espiões",
+ "modo": "manual",
+ "walls": [
+  {
+   "id": "w1",
+   "x1": -8,
+   "y1": -10,
+   "x2": -2,
+   "y2": -10,
+   "height": 3,
+   "espessura": 0.15,
+   "layerId": "layer_ex361g",
+   "piso": 0
+  }
+ ],
+ "portas": [],
+ "janelas": [
+  {
+   "id": "j1",
+   "tipo": "padrao",
+   "parentWallId": "w1",
+   "posAoLongoDaParede": 3,
+   "x": 0,
+   "y": 0,
+   "angulo": 0,
+   "largura": 1.2,
+   "altura": 1.2,
+   "alturaPeitoril": 1,
+   "layerId": "layer_ex361g",
+   "piso": 0
+  }
+ ],
+ "objects": [
+  {
+   "id": "h0",
+   "tipo": "animal361",
+   "x": 0,
+   "y": 0,
+   "layerId": "layer_ex361g",
+   "piso": 0,
+   "angulo": 0,
+   "modelo": "cavalo"
+  },
+  {
+   "id": "h1",
+   "tipo": "animal361",
+   "x": 3,
+   "y": 0,
+   "layerId": "layer_ex361g",
+   "piso": 0,
+   "angulo": 0,
+   "modelo": "cavalo-filhote"
+  },
+  {
+   "id": "h2",
+   "tipo": "animal361",
+   "x": 6,
+   "y": 0,
+   "layerId": "layer_ex361g",
+   "piso": 0,
+   "angulo": 0,
+   "modelo": "zebra"
+  },
+  {
+   "id": "h3",
+   "tipo": "animal361",
+   "x": 9,
+   "y": 0,
+   "layerId": "layer_ex361g",
+   "piso": 0,
+   "angulo": 0,
+   "modelo": "girafa"
+  },
+  {
+   "id": "h4",
+   "tipo": "animal361",
+   "x": 12,
+   "y": 0,
+   "layerId": "layer_ex361g",
+   "piso": 0,
+   "angulo": 0,
+   "modelo": "girafa-filhote"
+  },
+  {
+   "id": "h5",
+   "tipo": "animal361",
+   "x": 15,
+   "y": 0,
+   "layerId": "layer_ex361g",
+   "piso": 0,
+   "angulo": 0,
+   "modelo": "lhama"
+  },
+  {
+   "id": "h6",
+   "tipo": "animal361",
+   "x": 18,
+   "y": 0,
+   "layerId": "layer_ex361g",
+   "piso": 0,
+   "angulo": 0,
+   "modelo": "ovelha"
+  },
+  {
+   "id": "h7",
+   "tipo": "animal361",
+   "x": 21,
+   "y": 0,
+   "layerId": "layer_ex361g",
+   "piso": 0,
+   "angulo": 0,
+   "modelo": "cabrito"
+  },
+  {
+   "id": "l1",
+   "tipo": "animal361",
+   "x": 0,
+   "y": 8,
+   "layerId": "layer_ex361g",
+   "piso": 0,
+   "angulo": 0,
+   "modelo": "leao"
+  },
+  {
+   "id": "l2",
+   "tipo": "animal361",
+   "x": 1,
+   "y": 9,
+   "layerId": "layer_ex361g",
+   "piso": 0,
+   "angulo": 0,
+   "modelo": "leao-filhote"
+  },
+  {
+   "id": "l3",
+   "tipo": "animal361",
+   "x": 1.6,
+   "y": 8.4,
+   "layerId": "layer_ex361g",
+   "piso": 0,
+   "angulo": 0,
+   "modelo": "leao-filhote"
+  },
+  {
+   "id": "t1",
+   "tipo": "animal361",
+   "x": 5,
+   "y": 8,
+   "layerId": "layer_ex361g",
+   "piso": 0,
+   "angulo": 0,
+   "modelo": "tigre",
+   "comport361": "borboletas"
+  },
+  {
+   "id": "d1",
+   "tipo": "animal361",
+   "x": 10,
+   "y": 8,
+   "layerId": "layer_ex361g",
+   "piso": 0,
+   "angulo": 0,
+   "modelo": "cachorro-filhote"
+  },
+  {
+   "id": "d2",
+   "tipo": "animal361",
+   "x": 10.5,
+   "y": 8.5,
+   "layerId": "layer_ex361g",
+   "piso": 0,
+   "angulo": 0,
+   "modelo": "cachorro-filhote"
+  },
+  {
+   "id": "g1",
+   "tipo": "animal361",
+   "x": 12,
+   "y": 8,
+   "layerId": "layer_ex361g",
+   "piso": 0,
+   "angulo": 0,
+   "modelo": "gato",
+   "comport361": "borboletas"
+  },
+  {
+   "id": "av",
+   "tipo": "animal361",
+   "x": 16,
+   "y": 0,
+   "layerId": "layer_ex361g",
+   "piso": 0,
+   "angulo": 0,
+   "modelo": "avestruz"
+  },
+  {
+   "id": "hp",
+   "tipo": "animal361",
+   "x": 20,
+   "y": 0,
+   "layerId": "layer_ex361g",
+   "piso": 0,
+   "angulo": 0,
+   "modelo": "hipopotamo"
+  },
+  {
+   "id": "bf",
+   "tipo": "animal361",
+   "x": 24,
+   "y": 0,
+   "layerId": "layer_ex361g",
+   "piso": 0,
+   "angulo": 0,
+   "modelo": "bufalo"
+  },
+  {
+   "id": "jm",
+   "tipo": "animal361",
+   "x": 28,
+   "y": 0,
+   "layerId": "layer_ex361g",
+   "piso": 0,
+   "angulo": 0,
+   "modelo": "jamanta",
+   "elevacao": 1.5,
+   "semY0": true
+  },
+  {
+   "id": "cb",
+   "tipo": "animal361",
+   "x": 14,
+   "y": 8,
+   "layerId": "layer_ex361g",
+   "piso": 0,
+   "angulo": 0,
+   "modelo": "cobra"
+  },
+  {
+   "id": "es",
+   "tipo": "animal361",
+   "x": 15,
+   "y": 8,
+   "layerId": "layer_ex361g",
+   "piso": 0,
+   "angulo": 0,
+   "modelo": "escorpiao"
+  },
+  {
+   "id": "rt",
+   "tipo": "animal361",
+   "x": 16,
+   "y": 8,
+   "layerId": "layer_ex361g",
+   "piso": 0,
+   "angulo": 0,
+   "modelo": "rato"
+  },
+  {
+   "id": "hm",
+   "tipo": "animal361",
+   "x": 16.5,
+   "y": 8,
+   "layerId": "layer_ex361g",
+   "piso": 0,
+   "angulo": 0,
+   "modelo": "hamster"
+  },
+  {
+   "id": "arv1",
+   "tipo": "arvore-madeira361",
+   "x": -8,
+   "y": -6,
+   "layerId": "layer_ex361g",
+   "piso": 0,
+   "angulo": 0,
+   "modelo": "ipe"
+  },
+  {
+   "id": "arv2",
+   "tipo": "arvore-madeira361",
+   "x": -14,
+   "y": 4,
+   "layerId": "layer_ex361g",
+   "piso": 0,
+   "angulo": 0,
+   "modelo": "carvalho"
+  },
+  {
+   "id": "b0",
+   "tipo": "ave361",
+   "x": -4.0,
+   "y": -4,
+   "layerId": "layer_ex361g",
+   "piso": 0,
+   "angulo": 0,
+   "modelo": "pombo"
+  },
+  {
+   "id": "b1",
+   "tipo": "ave361",
+   "x": -3.4,
+   "y": -4,
+   "layerId": "layer_ex361g",
+   "piso": 0,
+   "angulo": 0,
+   "modelo": "pombo"
+  },
+  {
+   "id": "b2",
+   "tipo": "ave361",
+   "x": -2.8,
+   "y": -4,
+   "layerId": "layer_ex361g",
+   "piso": 0,
+   "angulo": 0,
+   "modelo": "rolinha"
+  },
+  {
+   "id": "b3",
+   "tipo": "ave361",
+   "x": -2.2,
+   "y": -4,
+   "layerId": "layer_ex361g",
+   "piso": 0,
+   "angulo": 0,
+   "modelo": "aguia"
+  },
+  {
+   "id": "b4",
+   "tipo": "ave361",
+   "x": -1.6,
+   "y": -4,
+   "layerId": "layer_ex361g",
+   "piso": 0,
+   "angulo": 0,
+   "modelo": "garca"
+  },
+  {
+   "id": "b5",
+   "tipo": "ave361",
+   "x": -1.0,
+   "y": -4,
+   "layerId": "layer_ex361g",
+   "piso": 0,
+   "angulo": 0,
+   "modelo": "ganso"
+  },
+  {
+   "id": "b6",
+   "tipo": "ave361",
+   "x": -0.40000000000000036,
+   "y": -4,
+   "layerId": "layer_ex361g",
+   "piso": 0,
+   "angulo": 0,
+   "modelo": "coruja"
+  },
+  {
+   "id": "b7",
+   "tipo": "ave361",
+   "x": 0.20000000000000018,
+   "y": -4,
+   "layerId": "layer_ex361g",
+   "piso": 0,
+   "angulo": 0,
+   "modelo": "morcego"
+  },
+  {
+   "id": "b8",
+   "tipo": "ave361",
+   "x": 0.7999999999999998,
+   "y": -4,
+   "layerId": "layer_ex361g",
+   "piso": 0,
+   "angulo": 0,
+   "modelo": "bem-te-vi"
+  },
+  {
+   "id": "b9",
+   "tipo": "ave361",
+   "x": 1.3999999999999995,
+   "y": -4,
+   "layerId": "layer_ex361g",
+   "piso": 0,
+   "angulo": 0,
+   "modelo": "galinha"
+  },
+  {
+   "id": "b10",
+   "tipo": "ave361",
+   "x": 2.0,
+   "y": -4,
+   "layerId": "layer_ex361g",
+   "piso": 0,
+   "angulo": 0,
+   "modelo": "galinha-filhote"
+  },
+  {
+   "id": "f0",
+   "tipo": "flor361",
+   "x": 4.0,
+   "y": 14,
+   "layerId": "layer_ex361g",
+   "piso": 0,
+   "angulo": 0,
+   "modelo": "girassol"
+  },
+  {
+   "id": "f1",
+   "tipo": "flor361",
+   "x": 5.3,
+   "y": 14,
+   "layerId": "layer_ex361g",
+   "piso": 0,
+   "angulo": 0,
+   "modelo": "rosa"
+  },
+  {
+   "id": "f2",
+   "tipo": "flor361",
+   "x": 6.6,
+   "y": 14,
+   "layerId": "layer_ex361g",
+   "piso": 0,
+   "angulo": 0,
+   "modelo": "margarida"
+  },
+  {
+   "id": "f3",
+   "tipo": "flor361",
+   "x": 7.9,
+   "y": 14,
+   "layerId": "layer_ex361g",
+   "piso": 0,
+   "angulo": 0,
+   "modelo": "tulipa"
+  },
+  {
+   "id": "f4",
+   "tipo": "flor361",
+   "x": 9.2,
+   "y": 14,
+   "layerId": "layer_ex361g",
+   "piso": 0,
+   "angulo": 0,
+   "modelo": "lavanda"
+  },
+  {
+   "id": "f5",
+   "tipo": "flor361",
+   "x": 10.5,
+   "y": 14,
+   "layerId": "layer_ex361g",
+   "piso": 0,
+   "angulo": 0,
+   "modelo": "canteiro"
+  },
+  {
+   "id": "i0",
+   "tipo": "inseto361",
+   "x": 4.0,
+   "y": 16,
+   "layerId": "layer_ex361g",
+   "piso": 0,
+   "angulo": 0,
+   "modelo": "abelha"
+  },
+  {
+   "id": "i1",
+   "tipo": "inseto361",
+   "x": 5.3,
+   "y": 16,
+   "layerId": "layer_ex361g",
+   "piso": 0,
+   "angulo": 0,
+   "modelo": "borboleta"
+  },
+  {
+   "id": "i2",
+   "tipo": "inseto361",
+   "x": 6.6,
+   "y": 16,
+   "layerId": "layer_ex361g",
+   "piso": 0,
+   "angulo": 0,
+   "modelo": "borboleta-azul"
+  },
+  {
+   "id": "i3",
+   "tipo": "inseto361",
+   "x": 7.9,
+   "y": 16,
+   "layerId": "layer_ex361g",
+   "piso": 0,
+   "angulo": 0,
+   "modelo": "libelula"
+  },
+  {
+   "id": "i4",
+   "tipo": "inseto361",
+   "x": 9.2,
+   "y": 16,
+   "layerId": "layer_ex361g",
+   "piso": 0,
+   "angulo": 0,
+   "modelo": "vaga-lume"
+  },
+  {
+   "id": "i5",
+   "tipo": "inseto361",
+   "x": 10.5,
+   "y": 16,
+   "layerId": "layer_ex361g",
+   "piso": 0,
+   "angulo": 0,
+   "modelo": "joaninha"
+  },
+  {
+   "id": "i6",
+   "tipo": "inseto361",
+   "x": 11.8,
+   "y": 16,
+   "layerId": "layer_ex361g",
+   "piso": 0,
+   "angulo": 0,
+   "modelo": "grilo"
+  },
+  {
+   "id": "col",
+   "tipo": "colmeia361",
+   "x": 2,
+   "y": 15,
+   "layerId": "layer_ex361g",
+   "piso": 0,
+   "angulo": 0,
+   "modelo": "langstroth"
+  },
+  {
+   "id": "rab",
+   "tipo": "robo-abelha361",
+   "x": 2.6,
+   "y": 15,
+   "layerId": "layer_ex361g",
+   "piso": 0,
+   "angulo": 0,
+   "elevacao": 0.5,
+   "semY0": true
+  },
+  {
+   "id": "fo1",
+   "tipo": "formigueiro361",
+   "x": 14,
+   "y": 15,
+   "layerId": "layer_ex361g",
+   "piso": 0,
+   "angulo": 0,
+   "modelo": "monte"
+  },
+  {
+   "id": "fo2",
+   "tipo": "formigueiro361",
+   "x": 18,
+   "y": 15,
+   "layerId": "layer_ex361g",
+   "piso": 0,
+   "angulo": 0,
+   "modelo": "sauveiro"
+  },
+  {
+   "id": "rfo",
+   "tipo": "robo-formiga361",
+   "x": 14.1,
+   "y": 15.1,
+   "layerId": "layer_ex361g",
+   "piso": 0,
+   "angulo": 0
+  },
+  {
+   "id": "tei",
+   "tipo": "teia361",
+   "x": 22,
+   "y": 15,
+   "layerId": "layer_ex361g",
+   "piso": 0,
+   "angulo": 0,
+   "modelo": "orbicular"
+  },
+  {
+   "id": "ara",
+   "tipo": "aranha361",
+   "x": 22.05,
+   "y": 15,
+   "layerId": "layer_ex361g",
+   "piso": 0,
+   "angulo": 0,
+   "modelo": "jardim"
+  },
+  {
+   "id": "tei2",
+   "tipo": "teia361",
+   "x": 24,
+   "y": 15,
+   "layerId": "layer_ex361g",
+   "piso": 0,
+   "angulo": 0,
+   "modelo": "funil"
+  },
+  {
+   "id": "ara2",
+   "tipo": "aranha361",
+   "x": 26,
+   "y": 15,
+   "layerId": "layer_ex361g",
+   "piso": 0,
+   "angulo": 0,
+   "modelo": "caranguejeira"
+  }
+ ],
+ "textos": [],
+ "points": [],
+ "trilha": [],
+ "layers": [
+  {
+   "id": "layer_ex361g",
+   "nome": "Exemplo 361 G",
+   "visivel": true,
+   "bloqueada": false,
+   "opacidade": 255
+  }
+ ]
+}

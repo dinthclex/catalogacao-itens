@@ -1,0 +1,458 @@
+{
+ "versao": 1,
+ "exportadoEm": "2026-10-25T01:54:22.008Z",
+ "maps": [
+  {
+   "id": "000bd779-f64a-40ac-b210-c6cdf05cb415",
+   "nome": "Exemplo 286 — objeto agrupado, texturas do editor, cobertura translúcida com espessura e curvatura, cúpula de fibra de vidro, granilite com meia junta",
+   "modo": "manual",
+   "walls": [],
+   "points": [],
+   "trilha": [],
+   "objects": [
+    {
+     "id": "obj_kzdd8u3",
+     "x": 0,
+     "y": 0,
+     "tipo": "mesa",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-25T01:54:22.004Z",
+     "nome": "Mesa do grupo",
+     "grupoId": "grp_exemplo286",
+     "classes": [
+      "mesa"
+     ],
+     "layerId": "layer_n0u38ng",
+     "forma": "retangulo",
+     "largura": 1.2,
+     "profundidade": 0.6,
+     "altura": 0.74,
+     "cor": "#8a6a4a"
+    },
+    {
+     "id": "obj_hfbmt5z",
+     "x": -0.9,
+     "y": 0,
+     "tipo": "cadeira",
+     "piso": 0,
+     "angulo": 1.5707963267948966,
+     "criadoEm": "2026-10-25T01:54:22.005Z",
+     "nome": "Cadeira do grupo 1",
+     "grupoId": "grp_exemplo286",
+     "classes": [
+      "cadeira"
+     ],
+     "layerId": "layer_n0u38ng",
+     "forma": "retangulo",
+     "largura": 0.7,
+     "profundidade": 0.7,
+     "altura": 1.23,
+     "cor": "#5a5f6b",
+     "elevacao": 0.74,
+     "semY0": true,
+     "_elevAuto": true
+    },
+    {
+     "id": "obj_fzuaksh",
+     "x": 0.9,
+     "y": 0,
+     "tipo": "cadeira",
+     "piso": 0,
+     "angulo": -1.5707963267948966,
+     "criadoEm": "2026-10-25T01:54:22.006Z",
+     "nome": "Cadeira do grupo 2",
+     "grupoId": "grp_exemplo286",
+     "classes": [
+      "cadeira"
+     ],
+     "layerId": "layer_n0u38ng",
+     "forma": "retangulo",
+     "largura": 0.7,
+     "profundidade": 0.7,
+     "altura": 1.23,
+     "cor": "#5a5f6b",
+     "elevacao": 0.74,
+     "semY0": true,
+     "_elevAuto": true
+    },
+    {
+     "id": "obj_rxs0bij",
+     "x": 0,
+     "y": -0.7,
+     "tipo": "cadeira",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-25T01:54:22.006Z",
+     "nome": "Cadeira do grupo 3",
+     "grupoId": "grp_exemplo286",
+     "classes": [
+      "cadeira"
+     ],
+     "layerId": "layer_n0u38ng",
+     "forma": "retangulo",
+     "largura": 0.7,
+     "profundidade": 0.7,
+     "altura": 1.23,
+     "cor": "#5a5f6b"
+    },
+    {
+     "id": "obj_2ema31x",
+     "x": 0,
+     "y": 0.7,
+     "tipo": "cadeira",
+     "piso": 0,
+     "angulo": 3.141592653589793,
+     "criadoEm": "2026-10-25T01:54:22.007Z",
+     "nome": "Cadeira do grupo 4",
+     "grupoId": "grp_exemplo286",
+     "classes": [
+      "cadeira"
+     ],
+     "layerId": "layer_n0u38ng",
+     "forma": "retangulo",
+     "largura": 0.7,
+     "profundidade": 0.7,
+     "altura": 1.23,
+     "cor": "#5a5f6b"
+    },
+    {
+     "id": "obj_0m4mslt",
+     "x": 4,
+     "y": 0,
+     "tipo": "pilar",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-25T01:54:22.007Z",
+     "nome": "Pilar com tijolo do editor",
+     "largura": 0.5,
+     "profundidade": 0.5,
+     "material284": "tex:tx_exemplo_tijolo",
+     "classes": [
+      "pilar"
+     ],
+     "layerId": "layer_n0u38ng",
+     "forma": "retangulo",
+     "altura": 2.8,
+     "cor": "#9aa4b2"
+    },
+    {
+     "id": "obj_k2i4qvc",
+     "x": 5.5,
+     "y": 0,
+     "tipo": "pilar",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-25T01:54:22.007Z",
+     "nome": "Pilar com mármore do editor",
+     "largura": 0.5,
+     "profundidade": 0.5,
+     "material284": "tex:tx_exemplo_marmore",
+     "classes": [
+      "pilar"
+     ],
+     "layerId": "layer_n0u38ng",
+     "forma": "retangulo",
+     "altura": 2.8,
+     "cor": "#9aa4b2"
+    },
+    {
+     "id": "obj_a6at3pb",
+     "x": 7,
+     "y": 0,
+     "tipo": "pilar",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-25T01:54:22.007Z",
+     "nome": "Pilar com concreto lavado",
+     "largura": 0.5,
+     "profundidade": 0.5,
+     "material284": "lavado",
+     "classes": [
+      "pilar"
+     ],
+     "layerId": "layer_n0u38ng",
+     "forma": "retangulo",
+     "altura": 2.8,
+     "cor": "#9aa4b2"
+    },
+    {
+     "id": "obj_ya4uowp",
+     "x": 5.5,
+     "y": 3,
+     "tipo": "piso",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-25T01:54:22.007Z",
+     "nome": "Piso com pedras (Worley)",
+     "largura": 4,
+     "profundidade": 3,
+     "altura": 0.1,
+     "elevacao": 0,
+     "material284": "tex:tx_exemplo_pedras",
+     "classes": [
+      "piso"
+     ],
+     "layerId": "layer_n0u38ng",
+     "forma": "retangulo",
+     "cor": "#b0b0b0",
+     "semY0": true
+    },
+    {
+     "id": "obj_9wo021u",
+     "x": -5,
+     "y": 4,
+     "tipo": "cobertura-translucida",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-25T01:54:22.008Z",
+     "nome": "Alveolar 16 mm, curvatura 0,4",
+     "modelo": "alveolar",
+     "elevacao": 0,
+     "cobertura": {
+      "espessura": 0.016,
+      "curvatura": 0.4,
+      "opacidade": 0.6,
+      "_modelo": "alveolar"
+     },
+     "classes": [
+      "cobertura-translucida"
+     ],
+     "layerId": "layer_n0u38ng",
+     "forma": "retangulo",
+     "largura": 2.634,
+     "profundidade": 1.24,
+     "altura": 0.85,
+     "cor": "#d27a2c",
+     "semY0": true
+    },
+    {
+     "id": "obj_ysopap4",
+     "x": -5,
+     "y": 8,
+     "tipo": "cobertura-translucida",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-25T01:54:22.008Z",
+     "nome": "Lateral com nervuras no próprio material",
+     "modelo": "lateral",
+     "cobertura": {
+      "estrutura": false,
+      "nervMaterial": true,
+      "curvatura": 0.5,
+      "_modelo": "lateral"
+     },
+     "classes": [
+      "cobertura-translucida"
+     ],
+     "layerId": "layer_n0u38ng",
+     "forma": "retangulo",
+     "largura": 1.2,
+     "profundidade": 3.72,
+     "altura": 2.2,
+     "cor": "#d27a2c"
+    },
+    {
+     "id": "obj_5gr6o2m",
+     "x": -1,
+     "y": 8,
+     "tipo": "cupula-fechamento",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-25T01:54:22.008Z",
+     "nome": "Cúpula de fibra de vidro (opacidade 0,55)",
+     "elevacao": 0,
+     "cupula": {
+      "material": "fibra",
+      "opacidade": 0.55
+     },
+     "classes": [
+      "cupula-fechamento"
+     ],
+     "layerId": "layer_n0u38ng",
+     "forma": "retangulo",
+     "largura": 2.634,
+     "profundidade": 1.317,
+     "altura": 0.862,
+     "cor": "#b4521f",
+     "semY0": true
+    },
+    {
+     "id": "obj_3zrhlvr",
+     "x": 12,
+     "y": -4,
+     "tipo": "piso",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-25T01:54:22.008Z",
+     "nome": "Granilite em fila 1",
+     "largura": 2.36,
+     "profundidade": 9,
+     "altura": 0.08,
+     "elevacao": 0,
+     "padrao": "granilite",
+     "pisoRef": {
+      "granilite": {
+       "contarDaBorda": false,
+       "meiaJunta": true
+      }
+     },
+     "classes": [
+      "piso"
+     ],
+     "layerId": "layer_n0u38ng",
+     "forma": "retangulo",
+     "cor": "#b0b0b0",
+     "semY0": true
+    },
+    {
+     "id": "obj_sad37z3",
+     "x": 12,
+     "y": 5,
+     "tipo": "piso",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-25T01:54:22.008Z",
+     "nome": "Granilite em fila 2",
+     "largura": 2.36,
+     "profundidade": 9,
+     "altura": 0.08,
+     "elevacao": 0,
+     "padrao": "granilite",
+     "pisoRef": {
+      "granilite": {
+       "contarDaBorda": false,
+       "meiaJunta": true
+      }
+     },
+     "classes": [
+      "piso"
+     ],
+     "layerId": "layer_n0u38ng",
+     "forma": "retangulo",
+     "cor": "#b0b0b0",
+     "semY0": true
+    }
+   ],
+   "textos": [],
+   "portas": [],
+   "janelas": [],
+   "layers": [
+    {
+     "id": "layer_n0u38ng",
+     "nome": "Camada 1",
+     "visivel": true,
+     "bloqueada": false,
+     "opacidade": 255,
+     "criadoEm": "2026-10-25T01:54:22.003Z"
+    }
+   ],
+   "bounds": {
+    "minX": -5,
+    "minY": -4,
+    "maxX": 12,
+    "maxY": 8
+   },
+   "parentId": null,
+   "criadoEm": "2026-10-25T01:54:22.003Z",
+   "texturas286": {
+    "tx_exemplo_tijolo": {
+     "nome": "Tijolo à vista",
+     "tam": 0.96,
+     "base": "#9b4a2a",
+     "camadas": [
+      {
+       "tipo": "padrao",
+       "padrao": "tijolos",
+       "repX": 4,
+       "repY": 12,
+       "junta": 0.12,
+       "cor1": "#a5512e",
+       "cor2": "#8c3f22",
+       "corJunta": "#cfc6b6",
+       "sombra": 0.6
+      },
+      {
+       "tipo": "fbm",
+       "escala": 8,
+       "cor1": "#6b2c15",
+       "cor2": "#d07a4a",
+       "opac": 0.3,
+       "modo": "sobrepor"
+      }
+     ],
+     "relevo": {
+      "on": true,
+      "forca": 0.6,
+      "angulo": 135
+     },
+     "id": "tx_exemplo_tijolo",
+     "v": 1,
+     "res": 512
+    },
+    "tx_exemplo_marmore": {
+     "nome": "Mármore branco",
+     "tam": 1.2,
+     "base": "#eceae6",
+     "camadas": [
+      {
+       "tipo": "fbm",
+       "escala": 3,
+       "oitavas": 4,
+       "cor1": "#dcd9d3",
+       "cor2": "#f6f5f2",
+       "opac": 1
+      },
+      {
+       "tipo": "marmore",
+       "escala": 3,
+       "repX": 2,
+       "warp": 1.2,
+       "cor1": "#7e7a74",
+       "cor2": "#eceae6",
+       "opac": 0.8,
+       "modo": "multiplicar"
+      }
+     ],
+     "vidro": {
+      "rugosidade": 0.15
+     },
+     "id": "tx_exemplo_marmore",
+     "v": 1,
+     "res": 512
+    },
+    "tx_exemplo_pedras": {
+     "nome": "Pedras (Worley)",
+     "tam": 1.5,
+     "base": "#7d7a72",
+     "camadas": [
+      {
+       "tipo": "celulas",
+       "escala": 6,
+       "f2": true,
+       "cor1": "#3f3c36",
+       "cor2": "#9e9a90",
+       "contraste": 1.6
+      },
+      {
+       "tipo": "fbm",
+       "escala": 6,
+       "cor1": "#5f5b53",
+       "cor2": "#b5b0a5",
+       "opac": 0.45,
+       "modo": "sobrepor"
+      }
+     ],
+     "relevo": {
+      "on": true,
+      "forca": 0.8,
+      "angulo": 120
+     },
+     "id": "tx_exemplo_pedras",
+     "v": 1,
+     "res": 512
+    }
+   }
+  }
+ ]
+}

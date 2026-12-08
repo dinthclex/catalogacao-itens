@@ -273,10 +273,21 @@ window.ObjectAssets = {
    *  cada `<tipo>.config.js` nunca rodavam. Caminho também atualizado pra
    *  `assets/modelos/js/` (reorganização de pastas desta rodada — ver
    *  `js/objmeshsource.js`, que já busca `.malha.js` no mesmo lugar novo). */
+  /** [316ª] "Sobre a outra limitação do console da última rodada, resolva quanto aos avisos '404' de arquivos de configuração dos tipos novos":
+   *  cada tipo sem `<tipo>.config.js` (os tipos novos do ObjDet são desenhados por código) gerava um pedido que voltava 404 no console.
+   *  Agora só se busca o arquivo que EXISTE: pela lista de arquivos do app (js/lista-arquivos-app.js, quando já carregada) ou, sem ela, pela
+   *  lista abaixo (os .config.js de assets/modelos/js/ desta versão — ao criar um .config.js novo, acrescente o nome aqui). */
+  CONFIGS_EXISTENTES: new Set(['_generic','ar-condicionado','armario','arquivo','bebedouro','cadeira','cafeteira','caixa-generica','caixa-som','calculadora','camera','cancela-haste','cancela-poste','cancela','carro','casa-robo-telhado','casa-robo','coluna','disjuntor','elevador-botao-chamada','elevador-cabine','escada','estabilizador','estante','extintor','fotopin','gabinete','gabinete2','geladeira','grampeador','impressora','interruptor-remoto','interruptor','janela','lixeira','luminaria','mesa','mictorio','monitor','monitor2','mouse','mouse2','notebook','pia','pilar','piso','planta','poltrona','porta','poste','quadro-mesa','quadro-parede','quadro','rack','relogio','robo-copa','robo-limpeza','robo-recepcionista','robo','switch','teclado','teclado2','telefone','teto-gesso','teto-modular','vaga-estacionamento','vaso-sanitario','ventilador']),
+  _temConfig(chave) {
+    const nome = this._slug(chave), L = window.LISTA_ARQUIVOS_APP && window.LISTA_ARQUIVOS_APP.arquivos;
+    if (Array.isArray(L) && L.length) { if (!this._cfgLista) { this._cfgLista = new Set(); L.forEach((a) => { const n = Array.isArray(a) ? a[0] : a; const m = /^assets\/modelos\/js\/(.+)\.config\.js$/.exec(String(n)); if (m) this._cfgLista.add(m[1]); }); } return this._cfgLista.has(nome) || this.CONFIGS_EXISTENTES.has(nome); }
+    return this.CONFIGS_EXISTENTES.has(nome);
+  },
   async ensureModelLoaded(chave) {
     if (!chave) return undefined;
     if (!this._modelAttempted[chave]) {
       this._modelAttempted[chave] = true;
+      if (!this._temConfig(chave)) return this._models[chave];   /* [316ª] sem arquivo: não pede (nada de 404) */
       await this._tryLoadScript(`assets/modelos/js/${this._slug(chave)}.config.js`);
     }
     return this._models[chave];

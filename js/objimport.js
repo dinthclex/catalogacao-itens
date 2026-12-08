@@ -267,6 +267,7 @@ const ObjImport = {
    *  travar nem avisar erro por causa disso, é um "a mais".
    */
   async _salvarNoServidor(nomeArquivo, text) {
+    if (window.ImportarObjetoCard?.porServidor?.()) return;   // [322ª] por servidor o "⚡ Testar" é só um teste (a cópia na pasta é feita ao Concluir, em storage/3d/importados/)
     try {
       const url = await DB.getSetting('servidorUrl', '');
       if (!url) return;

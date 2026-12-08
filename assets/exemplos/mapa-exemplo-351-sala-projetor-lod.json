@@ -1,0 +1,413 @@
+{
+ "versao": 2,
+ "exportadoEm": "2026-11-16T23:00:00Z",
+ "_leiaMe351": "Exemplo da 351ª: sala de 8 × 6,5 m. O PC do professor (mesa da frente) está ligado por cabo HDMI no projetor do teto (entrada HDMI 1): ao abrir o Ver em 3D a parede do fundo mostra o boot e a área de trabalho do PC, com efeito de projeção (preto levantado, centro mais claro, cantos mais escuros; o keystone do menu deforma em trapézio). Os 8 gabinetes e monitores nascem simplificados (📉 LOD: Configurações 3D › Nível de detalhe por tipo) e ganham o detalhe a 1,5 m, ao clicar/E ou com a ficha aberta; o gamer só mostra o interior pelo vidro de perto e o mini PC abre a tampa de cima (E).",
+ "maps": [
+  {
+   "id": "map_ex351_sala",
+   "nome": "Exemplo 351 — sala com projetor no PC e gabinetes leves (LOD)",
+   "modo": "manual",
+   "points": [],
+   "trilha": [],
+   "layers": [
+    {
+     "id": "l350c",
+     "nome": "Camada 1",
+     "visivel": true,
+     "bloqueada": false,
+     "opacidade": 255
+    }
+   ],
+   "alturaPiso": 2.8,
+   "parentId": null,
+   "textos": [],
+   "objects": [
+    {
+     "layerId": "l350c",
+     "piso": 0,
+     "id": "mesa00",
+     "tipo": "mesa",
+     "nome": "Mesa 1",
+     "x": 1.6,
+     "y": 2.4,
+     "largura": 1.6,
+     "profundidade": 0.7,
+     "altura": 0.75
+    },
+    {
+     "layerId": "l350c",
+     "piso": 0,
+     "id": "gb1",
+     "tipo": "gabinete",
+     "modelo": "sff",
+     "nome": "Gabinete 1",
+     "x": 1.4500000000000002,
+     "y": 2.55,
+     "elevacao": 0.75,
+     "semY0": true
+    },
+    {
+     "layerId": "l350c",
+     "piso": 0,
+     "id": "mn1",
+     "tipo": "pc_monitor_a20",
+     "nome": "Monitor 1",
+     "x": 1.1,
+     "y": 2.55,
+     "elevacao": 0.75,
+     "semY0": true
+    },
+    {
+     "layerId": "l350c",
+     "piso": 0,
+     "id": "gb2",
+     "tipo": "gabinete",
+     "modelo": "mini_pc",
+     "nome": "Gabinete 2",
+     "x": 2.25,
+     "y": 2.55,
+     "elevacao": 0.75,
+     "semY0": true
+    },
+    {
+     "layerId": "l350c",
+     "piso": 0,
+     "id": "mn2",
+     "tipo": "pc_monitor_a20",
+     "nome": "Monitor 2",
+     "x": 1.9,
+     "y": 2.55,
+     "elevacao": 0.75,
+     "semY0": true
+    },
+    {
+     "layerId": "l350c",
+     "piso": 0,
+     "id": "mesa01",
+     "tipo": "mesa",
+     "nome": "Mesa 2",
+     "x": 4.800000000000001,
+     "y": 2.4,
+     "largura": 1.6,
+     "profundidade": 0.7,
+     "altura": 0.75
+    },
+    {
+     "layerId": "l350c",
+     "piso": 0,
+     "id": "gb3",
+     "tipo": "gabinete",
+     "modelo": "gamer_atx",
+     "nome": "Gabinete 3",
+     "x": 4.65,
+     "y": 2.55,
+     "elevacao": 0.75,
+     "semY0": true
+    },
+    {
+     "layerId": "l350c",
+     "piso": 0,
+     "id": "mn3",
+     "tipo": "pc_monitor_a20",
+     "nome": "Monitor 3",
+     "x": 4.300000000000001,
+     "y": 2.55,
+     "elevacao": 0.75,
+     "semY0": true
+    },
+    {
+     "layerId": "l350c",
+     "piso": 0,
+     "id": "gb4",
+     "tipo": "gabinete",
+     "modelo": "torre_oem",
+     "nome": "Gabinete 4",
+     "x": 5.45,
+     "y": 2.55,
+     "elevacao": 0.75,
+     "semY0": true
+    },
+    {
+     "layerId": "l350c",
+     "piso": 0,
+     "id": "mn4",
+     "tipo": "pc_monitor_a20",
+     "nome": "Monitor 4",
+     "x": 5.1000000000000005,
+     "y": 2.55,
+     "elevacao": 0.75,
+     "semY0": true
+    },
+    {
+     "layerId": "l350c",
+     "piso": 0,
+     "id": "mesa10",
+     "tipo": "mesa",
+     "nome": "Mesa 3",
+     "x": 1.6,
+     "y": 4.0,
+     "largura": 1.6,
+     "profundidade": 0.7,
+     "altura": 0.75
+    },
+    {
+     "layerId": "l350c",
+     "piso": 0,
+     "id": "gb5",
+     "tipo": "gabinete",
+     "modelo": "sff",
+     "nome": "Gabinete 5",
+     "x": 1.4500000000000002,
+     "y": 4.15,
+     "elevacao": 0.75,
+     "semY0": true
+    },
+    {
+     "layerId": "l350c",
+     "piso": 0,
+     "id": "mn5",
+     "tipo": "pc_monitor_a20",
+     "nome": "Monitor 5",
+     "x": 1.1,
+     "y": 4.15,
+     "elevacao": 0.75,
+     "semY0": true
+    },
+    {
+     "layerId": "l350c",
+     "piso": 0,
+     "id": "gb6",
+     "tipo": "gabinete",
+     "modelo": "mini_pc",
+     "nome": "Gabinete 6",
+     "x": 2.25,
+     "y": 4.15,
+     "elevacao": 0.75,
+     "semY0": true
+    },
+    {
+     "layerId": "l350c",
+     "piso": 0,
+     "id": "mn6",
+     "tipo": "pc_monitor_a20",
+     "nome": "Monitor 6",
+     "x": 1.9,
+     "y": 4.15,
+     "elevacao": 0.75,
+     "semY0": true
+    },
+    {
+     "layerId": "l350c",
+     "piso": 0,
+     "id": "mesa11",
+     "tipo": "mesa",
+     "nome": "Mesa 4",
+     "x": 4.800000000000001,
+     "y": 4.0,
+     "largura": 1.6,
+     "profundidade": 0.7,
+     "altura": 0.75
+    },
+    {
+     "layerId": "l350c",
+     "piso": 0,
+     "id": "gb7",
+     "tipo": "gabinete",
+     "modelo": "gamer_atx",
+     "nome": "Gabinete 7",
+     "x": 4.65,
+     "y": 4.15,
+     "elevacao": 0.75,
+     "semY0": true
+    },
+    {
+     "layerId": "l350c",
+     "piso": 0,
+     "id": "mn7",
+     "tipo": "pc_monitor_a20",
+     "nome": "Monitor 7",
+     "x": 4.300000000000001,
+     "y": 4.15,
+     "elevacao": 0.75,
+     "semY0": true
+    },
+    {
+     "layerId": "l350c",
+     "piso": 0,
+     "id": "gb8",
+     "tipo": "gabinete",
+     "modelo": "torre_oem",
+     "nome": "Gabinete 8",
+     "x": 5.45,
+     "y": 4.15,
+     "elevacao": 0.75,
+     "semY0": true
+    },
+    {
+     "layerId": "l350c",
+     "piso": 0,
+     "id": "mn8",
+     "tipo": "pc_monitor_a20",
+     "nome": "Monitor 8",
+     "x": 5.1000000000000005,
+     "y": 4.15,
+     "elevacao": 0.75,
+     "semY0": true
+    },
+    {
+     "layerId": "l350c",
+     "piso": 0,
+     "id": "mesaprof",
+     "tipo": "mesa",
+     "nome": "Mesa do professor",
+     "x": 6.4,
+     "y": 0.9,
+     "largura": 1.4,
+     "profundidade": 0.7,
+     "altura": 0.75
+    },
+    {
+     "layerId": "l350c",
+     "piso": 0,
+     "id": "pcprof",
+     "tipo": "pc_gabinete",
+     "nome": "PC do professor",
+     "x": 6.7,
+     "y": 0.95,
+     "elevacao": 0.75,
+     "semY0": true,
+     "pc": {
+      "ligado": true
+     }
+    },
+    {
+     "layerId": "l350c",
+     "piso": 0,
+     "id": "tm1",
+     "tipo": "tomada",
+     "nome": "Tomada da mesa",
+     "x": 6.4,
+     "y": 0.5,
+     "elevacao": 0.3,
+     "angulo": 0
+    },
+    {
+     "layerId": "l350c",
+     "piso": 0,
+     "id": "tm2",
+     "tipo": "tomada",
+     "nome": "Tomada do teto",
+     "x": 4,
+     "y": 0.45,
+     "elevacao": 2.6,
+     "angulo": 0
+    },
+    {
+     "layerId": "l350c",
+     "piso": 0,
+     "id": "proj",
+     "tipo": "projetor",
+     "nome": "Projetor da sala",
+     "x": 4,
+     "y": 1.0,
+     "angulo": 0,
+     "elevacao": 2.41,
+     "semY0": true,
+     "projetor": {
+      "teto": true,
+      "haste": 0.3,
+      "ligado": true,
+      "modelo": "px310",
+      "fonte": 0
+     }
+    }
+   ],
+   "walls": [
+    {
+     "id": "w1",
+     "x1": 0,
+     "y1": 0,
+     "x2": 8,
+     "y2": 0,
+     "espessura": 0.15,
+     "altura": 2.8
+    },
+    {
+     "id": "w2",
+     "x1": 8,
+     "y1": 0,
+     "x2": 8,
+     "y2": 6.5,
+     "espessura": 0.15,
+     "altura": 2.8
+    },
+    {
+     "id": "w3",
+     "x1": 8,
+     "y1": 6.5,
+     "x2": 0,
+     "y2": 6.5,
+     "espessura": 0.15,
+     "altura": 2.8
+    },
+    {
+     "id": "w4",
+     "x1": 0,
+     "y1": 6.5,
+     "x2": 0,
+     "y2": 0,
+     "espessura": 0.15,
+     "altura": 2.8
+    }
+   ],
+   "portas": [],
+   "janelas": [],
+   "bounds": {
+    "minX": -1,
+    "minY": -1,
+    "maxX": 9,
+    "maxY": 7.5
+   },
+   "criadoEm": "2026-11-16T15:00:00.000Z",
+   "atualizadoEm": "2026-11-16T15:00:00.000Z",
+   "pcCabos": [
+    {
+     "id": "cabo351a",
+     "tipo": "ac",
+     "a": {
+      "obj": "pcprof",
+      "porta": "ac"
+     },
+     "b": {
+      "obj": "tm1",
+      "porta": "s1"
+     }
+    },
+    {
+     "id": "cabo351b",
+     "tipo": "hdmi",
+     "a": {
+      "obj": "pcprof",
+      "porta": "hdmi_mb"
+     },
+     "b": {
+      "obj": "proj",
+      "porta": "hdmi1"
+     }
+    },
+    {
+     "id": "cabo351c",
+     "tipo": "ac",
+     "a": {
+      "obj": "proj",
+      "porta": "ac"
+     },
+     "b": {
+      "obj": "tm2",
+      "porta": "s1"
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,85 @@
+{
+ "versao": 1,
+ "exportadoEm": "2026-12-07T00:14:57Z",
+ "_leiaMe": "[361ª, lote A] Duas camadas com estilo (🎨 na janela Camadas) e uma parede de topo inclinado: no Ver em 3D, mirando acima do topo inclinado, o raio passa (hit test conforme o formato).",
+ "maps": [
+  {
+   "id": "map_ex361a",
+   "nome": "Exemplo 361 — camadas com estilo e parede inclinada",
+   "modo": "manual",
+   "walls": [
+    {
+     "id": "ex361a_w1",
+     "x1": 0,
+     "y1": 0,
+     "x2": 5,
+     "y2": 0,
+     "height": 3,
+     "alturaFim359": 0.8,
+     "espessura": 0.15,
+     "layerId": "layer_ex361a",
+     "piso": 0
+    },
+    {
+     "id": "ex361a_w2",
+     "x1": 5,
+     "y1": 0,
+     "x2": 5,
+     "y2": 4,
+     "height": 2.8,
+     "espessura": 0.15,
+     "layerId": "layer_ex361a2",
+     "piso": 0
+    }
+   ],
+   "points": [],
+   "trilha": [],
+   "objects": [
+    {
+     "id": "ex361a_m",
+     "tipo": "mesa",
+     "x": 2.5,
+     "y": 2,
+     "largura": 1.6,
+     "profundidade": 0.9,
+     "altura": 0.75,
+     "elevacao": 0,
+     "layerId": "layer_ex361a2",
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo"
+    }
+   ],
+   "textos": [],
+   "portas": [],
+   "janelas": [],
+   "layers": [
+    {
+     "id": "layer_ex361a",
+     "nome": "Térreo — paredes",
+     "visivel": true,
+     "bloqueada": false,
+     "opacidade": 100,
+     "estilo361": {
+      "fundo": "#1f2d24",
+      "cor": "#86efac",
+      "altura": 34,
+      "negrito": true
+     }
+    },
+    {
+     "id": "layer_ex361a2",
+     "nome": "Térreo — móveis",
+     "visivel": true,
+     "bloqueada": false,
+     "opacidade": 100,
+     "estilo361": {
+      "fundo": "#2a2233",
+      "cor": "#c4b5fd",
+      "fonte": "Georgia,serif"
+     }
+    }
+   ]
+  }
+ ]
+}

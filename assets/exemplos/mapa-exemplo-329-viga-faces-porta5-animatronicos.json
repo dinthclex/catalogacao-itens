@@ -1,0 +1,291 @@
+{
+ "versao": null,
+ "exportadoEm": "2026-11-05T18:00:00.000Z",
+ "maps": [
+  {
+   "id": "exemplo-329-viga-faces-porta5-animatronicos",
+   "nome": "Exemplo 329 — viga-parapeito sem saltos, outras faces da parede e troca A↔B, Porta 5 com X em relevo e só textura, chuva sob a viga, animatrônicos por dentro da pele",
+   "criadoEm": "2026-11-05T18:00:00.000Z",
+   "walls": [
+    {
+     "id": "wall_329a",
+     "x1": 0,
+     "y1": 0,
+     "x2": 6,
+     "y2": 0,
+     "height": 2.6,
+     "espessura": 0.12,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Parede da Porta 5 (X em relevo) — outras faces em madeira própria",
+     "layerId": "layer_t329",
+     "faceB326": {
+      "ativo": true,
+      "material": "cobogo",
+      "cor": ""
+     },
+     "faceOutras329": {
+      "modo": "proprio",
+      "material": "madeira",
+      "cor": ""
+     }
+    },
+    {
+     "id": "wall_329b",
+     "x1": 6,
+     "y1": 0,
+     "x2": 6,
+     "y2": 4,
+     "height": 2.6,
+     "espessura": 0.12,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Parede com outras faces iguais à face B (vidro)",
+     "layerId": "layer_t329",
+     "faceB326": {
+      "ativo": true,
+      "material": "vidro",
+      "cor": ""
+     },
+     "faceOutras329": {
+      "modo": "b",
+      "material": "concreto",
+      "cor": ""
+     }
+    },
+    {
+     "id": "wall_329c",
+     "x1": 0,
+     "y1": 4,
+     "x2": 6,
+     "y2": 4,
+     "height": 2.6,
+     "espessura": 0.12,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Parede da Porta 5 (só textura) — outras faces como antes (face A)",
+     "layerId": "layer_t329"
+    },
+    {
+     "id": "wall_329d",
+     "x1": 0,
+     "y1": 0,
+     "x2": 0,
+     "y2": 4,
+     "height": 2.6,
+     "espessura": 0.12,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Parede lisa de 4 m (comprimento exato no eixo)",
+     "layerId": "layer_t329"
+    }
+   ],
+   "portas": [
+    {
+     "id": "porta_329r",
+     "parentWallId": "wall_329a",
+     "posAoLongoDaParede": 3,
+     "anguloExtra": 0,
+     "piso": 0,
+     "elevacaoBase": 0,
+     "x": 0,
+     "y": 0,
+     "angulo": 0,
+     "alturaPeitoril": 0,
+     "largura": 1.75,
+     "altura": 2.1,
+     "tipo": "metal_amarela_x",
+     "abertura": "direita",
+     "aberta": false,
+     "nome": "Porta 5 — X em relevo de verdade",
+     "colorRGB": null,
+     "layerId": "layer_t329",
+     "criadoEm": "2026-11-05T18:00:00.000Z",
+     "portaModelo": {
+      "estampaX": "relevo"
+     }
+    },
+    {
+     "id": "porta_329t",
+     "parentWallId": "wall_329c",
+     "posAoLongoDaParede": 3,
+     "anguloExtra": 0,
+     "piso": 0,
+     "elevacaoBase": 0,
+     "x": 0,
+     "y": 0,
+     "angulo": 0,
+     "alturaPeitoril": 0,
+     "largura": 1.75,
+     "altura": 2.1,
+     "tipo": "metal_amarela_x",
+     "abertura": "direita",
+     "aberta": false,
+     "nome": "Porta 5 — X só textura",
+     "colorRGB": null,
+     "layerId": "layer_t329",
+     "criadoEm": "2026-11-05T18:00:00.000Z",
+     "portaModelo": {
+      "estampaX": "textura"
+     }
+    }
+   ],
+   "janelas": [],
+   "medidas2d": [],
+   "cameras": [],
+   "textos": [],
+   "tracos2d": [],
+   "cabos": [],
+   "itens": [],
+   "fotos": [],
+   "objects": [
+    {
+     "id": "obj_329vp1",
+     "x": 3,
+     "y": -3,
+     "tipo": "viga-parapeito",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-11-05T18:00:00.000Z",
+     "nome": "Viga-parapeito com perna em T (abrigo da chuva embaixo)",
+     "layerId": "layer_t329",
+     "modelo": "padrao",
+     "classes": [
+      "viga-parapeito"
+     ],
+     "forma": "retangulo",
+     "largura": 7.5,
+     "profundidade": 0.08,
+     "altura": 2.15,
+     "cor": "#a7a9a8",
+     "elevacao": 3,
+     "semY0": true,
+     "_odElevPadrao": true,
+     "parapeito": {
+      "perna": true
+     }
+    },
+    {
+     "id": "obj_329vp2",
+     "x": 3,
+     "y": -6,
+     "tipo": "viga-parapeito",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-11-05T18:00:00.000Z",
+     "nome": "Viga-parapeito 2 (zoom de 6400 % sem travar)",
+     "layerId": "layer_t329",
+     "modelo": "padrao",
+     "classes": [
+      "viga-parapeito"
+     ],
+     "forma": "retangulo",
+     "largura": 7.5,
+     "profundidade": 0.08,
+     "altura": 2.15,
+     "cor": "#a7a9a8",
+     "elevacao": 3,
+     "semY0": true,
+     "_odElevPadrao": true,
+     "parapeito": {
+      "perna": true
+     }
+    },
+    {
+     "id": "obj_329an1",
+     "x": 9,
+     "y": 1,
+     "tipo": "animatronico",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-11-05T18:00:00.000Z",
+     "nome": "Animatrônico humanoide (cotovelos e nuca por dentro da pele)",
+     "layerId": "layer_t329",
+     "modelo": "humanoide",
+     "forma": "retangulo",
+     "largura": 0.62,
+     "profundidade": 0.42,
+     "altura": 1.86,
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_329an2",
+     "x": 9,
+     "y": -4,
+     "tipo": "animatronico",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-11-05T18:00:00.000Z",
+     "nome": "Animatrônico de dinossauro (pescoço, joelhos e braços por dentro da pele)",
+     "layerId": "layer_t329",
+     "modelo": "dinossauro",
+     "forma": "retangulo",
+     "largura": 1,
+     "profundidade": 3.4,
+     "altura": 2.2,
+     "cor": "#8a92a3"
+    }
+   ],
+   "layers": [
+    {
+     "id": "layer_t329",
+     "nome": "Térreo",
+     "visivel": true,
+     "bloqueada": false,
+     "opacidade": 255,
+     "criadoEm": "2026-11-05T18:00:00.000Z"
+    }
+   ],
+   "camadasNos": [],
+   "camadasOrdem": {},
+   "camadasAbaAtiva": null,
+   "alturaPiso": 2.8,
+   "parentId": null,
+   "bounds": {
+    "minX": -6,
+    "minY": -9,
+    "maxX": 12,
+    "maxY": 5
+   },
+   "atualizadoEm": "2026-11-05T18:00:00.000Z",
+   "energia": {
+    "concessionaria": true,
+    "ups": {},
+    "reativo": {
+     "kWhExcedente": 0,
+     "reais": 0,
+     "horasAbaixo": 0
+    },
+    "bipe": true
+   },
+   "orcamento": {
+    "verba": 500000,
+    "precos": {},
+    "desperdicio": {
+     "kWh": 0,
+     "reais": 0
+    },
+    "serie": [],
+    "bonus": 0,
+    "multasSla": 0,
+    "terceiros": 0,
+    "expediente": [
+     7,
+     19
+    ]
+   },
+   "pcCabos": [],
+   "chamados": {
+    "lista": [],
+    "pontos": 0,
+    "auto": false,
+    "intervaloH": 8,
+    "n": 0
+   }
+  }
+ ]
+}

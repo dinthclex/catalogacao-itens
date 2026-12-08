@@ -189,7 +189,7 @@ function gerarBanheiro(map, deps, origemX, origemY, piso, genero) {
       deps.addWall(map, cx1, cy0, cx1, cy1, piso, { height: ALTURA_DIVISORIA, nome: `Divisória Cabine ${i + 1} (dir.)` }),
       deps.addWall(map, cx0, cy1, cx1, cy1, piso, { height: ALTURA_DIVISORIA, nome: `Divisória Cabine ${i + 1} (fundo)` }),
     );
-    vasos.push(deps.addObject(map, (cx0 + cx1) / 2, cy1 - 0.35, 'vaso-sanitario', piso, { angulo: -Math.PI / 2, nome: `Vaso Sanitário Cabine ${i + 1}` }));
+    vasos.push(deps.addObject(map, (cx0 + cx1) / 2, cy1 - 0.35, 'vaso_valvula', piso, { angulo: -Math.PI / 2, nome: `Vaso Sanitário Cabine ${i + 1}` }));
   }
 
   // Mictórios — só no masculino, fileira numa parede lateral imaginária

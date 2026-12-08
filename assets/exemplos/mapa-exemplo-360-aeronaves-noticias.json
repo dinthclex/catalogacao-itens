@@ -1,0 +1,190 @@
+{
+ "versao": 1,
+ "exportadoEm": "2026-12-06T14:36:05Z",
+ "_leiaMe": "[360ª, lote F] Aeronaves (14-bis, A320neo, Learjet, Bell 47 com rotor girando, Santos-Dumont nº 6, DC-3 maquete 1:24 sobre a mesa), jornal e TV no canal 2 (notícias). Coloque um objeto: em ~6 s vira matéria no jornal, na TV, no site dos PCs e no celular. Modo estudo: painel da aeronave › 🔬.",
+ "maps": [
+  {
+   "id": "map_ex360f",
+   "nome": "Exemplo 360 — aeronaves e Diário do Catálogo",
+   "modo": "manual",
+   "walls": [],
+   "points": [],
+   "trilha": [],
+   "objects": [
+    {
+     "id": "ex360f_14bis",
+     "tipo": "aviao",
+     "modelo": "14bis",
+     "x": 0,
+     "y": 0,
+     "largura": 11.5,
+     "profundidade": 9.7,
+     "altura": 3.4,
+     "elevacao": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "piso": 0,
+     "layerId": "layer_ex360f",
+     "ligado": false
+    },
+    {
+     "id": "ex360f_a320",
+     "tipo": "aviao",
+     "modelo": "a320neo",
+     "x": 40,
+     "y": 0,
+     "largura": 35.8,
+     "profundidade": 37.6,
+     "altura": 11.8,
+     "elevacao": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "piso": 0,
+     "layerId": "layer_ex360f",
+     "ligado": false
+    },
+    {
+     "id": "ex360f_learjet",
+     "tipo": "aviao-jatinho",
+     "modelo": "learjet1963",
+     "x": 85,
+     "y": 0,
+     "largura": 10.8,
+     "profundidade": 13.2,
+     "altura": 3.8,
+     "elevacao": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "piso": 0,
+     "layerId": "layer_ex360f",
+     "ligado": false
+    },
+    {
+     "id": "ex360f_bell47",
+     "tipo": "helicoptero",
+     "modelo": "bell47_1946",
+     "x": 0,
+     "y": 40,
+     "largura": 11.3,
+     "profundidade": 13.2,
+     "altura": 2.83,
+     "elevacao": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "piso": 0,
+     "layerId": "layer_ex360f",
+     "ligado": true
+    },
+    {
+     "id": "ex360f_sd6",
+     "tipo": "dirigivel",
+     "modelo": "sd6_1901",
+     "x": 40,
+     "y": 60,
+     "largura": 6,
+     "profundidade": 33,
+     "altura": 13,
+     "elevacao": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "piso": 0,
+     "layerId": "layer_ex360f",
+     "ligado": false
+    },
+    {
+     "id": "ex360f_mesa",
+     "tipo": "mesa",
+     "x": 85,
+     "y": 40,
+     "largura": 1.6,
+     "profundidade": 0.9,
+     "altura": 0.75,
+     "elevacao": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "piso": 0,
+     "layerId": "layer_ex360f"
+    },
+    {
+     "id": "ex360f_maquete",
+     "tipo": "aviao",
+     "modelo": "dc3_1936",
+     "x": 85,
+     "y": 40,
+     "largura": 1.2083333333333333,
+     "profundidade": 0.8208333333333333,
+     "altura": 0.21666666666666667,
+     "elevacao": 0.75,
+     "angulo": 0,
+     "forma": "retangulo",
+     "piso": 0,
+     "layerId": "layer_ex360f",
+     "aero360": {
+      "escala": 0.041666666666666664
+     }
+    },
+    {
+     "id": "ex360f_jornal",
+     "tipo": "jornal-357",
+     "modelo": "dobrado",
+     "x": 85.5,
+     "y": 40.3,
+     "largura": 0.32,
+     "profundidade": 0.28,
+     "altura": 0.007,
+     "elevacao": 0.75,
+     "angulo": 0,
+     "forma": "retangulo",
+     "piso": 0,
+     "layerId": "layer_ex360f"
+    },
+    {
+     "id": "ex360f_tv",
+     "tipo": "tv-crt",
+     "x": 90,
+     "y": 40,
+     "largura": 0.6,
+     "profundidade": 0.5,
+     "altura": 0.5,
+     "elevacao": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "piso": 0,
+     "layerId": "layer_ex360f",
+     "ligado": true,
+     "canalNum": 2
+    }
+   ],
+   "textos": [],
+   "portas": [],
+   "janelas": [],
+   "layers": [
+    {
+     "id": "layer_ex360f",
+     "nome": "Aeroclube",
+     "visivel": true,
+     "bloqueada": false,
+     "opacidade": 100
+    }
+   ],
+   "noticias360": {
+    "itens": [
+     {
+      "id": "nex1",
+      "t": 1796564000000,
+      "secao": "Transporte",
+      "tit": "14-bis pousa em Aeroclube",
+      "sub": "Réplica em tamanho real do avião de Santos-Dumont; é o primeiro do cenário",
+      "corpo": "Aeroclube, sábado, 6 de dezembro de 2026 — O 14-bis chegou ao Aeroclube. Curiosos se reuniram para fotografar a aeronave. \"Nunca tinha visto um de perto\", disse o estudante Caio Ferraz.",
+      "local": "Aeroclube",
+      "tipos": [
+       "aviao"
+      ],
+      "n": 1,
+      "paredes": 0
+     }
+    ]
+   }
+  }
+ ]
+}

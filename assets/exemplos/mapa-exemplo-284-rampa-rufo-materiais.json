@@ -1,0 +1,365 @@
+{
+ "versao": 1,
+ "exportadoEm": "2026-10-24T16:38:15.394Z",
+ "maps": [
+  {
+   "id": "2851909d-05f4-4dc2-a47f-4b604762546e",
+   "nome": "Exemplo 284 — rampa com patamares em lista e pontas preservadas, rufos e pingadeiras, piso com laterais, materiais de concreto, paredes com juntas alinhadas",
+   "modo": "manual",
+   "walls": [
+    {
+     "id": "wall_ygfjkzz",
+     "x1": 4,
+     "y1": -6,
+     "x2": 10,
+     "y2": -6,
+     "height": 1.8,
+     "espessura": 0.15,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Muro com capa de alumínio",
+     "material": "tijolo_laminado"
+    },
+    {
+     "id": "wall_zenxj3s",
+     "x1": 4,
+     "y1": -3,
+     "x2": 8,
+     "y2": -3,
+     "height": 1.2,
+     "espessura": 0.3,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Muro de pedra grês",
+     "material": "gres"
+    }
+   ],
+   "points": [],
+   "trilha": [],
+   "objects": [
+    {
+     "id": "obj_5b1cerp",
+     "x": 0,
+     "y": 0,
+     "tipo": "rampa",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-24T16:38:15.391Z",
+     "nome": "Rampa.001",
+     "modelo": "elevada_vigas",
+     "largura": 1.6,
+     "profundidade": 13.4,
+     "altura": 0.6,
+     "rampa": {
+      "pontas": "preservar",
+      "patModo": "lista",
+      "patamaresL": [
+       {
+        "id": "p1",
+        "nome": "Patamar de descanso",
+        "on": true,
+        "u": 4,
+        "L": 1.5,
+        "x0": -1.2,
+        "b": 2.8
+       }
+      ],
+      "grpOrdem": [
+       "c",
+       "i"
+      ]
+     },
+     "classes": [
+      "rampa"
+     ],
+     "layerId": "layer_sj3lx1r",
+     "forma": "retangulo",
+     "cor": "#9c9d98"
+    },
+    {
+     "id": "obj_zcbiglq",
+     "x": 7,
+     "y": -6,
+     "tipo": "rufo-pingadeira",
+     "piso": 0,
+     "angulo": 1.5707963267948966,
+     "criadoEm": "2026-10-24T16:38:15.393Z",
+     "nome": "Rufo-pingadeira.001",
+     "modelo": "muro15",
+     "elevacao": 1.742,
+     "largura": 0.2,
+     "profundidade": 6,
+     "altura": 0.07,
+     "rufo284": {
+      "perfil": "capa-muro",
+      "L": 0.15,
+      "prolIni": true,
+      "prolFim": true,
+      "prolComp": 0.04,
+      "recortes": [
+       {
+        "id": "r1",
+        "nome": "Passagem do cano",
+        "on": true,
+        "u": 2,
+        "comp": 0.12,
+        "parte": "fora"
+       }
+      ]
+     },
+     "classes": [
+      "rufo-pingadeira"
+     ],
+     "layerId": "layer_sj3lx1r",
+     "forma": "retangulo",
+     "cor": "#8a92a3",
+     "semY0": true
+    },
+    {
+     "id": "obj_mgvewdz",
+     "x": 7,
+     "y": 3,
+     "tipo": "piso",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-24T16:38:15.393Z",
+     "nome": "Piso.001",
+     "largura": 6,
+     "profundidade": 8,
+     "altura": 0.2,
+     "elevacao": 0,
+     "padrao": "lajota60",
+     "classes": [
+      "piso"
+     ],
+     "layerId": "layer_sj3lx1r",
+     "forma": "retangulo",
+     "cor": "#b0b0b0",
+     "semY0": true
+    },
+    {
+     "id": "obj_axwcv39",
+     "x": 7,
+     "y": 3,
+     "tipo": "rufo-pingadeira",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-24T16:38:15.393Z",
+     "nome": "Rufo-pingadeira.002",
+     "modelo": "beiral",
+     "largura": 6,
+     "profundidade": 8,
+     "elevacao": 0.2,
+     "rufo284": {
+      "perfil": "beiral",
+      "contorno": "retangulo",
+      "ls": 0.1,
+      "abaF": 0.08,
+      "incl": 0
+     },
+     "classes": [
+      "rufo-pingadeira"
+     ],
+     "layerId": "layer_sj3lx1r",
+     "forma": "retangulo",
+     "altura": 0.1,
+     "cor": "#8a92a3",
+     "semY0": true
+    },
+    {
+     "id": "obj_esjr4zo",
+     "x": 7,
+     "y": 3,
+     "tipo": "rufo-pingadeira",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-24T16:38:15.393Z",
+     "nome": "Rufo-pingadeira.003",
+     "modelo": "cumeeira",
+     "largura": 0.36,
+     "profundidade": 8,
+     "elevacao": 0.3,
+     "classes": [
+      "rufo-pingadeira"
+     ],
+     "layerId": "layer_sj3lx1r",
+     "forma": "retangulo",
+     "altura": 0.07,
+     "cor": "#8a92a3",
+     "semY0": true
+    },
+    {
+     "id": "obj_grkrjyf",
+     "x": 12,
+     "y": -2,
+     "tipo": "pilar",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-24T16:38:15.393Z",
+     "nome": "Pilar.001",
+     "classes": [
+      "pilar"
+     ],
+     "layerId": "layer_sj3lx1r",
+     "forma": "retangulo",
+     "largura": 0.3,
+     "profundidade": 0.3,
+     "altura": 2.8,
+     "cor": "#9aa4b2"
+    },
+    {
+     "id": "obj_k5eq6d7",
+     "x": 12.8,
+     "y": -2,
+     "tipo": "pilar",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-24T16:38:15.393Z",
+     "nome": "Pilar.002",
+     "material284": "padrao",
+     "classes": [
+      "pilar"
+     ],
+     "layerId": "layer_sj3lx1r",
+     "forma": "retangulo",
+     "largura": 0.3,
+     "profundidade": 0.3,
+     "altura": 2.8,
+     "cor": "#9aa4b2"
+    },
+    {
+     "id": "obj_iwra79l",
+     "x": 13.6,
+     "y": -2,
+     "tipo": "pilar",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-24T16:38:15.394Z",
+     "nome": "Pilar.003",
+     "material284": "concreto",
+     "classes": [
+      "pilar"
+     ],
+     "layerId": "layer_sj3lx1r",
+     "forma": "retangulo",
+     "largura": 0.3,
+     "profundidade": 0.3,
+     "altura": 2.8,
+     "cor": "#9aa4b2"
+    },
+    {
+     "id": "obj_33uzhn0",
+     "x": 14.4,
+     "y": -2,
+     "tipo": "pilar",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-24T16:38:15.394Z",
+     "nome": "Pilar.004",
+     "material284": "lavado",
+     "classes": [
+      "pilar"
+     ],
+     "layerId": "layer_sj3lx1r",
+     "forma": "retangulo",
+     "largura": 0.3,
+     "profundidade": 0.3,
+     "altura": 2.8,
+     "cor": "#9aa4b2"
+    },
+    {
+     "id": "obj_5kf14a4",
+     "x": 13.2,
+     "y": -1.2,
+     "tipo": "viga",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-24T16:38:15.394Z",
+     "nome": "Viga.001",
+     "material284": "lavado",
+     "elevacao": 2.4,
+     "classes": [
+      "viga"
+     ],
+     "layerId": "layer_sj3lx1r",
+     "forma": "retangulo",
+     "largura": 3,
+     "profundidade": 0.2,
+     "altura": 0.4,
+     "cor": "#9aa4b2",
+     "semY0": true
+    },
+    {
+     "id": "obj_zhk5trq",
+     "x": 13,
+     "y": 3,
+     "tipo": "calha-cocho",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-24T16:38:15.394Z",
+     "nome": "Calha-cocho.001",
+     "modelo": "trapezio",
+     "largura": 0.5,
+     "calha283": {
+      "secao": "Vf",
+      "fundoV": 0.05,
+      "baseV": 0.3,
+      "esp": 0.05,
+      "caimento": 0.02
+     },
+     "classes": [
+      "calha-cocho"
+     ],
+     "layerId": "layer_sj3lx1r",
+     "forma": "retangulo",
+     "profundidade": 1,
+     "altura": 0.2,
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_0lizh41",
+     "x": 13.8,
+     "y": 3,
+     "tipo": "calha-cocho",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-24T16:38:15.394Z",
+     "nome": "Calha-cocho.002",
+     "modelo": "trapezio",
+     "largura": 0.5,
+     "classes": [
+      "calha-cocho"
+     ],
+     "layerId": "layer_sj3lx1r",
+     "forma": "retangulo",
+     "profundidade": 1,
+     "altura": 0.2,
+     "cor": "#8a92a3"
+    }
+   ],
+   "textos": [],
+   "portas": [],
+   "janelas": [],
+   "layers": [
+    {
+     "id": "layer_sj3lx1r",
+     "nome": "Camada 1",
+     "visivel": true,
+     "bloqueada": false,
+     "opacidade": 255,
+     "criadoEm": "2026-10-24T16:38:15.391Z"
+    }
+   ],
+   "bounds": {
+    "minX": -4,
+    "minY": -6,
+    "maxX": 14.4,
+    "maxY": 4
+   },
+   "parentId": null,
+   "criadoEm": "2026-10-24T16:38:15.391Z"
+  }
+ ]
+}

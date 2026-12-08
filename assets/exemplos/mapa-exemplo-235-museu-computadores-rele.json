@@ -1,0 +1,191 @@
+{
+ "versao": 1,
+ "exportadoEm": "2026-10-13T04:16:59.371Z",
+ "maps": [
+  {
+   "id": "ex235-museu-rele",
+   "nome": "Exemplo 235 — Museu da Tecnologia + computadores a relé",
+   "walls": [],
+   "objects": [
+    {
+     "id": "obj_0queavv",
+     "x": 0,
+     "y": 0,
+     "tipo": "museu-tecnologia",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-13T04:16:59.335Z",
+     "nome": "Museu-tecnologia.001",
+     "_naoEmpilhar": true,
+     "layerId": "ex235-museu-rele-l1",
+     "modelo": "classico",
+     "classes": [
+      "museu-tecnologia"
+     ],
+     "forma": "retangulo",
+     "largura": 60,
+     "profundidade": 50,
+     "altura": 22,
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_nbfwdxi",
+     "x": 0,
+     "y": 60,
+     "tipo": "museu-tecnologia",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-13T04:16:59.336Z",
+     "nome": "Museu-tecnologia.002",
+     "_naoEmpilhar": true,
+     "layerId": "ex235-museu-rele-l1",
+     "modelo": "organico",
+     "classes": [
+      "museu-tecnologia"
+     ],
+     "forma": "retangulo",
+     "largura": 72,
+     "profundidade": 60,
+     "altura": 22,
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_0p2brkx",
+     "x": 70,
+     "y": -20,
+     "tipo": "computador-rele",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-13T04:16:59.336Z",
+     "nome": "Computador-rele.001",
+     "_naoEmpilhar": true,
+     "layerId": "ex235-museu-rele-l2",
+     "modelo": "harvard_mark1",
+     "classes": [
+      "computador-rele"
+     ],
+     "forma": "retangulo",
+     "largura": 16.6,
+     "profundidade": 2.6,
+     "altura": 2.5,
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_uarlaoj",
+     "x": 70,
+     "y": -8,
+     "tipo": "computador-rele",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-13T04:16:59.336Z",
+     "nome": "Computador-rele.002",
+     "_naoEmpilhar": true,
+     "layerId": "ex235-museu-rele-l2",
+     "modelo": "zuse_z3",
+     "classes": [
+      "computador-rele"
+     ],
+     "forma": "retangulo",
+     "largura": 4.4,
+     "profundidade": 2.8,
+     "altura": 2.05,
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_owmqb3z",
+     "x": 70,
+     "y": 4,
+     "tipo": "computador-rele",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-13T04:16:59.337Z",
+     "nome": "Computador-rele.003",
+     "_naoEmpilhar": true,
+     "layerId": "ex235-museu-rele-l2",
+     "modelo": "bell_model_v",
+     "classes": [
+      "computador-rele"
+     ],
+     "forma": "retangulo",
+     "largura": 9.4,
+     "profundidade": 5.2,
+     "altura": 2.25,
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_jh3k00j",
+     "x": 70,
+     "y": 16,
+     "tipo": "computador-rele",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-13T04:16:59.337Z",
+     "nome": "Computador-rele.004",
+     "_naoEmpilhar": true,
+     "layerId": "ex235-museu-rele-l2",
+     "modelo": "facom_128",
+     "classes": [
+      "computador-rele"
+     ],
+     "forma": "retangulo",
+     "largura": 7.4,
+     "profundidade": 3.2,
+     "altura": 2.15,
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_tm0rm6u",
+     "x": 70,
+     "y": 28,
+     "tipo": "computador-rele",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-13T04:16:59.337Z",
+     "nome": "Computador-rele.005",
+     "_naoEmpilhar": true,
+     "layerId": "ex235-museu-rele-l2",
+     "modelo": "didatico",
+     "classes": [
+      "computador-rele"
+     ],
+     "forma": "retangulo",
+     "largura": 2.5,
+     "profundidade": 1.5,
+     "altura": 1.95,
+     "cor": "#8a92a3"
+    }
+   ],
+   "portas": [],
+   "janelas": [],
+   "textos": [],
+   "medidas2d": [],
+   "layers": [
+    {
+     "id": "ex235-museu-rele-l1",
+     "nome": "Prédios",
+     "visivel": true,
+     "opacidade": 255
+    },
+    {
+     "id": "ex235-museu-rele-l2",
+     "nome": "Detalhes",
+     "visivel": true,
+     "opacidade": 255
+    }
+   ],
+   "alturaPiso": 2.8,
+   "cameras": [],
+   "tracos2d": [],
+   "parentId": null,
+   "cabos": [],
+   "bounds": {
+    "minX": -4,
+    "minY": -20,
+    "maxX": 70,
+    "maxY": 60
+   },
+   "atualizadoEm": 1791865019344,
+   "criadoEm": 1791865019344
+  }
+ ]
+}

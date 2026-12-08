@@ -26,6 +26,23 @@ class RackObjectType {
   buildMesh3D(engine, obj, perfil, baseY, wireframe, colWireframe) {
     engine._buildRackMesh(obj, perfil, baseY, wireframe, colWireframe);
   }
+
+  /* [352ª] "Sobre o rack, deve ser possível alterar a cor (o padrão é preto), mantendo o aspecto metálico." — atalhos de cor (o campo Cor geral
+   *  do painel continua valendo para qualquer cor); a malha usa material metálico (js/engine3d-rede-mesh.js). */
+  panelHtml(obj) {
+    const C = [['', 'Preto (padrão)', '#1c1e22'], ['#8d939b', 'Cinza', '#8d939b'], ['#e6e7e3', 'Branco', '#e6e7e3'], ['#cdbf9f', 'Bege', '#cdbf9f'], ['#2f4f7a', 'Azul', '#2f4f7a']];
+    return '<div class="map-panel-section rack352"><div class="map-panel-section-title">🎨 Cor do rack (metálica)</div><div style="display:flex;gap:6px;flex-wrap:wrap">'
+      + C.map(([v, t, h]) => '<button type="button" class="btn sm rack352-cor" data-cor="' + v + '" title="' + t + '" style="display:flex;align-items:center;gap:4px"><span style="width:14px;height:14px;border-radius:3px;border:1px solid #888;background:' + h + '"></span>' + t + '</button>').join('')
+      + '</div><div style="font-size:11px;opacity:.75">Chapas, armadura e portas seguem a cor, com acabamento de aço pintado. Outra cor: campo "Cor" do objeto.</div></div>';
+  }
+
+  wirePanel(panel, obj, ctx, salvar) {
+    panel.querySelectorAll('.rack352-cor').forEach((b) => b.addEventListener('click', () => {
+      const v = b.dataset.cor || undefined;
+      if (typeof salvar === 'function') salvar({ cor: v }); else { obj.cor = v; try { if (window.MapView && MapView._saveMap) MapView._saveMap('cor do rack'); } catch (e) { /* ignora */ } }
+      try { const V = window.View3D, o = V && V._map && (V._map.objects || []).find((x) => x.id === obj.id); if (o) { o.cor = v; V._engine.rebuildObjectIncremental(o); } } catch (e) { /* ignora */ }
+    }));
+  }
 }
 
 window.ObjectTypes.register('rack', new RackObjectType());

@@ -305,6 +305,35 @@
   // ---------------------------------------------------------------------
   const SCRIPT_TEMPLATES = [
     { id: 'blank', label: 'Em branco', code: DEFAULT_SCRIPT_CODE },
+    /* [214ª] exemplo do SDK em sandbox (ScriptableEntity) */
+    { id: 'sdkSandbox', label: '🧩 SDK em sandbox (exemplo)', code: [
+      '"use sandbox";',
+      '/**',
+      ' * Folha em SANDBOX: só o SDK e os globais seguros (Math, JSON, Date…) existem aqui;',
+      ' * window/document/fetch/DB não. Laços longos demais são interrompidos (não travam o app).',
+      ' * entidade = este objeto (ScriptableEntity): nome, cor, visivel, angulo (graus), posicao {x,y,z},',
+      ' *   mover(dx, dz, seg), moverPara(x, z, seg), girar(graus, seg), destacar(), falar(texto), som(freq, seg), efeito(\'moeda\'),',
+      ' *   emitir(evento, dados), ouvir(evento, fn), distanciaAte("jogador"), perto(raio), get/set(campo, valor).',
+      ' * cena: encontrar(nomeOuTipo), jogador(), hora(). Tempo: aguardar(ms), depois(ms, fn), aCada(ms, fn).',
+      ' */',
+      'let perto = false;',
+      '',
+      'function Start() {',
+      '  console.log("Olá do sandbox! Eu sou", entidade.nome);',
+      '}',
+      '',
+      'function Update(dt) {',
+      '  const agora = entidade.perto(2.5);',
+      '  if (agora && !perto) { entidade.falar("Olá! Você chegou perto de " + entidade.nome + "."); entidade.destacar(true); }',
+      '  if (!agora && perto) entidade.destacar(false);',
+      '  perto = agora;',
+      '}',
+      '',
+      '// Chame por um Gatilho de Evento (ex.: "Ao Clicar"): gira 90° em meio segundo.',
+      'function aoClicar() {',
+      '  entidade.girar(90, 0.5);',
+      '}',
+    ].join('\n') },
     {
       id: 'trocarCor',
       label: 'Trocar cor (exemplo)',
@@ -515,6 +544,11 @@
     let mod = _instanceCache.get(compData);
     if (mod) return mod === _COMPILE_FAILED ? null : mod;
     try {
+      /* [214ª] folha com a diretiva "use sandbox"; → ScriptSandboxEngine (escopo restrito + SDK ScriptableEntity + orçamento de tempo) */
+      if (window.ScriptSandboxEngine && window.ScriptSandboxEngine.ehSandbox(compData.code)) {
+        mod = window.ScriptSandboxEngine.criarModulo(compData.code || '', owner, ctx, compData) || {};
+        _instanceCache.set(compData, mod); _lastErrors.delete(compData); return mod;
+      }
       const factory = _compileCode(compData.code || '');
       mod = factory(_wrapScriptObj(owner), window.SceneObjects, window.Scripting, ctx?.map || null, window.THREE, window.Utils, ctx?.view3d || null) || {};
       _instanceCache.set(compData, mod);
@@ -662,6 +696,8 @@
      *  (ver comentário grande de `_lastErrors` no topo do arquivo).
      *  Devolve a mensagem de erro ATUAL (string) ou `null`/`undefined` se
      *  o componente estiver rodando sem erro no momento. */
+    /** [214ª] erro vindo de um timer/ouvinte do sandbox (fora de invokeScriptComponent) → mesma flag da folha. */
+    _registrarErro(compData, err) { if (compData) _lastErrors.set(compData, (err && err.message) || String(err)); },
     getScriptError(compData) {
       return _lastErrors.get(compData) || null;
     },
@@ -693,6 +729,7 @@
      *  antigo já compilado) — também esquece que `Start()` já rodou (a
      *  folha mudou, é justo rodar `Start()` de novo no código novo). */
     invalidateInstance(compData) {
+      if (window.ScriptSandboxEngine) window.ScriptSandboxEngine.liberar(compData);   /* [214ª] timers/ouvintes do sandbox */
       _instanceCache.delete(compData);
       _startedScripts.delete(compData);
       // [15/09/2026 UTC] NOVO — a folha mudou (usuário editou o código):

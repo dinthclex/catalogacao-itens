@@ -23,6 +23,10 @@
  * partir do arquivo real -- NAO edite este arquivo a mao; edite
  * server/receive.js e gere de novo.
  */
+// [322ª] Regerado a partir do server/receive.js da 322ª rodada (pedido verbatim: "Faça uma verificação em todos os recursos do app
+// que ficam limitados ao 'file:///' para que funcionem corretamente e de forma simples quando estiverem rodando por um
+// servidor."). Esta cópia é só o arquivo principal; os recursos novos (pasta storage/ na raiz, abertura rápida,
+// ações de sincronização, app servido pelo Node) precisam também de server/servidor-node.js — use a pasta completa do app.
 window.RECEIVE_NODE_BUNDLE = `// receive.js — servidor local opcional deste app, versão Node.js.
 //
 // NOVO (01/09/2026), item GRANDE #3 do pedido de 12 itens, verbatim: "Deve
@@ -87,6 +91,9 @@ const path = require('path');
 
 const PORTA = process.env.PORTA || 8000;
 const DIR = __dirname;
+// [322ª] partes novas (app inteiro pelo Node com abertura rápida, pasta storage/ na raiz do app, ações novas) — ver servidor-node.js.
+// Opcional: se este receive.js foi copiado sozinho para outra pasta, ele continua funcionando como antes (só a API antiga).
+let N322 = null; try { N322 = require('./servidor-node.js'); } catch (e) { N322 = null; }
 
 // NOVO (03/09/2026) — Pedido do usuário: "Quando o app estiver rodando em um
 // servidor, deve guardar os arquivos em uma pasta dentro do app (esta pasta
@@ -198,6 +205,7 @@ function migrarParaStorageSeNecessario(abs, usandoPadrao) {
     const subAbs = path.join(abs, sub);
     if (!fs.existsSync(subAbs)) fs.mkdirSync(subAbs, { recursive: true });
   });
+  if (N322 && !fs.existsSync(path.join(abs, 'LEIA-ME.txt'))) { try { fs.writeFileSync(path.join(abs, 'LEIA-ME.txt'), N322.leiaMe(), 'utf8'); } catch (e) { /* ok */ } }   // [322ª]
 
   // Passo 2: arquivos/pastas soltos na raiz (formato de qualquer versão
   // anterior a esta rodada) -> subpasta por tipo.
@@ -228,9 +236,10 @@ function pastaDadosAtual() {
   const cfg = carregarConfig();
   const pastaConfigurada = (cfg.pastaDados && String(cfg.pastaDados).trim()) || '';
   const usandoPadrao = !pastaConfigurada;
-  const pasta = usandoPadrao ? path.join(DIR, 'storage') : pastaConfigurada;
+  const pasta = usandoPadrao ? (N322 ? N322.pastaPadrao() : path.join(DIR, 'storage')) : pastaConfigurada;   // [322ª] storage/ ao lado do index.html
   const abs = path.isAbsolute(pasta) ? pasta : path.join(DIR, pasta);
 
+  if (usandoPadrao && N322) N322.migrarDeServerStorage(abs);   // [322ª] server/storage/ antiga → storage/ (rename, nada se perde)
   migrarParaStorageSeNecessario(abs, usandoPadrao);
 
   if (!fs.existsSync(abs)) fs.mkdirSync(abs, { recursive: true });
@@ -316,6 +325,8 @@ const server = http.createServer((req, res) => {
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
+  // [322ª] GET: o próprio app (index com abertura rápida, pacotes e arquivos) — "node server/receive.js" já é o servidor completo.
+  if ((req.method === 'GET' || req.method === 'HEAD') && N322) { try { if (N322.servirGet(req, res)) return; } catch (e) { res.writeHead(500); res.end(String(e && e.message || e)); return; } }
   if (req.method !== 'POST') { res.writeHead(405); res.end(JSON.stringify({ erro: 'Use POST' })); return; }
 
   let corpo = '';
@@ -323,6 +334,13 @@ const server = http.createServer((req, res) => {
   req.on('end', () => {
     let data;
     try { data = JSON.parse(corpo); } catch (e) { res.writeHead(400); res.end(JSON.stringify({ erro: 'JSON inválido' })); return; }
+
+    // [322ª] ações novas (info-servidor, salvar-mapa, salvar-foto, arquivar, restauracao-pastas, instalar-objeto, excluir-objeto, salvar-arquivo)
+    if (N322) {
+      const responder = (st, obj) => { if (st !== 200) res.statusCode = st; res.end(typeof obj === 'string' ? obj : JSON.stringify(obj)); };
+      const pr = N322.acao322(data, pastaDadosAtual, req, responder);
+      if (pr) { pr.catch((e) => { try { res.statusCode = 500; res.end(JSON.stringify({ ok: false, erro: e.message })); } catch (er) { /* já respondeu */ } }); return; }
+    }
 
     // ---------- 1) Salvamento automático de um item ----------
     if (data.acao === 'salvar-item') {
@@ -427,6 +445,13 @@ const server = http.createServer((req, res) => {
     // itens acima: o app já sabe importar esse formato de volta, ver
     // js/app.js importBackupData). ----------
     if (data.acao === 'salvar-backup-completo') {
+      if (typeof data.backupJson === 'string' && data.backupJson[0] === '{') {   // [322ª] o app manda o backup em texto; guarda os 5 últimos
+        const p = path.join(pastaDadosAtual(), 'text', 'backup-completo.json');
+        try { if (fs.existsSync(p)) { const dB = path.join(path.dirname(p), 'backups'); fs.mkdirSync(dB, { recursive: true }); fs.copyFileSync(p, path.join(dB, 'backup-completo_' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.json')); const v = fs.readdirSync(dB).filter((n) => n.startsWith('backup-completo_')).sort(); while (v.length > 5) fs.unlinkSync(path.join(dB, v.shift())); } } catch (e) { /* rotação é bônus */ }
+        salvarArquivoAtomico(p, data.backupJson);
+        res.end(JSON.stringify({ ok: true, acao: 'salvar-backup-completo', caminho: p }));
+        return;
+      }
       const backup = data.backup;
       if (!backup || typeof backup !== 'object') { res.writeHead(400); res.end(JSON.stringify({ erro: 'backup ausente ou inválido' })); return; }
       const p = path.join(pastaDadosAtual(), 'text', 'backup-completo.json'); // NOVO (07/09/2026): dentro de storage/text/
@@ -546,6 +571,11 @@ const server = http.createServer((req, res) => {
 
 server.listen(PORTA, () => {
   console.log(\`Servidor do Catalogação de Itens rodando em http://localhost:\${PORTA}/\`);
+  if (N322 && N322.raizDoApp()) {   // [322ª] o app inteiro é servido por aqui; endereços para os outros aparelhos da rede
+    const ips = []; Object.values(require('os').networkInterfaces()).forEach((l) => (l || []).forEach((i) => { if (i.family === 'IPv4' && !i.internal) ips.push(i.address); }));
+    console.log(\`Abra o app neste PC:  http://localhost:\${PORTA}/\`);
+    ips.forEach((ip) => console.log(\`Celulares/outros PCs da mesma rede:  http://\${ip}:\${PORTA}/\`));
+  }
   console.log('Deixe esta janela aberta enquanto for usar o app (ou rode em segundo plano — este processo não depende de nenhum navegador aberto). Ctrl+C para parar.');
   // NOVO (03/09/2026) — deixa claro, já no boot, ONDE os arquivos estão
   // sendo gravados (pedido do usuário: "isto deve ficar claro visualmente" —

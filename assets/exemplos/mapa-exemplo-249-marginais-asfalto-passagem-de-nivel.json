@@ -1,0 +1,357 @@
+{
+ "versao": 1,
+ "exportadoEm": "2026-10-15T15:33:59.684Z",
+ "maps": [
+  {
+   "modo": "manual",
+   "walls": [],
+   "points": [],
+   "trilha": [],
+   "objects": [
+    {
+     "id": "ex249m-rod",
+     "x": 0,
+     "y": 100,
+     "tipo": "estrada",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-15T15:33:44.806Z",
+     "nome": "Rodovia com marginais",
+     "forma": "retangulo",
+     "layerId": "ex249-marginais-l1",
+     "modelo": "rodovia",
+     "largura": 60,
+     "profundidade": 14,
+     "altura": 1.2,
+     "tracado": {
+      "pts": [
+       [
+        -220,
+        0,
+        0
+       ],
+       [
+        -60,
+        0,
+        0
+       ],
+       [
+        60,
+        0,
+        0
+       ],
+       [
+        150,
+        50,
+        0
+       ],
+       [
+        200,
+        160,
+        0
+       ]
+      ],
+      "fechado": false,
+      "auto": false,
+      "pilares": false
+     },
+     "classes": [
+      "estrada"
+     ],
+     "itemIds": [],
+     "marginais": {
+      "ativo": true,
+      "auto": false,
+      "em": 1792078433181,
+      "estado": {
+       "cont": {
+        "postes": 18,
+        "placas": 8,
+        "defensaM": 139.34128097354662,
+        "balizadores": 50,
+        "pmv": 2
+       },
+       "energia": {
+        "id": "ex249m-poste",
+        "tipo": "poste",
+        "rot": "💡 Poste Poste da rede elétrica",
+        "dist": 25,
+        "de": {
+         "x": -120,
+         "z": 125
+        },
+        "ate": {
+         "x": -120.2,
+         "z": 100,
+         "y": 0
+        }
+       },
+       "rede": {
+        "id": "ex249m-rack",
+        "tipo": "rack",
+        "rot": "🗄️ Rack Rack de rede (alimenta o PMV)",
+        "dist": 26,
+        "de": {
+         "x": 30,
+         "z": 70
+        },
+        "ate": {
+         "x": 29.3,
+         "z": 95.8,
+         "y": 0
+        }
+       },
+       "cruzamentos": [
+        {
+         "estrada": "ex249m-rod",
+         "ferrovia": "ex249m-fer",
+         "x": 0,
+         "z": 96.28,
+         "sEstrada": 220.1,
+         "sFerrovia": 196.3,
+         "angulo": 86
+        }
+       ]
+      }
+     }
+    },
+    {
+     "id": "ex249m-fer",
+     "x": 0,
+     "y": 100,
+     "tipo": "ferrovia",
+     "piso": 0,
+     "angulo": 1.5707963267948966,
+     "criadoEm": "2026-10-15T15:33:44.806Z",
+     "nome": "Ferrovia (passagem de nível)",
+     "forma": "retangulo",
+     "layerId": "ex249-marginais-l1",
+     "modelo": "reta",
+     "largura": 400,
+     "profundidade": 8,
+     "altura": 4.8,
+     "trem": {
+      "tipo": "metro",
+      "vagoes": 3,
+      "composicoes": 1
+     },
+     "classes": [
+      "ferrovia"
+     ],
+     "itemIds": [],
+     "marginais": {
+      "ativo": true,
+      "auto": false,
+      "em": 1792078433181,
+      "estado": {
+       "cont": {
+        "sinais": 2,
+        "km": 1,
+        "placas": 2
+       },
+       "energia": {
+        "id": "ex249m-poste",
+        "tipo": "poste",
+        "rot": "💡 Poste Poste da rede elétrica",
+        "dist": 120,
+        "de": {
+         "x": -120,
+         "z": 125
+        },
+        "ate": {
+         "x": 0,
+         "z": 124.9,
+         "y": 0
+        }
+       },
+       "rede": {
+        "id": "ex249m-rack",
+        "tipo": "rack",
+        "rot": "🗄️ Rack Rack de rede (alimenta o PMV)",
+        "dist": 30,
+        "de": {
+         "x": 30,
+         "z": 70
+        },
+        "ate": {
+         "x": 0,
+         "z": 69.2,
+         "y": 0
+        }
+       },
+       "cruzamentos": [
+        {
+         "estrada": "ex249m-rod",
+         "ferrovia": "ex249m-fer",
+         "x": 0,
+         "z": 96.28,
+         "sEstrada": 220.1,
+         "sFerrovia": 196.3,
+         "angulo": 86
+        }
+       ]
+      }
+     }
+    },
+    {
+     "id": "ex249m-rack",
+     "x": 30,
+     "y": 70,
+     "tipo": "rack",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-15T15:33:44.806Z",
+     "nome": "Rack de rede (alimenta o PMV)",
+     "forma": "retangulo",
+     "layerId": "ex249-marginais-l1",
+     "largura": 0.6,
+     "profundidade": 1,
+     "altura": 2,
+     "classes": [
+      "rack"
+     ],
+     "rackUs": 12,
+     "rackProfundidade": 600,
+     "rackAcessorios": [],
+     "rackCableEntry": "top",
+     "rackCableExitAlignment": "center",
+     "rackTampaEstado": {
+      "topo": "com_abertura",
+      "base": "fechada"
+     },
+     "components": [
+      {
+       "id": "comp_nmoyn8v",
+       "type": "Script",
+       "enabled": true,
+       "code": "/**\n * Rack: abre/fecha a PORTA acertada pelo duplo clique. O motor 3D anima\n * sozinho (Engine3D._updateRackDoorAnimations) olhando os campos abaixo:\n *   obj.anguloAbertura          -> porta da frente (vidro), 0..110 graus\n *   obj.anguloAberturaTraseira  -> porta de trás (quando houver)\n */\nfunction Start() {\n  if (obj.anguloAbertura === undefined) obj.anguloAbertura = 0;\n  if (obj.anguloAberturaTraseira === undefined) obj.anguloAberturaTraseira = 0;\n}\n\nfunction Update() {\n  // Nada por quadro — a animação suave é feita pelo motor 3D.\n}\n\nvar ABERTURA_GRAUS = 110;\nvar _debounceAte = 0;\n\n// A velocidade dos 2 cliques do duplo clique influencia a velocidade da porta.\nfunction _calcularVelocidadeGrausPorSeg() {\n  var intervaloMs = (typeof view3d !== 'undefined' && view3d && typeof view3d._ultimoIntervaloDuploCliqueMs === 'number')\n    ? view3d._ultimoIntervaloDuploCliqueMs\n    : 300;\n  var MS_MIN = 100, MS_MAX = 600;\n  var t = (Math.max(MS_MIN, Math.min(MS_MAX, intervaloMs)) - MS_MIN) / (MS_MAX - MS_MIN);\n  var RAPIDO = 90 / 0.25, LENTO = 90 / 0.8;\n  return RAPIDO + (LENTO - RAPIDO) * t;\n}\n\n/** Gatilho \"Ao Clicar Duas Vezes\" (só dispara com a mira numa PORTA do rack). */\nfunction aoClicarDuasVezes() {\n  var agora = Date.now();\n  if (agora < _debounceAte) return;\n  var velocidade = _calcularVelocidadeGrausPorSeg();\n  obj._velocidadeGrausPorSeg = velocidade;\n  _debounceAte = agora + Math.round((ABERTURA_GRAUS / velocidade) * 1000) + 50;\n  var campo = obj._rackPortaAcertada === 'traseira' ? 'anguloAberturaTraseira' : 'anguloAbertura';\n  var estaAberta = (obj[campo] || 0) > 45;\n  obj[campo] = estaAberta ? 0 : ABERTURA_GRAUS;\n}\n"
+      },
+      {
+       "id": "comp_uhugcta",
+       "type": "EventTrigger",
+       "enabled": true,
+       "events": [
+        {
+         "event": "onDoubleClick",
+         "actions": [
+          {
+           "targetComponentId": "comp_nmoyn8v",
+           "method": "aoClicarDuasVezes",
+           "args": []
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "elevacao": 1.2,
+     "itemIds": []
+    },
+    {
+     "id": "ex249m-poste",
+     "x": -120,
+     "y": 125,
+     "tipo": "poste",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-15T15:33:44.808Z",
+     "nome": "Poste da rede elétrica",
+     "forma": "retangulo",
+     "layerId": "ex249-marginais-l1",
+     "largura": 0.4,
+     "profundidade": 0.4,
+     "altura": 9,
+     "classes": [
+      "poste"
+     ],
+     "itemIds": []
+    }
+   ],
+   "textos": [],
+   "portas": [],
+   "janelas": [],
+   "layers": [
+    {
+     "id": "ex249-marginais-l1",
+     "nome": "Camada 1",
+     "visivel": true,
+     "opacidade": 255
+    }
+   ],
+   "criadoEm": "2026-10-15T15:33:44.805Z",
+   "id": "ex249-marginais",
+   "nome": "Exemplo 249 — Marginais viárias (postes, placas, defensas, PMV), asfalto realista e passagem de nível",
+   "atualizadoEm": "2026-10-15T15:33:59.684Z",
+   "bounds": {
+    "minX": -120,
+    "minY": -4,
+    "maxX": 30,
+    "maxY": 125
+   },
+   "alturaPiso": 2.8,
+   "cameras": [],
+   "medidas2d": [],
+   "tracos2d": [],
+   "parentId": null,
+   "cabos": [],
+   "itens": [],
+   "fotos": [],
+   "pcCabos": [],
+   "eletrica": {
+    "ativo": false,
+    "modo": "virtual",
+    "ligacoes": [],
+    "circuitos": [],
+    "comodos": [],
+    "_paredesSig": "[]"
+   },
+   "banheiro": {
+    "vazamentos": [],
+    "simularUso": true,
+    "usosPorHora": 6
+   },
+   "etiquetas": [],
+   "redesProtecao": [],
+   "energia": {
+    "concessionaria": true,
+    "ups": {},
+    "reativo": {
+     "kWhExcedente": 0,
+     "reais": 0,
+     "horasAbaixo": 0
+    },
+    "bipe": true
+   },
+   "orcamento": {
+    "verba": 500000,
+    "precos": {},
+    "desperdicio": {
+     "kWh": 0,
+     "reais": 0
+    },
+    "serie": [
+     {
+      "r": "15 de 12h",
+      "opex": 0,
+      "capex": 2500
+     }
+    ],
+    "bonus": 0,
+    "multasSla": 0,
+    "terceiros": 0,
+    "expediente": [
+     7,
+     19
+    ],
+    "_ultSerie": "288:12"
+   },
+   "chamados": {
+    "lista": [],
+    "pontos": 0,
+    "auto": false,
+    "intervaloH": 8,
+    "n": 0
+   }
+  }
+ ]
+}

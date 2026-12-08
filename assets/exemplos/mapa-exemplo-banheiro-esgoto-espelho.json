@@ -1,0 +1,2009 @@
+{
+ "versao": 1,
+ "exportadoEm": "2026-10-06T22:36:13.578Z",
+ "maps": [
+  {
+   "id": "f9ace986-6685-49b4-8e4a-3b73a22bedfd",
+   "nome": "Exemplo — Banheiro masculino coletivo + esgoto enterrado + espelho",
+   "modo": "manual",
+   "walls": [
+    {
+     "id": "wall_1q6qoww",
+     "x1": 0,
+     "y1": 0,
+     "x2": 1.25,
+     "y2": 0,
+     "height": 2.8,
+     "espessura": 0.12,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Parede.001",
+     "layerId": "layer_9h3wr3d"
+    },
+    {
+     "id": "wall_3v59uyw",
+     "x1": 1.25,
+     "y1": 0,
+     "x2": 3,
+     "y2": 0,
+     "height": 2.8,
+     "espessura": 0.12,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Parede.002",
+     "layerId": "layer_9h3wr3d"
+    },
+    {
+     "id": "wall_yq0qd78",
+     "x1": 3,
+     "y1": 0,
+     "x2": 6,
+     "y2": 0,
+     "height": 2.8,
+     "espessura": 0.12,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Parede.003",
+     "layerId": "layer_9h3wr3d"
+    },
+    {
+     "id": "wall_qamiksj",
+     "x1": 0,
+     "y1": 1.75,
+     "x2": 1.25,
+     "y2": 1.75,
+     "height": 2.1,
+     "espessura": 0.12,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Parede.004",
+     "layerId": "layer_9h3wr3d"
+    },
+    {
+     "id": "wall_6n9im7s",
+     "x1": 1.25,
+     "y1": 1.75,
+     "x2": 3,
+     "y2": 1.75,
+     "height": 2.1,
+     "espessura": 0.12,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Parede.005",
+     "layerId": "layer_9h3wr3d"
+    },
+    {
+     "id": "wall_kv6n11o",
+     "x1": 0,
+     "y1": 4.5,
+     "x2": 6,
+     "y2": 4.5,
+     "height": 2.8,
+     "espessura": 0.12,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Parede.006",
+     "layerId": "layer_9h3wr3d"
+    },
+    {
+     "id": "wall_ks4plgi",
+     "x1": 0,
+     "y1": 0,
+     "x2": 0,
+     "y2": 1.75,
+     "height": 2.8,
+     "espessura": 0.12,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Parede.007",
+     "layerId": "layer_9h3wr3d"
+    },
+    {
+     "id": "wall_55sils5",
+     "x1": 0,
+     "y1": 1.75,
+     "x2": 0,
+     "y2": 4.5,
+     "height": 2.8,
+     "espessura": 0.12,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Parede.008",
+     "layerId": "layer_9h3wr3d"
+    },
+    {
+     "id": "wall_hdjsqsh",
+     "x1": 1.25,
+     "y1": 0,
+     "x2": 1.25,
+     "y2": 1.75,
+     "height": 2.1,
+     "espessura": 0.12,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Parede.009",
+     "layerId": "layer_9h3wr3d"
+    },
+    {
+     "id": "wall_h35ufhw",
+     "x1": 3,
+     "y1": 0,
+     "x2": 3,
+     "y2": 1.75,
+     "height": 2.1,
+     "espessura": 0.12,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Parede.010",
+     "layerId": "layer_9h3wr3d"
+    },
+    {
+     "id": "wall_l5dkn4k",
+     "x1": 6,
+     "y1": 0,
+     "x2": 6,
+     "y2": 4.5,
+     "height": 2.8,
+     "espessura": 0.12,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Parede.011",
+     "layerId": "layer_9h3wr3d"
+    },
+    {
+     "id": "wall_gr8c5vk",
+     "x1": 4.5,
+     "y1": 7.5,
+     "x2": 6,
+     "y2": 7.5,
+     "height": 2.8,
+     "espessura": 0.12,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Parede.012",
+     "layerId": "layer_9h3wr3d"
+    },
+    {
+     "id": "wall_ol68uer",
+     "x1": 4.5,
+     "y1": 4.5,
+     "x2": 4.5,
+     "y2": 7.5,
+     "height": 2.8,
+     "espessura": 0.12,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Parede.013",
+     "layerId": "layer_9h3wr3d"
+    },
+    {
+     "id": "wall_th8nngr",
+     "x1": 6,
+     "y1": 4.5,
+     "x2": 6,
+     "y2": 7.5,
+     "height": 2.8,
+     "espessura": 0.12,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Parede.014",
+     "layerId": "layer_9h3wr3d"
+    }
+   ],
+   "points": [],
+   "trilha": [],
+   "objects": [
+    {
+     "id": "obj_y26fsvx",
+     "x": 0.5,
+     "y": 0.343,
+     "tipo": "vaso_valvula",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-06T12:10:03.580Z",
+     "nome": "Vaso_valvula.001",
+     "elevacao": 0,
+     "classes": [
+      "vaso_valvula"
+     ],
+     "layerId": "layer_9h3wr3d",
+     "forma": "retangulo",
+     "largura": 0.38,
+     "profundidade": 0.56,
+     "altura": 0.42,
+     "cor": "#f4f5f6",
+     "semY0": true,
+     "paredeId": "wall_1q6qoww",
+     "sanit": {
+      "divisoria": true,
+      "banheiro": "banheiro_masc"
+     },
+     "itemIds": []
+    },
+    {
+     "id": "obj_qtho71o",
+     "x": 1.75,
+     "y": 0.343,
+     "tipo": "vaso_valvula",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-06T12:10:03.581Z",
+     "nome": "Vaso_valvula.002",
+     "elevacao": 0,
+     "classes": [
+      "vaso_valvula"
+     ],
+     "layerId": "layer_9h3wr3d",
+     "forma": "retangulo",
+     "largura": 0.38,
+     "profundidade": 0.56,
+     "altura": 0.42,
+     "cor": "#f4f5f6",
+     "semY0": true,
+     "paredeId": "wall_3v59uyw",
+     "sanit": {
+      "divisoria": true,
+      "banheiro": "banheiro_masc"
+     },
+     "itemIds": []
+    },
+    {
+     "id": "obj_fppyk3c",
+     "x": 2.375,
+     "y": 0.10300000000000001,
+     "tipo": "barra_apoio",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-06T12:10:03.582Z",
+     "nome": "Barra_apoio.001",
+     "elevacao": 0.71,
+     "classes": [
+      "barra_apoio"
+     ],
+     "layerId": "layer_9h3wr3d",
+     "forma": "retangulo",
+     "largura": 0.8,
+     "profundidade": 0.08,
+     "altura": 0.08,
+     "cor": "#c9ced6",
+     "semY0": true,
+     "paredeId": "wall_3v59uyw",
+     "sanit": {
+      "banheiro": "banheiro_masc"
+     },
+     "itemIds": []
+    },
+    {
+     "id": "obj_uurzv2x",
+     "x": 4.125,
+     "y": 0.243,
+     "tipo": "mictorio_coletivo",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-06T12:10:03.582Z",
+     "nome": "Mictorio_coletivo.001",
+     "elevacao": 0.47,
+     "classes": [
+      "mictorio_coletivo"
+     ],
+     "layerId": "layer_9h3wr3d",
+     "forma": "retangulo",
+     "largura": 1.5,
+     "profundidade": 0.36,
+     "altura": 0.42,
+     "cor": "#c8ccd1",
+     "semY0": true,
+     "paredeId": "wall_yq0qd78",
+     "sanit": {
+      "banheiro": "banheiro_masc"
+     },
+     "itemIds": []
+    },
+    {
+     "id": "obj_cnc1xqq",
+     "x": 2.625,
+     "y": 0.5,
+     "tipo": "lixeira_pedal",
+     "piso": 0,
+     "angulo": 1.5707963267948966,
+     "criadoEm": "2026-10-06T12:10:03.582Z",
+     "nome": "Lixeira_pedal.001",
+     "classes": [
+      "lixeira_pedal"
+     ],
+     "layerId": "layer_9h3wr3d",
+     "forma": "retangulo",
+     "largura": 0.3,
+     "profundidade": 0.3,
+     "altura": 0.36,
+     "cor": "#f0f0ec",
+     "sanit": {
+      "banheiro": "banheiro_masc"
+     },
+     "itemIds": []
+    },
+    {
+     "id": "obj_fgei077",
+     "x": 1.1219999999999999,
+     "y": 0.75,
+     "tipo": "suporte_papel_higienico",
+     "piso": 0,
+     "angulo": 1.5707963267948966,
+     "criadoEm": "2026-10-06T12:10:03.583Z",
+     "nome": "Suporte_papel_higienico.001",
+     "elevacao": 0.6,
+     "classes": [
+      "suporte_papel_higienico"
+     ],
+     "layerId": "layer_9h3wr3d",
+     "forma": "retangulo",
+     "largura": 0.16,
+     "profundidade": 0.13,
+     "altura": 0.12,
+     "cor": "#c9ced6",
+     "semY0": true,
+     "paredeId": "wall_hdjsqsh",
+     "sanit": {
+      "banheiro": "banheiro_masc"
+     },
+     "itemIds": []
+    },
+    {
+     "id": "obj_ls19zek",
+     "x": 2.872,
+     "y": 0.75,
+     "tipo": "dispenser_papel_higienico",
+     "piso": 0,
+     "angulo": 1.5707963267948966,
+     "criadoEm": "2026-10-06T12:10:03.583Z",
+     "nome": "Dispenser_papel_higienico.001",
+     "elevacao": 1.2,
+     "classes": [
+      "dispenser_papel_higienico"
+     ],
+     "layerId": "layer_9h3wr3d",
+     "forma": "retangulo",
+     "largura": 0.3,
+     "profundidade": 0.13,
+     "altura": 0.3,
+     "cor": "#e9e3d3",
+     "semY0": true,
+     "paredeId": "wall_h35ufhw",
+     "sanit": {
+      "banheiro": "banheiro_masc"
+     },
+     "itemIds": []
+    },
+    {
+     "id": "obj_ywecxbp",
+     "x": 5.625,
+     "y": 0.75,
+     "tipo": "ralo_sifonado",
+     "piso": 0,
+     "angulo": 1.5707963267948966,
+     "criadoEm": "2026-10-06T12:10:03.583Z",
+     "nome": "Ralo_sifonado.001",
+     "classes": [
+      "ralo_sifonado"
+     ],
+     "layerId": "layer_9h3wr3d",
+     "forma": "retangulo",
+     "largura": 0.15,
+     "profundidade": 0.15,
+     "altura": 0.01,
+     "cor": "#f2f2ee",
+     "sanit": {
+      "banheiro": "banheiro_masc"
+     },
+     "itemIds": []
+    },
+    {
+     "id": "obj_nlsbb76",
+     "x": 0.163,
+     "y": 2.25,
+     "tipo": "secador_maos",
+     "piso": 0,
+     "angulo": -1.5707963267948966,
+     "criadoEm": "2026-10-06T12:10:03.584Z",
+     "nome": "Secador_maos.001",
+     "elevacao": 1.15,
+     "classes": [
+      "secador_maos"
+     ],
+     "layerId": "layer_9h3wr3d",
+     "forma": "retangulo",
+     "largura": 0.25,
+     "profundidade": 0.2,
+     "altura": 0.33,
+     "cor": "#f4f5f6",
+     "semY0": true,
+     "paredeId": "wall_55sils5",
+     "sanit": {
+      "banheiro": "banheiro_masc"
+     },
+     "itemIds": []
+    },
+    {
+     "id": "obj_vfylbic",
+     "x": 2.625,
+     "y": 3,
+     "tipo": "ralo_sifonado",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-06T12:10:03.584Z",
+     "nome": "Ralo_sifonado.002",
+     "classes": [
+      "ralo_sifonado"
+     ],
+     "layerId": "layer_9h3wr3d",
+     "forma": "retangulo",
+     "largura": 0.15,
+     "profundidade": 0.15,
+     "altura": 0.01,
+     "cor": "#f2f2ee",
+     "sanit": {
+      "banheiro": "banheiro_masc"
+     },
+     "itemIds": []
+    },
+    {
+     "id": "obj_zgn6lyu",
+     "x": 5.625,
+     "y": 3.5,
+     "tipo": "lixeira_pedal",
+     "piso": 0,
+     "angulo": 1.5707963267948966,
+     "criadoEm": "2026-10-06T12:10:03.584Z",
+     "nome": "Lixeira_pedal.002",
+     "classes": [
+      "lixeira_pedal"
+     ],
+     "layerId": "layer_9h3wr3d",
+     "forma": "retangulo",
+     "largura": 0.3,
+     "profundidade": 0.3,
+     "altura": 0.36,
+     "cor": "#f0f0ec",
+     "sanit": {
+      "banheiro": "banheiro_masc"
+     },
+     "itemIds": []
+    },
+    {
+     "id": "obj_bi84rwl",
+     "x": 4.125,
+     "y": 3.75,
+     "tipo": "lixeira_pedal",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-06T12:10:03.585Z",
+     "nome": "Lixeira_pedal.003",
+     "classes": [
+      "lixeira_pedal"
+     ],
+     "layerId": "layer_9h3wr3d",
+     "forma": "retangulo",
+     "largura": 0.3,
+     "profundidade": 0.3,
+     "altura": 0.36,
+     "cor": "#f0f0ec",
+     "sanit": {
+      "banheiro": "banheiro_masc"
+     },
+     "itemIds": []
+    },
+    {
+     "id": "obj_40h7q5j",
+     "x": 2,
+     "y": 4.4195,
+     "tipo": "espelho_banheiro",
+     "piso": 0,
+     "angulo": -3.141592653589793,
+     "criadoEm": "2026-10-06T12:10:03.588Z",
+     "nome": "Espelho_banheiro.001",
+     "elevacao": 1.05,
+     "classes": [
+      "espelho_banheiro"
+     ],
+     "layerId": "layer_9h3wr3d",
+     "forma": "retangulo",
+     "largura": 1.6,
+     "profundidade": 0.035,
+     "altura": 0.6,
+     "cor": "#4a2a1a",
+     "semY0": true,
+     "paredeId": "wall_kv6n11o",
+     "espelho": {
+      "moldura": "madeira"
+     },
+     "itemIds": []
+    },
+    {
+     "id": "obj_ok67lja",
+     "x": 3.875,
+     "y": 4.372,
+     "tipo": "dispenser_papel_toalha",
+     "piso": 0,
+     "angulo": -3.141592653589793,
+     "criadoEm": "2026-10-06T12:10:03.589Z",
+     "nome": "Dispenser_papel_toalha.001",
+     "elevacao": 1.2,
+     "classes": [
+      "dispenser_papel_toalha"
+     ],
+     "layerId": "layer_9h3wr3d",
+     "forma": "retangulo",
+     "largura": 0.27,
+     "profundidade": 0.13,
+     "altura": 0.33,
+     "cor": "#f3f3f1",
+     "semY0": true,
+     "paredeId": "wall_kv6n11o",
+     "sanit": {
+      "banheiro": "banheiro_masc"
+     },
+     "itemIds": []
+    },
+    {
+     "id": "obj_vy2urlu",
+     "x": 4.625,
+     "y": 4.372,
+     "tipo": "dispenser_papel_higienico",
+     "piso": 0,
+     "angulo": -3.141592653589793,
+     "criadoEm": "2026-10-06T12:10:03.589Z",
+     "nome": "Dispenser_papel_higienico.002",
+     "elevacao": 1.2,
+     "classes": [
+      "dispenser_papel_higienico"
+     ],
+     "layerId": "layer_9h3wr3d",
+     "forma": "retangulo",
+     "largura": 0.3,
+     "profundidade": 0.13,
+     "altura": 0.3,
+     "cor": "#e9e3d3",
+     "semY0": true,
+     "paredeId": "wall_kv6n11o",
+     "sanit": {
+      "banheiro": "banheiro_masc"
+     },
+     "itemIds": []
+    },
+    {
+     "id": "obj_zmwnlli",
+     "x": 0.5,
+     "y": 4.227,
+     "tipo": "lavatorio_suspenso",
+     "piso": 0,
+     "angulo": -3.141592653589793,
+     "criadoEm": "2026-10-06T12:10:03.589Z",
+     "nome": "Lavatorio_suspenso.001",
+     "elevacao": 0.62,
+     "classes": [
+      "lavatorio_suspenso"
+     ],
+     "layerId": "layer_9h3wr3d",
+     "forma": "retangulo",
+     "largura": 0.46,
+     "profundidade": 0.42,
+     "altura": 0.18,
+     "cor": "#f4f5f6",
+     "semY0": true,
+     "paredeId": "wall_kv6n11o",
+     "sanit": {
+      "acionamento": "sensor",
+      "barraU": true,
+      "banheiro": "banheiro_masc"
+     },
+     "itemIds": []
+    },
+    {
+     "id": "obj_zz3lz4t",
+     "x": 1.875,
+     "y": 4.162,
+     "tipo": "bancada_cubas",
+     "piso": 0,
+     "angulo": -3.141592653589793,
+     "criadoEm": "2026-10-06T12:10:03.589Z",
+     "nome": "Bancada_cubas.006",
+     "elevacao": 0.76,
+     "classes": [
+      "bancada_cubas"
+     ],
+     "layerId": "layer_9h3wr3d",
+     "forma": "retangulo",
+     "largura": 1.5,
+     "profundidade": 0.55,
+     "altura": 0.12,
+     "cor": "#3a3d40",
+     "semY0": true,
+     "paredeId": "wall_kv6n11o",
+     "sanit": {
+      "cubas": 2,
+      "banheiro": "banheiro_masc"
+     },
+     "itemIds": []
+    },
+    {
+     "id": "obj_dypr61n",
+     "x": 3.125,
+     "y": 4.382,
+     "tipo": "dispenser_sabonete",
+     "piso": 0,
+     "angulo": -3.141592653589793,
+     "criadoEm": "2026-10-06T12:10:03.589Z",
+     "nome": "Dispenser_sabonete.001",
+     "elevacao": 1.1,
+     "classes": [
+      "dispenser_sabonete"
+     ],
+     "layerId": "layer_9h3wr3d",
+     "forma": "retangulo",
+     "largura": 0.12,
+     "profundidade": 0.11,
+     "altura": 0.26,
+     "cor": "#dcd8cc",
+     "semY0": true,
+     "paredeId": "wall_kv6n11o",
+     "sanit": {
+      "banheiro": "banheiro_masc"
+     },
+     "itemIds": []
+    },
+    {
+     "id": "obj_39vf097",
+     "x": 3,
+     "y": 2.25,
+     "tipo": "piso_lajotado",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-06T12:10:03.589Z",
+     "nome": "Piso_lajotado.001",
+     "elevacao": 0,
+     "classes": [
+      "piso_lajotado"
+     ],
+     "layerId": "layer_9h3wr3d",
+     "forma": "retangulo",
+     "largura": 6,
+     "profundidade": 4.5,
+     "altura": 0.006,
+     "cor": "#c4c8cc",
+     "semY0": true,
+     "sanit": {
+      "banheiro": "banheiro_masc",
+      "lajota": 0.4,
+      "corPeca": "#c4c8cc",
+      "corRejunte": "#55585c"
+     },
+     "itemIds": []
+    },
+    {
+     "id": "obj_9ac0t8n",
+     "x": 6.625,
+     "y": 1.25,
+     "tipo": "caixa_inspecao",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-06T12:10:03.594Z",
+     "nome": "Caixa_inspecao.001",
+     "elevacao": 0,
+     "classes": [
+      "caixa_inspecao"
+     ],
+     "layerId": "layer_9h3wr3d",
+     "forma": "retangulo",
+     "largura": 0.72,
+     "profundidade": 0.72,
+     "altura": 0.1,
+     "cor": "#9fa0a0",
+     "semY0": true,
+     "esgoto": {
+      "fundo": -0.69
+     },
+     "itemIds": []
+    },
+    {
+     "id": "obj_e0ripxi",
+     "x": 7.5,
+     "y": 1.25,
+     "tipo": "fossa_septica",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-06T12:10:03.594Z",
+     "nome": "Fossa_septica.001",
+     "elevacao": 0,
+     "classes": [
+      "fossa_septica"
+     ],
+     "layerId": "layer_9h3wr3d",
+     "forma": "retangulo",
+     "largura": 1.6,
+     "profundidade": 1.6,
+     "altura": 0.1,
+     "cor": "#8e8d88",
+     "semY0": true,
+     "esgoto": {
+      "fundo": -0.717
+     },
+     "itemIds": []
+    },
+    {
+     "id": "obj_gr19qoy",
+     "x": 9.625,
+     "y": 1.25,
+     "tipo": "filtro_anaerobio",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-06T12:10:03.594Z",
+     "nome": "Filtro_anaerobio.001",
+     "elevacao": 0,
+     "classes": [
+      "filtro_anaerobio"
+     ],
+     "layerId": "layer_9h3wr3d",
+     "forma": "retangulo",
+     "largura": 1.6,
+     "profundidade": 1.6,
+     "altura": 0.1,
+     "cor": "#8a8f96",
+     "semY0": true,
+     "esgoto": {
+      "fundo": -0.787
+     },
+     "itemIds": []
+    },
+    {
+     "id": "obj_gg6povm",
+     "x": 11.625,
+     "y": 1.25,
+     "tipo": "rede_publica",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-06T12:10:03.594Z",
+     "nome": "Rede_publica.001",
+     "elevacao": 0,
+     "classes": [
+      "rede_publica"
+     ],
+     "layerId": "layer_9h3wr3d",
+     "forma": "retangulo",
+     "largura": 1.1,
+     "profundidade": 1.1,
+     "altura": 0.1,
+     "cor": "#7d7b76",
+     "semY0": true,
+     "esgoto": {
+      "fundo": -0.855
+     },
+     "itemIds": []
+    },
+    {
+     "id": "obj_0i9wpp3",
+     "x": 10.625,
+     "y": 1.25,
+     "tipo": "esgoto_tubo",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-06T12:10:03.595Z",
+     "nome": "Esgoto 1 (manilha DN 300)",
+     "elevacao": 0,
+     "classes": [
+      "esgoto_tubo"
+     ],
+     "layerId": "layer_9h3wr3d",
+     "forma": "retangulo",
+     "largura": 1.325,
+     "profundidade": 0.15,
+     "altura": 0.12,
+     "cor": "#a0662f",
+     "semY0": true,
+     "esgoto": {
+      "material": "concreto",
+      "dn": 300,
+      "derivacoes": [],
+      "conexoes": [],
+      "inicioLivre": false,
+      "pontos": [
+       [
+        -0.6625,
+        -0.8375,
+        0
+       ],
+       [
+        0.6625,
+        -0.855,
+        0
+       ]
+      ],
+      "para": {
+       "eq": "obj_gg6povm"
+      }
+     },
+     "itemIds": []
+    },
+    {
+     "id": "obj_3vtg57j",
+     "x": 8.5062,
+     "y": 1.25,
+     "tipo": "esgoto_tubo",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-06T12:10:03.596Z",
+     "nome": "Esgoto 2 (PVC DN 100)",
+     "elevacao": 0,
+     "classes": [
+      "esgoto_tubo"
+     ],
+     "layerId": "layer_9h3wr3d",
+     "forma": "retangulo",
+     "largura": 1.563,
+     "profundidade": 0.15,
+     "altura": 0.12,
+     "cor": "#a0662f",
+     "semY0": true,
+     "esgoto": {
+      "material": "pvc",
+      "dn": 100,
+      "derivacoes": [],
+      "conexoes": [],
+      "inicioLivre": false,
+      "pontos": [
+       [
+        -0.7812,
+        -0.7675,
+        0
+       ],
+       [
+        0.7813,
+        -0.7875,
+        0
+       ]
+      ],
+      "para": {
+       "eq": "obj_gr19qoy"
+      }
+     },
+     "itemIds": []
+    },
+    {
+     "id": "obj_xevgou7",
+     "x": 7.1188,
+     "y": 1.25,
+     "tipo": "esgoto_tubo",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-06T12:10:03.596Z",
+     "nome": "Esgoto 3 (PVC DN 100)",
+     "elevacao": 0,
+     "classes": [
+      "esgoto_tubo"
+     ],
+     "layerId": "layer_9h3wr3d",
+     "forma": "retangulo",
+     "largura": 0.313,
+     "profundidade": 0.15,
+     "altura": 0.12,
+     "cor": "#a0662f",
+     "semY0": true,
+     "esgoto": {
+      "material": "pvc",
+      "dn": 100,
+      "derivacoes": [],
+      "conexoes": [],
+      "inicioLivre": false,
+      "pontos": [
+       [
+        -0.1563,
+        -0.71,
+        0
+       ],
+       [
+        0.1562,
+        -0.7175,
+        0
+       ]
+      ],
+      "para": {
+       "eq": "obj_e0ripxi"
+      }
+     },
+     "itemIds": []
+    },
+    {
+     "id": "obj_mvldqiv",
+     "x": 5.8937,
+     "y": 1.25,
+     "tipo": "esgoto_tubo",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-06T12:10:03.596Z",
+     "nome": "Esgoto 4 (PVC DN 100)",
+     "elevacao": 0,
+     "classes": [
+      "esgoto_tubo"
+     ],
+     "layerId": "layer_9h3wr3d",
+     "forma": "retangulo",
+     "largura": 0.787,
+     "profundidade": 0.15,
+     "altura": 0.12,
+     "cor": "#a0662f",
+     "semY0": true,
+     "esgoto": {
+      "material": "pvc",
+      "dn": 100,
+      "derivacoes": [
+       {
+        "x": 5.5,
+        "y": -0.6799999999999983,
+        "z": 1.25,
+        "tipo": "juncao",
+        "ramais": [
+         {
+          "x": 5.5,
+          "z": 1,
+          "dn": 100
+         }
+        ]
+       }
+      ],
+      "conexoes": [],
+      "inicioLivre": false,
+      "pontos": [
+       [
+        -0.3937,
+        -0.68,
+        0
+       ],
+       [
+        0.3938,
+        -0.69,
+        0
+       ]
+      ],
+      "para": {
+       "eq": "obj_9ac0t8n"
+      }
+     },
+     "itemIds": []
+    },
+    {
+     "id": "obj_sostryl",
+     "x": 5.5625,
+     "y": 1,
+     "tipo": "esgoto_tubo",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-06T12:10:03.596Z",
+     "nome": "Esgoto 5 (PVC DN 100)",
+     "elevacao": 0,
+     "classes": [
+      "esgoto_tubo"
+     ],
+     "layerId": "layer_9h3wr3d",
+     "forma": "retangulo",
+     "largura": 0.15,
+     "profundidade": 0.5,
+     "altura": 0.12,
+     "cor": "#a0662f",
+     "semY0": true,
+     "esgoto": {
+      "material": "pvc",
+      "dn": 100,
+      "derivacoes": [],
+      "conexoes": [
+       {
+        "i": 1,
+        "tipo": "curva90",
+        "deflexao": 90
+       }
+      ],
+      "pontos": [
+       [
+        0.0625,
+        -0.1116,
+        -0.25
+       ],
+       [
+        -0.0625,
+        -0.6,
+        -0.25
+       ],
+       [
+        -0.0625,
+        -0.68,
+        0.25
+       ]
+      ],
+      "de": {
+       "peca": "obj_ywecxbp",
+       "tipo": "ralo_sifonado"
+      }
+     },
+     "itemIds": []
+    },
+    {
+     "id": "obj_bez4du3",
+     "x": 4.75,
+     "y": 1.25,
+     "tipo": "esgoto_tubo",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-06T12:10:03.596Z",
+     "nome": "Esgoto 6 (PVC DN 100)",
+     "elevacao": 0,
+     "classes": [
+      "esgoto_tubo"
+     ],
+     "layerId": "layer_9h3wr3d",
+     "forma": "retangulo",
+     "largura": 1.5,
+     "profundidade": 0.15,
+     "altura": 0.12,
+     "cor": "#a0662f",
+     "semY0": true,
+     "esgoto": {
+      "material": "pvc",
+      "dn": 100,
+      "derivacoes": [
+       {
+        "x": 4,
+        "y": -0.6649999999999986,
+        "z": 1.25,
+        "tipo": "juncao",
+        "ramais": [
+         {
+          "x": 4,
+          "z": 1,
+          "dn": 100
+         }
+        ]
+       }
+      ],
+      "conexoes": [],
+      "inicioLivre": false,
+      "pontos": [
+       [
+        -0.75,
+        -0.665,
+        0
+       ],
+       [
+        0.75,
+        -0.68,
+        0
+       ]
+      ]
+     },
+     "itemIds": []
+    },
+    {
+     "id": "obj_jlac5ly",
+     "x": 4.5375,
+     "y": 0.7315,
+     "tipo": "esgoto_tubo",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-06T12:10:03.596Z",
+     "nome": "Esgoto 7 (PVC DN 100)",
+     "elevacao": 0,
+     "classes": [
+      "esgoto_tubo"
+     ],
+     "layerId": "layer_9h3wr3d",
+     "forma": "retangulo",
+     "largura": 1.075,
+     "profundidade": 1.037,
+     "altura": 0.12,
+     "cor": "#a0662f",
+     "semY0": true,
+     "esgoto": {
+      "material": "pvc",
+      "dn": 100,
+      "derivacoes": [],
+      "conexoes": [
+       {
+        "i": 1,
+        "tipo": "curva90",
+        "deflexao": 88
+       }
+      ],
+      "pontos": [
+       [
+        0.5375,
+        -0.1116,
+        -0.5185
+       ],
+       [
+        -0.5375,
+        -0.6,
+        -0.4815
+       ],
+       [
+        -0.5375,
+        -0.665,
+        0.5185
+       ]
+      ],
+      "de": {
+       "peca": "obj_uurzv2x",
+       "tipo": "mictorio_coletivo"
+      }
+     },
+     "itemIds": []
+    },
+    {
+     "id": "obj_986zp6j",
+     "x": 3.5,
+     "y": 1.25,
+     "tipo": "esgoto_tubo",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-06T12:10:03.597Z",
+     "nome": "Esgoto 8 (PVC DN 100)",
+     "elevacao": 0,
+     "classes": [
+      "esgoto_tubo"
+     ],
+     "layerId": "layer_9h3wr3d",
+     "forma": "retangulo",
+     "largura": 1,
+     "profundidade": 0.15,
+     "altura": 0.12,
+     "cor": "#a0662f",
+     "semY0": true,
+     "esgoto": {
+      "material": "pvc",
+      "dn": 100,
+      "derivacoes": [
+       {
+        "x": 3,
+        "y": -0.6549999999999988,
+        "z": 1.25,
+        "tipo": "juncao",
+        "ramais": [
+         {
+          "x": 3,
+          "z": 1.5,
+          "dn": 100
+         }
+        ]
+       }
+      ],
+      "conexoes": [],
+      "inicioLivre": false,
+      "pontos": [
+       [
+        -0.5,
+        -0.655,
+        0
+       ],
+       [
+        0.5,
+        -0.665,
+        0
+       ]
+      ]
+     },
+     "itemIds": []
+    },
+    {
+     "id": "obj_ht7k0k9",
+     "x": 2.375,
+     "y": 1.25,
+     "tipo": "esgoto_tubo",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-06T12:10:03.597Z",
+     "nome": "Esgoto 9 (PVC DN 100)",
+     "elevacao": 0,
+     "classes": [
+      "esgoto_tubo"
+     ],
+     "layerId": "layer_9h3wr3d",
+     "forma": "retangulo",
+     "largura": 1.25,
+     "profundidade": 0.15,
+     "altura": 0.12,
+     "cor": "#a0662f",
+     "semY0": true,
+     "esgoto": {
+      "material": "pvc",
+      "dn": 100,
+      "derivacoes": [
+       {
+        "x": 1.75,
+        "y": -0.6224999999999995,
+        "z": 1.25,
+        "tipo": "juncao",
+        "ramais": [
+         {
+          "x": 1.75,
+          "z": 1,
+          "dn": 100
+         }
+        ]
+       }
+      ],
+      "conexoes": [],
+      "inicioLivre": false,
+      "pontos": [
+       [
+        -0.625,
+        -0.6225,
+        0
+       ],
+       [
+        0.625,
+        -0.655,
+        0
+       ]
+      ]
+     },
+     "itemIds": []
+    },
+    {
+     "id": "obj_4i7hj0s",
+     "x": 3,
+     "y": 2.125,
+     "tipo": "esgoto_tubo",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-06T12:10:03.597Z",
+     "nome": "Esgoto 10 (PVC DN 100)",
+     "elevacao": 0,
+     "classes": [
+      "esgoto_tubo"
+     ],
+     "layerId": "layer_9h3wr3d",
+     "forma": "retangulo",
+     "largura": 0.15,
+     "profundidade": 1.75,
+     "altura": 0.12,
+     "cor": "#a0662f",
+     "semY0": true,
+     "esgoto": {
+      "material": "pvc",
+      "dn": 100,
+      "derivacoes": [
+       {
+        "x": 3,
+        "y": -0.6374999999999992,
+        "z": 3,
+        "tipo": "juncao",
+        "ramais": [
+         {
+          "x": 2.75,
+          "z": 3,
+          "dn": 100
+         }
+        ]
+       }
+      ],
+      "conexoes": [],
+      "inicioLivre": false,
+      "pontos": [
+       [
+        0,
+        -0.6375,
+        0.875
+       ],
+       [
+        0,
+        -0.655,
+        -0.875
+       ]
+      ]
+     },
+     "itemIds": []
+    },
+    {
+     "id": "obj_lzsic4m",
+     "x": 1.75,
+     "y": 0.75,
+     "tipo": "esgoto_tubo",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-06T12:10:03.597Z",
+     "nome": "Esgoto 11 (PVC DN 100)",
+     "elevacao": 0,
+     "classes": [
+      "esgoto_tubo"
+     ],
+     "layerId": "layer_9h3wr3d",
+     "forma": "retangulo",
+     "largura": 0.15,
+     "profundidade": 1,
+     "altura": 0.12,
+     "cor": "#a0662f",
+     "semY0": true,
+     "esgoto": {
+      "material": "pvc",
+      "dn": 100,
+      "derivacoes": [],
+      "conexoes": [
+       {
+        "i": 1,
+        "tipo": "caixa",
+        "deflexao": 180
+       }
+      ],
+      "pontos": [
+       [
+        0,
+        -0.1116,
+        -0.437
+       ],
+       [
+        0,
+        -0.6,
+        -0.5
+       ],
+       [
+        0,
+        -0.6225,
+        0.5
+       ]
+      ],
+      "de": {
+       "peca": "obj_qtho71o",
+       "tipo": "vaso_valvula"
+      }
+     },
+     "itemIds": []
+    },
+    {
+     "id": "obj_0avp942",
+     "x": 2.75,
+     "y": 3,
+     "tipo": "esgoto_tubo",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-06T12:10:03.597Z",
+     "nome": "Esgoto 12 (PVC DN 100)",
+     "elevacao": 0,
+     "classes": [
+      "esgoto_tubo"
+     ],
+     "layerId": "layer_9h3wr3d",
+     "forma": "retangulo",
+     "largura": 0.5,
+     "profundidade": 0.15,
+     "altura": 0.12,
+     "cor": "#a0662f",
+     "semY0": true,
+     "esgoto": {
+      "material": "pvc",
+      "dn": 100,
+      "derivacoes": [],
+      "conexoes": [
+       {
+        "i": 1,
+        "tipo": "caixa",
+        "deflexao": 180
+       }
+      ],
+      "pontos": [
+       [
+        -0.125,
+        -0.1116,
+        0
+       ],
+       [
+        -0.25,
+        -0.6,
+        0
+       ],
+       [
+        0.25,
+        -0.6375,
+        0
+       ]
+      ],
+      "de": {
+       "peca": "obj_vfylbic",
+       "tipo": "ralo_sifonado"
+      }
+     },
+     "itemIds": []
+    },
+    {
+     "id": "obj_nz45a3w",
+     "x": 1.125,
+     "y": 0.75,
+     "tipo": "esgoto_tubo",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-06T12:10:03.597Z",
+     "nome": "Esgoto 13 (PVC DN 100)",
+     "elevacao": 0,
+     "classes": [
+      "esgoto_tubo"
+     ],
+     "layerId": "layer_9h3wr3d",
+     "forma": "retangulo",
+     "largura": 1.25,
+     "profundidade": 1,
+     "altura": 0.12,
+     "cor": "#a0662f",
+     "semY0": true,
+     "esgoto": {
+      "material": "pvc",
+      "dn": 100,
+      "derivacoes": [],
+      "conexoes": [
+       {
+        "i": 1,
+        "tipo": "caixa",
+        "deflexao": 180
+       },
+       {
+        "i": 2,
+        "tipo": "curva90",
+        "deflexao": 90
+       }
+      ],
+      "pontos": [
+       [
+        -0.625,
+        -0.1116,
+        -0.437
+       ],
+       [
+        -0.625,
+        -0.6,
+        -0.5
+       ],
+       [
+        -0.625,
+        -0.61,
+        0.5
+       ],
+       [
+        0.625,
+        -0.6225,
+        0.5
+       ]
+      ],
+      "de": {
+       "peca": "obj_y26fsvx",
+       "tipo": "vaso_valvula"
+      }
+     },
+     "itemIds": []
+    },
+    {
+     "id": "obj_4s9ipmn",
+     "x": 2.5,
+     "y": 3.625,
+     "tipo": "esgoto_tubo",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-06T12:10:03.597Z",
+     "nome": "Esgoto 14 (PVC DN 100)",
+     "elevacao": 0,
+     "classes": [
+      "esgoto_tubo"
+     ],
+     "layerId": "layer_9h3wr3d",
+     "forma": "retangulo",
+     "largura": 1,
+     "profundidade": 1.25,
+     "altura": 0.12,
+     "cor": "#a0662f",
+     "semY0": true,
+     "esgoto": {
+      "material": "pvc",
+      "dn": 100,
+      "derivacoes": [
+       {
+        "x": 2,
+        "y": -0.6149999999999997,
+        "z": 4.25,
+        "tipo": "juncao",
+        "ramais": [
+         {
+          "x": 2,
+          "z": 4,
+          "dn": 100
+         }
+        ]
+       }
+      ],
+      "conexoes": [
+       {
+        "i": 1,
+        "tipo": "curva90",
+        "deflexao": 90
+       }
+      ],
+      "inicioLivre": false,
+      "pontos": [
+       [
+        -0.5,
+        -0.615,
+        0.625
+       ],
+       [
+        0.5,
+        -0.625,
+        0.625
+       ],
+       [
+        0.5,
+        -0.6375,
+        -0.625
+       ]
+      ]
+     },
+     "itemIds": []
+    },
+    {
+     "id": "obj_0pad2nl",
+     "x": 1.9375,
+     "y": 4.2435,
+     "tipo": "esgoto_tubo",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-06T12:10:03.598Z",
+     "nome": "Esgoto 15 (PVC DN 100)",
+     "elevacao": 0,
+     "classes": [
+      "esgoto_tubo"
+     ],
+     "layerId": "layer_9h3wr3d",
+     "forma": "retangulo",
+     "largura": 0.15,
+     "profundidade": 0.487,
+     "altura": 0.12,
+     "cor": "#a0662f",
+     "semY0": true,
+     "esgoto": {
+      "material": "pvc",
+      "dn": 100,
+      "derivacoes": [],
+      "conexoes": [
+       {
+        "i": 1,
+        "tipo": "caixa",
+        "deflexao": 166
+       }
+      ],
+      "pontos": [
+       [
+        -0.0625,
+        -0.1116,
+        0.2435
+       ],
+       [
+        0.0625,
+        -0.6,
+        -0.2435
+       ],
+       [
+        0.0625,
+        -0.615,
+        0.0065
+       ]
+      ],
+      "de": {
+       "peca": "obj_zz3lz4t",
+       "tipo": "bancada_cubas"
+      }
+     },
+     "itemIds": []
+    },
+    {
+     "id": "obj_nr5h3zz",
+     "x": 1.25,
+     "y": 4.3685,
+     "tipo": "esgoto_tubo",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-06T12:10:03.598Z",
+     "nome": "Esgoto 16 (PVC DN 100)",
+     "elevacao": 0,
+     "classes": [
+      "esgoto_tubo"
+     ],
+     "layerId": "layer_9h3wr3d",
+     "forma": "retangulo",
+     "largura": 1.5,
+     "profundidade": 0.237,
+     "altura": 0.12,
+     "cor": "#a0662f",
+     "semY0": true,
+     "esgoto": {
+      "material": "pvc",
+      "dn": 100,
+      "derivacoes": [],
+      "conexoes": [
+       {
+        "i": 1,
+        "tipo": "curva90",
+        "deflexao": 90
+       }
+      ],
+      "pontos": [
+       [
+        -0.75,
+        -0.1116,
+        0.1185
+       ],
+       [
+        -0.75,
+        -0.6,
+        -0.1185
+       ],
+       [
+        0.75,
+        -0.615,
+        -0.1185
+       ]
+      ],
+      "de": {
+       "peca": "obj_zmwnlli",
+       "tipo": "lavatorio_suspenso"
+      }
+     },
+     "itemIds": []
+    },
+    {
+     "id": "obj_j1c65n7",
+     "x": 1.875,
+     "y": 4.487,
+     "tipo": "esgoto_tubo",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-06T22:36:13.549Z",
+     "nome": "Ramal de descarga DN 40 (embutido na parede)",
+     "elevacao": 0,
+     "classes": [
+      "esgoto_tubo"
+     ],
+     "layerId": "layer_9h3wr3d",
+     "forma": "retangulo",
+     "largura": 0.15,
+     "profundidade": 0.15,
+     "altura": 0.12,
+     "cor": "#a0662f",
+     "semY0": true,
+     "esgoto": {
+      "material": "pvc",
+      "dn": 40,
+      "derivacoes": [],
+      "conexoes": [],
+      "ramalDe": "obj_zz3lz4t",
+      "de": {
+       "peca": "obj_zz3lz4t",
+       "tipo": "bancada_cubas"
+      },
+      "para": {
+       "tubo": "obj_0pad2nl"
+      },
+      "pontos": [
+       [
+        0,
+        0.4197,
+        0
+       ],
+       [
+        0,
+        -0.0811,
+        0
+       ]
+      ]
+     }
+    },
+    {
+     "id": "obj_d6j4u9v",
+     "x": 0.5,
+     "y": 4.487,
+     "tipo": "esgoto_tubo",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-06T22:36:13.550Z",
+     "nome": "Ramal de descarga DN 40 (embutido na parede)",
+     "elevacao": 0,
+     "classes": [
+      "esgoto_tubo"
+     ],
+     "layerId": "layer_9h3wr3d",
+     "forma": "retangulo",
+     "largura": 0.15,
+     "profundidade": 0.15,
+     "altura": 0.12,
+     "cor": "#a0662f",
+     "semY0": true,
+     "esgoto": {
+      "material": "pvc",
+      "dn": 40,
+      "derivacoes": [],
+      "conexoes": [],
+      "ramalDe": "obj_zmwnlli",
+      "de": {
+       "peca": "obj_zmwnlli",
+       "tipo": "lavatorio_suspenso"
+      },
+      "para": {
+       "tubo": "obj_nr5h3zz"
+      },
+      "pontos": [
+       [
+        0,
+        0.4697,
+        0
+       ],
+       [
+        0,
+        -0.0811,
+        0
+       ]
+      ]
+     }
+    }
+   ],
+   "textos": [],
+   "portas": [
+    {
+     "id": "porta_z74xfda",
+     "parentWallId": "wall_qamiksj",
+     "posAoLongoDaParede": 0.525,
+     "anguloExtra": 0,
+     "piso": 0,
+     "elevacaoBase": 0,
+     "x": 0.525,
+     "y": 1.75,
+     "angulo": 0,
+     "alturaPeitoril": 0,
+     "largura": 0.8,
+     "altura": 2.1,
+     "tipo": "metal",
+     "abertura": "direita",
+     "aberta": false,
+     "comManeneta": true,
+     "nome": "Porta.001",
+     "colorRGB": [
+      37,
+      84,
+      160
+     ],
+     "layerId": "layer_9h3wr3d",
+     "criadoEm": "2026-10-06T12:10:03.578Z",
+     "components": [
+      {
+       "id": "comp_6wue0jr",
+       "type": "Script",
+       "enabled": true,
+       "code": "/**\n * Start é chamada antes do primeiro quadro (uma vez, ao iniciar o objeto).\n */\nfunction Start() {\n  // Garante um estado inicial coerente (porta fechada, sem animação em\n  // curso) mesmo se `anguloAbertura` nunca tiver sido definido antes.\n  if (obj.anguloAbertura === undefined) obj.anguloAbertura = obj.aberta ? 90 : 0;\n}\n\n/**\n * Update é chamada uma vez por quadro (a cada frame).\n */\nfunction Update() {\n  // Nada por quadro neste exemplo — a animação suave da folha (e da\n  // maçaneta, quando a porta tiver `comManeneta:true`) já é feita pelo\n  // motor 3D sozinho (Engine3D._updateDoorAnimations), só olhando o\n  // VALOR de obj.anguloAbertura definido abaixo em aoClicarDuasVezes().\n}\n\n// Debounce: evita que um duplo clique durante a animação em curso dispare\n// uma 2ª troca antes da 1ª terminar visualmente. A duração VARIA (ver\n// abaixo), então o debounce é recalculado a cada chamada.\nvar _debounceAte = 0;\n\n// A velocidade com que se dá os 2 cliques do duplo clique influencia a\n// velocidade com que a porta abre/fecha — `view3d._ultimoIntervaloDuploCliqueMs`\n// (disponível pra todo Script) é o intervalo real (ms) entre os 2 cliques\n// do duplo clique mais recente.\nfunction _calcularVelocidadeGrausPorSeg() {\n  var intervaloMs = (typeof view3d !== 'undefined' && view3d && typeof view3d._ultimoIntervaloDuploCliqueMs === 'number')\n    ? view3d._ultimoIntervaloDuploCliqueMs\n    : 300;\n  var MS_MIN = 100, MS_MAX = 600;\n  var t = (Math.max(MS_MIN, Math.min(MS_MAX, intervaloMs)) - MS_MIN) / (MS_MAX - MS_MIN);\n  var DEG_PER_SEC_RAPIDO = 90 / 0.25;\n  var DEG_PER_SEC_LENTO = 90 / 0.8;\n  return DEG_PER_SEC_RAPIDO + (DEG_PER_SEC_LENTO - DEG_PER_SEC_RAPIDO) * t;\n}\n\n/**\n * Chamada pelo Gatilho de Evento \"Ao Clicar Duas Vezes\" (onDoubleClick) —\n * alterna a porta entre aberta (90°) e fechada (0°), na velocidade\n * calculada acima.\n */\nfunction aoClicarDuasVezes() {\n  var agora = Date.now();\n  if (agora < _debounceAte) return;\n  var velocidade = _calcularVelocidadeGrausPorSeg();\n  obj._velocidadeGrausPorSeg = velocidade;\n  _debounceAte = agora + Math.round((90 / velocidade) * 1000) + 50;\n  var estaAberta = (obj.anguloAbertura || 0) > 45;\n  obj.anguloAbertura = estaAberta ? 0 : 90;\n}\n"
+      },
+      {
+       "id": "comp_nnl128t",
+       "type": "EventTrigger",
+       "enabled": true,
+       "events": [
+        {
+         "event": "onDoubleClick",
+         "actions": [
+          {
+           "targetComponentId": "comp_6wue0jr",
+           "method": "aoClicarDuasVezes",
+           "args": []
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "porta_4jah8cn",
+     "parentWallId": "wall_6n9im7s",
+     "posAoLongoDaParede": 0.7749999999999999,
+     "anguloExtra": 0,
+     "piso": 0,
+     "elevacaoBase": 0,
+     "x": 2.025,
+     "y": 1.75,
+     "angulo": 0,
+     "alturaPeitoril": 0,
+     "largura": 0.8,
+     "altura": 2.1,
+     "tipo": "metal",
+     "abertura": "direita",
+     "aberta": false,
+     "comManeneta": true,
+     "nome": "Porta.002",
+     "colorRGB": [
+      37,
+      84,
+      160
+     ],
+     "layerId": "layer_9h3wr3d",
+     "criadoEm": "2026-10-06T12:10:03.579Z",
+     "components": [
+      {
+       "id": "comp_0719sgx",
+       "type": "Script",
+       "enabled": true,
+       "code": "/**\n * Start é chamada antes do primeiro quadro (uma vez, ao iniciar o objeto).\n */\nfunction Start() {\n  // Garante um estado inicial coerente (porta fechada, sem animação em\n  // curso) mesmo se `anguloAbertura` nunca tiver sido definido antes.\n  if (obj.anguloAbertura === undefined) obj.anguloAbertura = obj.aberta ? 90 : 0;\n}\n\n/**\n * Update é chamada uma vez por quadro (a cada frame).\n */\nfunction Update() {\n  // Nada por quadro neste exemplo — a animação suave da folha (e da\n  // maçaneta, quando a porta tiver `comManeneta:true`) já é feita pelo\n  // motor 3D sozinho (Engine3D._updateDoorAnimations), só olhando o\n  // VALOR de obj.anguloAbertura definido abaixo em aoClicarDuasVezes().\n}\n\n// Debounce: evita que um duplo clique durante a animação em curso dispare\n// uma 2ª troca antes da 1ª terminar visualmente. A duração VARIA (ver\n// abaixo), então o debounce é recalculado a cada chamada.\nvar _debounceAte = 0;\n\n// A velocidade com que se dá os 2 cliques do duplo clique influencia a\n// velocidade com que a porta abre/fecha — `view3d._ultimoIntervaloDuploCliqueMs`\n// (disponível pra todo Script) é o intervalo real (ms) entre os 2 cliques\n// do duplo clique mais recente.\nfunction _calcularVelocidadeGrausPorSeg() {\n  var intervaloMs = (typeof view3d !== 'undefined' && view3d && typeof view3d._ultimoIntervaloDuploCliqueMs === 'number')\n    ? view3d._ultimoIntervaloDuploCliqueMs\n    : 300;\n  var MS_MIN = 100, MS_MAX = 600;\n  var t = (Math.max(MS_MIN, Math.min(MS_MAX, intervaloMs)) - MS_MIN) / (MS_MAX - MS_MIN);\n  var DEG_PER_SEC_RAPIDO = 90 / 0.25;\n  var DEG_PER_SEC_LENTO = 90 / 0.8;\n  return DEG_PER_SEC_RAPIDO + (DEG_PER_SEC_LENTO - DEG_PER_SEC_RAPIDO) * t;\n}\n\n/**\n * Chamada pelo Gatilho de Evento \"Ao Clicar Duas Vezes\" (onDoubleClick) —\n * alterna a porta entre aberta (90°) e fechada (0°), na velocidade\n * calculada acima.\n */\nfunction aoClicarDuasVezes() {\n  var agora = Date.now();\n  if (agora < _debounceAte) return;\n  var velocidade = _calcularVelocidadeGrausPorSeg();\n  obj._velocidadeGrausPorSeg = velocidade;\n  _debounceAte = agora + Math.round((90 / velocidade) * 1000) + 50;\n  var estaAberta = (obj.anguloAbertura || 0) > 45;\n  obj.anguloAbertura = estaAberta ? 0 : 90;\n}\n"
+      },
+      {
+       "id": "comp_s3ewe52",
+       "type": "EventTrigger",
+       "enabled": true,
+       "events": [
+        {
+         "event": "onDoubleClick",
+         "actions": [
+          {
+           "targetComponentId": "comp_0719sgx",
+           "method": "aoClicarDuasVezes",
+           "args": []
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "porta_ll96t6a",
+     "parentWallId": "wall_kv6n11o",
+     "posAoLongoDaParede": 5.275,
+     "anguloExtra": 0,
+     "piso": 0,
+     "elevacaoBase": 0,
+     "x": 5.275,
+     "y": 4.5,
+     "angulo": 0,
+     "alturaPeitoril": 0,
+     "largura": 0.8,
+     "altura": 2.1,
+     "tipo": "madeira",
+     "abertura": "direita",
+     "aberta": false,
+     "comManeneta": true,
+     "nome": "Porta.003",
+     "colorRGB": null,
+     "layerId": "layer_9h3wr3d",
+     "criadoEm": "2026-10-06T12:10:03.579Z",
+     "components": [
+      {
+       "id": "comp_hk058tv",
+       "type": "Script",
+       "enabled": true,
+       "code": "/**\n * Start é chamada antes do primeiro quadro (uma vez, ao iniciar o objeto).\n */\nfunction Start() {\n  // Garante um estado inicial coerente (porta fechada, sem animação em\n  // curso) mesmo se `anguloAbertura` nunca tiver sido definido antes.\n  if (obj.anguloAbertura === undefined) obj.anguloAbertura = obj.aberta ? 90 : 0;\n}\n\n/**\n * Update é chamada uma vez por quadro (a cada frame).\n */\nfunction Update() {\n  // Nada por quadro neste exemplo — a animação suave da folha (e da\n  // maçaneta, quando a porta tiver `comManeneta:true`) já é feita pelo\n  // motor 3D sozinho (Engine3D._updateDoorAnimations), só olhando o\n  // VALOR de obj.anguloAbertura definido abaixo em aoClicarDuasVezes().\n}\n\n// Debounce: evita que um duplo clique durante a animação em curso dispare\n// uma 2ª troca antes da 1ª terminar visualmente. A duração VARIA (ver\n// abaixo), então o debounce é recalculado a cada chamada.\nvar _debounceAte = 0;\n\n// A velocidade com que se dá os 2 cliques do duplo clique influencia a\n// velocidade com que a porta abre/fecha — `view3d._ultimoIntervaloDuploCliqueMs`\n// (disponível pra todo Script) é o intervalo real (ms) entre os 2 cliques\n// do duplo clique mais recente.\nfunction _calcularVelocidadeGrausPorSeg() {\n  var intervaloMs = (typeof view3d !== 'undefined' && view3d && typeof view3d._ultimoIntervaloDuploCliqueMs === 'number')\n    ? view3d._ultimoIntervaloDuploCliqueMs\n    : 300;\n  var MS_MIN = 100, MS_MAX = 600;\n  var t = (Math.max(MS_MIN, Math.min(MS_MAX, intervaloMs)) - MS_MIN) / (MS_MAX - MS_MIN);\n  var DEG_PER_SEC_RAPIDO = 90 / 0.25;\n  var DEG_PER_SEC_LENTO = 90 / 0.8;\n  return DEG_PER_SEC_RAPIDO + (DEG_PER_SEC_LENTO - DEG_PER_SEC_RAPIDO) * t;\n}\n\n/**\n * Chamada pelo Gatilho de Evento \"Ao Clicar Duas Vezes\" (onDoubleClick) —\n * alterna a porta entre aberta (90°) e fechada (0°), na velocidade\n * calculada acima.\n */\nfunction aoClicarDuasVezes() {\n  var agora = Date.now();\n  if (agora < _debounceAte) return;\n  var velocidade = _calcularVelocidadeGrausPorSeg();\n  obj._velocidadeGrausPorSeg = velocidade;\n  _debounceAte = agora + Math.round((90 / velocidade) * 1000) + 50;\n  var estaAberta = (obj.anguloAbertura || 0) > 45;\n  obj.anguloAbertura = estaAberta ? 0 : 90;\n}\n"
+      },
+      {
+       "id": "comp_r8eo49e",
+       "type": "EventTrigger",
+       "enabled": true,
+       "events": [
+        {
+         "event": "onDoubleClick",
+         "actions": [
+          {
+           "targetComponentId": "comp_hk058tv",
+           "method": "aoClicarDuasVezes",
+           "args": []
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "porta_ez3nfpe",
+     "parentWallId": "wall_gr8c5vk",
+     "posAoLongoDaParede": 0.7400000000000002,
+     "anguloExtra": 0,
+     "piso": 0,
+     "elevacaoBase": 0,
+     "x": 5.24,
+     "y": 7.5,
+     "angulo": 0,
+     "alturaPeitoril": 0,
+     "largura": 1.23,
+     "altura": 2.73,
+     "tipo": "metal_amarela_1f",
+     "abertura": "direita",
+     "aberta": false,
+     "comManeneta": true,
+     "nome": "Porta.004",
+     "colorRGB": [
+      242,
+      195,
+      24
+     ],
+     "layerId": "layer_9h3wr3d",
+     "criadoEm": "2026-10-06T12:10:03.590Z",
+     "components": [
+      {
+       "id": "comp_m9uj437",
+       "type": "Script",
+       "enabled": true,
+       "code": "/**\n * Start é chamada antes do primeiro quadro (uma vez, ao iniciar o objeto).\n */\nfunction Start() {\n  // Garante um estado inicial coerente (porta fechada, sem animação em\n  // curso) mesmo se `anguloAbertura` nunca tiver sido definido antes.\n  if (obj.anguloAbertura === undefined) obj.anguloAbertura = obj.aberta ? 90 : 0;\n}\n\n/**\n * Update é chamada uma vez por quadro (a cada frame).\n */\nfunction Update() {\n  // Nada por quadro neste exemplo — a animação suave da folha (e da\n  // maçaneta, quando a porta tiver `comManeneta:true`) já é feita pelo\n  // motor 3D sozinho (Engine3D._updateDoorAnimations), só olhando o\n  // VALOR de obj.anguloAbertura definido abaixo em aoClicarDuasVezes().\n}\n\n// Debounce: evita que um duplo clique durante a animação em curso dispare\n// uma 2ª troca antes da 1ª terminar visualmente. A duração VARIA (ver\n// abaixo), então o debounce é recalculado a cada chamada.\nvar _debounceAte = 0;\n\n// A velocidade com que se dá os 2 cliques do duplo clique influencia a\n// velocidade com que a porta abre/fecha — `view3d._ultimoIntervaloDuploCliqueMs`\n// (disponível pra todo Script) é o intervalo real (ms) entre os 2 cliques\n// do duplo clique mais recente.\nfunction _calcularVelocidadeGrausPorSeg() {\n  var intervaloMs = (typeof view3d !== 'undefined' && view3d && typeof view3d._ultimoIntervaloDuploCliqueMs === 'number')\n    ? view3d._ultimoIntervaloDuploCliqueMs\n    : 300;\n  var MS_MIN = 100, MS_MAX = 600;\n  var t = (Math.max(MS_MIN, Math.min(MS_MAX, intervaloMs)) - MS_MIN) / (MS_MAX - MS_MIN);\n  var DEG_PER_SEC_RAPIDO = 90 / 0.25;\n  var DEG_PER_SEC_LENTO = 90 / 0.8;\n  return DEG_PER_SEC_RAPIDO + (DEG_PER_SEC_LENTO - DEG_PER_SEC_RAPIDO) * t;\n}\n\n/**\n * Chamada pelo Gatilho de Evento \"Ao Clicar Duas Vezes\" (onDoubleClick) —\n * alterna a porta entre aberta (90°) e fechada (0°), na velocidade\n * calculada acima.\n */\nfunction aoClicarDuasVezes() {\n  var agora = Date.now();\n  if (agora < _debounceAte) return;\n  var velocidade = _calcularVelocidadeGrausPorSeg();\n  obj._velocidadeGrausPorSeg = velocidade;\n  _debounceAte = agora + Math.round((90 / velocidade) * 1000) + 50;\n  var estaAberta = (obj.anguloAbertura || 0) > 45;\n  obj.anguloAbertura = estaAberta ? 0 : 90;\n}\n"
+      },
+      {
+       "id": "comp_bx733ex",
+       "type": "EventTrigger",
+       "enabled": true,
+       "events": [
+        {
+         "event": "onDoubleClick",
+         "actions": [
+          {
+           "targetComponentId": "comp_m9uj437",
+           "method": "aoClicarDuasVezes",
+           "args": []
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "janelas": [],
+   "layers": [
+    {
+     "id": "layer_9h3wr3d",
+     "nome": "Camada 1",
+     "visivel": true,
+     "bloqueada": false,
+     "opacidade": 255,
+     "criadoEm": "2026-10-06T12:10:03.572Z"
+    }
+   ],
+   "bounds": {
+    "minX": -4,
+    "minY": -4,
+    "maxX": 11.625,
+    "maxY": 7.5
+   },
+   "parentId": null,
+   "criadoEm": "2026-10-06T12:10:03.572Z",
+   "alturaPiso": 2.8,
+   "cameras": [],
+   "medidas2d": [],
+   "tracos2d": [],
+   "cabos": [],
+   "atualizadoEm": "2026-10-06T12:10:03.603Z",
+   "personagem": {
+    "versao": 1,
+    "personagem2D": {
+     "x": 4.6,
+     "y": 3.6,
+     "angulo": 0
+    },
+    "camera3D": {
+     "x": 4.6,
+     "y": 1.6,
+     "z": 3.6,
+     "yaw": 2.5,
+     "pitch": 0.12,
+     "gravityEnabled": true
+    },
+    "guardadoEm": "2026-10-06T12:10:03.626Z"
+   }
+  }
+ ]
+}

@@ -1,0 +1,268 @@
+{
+ "versao": 1,
+ "exportadoEm": "2026-10-26T00:32:48.670Z",
+ "maps": [
+  {
+   "id": "232a4d77-f23d-4ff5-a457-6b14c656f2d5",
+   "nome": "Exemplo 290 — piso com regiões e contorno dos pilares",
+   "modo": "manual",
+   "walls": [],
+   "points": [],
+   "trilha": [],
+   "objects": [
+    {
+     "id": "obj_sa1ltse",
+     "x": 0,
+     "y": 0,
+     "tipo": "piso",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-26T00:32:48.657Z",
+     "nome": "Piso com regiões de outra textura",
+     "classes": [
+      "piso"
+     ],
+     "layerId": "layer_vzla1e2",
+     "forma": "retangulo",
+     "largura": 8,
+     "profundidade": 6,
+     "altura": 0.1,
+     "cor": "#b0b0b0",
+     "elevacao": 0,
+     "pisoPoligono": {
+      "contorno": [
+       [
+        -4,
+        -3
+       ],
+       [
+        4,
+        -3
+       ],
+       [
+        4,
+        3
+       ],
+       [
+        -4,
+        3
+       ]
+      ],
+      "furos": [
+       [
+        [
+         3.2,
+         -3.4
+        ],
+        [
+         4.4,
+         -3.4
+        ],
+        [
+         4.4,
+         -2.2
+        ],
+        [
+         3.2,
+         -2.2
+        ]
+       ]
+      ],
+      "regioes": [
+       {
+        "pts": [
+         [
+          -4.5,
+          1.6
+         ],
+         [
+          1.5,
+          1.6
+         ],
+         [
+          1.5,
+          2.6
+         ],
+         [
+          -4.5,
+          2.6
+         ]
+        ],
+        "padrao": "concreto"
+       },
+       {
+        "pts": [
+         [
+          1.8,
+          -1
+         ],
+         [
+          3.6,
+          -1
+         ],
+         [
+          3.6,
+          1
+         ],
+         [
+          1.8,
+          1
+         ]
+        ],
+        "padrao": "ceramica41"
+       },
+       {
+        "pts": [
+         [
+          -3.5,
+          -2.5
+         ],
+         [
+          -1.8,
+          -2.5
+         ],
+         [
+          -2.6,
+          -1.2
+         ]
+        ],
+        "padrao": "cor",
+        "cor": "#7a8f5a"
+       }
+      ]
+     },
+     "contornoPilares290": {
+      "ativo": true,
+      "largura": 0.1,
+      "padrao": "concreto"
+     }
+    },
+    {
+     "id": "obj_9zakgjs",
+     "x": -2,
+     "y": -0.5,
+     "tipo": "pilar",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-26T00:32:48.658Z",
+     "nome": "Pilar.001",
+     "modelo": "concreto_30x30",
+     "classes": [
+      "pilar"
+     ],
+     "layerId": "layer_vzla1e2",
+     "forma": "retangulo",
+     "largura": 0.3,
+     "profundidade": 0.3,
+     "altura": 2.8,
+     "cor": "#9aa4b2",
+     "elevacao": 0,
+     "semY0": true,
+     "_elevAuto": true
+    },
+    {
+     "id": "obj_vbrgdd3",
+     "x": 0.5,
+     "y": -0.5,
+     "tipo": "pilar",
+     "piso": 0,
+     "angulo": 0.4,
+     "criadoEm": "2026-10-26T00:32:48.660Z",
+     "nome": "Pilar.002",
+     "modelo": "concreto_30x30",
+     "classes": [
+      "pilar"
+     ],
+     "layerId": "layer_vzla1e2",
+     "forma": "retangulo",
+     "largura": 0.3,
+     "profundidade": 0.3,
+     "altura": 2.8,
+     "cor": "#9aa4b2",
+     "elevacao": 0,
+     "semY0": true,
+     "_elevAuto": true
+    },
+    {
+     "id": "obj_hifadxs",
+     "x": -0.8,
+     "y": 1,
+     "tipo": "pilar",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-26T00:32:48.661Z",
+     "nome": "Pilar.003",
+     "modelo": "redondo_40",
+     "classes": [
+      "pilar"
+     ],
+     "layerId": "layer_vzla1e2",
+     "forma": "retangulo",
+     "largura": 0.4,
+     "profundidade": 0.4,
+     "altura": 2.8,
+     "cor": "#9aa4b2",
+     "elevacao": 0,
+     "semY0": true,
+     "_elevAuto": true
+    }
+   ],
+   "textos": [],
+   "portas": [],
+   "janelas": [],
+   "layers": [
+    {
+     "id": "layer_vzla1e2",
+     "nome": "Camada 1",
+     "visivel": true,
+     "bloqueada": false,
+     "opacidade": 255,
+     "criadoEm": "2026-10-26T00:32:41.856Z"
+    }
+   ],
+   "bounds": {
+    "minX": -4,
+    "minY": -4,
+    "maxX": 4,
+    "maxY": 4
+   },
+   "parentId": null,
+   "criadoEm": "2026-10-26T00:32:41.856Z",
+   "atualizadoEm": "2026-10-26T00:32:41.857Z",
+   "alturaPiso": 2.8,
+   "cameras": [],
+   "medidas2d": [
+    {
+     "id": "md290",
+     "x1": -4,
+     "y1": 3.3,
+     "x2": 4,
+     "y2": 3.3,
+     "layerId": "layer_vzla1e2",
+     "bandeira": "referencia",
+     "descricao": "Largura do piso (referência)"
+    }
+   ],
+   "tracos2d": [
+    {
+     "id": "tr290",
+     "x1": -4,
+     "y1": -3.6,
+     "x2": 0,
+     "y2": -3.6,
+     "layerId": "layer_vzla1e2"
+    }
+   ],
+   "cabos": [],
+   "itens": [],
+   "fotos": [],
+   "chamados": {
+    "lista": [],
+    "pontos": 0,
+    "auto": false,
+    "intervaloH": 8,
+    "n": 0
+   }
+  }
+ ]
+}

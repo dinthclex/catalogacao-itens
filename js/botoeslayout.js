@@ -141,9 +141,13 @@
           const removidos = cfg.defs().filter((d) => this.est.ocultos.includes(d.id));
           const jaTem = new Set(this.est.extras || []);
           const catalogo = (cfg.catalogoExtras ? cfg.catalogoExtras() : []).filter((d) => !jaTem.has(d.id));
+          /* [352ª] "Ao clicar em 'Adicionar', a lista de resultados acaba ficando escondida dentro do scroll. A barra de busca deve ficar acima dos
+             resultados, não à esquerda como está atualmente." — a busca vai no TOPO (filtra os dois grupos), a lista é uma coluna só
+             (sem quebrar em colunas para a direita) e rola até ficar visível ao abrir */
           lista.innerHTML = `
-            ${removidos.length ? `<div class="bl-add-tit">Botões removidos</div><div class="bl-add-grp">${removidos.map((d) => itemBtn(d, 'padrao')).join('')}</div>` : ''}
-            ${catalogo.length ? `<div class="bl-add-tit">Objetos do catálogo</div><input type="search" class="bl-add-busca" placeholder="Buscar objeto…"><div class="bl-add-grp" data-cat="1">${catalogo.map((d) => itemBtn(d, 'extra')).join('')}</div>` : ''}
+            ${removidos.length + catalogo.length > 6 ? '<input type="search" class="bl-add-busca" placeholder="Buscar botão ou objeto…">' : ''}
+            ${removidos.length ? `<div class="bl-add-tit">Botões removidos</div><div class="bl-add-grp" data-cat="1">${removidos.map((d) => itemBtn(d, 'padrao')).join('')}</div>` : ''}
+            ${catalogo.length ? `<div class="bl-add-tit">Objetos do catálogo</div><div class="bl-add-grp" data-cat="1">${catalogo.map((d) => itemBtn(d, 'extra')).join('')}</div>` : ''}
             ${!removidos.length && !catalogo.length ? '<div class="bl-add-tit">Nada para adicionar.</div>' : ''}`;
           lista.hidden = false;
           const busca = lista.querySelector('.bl-add-busca');
@@ -152,6 +156,7 @@
             lista.querySelectorAll('.bl-add-grp[data-cat] .bl-add-item').forEach((b) => { b.style.display = !q || b.title.toLowerCase().includes(q) ? '' : 'none'; });
           };
           lista.querySelectorAll('.bl-add-item').forEach((b) => { b.onclick = () => escolher(b.dataset.id, b.dataset.tipo); });
+          try { lista.scrollTop = 0; lista.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); if (busca) busca.focus({ preventScroll: true }); } catch (e) { /* ignora */ }
         };
       },
     };

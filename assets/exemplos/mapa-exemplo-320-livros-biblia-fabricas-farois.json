@@ -1,0 +1,435 @@
+{
+ "versao": null,
+ "exportadoEm": "2026-11-01T23:00:00.000Z",
+ "maps": [
+  {
+   "id": "mapa320exemplo",
+   "nome": "Exemplo 320ª — livros, Bíblia com narração em foco, fábricas de papel e de livros, faróis",
+   "criadoEm": "2026-11-01T18:00:00.000Z",
+   "walls": [],
+   "portas": [],
+   "janelas": [],
+   "medidas2d": [],
+   "cameras": [],
+   "textos": [],
+   "tracos2d": [],
+   "cabos": [],
+   "itens": [],
+   "fotos": [],
+   "objects": [
+    {
+     "id": "obj_79ihon1",
+     "x": 0,
+     "y": 0,
+     "tipo": "mesa",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-11-02T01:32:51.849Z",
+     "nome": "Mesa.001",
+     "layerId": "layer_d7qjf0w",
+     "largura": 1.2,
+     "profundidade": 0.6,
+     "altura": 0.74,
+     "classes": [
+      "mesa"
+     ],
+     "forma": "retangulo",
+     "cor": "#8a6a4a"
+    },
+    {
+     "id": "obj_fexq7hx",
+     "x": -1.2,
+     "y": 0,
+     "tipo": "livro",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-11-02T01:32:51.850Z",
+     "nome": "Livro.001",
+     "layerId": "layer_d7qjf0w",
+     "largura": 0.33,
+     "profundidade": 0.24,
+     "altura": 0.03,
+     "modelo": "capa_dura",
+     "elevacao": 0.75,
+     "classes": [
+      "livro"
+     ],
+     "forma": "retangulo",
+     "cor": "#8a92a3",
+     "semY0": true
+    },
+    {
+     "id": "obj_uab28kz",
+     "x": 0,
+     "y": 2,
+     "tipo": "livro",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-11-02T01:32:51.851Z",
+     "nome": "Livro.002",
+     "layerId": "layer_d7qjf0w",
+     "largura": 0.5,
+     "profundidade": 0.36,
+     "altura": 0.06,
+     "modelo": "pergaminho",
+     "elevacao": 0,
+     "classes": [
+      "livro"
+     ],
+     "forma": "retangulo",
+     "cor": "#8a92a3",
+     "semY0": true
+    },
+    {
+     "id": "obj_4vh5khz",
+     "x": 1.5,
+     "y": 2,
+     "tipo": "livro",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-11-02T01:32:51.851Z",
+     "nome": "Livro.003",
+     "layerId": "layer_d7qjf0w",
+     "largura": 0.9,
+     "profundidade": 0.32,
+     "altura": 0.08,
+     "modelo": "papiro",
+     "elevacao": 0,
+     "classes": [
+      "livro"
+     ],
+     "forma": "retangulo",
+     "cor": "#8a92a3",
+     "semY0": true
+    },
+    {
+     "id": "obj_tmmybab",
+     "x": 2.5,
+     "y": 0,
+     "tipo": "biblia",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-11-02T01:32:51.851Z",
+     "nome": "Biblia.001",
+     "layerId": "layer_d7qjf0w",
+     "largura": 0.62,
+     "profundidade": 0.5,
+     "altura": 1.22,
+     "modelo": "pulpito",
+     "bibliaRef": "Levítico 10:10",
+     "classes": [
+      "biblia"
+     ],
+     "forma": "retangulo",
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_sigyho6",
+     "x": 0.6,
+     "y": 0,
+     "tipo": "biblia",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-11-02T01:32:51.851Z",
+     "nome": "Biblia.002",
+     "layerId": "layer_d7qjf0w",
+     "largura": 0.32,
+     "profundidade": 0.235,
+     "altura": 0.03,
+     "modelo": "classica",
+     "elevacao": 0.75,
+     "bibliaRef": "Salmos 23:1-6",
+     "classes": [
+      "biblia"
+     ],
+     "forma": "retangulo",
+     "cor": "#8a92a3",
+     "semY0": true
+    },
+    {
+     "id": "obj_oxv5lw0",
+     "x": -45,
+     "y": 30,
+     "tipo": "fabrica-papel",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-11-02T01:32:51.851Z",
+     "nome": "Fabrica-papel.001",
+     "layerId": "layer_x8a9r33",
+     "largura": 64,
+     "profundidade": 16,
+     "altura": 14,
+     "modelo": "linha",
+     "classes": [
+      "fabrica-papel"
+     ],
+     "forma": "retangulo",
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_avv33yv",
+     "x": 25,
+     "y": 30,
+     "tipo": "fabrica-livros",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-11-02T01:32:51.852Z",
+     "nome": "Fabrica-livros.001",
+     "layerId": "layer_x8a9r33",
+     "largura": 56,
+     "profundidade": 14,
+     "altura": 4,
+     "modelo": "linha",
+     "classes": [
+      "fabrica-livros"
+     ],
+     "forma": "retangulo",
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_7pwtfwp",
+     "x": -45,
+     "y": 55,
+     "tipo": "fabrica-papel",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-11-02T01:32:51.852Z",
+     "nome": "Fabrica-papel.002",
+     "layerId": "layer_x8a9r33",
+     "largura": 8,
+     "profundidade": 5,
+     "altura": 2.6,
+     "modelo": "artesanal",
+     "classes": [
+      "fabrica-papel"
+     ],
+     "forma": "retangulo",
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_hdzufpr",
+     "x": 25,
+     "y": 55,
+     "tipo": "fabrica-livros",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-11-02T01:32:51.852Z",
+     "nome": "Fabrica-livros.002",
+     "layerId": "layer_x8a9r33",
+     "largura": 6,
+     "profundidade": 4,
+     "altura": 2.6,
+     "modelo": "gutenberg",
+     "classes": [
+      "fabrica-livros"
+     ],
+     "forma": "retangulo",
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_8x2srun",
+     "x": -30,
+     "y": -40,
+     "tipo": "farol",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-11-02T01:32:51.852Z",
+     "nome": "Farol.001",
+     "layerId": "layer_l5hind1",
+     "largura": 10,
+     "profundidade": 10,
+     "altura": 37,
+     "modelo": "classico",
+     "farolEra": "fresnel",
+     "classes": [
+      "farol"
+     ],
+     "forma": "retangulo",
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_rca3y9s",
+     "x": -10,
+     "y": -40,
+     "tipo": "farol",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-11-02T01:32:51.852Z",
+     "nome": "Farol.002",
+     "layerId": "layer_l5hind1",
+     "largura": 10,
+     "profundidade": 10,
+     "altura": 37,
+     "modelo": "classico",
+     "farolEra": "fresnel",
+     "farolFormato": "octogonal",
+     "classes": [
+      "farol"
+     ],
+     "forma": "retangulo",
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_r4ni0nz",
+     "x": 10,
+     "y": -40,
+     "tipo": "farol",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-11-02T01:32:51.852Z",
+     "nome": "Farol.003",
+     "layerId": "layer_l5hind1",
+     "largura": 7,
+     "profundidade": 7,
+     "altura": 23,
+     "modelo": "moderno",
+     "farolEra": "led",
+     "classes": [
+      "farol"
+     ],
+     "forma": "retangulo",
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_yss1w1s",
+     "x": 45,
+     "y": -40,
+     "tipo": "farol",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-11-02T01:32:51.852Z",
+     "nome": "Farol.004",
+     "layerId": "layer_l5hind1",
+     "largura": 28,
+     "profundidade": 28,
+     "altura": 40,
+     "modelo": "caixao",
+     "classes": [
+      "farol"
+     ],
+     "forma": "retangulo",
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_2aidy48",
+     "x": 80,
+     "y": -40,
+     "tipo": "farol",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-11-02T01:32:51.852Z",
+     "nome": "Farol.005",
+     "layerId": "layer_l5hind1",
+     "largura": 28,
+     "profundidade": 28,
+     "altura": 24,
+     "modelo": "estacas",
+     "classes": [
+      "farol"
+     ],
+     "forma": "retangulo",
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_if06ie7",
+     "x": -80,
+     "y": -60,
+     "tipo": "farol",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-11-02T01:32:51.852Z",
+     "nome": "Farol.006",
+     "layerId": "layer_l5hind1",
+     "largura": 40,
+     "profundidade": 40,
+     "altura": 104,
+     "modelo": "antigo",
+     "classes": [
+      "farol"
+     ],
+     "forma": "retangulo",
+     "cor": "#8a92a3"
+    }
+   ],
+   "layers": [
+    {
+     "id": "layer_d7qjf0w",
+     "nome": "livros e Bíblia",
+     "visivel": true,
+     "bloqueada": false,
+     "opacidade": 255,
+     "criadoEm": "2026-11-02T01:32:51.848Z"
+    },
+    {
+     "id": "layer_x8a9r33",
+     "nome": "fábricas",
+     "visivel": true,
+     "bloqueada": false,
+     "opacidade": 255,
+     "criadoEm": "2026-11-02T01:32:51.848Z"
+    },
+    {
+     "id": "layer_l5hind1",
+     "nome": "faróis",
+     "visivel": true,
+     "bloqueada": false,
+     "opacidade": 255,
+     "criadoEm": "2026-11-02T01:32:51.848Z"
+    }
+   ],
+   "camadasNos": [],
+   "camadasOrdem": {},
+   "camadasAbaAtiva": null,
+   "alturaPiso": 2.8,
+   "parentId": null,
+   "bounds": {
+    "minX": -80,
+    "minY": -60,
+    "maxX": 80,
+    "maxY": 55
+   },
+   "atualizadoEm": "2026-11-02T01:32:48.683Z",
+   "energia": {
+    "concessionaria": true,
+    "ups": {},
+    "reativo": {
+     "kWhExcedente": 0,
+     "reais": 0,
+     "horasAbaixo": 0
+    },
+    "bipe": true
+   },
+   "orcamento": {
+    "verba": 500000,
+    "precos": {},
+    "desperdicio": {
+     "kWh": 0,
+     "reais": 0
+    },
+    "serie": [
+     {
+      "r": "01 de 22h",
+      "opex": 0,
+      "capex": 0
+     }
+    ],
+    "bonus": 0,
+    "multasSla": 0,
+    "terceiros": 0,
+    "expediente": [
+     7,
+     19
+    ],
+    "_ultSerie": "305:22"
+   },
+   "pcCabos": [],
+   "chamados": {
+    "lista": [],
+    "pontos": 0,
+    "auto": false,
+    "intervaloH": 8,
+    "n": 0
+   }
+  }
+ ]
+}

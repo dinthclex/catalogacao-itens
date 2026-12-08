@@ -23,7 +23,7 @@
  *  - Abertura entre trilhos: 450,85 mm => corpo do equipamento ~440 mm.
  *  - Jack RJ-45 (8P8C): janela ~11,7 x 8,4 mm + chave (trava) ~4,6 x 2,6 mm.
  *  - Switch de acesso 1U: 24 ou 48 RJ-45 10/100/1000 + 4 SFP (uplink), duas
- *    fileiras (impares em cima, pares embaixo — padrao Cisco Catalyst),
+ *    fileiras (impares em cima, pares embaixo — padrao dos switches gerenciáveis),
  *    LED por porta, LED de sistema (SYST), botao MODE, console RJ-45 (cabo azul
  *    "rollover") e console mini-USB. Profundidade tipica 250 mm.
  *  - Patch panel Cat6: portas em GRUPOS DE 6 (24p = 4 grupos de 6; 48p = 2U com
@@ -491,14 +491,26 @@
   // informado, so conta cabo NAQUELE lado especifico; omitido, mantem o comportamento antigo (bate em
   // QUALQUER lado -- cabos antigos, de antes desta rodada, nao tem `.lado` gravado, entao so respondem
   // a chamadas sem `lado`, que e exatamente o que os callers antigos ja faziam).
+  /* [242ª] índices por tarefa: cabos por (objeto, porta) e objeto por id — os LEDs dos switches (20×/s) faziam find nos cabos E nos 23 mil
+     objetos do campus para cada porta de cada switch */
+  let _ixCab = null;
+  function cabosDaPortaIx(map, id, n) {
+    const L = _cabos(map); let I = _ixCab;
+    if (!I || I.L !== L || I.n !== L.length) {
+      const por = new Map(), add = (k, c) => { let a = por.get(k); if (!a) { a = []; por.set(k, a); } a.push(c); };
+      for (let i = 0; i < L.length; i++) { const c = L[i]; if (!c || !c.de || !c.para) continue; add(c.de.obj + '|' + c.de.porta, c); add(c.para.obj + '|' + c.para.porta, c); }
+      I = _ixCab = { L, n: L.length, por }; Promise.resolve().then(() => { if (_ixCab === I) _ixCab = null; });
+    }
+    return I.por.get(id + '|' + n) || [];
+  }
   function caboDaPorta(map, id, n, lado) {
-    return _cabos(map).find((c) => {
+    return cabosDaPortaIx(map, id, n).find((c) => {
       const deBate = c.de.obj === id && c.de.porta === n && (lado == null || (c.de.lado || 'frente') === lado);
       const paraBate = c.para.obj === id && c.para.porta === n && (lado == null || (c.para.lado || 'frente') === lado);
       return deBate || paraBate;
     }) || null;
   }
-  function _achar(map, id) { return (map && map.objects || []).find((o) => o.id === id) || null; }
+  function _achar(map, id) { if (map && window.PCSim && PCSim.obj) return PCSim.obj(id, map); return (map && map.objects || []).find((o) => o.id === id) || null; }   /* [242ª] índice id → objeto do simulador de PCs */
   function outroLado(cabo, id, n) { return (cabo.de.obj === id && cabo.de.porta === n) ? cabo.para : cabo.de; }
 
   /** Status EFETIVO ('active'|'idle'|'off') de uma porta considerando energia, forcamento manual e cabo. */
@@ -1265,19 +1277,28 @@
 
       const placa = this._mesh(this._reg(new T.ExtrudeGeometry(sh, { depth: E, bevelEnabled: false, curveSegments: 8 })), matPlaca, 0, 0, zPlacaTras);
       placa.name = 'placa-frontal'; this.group.userData.redePlaca = placa; this._placa = placa;
+      // [158ª] tomada de rede com a TAMPA retirada: some o espelho; fica a caixa 4×2 aberta (amarela) com os keystones e o bloco IDC à mostra
+      const semTampa = fam === 'tomada' && !!(this.opt && this.opt.semTampa);
+      if (semTampa) placa.visible = false;
 
       // ---- corpo / partes proprias de cada familia ----
       const profCorpo = s.profundidade - E;
       if (fam === 'dio') this._box(s.larguraCorpo, H - 1.2, profCorpo, matCorpo, 0, H / 2, zPlacaTras - profCorpo / 2);
       else if (fam === 'pdu') this._box(s.larguraCorpo, H - 4, profCorpo, matCorpo, 0, H / 2, zPlacaTras - profCorpo / 2);
       else if (fam === 'ventilacao') this._box(s.larguraCorpo, H - 4, profCorpo, matCorpo, 0, H / 2, zPlacaTras - profCorpo / 2);
+      else if (fam === 'tomada' && semTampa) {   // caixa aberta: fundo + 4 paredes (PVC amarelo), vazada na frente
+        const mc = this._mat(0xf2c230, 0.05, 0.7), cw = W - 8, chh = H - 8, ee = 2, st = (m) => { if (m) m.userData.semTinta = true; };   // amarela mesmo com a cor do objeto
+        st(this._box(cw, chh, ee, mc, 0, H / 2, zPlacaTras - profCorpo + ee / 2));
+        st(this._box(ee, chh, profCorpo, mc, -cw / 2 + ee / 2, H / 2, zPlacaTras - profCorpo / 2)); st(this._box(ee, chh, profCorpo, mc, cw / 2 - ee / 2, H / 2, zPlacaTras - profCorpo / 2));
+        st(this._box(cw, ee, profCorpo, mc, 0, H / 2 - chh / 2 + ee / 2, zPlacaTras - profCorpo / 2)); st(this._box(cw, ee, profCorpo, mc, 0, H / 2 + chh / 2 - ee / 2, zPlacaTras - profCorpo / 2));
+      }
       else if (fam === 'tomada') this._box(W - 8, H - 8, profCorpo, matCorpo, 0, H / 2, zPlacaTras - profCorpo / 2);
       else if (fam === 'ap') {
         // Corpo do AP + 'lente' de antena (painel escuro em relevo) + LEDs de status.
         this._box(W - 8, H - 8, profCorpo, matCorpo, 0, H / 2, zPlacaTras - profCorpo / 2);
         this._box(W - 60, H - 90, 2, this._mat(0xcfd4da, 0.05, 0.7), 0, H / 2 + 24, F + 1);
         // [22/09/2026] NOVO -- pedido verbatim: "Coloque LEDs no modelo do Access Point como no padrão
-        // usado no mercado." Um AP de parede/teto real (Ubiquiti/Cisco/TP-Link/Aruba etc.) costuma ter
+        // usado no mercado." Um AP de parede/teto real  costuma ter
         // uma FILEIRA de LEDs redondos pequenos na frente, cada um indicando um estado PRÓPRIO -- Energia
         // (aceso quando ligado), Rede/LAN (aceso quando há cabo na porta RJ-45) e Wi-Fi/Sinal (aceso só
         // quando de fato EMITINDO sinal, ou seja, ligado E com cabo). Antes havia só 1 LED quadrado único

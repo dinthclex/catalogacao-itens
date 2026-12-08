@@ -1,0 +1,67 @@
+{
+  "manifest_version": 3,
+  "name": "Mapa e inventário de rede para o Znuny",
+  "short_name": "Mapa Znuny",
+  "version": "1.0.351",
+  "description": "Acrescenta ao Znuny um mapa 3D leve dos prédios e um inventário de PCs, impressoras, projetores, racks e switches (IP, MAC, máscara), sem mexer no servidor. Mapa feito no catalogacao-itens.",
+  "icons": {
+    "16": "icones/mapa-16.png",
+    "48": "icones/mapa-48.png",
+    "128": "icones/mapa-128.png"
+  },
+  "action": {
+    "default_title": "Mapa e inventário de rede",
+    "default_popup": "popup.html"
+  },
+  "permissions": [
+    "storage",
+    "unlimitedStorage",
+    "scripting"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*/*index.pl*",
+        "*://catalogoservicos.ufrgs.br/atendimento/*"
+      ],
+      "js": [
+        "js/guarda-dados.js",
+        "js/inventario-rede.js",
+        "js/conteudo-znuny.js"
+      ],
+      "css": [
+        "conteudo-znuny.css"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "visualizador.html",
+        "visualizador.css",
+        "js/*",
+        "mapas/*",
+        "icones/*"
+      ],
+      "matches": [
+        "*://*/*"
+      ]
+    }
+  ],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "mapa-znuny@catalogacao-itens.local",
+      "strict_min_version": "115.0"
+    }
+  },
+  "optional_host_permissions": [
+    "*://*/*"
+  ],
+  "background": {
+    "service_worker": "js/fundo.js",
+    "scripts": [
+      "js/fundo.js"
+    ]
+  }
+}

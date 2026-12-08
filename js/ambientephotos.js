@@ -479,7 +479,8 @@ const AmbientePhotos = {
           <button class="icon-btn ambphotos-btn-close" id="ambphotos-close" title="${this._voltarParaOrganizar ? `Voltar para 'Mapa' → 'Organizar', de onde você veio` : this._returnToLabel ? `Voltar para ${Utils.escapeHtml(this._returnToLabel)}` : 'Fechar e voltar para o mapa'}">${this._voltarParaOrganizar ? '↩️ Organizar' : this._returnToLabel ? `← Voltar para ${Utils.escapeHtml(this._returnToLabel)}` : '✕ Fechar'}</button>
           <div class="ambphotos-topbar-center">
             ${this._pickPhoto ? '<button class="icon-btn ambphotos-btn-pick" id="ambphotos-pick" title="Anexar a foto que está aberta e voltar">✔ Usar esta foto</button>' : ''}
-            <button class="icon-btn" id="ambphotos-add" title="Tirar/adicionar uma foto deste ambiente (no celular, use o modo panorama da câmera para fotos mais amplas)">📷 Adicionar foto</button>
+            <button class="icon-btn" id="ambphotos-add" title="Tirar uma foto deste ambiente com a câmera do app (lente escolhida nas Configurações do app)">📷 Tirar<span class="ambphotos-lbl"> foto</span></button>
+            <button class="icon-btn" id="ambphotos-galeria" title="Adicionar fotos que já existem no aparelho (abre a pasta/galeria para escolher um ou mais arquivos)">📁 Adicionar<span class="ambphotos-lbl"> foto</span></button>
             <!-- [25/09/2026] NOVO -- pedido verbatim: "Fica, então, 'fotos
                  do ambiente' (por padrão, é as que aparecem de cara) e as
                  'fotos de patrimônio' (um botão ativa que elas aparecem em
@@ -503,6 +504,9 @@ const AmbientePhotos = {
           <button class="icon-btn" id="ambphotos-download-current" title="Baixar esta foto (arquivo de imagem)">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M6 11l6 6 6-6"/><path d="M5 21h14"/></svg>
           </button>
+          <!-- [304ª] "Deve ser ter um botão para exportar o json de uma foto específica (já há um botão para download da foto, porém é só a foto
+               sem as informações nela)" — js/foto-json.js -->
+          <button class="icon-btn" id="ambphotos-export-json" title="Exportar esta foto COM as informações dela (.json): nome, setor, marcações (📍) e os patrimônios marcados, medidas, traços e posição no mapa. Volta pelo 📁 Adicionar foto (aqui ou noutro aparelho).">⬇️<span style="font-size:11px;font-weight:700">.json</span></button>
           <!-- NOVO (03/09/2026), pedido verbatim: "Deve ser possível editar
                a vinculação da foto no mapa em 'Mapa'->'Foto' e adicionar,
                caso ainda não tenha." — reaproveita o MESMO fluxo de
@@ -539,7 +543,7 @@ const AmbientePhotos = {
       <div class="ambphotos-empty" id="ambphotos-empty">
         <div class="ic">🖼️</div>
         <p>Nenhuma foto deste ambiente ainda.</p>
-        <p class="d">Toque em "📷 Adicionar foto" para tirar (ou escolher) uma foto do lugar. Depois dá pra dar zoom, mover e marcar pontos (orbs) ligados a cada item.</p>
+        <p class="d">Toque em "📷 Tirar foto" para fotografar, ou em "📁 Adicionar foto" para escolher fotos que já estão no aparelho. Depois dá pra dar zoom, mover e marcar pontos (orbs) ligados a cada item.</p>
       </div>
       <!-- Menu recolhível lateral direito (pedido do usuário, 26/08/2026):
            "no meio da lateral direita da tela deve haver um botão
@@ -653,7 +657,7 @@ const AmbientePhotos = {
           <button class="icon-btn" id="ambphotos-download-all" title="Baixar todas as fotos deste ambiente juntas, num arquivo .zip">⬇️ Baixar todas (.zip)</button>
         </div>
       </div>
-      <input type="file" id="ambphotos-file" accept="image/*" capture="environment" multiple style="display:none">
+      <input type="file" id="ambphotos-file" accept="image/*,.json,application/json" multiple style="display:none"><!-- [304ª] + .json do app (foto com as informações) -->
     `;
     this._confinedContainer = container || null;
     (container || document.body).appendChild(overlay);
@@ -714,7 +718,20 @@ const AmbientePhotos = {
         else console.error('Falha ao abrir o Organizar:', err);
       }
     };
-    overlay.querySelector('#ambphotos-add').onclick = () => overlay.querySelector('#ambphotos-file').click();
+    overlay.querySelector('#ambphotos-add').onclick = async () => {
+      // [143ª/144ª rodada] "📷 Tirar foto" = MESMO método da tela "Foto": câmera ao vivo do app (lente escolhida nas Configurações do app).
+      // Sem câmera ao vivo disponível (endereço inseguro etc.), cai no seletor de arquivo. ("📁 Adicionar foto" = escolher arquivos.)
+      if (Utils.cameraUnsupportedReason()) { overlay.querySelector('#ambphotos-file').click(); return; }
+      const r = await Utils.cameraAoVivo();
+      if (!r) return;
+      if (r.files) { for (const f of r.files) await this._addPhotoFromFile(f); return; }
+      const blob = await new Promise((res) => r.canvas.toBlob(res, 'image/jpeg', 0.92));
+      if (blob) await this._addPhotoFromFile(new File([blob], 'foto-' + Date.now() + '.jpg', { type: 'image/jpeg' }));
+    };
+    // [146ª rodada] gradiente de "tem mais botões para rolar" nas bordas do cabeçalho (como na barra do Mapa)
+    this._bindTopbarFade(overlay);
+    // [144ª rodada] 📁 Adicionar foto: abre a pasta/galeria do aparelho para escolher uma ou mais fotos.
+    overlay.querySelector('#ambphotos-galeria').onclick = () => overlay.querySelector('#ambphotos-file').click();
     overlay.querySelector('#ambphotos-file').onchange = (e) => this._onFilesChosen(e);
     overlay.querySelector('#ambphotos-mode-orb').onclick = () => this._toggleMode('orb');
     overlay.querySelector('#ambphotos-mode-del').onclick = () => this._toggleMode('del');
@@ -754,6 +771,7 @@ const AmbientePhotos = {
     this._updateMarcacoesPatrimonioVisibility();
     overlay.querySelector('#ambphotos-caption').onclick = () => this._renameCurrentPhoto();
     overlay.querySelector('#ambphotos-download-current').onclick = () => this._downloadCurrentPhoto();
+    overlay.querySelector('#ambphotos-export-json').onclick = () => { if (!this._current) { Utils.toast('Nenhuma foto aberta.', { type: 'warn' }); return; } if (window.FotoJson) FotoJson.exportar(this._current.id); };   // [304ª]
     overlay.querySelector('#ambphotos-download-all').onclick = () => this._downloadAllPhotosZip();
     overlay.querySelector('#ambphotos-strip').addEventListener('click', (e) => this._onStripClick(e));
     this._attachStripDragScroll(overlay.querySelector('#ambphotos-strip'));
@@ -1164,11 +1182,13 @@ const AmbientePhotos = {
    *  entrada pro mesmo fluxo. */
   _abrirVanishCamAtual() {
     if (!this._current) { Utils.toast('Nenhuma foto selecionada.', { type: 'warn' }); return; }
-    if (typeof window.MapView?._openVanishCamScreen !== 'function') {
-      Utils.toast('vanishCam não disponível (recarregue a página).', { type: 'danger' });
+    // [302ª] MUDADO — direto pelo VanishCamFoto (js/vanishcam-foto.js, módulo 'vanishcam'), com o mapa desta tela:
+    // funciona também numa versão sem a Planta baixa (antes passava pelo MapView).
+    if (!window.VanishCamFoto || typeof window.VanishCamFoto.abrir !== 'function') {
+      Utils.toast('O VanishCam não faz parte desta versão do app.', { type: 'warn' });
       return;
     }
-    window.MapView._openVanishCamScreen(this._current.id);
+    window.VanishCamFoto.abrir(this._current.id, this._map);
   },
 
   /** BUG CORRIGIDO (05/09/2026), pedido verbatim: "Acabei não conseguindo
@@ -1607,7 +1627,7 @@ const AmbientePhotos = {
     if (!btn) return;
     const n = this._photosPatrimonio?.length || 0;
     btn.classList.toggle('hidden', n === 0);
-    btn.textContent = `📎 Fotos de patrimônio (${n})`;
+    btn.innerHTML = `📎<span class="ambphotos-lbl"> Fotos de patrimônio</span> (${n})`;
     btn.classList.toggle('active', !!this._patrimonioStripVisible);
     if (n === 0 && this._patrimonioStripVisible) this._patrimonioStripVisible = false; // nada pra mostrar (ex.: última foto de patrimônio excluída) -- não deixa o botão "ligado" apontando pra uma fileira vazia
   },
@@ -1736,11 +1756,36 @@ const AmbientePhotos = {
     strip.addEventListener('pointercancel', endDrag);
   },
 
+  /** [146ª rodada] Liga/desliga .can-scroll-left/-right no cabeçalho (.ambphotos-topbar) conforme a linha de botões ainda tem o que rolar
+   *  para cada lado — o CSS desenha o gradiente claro/transparente (mesmo efeito de .topbar-mapa-row-wrap). */
+  _bindTopbarFade(overlay) {
+    const bar = overlay.querySelector('.ambphotos-topbar'), row = overlay.querySelector('.ambphotos-topbar-row');
+    if (!bar || !row) return;
+    const upd = () => {
+      bar.classList.toggle('can-scroll-left', row.scrollLeft > 1);
+      bar.classList.toggle('can-scroll-right', row.scrollLeft < row.scrollWidth - row.clientWidth - 1);
+    };
+    row.addEventListener('scroll', upd, { passive: true });
+    try { new ResizeObserver(upd).observe(row); } catch (e) { window.addEventListener('resize', upd); }
+    try { new MutationObserver(upd).observe(row, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class'] }); } catch (e) { /* ignora */ }
+    upd(); requestAnimationFrame(upd); setTimeout(upd, 300);
+  },
+
   async _onFilesChosen(e) {
     const files = Array.from(e.target.files || []);
     e.target.value = ''; // permite escolher o mesmo arquivo de novo depois, se precisar
     if (!files.length) return;
-    for (const file of files) await this._addPhotoFromFile(file);
+    for (const file of files) {
+      /* [304ª] pedido verbatim: "o botão 'Adicionar foto' (que fica no cabeçalho) deve poder carregar .json gerado pelo app. Pegando só a
+         foto ou fotos contidos nele e as informações sobre aquela foto que o json carrega." — js/foto-json.js */
+      if (/\.json$/i.test(file.name) || file.type === 'application/json') {
+        if (!window.FotoJson) { Utils.toast('Leitura de .json de fotos não carregou.', { type: 'danger' }); continue; }
+        const r = await FotoJson.importarArquivo(file, this._map.id);
+        if (r && r.fotos.length) { r.fotos.forEach((f) => { if (!this._photos.some((p) => p.id === f.id)) this._photos.push(f); }); this._renderStrip(); await this._selectPhoto(r.fotos[0].id); }
+        continue;
+      }
+      await this._addPhotoFromFile(file);
+    }
   },
 
   async _addPhotoFromFile(file) {

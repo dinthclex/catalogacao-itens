@@ -137,8 +137,21 @@ const ClassicMode = {
     try { localStorage.setItem(this._OPMODE_LS_KEY, modo); } catch (e) { /* localStorage indisponível — ignora, só perde a otimização */ }
   },
   readCachedOpMode() {
-    try { return localStorage.getItem(this._OPMODE_LS_KEY); } catch (e) { return null; }
+    // [301ª] MUDADO — pedido verbatim: "Se a 'Planta baixa' não for selecionada, então, o app fica só com o modo de
+    // operação 'Conferência de patrimônios', pois o modo de operação 'Mapeamento de ambientes' usa o mapa para isso".
+    // Numa versão sem a Planta baixa o modo é sempre 'conferencia' (o valor salvo no navegador não é tocado — a cópia
+    // completa do app, se aberta no mesmo navegador, continua com o modo que estava).
+    // [302ª] MUDADO — o modo tem de existir nesta versão: só Conferência → 'conferencia'; só Mapa/Fotos/3D →
+    // 'mapeamento'; nenhum dos dois (ex.: só o Ruidário) → 'ferramentas' (ver TelasModulos.modoValido).
+    let salvo = null;
+    try { salvo = localStorage.getItem(this._OPMODE_LS_KEY); } catch (e) { salvo = null; }
+    if (!window.TelasModulos || !window.ModulosApp || (ModulosApp.temConferencia() && ModulosApp.temMapeamento())) return salvo;
+    return TelasModulos.modoValido(salvo || 'mapeamento');
   },
+  /** [302ª] a versão tem os DOIS modos de operação (só então a Tela de Abertura pergunta qual usar)? */
+  temDoisModos() { return !window.ModulosApp || (ModulosApp.temConferencia() && ModulosApp.temMapeamento()); },
+  /** [301ª] NOVO — a Planta baixa (Mapa/2D/3D/Caixa) está nesta versão do app? (ver js/modulos-app.js) */
+  temPlanta() { return !window.ModulosApp || window.ModulosApp.tem('planta'); },
   /** Devolve `true` só quando o modo de operação escolhido é
    *  'Mapeamento de ambientes' — usado pelos 2 lugares que desenham o
    *  rodapé de botões (aqui e js/bsplayout.js) pra decidir entre os 2
@@ -167,7 +180,7 @@ const ClassicMode = {
    *  arquivo) — uma única chamada já cobre os dois. */
   _updateVerListaTopBtnVisibility() {
     const btn = document.getElementById('btn-verlista-top');
-    if (btn) btn.style.display = this.isModoMapeamento() ? 'none' : '';
+    if (btn) btn.style.display = (this.isModoMapeamento() || (window.ModulosApp && !ModulosApp.tem('conferencia'))) ? 'none' : '';   // [302ª] a lista simples é da Conferência
   },
   // Definição dos 5 botões do rodapé — 2 conjuntos, um por modo de
   // operação (ver `isModoMapeamento()` acima). `slot` é uma posição FIXA
@@ -198,7 +211,15 @@ const ClassicMode = {
     { slot: 3, key: 'mapa', ic: '🗺️', texto: 'Mapa', titulo: 'Ver/editar a planta do ambiente' },
     { slot: 4, key: 'buscar', ic: '🔎', texto: 'Buscar', titulo: 'Buscar um item pelo patrimônio, descrição ou setor' },
   ],
-  footerDefsFor(modoMapeamento) { return modoMapeamento ? this._FOOTER_DEFS_MAPEAMENTO : this._FOOTER_DEFS_PADRAO; },
+  footerDefsFor(modoMapeamento) {
+    const defs = modoMapeamento ? this._FOOTER_DEFS_MAPEAMENTO : this._FOOTER_DEFS_PADRAO;
+    // [302ª] MUDADO — os botões vêm dos módulos desta versão (js/telas-modulos.js): só as telas que existem, mais
+    // Ruidário/VanishCam quando vão sem o 3D/as Fotos. No app completo dá exatamente as 2 listas acima.
+    if (!window.TelasModulos || !window.ModulosApp || !ModulosApp.recortado) return defs;
+    return TelasModulos.rodape(this.readCachedOpMode() === 'ferramentas' ? 'ferramentas' : (modoMapeamento ? 'mapeamento' : 'conferencia'));
+  },
+  /** [301ª] telas do rodapé que pertencem à Planta baixa (somem numa versão sem ela) */
+  _TELAS_PLANTA: ['mapa', 'ver3d', 'caixa'],
 
   /** [10/09/2026] Pedido verbatim: "transforme-o em um splash screen (Tela
    *  de Abertura) de janela independente, de modo que o app carregue
@@ -264,6 +285,9 @@ const ClassicMode = {
     // síncrono até o 1º `await`, a 2ª chamada (força ou não, mas só quando NÃO é `force`, ver abaixo) desiste
     // na hora, mesmo que a 1ª ainda não tenha sido fechada/resolvida. `force:true` (reabertura manual via Ajuda
     // -> "Tela de Abertura") nunca é afetado por este flag, de propósito.
+    // [301ª] sem a Planta baixa só existe 'Conferência de patrimônios' — a Tela de Abertura não tem o que perguntar.
+    // [302ª] só um modo (ou nenhum) nesta versão: a Tela de Abertura não tem o que perguntar
+    if (!this.temDoisModos()) { const m = this.readCachedOpMode(); try { this.updateFooterForMode(m === 'mapeamento'); } catch (e) { /* melhor esforço */ } return m; }
     if (!force) {
       if (this._splashAutoTentadaNesteBoot) return null;
       this._splashAutoTentadaNesteBoot = true;
@@ -495,7 +519,9 @@ const ClassicMode = {
     if (!el) return null;
     const nav = document.createElement('nav');
     nav.className = 'bottomnav';
-    this.footerDefsFor(this.isModoMapeamento()).forEach((def) => nav.appendChild(this._buildFooterBtn(def)));
+    const defs303 = this.footerDefsFor(this.isModoMapeamento());
+    defs303.forEach((def) => nav.appendChild(this._buildFooterBtn(def)));
+    this._marcarRodapeUnico(defs303);
     el.innerHTML = '';
     el.appendChild(nav);
     this._shellEl = el;
@@ -514,11 +540,23 @@ const ClassicMode = {
    *  slot só é trocado se a chave (`key`) de verdade mudou — evita
    *  reanimar um botão que já está certo (ex.: escolher 'Mapeamento de
    *  ambientes' de novo, sem ter mudado de modo antes). */
+  /** [303ª] NOVO — pedido verbatim: "Se deixar marcado só o 'VanishCam', após exportar e acessar, fica uma tarja azul com
+   *  o nome vanishCam na parte de baixo da tela." Com um botão só (ou nenhum) no rodapé não há para onde trocar de tela:
+   *  <html class="rodape-unico"> esconde o rodapé (css/style.css) e a tela ocupa a altura toda. */
+  _marcarRodapeUnico(defs) {
+    try { document.documentElement.classList.toggle('rodape-unico', !defs || defs.length <= 1); } catch (e) { /* sem DOM */ }
+  },
+
   updateFooterForMode(modoMapeamento) {
     if (!this._shellEl) return;
     const nav = this._shellEl.querySelector('.bottomnav');
     if (!nav) return;
     const defs = this.footerDefsFor(modoMapeamento);
+    this._marcarRodapeUnico(defs);
+    // [302ª] numa versão recortada os 2 modos podem ter quantidades diferentes de botões: refaz o rodapé inteiro
+    if (nav.querySelectorAll('button[data-slot]').length !== defs.length) {
+      nav.innerHTML = ''; defs.forEach((def) => nav.appendChild(this._buildFooterBtn(def))); return;
+    }
     defs.forEach((def) => {
       const atual = nav.querySelector(`.bottomnav button[data-slot="${def.slot}"]`);
       if (atual && atual.dataset.view === def.key) return; // já está certo, nada a trocar
@@ -641,6 +679,8 @@ const ClassicMode = {
         if (instalacaoNova || modoJaEscolhido === 'mapeamento') {
           alvo = 'caixa';   // [26/09/2026] MUDADO -- tela 'caixa' do rodapé (antes 'mapa' + sub-tela Caixa, que destacava 'Mapa')
         }
+        // [302ª] a tela inicial tem de existir nesta versão (ver TelasModulos.telaInicial)
+        if (window.TelasModulos && !App.views[alvo]) alvo = TelasModulos.telaInicial(this.readCachedOpMode() || 'mapeamento');
       } catch (e) { /* melhor esforço — na dúvida, mantém 'tabela' */ }
     }
     try { await App.navigate(alvo); } catch (e) { console.warn('[ClassicMode] falha ao montar a tela inicial:', e); }

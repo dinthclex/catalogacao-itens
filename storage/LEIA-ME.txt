@@ -1,0 +1,14 @@
+PASTA DE DADOS DO APP (storage/) — gravada pelo servidor local (server/receive.php ou receive.js)
+======================================================================================
+Tudo o que é SEU fica aqui; o resto da pasta do app é o programa. Para guardar/levar seus dados, copie só esta pasta.
+
+  app/                 preferências do app (preferencias-usuario.json) e o índice do servidor
+  text/mapas/          um arquivo .json por mapa (arraste no app para importar)
+  text/itens/          um arquivo por patrimônio (quando ligado em Configurações)
+  text/                catalogo-unico.json, backup-completo.json, recebidos/
+  images/fotos/        fotos dos ambientes, uma pasta por mapa (a foto .jpg/.png + os dados .json)
+  3d/importados/       os .obj/.mtl originais dos objetos importados (o objeto instalado fica em assets/modelos/js/)
+  3d/exportados/       objetos exportados do app (.glb, .obj, .stl, .json…)
+  raw/                 planilhas (.csv)
+  aparelhos/           [323ª] o que cada celular/outro PC enviou — uma pasta por aparelho (itens/ = patrimônios, mapas/, fotos/, aparelho.json)
+  lixeira/             mapas e fotos apagados no app (o servidor nunca apaga de vez — apague você, se quiser)

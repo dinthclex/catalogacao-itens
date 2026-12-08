@@ -1,0 +1,374 @@
+{
+ "versao": 1,
+ "exportadoEm": "2026-12-06T12:00:00.000Z",
+ "_leiaMe360ab": "[360ª, lotes A e B] Paredes Separada A/B: vértices no mesmo ponto, mas separadas (não se unem ao carregar nem ao colar). j1–j3: unidas (união gravada): 1 clique seleciona só a clicada, ⛓ a cadeia. f1: faces uma a uma; f2: 4 pontos (ladeira). Parede vermelha na camada de cima: fica por cima do piso azul. Patamar, peitoril 11,57 cm, viga com furo encostado em cima, pilares (tijolo de 6 furos e azulejo só numa faixa), telhados avulsos (1 água, 2 águas, cônico), tesoura de uma água, escada com seta, trena com compensação de simetria, túnel fechado a −3 m.",
+ "maps": [
+  {
+   "id": "map_exemplo_360",
+   "nome": "Exemplo 360 — paredes, mapa 2D e estrutura",
+   "modo": "manual",
+   "points": [],
+   "trilha": [],
+   "textos": [],
+   "janelas": [],
+   "portas": [],
+   "objects": [
+    {
+     "id": "ex360_piso",
+     "tipo": "piso",
+     "x": 3,
+     "y": 16,
+     "largura": 6,
+     "profundidade": 3,
+     "altura": 0.1,
+     "elevacao": 0,
+     "angulo": 0,
+     "layerId": "layer_ex360",
+     "piso": 0,
+     "cor": "#3366ff",
+     "forma": "retangulo"
+    },
+    {
+     "id": "ex360_pat",
+     "tipo": "patamar",
+     "x": 20,
+     "y": 2,
+     "largura": 2,
+     "profundidade": 2,
+     "altura": 0.9,
+     "elevacao": 0,
+     "angulo": 0,
+     "layerId": "layer_ex360",
+     "piso": 0
+    },
+    {
+     "id": "ex360_pg",
+     "tipo": "pingadeira",
+     "x": 20,
+     "y": 6,
+     "largura": 1.2,
+     "profundidade": 0.22,
+     "altura": 0.04,
+     "elevacao": 1.1,
+     "angulo": 0,
+     "layerId": "layer_ex360",
+     "piso": 0,
+     "pingadeira": {
+      "inclinacao": 0.1157
+     }
+    },
+    {
+     "id": "ex360_vg",
+     "tipo": "viga",
+     "x": 20,
+     "y": 10,
+     "largura": 4,
+     "profundidade": 0.15,
+     "altura": 0.4,
+     "elevacao": 2.4,
+     "angulo": 0,
+     "layerId": "layer_ex360",
+     "piso": 0,
+     "vigaAbertura": {
+      "lista": [
+       {
+        "id": "a1",
+        "on": true,
+        "nome": "Furo",
+        "dir": "ft",
+        "larg": 0.1,
+        "comp": 0.1,
+        "desl": 0.15,
+        "pos": 1
+       }
+      ]
+     }
+    },
+    {
+     "id": "ex360_pl",
+     "tipo": "pilar",
+     "x": 24,
+     "y": 2,
+     "largura": 0.33,
+     "profundidade": 0.33,
+     "altura": 2.6,
+     "elevacao": 0,
+     "angulo": 0,
+     "layerId": "layer_ex360",
+     "piso": 0,
+     "revestimento": {
+      "tipo": "tijolo6",
+      "esp": 0
+     }
+    },
+    {
+     "id": "ex360_pl2",
+     "tipo": "pilar",
+     "x": 25.5,
+     "y": 2,
+     "largura": 0.33,
+     "profundidade": 0.33,
+     "altura": 2.6,
+     "elevacao": 0,
+     "angulo": 0,
+     "layerId": "layer_ex360",
+     "piso": 0,
+     "revestimento": {
+      "tipo": "azulejo",
+      "esp": 0.008,
+      "faces360": {
+       "dir": false
+      },
+      "y0360": 0.4,
+      "y1360": 1.6
+     }
+    },
+    {
+     "id": "ex360_t2",
+     "tipo": "casa-robo-telhado",
+     "x": 22,
+     "y": 8,
+     "largura": 2.2,
+     "profundidade": 2.2,
+     "altura": 0.9,
+     "elevacao": 1.6,
+     "angulo": 0,
+     "layerId": "layer_ex360",
+     "piso": 0,
+     "modelo": "duas_aguas"
+    },
+    {
+     "id": "ex360_t1",
+     "tipo": "casa-robo-telhado",
+     "x": 25,
+     "y": 8,
+     "largura": 2.2,
+     "profundidade": 2.2,
+     "altura": 0.6,
+     "elevacao": 1.6,
+     "angulo": 0,
+     "layerId": "layer_ex360",
+     "piso": 0,
+     "modelo": "uma_agua"
+    },
+    {
+     "id": "ex360_t3",
+     "tipo": "casa-robo-telhado",
+     "x": 28,
+     "y": 8,
+     "largura": 2.4,
+     "profundidade": 2.4,
+     "altura": 0.9,
+     "elevacao": 1.6,
+     "angulo": 0,
+     "layerId": "layer_ex360",
+     "piso": 0,
+     "modelo": "conico"
+    },
+    {
+     "id": "ex360_ts",
+     "tipo": "tesoura-telhado",
+     "x": 24,
+     "y": 13,
+     "largura": 4,
+     "profundidade": 0.06,
+     "altura": 1.2,
+     "elevacao": 2.6,
+     "angulo": 0,
+     "layerId": "layer_ex360",
+     "piso": 0,
+     "modelo": "umaAgua"
+    },
+    {
+     "id": "ex360_esc",
+     "tipo": "escada",
+     "x": 30,
+     "y": 2,
+     "largura": 1,
+     "profundidade": 3,
+     "altura": 2.6,
+     "elevacao": 0,
+     "angulo": 0,
+     "layerId": "layer_ex360",
+     "piso": 0,
+     "escadaSeta2D": true
+    }
+   ],
+   "layers": [
+    {
+     "id": "layer_ex360_topo",
+     "nome": "Camada de cima (parede vermelha)",
+     "visivel": true,
+     "bloqueada": false,
+     "opacidade": 255
+    },
+    {
+     "id": "layer_ex360",
+     "nome": "Camada 1",
+     "visivel": true,
+     "bloqueada": false,
+     "opacidade": 255
+    }
+   ],
+   "walls": [
+    {
+     "id": "ex360_s1",
+     "x1": 0,
+     "y1": 0,
+     "x2": 4,
+     "y2": 0,
+     "height": 2.6,
+     "espessura": 0.15,
+     "layerId": "layer_ex360",
+     "piso": 0,
+     "separa326": {
+      "1": [
+       "ex360_s2"
+      ]
+     },
+     "nome": "Separada A"
+    },
+    {
+     "id": "ex360_s2",
+     "x1": 4,
+     "y1": 0,
+     "x2": 4,
+     "y2": 4,
+     "height": 2.6,
+     "espessura": 0.15,
+     "layerId": "layer_ex360",
+     "piso": 0,
+     "separa326": {
+      "0": [
+       "ex360_s1"
+      ]
+     },
+     "nome": "Separada B"
+    },
+    {
+     "id": "ex360_j1",
+     "x1": 0,
+     "y1": 8,
+     "x2": 4,
+     "y2": 8,
+     "height": 2.6,
+     "espessura": 0.15,
+     "layerId": "layer_ex360",
+     "piso": 0,
+     "uniao326": {
+      "1": [
+       "ex360_j2"
+      ]
+     }
+    },
+    {
+     "id": "ex360_j2",
+     "x1": 4,
+     "y1": 8,
+     "x2": 4,
+     "y2": 12,
+     "height": 2.6,
+     "espessura": 0.15,
+     "layerId": "layer_ex360",
+     "piso": 0,
+     "uniao326": {
+      "0": [
+       "ex360_j1"
+      ],
+      "1": [
+       "ex360_j3"
+      ]
+     }
+    },
+    {
+     "id": "ex360_j3",
+     "x1": 4,
+     "y1": 12,
+     "x2": 0,
+     "y2": 12,
+     "height": 2.6,
+     "espessura": 0.15,
+     "layerId": "layer_ex360",
+     "piso": 0,
+     "uniao326": {
+      "0": [
+       "ex360_j2"
+      ]
+     }
+    },
+    {
+     "id": "ex360_f1",
+     "x1": 10,
+     "y1": 0,
+     "x2": 14,
+     "y2": 0,
+     "height": 2.6,
+     "espessura": 0.15,
+     "layerId": "layer_ex360",
+     "piso": 0,
+     "faces360": {
+      "topo": {
+       "mat": "concreto"
+      },
+      "cab1": {
+       "mat": "gres"
+      }
+     },
+     "nome": "Faces uma a uma"
+    },
+    {
+     "id": "ex360_f2",
+     "x1": 10,
+     "y1": 4,
+     "x2": 14,
+     "y2": 4,
+     "height": 2.6,
+     "espessura": 0.15,
+     "layerId": "layer_ex360",
+     "piso": 0,
+     "baseIni360": 0,
+     "baseFim360": -0.8,
+     "alturaFim": 3.4,
+     "nome": "Ladeira (4 pontos)"
+    },
+    {
+     "id": "ex360_v",
+     "x1": 0,
+     "y1": 16,
+     "x2": 6,
+     "y2": 16,
+     "height": 2.6,
+     "espessura": 0.3,
+     "layerId": "layer_ex360_topo",
+     "piso": 0,
+     "colorRGB": [
+      220,
+      30,
+      30
+     ],
+     "nome": "Parede da camada de cima"
+    }
+   ],
+   "uniaoExplicita360": true,
+   "medidas2d": [
+    {
+     "id": "ex360_md",
+     "x1": 10,
+     "y1": 7,
+     "x2": 14,
+     "y2": 7,
+     "layerId": "layer_ex360",
+     "subflag360": "simetria"
+    }
+   ],
+   "subsolo": {
+    "tam": 1,
+    "celulas": [
+     "30,-3,8",
+     "30,-2,8"
+    ]
+   },
+   "alturaPiso": 2.8
+  }
+ ]
+}

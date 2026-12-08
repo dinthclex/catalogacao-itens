@@ -1,0 +1,157 @@
+{
+ "versao": 1,
+ "exportadoEm": "2026-12-02T20:00:00.000Z",
+ "maps": [
+  {
+   "id": "map_exemplo_357f",
+   "nome": "Exemplo 357ª — mascote no banheiro (porta, vaso, papel, pia e jornal)",
+   "modo": "manual",
+   "points": [],
+   "trilha": [],
+   "objects": [
+    {
+     "layerId": "layer_base357d",
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "id": "vs",
+     "tipo": "vaso_caixa_acoplada",
+     "x": 0.8,
+     "y": 0.4,
+     "nome": "Vaso"
+    },
+    {
+     "layerId": "layer_base357d",
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "id": "sp",
+     "tipo": "suporte_papel_higienico",
+     "x": 1.25,
+     "y": 0.07,
+     "elevacao": 0.6,
+     "semY0": true
+    },
+    {
+     "layerId": "layer_base357d",
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "id": "pi",
+     "tipo": "lavatorio_suspenso",
+     "x": 1.6,
+     "y": 0.25,
+     "elevacao": 0.62,
+     "semY0": true
+    },
+    {
+     "layerId": "layer_base357d",
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "id": "jo",
+     "tipo": "jornal-357",
+     "modelo": "dobrado",
+     "x": 3,
+     "y": 3,
+     "largura": 0.32,
+     "profundidade": 0.28,
+     "altura": 0.007,
+     "nome": "Jornal do dia"
+    },
+    {
+     "layerId": "layer_base357d",
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "id": "jp",
+     "tipo": "jornal-357",
+     "modelo": "pilha",
+     "x": 3.5,
+     "y": 2.6,
+     "largura": 0.33,
+     "profundidade": 0.29,
+     "altura": 0.04
+    }
+   ],
+   "textos": [],
+   "portas": [
+    {
+     "id": "pt1",
+     "parentWallId": "w3",
+     "posAoLongoDaParede": 1.0,
+     "anguloExtra": 0,
+     "piso": 0,
+     "largura": 0.8,
+     "altura": 2.1,
+     "tipo": "padrao",
+     "abertura": "direita",
+     "aberta": false,
+     "anguloAbertura": 0,
+     "nome": "Porta do banheiro",
+     "layerId": "layer_base357d"
+    }
+   ],
+   "janelas": [],
+   "walls": [
+    {
+     "id": "w1",
+     "x1": 0,
+     "y1": 0,
+     "x2": 2,
+     "y2": 0,
+     "height": 2.6,
+     "espessura": 0.12,
+     "piso": 0,
+     "tipo": "padrao",
+     "layerId": "layer_base357d"
+    },
+    {
+     "id": "w2",
+     "x1": 2,
+     "y1": 0,
+     "x2": 2,
+     "y2": 2,
+     "height": 2.6,
+     "espessura": 0.12,
+     "piso": 0,
+     "tipo": "padrao",
+     "layerId": "layer_base357d"
+    },
+    {
+     "id": "w3",
+     "x1": 2,
+     "y1": 2,
+     "x2": 0,
+     "y2": 2,
+     "height": 2.6,
+     "espessura": 0.12,
+     "piso": 0,
+     "tipo": "padrao",
+     "layerId": "layer_base357d"
+    },
+    {
+     "id": "w4",
+     "x1": 0,
+     "y1": 2,
+     "x2": 0,
+     "y2": 0,
+     "height": 2.6,
+     "espessura": 0.12,
+     "piso": 0,
+     "tipo": "padrao",
+     "layerId": "layer_base357d"
+    }
+   ],
+   "layers": [
+    {
+     "id": "layer_base357d",
+     "nome": "Camada 1",
+     "visivel": true,
+     "bloqueada": false
+    }
+   ]
+  }
+ ],
+ "_leiaMe357f": "Abra o Ver em 3D com o mascote ativo (🐑 Mascote assistente) e clique em \"🚻 Ir ao banheiro agora\": ele pega o jornal, entra, fecha a porta, senta, lê, faz as necessidades, dá a descarga, lava as mãos e sai."
+}

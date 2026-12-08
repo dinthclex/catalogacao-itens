@@ -1,0 +1,192 @@
+{
+ "versao": null,
+ "exportadoEm": "2026-11-02T01:00:00.000Z",
+ "maps": [
+  {
+   "id": "mapa321exemplo",
+   "nome": "Exemplo 321ª — plotter Calcomp 565, IBM PC 5150, disquete (Bresenham e Bézier)",
+   "criadoEm": "2026-11-01T18:00:00.000Z",
+   "walls": [],
+   "portas": [],
+   "janelas": [],
+   "medidas2d": [],
+   "cameras": [],
+   "textos": [],
+   "tracos2d": [],
+   "cabos": [],
+   "itens": [],
+   "fotos": [],
+   "objects": [
+    {
+     "id": "obj_h1bakxb",
+     "x": 0,
+     "y": 0,
+     "tipo": "mesa",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-11-02T02:10:44.481Z",
+     "nome": "Mesa.001",
+     "layerId": "layer_wlfddid",
+     "largura": 1.2,
+     "profundidade": 0.6,
+     "altura": 0.74,
+     "classes": [
+      "mesa"
+     ],
+     "forma": "retangulo",
+     "cor": "#8a6a4a"
+    },
+    {
+     "id": "obj_sbcr6mc",
+     "x": 0,
+     "y": 0,
+     "tipo": "plotter-calcomp565",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-11-02T02:10:44.482Z",
+     "nome": "Plotter-calcomp565.001",
+     "layerId": "layer_wlfddid",
+     "largura": 0.78,
+     "profundidade": 0.46,
+     "altura": 0.42,
+     "modelo": "mesa",
+     "elevacao": 0.75,
+     "plotterPrograma": "bezier",
+     "plotterVel": 300,
+     "classes": [
+      "plotter-calcomp565"
+     ],
+     "forma": "retangulo",
+     "cor": "#8a92a3",
+     "semY0": true
+    },
+    {
+     "id": "obj_q99odez",
+     "x": 2.2,
+     "y": 0,
+     "tipo": "mesa",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-11-02T02:10:44.482Z",
+     "nome": "Mesa.002",
+     "layerId": "layer_wlfddid",
+     "largura": 1.2,
+     "profundidade": 0.6,
+     "altura": 0.74,
+     "classes": [
+      "mesa"
+     ],
+     "forma": "retangulo",
+     "cor": "#8a6a4a"
+    },
+    {
+     "id": "obj_n3x7umn",
+     "x": 2.2,
+     "y": 0,
+     "tipo": "ibm-pc-5150",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-11-02T02:10:44.482Z",
+     "nome": "Ibm-pc-5150.001",
+     "layerId": "layer_wlfddid",
+     "largura": 1.12,
+     "profundidade": 0.72,
+     "altura": 0.45,
+     "modelo": "completo",
+     "elevacao": 0.75,
+     "pcLigado": true,
+     "classes": [
+      "ibm-pc-5150"
+     ],
+     "forma": "retangulo",
+     "cor": "#8a92a3",
+     "semY0": true
+    },
+    {
+     "id": "obj_7fgpwl6",
+     "x": 2.9,
+     "y": 0.25,
+     "tipo": "disquete-525",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-11-02T02:10:44.482Z",
+     "nome": "Disquete-525.001",
+     "layerId": "layer_wlfddid",
+     "largura": 0.1334,
+     "profundidade": 0.1334,
+     "altura": 0.002,
+     "elevacao": 0.75,
+     "classes": [
+      "disquete-525"
+     ],
+     "forma": "retangulo",
+     "cor": "#8a92a3",
+     "semY0": true
+    }
+   ],
+   "layers": [
+    {
+     "id": "layer_wlfddid",
+     "nome": "computação gráfica",
+     "visivel": true,
+     "bloqueada": false,
+     "opacidade": 255,
+     "criadoEm": "2026-11-02T02:10:44.480Z"
+    }
+   ],
+   "camadasNos": [],
+   "camadasOrdem": {},
+   "camadasAbaAtiva": null,
+   "alturaPiso": 2.8,
+   "parentId": null,
+   "bounds": {
+    "minX": -4,
+    "minY": -4,
+    "maxX": 4,
+    "maxY": 4
+   },
+   "atualizadoEm": "2026-11-02T02:10:41.323Z",
+   "energia": {
+    "concessionaria": true,
+    "ups": {},
+    "reativo": {
+     "kWhExcedente": 0,
+     "reais": 0,
+     "horasAbaixo": 0
+    },
+    "bipe": true
+   },
+   "orcamento": {
+    "verba": 500000,
+    "precos": {},
+    "desperdicio": {
+     "kWh": 0,
+     "reais": 0
+    },
+    "serie": [
+     {
+      "r": "01 de 23h",
+      "opex": 0,
+      "capex": 0
+     }
+    ],
+    "bonus": 0,
+    "multasSla": 0,
+    "terceiros": 0,
+    "expediente": [
+     7,
+     19
+    ],
+    "_ultSerie": "305:23"
+   },
+   "pcCabos": [],
+   "chamados": {
+    "lista": [],
+    "pontos": 0,
+    "auto": false,
+    "intervaloH": 8,
+    "n": 0
+   }
+  }
+ ]
+}

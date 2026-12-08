@@ -1,6 +1,51 @@
 MODO SERVIDOR (opcional) — envio automático por email + salvamento automático
 ================================================================================
 
+JEITO MAIS SIMPLES (322ª rodada)
+--------------------------------
+  1. Dê dois cliques em  iniciar-servidor.bat  (na pasta do app, ao lado do
+     index.html). Ele usa o PHP (do PATH ou do XAMPP em C:\xampp\php) ou,
+     se não houver PHP, o Node.js (node server\receive.js).
+  2. O navegador abre em  http://localhost:8000/ . A janela preta mostra os
+     endereços da rede (ex.: http://192.168.0.10:8000/) — abra esse endereço
+     nos celulares e outros PCs da MESMA rede Wi-Fi. Na 1ª vez o Windows pode
+     perguntar sobre o firewall: permita em "redes privadas".
+  3. Pronto: em Configurações → Servidor e rede aparece "✅ rodando pelo
+     servidor", com os links para copiar.
+
+  O que muda quando o app roda por um servidor:
+  - Abertura rápida: o index.php junta os ~620 scripts do index.html em
+    ~15 pacotes (server/pacote.php + server/carga-rapida.php). Para abrir do
+    jeito antigo, use  index.html  ou  ?carga=normal .
+  - Pasta de dados  storage/  AO LADO DO index.html (a antiga server/storage
+    é movida sozinha na primeira vez). Mapas vão para storage/text/mapas/,
+    fotos para storage/images/fotos/, objetos importados para
+    storage/3d/importados/, exportados para storage/3d/exportados/, e o que
+    foi apagado no app para storage/lixeira/. O app só envia o que mudou,
+    um envio por vez, sem duplicar (índice em storage/app/indice-servidor.json).
+  - Importar objeto grava os arquivos direto na pasta do app (sem .bat).
+  - O receive.js (Node) também serve o app inteiro: node server\receive.js
+    e abra http://localhost:8000/ .
+  - Arquivos grandes: o .bat já passa post_max_size=512M ao PHP. Em outro
+    servidor (Apache/XAMPP), aumente post_max_size e upload_max_filesize
+    no php.ini.
+
+CELULARES E OUTROS PCs ENVIANDO PARA ESTE PC (323ª rodada)
+-----------------------------------------------------------
+  O PC com o servidor vira o ponto central dos arquivos. Em cada celular/outro
+  PC (usando a cópia do app que está nele OU abrindo o endereço do servidor):
+    Configurações → Servidor e rede → "📤 Este aparelho envia os arquivos"
+    → endereço do servidor (ex.: http://192.168.0.10:8000/) e o nome do
+    aparelho → 💾 Salvar e enviar agora.
+  Os patrimônios (um .json por item), os mapas e as fotos gerados nele vão
+  para  storage/aparelhos/<nome-do-aparelho>__<id>/  (itens/, mapas/, fotos/
+  e aparelho.json). Cada aparelho tem um ID próprio — nada se mistura com o
+  catálogo deste PC. Depois, quando quiser, no PC: Configurações → Servidor e
+  rede → "📱 Aparelhos que mandaram arquivos" → 🔀 Mesclar (um aparelho ou
+  todos; o importador pergunta o que fazer com os repetidos).
+  Só vai o que mudou, um envio por vez; item apagado no aparelho vai para
+  storage/lixeira/ no PC.
+
 O app funciona inteiramente no navegador, sem precisar de nenhum servidor.
 Este "modo servidor" é OPCIONAL, útil para duas coisas:
 

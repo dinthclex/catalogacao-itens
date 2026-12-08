@@ -91,7 +91,10 @@ window.CardSystem.register('object', {
           view3d._openObjectProperties3D(alvo);
         }),
       },
-      modelarLigado && {
+      /* [348ª] "o botão de scripts, ainda está aparecendo. Ele deve ser desabilitado definitivamente e não ser desabilitado em tempo de execução
+       * como se fosse pós-processamento. Deste modo, o botão de scripts não dará essa 'piscada' na tela." — com "Scripts nas propriedades" (padrão,
+       * scriptsNaPropriedade346) o botão nem é montado (antes era montado e escondido depois, por js/janelas-objeto.js). */
+      modelarLigado && !((window.MapConfig && MapConfig._cache && MapConfig._cache.scriptsNaPropriedade346) !== false) && {
         id: 'scripts',
         html: `<button type="button" class="btn secondary block sm" id="v3d-fc-scripts" style="margin-top:6px" title="Ver/editar o tipo e a lista de componentes (Scripts/Gatilhos de Evento) deste objeto, sem sair do 3D">📜 Scripts</button>`,
         // [15/09/2026 UTC] ALTERADO — pedido verbatim: "a janela de opções
@@ -144,8 +147,14 @@ window.CardSystem.register('object', {
         html: `<button type="button" class="btn danger block sm" id="v3d-fc-excluir-ab" style="margin-top:6px">🗑️ Excluir ${abertura}</button>`,
         wire: (elCartao) => elCartao.querySelector('#v3d-fc-excluir-ab')?.addEventListener('click', async () => {
           elCartao.remove();
+          /* [361ª] CORRIGIDO — pedido: "mudei a rotação e, depois, exclui uma janela. Ao apertar CTRL+Z, a janela voltou, porém sem a rotação.
+             As entradas do histórico devem ser sequenciais, sem pular etapas." CAUSA: este botão excluía SEM passo no histórico; o Ctrl+Z
+             desfazia o passo anterior (a rotação), cujo desfazer devolve a "foto de antes" da janela — e, como ela não existia mais, a
+             recriava sem a rotação. Agora a exclusão é um passo (o mesmo do 🗑️ Apagar do 3D), registrado na ordem certa. */
+          const hist361 = view3d._historicoApagar318 ? view3d._historicoApagar318({ type: abertura, ref: obj }) : () => {};
           if (abertura === 'porta') Mapping.removeDoor(view3d._map, obj.id); else Mapping.removeWindow(view3d._map, obj.id);
-          Utils.toast('Removido 🗑️', { type: 'ok', duration: 1400 });
+          hist361();
+          Utils.toast('Removido 🗑️ (Ctrl+Z desfaz)', { type: 'ok', duration: 1400 });
           await view3d._afterMapMutated();
         }),
       },
@@ -211,19 +220,29 @@ window.CardSystem.register('object', {
     // Scripts→Especificações→Histórico, preservando a ordem relativa entre
     // si que já tinham.
     const btnScripts = botoesFinais.find((b) => b.id === 'scripts');
-    const outrosBotoes = botoesFinais.filter((b) => b.id !== 'scripts');
+    /* [286ª] "No 3D, no 'Modo Edição', ao apontar para o objeto porta e clicar, o grupo de opções que aparece deve ser as mesmas que os demais
+       objetos, além do botão de excluir." — mesma sequência dos objetos (Propriedades → Scripts → Especificações → Histórico) e o
+       "🗑️ Excluir" da porta/janela por último, logo acima do Fechar (antes ficava no meio, entre Propriedades e Scripts). */
+    const btnExcluirAb = botoesFinais.find((b) => b.id === 'excluir-abertura');
+    const outrosBotoes = botoesFinais.filter((b) => b.id !== 'scripts' && b.id !== 'excluir-abertura');
     // [30/09/2026] NOVO (17ª rodada) — pedido: acessar propriedades E patrimônio em Modo Edição; o clique agora abre este cartão, e o patrimônio vira botão aqui.
     const nPatrim = (obj.itemIds || []).filter((e) => e && e.id).length;
+    /* [354ª] "No 'Modo Edição', ao clicar em um objeto [...] o botão 'Especificações' ainda dá uma piscada na tela [...] Este botão não deve mais estar
+       nesta janela. Ao clicar no objeto porta, a janela que aparece ainda está com os botões 'Especificações' e 'Histórico do objeto'. Agora, ficam
+       acessíveis por meio do botão 'Ficha do objeto' na janela de propriedades do objeto." — com a Ficha (js/janelas-objeto.js) os dois botões já
+       nascem escondidos (antes eram desenhados e escondidos depois: a piscada; e na porta nem eram escondidos). */
+    const fichaFora354 = !!window.JanelasObjeto346;
     const html = `
       <div style="text-align:center; font-weight:700; margin-bottom:8px">${emojiFinal} ${Utils.escapeHtml(labelFinal)}</div>
       ${outrosBotoes.map((b) => b.html).join('\n')}
       ${botoesExtrasHtml}
       ${btnScripts ? btnScripts.html : ''}
       ${nPatrim ? `<button type="button" class="btn secondary block sm" id="v3d-fc-patrimonio" style="margin-top:6px">🔗 Patrimônio${nPatrim > 1 ? 's' : ''} (${nPatrim})</button>` : ''}
-      <button type="button" class="btn secondary block sm" id="v3d-fc-espec-toggle" style="margin-top:6px">📋 Especificações${especItensCount ? ` (${especItensCount})` : ''}${window.ObjectStandard?.indicadorEspecHtml(obj) || ''}</button>
+      <button type="button" class="btn secondary block sm" id="v3d-fc-espec-toggle" style="margin-top:6px${fichaFora354 ? ';display:none' : ''}">📋 Especificações${especItensCount ? ` (${especItensCount})` : ''}${window.ObjectStandard?.indicadorEspecHtml(obj) || ''}</button>
       <div id="v3d-fc-espec-body" class="hidden" style="margin-top:6px; font-size:12.5px; text-align:left"></div>
-      <button type="button" class="btn secondary block sm" id="v3d-obj-hist-toggle" style="margin-top:6px">📜 Histórico deste objeto${window.ObjectStandard?.indicadorHtml(obj) || ''}</button>
+      <button type="button" class="btn secondary block sm" id="v3d-obj-hist-toggle" style="margin-top:6px${fichaFora354 ? ';display:none' : ''}">📜 Histórico deste objeto${window.ObjectStandard?.indicadorHtml(obj) || ''}</button>
       <div id="v3d-obj-hist" class="hidden"></div>
+      ${btnExcluirAb ? btnExcluirAb.html : ''}
       <button class="btn block sm" id="v3d-fc-close" style="margin-top:6px" title="Fechar este cartão e voltar a andar">Fechar</button>
     `;
 

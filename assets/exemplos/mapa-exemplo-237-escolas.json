@@ -1,0 +1,157 @@
+{
+ "versao": 1,
+ "exportadoEm": "2026-10-13T10:30:10.525Z",
+ "maps": [
+  {
+   "id": "ex237-escolas",
+   "nome": "Exemplo 237 — Escolas (infantil, fundamental FNDE, vertical, técnica, rural) e sirene escolar",
+   "modo": "manual",
+   "walls": [],
+   "points": [],
+   "trilha": [],
+   "objects": [
+    {
+     "id": "obj_catbbvl",
+     "x": 0,
+     "y": 0,
+     "tipo": "escola-infantil",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-13T10:30:10.523Z",
+     "nome": "Escola-infantil.001",
+     "_naoEmpilhar": true,
+     "classes": [
+      "escola-infantil"
+     ],
+     "layerId": "ex237-escolas-l1",
+     "forma": "retangulo",
+     "largura": 48,
+     "profundidade": 44,
+     "altura": 4.7,
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_31c2nxp",
+     "x": 70,
+     "y": 0,
+     "tipo": "escola-fundamental",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-13T10:30:10.524Z",
+     "nome": "Escola-fundamental.001",
+     "_naoEmpilhar": true,
+     "classes": [
+      "escola-fundamental"
+     ],
+     "layerId": "ex237-escolas-l1",
+     "forma": "retangulo",
+     "largura": 72,
+     "profundidade": 66,
+     "altura": 4.7,
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_7tzcvfe",
+     "x": 0,
+     "y": 80,
+     "tipo": "escola-vertical",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-13T10:30:10.524Z",
+     "nome": "Escola-vertical.001",
+     "_naoEmpilhar": true,
+     "classes": [
+      "escola-vertical"
+     ],
+     "layerId": "ex237-escolas-l1",
+     "forma": "retangulo",
+     "largura": 36,
+     "profundidade": 44,
+     "altura": 11.7,
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_mfo0xsb",
+     "x": 90,
+     "y": 90,
+     "tipo": "escola-tecnica",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-13T10:30:10.525Z",
+     "nome": "Escola-tecnica.001",
+     "_naoEmpilhar": true,
+     "classes": [
+      "escola-tecnica"
+     ],
+     "layerId": "ex237-escolas-l1",
+     "forma": "retangulo",
+     "largura": 92,
+     "profundidade": 72,
+     "altura": 4.9,
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_bb034ct",
+     "x": -60,
+     "y": 0,
+     "tipo": "escola-rural",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-13T10:30:10.525Z",
+     "nome": "Escola-rural.001",
+     "_naoEmpilhar": true,
+     "classes": [
+      "escola-rural"
+     ],
+     "layerId": "ex237-escolas-l1",
+     "forma": "retangulo",
+     "largura": 40,
+     "profundidade": 36,
+     "altura": 4.5,
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_7ymbr5e",
+     "x": -60,
+     "y": 40,
+     "tipo": "sirene-escolar",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-13T10:30:10.525Z",
+     "nome": "Sirene-escolar.001",
+     "_naoEmpilhar": true,
+     "classes": [
+      "sirene-escolar"
+     ],
+     "layerId": "ex237-escolas-l1",
+     "forma": "retangulo",
+     "largura": 0.4,
+     "profundidade": 0.4,
+     "altura": 0.35,
+     "cor": "#8a92a3",
+     "elevacao": 2.95,
+     "semY0": true,
+     "_odElevPadrao": true
+    }
+   ],
+   "textos": [],
+   "portas": [],
+   "janelas": [],
+   "layers": [
+    {
+     "id": "ex237-escolas-l1",
+     "nome": "Cidade",
+     "visivel": true
+    }
+   ],
+   "bounds": {
+    "minX": -60,
+    "minY": -4,
+    "maxX": 90,
+    "maxY": 90
+   },
+   "parentId": null,
+   "criadoEm": "2026-10-13T10:30:10.522Z"
+  }
+ ]
+}

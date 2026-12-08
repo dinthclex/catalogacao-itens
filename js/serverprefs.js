@@ -261,7 +261,7 @@ const ServerPrefs = {
       const backup = await DB.exportAll();
       const _dbgAposExport = performance.now();
       console.log(`[SERVIDOR] _pushBackupCompleto: DB.exportAll() concluído em ${(_dbgAposExport - _dbgInicio).toFixed(0)}ms — ${backup.items?.length || 0} itens, ${backup.mapPhotos?.length || 0} fotos, ${backup.maps?.length || 0} mapas, ${backup.objectModels?.length || 0} modelos 3D. Serializando (JSON.stringify, SÍNCRONO)...`);
-      const corpo = JSON.stringify({ acao: 'salvar-backup-completo', backup });
+      const corpo = '{"acao":"salvar-backup-completo","backupJson":' + JSON.stringify(JSON.stringify(backup)) + '}';   // [322ª] o backup vai como TEXTO: o PHP não troca mais {} por [] (ver receive.php)
       const _dbgAposStringify = performance.now();
       console.log(`[SERVIDOR] _pushBackupCompleto: JSON.stringify() concluído em ${(_dbgAposStringify - _dbgAposExport).toFixed(0)}ms — payload de ${(corpo.length / 1024).toFixed(0)}KB. Enviando ao servidor (fetch)...`);
       const res = await fetch(url, {

@@ -1,0 +1,782 @@
+{
+ "versao": 1,
+ "exportadoEm": "2026-10-04T23:47:05.016Z",
+ "maps": [
+  {
+   "id": "e537b015-2e8f-4a35-8fdf-21e08d430334",
+   "nome": "Exemplo — Sistema elétrico (quadro, circuitos, cômodos, disjuntores)",
+   "modo": "manual",
+   "walls": [
+    {
+     "id": "wall_0sm8jlr",
+     "x1": 0,
+     "y1": 0,
+     "x2": 12,
+     "y2": 0,
+     "height": 3,
+     "espessura": 0.12,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Parede.001"
+    },
+    {
+     "id": "wall_8nfyucs",
+     "x1": 12,
+     "y1": 0,
+     "x2": 12,
+     "y2": 8,
+     "height": 3,
+     "espessura": 0.12,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Parede.002"
+    },
+    {
+     "id": "wall_0xblr9c",
+     "x1": 12,
+     "y1": 8,
+     "x2": 0,
+     "y2": 8,
+     "height": 3,
+     "espessura": 0.12,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Parede.003"
+    },
+    {
+     "id": "wall_u1opx2j",
+     "x1": 0,
+     "y1": 8,
+     "x2": 0,
+     "y2": 0,
+     "height": 3,
+     "espessura": 0.12,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Parede.004"
+    },
+    {
+     "id": "wall_t8onk85",
+     "x1": 5,
+     "y1": 0,
+     "x2": 5,
+     "y2": 8,
+     "height": 3,
+     "espessura": 0.12,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Parede.005"
+    },
+    {
+     "id": "wall_vhaf45w",
+     "x1": 5,
+     "y1": 4,
+     "x2": 12,
+     "y2": 4,
+     "height": 3,
+     "espessura": 0.12,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Parede.006"
+    }
+   ],
+   "points": [],
+   "trilha": [],
+   "objects": [
+    {
+     "id": "obj_1pool81",
+     "x": 0.15,
+     "y": 0.6,
+     "tipo": "disjuntor",
+     "piso": 0,
+     "angulo": 1.5707963267948966,
+     "criadoEm": "2026-10-04T23:47:02.683Z",
+     "nome": "QD-1 (trifásico 127/220 V)",
+     "eletrica": {
+      "geralA": 63,
+      "sistema": "tri",
+      "fn": 127,
+      "ff": 220
+     },
+     "classes": [
+      "disjuntor"
+     ],
+     "layerId": "layer_rnrs94n",
+     "forma": "retangulo",
+     "largura": 0.5,
+     "profundidade": 0.12,
+     "altura": 0.6,
+     "cor": "#3a4048"
+    },
+    {
+     "id": "obj_o2jm5bc",
+     "x": 4.8,
+     "y": 7.6,
+     "tipo": "interruptor",
+     "piso": 0,
+     "angulo": -1.5707963267948966,
+     "criadoEm": "2026-10-04T23:47:02.683Z",
+     "nome": "Interruptor sala",
+     "classes": [
+      "interruptor"
+     ],
+     "layerId": "layer_rnrs94n",
+     "forma": "retangulo",
+     "largura": 0.09,
+     "profundidade": 0.04,
+     "altura": 0.14,
+     "cor": "#e8ecf2"
+    },
+    {
+     "id": "obj_3t0ofix",
+     "x": 2.5,
+     "y": 2.5,
+     "tipo": "luminaria",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-04T23:47:02.684Z",
+     "nome": "Luminária sala 1",
+     "classes": [
+      "luminaria"
+     ],
+     "layerId": "layer_rnrs94n",
+     "elevacao": 3,
+     "forma": "retangulo",
+     "largura": 1.2,
+     "profundidade": 0.16,
+     "altura": 0.09,
+     "cor": "#f2f3f5",
+     "semY0": true
+    },
+    {
+     "id": "obj_evljgwm",
+     "x": 2.5,
+     "y": 5.5,
+     "tipo": "luminaria",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-04T23:47:02.684Z",
+     "nome": "Luminária sala 2",
+     "classes": [
+      "luminaria"
+     ],
+     "layerId": "layer_rnrs94n",
+     "elevacao": 3,
+     "forma": "retangulo",
+     "largura": 1.2,
+     "profundidade": 0.16,
+     "altura": 0.09,
+     "cor": "#f2f3f5",
+     "semY0": true
+    },
+    {
+     "id": "obj_2lm8pwa",
+     "x": 0.1,
+     "y": 3,
+     "tipo": "tomada",
+     "piso": 0,
+     "angulo": 1.5707963267948966,
+     "criadoEm": "2026-10-04T23:47:02.684Z",
+     "nome": "Tomada TV",
+     "eletrica": {
+      "potencia": 250,
+      "aparelhoLigado": true
+     },
+     "classes": [
+      "tomada"
+     ],
+     "layerId": "layer_rnrs94n",
+     "forma": "retangulo",
+     "largura": 0.08,
+     "profundidade": 0.03,
+     "altura": 0.12,
+     "cor": "#f2f2ee"
+    },
+    {
+     "id": "obj_jjus8e2",
+     "x": 0.1,
+     "y": 6,
+     "tipo": "tomada",
+     "piso": 0,
+     "angulo": 1.5707963267948966,
+     "criadoEm": "2026-10-04T23:47:02.684Z",
+     "nome": "Tomada sofá",
+     "eletrica": {
+      "potencia": 100,
+      "aparelhoLigado": false
+     },
+     "classes": [
+      "tomada"
+     ],
+     "layerId": "layer_rnrs94n",
+     "forma": "retangulo",
+     "largura": 0.08,
+     "profundidade": 0.03,
+     "altura": 0.12,
+     "cor": "#f2f2ee"
+    },
+    {
+     "id": "obj_zqq7xet",
+     "x": 2.5,
+     "y": 7.85,
+     "tipo": "ar-condicionado",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-04T23:47:02.684Z",
+     "nome": "Ar-condicionado sala (1.400 W, 220 V)",
+     "classes": [
+      "ar-condicionado"
+     ],
+     "layerId": "layer_rnrs94n",
+     "forma": "retangulo",
+     "largura": 0.8,
+     "profundidade": 0.2,
+     "altura": 0.3,
+     "cor": "#d7dee6"
+    },
+    {
+     "id": "obj_zcm2xce",
+     "x": 5.3,
+     "y": 3.8,
+     "tipo": "interruptor",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-04T23:47:02.684Z",
+     "nome": "Interruptor escritório",
+     "classes": [
+      "interruptor"
+     ],
+     "layerId": "layer_rnrs94n",
+     "forma": "retangulo",
+     "largura": 0.09,
+     "profundidade": 0.04,
+     "altura": 0.14,
+     "cor": "#e8ecf2"
+    },
+    {
+     "id": "obj_d6tibr8",
+     "x": 8.5,
+     "y": 2,
+     "tipo": "luminaria",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-04T23:47:02.684Z",
+     "nome": "Luminária escritório",
+     "classes": [
+      "luminaria"
+     ],
+     "layerId": "layer_rnrs94n",
+     "elevacao": 3,
+     "forma": "retangulo",
+     "largura": 1.2,
+     "profundidade": 0.16,
+     "altura": 0.09,
+     "cor": "#f2f3f5",
+     "semY0": true
+    },
+    {
+     "id": "obj_on52yt5",
+     "x": 11.9,
+     "y": 1,
+     "tipo": "tomada",
+     "piso": 0,
+     "angulo": -1.5707963267948966,
+     "criadoEm": "2026-10-04T23:47:02.684Z",
+     "nome": "Tomada impressora",
+     "eletrica": {
+      "potencia": 600,
+      "aparelhoLigado": true
+     },
+     "classes": [
+      "tomada"
+     ],
+     "layerId": "layer_rnrs94n",
+     "forma": "retangulo",
+     "largura": 0.08,
+     "profundidade": 0.03,
+     "altura": 0.12,
+     "cor": "#f2f2ee"
+    },
+    {
+     "id": "obj_7e0vlz5",
+     "x": 11.9,
+     "y": 3,
+     "tipo": "tomada-20a",
+     "piso": 0,
+     "angulo": -1.5707963267948966,
+     "criadoEm": "2026-10-04T23:47:02.684Z",
+     "nome": "Tomada 20 A (forno)",
+     "eletrica": {
+      "potencia": 1800,
+      "aparelhoLigado": false
+     },
+     "classes": [
+      "tomada-20a"
+     ],
+     "layerId": "layer_rnrs94n",
+     "forma": "retangulo",
+     "largura": 0.08,
+     "profundidade": 0.03,
+     "altura": 0.12,
+     "cor": "#d9433b"
+    },
+    {
+     "id": "obj_315ro92",
+     "x": 5.3,
+     "y": 4.3,
+     "tipo": "interruptor",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-04T23:47:02.684Z",
+     "nome": "Interruptor banho",
+     "classes": [
+      "interruptor"
+     ],
+     "layerId": "layer_rnrs94n",
+     "forma": "retangulo",
+     "largura": 0.09,
+     "profundidade": 0.04,
+     "altura": 0.14,
+     "cor": "#e8ecf2"
+    },
+    {
+     "id": "obj_u78j8lo",
+     "x": 8.5,
+     "y": 6,
+     "tipo": "luminaria",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-04T23:47:02.684Z",
+     "nome": "Luminária banho",
+     "classes": [
+      "luminaria"
+     ],
+     "layerId": "layer_rnrs94n",
+     "elevacao": 3,
+     "forma": "retangulo",
+     "largura": 1.2,
+     "profundidade": 0.16,
+     "altura": 0.09,
+     "cor": "#f2f3f5",
+     "semY0": true
+    },
+    {
+     "id": "obj_djl6g5y",
+     "x": 11.6,
+     "y": 7.6,
+     "tipo": "chuveiro-eletrico",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-04T23:47:02.684Z",
+     "nome": "Chuveiro 5.500 W (220 V)",
+     "classes": [
+      "chuveiro-eletrico"
+     ],
+     "layerId": "layer_rnrs94n",
+     "forma": "retangulo",
+     "largura": 0.16,
+     "profundidade": 0.16,
+     "altura": 0.22,
+     "cor": "#f4f4f4"
+    },
+    {
+     "id": "obj_oztf3ds",
+     "x": 10.5,
+     "y": 5,
+     "tipo": "motor-trifasico",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-04T23:47:02.684Z",
+     "nome": "Motor trifásico 5,5 kW (bomba)",
+     "classes": [
+      "motor-trifasico"
+     ],
+     "layerId": "layer_rnrs94n",
+     "forma": "retangulo",
+     "largura": 0.6,
+     "profundidade": 0.4,
+     "altura": 0.45,
+     "cor": "#3b6ea8"
+    },
+    {
+     "id": "obj_b59vvmg",
+     "x": 6,
+     "y": 3.825,
+     "tipo": "ct-ed-rota",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-04T23:47:02.685Z",
+     "nome": "Eletroduto ¾\" (quadro → escritório → banho)",
+     "forma": "retangulo",
+     "largura": 11.726,
+     "profundidade": 7.376,
+     "altura": 0.026,
+     "elevacao": 2.8,
+     "semY0": true,
+     "calha": {
+      "familia": "eletroduto",
+      "subtipo": "pvc-roscavel",
+      "medida": "3/4",
+      "fixacao": "raycast",
+      "pontos": [
+       [
+        -5.85,
+        -3.225,
+        0
+       ],
+       [
+        -5.85,
+        -3.675,
+        0
+       ],
+       [
+        5.85,
+        -3.675,
+        0
+       ],
+       [
+        5.85,
+        3.675,
+        0
+       ]
+      ]
+     },
+     "classes": [
+      "ct-ed-rota"
+     ],
+     "layerId": "layer_rnrs94n"
+    },
+    {
+     "id": "obj_ccf6yfm",
+     "x": 2.475,
+     "y": 4.225,
+     "tipo": "ct-ed-rota",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-04T23:47:02.685Z",
+     "nome": "Eletroduto 1\" (sala)",
+     "forma": "retangulo",
+     "largura": 4.683,
+     "profundidade": 7.283,
+     "altura": 0.033,
+     "elevacao": 2.8,
+     "semY0": true,
+     "calha": {
+      "familia": "eletroduto",
+      "subtipo": "pvc-roscavel",
+      "medida": "1",
+      "fixacao": "raycast",
+      "pontos": [
+       [
+        -2.325,
+        -3.625,
+        0
+       ],
+       [
+        -2.325,
+        3.625,
+        0
+       ],
+       [
+        2.325,
+        3.625,
+        0
+       ]
+      ]
+     },
+     "classes": [
+      "ct-ed-rota"
+     ],
+     "layerId": "layer_rnrs94n"
+    },
+    {
+     "id": "obj_yjqdzgq",
+     "x": 8.35,
+     "y": 2,
+     "tipo": "ct-ec-rota",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-04T23:47:02.686Z",
+     "nome": "Eletrocalha 200×100 (escritório)",
+     "forma": "retangulo",
+     "largura": 6.5,
+     "profundidade": 0.2,
+     "altura": 0.1,
+     "elevacao": 2.6,
+     "semY0": true,
+     "calha": {
+      "familia": "eletrocalha",
+      "subtipo": "perf-c",
+      "medida": "200x100",
+      "tampa": false,
+      "curvas": "chanfro",
+      "espacamento": 1.5,
+      "fixacao": "raycast",
+      "terminais": true,
+      "emendas": true,
+      "suporte": "auto",
+      "pontos": [
+       [
+        -3.15,
+        0,
+        0
+       ],
+       [
+        3.15,
+        0,
+        0
+       ]
+      ]
+     },
+     "classes": [
+      "ct-ec-rota"
+     ],
+     "layerId": "layer_rnrs94n"
+    }
+   ],
+   "textos": [],
+   "portas": [],
+   "janelas": [],
+   "layers": [
+    {
+     "id": "layer_rnrs94n",
+     "nome": "Camada 1",
+     "visivel": true,
+     "bloqueada": false,
+     "opacidade": 255,
+     "criadoEm": "2026-10-04T23:46:54.892Z"
+    }
+   ],
+   "bounds": {
+    "minX": -4,
+    "minY": -4,
+    "maxX": 12,
+    "maxY": 8
+   },
+   "parentId": null,
+   "criadoEm": "2026-10-04T23:46:54.892Z",
+   "atualizadoEm": "2026-10-04T23:47:02.945Z",
+   "alturaPiso": 3,
+   "cameras": [],
+   "medidas2d": [],
+   "tracos2d": [],
+   "cabos": [],
+   "itens": [],
+   "fotos": [],
+   "eletrica": {
+    "ativo": true,
+    "modo": "room",
+    "ligacoes": [],
+    "circuitos": [
+     {
+      "id": "c_smirlb",
+      "chave": "ilum:obj_1pool81:cmd_nrb5dr1",
+      "auto": true,
+      "quadroId": "obj_1pool81",
+      "nome": "Iluminação — Sala",
+      "tipo": "iluminacao",
+      "esquema": "mono",
+      "disjuntorA": 10,
+      "ligado": true,
+      "desarmado": false,
+      "rotas": [],
+      "roomID": "cmd_nrb5dr1",
+      "fase": "R"
+     },
+     {
+      "id": "c_r9mybo",
+      "chave": "tug:obj_1pool81:cmd_nrb5dr1",
+      "auto": true,
+      "quadroId": "obj_1pool81",
+      "nome": "Tomadas — Sala",
+      "tipo": "tug",
+      "esquema": "mono",
+      "disjuntorA": 20,
+      "ligado": true,
+      "desarmado": false,
+      "rotas": [],
+      "roomID": "cmd_nrb5dr1",
+      "fase": "S"
+     },
+     {
+      "id": "c_epbqt3",
+      "chave": "tue:obj_1pool81:obj_zqq7xet",
+      "auto": true,
+      "quadroId": "obj_1pool81",
+      "nome": "Ar-condicionado sala (1.400 W, 220 V) (TUE)",
+      "tipo": "tue",
+      "esquema": "bi",
+      "disjuntorA": 10,
+      "ligado": true,
+      "desarmado": false,
+      "rotas": [],
+      "roomID": "cmd_nrb5dr1",
+      "fase": "RS"
+     },
+     {
+      "id": "c_3g7jhz",
+      "chave": "ilum:obj_1pool81:cmd_fmcdswa",
+      "auto": true,
+      "quadroId": "obj_1pool81",
+      "nome": "Iluminação — Escritório",
+      "tipo": "iluminacao",
+      "esquema": "mono",
+      "disjuntorA": 10,
+      "ligado": true,
+      "desarmado": false,
+      "rotas": [],
+      "roomID": "cmd_fmcdswa",
+      "fase": "T"
+     },
+     {
+      "id": "c_sojjn6",
+      "chave": "tug:obj_1pool81:cmd_fmcdswa",
+      "auto": true,
+      "quadroId": "obj_1pool81",
+      "nome": "Tomadas — Escritório",
+      "tipo": "tug",
+      "esquema": "mono",
+      "disjuntorA": 20,
+      "ligado": true,
+      "desarmado": false,
+      "rotas": [],
+      "roomID": "cmd_fmcdswa",
+      "fase": "T"
+     },
+     {
+      "id": "c_qk7dzz",
+      "chave": "ilum:obj_1pool81:cmd_59qrqd7",
+      "auto": true,
+      "quadroId": "obj_1pool81",
+      "nome": "Iluminação — Banho / máquinas",
+      "tipo": "iluminacao",
+      "esquema": "mono",
+      "disjuntorA": 10,
+      "ligado": true,
+      "desarmado": false,
+      "rotas": [],
+      "roomID": "cmd_59qrqd7",
+      "fase": "R"
+     },
+     {
+      "id": "c_nectgj",
+      "chave": "tue:obj_1pool81:obj_djl6g5y",
+      "auto": true,
+      "quadroId": "obj_1pool81",
+      "nome": "Chuveiro 5.500 W (220 V) (TUE)",
+      "tipo": "tue",
+      "esquema": "bi",
+      "disjuntorA": 32,
+      "ligado": true,
+      "desarmado": false,
+      "rotas": [],
+      "roomID": "cmd_59qrqd7",
+      "fase": "ST"
+     },
+     {
+      "id": "c_dpi228",
+      "chave": "tue:obj_1pool81:obj_oztf3ds",
+      "auto": true,
+      "quadroId": "obj_1pool81",
+      "nome": "Motor trifásico 5,5 kW (bomba) (TUE)",
+      "tipo": "tue",
+      "esquema": "tri",
+      "disjuntorA": 25,
+      "ligado": true,
+      "desarmado": false,
+      "rotas": [],
+      "roomID": "cmd_59qrqd7",
+      "fase": "RST"
+     }
+    ],
+    "comodos": [
+     {
+      "id": "cmd_nrb5dr1",
+      "rotulo": "Sala",
+      "pontos": [
+       [
+        0,
+        0
+       ],
+       [
+        5,
+        0
+       ],
+       [
+        5,
+        4
+       ],
+       [
+        5,
+        8
+       ],
+       [
+        0,
+        8
+       ]
+      ],
+      "origem": "paredes",
+      "isCustomPerimeter": false,
+      "piso": 0
+     },
+     {
+      "id": "cmd_fmcdswa",
+      "rotulo": "Escritório",
+      "pontos": [
+       [
+        5,
+        0
+       ],
+       [
+        12,
+        0
+       ],
+       [
+        12,
+        4
+       ],
+       [
+        5,
+        4
+       ]
+      ],
+      "origem": "paredes",
+      "isCustomPerimeter": false,
+      "piso": 0
+     },
+     {
+      "id": "cmd_59qrqd7",
+      "rotulo": "Banho / máquinas",
+      "pontos": [
+       [
+        12,
+        4
+       ],
+       [
+        12,
+        8
+       ],
+       [
+        5,
+        8
+       ],
+       [
+        5,
+        4
+       ]
+      ],
+      "origem": "paredes",
+      "isCustomPerimeter": false,
+      "piso": 0
+     }
+    ]
+   }
+  }
+ ]
+}

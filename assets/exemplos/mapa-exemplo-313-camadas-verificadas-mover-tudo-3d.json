@@ -1,0 +1,343 @@
+{
+ "versao": 1,
+ "exportadoEm": "2026-10-31T23:00:00.000Z",
+ "maps": [
+  {
+   "id": "map313_arvore",
+   "nome": "(313ª rodada) Árvore de camadas verificada, Mover tudo junto com faixa e painel 3D",
+   "criadoEm": "2026-10-31T23:00:00.000Z",
+   "walls": [
+    {
+     "id": "w313_0",
+     "x1": -3,
+     "y1": -2,
+     "x2": 3,
+     "y2": -2,
+     "espessura": 0.15,
+     "altura": 2.8,
+     "layerId": "lay313_par"
+    },
+    {
+     "id": "w313_1",
+     "x1": 3,
+     "y1": -2,
+     "x2": 3,
+     "y2": 2,
+     "espessura": 0.15,
+     "altura": 2.8,
+     "layerId": "lay313_par"
+    },
+    {
+     "id": "w313_2",
+     "x1": 3,
+     "y1": 2,
+     "x2": -3,
+     "y2": 2,
+     "espessura": 0.15,
+     "altura": 2.8,
+     "layerId": "lay313_par"
+    },
+    {
+     "id": "w313_3",
+     "x1": -3,
+     "y1": 2,
+     "x2": -3,
+     "y2": -2,
+     "espessura": 0.15,
+     "altura": 2.8,
+     "layerId": "lay313_par"
+    }
+   ],
+   "portas": [],
+   "janelas": [],
+   "medidas2d": [],
+   "cameras": [],
+   "textos": [
+    {
+     "id": "tx313",
+     "x": 0,
+     "y": -2.6,
+     "texto": "313ª: abra ⚙️ da pasta \"Móveis\" e marque ✥ Mover tudo junto — tudo dela fica selecionado, a faixa laranja aparece; no Ver em 3D use o painel ✥",
+     "tamanho": 0.25,
+     "layerId": "lay313_sofa"
+    }
+   ],
+   "tracos2d": [],
+   "cabos": [],
+   "itens": [],
+   "fotos": [],
+   "objects": [
+    {
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-31T23:00:00.000Z",
+     "components": [],
+     "itemIds": [],
+     "id": "piso313",
+     "tipo": "piso",
+     "nome": "Piso da sala",
+     "x": 0,
+     "y": 0,
+     "largura": 6,
+     "profundidade": 4,
+     "altura": 0.05,
+     "layerId": "lay313_piso",
+     "forma": "retangulo",
+     "classes": [
+      "piso"
+     ]
+    },
+    {
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-31T23:00:00.000Z",
+     "components": [],
+     "itemIds": [],
+     "id": "tap313",
+     "tipo": "caixa-generica",
+     "nome": "Tapete",
+     "x": 0.5,
+     "y": 0.3,
+     "largura": 2,
+     "profundidade": 1.4,
+     "altura": 0.01,
+     "layerId": "lay313_tap",
+     "cor": "#b91c1c"
+    },
+    {
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-31T23:00:00.000Z",
+     "components": [],
+     "itemIds": [],
+     "id": "sofa313",
+     "tipo": "poltrona",
+     "nome": "Sofá",
+     "x": -1.8,
+     "y": 1.4,
+     "largura": 1.8,
+     "profundidade": 0.8,
+     "altura": 0.85,
+     "layerId": "lay313_sofa"
+    },
+    {
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-31T23:00:00.000Z",
+     "components": [],
+     "itemIds": [],
+     "id": "est313",
+     "tipo": "estante",
+     "nome": "Estante",
+     "x": 2.5,
+     "y": -1.6,
+     "largura": 0.9,
+     "profundidade": 0.35,
+     "altura": 1.8,
+     "layerId": "lay313_sofa"
+    },
+    {
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-31T23:00:00.000Z",
+     "components": [],
+     "itemIds": [],
+     "id": "mesa313",
+     "tipo": "mesa",
+     "nome": "Mesa",
+     "x": 1.2,
+     "y": 0.6,
+     "largura": 1.2,
+     "profundidade": 0.8,
+     "altura": 0.75,
+     "layerId": "lay313_mesa"
+    },
+    {
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-31T23:00:00.000Z",
+     "components": [],
+     "itemIds": [],
+     "id": "cad313_0",
+     "tipo": "cadeira",
+     "nome": "Cadeira 1",
+     "x": 0.6,
+     "y": 0.6,
+     "largura": 0.45,
+     "profundidade": 0.45,
+     "altura": 0.9,
+     "layerId": "lay313_mesa"
+    },
+    {
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-31T23:00:00.000Z",
+     "components": [],
+     "itemIds": [],
+     "id": "cad313_1",
+     "tipo": "cadeira",
+     "nome": "Cadeira 2",
+     "x": 1.8,
+     "y": 0.6,
+     "largura": 0.45,
+     "profundidade": 0.45,
+     "altura": 0.9,
+     "layerId": "lay313_mesa"
+    },
+    {
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-31T23:00:00.000Z",
+     "components": [],
+     "itemIds": [],
+     "id": "arv313",
+     "tipo": "planta",
+     "nome": "Árvore",
+     "x": 5,
+     "y": 0,
+     "largura": 0.8,
+     "profundidade": 0.8,
+     "altura": 3,
+     "layerId": "lay313_rua"
+    }
+   ],
+   "layers": [
+    {
+     "id": "lay313_par",
+     "nome": "🧱 Paredes",
+     "visivel": true,
+     "opacidade": 255,
+     "grupoPai": "pasta313_est",
+     "bloqueada": true
+    },
+    {
+     "id": "lay313_sofa",
+     "nome": "🛋️ Sofá e estante",
+     "visivel": true,
+     "opacidade": 255,
+     "grupoPai": "pasta313_mov"
+    },
+    {
+     "id": "lay313_mesa",
+     "nome": "🍽️ Mesa e cadeiras",
+     "visivel": true,
+     "opacidade": 255,
+     "grupoPai": "pasta313_mesa"
+    },
+    {
+     "id": "lay313_piso",
+     "nome": "⬜ Piso",
+     "visivel": true,
+     "opacidade": 255,
+     "grupoPai": "fund313"
+    },
+    {
+     "id": "lay313_tap",
+     "nome": "🟥 Tapete",
+     "visivel": true,
+     "opacidade": 255,
+     "grupoPai": "fund313"
+    },
+    {
+     "id": "lay313_rua",
+     "nome": "🌳 Calçada e árvore",
+     "visivel": true,
+     "opacidade": 255,
+     "grupoPai": "aba313_rua"
+    }
+   ],
+   "camadasNos": [
+    {
+     "id": "aba313_casa",
+     "tipo": "aba",
+     "nome": "Casinha (✥ ligue \"Mover tudo junto\" na pasta Móveis)",
+     "pai": null,
+     "visivel": true,
+     "formato": "arvore"
+    },
+    {
+     "id": "pasta313_est",
+     "tipo": "grupo",
+     "formato": "pasta",
+     "nome": "Estrutura (🔒 bloqueada inteira)",
+     "pai": "aba313_casa",
+     "visivel": true,
+     "bloqueada": true
+    },
+    {
+     "id": "pasta313_mov",
+     "tipo": "grupo",
+     "formato": "pasta",
+     "nome": "Móveis",
+     "pai": "aba313_casa",
+     "visivel": true
+    },
+    {
+     "id": "pasta313_mesa",
+     "tipo": "grupo",
+     "formato": "pasta",
+     "nome": "Canto da mesa",
+     "pai": "pasta313_mov",
+     "visivel": true
+    },
+    {
+     "id": "fund313",
+     "tipo": "grupo",
+     "formato": "compacto",
+     "nome": "Piso e tapete (camadas fundidas)",
+     "pai": "aba313_casa",
+     "visivel": true,
+     "estilo": "grade",
+     "alternar": "segurar",
+     "expandido": true,
+     "grade": {
+      "cols": 2,
+      "rows": 1,
+      "mesclas": []
+     }
+    },
+    {
+     "id": "aba313_rua",
+     "tipo": "aba",
+     "nome": "Rua",
+     "pai": null,
+     "visivel": true,
+     "formato": "arvore"
+    }
+   ],
+   "camadasOrdem": {
+    "_raiz": [
+     "n:aba313_casa",
+     "n:aba313_rua"
+    ],
+    "aba313_casa": [
+     "n:pasta313_est",
+     "n:pasta313_mov",
+     "n:fund313"
+    ],
+    "pasta313_mov": [
+     "c:lay313_sofa",
+     "n:pasta313_mesa"
+    ],
+    "pasta313_mesa": [
+     "c:lay313_mesa"
+    ],
+    "pasta313_est": [
+     "c:lay313_par"
+    ],
+    "aba313_rua": [
+     "c:lay313_rua"
+    ]
+   },
+   "camadasAbaAtiva": null,
+   "alturaPiso": 2.8,
+   "parentId": null,
+   "bounds": {
+    "minX": -3.5,
+    "minY": -3,
+    "maxX": 6,
+    "maxY": 2.5
+   }
+  }
+ ]
+}

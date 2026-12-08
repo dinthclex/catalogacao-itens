@@ -1,0 +1,351 @@
+{
+ "versao": 1,
+ "exportadoEm": "2026-10-30T20:00:31.826Z",
+ "maps": [
+  {
+   "id": "map307_monitor",
+   "nome": "(307ª rodada) Monitor de tubo pelas fotos, \"Mover tudo junto\" com clique e arraste, excluir aba/pasta e corrimão",
+   "criadoEm": "2026-10-30T20:00:31.826Z",
+   "walls": [
+    {
+     "id": "w307_0",
+     "x1": -3,
+     "y1": 3,
+     "x2": 3,
+     "y2": 3,
+     "espessura": 0.15,
+     "altura": 2.8,
+     "layerId": "lay307_par"
+    },
+    {
+     "id": "w307_1",
+     "x1": 3,
+     "y1": 3,
+     "x2": 3,
+     "y2": 7,
+     "espessura": 0.15,
+     "altura": 2.8,
+     "layerId": "lay307_par"
+    },
+    {
+     "id": "w307_2",
+     "x1": 3,
+     "y1": 7,
+     "x2": -3,
+     "y2": 7,
+     "espessura": 0.15,
+     "altura": 2.8,
+     "layerId": "lay307_par"
+    },
+    {
+     "id": "w307_3",
+     "x1": -3,
+     "y1": 7,
+     "x2": -3,
+     "y2": 3,
+     "espessura": 0.15,
+     "altura": 2.8,
+     "layerId": "lay307_par"
+    }
+   ],
+   "portas": [],
+   "janelas": [],
+   "medidas2d": [],
+   "cameras": [],
+   "textos": [
+    {
+     "id": "tx307",
+     "x": 0,
+     "y": 7.6,
+     "texto": "Aba \"Sala\": Mover tudo junto ligado",
+     "layerId": "lay307_mov"
+    }
+   ],
+   "tracos2d": [],
+   "cabos": [],
+   "itens": [],
+   "fotos": [],
+   "objects": [
+    {
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "criadoEm": "2026-10-30T20:00:31.826Z",
+     "components": [],
+     "itemIds": [],
+     "id": "mesa307",
+     "tipo": "mesa",
+     "nome": "Mesa dos monitores",
+     "x": 0,
+     "y": 0,
+     "largura": 2.2,
+     "profundidade": 0.8,
+     "altura": 0.75,
+     "layerId": "lay307_mon",
+     "classes": [
+      "mesa"
+     ]
+    },
+    {
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "criadoEm": "2026-10-30T20:00:31.826Z",
+     "components": [],
+     "itemIds": [],
+     "id": "crt307_0",
+     "tipo": "monitor-crt",
+     "modelo": "crt17_plano",
+     "nome": "Monitor CRT 17\" de tela plana (o das fotos)",
+     "x": -0.8,
+     "y": 0,
+     "largura": 0.401,
+     "altura": 0.37,
+     "profundidade": 0.41,
+     "elevacao": 0.75,
+     "layerId": "lay307_mon",
+     "ligado": false,
+     "entradaPc": "nenhuma",
+     "tela": "area",
+     "classes": [
+      "monitor-crt"
+     ]
+    },
+    {
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "criadoEm": "2026-10-30T20:00:31.826Z",
+     "components": [],
+     "itemIds": [],
+     "id": "crt307_1",
+     "tipo": "monitor-crt",
+     "modelo": "crt17",
+     "nome": "Monitor CRT 17\" bege",
+     "x": -0.27,
+     "y": 0,
+     "largura": 0.41,
+     "altura": 0.41,
+     "profundidade": 0.43,
+     "elevacao": 0.75,
+     "layerId": "lay307_mon",
+     "ligado": false,
+     "entradaPc": "nenhuma",
+     "tela": "area",
+     "classes": [
+      "monitor-crt"
+     ]
+    },
+    {
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "criadoEm": "2026-10-30T20:00:31.826Z",
+     "components": [],
+     "itemIds": [],
+     "id": "crt307_2",
+     "tipo": "monitor-crt",
+     "modelo": "crt17_preto",
+     "nome": "Monitor CRT 17\" grafite (ligado)",
+     "x": 0.26,
+     "y": 0,
+     "largura": 0.41,
+     "altura": 0.41,
+     "profundidade": 0.43,
+     "elevacao": 0.75,
+     "layerId": "lay307_mon",
+     "ligado": true,
+     "entradaPc": "nenhuma",
+     "tela": "area",
+     "classes": [
+      "monitor-crt"
+     ]
+    },
+    {
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "criadoEm": "2026-10-30T20:00:31.826Z",
+     "components": [],
+     "itemIds": [],
+     "id": "crt307_3",
+     "tipo": "monitor-crt",
+     "modelo": "crt15",
+     "nome": "Monitor CRT 15\" bege",
+     "x": 0.79,
+     "y": 0,
+     "largura": 0.36,
+     "altura": 0.37,
+     "profundidade": 0.39,
+     "elevacao": 0.75,
+     "layerId": "lay307_mon",
+     "ligado": false,
+     "entradaPc": "nenhuma",
+     "tela": "area",
+     "classes": [
+      "monitor-crt"
+     ]
+    },
+    {
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "criadoEm": "2026-10-30T20:00:31.826Z",
+     "components": [],
+     "itemIds": [],
+     "id": "mesa307_s1",
+     "tipo": "mesa",
+     "nome": "Mesa da sala",
+     "x": -1,
+     "y": 5,
+     "largura": 1.2,
+     "profundidade": 0.7,
+     "altura": 0.75,
+     "layerId": "lay307_mov",
+     "classes": [
+      "mesa"
+     ]
+    },
+    {
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "criadoEm": "2026-10-30T20:00:31.826Z",
+     "components": [],
+     "itemIds": [],
+     "id": "piso307_s1",
+     "tipo": "piso",
+     "nome": "Tapete",
+     "x": 1,
+     "y": 5,
+     "largura": 1.5,
+     "profundidade": 1.2,
+     "altura": 0.02,
+     "layerId": "lay307_mov",
+     "classes": [
+      "piso"
+     ]
+    },
+    {
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "criadoEm": "2026-10-30T20:00:31.826Z",
+     "components": [],
+     "itemIds": [],
+     "id": "gc307_per",
+     "tipo": "guarda-corpo",
+     "nome": "Guarda-corpo em perímetro 3 × 2 m (10 postes, sem repetir)",
+     "x": 0,
+     "y": -3.5,
+     "largura": 3,
+     "profundidade": 2,
+     "altura": 1.1,
+     "layerId": "lay307_mon",
+     "guardaCorpo": {
+      "modelo": "tubular",
+      "formato": "perimetro",
+      "espacamentoPostes": 1
+     },
+     "classes": [
+      "guarda-corpo"
+     ]
+    },
+    {
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "criadoEm": "2026-10-30T20:00:31.826Z",
+     "components": [],
+     "itemIds": [],
+     "id": "gc307_livre",
+     "tipo": "guarda-corpo",
+     "nome": "Corrimão livre (afaste o zoom: ele encolhe junto)",
+     "x": 5,
+     "y": -3.5,
+     "largura": 3,
+     "profundidade": 1.5,
+     "altura": 1.1,
+     "layerId": "lay307_mon",
+     "guardaCorpo": {
+      "modelo": "tubular",
+      "formato": "livre",
+      "pontos": [
+       [
+        -1.5,
+        -0.75,
+        0
+       ],
+       [
+        0,
+        0.75,
+        0
+       ],
+       [
+        1.5,
+        -0.75,
+        0
+       ]
+      ],
+      "ref": {
+       "l": 3,
+       "d": 1.5
+      },
+      "espacamentoPostes": 1
+     },
+     "classes": [
+      "guarda-corpo"
+     ]
+    }
+   ],
+   "layers": [
+    {
+     "id": "lay307_mon",
+     "nome": "🖥️ Monitores de tubo e corrimãos",
+     "visivel": true,
+     "opacidade": 255
+    },
+    {
+     "id": "lay307_mov",
+     "nome": "🪑 Móveis da sala",
+     "visivel": true,
+     "opacidade": 255,
+     "grupoPai": "aba307_sala"
+    },
+    {
+     "id": "lay307_par",
+     "nome": "🧱 Paredes da sala",
+     "visivel": true,
+     "opacidade": 255,
+     "grupoPai": "pasta307_est"
+    }
+   ],
+   "camadasNos": [
+    {
+     "id": "aba307_sala",
+     "tipo": "aba",
+     "nome": "Sala (✥ mover tudo junto)",
+     "pai": null,
+     "visivel": true,
+     "moverJunto": true
+    },
+    {
+     "id": "pasta307_est",
+     "tipo": "grupo",
+     "formato": "pasta",
+     "nome": "Estrutura",
+     "pai": "aba307_sala",
+     "visivel": true
+    }
+   ],
+   "alturaPiso": 2.8,
+   "parentId": null,
+   "bounds": {
+    "minX": -4,
+    "minY": -5,
+    "maxX": 7,
+    "maxY": 8
+   }
+  }
+ ]
+}

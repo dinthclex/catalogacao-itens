@@ -1,3 +1,6 @@
+/* [173ª rodada, 06/10/2026] A MALHA 3D do relógio agora vem de js/core/CommercialClockSystem.js (que re-registra o tipo 'relogio' e mais 6
+ * modelos via InfraTipos.registrar, com a frente para +Z local, tic-tac/contínuo pelo TimeManager). Daqui continua valendo o desenho 2D
+ * analógico (`relogioDraw2D`, usado pelos modelos analógicos); `RelogioMeshBuilder` ficou só como referência. */
 /* js/objecttypes/relogio.js
  * Tipo de objeto migrado pro registro (`js/objecttypes/object-type-
  * registry.js`) -- mesmo padrão de mesa.js/pilar.js/cadeira.js. Malha 3D

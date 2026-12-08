@@ -1,0 +1,299 @@
+{
+ "versao": null,
+ "exportadoEm": "2026-11-07T20:00:00.000Z",
+ "maps": [
+  {
+   "id": "exemplo-332-portas-papel-vertice",
+   "nome": "Exemplo 332 — Porta 4 com papel nos vidros, portas em parede elevada, parede para dividir/articular no meio, texto com brilho",
+   "criadoEm": "2026-11-08T12:00:00.000Z",
+   "walls": [
+    {
+     "id": "w331a",
+     "x1": 0,
+     "y1": 0,
+     "x2": 8,
+     "y2": 0,
+     "height": 2.8,
+     "espessura": 0.15,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Parede das portas 1, 9 e 18",
+     "layerId": "layer_t330"
+    },
+    {
+     "id": "w331b",
+     "x1": 0,
+     "y1": 4,
+     "x2": 8,
+     "y2": 4,
+     "height": 2.18,
+     "espessura": 0.15,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Parede elevada a 3,66 m (Porta 10)",
+     "layerId": "layer_t330",
+     "elevacaoBase": 3.66
+    },
+    {
+     "id": "w331c",
+     "x1": 8,
+     "y1": 0,
+     "x2": 8,
+     "y2": 4,
+     "height": 2.8,
+     "espessura": 0.15,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Parede da esquadria",
+     "layerId": "layer_t330"
+    },
+    {
+     "id": "w332",
+     "x1": 0,
+     "y1": 7,
+     "x2": 8,
+     "y2": 7,
+     "height": 2.8,
+     "espessura": 0.15,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Parede longa (use ➕ Vértice no meio)",
+     "layerId": "layer_t330"
+    }
+   ],
+   "portas": [
+    {
+     "id": "d331a",
+     "parentWallId": "w331a",
+     "posAoLongoDaParede": 1.2,
+     "anguloExtra": 0,
+     "piso": 0,
+     "elevacaoBase": 0,
+     "x": 0,
+     "y": 0,
+     "angulo": 0,
+     "alturaPeitoril": 0,
+     "largura": 0.9,
+     "altura": 2.1,
+     "tipo": "padrao",
+     "abertura": "direita",
+     "aberta": false,
+     "comManeneta": true,
+     "nome": "Porta 1 com marco escuro de 6 cm",
+     "colorRGB": null,
+     "layerId": "layer_t330",
+     "criadoEm": "2026-11-07T20:00:00.000Z",
+     "marco331": {
+      "ativo": true,
+      "largura": 0.06,
+      "tom": "escuro"
+     }
+    },
+    {
+     "id": "d331b",
+     "parentWallId": "w331a",
+     "posAoLongoDaParede": 3.6,
+     "anguloExtra": 0,
+     "piso": 0,
+     "elevacaoBase": 0,
+     "x": 0,
+     "y": 0,
+     "angulo": 0,
+     "alturaPeitoril": 0,
+     "largura": 0.98,
+     "altura": 2.145,
+     "tipo": "azul_visor_oval",
+     "abertura": "direita",
+     "aberta": false,
+     "comManeneta": true,
+     "nome": "Porta 9 vermelha (campo Cor), marco claro, folha 4 cm para a frente",
+     "colorRGB": [
+      200,
+      30,
+      30
+     ],
+     "layerId": "layer_t330",
+     "criadoEm": "2026-11-07T20:00:00.000Z",
+     "marco331": {
+      "tom": "claro",
+      "posFolha": 0.04
+     }
+    },
+    {
+     "id": "d331c",
+     "parentWallId": "w331a",
+     "posAoLongoDaParede": 6.0,
+     "anguloExtra": 0,
+     "piso": 0,
+     "elevacaoBase": 0,
+     "x": 0,
+     "y": 0,
+     "angulo": 0,
+     "alturaPeitoril": 0,
+     "largura": 0.98,
+     "altura": 2.145,
+     "tipo": "azul_lisa",
+     "abertura": "direita",
+     "aberta": false,
+     "comManeneta": true,
+     "nome": "Porta 18 — azul lisa",
+     "colorRGB": null,
+     "layerId": "layer_t330",
+     "criadoEm": "2026-11-07T20:00:00.000Z"
+    },
+    {
+     "id": "d331d",
+     "parentWallId": "w331b",
+     "posAoLongoDaParede": 4.0,
+     "anguloExtra": 0,
+     "piso": 0,
+     "elevacaoBase": 0,
+     "x": 0,
+     "y": 0,
+     "angulo": 0,
+     "alturaPeitoril": 3.66,
+     "largura": 1.51,
+     "altura": 2.145,
+     "tipo": "azul_visor_oval_dupla",
+     "abertura": "direita",
+     "aberta": false,
+     "comManeneta": true,
+     "nome": "Porta 10 na parede elevada (3,66 m), 2ª folha de 36 cm",
+     "colorRGB": null,
+     "layerId": "layer_t330",
+     "criadoEm": "2026-11-07T20:00:00.000Z",
+     "larguraFolha2": 0.36
+    },
+    {
+     "id": "d332p4",
+     "parentWallId": "w332",
+     "posAoLongoDaParede": 2,
+     "anguloExtra": 0,
+     "piso": 0,
+     "elevacaoBase": 0,
+     "x": 0,
+     "y": 0,
+     "angulo": 0,
+     "alturaPeitoril": 0,
+     "largura": 1.21,
+     "altura": 2.71,
+     "tipo": "aluminio_vidro_bandeira",
+     "abertura": "direita",
+     "aberta": false,
+     "comManeneta": true,
+     "nome": "Porta 4 — papel nos dois vidros",
+     "colorRGB": null,
+     "layerId": "layer_t330",
+     "criadoEm": "2026-11-08T12:00:00.000Z",
+     "portaModelo": {
+      "papelVidro": "ambos",
+      "papelFace": "dentro",
+      "papelCor": "#d8c49a"
+     }
+    }
+   ],
+   "janelas": [
+    {
+     "id": "j331a",
+     "parentWallId": "w331c",
+     "posAoLongoDaParede": 2.0,
+     "anguloExtra": 0,
+     "piso": 0,
+     "elevacaoBase": 0,
+     "x": 0,
+     "y": 0,
+     "angulo": 0,
+     "alturaPeitoril": 0.01,
+     "largura": 1.765,
+     "altura": 2.735,
+     "tipo": "aluminio_maximar",
+     "abertura": "direita",
+     "aberta": false,
+     "comManeneta": true,
+     "nome": "Esquadria — comando lateral (alavanca, haste e braço)",
+     "colorRGB": null,
+     "layerId": "layer_t330",
+     "criadoEm": "2026-11-07T20:00:00.000Z"
+    }
+   ],
+   "medidas2d": [],
+   "cameras": [],
+   "textos": [
+    {
+     "id": "t332",
+     "x": 0.5,
+     "y": 8,
+     "content": "Configurações 2D › Texto › brilho total",
+     "tamanho": 0.4,
+     "cor": "#ffeb3b",
+     "layerId": "layer_t330"
+    }
+   ],
+   "tracos2d": [],
+   "cabos": [],
+   "itens": [],
+   "fotos": [],
+   "objects": [],
+   "layers": [
+    {
+     "id": "layer_t330",
+     "nome": "Térreo",
+     "visivel": true,
+     "bloqueada": false,
+     "opacidade": 255,
+     "criadoEm": "2026-11-07T18:00:00.000Z"
+    }
+   ],
+   "camadasNos": [],
+   "camadasOrdem": {},
+   "camadasAbaAtiva": null,
+   "alturaPiso": 2.8,
+   "parentId": null,
+   "bounds": {
+    "minX": -2,
+    "minY": -2,
+    "maxX": 12,
+    "maxY": 8
+   },
+   "atualizadoEm": "2026-11-08T12:00:00.000Z",
+   "energia": {
+    "concessionaria": true,
+    "ups": {},
+    "reativo": {
+     "kWhExcedente": 0,
+     "reais": 0,
+     "horasAbaixo": 0
+    },
+    "bipe": true
+   },
+   "orcamento": {
+    "verba": 500000,
+    "precos": {},
+    "desperdicio": {
+     "kWh": 0,
+     "reais": 0
+    },
+    "serie": [],
+    "bonus": 0,
+    "multasSla": 0,
+    "terceiros": 0,
+    "expediente": [
+     7,
+     19
+    ]
+   },
+   "pcCabos": [],
+   "chamados": {
+    "lista": [],
+    "pontos": 0,
+    "auto": false,
+    "intervaloH": 8,
+    "n": 0
+   }
+  }
+ ]
+}

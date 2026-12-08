@@ -1,0 +1,55 @@
+{
+  "manifest_version": 3,
+  "name": "Requisitar serviços de TI pelo mapa — Instituto de Física",
+  "short_name": "Serviços pelo mapa",
+  "version": "1.0.351",
+  "description": "Na página Informática › Requisitar serviços do IF: escolha no mapa o prédio, a sala, a mesa e o equipamento com problema; a extensão monta a descrição e leva ao serviço certo. Mapa feito no catalogacao-itens.",
+  "icons": {
+    "16": "icones/mapa-16.png",
+    "48": "icones/mapa-48.png",
+    "128": "icones/mapa-128.png"
+  },
+  "action": {
+    "default_title": "Requisitar serviços pelo mapa",
+    "default_popup": "popup.html"
+  },
+  "permissions": [
+    "storage",
+    "unlimitedStorage"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "*://www.if.ufrgs.br/if/informatica/requisitar-servicos*"
+      ],
+      "js": [
+        "js/conteudo-requisitar.js"
+      ],
+      "css": [
+        "conteudo-requisitar.css"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "assistente.html",
+        "assistente.css",
+        "config-assistente.js",
+        "js/*",
+        "mapas/*",
+        "icones/*"
+      ],
+      "matches": [
+        "*://www.if.ufrgs.br/*"
+      ]
+    }
+  ],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "servicos-mapa-if@catalogacao-itens.local",
+      "strict_min_version": "115.0"
+    }
+  }
+}

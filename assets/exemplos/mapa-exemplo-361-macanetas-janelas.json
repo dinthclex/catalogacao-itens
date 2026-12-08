@@ -1,0 +1,248 @@
+{
+ "id": "map_ex361d",
+ "nome": "Exemplo 361 — maçanetas, portas e janelas",
+ "modo": "manual",
+ "walls": [
+  {
+   "id": "wp0",
+   "nome": "Parede.001",
+   "x1": 0,
+   "y1": 0,
+   "x2": 3.5,
+   "y2": 0,
+   "height": 3,
+   "espessura": 0.15,
+   "layerId": "layer_ex361d",
+   "piso": 0
+  },
+  {
+   "id": "wp1",
+   "nome": "Parede.002",
+   "x1": 4,
+   "y1": 0,
+   "x2": 7.5,
+   "y2": 0,
+   "height": 3,
+   "espessura": 0.15,
+   "layerId": "layer_ex361d",
+   "piso": 0
+  },
+  {
+   "id": "wp2",
+   "nome": "Parede.003",
+   "x1": 8,
+   "y1": 0,
+   "x2": 11.5,
+   "y2": 0,
+   "height": 3,
+   "espessura": 0.15,
+   "layerId": "layer_ex361d",
+   "piso": 0
+  },
+  {
+   "id": "wj0",
+   "nome": "Parede.010",
+   "x1": 0,
+   "y1": 5,
+   "x2": 3.5,
+   "y2": 5,
+   "height": 3,
+   "espessura": 0.15,
+   "layerId": "layer_ex361d",
+   "piso": 0
+  },
+  {
+   "id": "wj1",
+   "nome": "Parede.011",
+   "x1": 4,
+   "y1": 5,
+   "x2": 7.5,
+   "y2": 5,
+   "height": 3,
+   "espessura": 0.15,
+   "layerId": "layer_ex361d",
+   "piso": 0
+  },
+  {
+   "id": "wj2",
+   "nome": "Parede.012",
+   "x1": 8,
+   "y1": 5,
+   "x2": 11.5,
+   "y2": 5,
+   "height": 3,
+   "espessura": 0.15,
+   "layerId": "layer_ex361d",
+   "piso": 0
+  },
+  {
+   "id": "wj3",
+   "nome": "Parede.013",
+   "x1": 12,
+   "y1": 5,
+   "x2": 15.5,
+   "y2": 5,
+   "height": 3,
+   "espessura": 0.15,
+   "layerId": "layer_ex361d",
+   "piso": 0
+  }
+ ],
+ "portas": [
+  {
+   "id": "p0",
+   "tipo": "padrao",
+   "parentWallId": "wp0",
+   "posAoLongoDaParede": 1.75,
+   "x": 0,
+   "y": 0,
+   "angulo": 0,
+   "largura": 0.9,
+   "altura": 2.1,
+   "layerId": "layer_ex361d",
+   "piso": 0,
+   "macanetas361": [
+    {
+     "frente": "alavanca-arco",
+     "tras": "nenhuma",
+     "roseta": "quadrada"
+    }
+   ],
+   "anguloMax334": 135
+  },
+  {
+   "id": "p1",
+   "tipo": "metal_amarela_cadeado",
+   "parentWallId": "wp1",
+   "posAoLongoDaParede": 1.75,
+   "x": 0,
+   "y": 0,
+   "angulo": 0,
+   "largura": 0.9,
+   "altura": 2.1,
+   "layerId": "layer_ex361d",
+   "piso": 0,
+   "portaModelo": {
+    "placaTras361": true
+   }
+  },
+  {
+   "id": "p2",
+   "tipo": "veneziana_aluminio_1f",
+   "parentWallId": "wp2",
+   "posAoLongoDaParede": 1.75,
+   "x": 0,
+   "y": 0,
+   "angulo": 0,
+   "largura": 0.9,
+   "altura": 2.1,
+   "layerId": "layer_ex361d",
+   "piso": 0
+  }
+ ],
+ "janelas": [
+  {
+   "id": "j0",
+   "tipo": "aluminio_vertical359",
+   "parentWallId": "wj0",
+   "posAoLongoDaParede": 1.75,
+   "x": 0,
+   "y": 5,
+   "angulo": 0,
+   "largura": 1,
+   "altura": 1.4,
+   "alturaPeitoril": 0.9,
+   "layerId": "layer_ex361d",
+   "piso": 0,
+   "vert359": {
+    "folhas": 3,
+    "alturas": [
+     0.3,
+     0.4,
+     0.3
+    ]
+   }
+  },
+  {
+   "id": "j1",
+   "tipo": "aluminio_veneziana359",
+   "parentWallId": "wj1",
+   "posAoLongoDaParede": 1.75,
+   "x": 0,
+   "y": 5,
+   "angulo": 0,
+   "largura": 1,
+   "altura": 1.4,
+   "alturaPeitoril": 0.9,
+   "layerId": "layer_ex361d",
+   "piso": 0,
+   "aletas361": {
+    "n": 18,
+    "ang": 30,
+    "formato": "z"
+   }
+  },
+  {
+   "id": "j2",
+   "tipo": "aluminio_transp361",
+   "parentWallId": "wj2",
+   "posAoLongoDaParede": 1.75,
+   "x": 0,
+   "y": 5,
+   "angulo": 0,
+   "largura": 1,
+   "altura": 1.4,
+   "alturaPeitoril": 0.9,
+   "layerId": "layer_ex361d",
+   "piso": 0,
+   "abre361": true,
+   "grade": true
+  },
+  {
+   "id": "j3",
+   "tipo": "padrao",
+   "parentWallId": "wj3",
+   "posAoLongoDaParede": 1.75,
+   "x": 0,
+   "y": 5,
+   "angulo": 0,
+   "largura": 1,
+   "altura": 1.4,
+   "alturaPeitoril": 0.9,
+   "layerId": "layer_ex361d",
+   "piso": 0,
+   "vidro361": "canelado"
+  }
+ ],
+ "objects": [
+  {
+   "id": "mk",
+   "tipo": "macaneta361",
+   "x": 14,
+   "y": 0,
+   "largura": 0.2,
+   "profundidade": 0.22,
+   "altura": 0.3,
+   "layerId": "layer_ex361d",
+   "piso": 0,
+   "angulo": 0,
+   "elevacao": 1,
+   "mac361": {
+    "tipo": "alavanca-arco",
+    "explode": 0.6
+   }
+  }
+ ],
+ "textos": [],
+ "points": [],
+ "trilha": [],
+ "layers": [
+  {
+   "id": "layer_ex361d",
+   "nome": "Camada 1",
+   "visivel": true,
+   "bloqueada": false,
+   "opacidade": 255
+  }
+ ]
+}

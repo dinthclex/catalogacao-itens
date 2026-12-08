@@ -1,0 +1,793 @@
+{
+ "versao": 1,
+ "exportadoEm": "2026-10-15T19:15:42.350Z",
+ "maps": [
+  {
+   "id": "ex250-interruptores",
+   "nome": "Exemplo 250 — Interruptores: simples (friso no sentido curto), bipolar, luminoso, dimmer, ventilador, touch, sensor de presença, chave, alavanca e cartão",
+   "modo": "manual",
+   "walls": [
+    {
+     "id": "wall_zlrbw0k",
+     "x1": -2,
+     "y1": 0,
+     "x2": 9,
+     "y2": 0,
+     "height": 2.6,
+     "espessura": 0.12,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Parede.001",
+     "layerId": "ex250-l1"
+    },
+    {
+     "id": "wall_t405j7f",
+     "x1": 9,
+     "y1": 0,
+     "x2": 9,
+     "y2": 6,
+     "height": 2.6,
+     "espessura": 0.12,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Parede.002",
+     "layerId": "ex250-l1"
+    },
+    {
+     "id": "wall_tifnrp9",
+     "x1": 9,
+     "y1": 6,
+     "x2": -2,
+     "y2": 6,
+     "height": 2.6,
+     "espessura": 0.12,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Parede.003",
+     "layerId": "ex250-l1"
+    },
+    {
+     "id": "wall_pps0yuj",
+     "x1": -2,
+     "y1": 6,
+     "x2": -2,
+     "y2": 0,
+     "height": 2.6,
+     "espessura": 0.12,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Parede.004",
+     "layerId": "ex250-l1"
+    }
+   ],
+   "points": [],
+   "trilha": [],
+   "objects": [
+    {
+     "id": "ex250-sw0",
+     "x": -1,
+     "y": 0.12,
+     "tipo": "interruptor",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-15T19:15:33.292Z",
+     "nome": "Interruptor.001",
+     "layerId": "ex250-l1",
+     "classes": [
+      "interruptor"
+     ],
+     "forma": "retangulo",
+     "largura": 0.083,
+     "profundidade": 0.03,
+     "altura": 0.12,
+     "cor": "#f3f3f0",
+     "components": [
+      {
+       "id": "comp_o01k9da",
+       "type": "Script",
+       "enabled": true,
+       "code": "/**\n * INTERRUPTOR — DUPLO CLIQUE (Ver em 3D › Modo Navegação) liga/desliga; a tecla anima. Estado: obj.eletrica.ligado (true = fechado).\n * Funções (chame de outros Scripts):\n *   ligar(), desligar(), alternar(), estaLigado()\n *   lampadas()                 → ids das lâmpadas que este interruptor comanda (fio virtual)\n *   comandar(idLampada)        → cria o fio virtual interruptor → lâmpada (devolve { ok, motivo })\n *   deixarDeComandar(idLampada)\n *   energizado()               → há energia chegando pelo circuito?  circuito() → { nome, disjuntorA, ligado, desarmado }\n *   abrir() / fechar()         → vista \"por dentro\" (placa puxada, bornes, conectores de emenda, eletroduto)\n */\nfunction Start() {}\nfunction Update() {}\nvar _debounceAte = 0;\n/** Gatilho \"Ao Clicar Duas Vezes\". */\nfunction aoClicarDuasVezes() {\n  var agora = Date.now(); if (agora < _debounceAte) return; _debounceAte = agora + 300;\n  alternar();\n}\nfunction alternar() { return Eletrica.alternarInterruptor(obj.id); }\nfunction ligar() { if (!estaLigado()) Eletrica.alternarInterruptor(obj.id); }\nfunction desligar() { if (estaLigado()) Eletrica.alternarInterruptor(obj.id); }\nfunction estaLigado() { return Eletrica.eDe(obj).ligado !== false; }\nfunction lampadas() { return (Eletrica.dados().ligacoes || []).filter(function (l) { return l.de === obj.id; }).map(function (l) { return l.para; }); }\nfunction comandar(idLampada) { return Eletrica.ligar(obj.id, idLampada); }\nfunction deixarDeComandar(idLampada) { return EletricaDisp.desligarFio(obj.id, idLampada); }\nfunction energizado() { var st = Eletrica.estado; return !!(st && st.res && st.res.alimentados.has(obj.id)); }\nfunction circuito() { var id = Eletrica.eDe(obj).circuitoId; return (Eletrica.dados().circuitos || []).find(function (c) { return c.id === id; }) || null; }\nfunction abrir() { EletricaDisp.abrir(obj.id, true); }\nfunction fechar() { EletricaDisp.abrir(obj.id, false); }\nfunction tirarTampa() { return EletricaDisp.tampa(obj.id, false); }   // [158ª]\nfunction colocarTampa() { return EletricaDisp.tampa(obj.id, true); }\n"
+      },
+      {
+       "id": "comp_icgpwd2",
+       "type": "EventTrigger",
+       "enabled": true,
+       "events": [
+        {
+         "event": "onDoubleClick",
+         "actions": [
+          {
+           "targetComponentId": "comp_o01k9da",
+           "method": "aoClicarDuasVezes",
+           "args": []
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "itemIds": [],
+     "ligado": true
+    },
+    {
+     "id": "ex250-sw1",
+     "x": -0.09999999999999998,
+     "y": 0.12,
+     "tipo": "interruptor-bipolar",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-15T19:15:33.293Z",
+     "nome": "Interruptor-bipolar.001",
+     "layerId": "ex250-l1",
+     "classes": [
+      "interruptor-bipolar"
+     ],
+     "forma": "retangulo",
+     "largura": 0.083,
+     "profundidade": 0.03,
+     "altura": 0.12,
+     "cor": "#f3f3f0",
+     "components": [
+      {
+       "id": "comp_ttp0g3t",
+       "type": "Script",
+       "enabled": true,
+       "code": "/**\n * INTERRUPTOR — DUPLO CLIQUE (Ver em 3D › Modo Navegação) liga/desliga; a tecla anima. Estado: obj.eletrica.ligado (true = fechado).\n * Funções (chame de outros Scripts):\n *   ligar(), desligar(), alternar(), estaLigado()\n *   lampadas()                 → ids das lâmpadas que este interruptor comanda (fio virtual)\n *   comandar(idLampada)        → cria o fio virtual interruptor → lâmpada (devolve { ok, motivo })\n *   deixarDeComandar(idLampada)\n *   energizado()               → há energia chegando pelo circuito?  circuito() → { nome, disjuntorA, ligado, desarmado }\n *   abrir() / fechar()         → vista \"por dentro\" (placa puxada, bornes, conectores de emenda, eletroduto)\n */\nfunction Start() {}\nfunction Update() {}\nvar _debounceAte = 0;\n/** Gatilho \"Ao Clicar Duas Vezes\". */\nfunction aoClicarDuasVezes() {\n  var agora = Date.now(); if (agora < _debounceAte) return; _debounceAte = agora + 300;\n  alternar();\n}\nfunction alternar() { return Eletrica.alternarInterruptor(obj.id); }\nfunction ligar() { if (!estaLigado()) Eletrica.alternarInterruptor(obj.id); }\nfunction desligar() { if (estaLigado()) Eletrica.alternarInterruptor(obj.id); }\nfunction estaLigado() { return Eletrica.eDe(obj).ligado !== false; }\nfunction lampadas() { return (Eletrica.dados().ligacoes || []).filter(function (l) { return l.de === obj.id; }).map(function (l) { return l.para; }); }\nfunction comandar(idLampada) { return Eletrica.ligar(obj.id, idLampada); }\nfunction deixarDeComandar(idLampada) { return EletricaDisp.desligarFio(obj.id, idLampada); }\nfunction energizado() { var st = Eletrica.estado; return !!(st && st.res && st.res.alimentados.has(obj.id)); }\nfunction circuito() { var id = Eletrica.eDe(obj).circuitoId; return (Eletrica.dados().circuitos || []).find(function (c) { return c.id === id; }) || null; }\nfunction abrir() { EletricaDisp.abrir(obj.id, true); }\nfunction fechar() { EletricaDisp.abrir(obj.id, false); }\nfunction tirarTampa() { return EletricaDisp.tampa(obj.id, false); }   // [158ª]\nfunction colocarTampa() { return EletricaDisp.tampa(obj.id, true); }\n"
+      },
+      {
+       "id": "comp_k82v8rr",
+       "type": "EventTrigger",
+       "enabled": true,
+       "events": [
+        {
+         "event": "onDoubleClick",
+         "actions": [
+          {
+           "targetComponentId": "comp_ttp0g3t",
+           "method": "aoClicarDuasVezes",
+           "args": []
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "itemIds": []
+    },
+    {
+     "id": "ex250-sw2",
+     "x": 0.8,
+     "y": 0.12,
+     "tipo": "interruptor-luminoso",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-15T19:15:33.294Z",
+     "nome": "Interruptor-luminoso.001",
+     "layerId": "ex250-l1",
+     "classes": [
+      "interruptor-luminoso"
+     ],
+     "forma": "retangulo",
+     "largura": 0.083,
+     "profundidade": 0.03,
+     "altura": 0.12,
+     "cor": "#f3f3f0",
+     "components": [
+      {
+       "id": "comp_68zubg0",
+       "type": "Script",
+       "enabled": true,
+       "code": "/**\n * INTERRUPTOR — DUPLO CLIQUE (Ver em 3D › Modo Navegação) liga/desliga; a tecla anima. Estado: obj.eletrica.ligado (true = fechado).\n * Funções (chame de outros Scripts):\n *   ligar(), desligar(), alternar(), estaLigado()\n *   lampadas()                 → ids das lâmpadas que este interruptor comanda (fio virtual)\n *   comandar(idLampada)        → cria o fio virtual interruptor → lâmpada (devolve { ok, motivo })\n *   deixarDeComandar(idLampada)\n *   energizado()               → há energia chegando pelo circuito?  circuito() → { nome, disjuntorA, ligado, desarmado }\n *   abrir() / fechar()         → vista \"por dentro\" (placa puxada, bornes, conectores de emenda, eletroduto)\n */\nfunction Start() {}\nfunction Update() {}\nvar _debounceAte = 0;\n/** Gatilho \"Ao Clicar Duas Vezes\". */\nfunction aoClicarDuasVezes() {\n  var agora = Date.now(); if (agora < _debounceAte) return; _debounceAte = agora + 300;\n  alternar();\n}\nfunction alternar() { return Eletrica.alternarInterruptor(obj.id); }\nfunction ligar() { if (!estaLigado()) Eletrica.alternarInterruptor(obj.id); }\nfunction desligar() { if (estaLigado()) Eletrica.alternarInterruptor(obj.id); }\nfunction estaLigado() { return Eletrica.eDe(obj).ligado !== false; }\nfunction lampadas() { return (Eletrica.dados().ligacoes || []).filter(function (l) { return l.de === obj.id; }).map(function (l) { return l.para; }); }\nfunction comandar(idLampada) { return Eletrica.ligar(obj.id, idLampada); }\nfunction deixarDeComandar(idLampada) { return EletricaDisp.desligarFio(obj.id, idLampada); }\nfunction energizado() { var st = Eletrica.estado; return !!(st && st.res && st.res.alimentados.has(obj.id)); }\nfunction circuito() { var id = Eletrica.eDe(obj).circuitoId; return (Eletrica.dados().circuitos || []).find(function (c) { return c.id === id; }) || null; }\nfunction abrir() { EletricaDisp.abrir(obj.id, true); }\nfunction fechar() { EletricaDisp.abrir(obj.id, false); }\nfunction tirarTampa() { return EletricaDisp.tampa(obj.id, false); }   // [158ª]\nfunction colocarTampa() { return EletricaDisp.tampa(obj.id, true); }\n"
+      },
+      {
+       "id": "comp_slf00db",
+       "type": "EventTrigger",
+       "enabled": true,
+       "events": [
+        {
+         "event": "onDoubleClick",
+         "actions": [
+          {
+           "targetComponentId": "comp_68zubg0",
+           "method": "aoClicarDuasVezes",
+           "args": []
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "itemIds": []
+    },
+    {
+     "id": "ex250-sw3",
+     "x": 1.7000000000000002,
+     "y": 0.12,
+     "tipo": "interruptor-dimmer",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-15T19:15:33.294Z",
+     "nome": "Interruptor-dimmer.001",
+     "layerId": "ex250-l1",
+     "classes": [
+      "interruptor-dimmer"
+     ],
+     "forma": "retangulo",
+     "largura": 0.083,
+     "profundidade": 0.03,
+     "altura": 0.12,
+     "cor": "#f3f3f0",
+     "components": [
+      {
+       "id": "comp_7370ew2",
+       "type": "Script",
+       "enabled": true,
+       "code": "/**\n * INTERRUPTOR — DUPLO CLIQUE (Ver em 3D › Modo Navegação) liga/desliga; a tecla anima. Estado: obj.eletrica.ligado (true = fechado).\n * Funções (chame de outros Scripts):\n *   ligar(), desligar(), alternar(), estaLigado()\n *   lampadas()                 → ids das lâmpadas que este interruptor comanda (fio virtual)\n *   comandar(idLampada)        → cria o fio virtual interruptor → lâmpada (devolve { ok, motivo })\n *   deixarDeComandar(idLampada)\n *   energizado()               → há energia chegando pelo circuito?  circuito() → { nome, disjuntorA, ligado, desarmado }\n *   abrir() / fechar()         → vista \"por dentro\" (placa puxada, bornes, conectores de emenda, eletroduto)\n */\nfunction Start() {}\nfunction Update() {}\nvar _debounceAte = 0;\n/** Gatilho \"Ao Clicar Duas Vezes\". */\nfunction aoClicarDuasVezes() {\n  var agora = Date.now(); if (agora < _debounceAte) return; _debounceAte = agora + 300;\n  alternar();\n}\nfunction alternar() { return Eletrica.alternarInterruptor(obj.id); }\nfunction ligar() { if (!estaLigado()) Eletrica.alternarInterruptor(obj.id); }\nfunction desligar() { if (estaLigado()) Eletrica.alternarInterruptor(obj.id); }\nfunction estaLigado() { return Eletrica.eDe(obj).ligado !== false; }\nfunction lampadas() { return (Eletrica.dados().ligacoes || []).filter(function (l) { return l.de === obj.id; }).map(function (l) { return l.para; }); }\nfunction comandar(idLampada) { return Eletrica.ligar(obj.id, idLampada); }\nfunction deixarDeComandar(idLampada) { return EletricaDisp.desligarFio(obj.id, idLampada); }\nfunction energizado() { var st = Eletrica.estado; return !!(st && st.res && st.res.alimentados.has(obj.id)); }\nfunction circuito() { var id = Eletrica.eDe(obj).circuitoId; return (Eletrica.dados().circuitos || []).find(function (c) { return c.id === id; }) || null; }\nfunction abrir() { EletricaDisp.abrir(obj.id, true); }\nfunction fechar() { EletricaDisp.abrir(obj.id, false); }\nfunction tirarTampa() { return EletricaDisp.tampa(obj.id, false); }   // [158ª]\nfunction colocarTampa() { return EletricaDisp.tampa(obj.id, true); }\n"
+      },
+      {
+       "id": "comp_tsaizck",
+       "type": "EventTrigger",
+       "enabled": true,
+       "events": [
+        {
+         "event": "onDoubleClick",
+         "actions": [
+          {
+           "targetComponentId": "comp_7370ew2",
+           "method": "aoClicarDuasVezes",
+           "args": []
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "itemIds": [],
+     "eletrica": {
+      "circuitoId": "c_mzetsc",
+      "nivel": 0.6
+     }
+    },
+    {
+     "id": "ex250-sw4",
+     "x": 2.6,
+     "y": 0.12,
+     "tipo": "interruptor-ventilador",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-15T19:15:33.294Z",
+     "nome": "Interruptor-ventilador.001",
+     "layerId": "ex250-l1",
+     "classes": [
+      "interruptor-ventilador"
+     ],
+     "forma": "retangulo",
+     "largura": 0.083,
+     "profundidade": 0.03,
+     "altura": 0.12,
+     "cor": "#f3f3f0",
+     "components": [
+      {
+       "id": "comp_h8vrze6",
+       "type": "Script",
+       "enabled": true,
+       "code": "/**\n * INTERRUPTOR — DUPLO CLIQUE (Ver em 3D › Modo Navegação) liga/desliga; a tecla anima. Estado: obj.eletrica.ligado (true = fechado).\n * Funções (chame de outros Scripts):\n *   ligar(), desligar(), alternar(), estaLigado()\n *   lampadas()                 → ids das lâmpadas que este interruptor comanda (fio virtual)\n *   comandar(idLampada)        → cria o fio virtual interruptor → lâmpada (devolve { ok, motivo })\n *   deixarDeComandar(idLampada)\n *   energizado()               → há energia chegando pelo circuito?  circuito() → { nome, disjuntorA, ligado, desarmado }\n *   abrir() / fechar()         → vista \"por dentro\" (placa puxada, bornes, conectores de emenda, eletroduto)\n */\nfunction Start() {}\nfunction Update() {}\nvar _debounceAte = 0;\n/** Gatilho \"Ao Clicar Duas Vezes\". */\nfunction aoClicarDuasVezes() {\n  var agora = Date.now(); if (agora < _debounceAte) return; _debounceAte = agora + 300;\n  alternar();\n}\nfunction alternar() { return Eletrica.alternarInterruptor(obj.id); }\nfunction ligar() { if (!estaLigado()) Eletrica.alternarInterruptor(obj.id); }\nfunction desligar() { if (estaLigado()) Eletrica.alternarInterruptor(obj.id); }\nfunction estaLigado() { return Eletrica.eDe(obj).ligado !== false; }\nfunction lampadas() { return (Eletrica.dados().ligacoes || []).filter(function (l) { return l.de === obj.id; }).map(function (l) { return l.para; }); }\nfunction comandar(idLampada) { return Eletrica.ligar(obj.id, idLampada); }\nfunction deixarDeComandar(idLampada) { return EletricaDisp.desligarFio(obj.id, idLampada); }\nfunction energizado() { var st = Eletrica.estado; return !!(st && st.res && st.res.alimentados.has(obj.id)); }\nfunction circuito() { var id = Eletrica.eDe(obj).circuitoId; return (Eletrica.dados().circuitos || []).find(function (c) { return c.id === id; }) || null; }\nfunction abrir() { EletricaDisp.abrir(obj.id, true); }\nfunction fechar() { EletricaDisp.abrir(obj.id, false); }\nfunction tirarTampa() { return EletricaDisp.tampa(obj.id, false); }   // [158ª]\nfunction colocarTampa() { return EletricaDisp.tampa(obj.id, true); }\n"
+      },
+      {
+       "id": "comp_eeol3yh",
+       "type": "EventTrigger",
+       "enabled": true,
+       "events": [
+        {
+         "event": "onDoubleClick",
+         "actions": [
+          {
+           "targetComponentId": "comp_h8vrze6",
+           "method": "aoClicarDuasVezes",
+           "args": []
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "itemIds": []
+    },
+    {
+     "id": "ex250-sw5",
+     "x": 3.5,
+     "y": 0.12,
+     "tipo": "interruptor-touch",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-15T19:15:33.294Z",
+     "nome": "Interruptor-touch.001",
+     "layerId": "ex250-l1",
+     "classes": [
+      "interruptor-touch"
+     ],
+     "forma": "retangulo",
+     "largura": 0.083,
+     "profundidade": 0.03,
+     "altura": 0.12,
+     "cor": "#f3f3f0",
+     "components": [
+      {
+       "id": "comp_ptlw3fb",
+       "type": "Script",
+       "enabled": true,
+       "code": "/**\n * INTERRUPTOR — DUPLO CLIQUE (Ver em 3D › Modo Navegação) liga/desliga; a tecla anima. Estado: obj.eletrica.ligado (true = fechado).\n * Funções (chame de outros Scripts):\n *   ligar(), desligar(), alternar(), estaLigado()\n *   lampadas()                 → ids das lâmpadas que este interruptor comanda (fio virtual)\n *   comandar(idLampada)        → cria o fio virtual interruptor → lâmpada (devolve { ok, motivo })\n *   deixarDeComandar(idLampada)\n *   energizado()               → há energia chegando pelo circuito?  circuito() → { nome, disjuntorA, ligado, desarmado }\n *   abrir() / fechar()         → vista \"por dentro\" (placa puxada, bornes, conectores de emenda, eletroduto)\n */\nfunction Start() {}\nfunction Update() {}\nvar _debounceAte = 0;\n/** Gatilho \"Ao Clicar Duas Vezes\". */\nfunction aoClicarDuasVezes() {\n  var agora = Date.now(); if (agora < _debounceAte) return; _debounceAte = agora + 300;\n  alternar();\n}\nfunction alternar() { return Eletrica.alternarInterruptor(obj.id); }\nfunction ligar() { if (!estaLigado()) Eletrica.alternarInterruptor(obj.id); }\nfunction desligar() { if (estaLigado()) Eletrica.alternarInterruptor(obj.id); }\nfunction estaLigado() { return Eletrica.eDe(obj).ligado !== false; }\nfunction lampadas() { return (Eletrica.dados().ligacoes || []).filter(function (l) { return l.de === obj.id; }).map(function (l) { return l.para; }); }\nfunction comandar(idLampada) { return Eletrica.ligar(obj.id, idLampada); }\nfunction deixarDeComandar(idLampada) { return EletricaDisp.desligarFio(obj.id, idLampada); }\nfunction energizado() { var st = Eletrica.estado; return !!(st && st.res && st.res.alimentados.has(obj.id)); }\nfunction circuito() { var id = Eletrica.eDe(obj).circuitoId; return (Eletrica.dados().circuitos || []).find(function (c) { return c.id === id; }) || null; }\nfunction abrir() { EletricaDisp.abrir(obj.id, true); }\nfunction fechar() { EletricaDisp.abrir(obj.id, false); }\nfunction tirarTampa() { return EletricaDisp.tampa(obj.id, false); }   // [158ª]\nfunction colocarTampa() { return EletricaDisp.tampa(obj.id, true); }\n"
+      },
+      {
+       "id": "comp_38pgn3y",
+       "type": "EventTrigger",
+       "enabled": true,
+       "events": [
+        {
+         "event": "onDoubleClick",
+         "actions": [
+          {
+           "targetComponentId": "comp_ptlw3fb",
+           "method": "aoClicarDuasVezes",
+           "args": []
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "itemIds": []
+    },
+    {
+     "id": "ex250-sw6",
+     "x": 4.4,
+     "y": 0.12,
+     "tipo": "interruptor-sensor",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-15T19:15:33.294Z",
+     "nome": "Interruptor-sensor.001",
+     "layerId": "ex250-l1",
+     "classes": [
+      "interruptor-sensor"
+     ],
+     "forma": "retangulo",
+     "largura": 0.083,
+     "profundidade": 0.03,
+     "altura": 0.12,
+     "cor": "#f3f3f0",
+     "components": [
+      {
+       "id": "comp_mn4o9m1",
+       "type": "Script",
+       "enabled": true,
+       "code": "/**\n * INTERRUPTOR — DUPLO CLIQUE (Ver em 3D › Modo Navegação) liga/desliga; a tecla anima. Estado: obj.eletrica.ligado (true = fechado).\n * Funções (chame de outros Scripts):\n *   ligar(), desligar(), alternar(), estaLigado()\n *   lampadas()                 → ids das lâmpadas que este interruptor comanda (fio virtual)\n *   comandar(idLampada)        → cria o fio virtual interruptor → lâmpada (devolve { ok, motivo })\n *   deixarDeComandar(idLampada)\n *   energizado()               → há energia chegando pelo circuito?  circuito() → { nome, disjuntorA, ligado, desarmado }\n *   abrir() / fechar()         → vista \"por dentro\" (placa puxada, bornes, conectores de emenda, eletroduto)\n */\nfunction Start() {}\nfunction Update() {}\nvar _debounceAte = 0;\n/** Gatilho \"Ao Clicar Duas Vezes\". */\nfunction aoClicarDuasVezes() {\n  var agora = Date.now(); if (agora < _debounceAte) return; _debounceAte = agora + 300;\n  alternar();\n}\nfunction alternar() { return Eletrica.alternarInterruptor(obj.id); }\nfunction ligar() { if (!estaLigado()) Eletrica.alternarInterruptor(obj.id); }\nfunction desligar() { if (estaLigado()) Eletrica.alternarInterruptor(obj.id); }\nfunction estaLigado() { return Eletrica.eDe(obj).ligado !== false; }\nfunction lampadas() { return (Eletrica.dados().ligacoes || []).filter(function (l) { return l.de === obj.id; }).map(function (l) { return l.para; }); }\nfunction comandar(idLampada) { return Eletrica.ligar(obj.id, idLampada); }\nfunction deixarDeComandar(idLampada) { return EletricaDisp.desligarFio(obj.id, idLampada); }\nfunction energizado() { var st = Eletrica.estado; return !!(st && st.res && st.res.alimentados.has(obj.id)); }\nfunction circuito() { var id = Eletrica.eDe(obj).circuitoId; return (Eletrica.dados().circuitos || []).find(function (c) { return c.id === id; }) || null; }\nfunction abrir() { EletricaDisp.abrir(obj.id, true); }\nfunction fechar() { EletricaDisp.abrir(obj.id, false); }\nfunction tirarTampa() { return EletricaDisp.tampa(obj.id, false); }   // [158ª]\nfunction colocarTampa() { return EletricaDisp.tampa(obj.id, true); }\n"
+      },
+      {
+       "id": "comp_noaq3y9",
+       "type": "EventTrigger",
+       "enabled": true,
+       "events": [
+        {
+         "event": "onDoubleClick",
+         "actions": [
+          {
+           "targetComponentId": "comp_mn4o9m1",
+           "method": "aoClicarDuasVezes",
+           "args": []
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "itemIds": []
+    },
+    {
+     "id": "ex250-sw7",
+     "x": 5.3,
+     "y": 0.12,
+     "tipo": "interruptor-chave",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-15T19:15:33.294Z",
+     "nome": "Interruptor-chave.001",
+     "layerId": "ex250-l1",
+     "classes": [
+      "interruptor-chave"
+     ],
+     "forma": "retangulo",
+     "largura": 0.083,
+     "profundidade": 0.03,
+     "altura": 0.12,
+     "cor": "#f3f3f0",
+     "components": [
+      {
+       "id": "comp_r3637xt",
+       "type": "Script",
+       "enabled": true,
+       "code": "/**\n * INTERRUPTOR — DUPLO CLIQUE (Ver em 3D › Modo Navegação) liga/desliga; a tecla anima. Estado: obj.eletrica.ligado (true = fechado).\n * Funções (chame de outros Scripts):\n *   ligar(), desligar(), alternar(), estaLigado()\n *   lampadas()                 → ids das lâmpadas que este interruptor comanda (fio virtual)\n *   comandar(idLampada)        → cria o fio virtual interruptor → lâmpada (devolve { ok, motivo })\n *   deixarDeComandar(idLampada)\n *   energizado()               → há energia chegando pelo circuito?  circuito() → { nome, disjuntorA, ligado, desarmado }\n *   abrir() / fechar()         → vista \"por dentro\" (placa puxada, bornes, conectores de emenda, eletroduto)\n */\nfunction Start() {}\nfunction Update() {}\nvar _debounceAte = 0;\n/** Gatilho \"Ao Clicar Duas Vezes\". */\nfunction aoClicarDuasVezes() {\n  var agora = Date.now(); if (agora < _debounceAte) return; _debounceAte = agora + 300;\n  alternar();\n}\nfunction alternar() { return Eletrica.alternarInterruptor(obj.id); }\nfunction ligar() { if (!estaLigado()) Eletrica.alternarInterruptor(obj.id); }\nfunction desligar() { if (estaLigado()) Eletrica.alternarInterruptor(obj.id); }\nfunction estaLigado() { return Eletrica.eDe(obj).ligado !== false; }\nfunction lampadas() { return (Eletrica.dados().ligacoes || []).filter(function (l) { return l.de === obj.id; }).map(function (l) { return l.para; }); }\nfunction comandar(idLampada) { return Eletrica.ligar(obj.id, idLampada); }\nfunction deixarDeComandar(idLampada) { return EletricaDisp.desligarFio(obj.id, idLampada); }\nfunction energizado() { var st = Eletrica.estado; return !!(st && st.res && st.res.alimentados.has(obj.id)); }\nfunction circuito() { var id = Eletrica.eDe(obj).circuitoId; return (Eletrica.dados().circuitos || []).find(function (c) { return c.id === id; }) || null; }\nfunction abrir() { EletricaDisp.abrir(obj.id, true); }\nfunction fechar() { EletricaDisp.abrir(obj.id, false); }\nfunction tirarTampa() { return EletricaDisp.tampa(obj.id, false); }   // [158ª]\nfunction colocarTampa() { return EletricaDisp.tampa(obj.id, true); }\n"
+      },
+      {
+       "id": "comp_sf7wdsu",
+       "type": "EventTrigger",
+       "enabled": true,
+       "events": [
+        {
+         "event": "onDoubleClick",
+         "actions": [
+          {
+           "targetComponentId": "comp_r3637xt",
+           "method": "aoClicarDuasVezes",
+           "args": []
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "itemIds": []
+    },
+    {
+     "id": "ex250-sw8",
+     "x": 6.2,
+     "y": 0.12,
+     "tipo": "interruptor-alavanca",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-15T19:15:33.294Z",
+     "nome": "Interruptor-alavanca.001",
+     "layerId": "ex250-l1",
+     "classes": [
+      "interruptor-alavanca"
+     ],
+     "forma": "retangulo",
+     "largura": 0.083,
+     "profundidade": 0.03,
+     "altura": 0.12,
+     "cor": "#f3f3f0",
+     "components": [
+      {
+       "id": "comp_umru4dp",
+       "type": "Script",
+       "enabled": true,
+       "code": "/**\n * INTERRUPTOR — DUPLO CLIQUE (Ver em 3D › Modo Navegação) liga/desliga; a tecla anima. Estado: obj.eletrica.ligado (true = fechado).\n * Funções (chame de outros Scripts):\n *   ligar(), desligar(), alternar(), estaLigado()\n *   lampadas()                 → ids das lâmpadas que este interruptor comanda (fio virtual)\n *   comandar(idLampada)        → cria o fio virtual interruptor → lâmpada (devolve { ok, motivo })\n *   deixarDeComandar(idLampada)\n *   energizado()               → há energia chegando pelo circuito?  circuito() → { nome, disjuntorA, ligado, desarmado }\n *   abrir() / fechar()         → vista \"por dentro\" (placa puxada, bornes, conectores de emenda, eletroduto)\n */\nfunction Start() {}\nfunction Update() {}\nvar _debounceAte = 0;\n/** Gatilho \"Ao Clicar Duas Vezes\". */\nfunction aoClicarDuasVezes() {\n  var agora = Date.now(); if (agora < _debounceAte) return; _debounceAte = agora + 300;\n  alternar();\n}\nfunction alternar() { return Eletrica.alternarInterruptor(obj.id); }\nfunction ligar() { if (!estaLigado()) Eletrica.alternarInterruptor(obj.id); }\nfunction desligar() { if (estaLigado()) Eletrica.alternarInterruptor(obj.id); }\nfunction estaLigado() { return Eletrica.eDe(obj).ligado !== false; }\nfunction lampadas() { return (Eletrica.dados().ligacoes || []).filter(function (l) { return l.de === obj.id; }).map(function (l) { return l.para; }); }\nfunction comandar(idLampada) { return Eletrica.ligar(obj.id, idLampada); }\nfunction deixarDeComandar(idLampada) { return EletricaDisp.desligarFio(obj.id, idLampada); }\nfunction energizado() { var st = Eletrica.estado; return !!(st && st.res && st.res.alimentados.has(obj.id)); }\nfunction circuito() { var id = Eletrica.eDe(obj).circuitoId; return (Eletrica.dados().circuitos || []).find(function (c) { return c.id === id; }) || null; }\nfunction abrir() { EletricaDisp.abrir(obj.id, true); }\nfunction fechar() { EletricaDisp.abrir(obj.id, false); }\nfunction tirarTampa() { return EletricaDisp.tampa(obj.id, false); }   // [158ª]\nfunction colocarTampa() { return EletricaDisp.tampa(obj.id, true); }\n"
+      },
+      {
+       "id": "comp_dizmy2l",
+       "type": "EventTrigger",
+       "enabled": true,
+       "events": [
+        {
+         "event": "onDoubleClick",
+         "actions": [
+          {
+           "targetComponentId": "comp_umru4dp",
+           "method": "aoClicarDuasVezes",
+           "args": []
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "itemIds": []
+    },
+    {
+     "id": "ex250-sw9",
+     "x": 7.1,
+     "y": 0.12,
+     "tipo": "interruptor-cartao",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-15T19:15:33.294Z",
+     "nome": "Interruptor-cartao.001",
+     "layerId": "ex250-l1",
+     "classes": [
+      "interruptor-cartao"
+     ],
+     "forma": "retangulo",
+     "largura": 0.083,
+     "profundidade": 0.03,
+     "altura": 0.12,
+     "cor": "#f3f3f0",
+     "components": [
+      {
+       "id": "comp_lk5l8kz",
+       "type": "Script",
+       "enabled": true,
+       "code": "/**\n * INTERRUPTOR — DUPLO CLIQUE (Ver em 3D › Modo Navegação) liga/desliga; a tecla anima. Estado: obj.eletrica.ligado (true = fechado).\n * Funções (chame de outros Scripts):\n *   ligar(), desligar(), alternar(), estaLigado()\n *   lampadas()                 → ids das lâmpadas que este interruptor comanda (fio virtual)\n *   comandar(idLampada)        → cria o fio virtual interruptor → lâmpada (devolve { ok, motivo })\n *   deixarDeComandar(idLampada)\n *   energizado()               → há energia chegando pelo circuito?  circuito() → { nome, disjuntorA, ligado, desarmado }\n *   abrir() / fechar()         → vista \"por dentro\" (placa puxada, bornes, conectores de emenda, eletroduto)\n */\nfunction Start() {}\nfunction Update() {}\nvar _debounceAte = 0;\n/** Gatilho \"Ao Clicar Duas Vezes\". */\nfunction aoClicarDuasVezes() {\n  var agora = Date.now(); if (agora < _debounceAte) return; _debounceAte = agora + 300;\n  alternar();\n}\nfunction alternar() { return Eletrica.alternarInterruptor(obj.id); }\nfunction ligar() { if (!estaLigado()) Eletrica.alternarInterruptor(obj.id); }\nfunction desligar() { if (estaLigado()) Eletrica.alternarInterruptor(obj.id); }\nfunction estaLigado() { return Eletrica.eDe(obj).ligado !== false; }\nfunction lampadas() { return (Eletrica.dados().ligacoes || []).filter(function (l) { return l.de === obj.id; }).map(function (l) { return l.para; }); }\nfunction comandar(idLampada) { return Eletrica.ligar(obj.id, idLampada); }\nfunction deixarDeComandar(idLampada) { return EletricaDisp.desligarFio(obj.id, idLampada); }\nfunction energizado() { var st = Eletrica.estado; return !!(st && st.res && st.res.alimentados.has(obj.id)); }\nfunction circuito() { var id = Eletrica.eDe(obj).circuitoId; return (Eletrica.dados().circuitos || []).find(function (c) { return c.id === id; }) || null; }\nfunction abrir() { EletricaDisp.abrir(obj.id, true); }\nfunction fechar() { EletricaDisp.abrir(obj.id, false); }\nfunction tirarTampa() { return EletricaDisp.tampa(obj.id, false); }   // [158ª]\nfunction colocarTampa() { return EletricaDisp.tampa(obj.id, true); }\n"
+      },
+      {
+       "id": "comp_obxjmhd",
+       "type": "EventTrigger",
+       "enabled": true,
+       "events": [
+        {
+         "event": "onDoubleClick",
+         "actions": [
+          {
+           "targetComponentId": "comp_lk5l8kz",
+           "method": "aoClicarDuasVezes",
+           "args": []
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "itemIds": [],
+     "eletrica": {
+      "cartao": true
+     }
+    },
+    {
+     "id": "ex250-qd",
+     "x": -1.88,
+     "y": 1.2,
+     "tipo": "quadro-distribuicao",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-15T19:15:33.295Z",
+     "nome": "Quadro-distribuicao.001",
+     "layerId": "ex250-l1",
+     "classes": [
+      "quadro-distribuicao"
+     ],
+     "forma": "retangulo",
+     "largura": 0.4,
+     "profundidade": 0.4,
+     "altura": 0.5,
+     "cor": "#8a92a3",
+     "components": [
+      {
+       "id": "comp_ln3aws5",
+       "type": "Script",
+       "enabled": true,
+       "code": "/**\n * QUADRO DE DISTRIBUIÇÃO — DUPLO CLIQUE (Modo Navegação) abre/fecha a porta (como a Porta). Clique (Modo Edição) abre o painel de disjuntores.\n * Funções: abrirPorta(), fecharPorta(), circuitos() → [{ id, nome, disjuntorA, ligado, desarmado }],\n *   desligarCircuito(nomeOuId), ligarCircuito(nomeOuId) (religar = rearmar), desligarGeral(), ligarGeral(), painel().\n */\nfunction Start() {}\nfunction Update() {}\nvar _debounceAte = 0;\nfunction aoClicarDuasVezes() {\n  var agora = Date.now(); if (agora < _debounceAte) return; _debounceAte = agora + 300;\n  EletricaDisp.abrir(obj.id, !(obj.placa && obj.placa.aberto));\n}\nfunction abrirPorta() { EletricaDisp.abrir(obj.id, true); }\nfunction fecharPorta() { EletricaDisp.abrir(obj.id, false); }\nfunction circuitos() { return (Eletrica.dados().circuitos || []).filter(function (c) { return c.quadroId === obj.id; }); }\nfunction _c(x) { return circuitos().find(function (c) { return c.id === x || c.nome === x; }); }\nfunction desligarCircuito(x) { var c = _c(x); if (c) Eletrica.alternarCircuito(c.id, false); }\nfunction ligarCircuito(x) { var c = _c(x); if (c) Eletrica.alternarCircuito(c.id, true); }\nfunction desligarGeral() { Eletrica.alternarGeral(obj.id, false); }\nfunction ligarGeral() { Eletrica.alternarGeral(obj.id, true); }\nfunction painel() { if (Eletrica.UI) Eletrica.UI.abrirPainel(obj.id); }\n"
+      },
+      {
+       "id": "comp_v5zzv1d",
+       "type": "EventTrigger",
+       "enabled": true,
+       "events": [
+        {
+         "event": "onDoubleClick",
+         "actions": [
+          {
+           "targetComponentId": "comp_ln3aws5",
+           "method": "aoClicarDuasVezes",
+           "args": []
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "itemIds": []
+    },
+    {
+     "id": "ex250-lum",
+     "x": 2,
+     "y": 3,
+     "tipo": "luminaria",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-15T19:15:33.295Z",
+     "nome": "Luminaria.001",
+     "layerId": "ex250-l1",
+     "classes": [
+      "luminaria"
+     ],
+     "elevacao": 3,
+     "forma": "retangulo",
+     "largura": 1.245,
+     "profundidade": 0.145,
+     "altura": 0.055,
+     "cor": "#f2f3f5",
+     "semY0": true,
+     "_odElevPadrao": true,
+     "itemIds": []
+    },
+    {
+     "id": "ex250-ven",
+     "x": 3,
+     "y": 1.8,
+     "tipo": "ventilador",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-15T19:15:33.295Z",
+     "nome": "Ventilador.001",
+     "layerId": "ex250-l1",
+     "modelo": "teto3",
+     "classes": [
+      "ventilador"
+     ],
+     "forma": "retangulo",
+     "largura": 1.3,
+     "profundidade": 1.3,
+     "altura": 0.5,
+     "cor": "#d7dee6",
+     "elevacao": 2.3,
+     "semY0": true,
+     "_odElevPadrao": true,
+     "itemIds": []
+    }
+   ],
+   "textos": [],
+   "portas": [],
+   "janelas": [],
+   "layers": [
+    {
+     "id": "ex250-l1",
+     "nome": "Camada 1",
+     "visivel": true,
+     "opacidade": 255
+    }
+   ],
+   "criadoEm": "2026-10-15T19:15:33.291Z",
+   "bounds": {
+    "minX": -4,
+    "minY": -4,
+    "maxX": 9,
+    "maxY": 6
+   },
+   "atualizadoEm": "2026-10-15T19:15:33.295Z",
+   "alturaPiso": 2.8,
+   "cameras": [],
+   "medidas2d": [],
+   "tracos2d": [],
+   "parentId": null,
+   "cabos": [],
+   "itens": [],
+   "fotos": [],
+   "pcCabos": [],
+   "eletrica": {
+    "ativo": true,
+    "modo": "virtual",
+    "ligacoes": [
+     {
+      "id": "lig_v6yejlh",
+      "de": "ex250-sw3",
+      "para": "ex250-lum"
+     }
+    ],
+    "circuitos": [
+     {
+      "id": "c_mzetsc",
+      "quadroId": "ex250-qd",
+      "nome": "Iluminação 1",
+      "tipo": "iluminacao",
+      "esquema": "mono",
+      "disjuntorA": 10,
+      "ligado": true,
+      "desarmado": false,
+      "rotas": [],
+      "fase": "R"
+     }
+    ],
+    "comodos": [
+     {
+      "id": "cmd_qs8zi4n",
+      "rotulo": "Cômodo 1",
+      "pontos": [
+       [
+        -2,
+        0
+       ],
+       [
+        9,
+        0
+       ],
+       [
+        9,
+        6
+       ],
+       [
+        -2,
+        6
+       ]
+      ],
+      "origem": "paredes",
+      "isCustomPerimeter": false,
+      "piso": 0
+     }
+    ],
+    "_paredesSig": "[[-2,0,9,0,0],[9,0,9,6,0],[9,6,-2,6,0],[-2,6,-2,0,0]]"
+   },
+   "seguranca": {
+    "alarme": {
+     "estado": "DISARMED",
+     "desde": 1792091737026,
+     "senha": "1234",
+     "atrasoSaida": 10
+    },
+    "usuarios": [
+     {
+      "id": "u1",
+      "nome": "Ana Souza (TI)",
+      "cracha": "000123",
+      "digital": true,
+      "permitido": "todas",
+      "ativo": true
+     },
+     {
+      "id": "u2",
+      "nome": "Bruno Lima (Portaria)",
+      "cracha": "000245",
+      "digital": true,
+      "permitido": "todas",
+      "ativo": true
+     },
+     {
+      "id": "u3",
+      "nome": "Visitante temporário",
+      "cracha": "900001",
+      "digital": false,
+      "permitido": [],
+      "ativo": true
+     }
+    ],
+    "eventos": [],
+    "acessos": []
+   },
+   "banheiro": {
+    "vazamentos": [],
+    "simularUso": true,
+    "usosPorHora": 6
+   },
+   "etiquetas": [],
+   "ambiente": {
+    "insetos": {
+     "ativo": true,
+     "ancoras": []
+    }
+   },
+   "redesProtecao": [],
+   "energia": {
+    "concessionaria": true,
+    "ups": {},
+    "reativo": {
+     "kWhExcedente": 0,
+     "reais": 0,
+     "horasAbaixo": 0
+    },
+    "bipe": true
+   },
+   "orcamento": {
+    "verba": 500000,
+    "precos": {},
+    "desperdicio": {
+     "kWh": 0,
+     "reais": 0
+    },
+    "serie": [
+     {
+      "r": "15 de 16h",
+      "opex": 0,
+      "capex": 9466
+     }
+    ],
+    "bonus": 0,
+    "multasSla": 0,
+    "terceiros": 0,
+    "expediente": [
+     7,
+     19
+    ],
+    "_ultSerie": "288:16"
+   },
+   "chamados": {
+    "lista": [],
+    "pontos": 0,
+    "auto": false,
+    "intervaloH": 8,
+    "n": 0
+   }
+  }
+ ]
+}

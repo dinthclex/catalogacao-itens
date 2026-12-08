@@ -1,0 +1,196 @@
+{
+ "versao": 1,
+ "exportadoEm": "2026-11-30T12:00:00.000Z",
+ "_leiaMe354f": "Portas 20 a 24 na parede de cima (abra no Ver em 3D: E ou duplo clique; a Porta 21 mostra a barra antipânico afundando). Na parede de baixo: porta com maçaneta cilíndrica e marco em U de 25 cm, janelas com requadro/guarnição e cantoneira, e uma porta solta para testar Unir à parede e Escolher a parede. O Texto usa ✓ ✅ 🙈 🙉 🙊 👋 ✋.",
+ "maps": [
+  {
+   "id": "map_exemplo_354f",
+   "nome": "Exemplo 354ª — portas novas, marcos e símbolos",
+   "modo": "manual",
+   "walls": [
+    {
+     "id": "w354f_1",
+     "x1": 0,
+     "y1": 4,
+     "x2": 18,
+     "y2": 4,
+     "espessura": 0.15,
+     "height": 3.2,
+     "layerId": "layer_ex354f",
+     "piso": 0
+    },
+    {
+     "id": "w354f_2",
+     "x1": 0,
+     "y1": 9,
+     "x2": 10,
+     "y2": 9,
+     "espessura": 0.15,
+     "height": 2.8,
+     "layerId": "layer_ex354f",
+     "piso": 0
+    }
+   ],
+   "points": [],
+   "trilha": [],
+   "objects": [
+    {
+     "id": "t354f",
+     "tipo": "texto3d",
+     "forma": "retangulo",
+     "x": 5,
+     "y": 6.5,
+     "angulo": 0,
+     "layerId": "layer_ex354f",
+     "texto3d": {
+      "texto": "ok ✓ ✅ 🙈 🙉 🙊 👋 ✋"
+     },
+     "largura": 3,
+     "profundidade": 0.4,
+     "altura": 0.06,
+     "cor": "#e6e9ee"
+    }
+   ],
+   "textos": [],
+   "portas": [
+    {
+     "id": "p354f_0",
+     "nome": "Porta 20",
+     "tipo": "aluminio_vidro_2f_desiguais",
+     "largura": 1.55,
+     "altura": 2.71,
+     "layerId": "layer_ex354f",
+     "parentWallId": "w354f_1",
+     "posAoLongoDaParede": 1.975,
+     "anguloExtra": 0
+    },
+    {
+     "id": "p354f_1",
+     "nome": "Porta 21",
+     "tipo": "aluminio_vidro_2f_antipanico",
+     "largura": 2.415,
+     "altura": 2.71,
+     "layerId": "layer_ex354f",
+     "parentWallId": "w354f_1",
+     "posAoLongoDaParede": 4.857,
+     "anguloExtra": 0
+    },
+    {
+     "id": "p354f_2",
+     "nome": "Porta 22",
+     "tipo": "aluminio_vidro_2f_iguais",
+     "largura": 1.788,
+     "altura": 2.654,
+     "layerId": "layer_ex354f",
+     "parentWallId": "w354f_1",
+     "posAoLongoDaParede": 7.859,
+     "anguloExtra": 0
+    },
+    {
+     "id": "p354f_3",
+     "nome": "Porta 23",
+     "tipo": "grade_marco_fino",
+     "largura": 0.95,
+     "altura": 2.12,
+     "layerId": "layer_ex354f",
+     "parentWallId": "w354f_1",
+     "posAoLongoDaParede": 10.128,
+     "anguloExtra": 0
+    },
+    {
+     "id": "p354f_4",
+     "nome": "Porta 24",
+     "tipo": "grade_parte_fixa",
+     "largura": 1.48,
+     "altura": 2.145,
+     "layerId": "layer_ex354f",
+     "parentWallId": "w354f_1",
+     "posAoLongoDaParede": 12.243,
+     "anguloExtra": 0
+    },
+    {
+     "id": "p354f_c",
+     "nome": "Porta com maçaneta cilíndrica",
+     "tipo": "padrao",
+     "largura": 0.8,
+     "altura": 2.1,
+     "layerId": "layer_ex354f",
+     "parentWallId": "w354f_2",
+     "posAoLongoDaParede": 2,
+     "anguloExtra": 0,
+     "macaneta334": "cilindrica",
+     "marco331": {
+      "ativo": true,
+      "profundidade": 0.25
+     }
+    },
+    {
+     "id": "p354f_s",
+     "nome": "Porta solta perto da parede (use Unir à parede)",
+     "tipo": "padrao",
+     "largura": 0.8,
+     "altura": 2.1,
+     "layerId": "layer_ex354f",
+     "parentWallId": null,
+     "x": 6,
+     "y": 9,
+     "angulo": 0
+    }
+   ],
+   "janelas": [
+    {
+     "id": "j354f_1",
+     "nome": "Janela com requadro e guarnição",
+     "tipo": "madeira_1vidro",
+     "largura": 1.07,
+     "altura": 0.628,
+     "alturaPeitoril": 1,
+     "layerId": "layer_ex354f",
+     "parentWallId": "w354f_2",
+     "posAoLongoDaParede": 4,
+     "anguloExtra": 0,
+     "marcoJanela354": {
+      "tipo": "guarnicao",
+      "largura": 3,
+      "guarnicao": 6
+     }
+    },
+    {
+     "id": "j354f_2",
+     "nome": "Janela com cantoneira",
+     "tipo": "padrao",
+     "largura": 1.2,
+     "altura": 1.0,
+     "alturaPeitoril": 1,
+     "layerId": "layer_ex354f",
+     "parentWallId": "w354f_2",
+     "posAoLongoDaParede": 8,
+     "anguloExtra": 0,
+     "marcoJanela354": {
+      "tipo": "cantoneira"
+     }
+    }
+   ],
+   "layers": [
+    {
+     "id": "layer_ex354f",
+     "nome": "Portas",
+     "visivel": true,
+     "bloqueada": false,
+     "opacidade": 255,
+     "criadoEm": "2026-11-30T12:00:00.000Z"
+    }
+   ],
+   "bounds": {
+    "minX": 0,
+    "minY": 0,
+    "maxX": 18,
+    "maxY": 10
+   },
+   "parentId": null,
+   "criadoEm": "2026-11-30T12:00:00.000Z",
+   "atualizadoEm": "2026-11-30T12:00:00.000Z",
+   "alturaPiso": 2.8
+  }
+ ]
+}

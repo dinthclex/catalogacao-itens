@@ -1,0 +1,227 @@
+{
+ "versao": 1,
+ "exportadoEm": "2026-12-06T14:52:39Z",
+ "_leiaMe": "[360ª, lote G] Um porão (escavação 4 × 3 × 2 m) com 2 paredes, uma caixa no fundo e uma fileira de blocos. Selecione tudo e copie: o terreno vai junto (painel ⛰️ ao lado do Colar). Cole com ΔX 10, ou marque a 📍 âncora no 3D e cole onde a mira aponta.",
+ "maps": [
+  {
+   "id": "map_ex360g",
+   "nome": "Exemplo 360 — copiar/colar com terreno",
+   "modo": "manual",
+   "walls": [
+    {
+     "id": "ex360g_w1",
+     "x1": 0,
+     "y1": 0,
+     "x2": 4,
+     "y2": 0,
+     "height": 2.6,
+     "espessura": 0.15,
+     "layerId": "layer_ex360g",
+     "piso": 0
+    },
+    {
+     "id": "ex360g_w2",
+     "x1": 4,
+     "y1": 0,
+     "x2": 4,
+     "y2": 3,
+     "height": 2.6,
+     "espessura": 0.15,
+     "layerId": "layer_ex360g",
+     "piso": 0
+    }
+   ],
+   "points": [],
+   "trilha": [],
+   "objects": [
+    {
+     "id": "ex360g_cx",
+     "tipo": "caixa-generica",
+     "x": 2,
+     "y": 1.5,
+     "largura": 0.6,
+     "profundidade": 0.6,
+     "altura": 0.6,
+     "elevacao": -2,
+     "layerId": "layer_ex360g",
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo"
+    }
+   ],
+   "textos": [],
+   "portas": [],
+   "janelas": [],
+   "layers": [
+    {
+     "id": "layer_ex360g",
+     "nome": "Porão",
+     "visivel": true,
+     "bloqueada": false,
+     "opacidade": 100
+    }
+   ],
+   "subsolo": {
+    "tam": 1,
+    "celulas": [
+     "0,-1,0",
+     "0,-2,0",
+     "0,-1,1",
+     "0,-2,1",
+     "0,-1,2",
+     "0,-2,2",
+     "1,-1,0",
+     "1,-2,0",
+     "1,-1,1",
+     "1,-2,1",
+     "1,-1,2",
+     "1,-2,2",
+     "2,-1,0",
+     "2,-2,0",
+     "2,-1,1",
+     "2,-2,1",
+     "2,-1,2",
+     "2,-2,2",
+     "3,-1,0",
+     "3,-2,0",
+     "3,-1,1",
+     "3,-2,1",
+     "3,-1,2",
+     "3,-2,2"
+    ]
+   },
+   "tijolos": [
+    {
+     "id": "ex360g_t0",
+     "nome": "Tijolo.001",
+     "x": 0.05,
+     "y": 0.05,
+     "z": 3.05,
+     "sx": 0.1,
+     "sy": 0.1,
+     "sz": 0.1,
+     "cor": "#c77f4a",
+     "formato": "caixa",
+     "rotY": 0
+    },
+    {
+     "id": "ex360g_t1",
+     "nome": "Tijolo.002",
+     "x": 0.15000000000000002,
+     "y": 0.05,
+     "z": 3.05,
+     "sx": 0.1,
+     "sy": 0.1,
+     "sz": 0.1,
+     "cor": "#c77f4a",
+     "formato": "caixa",
+     "rotY": 0
+    },
+    {
+     "id": "ex360g_t2",
+     "nome": "Tijolo.003",
+     "x": 0.25,
+     "y": 0.05,
+     "z": 3.05,
+     "sx": 0.1,
+     "sy": 0.1,
+     "sz": 0.1,
+     "cor": "#c77f4a",
+     "formato": "caixa",
+     "rotY": 0
+    },
+    {
+     "id": "ex360g_t3",
+     "nome": "Tijolo.004",
+     "x": 0.35000000000000003,
+     "y": 0.05,
+     "z": 3.05,
+     "sx": 0.1,
+     "sy": 0.1,
+     "sz": 0.1,
+     "cor": "#c77f4a",
+     "formato": "caixa",
+     "rotY": 0
+    },
+    {
+     "id": "ex360g_t4",
+     "nome": "Tijolo.005",
+     "x": 0.45,
+     "y": 0.05,
+     "z": 3.05,
+     "sx": 0.1,
+     "sy": 0.1,
+     "sz": 0.1,
+     "cor": "#c77f4a",
+     "formato": "caixa",
+     "rotY": 0
+    },
+    {
+     "id": "ex360g_t5",
+     "nome": "Tijolo.006",
+     "x": 0.55,
+     "y": 0.05,
+     "z": 3.05,
+     "sx": 0.1,
+     "sy": 0.1,
+     "sz": 0.1,
+     "cor": "#c77f4a",
+     "formato": "caixa",
+     "rotY": 0
+    },
+    {
+     "id": "ex360g_t6",
+     "nome": "Tijolo.007",
+     "x": 0.6500000000000001,
+     "y": 0.05,
+     "z": 3.05,
+     "sx": 0.1,
+     "sy": 0.1,
+     "sz": 0.1,
+     "cor": "#c77f4a",
+     "formato": "caixa",
+     "rotY": 0
+    },
+    {
+     "id": "ex360g_t7",
+     "nome": "Tijolo.008",
+     "x": 0.7500000000000001,
+     "y": 0.05,
+     "z": 3.05,
+     "sx": 0.1,
+     "sy": 0.1,
+     "sz": 0.1,
+     "cor": "#c77f4a",
+     "formato": "caixa",
+     "rotY": 0
+    },
+    {
+     "id": "ex360g_t8",
+     "nome": "Tijolo.009",
+     "x": 0.8500000000000001,
+     "y": 0.05,
+     "z": 3.05,
+     "sx": 0.1,
+     "sy": 0.1,
+     "sz": 0.1,
+     "cor": "#c77f4a",
+     "formato": "caixa",
+     "rotY": 0
+    },
+    {
+     "id": "ex360g_t9",
+     "nome": "Tijolo.010",
+     "x": 0.9500000000000001,
+     "y": 0.05,
+     "z": 3.05,
+     "sx": 0.1,
+     "sy": 0.1,
+     "sz": 0.1,
+     "cor": "#c77f4a",
+     "formato": "caixa",
+     "rotY": 0
+    }
+   ]
+  }
+ ]
+}

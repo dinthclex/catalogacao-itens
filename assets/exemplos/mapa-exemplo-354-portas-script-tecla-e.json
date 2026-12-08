@@ -1,0 +1,175 @@
+{
+ "versao": 1,
+ "exportadoEm": "2026-11-29T21:00:00.000Z",
+ "_leiaMe354": "Duas Portas 4 lado a lado, as duas com o Script padrão de abrir/fechar (Gatilho Ao Clicar Duas Vezes). No Ver em 3D: E abre/fecha a porta mirada; com o cursor solto, o duplo clique abre a que está sob o cursor (não a do centro da tela).",
+ "maps": [
+  {
+   "id": "map_ex354a",
+   "nome": "Exemplo 354ª — tecla E e duplo clique nas portas com Script",
+   "modo": "manual",
+   "walls": [
+    {
+     "id": "wall_ex354a",
+     "x1": -3,
+     "y1": 0,
+     "x2": -0.45,
+     "y2": 0,
+     "height": 2.8,
+     "espessura": 0.15,
+     "layerId": "layer_ex354"
+    },
+    {
+     "id": "wall_ex354b",
+     "x1": 1.35,
+     "y1": 0,
+     "x2": 4,
+     "y2": 0,
+     "height": 2.8,
+     "espessura": 0.15,
+     "layerId": "layer_ex354"
+    }
+   ],
+   "points": [],
+   "trilha": [],
+   "objects": [],
+   "textos": [],
+   "portas": [
+    {
+     "id": "porta_ex354_0",
+     "parentWallId": null,
+     "posAoLongoDaParede": 0,
+     "anguloExtra": 0,
+     "piso": 0,
+     "elevacaoBase": 0,
+     "x": 0.0,
+     "y": 0.0,
+     "angulo": 0,
+     "alturaPeitoril": 3.66,
+     "largura": 0.9,
+     "altura": 2.71,
+     "tipo": "aluminio_vidro_bandeira",
+     "abertura": "esquerda",
+     "aberta": false,
+     "comManeneta": true,
+     "nome": "Porta 4 com Script 1",
+     "colorRGB": null,
+     "layerId": "layer_ex354",
+     "criadoEm": "2026-11-23T00:02:47.448Z",
+     "components": [
+      {
+       "id": "comp_bujt4vj",
+       "type": "Script",
+       "enabled": true,
+       "code": "/**\n * Start é chamada antes do primeiro quadro (uma vez, ao iniciar o objeto).\n */\nfunction Start() {\n  // Garante um estado inicial coerente (porta fechada, sem animação em\n  // curso) mesmo se `anguloAbertura` nunca tiver sido definido antes.\n  if (obj.anguloAbertura === undefined) obj.anguloAbertura = obj.aberta ? 90 : 0;\n}\n\n/**\n * Update é chamada uma vez por quadro (a cada frame).\n */\nfunction Update() {\n  // Nada por quadro neste exemplo — a animação suave da folha (e da\n  // maçaneta, quando a porta tiver `comManeneta:true`) já é feita pelo\n  // motor 3D sozinho (Engine3D._updateDoorAnimations), só olhando o\n  // VALOR de obj.anguloAbertura definido abaixo em aoClicarDuasVezes().\n}\n\n// Debounce: evita que um duplo clique durante a animação em curso dispare\n// uma 2ª troca antes da 1ª terminar visualmente. A duração VARIA (ver\n// abaixo), então o debounce é recalculado a cada chamada.\nvar _debounceAte = 0;\n\n// A velocidade com que se dá os 2 cliques do duplo clique influencia a\n// velocidade com que a porta abre/fecha — `view3d._ultimoIntervaloDuploCliqueMs`\n// (disponível pra todo Script) é o intervalo real (ms) entre os 2 cliques\n// do duplo clique mais recente.\nfunction _calcularVelocidadeGrausPorSeg() {\n  var intervaloMs = (typeof view3d !== 'undefined' && view3d && typeof view3d._ultimoIntervaloDuploCliqueMs === 'number')\n    ? view3d._ultimoIntervaloDuploCliqueMs\n    : 300;\n  var MS_MIN = 100, MS_MAX = 600;\n  var t = (Math.max(MS_MIN, Math.min(MS_MAX, intervaloMs)) - MS_MIN) / (MS_MAX - MS_MIN);\n  var DEG_PER_SEC_RAPIDO = 90 / 0.25;\n  var DEG_PER_SEC_LENTO = 90 / 0.8;\n  return DEG_PER_SEC_RAPIDO + (DEG_PER_SEC_LENTO - DEG_PER_SEC_RAPIDO) * t;\n}\n\n/**\n * Chamada pelo Gatilho de Evento \"Ao Clicar Duas Vezes\" (onDoubleClick) —\n * alterna a porta entre aberta (90°) e fechada (0°), na velocidade\n * calculada acima.\n */\nfunction aoClicarDuasVezes() {\n  var agora = Date.now();\n  if (agora < _debounceAte) return;\n  var velocidade = _calcularVelocidadeGrausPorSeg();\n  obj._velocidadeGrausPorSeg = velocidade;\n  _debounceAte = agora + Math.round((90 / velocidade) * 1000) + 50;\n  var estaAberta = (obj.anguloAbertura || 0) > 45;\n  obj.anguloAbertura = estaAberta ? 0 : 90;\n}\n"
+      },
+      {
+       "id": "comp_y01yhdo",
+       "type": "EventTrigger",
+       "enabled": true,
+       "events": [
+        {
+         "event": "onDoubleClick",
+         "actions": [
+          {
+           "targetComponentId": "comp_bujt4vj",
+           "method": "aoClicarDuasVezes",
+           "args": []
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "portaModelo": {
+      "antipanico352": true,
+      "molaFecha352": false
+     },
+     "anguloAbertura": 0,
+     "_abertaDesde352": 0,
+     "_velocidadeGrausPorSeg": 314.46
+    },
+    {
+     "id": "porta_ex354_1",
+     "parentWallId": null,
+     "posAoLongoDaParede": 0,
+     "anguloExtra": 0,
+     "piso": 0,
+     "elevacaoBase": 0,
+     "x": 0.9,
+     "y": 0.0,
+     "angulo": 0,
+     "alturaPeitoril": 3.66,
+     "largura": 0.9,
+     "altura": 2.71,
+     "tipo": "aluminio_vidro_bandeira",
+     "abertura": "direita",
+     "aberta": false,
+     "comManeneta": true,
+     "nome": "Porta 4 com Script 2",
+     "colorRGB": null,
+     "layerId": "layer_ex354",
+     "criadoEm": "2026-11-23T00:05:00.988Z",
+     "components": [
+      {
+       "id": "comp_bujt4vj",
+       "type": "Script",
+       "enabled": true,
+       "code": "/**\n * Start é chamada antes do primeiro quadro (uma vez, ao iniciar o objeto).\n */\nfunction Start() {\n  // Garante um estado inicial coerente (porta fechada, sem animação em\n  // curso) mesmo se `anguloAbertura` nunca tiver sido definido antes.\n  if (obj.anguloAbertura === undefined) obj.anguloAbertura = obj.aberta ? 90 : 0;\n}\n\n/**\n * Update é chamada uma vez por quadro (a cada frame).\n */\nfunction Update() {\n  // Nada por quadro neste exemplo — a animação suave da folha (e da\n  // maçaneta, quando a porta tiver `comManeneta:true`) já é feita pelo\n  // motor 3D sozinho (Engine3D._updateDoorAnimations), só olhando o\n  // VALOR de obj.anguloAbertura definido abaixo em aoClicarDuasVezes().\n}\n\n// Debounce: evita que um duplo clique durante a animação em curso dispare\n// uma 2ª troca antes da 1ª terminar visualmente. A duração VARIA (ver\n// abaixo), então o debounce é recalculado a cada chamada.\nvar _debounceAte = 0;\n\n// A velocidade com que se dá os 2 cliques do duplo clique influencia a\n// velocidade com que a porta abre/fecha — `view3d._ultimoIntervaloDuploCliqueMs`\n// (disponível pra todo Script) é o intervalo real (ms) entre os 2 cliques\n// do duplo clique mais recente.\nfunction _calcularVelocidadeGrausPorSeg() {\n  var intervaloMs = (typeof view3d !== 'undefined' && view3d && typeof view3d._ultimoIntervaloDuploCliqueMs === 'number')\n    ? view3d._ultimoIntervaloDuploCliqueMs\n    : 300;\n  var MS_MIN = 100, MS_MAX = 600;\n  var t = (Math.max(MS_MIN, Math.min(MS_MAX, intervaloMs)) - MS_MIN) / (MS_MAX - MS_MIN);\n  var DEG_PER_SEC_RAPIDO = 90 / 0.25;\n  var DEG_PER_SEC_LENTO = 90 / 0.8;\n  return DEG_PER_SEC_RAPIDO + (DEG_PER_SEC_LENTO - DEG_PER_SEC_RAPIDO) * t;\n}\n\n/**\n * Chamada pelo Gatilho de Evento \"Ao Clicar Duas Vezes\" (onDoubleClick) —\n * alterna a porta entre aberta (90°) e fechada (0°), na velocidade\n * calculada acima.\n */\nfunction aoClicarDuasVezes() {\n  var agora = Date.now();\n  if (agora < _debounceAte) return;\n  var velocidade = _calcularVelocidadeGrausPorSeg();\n  obj._velocidadeGrausPorSeg = velocidade;\n  _debounceAte = agora + Math.round((90 / velocidade) * 1000) + 50;\n  var estaAberta = (obj.anguloAbertura || 0) > 45;\n  obj.anguloAbertura = estaAberta ? 0 : 90;\n}\n"
+      },
+      {
+       "id": "comp_y01yhdo",
+       "type": "EventTrigger",
+       "enabled": true,
+       "events": [
+        {
+         "event": "onDoubleClick",
+         "actions": [
+          {
+           "targetComponentId": "comp_bujt4vj",
+           "method": "aoClicarDuasVezes",
+           "args": []
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "portaModelo": {
+      "antipanico352": true,
+      "molaFecha352": false
+     },
+     "anguloAbertura": 0,
+     "_abertaDesde352": 0,
+     "_velocidadeGrausPorSeg": 310.995
+    }
+   ],
+   "janelas": [],
+   "layers": [
+    {
+     "id": "layer_ex354",
+     "nome": "Camada 1",
+     "visivel": true,
+     "bloqueada": false,
+     "opacidade": 255
+    }
+   ],
+   "bounds": {
+    "minX": -4,
+    "minY": -3,
+    "maxX": 5,
+    "maxY": 3
+   },
+   "parentId": null,
+   "criadoEm": "2026-11-29T21:00:00.000Z",
+   "atualizadoEm": "2026-11-29T21:00:00.000Z",
+   "alturaPiso": 2.8,
+   "camera3D": {
+    "x": 0.45,
+    "y": 1.65,
+    "z": 2.6,
+    "yaw": 3.14159,
+    "pitch": 0
+   }
+  }
+ ]
+}

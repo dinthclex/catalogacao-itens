@@ -1,0 +1,268 @@
+{
+ "versao": 2,
+ "exportadoEm": "2026-11-14T18:00:00.000Z",
+ "maps": [
+  {
+   "id": "mapa_ex347",
+   "nome": "Exemplo 347ª — duplicados, portas abertas, forro e blocos",
+   "modo": "planta",
+   "points": [],
+   "trilha": [],
+   "janelas": [],
+   "portas": [
+    {
+     "id": "p347a",
+     "parentWallId": "w347_1",
+     "posAoLongoDaParede": 2,
+     "largura": 0.8,
+     "altura": 2.1,
+     "tipo": "madeira",
+     "abertura": "esquerda",
+     "sentidoAbertura": "frente",
+     "anguloAbertura": 90,
+     "layerId": "layer_ex347",
+     "nome": "Porta.001",
+     "x": -3,
+     "y": 0
+    },
+    {
+     "id": "p347b",
+     "parentWallId": "w347_1",
+     "posAoLongoDaParede": 7,
+     "largura": 0.8,
+     "altura": 2.1,
+     "tipo": "madeira",
+     "abertura": "direita",
+     "sentidoAbertura": "tras",
+     "anguloAbertura": 75,
+     "layerId": "layer_ex347",
+     "nome": "Porta.002",
+     "x": 2,
+     "y": 0
+    }
+   ],
+   "layers": [
+    {
+     "id": "layer_ex347",
+     "nome": "sala de exemplo 347",
+     "visivel": true,
+     "bloqueada": false,
+     "opacidade": 255
+    }
+   ],
+   "alturaPiso": 2.8,
+   "parentId": null,
+   "textos": [],
+   "walls": [
+    {
+     "id": "w347_1",
+     "x1": -5,
+     "y1": 0,
+     "x2": 5,
+     "y2": 0,
+     "height": 2.8,
+     "espessura": 0.15,
+     "piso": 0,
+     "tipo": "padrao",
+     "layerId": "layer_ex347",
+     "nome": "Parede.001"
+    },
+    {
+     "id": "w347_2",
+     "x1": 5,
+     "y1": 0,
+     "x2": 5,
+     "y2": 6,
+     "height": 2.8,
+     "espessura": 0.15,
+     "piso": 0,
+     "tipo": "padrao",
+     "layerId": "layer_ex347",
+     "nome": "Parede.002"
+    },
+    {
+     "id": "w347_3",
+     "x1": 5,
+     "y1": 6,
+     "x2": -5,
+     "y2": 6,
+     "height": 2.8,
+     "espessura": 0.15,
+     "piso": 0,
+     "tipo": "padrao",
+     "layerId": "layer_ex347",
+     "nome": "Parede.003"
+    },
+    {
+     "id": "w347_4",
+     "x1": -5,
+     "y1": 6,
+     "x2": -5,
+     "y2": 0,
+     "height": 2.8,
+     "espessura": 0.15,
+     "piso": 0,
+     "tipo": "padrao",
+     "layerId": "layer_ex347",
+     "nome": "Parede.004"
+    }
+   ],
+   "objects": [
+    {
+     "id": "me347",
+     "tipo": "mesa",
+     "nome": "Mesa do laboratório",
+     "x": 0,
+     "y": 3,
+     "largura": 1.6,
+     "profundidade": 0.8,
+     "altura": 0.75,
+     "layerId": "layer_ex347"
+    },
+    {
+     "id": "pc347",
+     "tipo": "computador",
+     "nome": "PC Bancada 1",
+     "x": 0.3,
+     "y": 3,
+     "elevacao": 0.75,
+     "largura": 0.2,
+     "profundidade": 0.45,
+     "altura": 0.4,
+     "layerId": "layer_ex347",
+     "especificacoes": [
+      {
+       "label": "ip",
+       "value": "10.20.30.40"
+      }
+     ]
+    },
+    {
+     "id": "pj347",
+     "tipo": "projetor",
+     "nome": "Projetor da sala",
+     "x": 0,
+     "y": 4.5,
+     "elevacao": 2.45,
+     "largura": 0.32,
+     "profundidade": 0.25,
+     "altura": 0.12,
+     "layerId": "layer_ex347"
+    },
+    {
+     "id": "ca347a",
+     "tipo": "cadeira",
+     "nome": "Cadeira",
+     "x": -1.2,
+     "y": 3.8,
+     "largura": 0.5,
+     "profundidade": 0.5,
+     "altura": 0.9,
+     "layerId": "layer_ex347"
+    },
+    {
+     "id": "ca347b",
+     "tipo": "cadeira",
+     "nome": "Cadeira",
+     "x": -1.2,
+     "y": 3.8,
+     "largura": 0.5,
+     "profundidade": 0.5,
+     "altura": 0.9,
+     "layerId": "layer_ex347"
+    },
+    {
+     "id": "ca347c",
+     "tipo": "cadeira",
+     "nome": "Cadeira",
+     "x": -1.2,
+     "y": 3.8,
+     "largura": 0.5,
+     "profundidade": 0.5,
+     "altura": 0.9,
+     "layerId": "layer_ex347"
+    },
+    {
+     "id": "fo347",
+     "tipo": "forro",
+     "nome": "Forro modular",
+     "x": 0,
+     "y": 3,
+     "elevacao": 2.6,
+     "largura": 10,
+     "profundidade": 6,
+     "altura": 1,
+     "layerId": "layer_ex347"
+    }
+   ],
+   "tijolos": [
+    {
+     "id": "tj347_0",
+     "x": 3.5,
+     "y": 0.5,
+     "z": 4.5,
+     "sx": 1,
+     "sy": 1,
+     "sz": 1,
+     "cor": "#8a8a8e",
+     "formato": "caixa",
+     "bloco346": {
+      "c": "3,0,4",
+      "i": 3,
+      "j": 0,
+      "k": 4,
+      "mat": "pedra",
+      "t0": 0
+     },
+     "nome": "Bloco de pedra"
+    },
+    {
+     "id": "tj347_1",
+     "x": 4.5,
+     "y": 0.5,
+     "z": 4.5,
+     "sx": 1,
+     "sy": 1,
+     "sz": 1,
+     "cor": "#8a8a8e",
+     "formato": "caixa",
+     "bloco346": {
+      "c": "4,0,4",
+      "i": 4,
+      "j": 0,
+      "k": 4,
+      "mat": "pedra",
+      "t0": 0
+     },
+     "nome": "Bloco de pedra"
+    },
+    {
+     "id": "tj347_2",
+     "x": 5.5,
+     "y": 0.5,
+     "z": 4.5,
+     "sx": 1,
+     "sy": 1,
+     "sz": 1,
+     "cor": "#9b6b3e",
+     "formato": "caixa",
+     "bloco346": {
+      "c": "5,0,4",
+      "i": 5,
+      "j": 0,
+      "k": 4,
+      "mat": "madeira",
+      "t0": 0
+     },
+     "nome": "Bloco de madeira"
+    }
+   ],
+   "bounds": {
+    "minX": -6,
+    "minY": -1,
+    "maxX": 6,
+    "maxY": 7
+   }
+  }
+ ]
+}

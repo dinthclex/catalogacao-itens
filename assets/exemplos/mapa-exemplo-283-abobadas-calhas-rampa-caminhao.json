@@ -1,0 +1,533 @@
+{
+ "versao": 1,
+ "exportadoEm": "2026-10-24T05:07:49.585Z",
+ "maps": [
+  {
+   "id": "cd72be8e-718e-4bdb-a87f-bc851dcdf542",
+   "nome": "Exemplo 283 — abóbadas com nervuras e calhas-cocho, rampa com pilares e vigas até o chão, escada curva lisa, caminhão de lixo com caixa oca",
+   "modo": "manual",
+   "walls": [
+    {
+     "id": "wall_byc25dr",
+     "x1": -4,
+     "y1": 8,
+     "x2": 2,
+     "y2": 8,
+     "height": 1.4,
+     "espessura": 0.3,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Muro de pedra grês",
+     "material": "gres",
+     "gres": {
+      "limo": true,
+      "limoAlt": 0.6,
+      "limoInt": 0.6,
+      "tom": "natural",
+      "acabamento": "rustico"
+     }
+    }
+   ],
+   "points": [],
+   "trilha": [],
+   "objects": [
+    {
+     "id": "obj_wml7f80",
+     "x": -2.71,
+     "y": 0,
+     "tipo": "abobada-berco",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-24T05:07:49.582Z",
+     "nome": "Abobada-berco.001",
+     "modelo": "nervurada",
+     "elevacao": 2.6,
+     "classes": [
+      "abobada-berco"
+     ],
+     "layerId": "layer_vp947x3",
+     "forma": "retangulo",
+     "largura": 2.71,
+     "profundidade": 1.24,
+     "altura": 0.985,
+     "cor": "#a7a9a8",
+     "semY0": true
+    },
+    {
+     "id": "obj_4hjoax7",
+     "x": 0,
+     "y": 0,
+     "tipo": "abobada-berco",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-24T05:07:49.583Z",
+     "nome": "Abobada-berco.002",
+     "modelo": "nervurada",
+     "elevacao": 2.6,
+     "abobada": {
+      "nervurasL": [
+       {
+        "id": "a",
+        "nome": "Nervura da frente",
+        "on": true,
+        "z": 0.1,
+        "larg": 0.2,
+        "proj": 0.085
+       },
+       {
+        "id": "b",
+        "nome": "Nervura larga do meio",
+        "on": true,
+        "z": 0.62,
+        "larg": 0.35,
+        "proj": 0.15
+       },
+       {
+        "id": "c",
+        "nome": "Nervura do fundo",
+        "on": true,
+        "z": 1.14,
+        "larg": 0.2,
+        "proj": 0.085
+       }
+      ]
+     },
+     "classes": [
+      "abobada-berco"
+     ],
+     "layerId": "layer_vp947x3",
+     "forma": "retangulo",
+     "largura": 2.71,
+     "profundidade": 1.24,
+     "altura": 0.985,
+     "cor": "#a7a9a8",
+     "semY0": true
+    },
+    {
+     "id": "obj_i2oxgxv",
+     "x": 2.71,
+     "y": 0,
+     "tipo": "abobada-berco",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-24T05:07:49.583Z",
+     "nome": "Abobada-berco.003",
+     "modelo": "nervurada",
+     "elevacao": 2.6,
+     "classes": [
+      "abobada-berco"
+     ],
+     "layerId": "layer_vp947x3",
+     "forma": "retangulo",
+     "largura": 2.71,
+     "profundidade": 1.24,
+     "altura": 0.985,
+     "cor": "#a7a9a8",
+     "semY0": true
+    },
+    {
+     "id": "obj_jxwf5dt",
+     "x": -4.065,
+     "y": 0.82,
+     "tipo": "calha-cocho",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-24T05:07:49.583Z",
+     "nome": "Calha-cocho.001",
+     "modelo": "v_abobada",
+     "elevacao": 2.38,
+     "classes": [
+      "calha-cocho"
+     ],
+     "layerId": "layer_vp947x3",
+     "forma": "retangulo",
+     "largura": 0.4,
+     "profundidade": 0.6,
+     "altura": 0.22,
+     "cor": "#8a92a3",
+     "semY0": true
+    },
+    {
+     "id": "obj_a9kax2g",
+     "x": -4.065,
+     "y": 0,
+     "tipo": "pilar",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-24T05:07:49.583Z",
+     "nome": "Pilar.001",
+     "largura": 0.3,
+     "profundidade": 0.3,
+     "altura": 2.6,
+     "classes": [
+      "pilar"
+     ],
+     "layerId": "layer_vp947x3",
+     "forma": "retangulo",
+     "cor": "#9aa4b2"
+    },
+    {
+     "id": "obj_v0u4ts2",
+     "x": -1.355,
+     "y": 0.82,
+     "tipo": "calha-cocho",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-24T05:07:49.584Z",
+     "nome": "Calha-cocho.002",
+     "modelo": "v_abobada",
+     "elevacao": 2.38,
+     "classes": [
+      "calha-cocho"
+     ],
+     "layerId": "layer_vp947x3",
+     "forma": "retangulo",
+     "largura": 0.4,
+     "profundidade": 0.6,
+     "altura": 0.22,
+     "cor": "#8a92a3",
+     "semY0": true
+    },
+    {
+     "id": "obj_epgtgru",
+     "x": -1.355,
+     "y": 0,
+     "tipo": "pilar",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-24T05:07:49.584Z",
+     "nome": "Pilar.002",
+     "largura": 0.3,
+     "profundidade": 0.3,
+     "altura": 2.6,
+     "classes": [
+      "pilar"
+     ],
+     "layerId": "layer_vp947x3",
+     "forma": "retangulo",
+     "cor": "#9aa4b2"
+    },
+    {
+     "id": "obj_8a44ics",
+     "x": 1.355,
+     "y": 0.82,
+     "tipo": "calha-cocho",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-24T05:07:49.584Z",
+     "nome": "Calha-cocho.003",
+     "modelo": "v_abobada",
+     "elevacao": 2.38,
+     "classes": [
+      "calha-cocho"
+     ],
+     "layerId": "layer_vp947x3",
+     "forma": "retangulo",
+     "largura": 0.4,
+     "profundidade": 0.6,
+     "altura": 0.22,
+     "cor": "#8a92a3",
+     "semY0": true
+    },
+    {
+     "id": "obj_ptc9j7c",
+     "x": 1.355,
+     "y": 0,
+     "tipo": "pilar",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-24T05:07:49.584Z",
+     "nome": "Pilar.003",
+     "largura": 0.3,
+     "profundidade": 0.3,
+     "altura": 2.6,
+     "classes": [
+      "pilar"
+     ],
+     "layerId": "layer_vp947x3",
+     "forma": "retangulo",
+     "cor": "#9aa4b2"
+    },
+    {
+     "id": "obj_be2eskl",
+     "x": 4.065,
+     "y": 0.82,
+     "tipo": "calha-cocho",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-24T05:07:49.584Z",
+     "nome": "Calha-cocho.004",
+     "modelo": "v_abobada",
+     "elevacao": 2.38,
+     "classes": [
+      "calha-cocho"
+     ],
+     "layerId": "layer_vp947x3",
+     "forma": "retangulo",
+     "largura": 0.4,
+     "profundidade": 0.6,
+     "altura": 0.22,
+     "cor": "#8a92a3",
+     "semY0": true
+    },
+    {
+     "id": "obj_173oplr",
+     "x": 4.065,
+     "y": 0,
+     "tipo": "pilar",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-24T05:07:49.584Z",
+     "nome": "Pilar.004",
+     "largura": 0.3,
+     "profundidade": 0.3,
+     "altura": 2.6,
+     "classes": [
+      "pilar"
+     ],
+     "layerId": "layer_vp947x3",
+     "forma": "retangulo",
+     "cor": "#9aa4b2"
+    },
+    {
+     "id": "obj_s4fmppa",
+     "x": 0,
+     "y": 4,
+     "tipo": "calha-cocho",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-24T05:07:49.585Z",
+     "nome": "Calha-cocho.005",
+     "modelo": "vale_longa",
+     "elevacao": 0,
+     "classes": [
+      "calha-cocho"
+     ],
+     "layerId": "layer_vp947x3",
+     "forma": "retangulo",
+     "largura": 0.5,
+     "profundidade": 3,
+     "altura": 0.2,
+     "cor": "#8a92a3",
+     "semY0": true
+    },
+    {
+     "id": "obj_9nysgku",
+     "x": 1.2,
+     "y": 4,
+     "tipo": "calha-cocho",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-24T05:07:49.585Z",
+     "nome": "Calha-cocho.006",
+     "modelo": "meia_cana",
+     "classes": [
+      "calha-cocho"
+     ],
+     "layerId": "layer_vp947x3",
+     "forma": "retangulo",
+     "largura": 0.3,
+     "profundidade": 1,
+     "altura": 0.15,
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_jdbezm6",
+     "x": 2,
+     "y": 4,
+     "tipo": "calha-cocho",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-24T05:07:49.585Z",
+     "nome": "Calha-cocho.007",
+     "modelo": "u_retangular",
+     "classes": [
+      "calha-cocho"
+     ],
+     "layerId": "layer_vp947x3",
+     "forma": "retangulo",
+     "largura": 0.25,
+     "profundidade": 1,
+     "altura": 0.2,
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_4pff5u9",
+     "x": 2.8,
+     "y": 4,
+     "tipo": "calha-cocho",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-24T05:07:49.585Z",
+     "nome": "Calha-cocho.008",
+     "modelo": "v_aba",
+     "classes": [
+      "calha-cocho"
+     ],
+     "layerId": "layer_vp947x3",
+     "forma": "retangulo",
+     "largura": 0.36,
+     "profundidade": 0.6,
+     "altura": 0.2,
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_2zt2zzi",
+     "x": 8,
+     "y": 0,
+     "tipo": "rampa",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-24T05:07:49.585Z",
+     "nome": "Rampa.001",
+     "modelo": "elevada_vigas",
+     "largura": 1.6,
+     "profundidade": 12,
+     "altura": 0.96,
+     "rampa": {
+      "piso": "granilite",
+      "vigasT": [
+       {
+        "id": "v1",
+        "nome": "Viga transversal (cortada no chão)",
+        "on": true,
+        "t": 0,
+        "u": 2.5,
+        "b": 0.2,
+        "h": 0.4,
+        "x0": 0,
+        "comp": 0
+       },
+       {
+        "id": "v2",
+        "nome": "Viga transversal até o chão",
+        "on": true,
+        "t": 0,
+        "u": 5,
+        "b": 0.2,
+        "h": 0.4,
+        "x0": 0,
+        "comp": 0,
+        "ateChao": true
+       },
+       {
+        "id": "v3",
+        "nome": "Viga transversal",
+        "on": true,
+        "t": 0,
+        "u": 9,
+        "b": 0.2,
+        "h": 0.3,
+        "x0": 0,
+        "comp": 0
+       }
+      ]
+     },
+     "classes": [
+      "rampa"
+     ],
+     "layerId": "layer_vp947x3",
+     "forma": "retangulo",
+     "cor": "#9c9d98"
+    },
+    {
+     "id": "obj_gz0stu3",
+     "x": 12,
+     "y": 0,
+     "tipo": "escada",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-24T05:07:49.585Z",
+     "nome": "Escada.001",
+     "largura": 2.6,
+     "profundidade": 3,
+     "altura": 2,
+     "escadaCurva": "direita",
+     "escadaBaixo": "intradorso",
+     "classes": [
+      "escada"
+     ],
+     "layerId": "layer_vp947x3",
+     "forma": "retangulo",
+     "cor": "#8a92a3",
+     "escadaDegraus": 11,
+     "alturaEscada": 2
+    },
+    {
+     "id": "obj_gjnhbpu",
+     "x": 5,
+     "y": 8,
+     "tipo": "parede-tijolo",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-24T05:07:49.585Z",
+     "nome": "Parede-tijolo.001",
+     "modelo": "meia_vez",
+     "largura": 2,
+     "altura": 1.5,
+     "profundidade": 0.09,
+     "tijolo280": {
+      "esq": "denteada",
+      "dir": "amarrada",
+      "faseDir": 1
+     },
+     "classes": [
+      "parede-tijolo"
+     ],
+     "layerId": "layer_vp947x3",
+     "forma": "retangulo",
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_nm76wfq",
+     "x": 8,
+     "y": 14,
+     "tipo": "caminhao-lixo",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-24T05:07:49.585Z",
+     "nome": "Caminhao-lixo.001",
+     "coleta": {
+      "ativo": false,
+      "carga": 75,
+      "limpador": "intermitente"
+     },
+     "abertos": {
+      "portaDir": true
+     },
+     "classes": [
+      "caminhao-lixo"
+     ],
+     "layerId": "layer_vp947x3",
+     "forma": "retangulo",
+     "largura": 9.6,
+     "profundidade": 2.6,
+     "altura": 3.6,
+     "cor": "#8a92a3"
+    }
+   ],
+   "textos": [],
+   "portas": [],
+   "janelas": [],
+   "layers": [
+    {
+     "id": "layer_vp947x3",
+     "nome": "Camada 1",
+     "visivel": true,
+     "bloqueada": false,
+     "opacidade": 255,
+     "criadoEm": "2026-10-24T05:07:49.581Z"
+    }
+   ],
+   "bounds": {
+    "minX": -4.065,
+    "minY": -4,
+    "maxX": 12,
+    "maxY": 14
+   },
+   "parentId": null,
+   "criadoEm": "2026-10-24T05:07:49.581Z"
+  }
+ ]
+}

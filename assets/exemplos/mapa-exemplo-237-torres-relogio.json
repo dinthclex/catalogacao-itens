@@ -1,0 +1,134 @@
+{
+ "versao": 1,
+ "exportadoEm": "2026-10-13T10:30:10.533Z",
+ "maps": [
+  {
+   "id": "ex237-torres-relogio",
+   "nome": "Exemplo 237 — Torres do relógio (vitoriana, campanário, estação, praça, mourisca)",
+   "modo": "manual",
+   "walls": [],
+   "points": [],
+   "trilha": [],
+   "objects": [
+    {
+     "id": "obj_qe1yz8v",
+     "x": 0,
+     "y": 0,
+     "tipo": "torre-relogio-vitoriana",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-13T10:30:10.533Z",
+     "nome": "Torre-relogio-vitoriana.001",
+     "_naoEmpilhar": true,
+     "classes": [
+      "torre-relogio-vitoriana"
+     ],
+     "layerId": "ex237-torres-relogio-l1",
+     "forma": "retangulo",
+     "largura": 10,
+     "profundidade": 10,
+     "altura": 56,
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_3dj6qaz",
+     "x": 30,
+     "y": 0,
+     "tipo": "torre-relogio-campanario",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-13T10:30:10.533Z",
+     "nome": "Torre-relogio-campanario.001",
+     "_naoEmpilhar": true,
+     "classes": [
+      "torre-relogio-campanario"
+     ],
+     "layerId": "ex237-torres-relogio-l1",
+     "forma": "retangulo",
+     "largura": 7,
+     "profundidade": 7,
+     "altura": 42,
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_ruxfosu",
+     "x": 60,
+     "y": 0,
+     "tipo": "torre-relogio-estacao",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-13T10:30:10.533Z",
+     "nome": "Torre-relogio-estacao.001",
+     "_naoEmpilhar": true,
+     "classes": [
+      "torre-relogio-estacao"
+     ],
+     "layerId": "ex237-torres-relogio-l1",
+     "forma": "retangulo",
+     "largura": 8,
+     "profundidade": 8,
+     "altura": 36,
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_z54vik8",
+     "x": 90,
+     "y": 0,
+     "tipo": "torre-relogio-praca",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-13T10:30:10.533Z",
+     "nome": "Torre-relogio-praca.001",
+     "_naoEmpilhar": true,
+     "classes": [
+      "torre-relogio-praca"
+     ],
+     "layerId": "ex237-torres-relogio-l1",
+     "forma": "retangulo",
+     "largura": 4.6,
+     "profundidade": 4.6,
+     "altura": 22,
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_k0udteo",
+     "x": 120,
+     "y": 0,
+     "tipo": "torre-relogio-mourisca",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-13T10:30:10.533Z",
+     "nome": "Torre-relogio-mourisca.001",
+     "_naoEmpilhar": true,
+     "classes": [
+      "torre-relogio-mourisca"
+     ],
+     "layerId": "ex237-torres-relogio-l1",
+     "forma": "retangulo",
+     "largura": 7.5,
+     "profundidade": 7.5,
+     "altura": 26,
+     "cor": "#8a92a3"
+    }
+   ],
+   "textos": [],
+   "portas": [],
+   "janelas": [],
+   "layers": [
+    {
+     "id": "ex237-torres-relogio-l1",
+     "nome": "Cidade",
+     "visivel": true
+    }
+   ],
+   "bounds": {
+    "minX": -4,
+    "minY": -4,
+    "maxX": 120,
+    "maxY": 4
+   },
+   "parentId": null,
+   "criadoEm": "2026-10-13T10:30:10.533Z"
+  }
+ ]
+}

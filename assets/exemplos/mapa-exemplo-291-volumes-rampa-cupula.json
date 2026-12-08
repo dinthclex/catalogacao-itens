@@ -1,0 +1,302 @@
+{
+ "versao": 1,
+ "exportadoEm": "2026-10-26T01:41:40.513Z",
+ "maps": [
+  {
+   "id": "a763faae-3012-4089-8913-2fb13ff66433",
+   "nome": "Exemplo 291 — volumes de recorte, rampa com pilar oblíquo e cúpula de lados retos",
+   "modo": "manual",
+   "walls": [],
+   "points": [],
+   "trilha": [],
+   "objects": [
+    {
+     "id": "obj_m7h9y1j",
+     "x": 0,
+     "y": 0,
+     "tipo": "piso",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-26T01:41:40.502Z",
+     "nome": "Piso com volumes de recorte",
+     "classes": [
+      "piso"
+     ],
+     "layerId": "layer_jw39990",
+     "forma": "retangulo",
+     "largura": 5,
+     "profundidade": 3.6,
+     "altura": 0.25,
+     "cor": "#b0b0b0",
+     "elevacao": 0.6,
+     "pisoPoligono": {
+      "contorno": [
+       [
+        -2.5,
+        -1.8
+       ],
+       [
+        2.5,
+        -1.8
+       ],
+       [
+        2.5,
+        1.8
+       ],
+       [
+        -2.5,
+        1.8
+       ]
+      ],
+      "furos": [],
+      "volumes": [
+       {
+        "id": "v1",
+        "nome": "Cilindro",
+        "on": true,
+        "forma": "cilindro",
+        "modo": "piso",
+        "x": -1.6,
+        "z": -0.6,
+        "y": 0.125,
+        "dx": 0.5,
+        "dy": 0.8,
+        "dz": 0.5
+       },
+       {
+        "id": "v2",
+        "nome": "Esfera achatada",
+        "on": true,
+        "forma": "esfera",
+        "modo": "piso",
+        "x": -0.3,
+        "z": -0.6,
+        "y": 0.25,
+        "dx": 0.9,
+        "dy": 0.5,
+        "dz": 0.6
+       },
+       {
+        "id": "v3",
+        "nome": "Caixa inclinada",
+        "on": true,
+        "forma": "caixa",
+        "modo": "livre",
+        "pitch": 35,
+        "yaw": 30,
+        "x": 0.9,
+        "z": -0.6,
+        "y": 0.125,
+        "dx": 0.4,
+        "dy": 1,
+        "dz": 0.3
+       },
+       {
+        "id": "v4",
+        "nome": "Pirâmide (bacia)",
+        "on": true,
+        "forma": "piramide",
+        "modo": "livre",
+        "pitch": 180,
+        "yaw": 0,
+        "x": -1,
+        "z": 0.8,
+        "y": 0.3,
+        "dx": 0.6,
+        "dy": 0.3,
+        "dz": 0.6,
+        "topo": 0
+       },
+       {
+        "id": "v5",
+        "nome": "Tronco de cone",
+        "on": true,
+        "forma": "cone",
+        "modo": "livre",
+        "pitch": 25,
+        "yaw": 90,
+        "x": 0.6,
+        "z": 0.8,
+        "y": 0.125,
+        "dx": 0.5,
+        "dy": 0.9,
+        "dz": 0.3,
+        "topo": 0.4
+       },
+       {
+        "id": "v6",
+        "nome": "Entalhe na borda",
+        "on": true,
+        "forma": "cilindro",
+        "modo": "piso",
+        "x": 2.5,
+        "z": 1,
+        "y": 0.125,
+        "dx": 0.8,
+        "dy": 0.8,
+        "dz": 0.8
+       }
+      ]
+     }
+    },
+    {
+     "id": "obj_nv6a6gp",
+     "x": 0,
+     "y": 6,
+     "tipo": "rampa",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-26T01:41:40.504Z",
+     "nome": "Rampa com recortes oblíquos",
+     "modelo": "elevada_vigas",
+     "classes": [
+      "rampa"
+     ],
+     "layerId": "layer_jw39990",
+     "forma": "retangulo",
+     "largura": 1.6,
+     "profundidade": 12,
+     "altura": 0.96,
+     "cor": "#9c9d98",
+     "elevacao": 0,
+     "semY0": true,
+     "_odElevPadrao": true,
+     "rampa": {
+      "recortes": [
+       {
+        "id": "rcA",
+        "nome": "Vertical",
+        "on": true,
+        "t": 0,
+        "u": 3,
+        "x": 0.5,
+        "b": 0.35,
+        "d": 0.35,
+        "forma": "ret"
+       },
+       {
+        "id": "rcB",
+        "nome": "Perpendicular",
+        "on": true,
+        "t": 0,
+        "u": 6.5,
+        "x": 0.8,
+        "b": 0.4,
+        "d": 0.4,
+        "forma": "ret",
+        "eixo291": "perp"
+       },
+       {
+        "id": "rcC",
+        "nome": "Livre",
+        "on": true,
+        "t": 0,
+        "u": 9.5,
+        "x": 1,
+        "b": 0.4,
+        "d": 0.3,
+        "forma": "circ",
+        "eixo291": "livre",
+        "pitch291": 35,
+        "yaw291": 90
+       }
+      ]
+     }
+    },
+    {
+     "id": "obj_pmftdnv",
+     "x": -6,
+     "y": 0,
+     "tipo": "cupula-fechamento",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-26T01:41:40.505Z",
+     "nome": "Cúpula de laterais retas",
+     "modelo": "extremidade",
+     "classes": [
+      "cupula-fechamento"
+     ],
+     "layerId": "layer_jw39990",
+     "forma": "retangulo",
+     "largura": 2.634,
+     "profundidade": 1.317,
+     "altura": 1.462,
+     "cor": "#b4521f",
+     "elevacao": 0,
+     "semY0": true,
+     "_odElevPadrao": true,
+     "cupula": {
+      "saia": true,
+      "saiaAltura": 0.6,
+      "arco": 120,
+      "ladoAbertura": "reto"
+     }
+    },
+    {
+     "id": "obj_hzfrh5w",
+     "x": -6,
+     "y": 4,
+     "tipo": "cupula-fechamento",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-26T01:41:40.505Z",
+     "nome": "Cúpula de laterais em arco",
+     "modelo": "extremidade",
+     "classes": [
+      "cupula-fechamento"
+     ],
+     "layerId": "layer_jw39990",
+     "forma": "retangulo",
+     "largura": 2.634,
+     "profundidade": 1.317,
+     "altura": 1.462,
+     "cor": "#b4521f",
+     "elevacao": 0,
+     "semY0": true,
+     "_odElevPadrao": true,
+     "cupula": {
+      "saia": true,
+      "saiaAltura": 0.6,
+      "arco": 120
+     }
+    }
+   ],
+   "textos": [],
+   "portas": [],
+   "janelas": [],
+   "layers": [
+    {
+     "id": "layer_jw39990",
+     "nome": "Camada 1",
+     "visivel": true,
+     "bloqueada": false,
+     "opacidade": 255,
+     "criadoEm": "2026-10-26T01:41:33.680Z"
+    }
+   ],
+   "bounds": {
+    "minX": -6,
+    "minY": -4,
+    "maxX": 4,
+    "maxY": 6
+   },
+   "parentId": null,
+   "criadoEm": "2026-10-26T01:41:33.680Z",
+   "atualizadoEm": "2026-10-26T01:41:33.680Z",
+   "alturaPiso": 2.8,
+   "cameras": [],
+   "medidas2d": [],
+   "tracos2d": [],
+   "cabos": [],
+   "itens": [],
+   "fotos": [],
+   "chamados": {
+    "lista": [],
+    "pontos": 0,
+    "auto": false,
+    "intervaloH": 8,
+    "n": 0
+   }
+  }
+ ]
+}

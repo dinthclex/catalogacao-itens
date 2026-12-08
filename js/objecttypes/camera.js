@@ -93,7 +93,7 @@ window.CameraPin = {
     return {
       id: c.id, x: c.x, y: c.y, piso: c.piso || 0, nome: c.nome || '', layerId: c.layerId || null,
       dirAngulo: c.dirAngulo || 0, altura: c.altura ?? 1.6, rotPerp: c.rotPerp || 0, roll: c.roll || 0,
-      dataUrl, thumbDataUrl, vanishCam: c.vanishCam || null, camProps: c.camProps || null,
+      dataUrl, thumbDataUrl, vanishCam: c.vanishCam || null, vanishCamProjeto: c.vanishCamProjeto || null, camProps: c.camProps || null,   // [312ª] projeto do vanishCam da foto
       components: c.components || [], historico: c.historico || [],
       fotoId: c.fotoId || null, __cameraObjeto: true,
     };
@@ -106,7 +106,7 @@ window.CameraPin = {
     return {
       id: f.id, x: f.mapaX, y: f.mapaY, piso: f.mapaPiso || 0, nome: f.nome || '', layerId,
       dirAngulo: f.mapaDirAngulo || 0, altura: f.mapaAltura ?? 1.6, rotPerp: f.mapaRotPerp || 0, roll: f.mapaRoll || 0,
-      dataUrl: f.dataUrl || null, thumbDataUrl: f.thumbDataUrl || null, vanishCam: f.mapaVanishCam || null,
+      dataUrl: f.dataUrl || null, thumbDataUrl: f.thumbDataUrl || null, vanishCam: f.mapaVanishCam || null, vanishCamProjeto: f.mapaVanishCamProjeto || null,
       camProps: f.mapaCamProps || null, components: f.mapaComponents || [], historico: f.historico || [],
       fotoId: null, __cameraObjeto: false,
     };
@@ -191,7 +191,7 @@ window.CameraPin = {
     const FIELD_MAP = {
       mapaX: 'x', mapaY: 'y', mapaPiso: 'piso', mapaLayerId: 'layerId',
       mapaDirAngulo: 'dirAngulo', mapaAltura: 'altura', mapaRotPerp: 'rotPerp', mapaRoll: 'roll',
-      mapaVanishCam: 'vanishCam', mapaVanishCamDefinidoEm: 'vanishCamDefinidoEm',
+      mapaVanishCam: 'vanishCam', mapaVanishCamDefinidoEm: 'vanishCamDefinidoEm', mapaVanishCamProjeto: 'vanishCamProjeto',   // [312ª]
       mapaCamProps: 'camProps', mapaComponents: 'components',
     };
     const cam = { ...map.cameras[idx] };
@@ -284,4 +284,21 @@ window.CameraPin = {
 // object-type-registry.js) — sem `matchesMesh3D`/`draw2D`/`hitTest2D`
 // (motivo no comentário grande no topo do arquivo), só pra Câmera constar
 // como um tipo de verdade do sistema, igual aos outros.
+/* [296ª rodada, 27/10/2026] Pergunta do usuário (verbatim): "o objeto Câmera usa THREE.Camera? Caso não, seria melhor que usa-se?"
+ * Resposta: o objeto Câmera é um REGISTRO de dados (map.cameras: posição, direção, altura, inclinação, giro e camProps.fov) — é isso que
+ * vai para o banco e para a exportação (um THREE.Camera não é JSON). "Ver através desta câmera" aplica essa pose na ÚNICA câmera do 3D
+ * (THREE.PerspectiveCamera do Engine3D). Para quem precisa de uma câmera de verdade (o render realista, por exemplo), paraThree() monta um
+ * THREE.PerspectiveCamera com a MESMA pose e o mesmo FOV calibrado — sob demanda, sem duplicar o dado salvo. */
+window.CameraPin.paraThree = function (cam, THREE, map) {
+  const T = THREE || window.THREE; if (!T || !cam) return null;
+  const cp = cam.camProps || null, resX = (cp && cp.resolutionX) || 1920, resY = (cp && cp.resolutionY) || 1080;
+  const vfov = window.Cam3DMath && Cam3DMath.camPropsVFovRad ? Cam3DMath.camPropsVFovRad(cp && cp.fov, resX, resY) : Math.PI / 3;
+  const c = new T.PerspectiveCamera(vfov * 180 / Math.PI, resX / resY, 0.05, 5000);
+  const y = (cam.piso || 0) * ((map && map.alturaPiso) || 2.8) + (cam.altura != null ? +cam.altura : 1.6);
+  const yaw = Math.PI - (cam.dirAngulo || 0), p = cam.rotPerp || 0;   /* mesma conversão de View3D._computeFotoCamPose */
+  c.position.set(+cam.x || 0, y, +cam.y || 0);
+  c.lookAt(c.position.x - Math.cos(p) * Math.sin(yaw), y - Math.sin(p), c.position.z + Math.cos(p) * Math.cos(yaw));
+  if (cam.roll) c.rotateZ(-cam.roll);
+  c.updateMatrixWorld(true); c.userData.cameraPinId = cam.id; return c;
+};
 window.ObjectTypes?.register('camera', window.CameraPin);

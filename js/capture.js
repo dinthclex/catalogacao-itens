@@ -185,7 +185,7 @@ const CaptureView = {
     }
     try {
       this._stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: this._facingMode, width: { ideal: 1280 }, height: { ideal: 960 } },
+        video: Utils.cameraVideoConstraints(this._facingMode),
         audio: false,
       });
       this._video.srcObject = this._stream;
@@ -303,6 +303,7 @@ const CaptureView = {
   },
 
   async _captureAndProcess() {
+    let frame;
     if (!this._video.videoWidth) {
       // Sem isso, uma câmera que falhou (ex: permissão negada) deixava esta
       // mensagem de "carregando" aparecendo pra sempre em toda nova tentativa.
@@ -322,7 +323,7 @@ const CaptureView = {
       return;
     }
 
-    const frame = this._grabFrame();
+    frame = this._grabFrame();
 
     // Código de barras: recurso separado (ver js/barcode.js) e mantido — se a
     // etiqueta tiver um, o número do patrimônio já vem sugerido CASO esta
@@ -453,6 +454,13 @@ const CaptureView = {
       modal.remove();
       skip();
     };
+    // [301ª] NOVO — pedido verbatim: "Se a 'Planta baixa' não for selecionada, então, o app fica só com o modo de
+    // operação 'Conferência de patrimônios' [...]". Sem a Planta baixa a foto não tem mapa nem Caixa para onde ir:
+    // segue direto para "🏷️ Este é um patrimônio" (cadastro com a foto anexada), sem mostrar a pergunta.
+    // [302ª] MUDADO — com as Fotos do ambiente e sem a Planta baixa, a pergunta fica, sem o "📍 lugar no mapa";
+    // sem as Fotos (ex.: só a Conferência), a foto vai direto para o cadastro do patrimônio.
+    if (window.App && App._tem && !App._tem('fotos')) { modal.style.display = 'none'; modal.querySelector('#pl-patr').click(); }
+    else if (window.App && App._tem && !App._tem('planta')) modal.querySelector('#pl-mapa').style.display = 'none';
   },
 
   /**
@@ -493,7 +501,7 @@ const CaptureView = {
       // configuração de grade em "configurações 2D" fica sem efeito.
       const photo = await DB.getAmbientePhoto(photoId);
       if (!photo) return;
-      await MapView._refreshMapaIfShowing?.();
+      await window.MapView?._refreshMapaIfShowing?.(); // [301ª] window.: MapView não existe numa versão sem a Planta baixa
       Utils.toast('Foto guardada na 📦 Caixa, sem posição no mapa — vincule manualmente quando quiser.', { type: 'ok' });
     } catch (err) {
       console.error('Falha ao posicionar foto automaticamente:', err);

@@ -1,0 +1,141 @@
+{
+ "versao": 1,
+ "exportadoEm": "2026-12-02T12:00:00.000Z",
+ "_leiaMe357": "Seis paredes com a mesma ideia: a Cor escolhida tingindo, como pintura por cima da textura (o desenho vira relevo) ou só a cor. Campo: janela da Parede › 🎨 Material e cor › 🖌️ A cor sobre a textura.",
+ "maps": [
+  {
+   "id": "map_exemplo_357a",
+   "nome": "Exemplo 357ª — cor sobre a textura da parede",
+   "modo": "manual",
+   "points": [],
+   "trilha": [],
+   "objects": [],
+   "textos": [],
+   "portas": [],
+   "janelas": [],
+   "layers": [
+    {
+     "id": "layer_base357",
+     "nome": "Camada 1",
+     "visivel": true,
+     "bloqueada": false
+    }
+   ],
+   "walls": [
+    {
+     "id": "w1",
+     "x1": 0,
+     "y1": 0,
+     "x2": 3,
+     "y2": 0,
+     "espessura": 0.15,
+     "height": 2.6,
+     "layerId": "layer_base357",
+     "piso": 0,
+     "material": "concreto",
+     "colorRGB": [
+      214,
+      98,
+      84
+     ],
+     "nome": "Concreto com pintura por cima",
+     "pintura357": "pintura"
+    },
+    {
+     "id": "w2",
+     "x1": 3.5,
+     "y1": 0,
+     "x2": 6.5,
+     "y2": 0,
+     "espessura": 0.15,
+     "height": 2.6,
+     "layerId": "layer_base357",
+     "piso": 0,
+     "material": "concreto",
+     "colorRGB": [
+      214,
+      98,
+      84
+     ],
+     "nome": "Concreto: só a cor",
+     "pintura357": "lisa"
+    },
+    {
+     "id": "w3",
+     "x1": 7,
+     "y1": 0,
+     "x2": 10,
+     "y2": 0,
+     "espessura": 0.15,
+     "height": 2.6,
+     "layerId": "layer_base357",
+     "piso": 0,
+     "material": "tijolo_laminado",
+     "colorRGB": [
+      70,
+      120,
+      190
+     ],
+     "nome": "Tijolo laminado com pintura",
+     "pintura357": "pintura"
+    },
+    {
+     "id": "w4",
+     "x1": 10.5,
+     "y1": 0,
+     "x2": 13.5,
+     "y2": 0,
+     "espessura": 0.15,
+     "height": 2.6,
+     "layerId": "layer_base357",
+     "piso": 0,
+     "material": "tijolo_laminado",
+     "colorRGB": [
+      70,
+      120,
+      190
+     ],
+     "nome": "Tijolo laminado tingido (como antes)"
+    },
+    {
+     "id": "w5",
+     "x1": 14,
+     "y1": 0,
+     "x2": 17,
+     "y2": 0,
+     "espessura": 0.15,
+     "height": 2.6,
+     "layerId": "layer_base357",
+     "piso": 0,
+     "material": "gres",
+     "colorRGB": [
+      236,
+      226,
+      200
+     ],
+     "nome": "Grês pintado",
+     "pintura357": "pintura"
+    },
+    {
+     "id": "w6",
+     "x1": 17.5,
+     "y1": 0,
+     "x2": 20.5,
+     "y2": 0,
+     "espessura": 0.15,
+     "height": 2.6,
+     "layerId": "layer_base357",
+     "piso": 0,
+     "material": "ceramica",
+     "colorRGB": [
+      90,
+      170,
+      120
+     ],
+     "nome": "Cerâmica: só a cor",
+     "pintura357": "lisa"
+    }
+   ]
+  }
+ ]
+}

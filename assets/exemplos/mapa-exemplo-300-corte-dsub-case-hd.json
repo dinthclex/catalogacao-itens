@@ -1,0 +1,599 @@
+{
+ "versao": 1,
+ "exportadoEm": "2026-10-29T06:03:56.968Z",
+ "maps": [
+  {
+   "id": "map_corte_dsub_case_hd",
+   "nome": "(300ª rodada) Simulador do corte, conectores VGA/serial/paralela de cantos arredondados e case de HD montável",
+   "criadoEm": "2026-10-29T06:03:49.676Z",
+   "walls": [],
+   "portas": [],
+   "janelas": [],
+   "medidas2d": [],
+   "camadasNos": [],
+   "layers": [
+    {
+     "id": "lay_pc",
+     "nome": "PC com VGA, serial e paralela (traseira para a câmera)",
+     "visivel": true,
+     "opacidade": 255
+    },
+    {
+     "id": "lay_case",
+     "nome": "Case de HD desmontado (todas as peças montáveis)",
+     "visivel": true,
+     "opacidade": 255
+    },
+    {
+     "id": "lay_dist",
+     "nome": "Objetos de 6 a 180 m (para comparar com o 🖼️ Simulador do corte)",
+     "visivel": true,
+     "opacidade": 255
+    }
+   ],
+   "cameras": [
+    {
+     "id": "camera_pc300",
+     "x": -2.95,
+     "y": -1.45,
+     "piso": 0,
+     "layerId": "lay_pc",
+     "nome": "Câmera da traseira do PC (D-sub de cantos arredondados)",
+     "dirAngulo": 0,
+     "altura": 1,
+     "rotPerp": 0.2,
+     "roll": 0,
+     "camProps": null,
+     "components": [],
+     "historico": [],
+     "vanishCam": null,
+     "fotoId": null,
+     "criadoEm": "2026-10-29T06:03:49.676Z"
+    }
+   ],
+   "objects": [
+    {
+     "id": "obj_mesa_pc",
+     "tipo": "mesa",
+     "x": -3,
+     "y": -2,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-29T06:03:49.676Z",
+     "nome": "Bancada do PC",
+     "layerId": "lay_pc",
+     "classes": [
+      "mesa"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0,
+     "largura": 1.6,
+     "profundidade": 0.8,
+     "altura": 0.74,
+     "itemIds": []
+    },
+    {
+     "id": "obj_pc_legado",
+     "tipo": "pc_laboratorio",
+     "x": -2.95,
+     "y": -2,
+     "piso": 0,
+     "angulo": 3.141592653589793,
+     "criadoEm": "2026-10-29T06:03:49.676Z",
+     "nome": "PC de laboratório: VGA (fêmea), serial RS-232 (macho) e paralela DB-25 (fêmea) com o \"D\" de cantos arredondados; recorte em \"D\" no espelho",
+     "layerId": "lay_pc",
+     "classes": [
+      "pc_laboratorio"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0.74,
+     "largura": 0.18,
+     "profundidade": 0.39,
+     "altura": 0.37,
+     "itemIds": []
+    },
+    {
+     "id": "obj_mesa_case",
+     "tipo": "mesa",
+     "x": -0.9,
+     "y": -2,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-29T06:03:49.676Z",
+     "nome": "Bancada do case de HD",
+     "layerId": "lay_case",
+     "classes": [
+      "mesa"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0,
+     "largura": 1.4,
+     "profundidade": 0.8,
+     "altura": 0.74,
+     "itemIds": []
+    },
+    {
+     "id": "obj_case_300",
+     "tipo": "case-hd-externo",
+     "x": -0.9,
+     "y": -2.05,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-29T06:03:49.676Z",
+     "nome": "Case de HD: sem a tampa da frente, 1 parafuso do painel fora e a fonte 12 V ligada no P4",
+     "layerId": "lay_case",
+     "classes": [
+      "case-hd-externo"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0.74,
+     "caseHd": {
+      "painel": true,
+      "disco": "hdd_1t_7200",
+      "tampa": false,
+      "parafP": [
+       1,
+       0
+      ],
+      "parafT": [
+       1,
+       1
+      ],
+      "fonte12": {
+       "modelo": "padrao",
+       "nome": "Fonte 12 V"
+      }
+     },
+     "itemIds": [],
+     "largura": 0.125,
+     "profundidade": 0.19,
+     "altura": 0.035
+    },
+    {
+     "id": "obj_tampa_300",
+     "tipo": "case-hd-tampa",
+     "x": -0.45,
+     "y": -2.2,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-29T06:03:49.676Z",
+     "nome": "Tampa da frente solta (com um parafuso fora) — com ela na mão, mire a frente do case",
+     "layerId": "lay_case",
+     "classes": [
+      "case-hd-tampa"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0.74,
+     "tampaHd": {
+      "paraf": [
+       1,
+       0
+      ]
+     },
+     "itemIds": [],
+     "largura": 0.125,
+     "profundidade": 0.2,
+     "altura": 0.034
+    },
+    {
+     "id": "obj_paraf_300a",
+     "tipo": "parafuso-case-hd",
+     "x": -0.55,
+     "y": -1.8,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-29T06:03:49.676Z",
+     "nome": "Parafuso M3 solto (mire um furo vazio)",
+     "layerId": "lay_case",
+     "classes": [
+      "parafuso-case-hd"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0.74,
+     "modelo": "preto",
+     "itemIds": [],
+     "largura": 0.004,
+     "profundidade": 0.006,
+     "altura": 0.004
+    },
+    {
+     "id": "obj_paraf_300b",
+     "tipo": "parafuso-case-hd",
+     "x": -0.5,
+     "y": -1.8,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-29T06:03:49.676Z",
+     "nome": "Parafuso M3 solto (mire um furo vazio)",
+     "layerId": "lay_case",
+     "classes": [
+      "parafuso-case-hd"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0.74,
+     "modelo": "preto",
+     "itemIds": [],
+     "largura": 0.004,
+     "profundidade": 0.006,
+     "altura": 0.004
+    },
+    {
+     "id": "obj_painel_300",
+     "tipo": "case-hd-painel",
+     "x": -1.35,
+     "y": -2.2,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-29T06:03:49.676Z",
+     "nome": "Painel solto sem disco (com o case SEM painel na mão, mire o painel)",
+     "layerId": "lay_case",
+     "classes": [
+      "case-hd-painel"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0.74,
+     "painelHd": {
+      "disco": null,
+      "paraf": [
+       1,
+       1
+      ]
+     },
+     "itemIds": [],
+     "largura": 0.125,
+     "profundidade": 0.2,
+     "altura": 0.034
+    },
+    {
+     "id": "obj_case_vazio_300",
+     "tipo": "case-hd-externo",
+     "x": -1.35,
+     "y": -1.75,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-29T06:03:49.676Z",
+     "nome": "Case sem painel (pegue-o e mire o painel solto)",
+     "layerId": "lay_case",
+     "classes": [
+      "case-hd-externo"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0.74,
+     "caseHd": {
+      "painel": false,
+      "disco": null
+     },
+     "itemIds": [],
+     "largura": 0.125,
+     "profundidade": 0.19,
+     "altura": 0.035
+    },
+    {
+     "id": "obj_suporte_300",
+     "tipo": "suporte-case-hd",
+     "x": -0.35,
+     "y": -1.75,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-29T06:03:49.676Z",
+     "nome": "Suporte do case (com o case na mão, mire o suporte)",
+     "layerId": "lay_case",
+     "classes": [
+      "suporte-case-hd"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0.74,
+     "itemIds": [],
+     "largura": 0.065,
+     "profundidade": 0.11,
+     "altura": 0.034
+    },
+    {
+     "id": "obj_hd_300",
+     "tipo": "pc_peca_hd",
+     "x": -1.1,
+     "y": -1.75,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-29T06:03:49.676Z",
+     "nome": "HD 3,5\" solto (encaixe no painel solto)",
+     "layerId": "lay_case",
+     "classes": [
+      "pc_peca_hd"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0.74,
+     "semY0": true,
+     "peca": {
+      "familia": "sata",
+      "id": "hdd_1t_7200"
+     },
+     "itemIds": []
+    },
+    {
+     "id": "obj_dist300_0",
+     "tipo": "cadeira",
+     "x": -2,
+     "y": 8,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-29T06:03:49.676Z",
+     "nome": "Objeto a 6 m da bancada (compare com os anéis do simulador)",
+     "layerId": "lay_dist",
+     "classes": [
+      "cadeira"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0,
+     "itemIds": [],
+     "largura": 0.7,
+     "profundidade": 0.7,
+     "altura": 1.23
+    },
+    {
+     "id": "obj_dist300_1",
+     "tipo": "mesa",
+     "x": 1,
+     "y": 14,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-29T06:03:49.676Z",
+     "nome": "Objeto a 12 m da bancada (compare com os anéis do simulador)",
+     "layerId": "lay_dist",
+     "classes": [
+      "mesa"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0,
+     "itemIds": [],
+     "largura": 1.2,
+     "profundidade": 0.6,
+     "altura": 0.74
+    },
+    {
+     "id": "obj_dist300_2",
+     "tipo": "cadeira",
+     "x": -2,
+     "y": 22,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-29T06:03:49.676Z",
+     "nome": "Objeto a 20 m da bancada (compare com os anéis do simulador)",
+     "layerId": "lay_dist",
+     "classes": [
+      "cadeira"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0,
+     "itemIds": [],
+     "largura": 0.7,
+     "profundidade": 0.7,
+     "altura": 1.23
+    },
+    {
+     "id": "obj_dist300_3",
+     "tipo": "mesa",
+     "x": 1,
+     "y": 30,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-29T06:03:49.676Z",
+     "nome": "Objeto a 28 m da bancada (compare com os anéis do simulador)",
+     "layerId": "lay_dist",
+     "classes": [
+      "mesa"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0,
+     "itemIds": [],
+     "largura": 1.2,
+     "profundidade": 0.6,
+     "altura": 0.74
+    },
+    {
+     "id": "obj_dist300_4",
+     "tipo": "cadeira",
+     "x": -2,
+     "y": 38,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-29T06:03:49.676Z",
+     "nome": "Objeto a 36 m da bancada (compare com os anéis do simulador)",
+     "layerId": "lay_dist",
+     "classes": [
+      "cadeira"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0,
+     "itemIds": [],
+     "largura": 0.7,
+     "profundidade": 0.7,
+     "altura": 1.23
+    },
+    {
+     "id": "obj_dist300_5",
+     "tipo": "mesa",
+     "x": 1,
+     "y": 52,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-29T06:03:49.676Z",
+     "nome": "Objeto a 50 m da bancada (compare com os anéis do simulador)",
+     "layerId": "lay_dist",
+     "classes": [
+      "mesa"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0,
+     "itemIds": [],
+     "largura": 1.2,
+     "profundidade": 0.6,
+     "altura": 0.74
+    },
+    {
+     "id": "obj_dist300_6",
+     "tipo": "cadeira",
+     "x": -2,
+     "y": 67,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-29T06:03:49.676Z",
+     "nome": "Objeto a 65 m da bancada (compare com os anéis do simulador)",
+     "layerId": "lay_dist",
+     "classes": [
+      "cadeira"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0,
+     "itemIds": [],
+     "largura": 0.7,
+     "profundidade": 0.7,
+     "altura": 1.23
+    },
+    {
+     "id": "obj_dist300_7",
+     "tipo": "mesa",
+     "x": 1,
+     "y": 82,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-29T06:03:49.676Z",
+     "nome": "Objeto a 80 m da bancada (compare com os anéis do simulador)",
+     "layerId": "lay_dist",
+     "classes": [
+      "mesa"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0,
+     "itemIds": [],
+     "largura": 1.2,
+     "profundidade": 0.6,
+     "altura": 0.74
+    },
+    {
+     "id": "obj_dist300_8",
+     "tipo": "cadeira",
+     "x": -2,
+     "y": 102,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-29T06:03:49.676Z",
+     "nome": "Objeto a 100 m da bancada (compare com os anéis do simulador)",
+     "layerId": "lay_dist",
+     "classes": [
+      "cadeira"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0,
+     "itemIds": [],
+     "largura": 0.7,
+     "profundidade": 0.7,
+     "altura": 1.23
+    },
+    {
+     "id": "obj_dist300_9",
+     "tipo": "mesa",
+     "x": 1,
+     "y": 122,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-29T06:03:49.676Z",
+     "nome": "Objeto a 120 m da bancada (compare com os anéis do simulador)",
+     "layerId": "lay_dist",
+     "classes": [
+      "mesa"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0,
+     "itemIds": [],
+     "largura": 1.2,
+     "profundidade": 0.6,
+     "altura": 0.74
+    },
+    {
+     "id": "obj_dist300_10",
+     "tipo": "cadeira",
+     "x": -2,
+     "y": 152,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-29T06:03:49.676Z",
+     "nome": "Objeto a 150 m da bancada (compare com os anéis do simulador)",
+     "layerId": "lay_dist",
+     "classes": [
+      "cadeira"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0,
+     "itemIds": [],
+     "largura": 0.7,
+     "profundidade": 0.7,
+     "altura": 1.23
+    },
+    {
+     "id": "obj_dist300_11",
+     "tipo": "mesa",
+     "x": 1,
+     "y": 182,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-29T06:03:49.676Z",
+     "nome": "Objeto a 180 m da bancada (compare com os anéis do simulador)",
+     "layerId": "lay_dist",
+     "classes": [
+      "mesa"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0,
+     "itemIds": [],
+     "largura": 1.2,
+     "profundidade": 0.6,
+     "altura": 0.74
+    }
+   ],
+   "atualizadoEm": "2026-10-29T06:03:54.884Z",
+   "alturaPiso": 2.8,
+   "textos": [],
+   "tracos2d": [],
+   "parentId": null,
+   "cabos": [],
+   "itens": [],
+   "fotos": [
+    {
+     "id": "camera_pc300",
+     "x": -2.95,
+     "y": -1.45,
+     "piso": 0,
+     "nome": "Câmera da traseira do PC (D-sub de cantos arredondados)",
+     "layerId": "lay_pc",
+     "dirAngulo": 0,
+     "altura": 1,
+     "rotPerp": 0.2,
+     "roll": 0,
+     "dataUrl": null,
+     "thumbDataUrl": null,
+     "vanishCam": null,
+     "camProps": null,
+     "components": [],
+     "historico": [],
+     "fotoId": null,
+     "__cameraObjeto": true
+    }
+   ],
+   "bounds": {
+    "minX": -4,
+    "minY": -4,
+    "maxX": 4,
+    "maxY": 182
+   },
+   "pcCabos": [],
+   "chamados": {
+    "lista": [],
+    "pontos": 0,
+    "auto": false,
+    "intervaloH": 8,
+    "n": 0
+   }
+  }
+ ]
+}

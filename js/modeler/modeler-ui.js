@@ -31,70 +31,72 @@
  *  cabeçalho dos `markerXMesh` em modeler-mesh.js) — geometria representativa
  *  fixa, não configurável, já que este Modelador não tem luzes/câmeras
  *  funcionais de verdade (única malha por sessão). */
+/* [252ª] "O Cubo, por exemplo, deve ter 1m x 1m x 1m." As medidas iniciais seguem as PROPORÇÕES do Blender (cubo/plano/grade 2 m, raios 1 m,
+   cone r1 = 1 e profundidade 2, toro 1 / 0,25), divididas por 2: cubo de 1 m, raios de 0,5 m, toro 0,5 / 0,125. */
 const PRIMITIVE_CATALOG = {
   mesh: [
     {
       key: 'plano', label: 'Plano', icone: '▭',
       gerar: (p) => ModelerMesh.planeMesh(p.largura, p.profundidade),
-      defaultParams: { largura: 2, profundidade: 2 },
+      defaultParams: { largura: 1, profundidade: 1 },
       params: [
-        { key: 'largura', label: 'Largura', value: 2, step: 0.1 },
-        { key: 'profundidade', label: 'Profundidade', value: 2, step: 0.1 },
+        { key: 'largura', label: 'Largura', value: 1, step: 0.1 },
+        { key: 'profundidade', label: 'Profundidade', value: 1, step: 0.1 },
       ],
     },
     {
       key: 'cubo', label: 'Cubo', icone: '⬜',
       gerar: (p) => ModelerMesh.cubeMeshCentered(p.tamanho),
-      defaultParams: { tamanho: 2 },
-      params: [{ key: 'tamanho', label: 'Tamanho', value: 2, step: 0.1 }],
+      defaultParams: { tamanho: 1 },
+      params: [{ key: 'tamanho', label: 'Tamanho', value: 1, step: 0.1 }],
     },
     {
       key: 'circulo', label: 'Círculo', icone: '◯',
       gerar: (p) => ModelerMesh.circleMesh(p.vertices, p.raio),
-      defaultParams: { vertices: 32, raio: 1 },
+      defaultParams: { vertices: 32, raio: 0.5 },
       params: [
         { key: 'vertices', label: 'Vértices', value: 32, step: 1, minDecimals: 0 },
-        { key: 'raio', label: 'Raio', value: 1, step: 0.05 },
+        { key: 'raio', label: 'Raio', value: 0.5, step: 0.05 },
       ],
     },
     {
       key: 'esferaUV', label: 'Esfera UV', icone: '🌐',
       gerar: (p) => ModelerMesh.uvSphereMesh(p.segmentos, p.aneis, p.raio),
-      defaultParams: { segmentos: 32, aneis: 16, raio: 1 },
+      defaultParams: { segmentos: 32, aneis: 16, raio: 0.5 },
       params: [
         { key: 'segmentos', label: 'Segmentos', value: 32, step: 1, minDecimals: 0 },
         { key: 'aneis', label: 'Anéis', value: 16, step: 1, minDecimals: 0 },
-        { key: 'raio', label: 'Raio', value: 1, step: 0.05 },
+        { key: 'raio', label: 'Raio', value: 0.5, step: 0.05 },
       ],
     },
     {
       key: 'icoesfera', label: 'Icoesfera', icone: '🔺',
       gerar: (p) => ModelerMesh.icoSphereMesh(p.subdivisoes, p.raio),
-      defaultParams: { subdivisoes: 1, raio: 1 },
+      defaultParams: { subdivisoes: 1, raio: 0.5 },
       params: [
         { key: 'subdivisoes', label: 'Subdivisões', value: 1, step: 1, minDecimals: 0 },
-        { key: 'raio', label: 'Raio', value: 1, step: 0.05 },
+        { key: 'raio', label: 'Raio', value: 0.5, step: 0.05 },
       ],
     },
     {
       key: 'cilindro', label: 'Cilindro', icone: '🥫',
       gerar: (p) => ModelerMesh.cylinderMesh(p.vertices, p.raio, p.profundidade),
-      defaultParams: { vertices: 32, raio: 1, profundidade: 2 },
+      defaultParams: { vertices: 32, raio: 0.5, profundidade: 1 },
       params: [
         { key: 'vertices', label: 'Vértices', value: 32, step: 1, minDecimals: 0 },
-        { key: 'raio', label: 'Raio', value: 1, step: 0.05 },
-        { key: 'profundidade', label: 'Profundidade', value: 2, step: 0.1 },
+        { key: 'raio', label: 'Raio', value: 0.5, step: 0.05 },
+        { key: 'profundidade', label: 'Profundidade', value: 1, step: 0.1 },
       ],
     },
     {
       key: 'cone', label: 'Cone', icone: '🍦',
       gerar: (p) => ModelerMesh.coneMesh(p.vertices, p.raio1, p.raio2, p.profundidade),
-      defaultParams: { vertices: 32, raio1: 1.5, raio2: 0, profundidade: 2 },
+      defaultParams: { vertices: 32, raio1: 0.5, raio2: 0, profundidade: 1 },
       params: [
         { key: 'vertices', label: 'Vértices', value: 32, step: 1, minDecimals: 0 },
-        { key: 'raio1', label: 'Raio 1 (base)', value: 1.5, step: 0.05 },
+        { key: 'raio1', label: 'Raio 1 (base)', value: 0.5, step: 0.05 },
         { key: 'raio2', label: 'Raio 2 (topo)', value: 0, step: 0.05 },
-        { key: 'profundidade', label: 'Profundidade', value: 2, step: 0.1 },
+        { key: 'profundidade', label: 'Profundidade', value: 1, step: 0.1 },
       ],
     },
     {
@@ -105,7 +107,7 @@ const PRIMITIVE_CATALOG = {
       // abaixo (`params`).
       key: 'torus', label: 'Torus', icone: '🍩',
       gerar: (p) => ModelerMesh.torusMesh(p.segMaior, p.segMenor, p.raioMaior, p.raioMenor),
-      defaultParams: { segMaior: 48, segMenor: 12, raioMaior: 1, raioMenor: 0.5 },
+      defaultParams: { segMaior: 48, segMenor: 12, raioMaior: 0.5, raioMenor: 0.125 },
       params: [
         { key: 'segMaior', label: 'Segmentos maiores', value: 48, step: 1, minDecimals: 0 },
         { key: 'segMenor', label: 'Segmentos menores', value: 12, step: 1, minDecimals: 0 },
@@ -121,11 +123,11 @@ const PRIMITIVE_CATALOG = {
       // face do Cubo padrão, como pedido verbatim.
       key: 'grade', label: 'Grade', icone: '▦',
       gerar: (p) => ModelerMesh.gridMesh(p.subdivX, p.subdivY, p.tamanho),
-      defaultParams: { subdivX: 10, subdivY: 10, tamanho: 2 },
+      defaultParams: { subdivX: 10, subdivY: 10, tamanho: 1 },
       params: [
         { key: 'subdivX', label: 'Subdivisões X', value: 10, step: 1, minDecimals: 0 },
         { key: 'subdivY', label: 'Subdivisões Y', value: 10, step: 1, minDecimals: 0 },
-        { key: 'tamanho', label: 'Tamanho (como a face do Cubo)', value: 2, step: 0.1 },
+        { key: 'tamanho', label: 'Tamanho (como a face do Cubo)', value: 1, step: 0.1 },
       ],
     },
   ],
@@ -141,12 +143,14 @@ const PRIMITIVE_CATALOG = {
   // abaixo) — a geometria decorativa continua existindo do mesmo jeito
   // (o marcador visual, sem ela não haveria nada pra clicar/mover/apagar),
   // só ganhou uma luz de verdade "grudada" nela.
+  /* [252ª] "Na seção Lâmpada, deveria introduzir objetos que emitem luz (conforme o programa Blender)". Os 4 tipos de luz do Blender 2.8+
+     (o "Hemi" saiu do Blender e daqui). Na tela base do Ver em 3D (fora do Modelador) cada botão cria um objeto 'luz' de verdade
+     (js/objetos/od-elementos-cena.js: PointLight / DirectionalLight / SpotLight / RectAreaLight) — `cena` diz qual tipo/modelo. */
   lampada: [
-    { key: 'ponto', label: 'Ponto', icone: '💡', gerar: () => ModelerMesh.markerPontoMesh(), defaultParams: {}, params: [], luz: 'ponto' },
-    { key: 'sol', label: 'Sol', icone: '☀️', gerar: () => ModelerMesh.markerSolMesh(), defaultParams: {}, params: [], luz: 'sol' },
-    { key: 'spot', label: 'Spot', icone: '🔦', gerar: () => ModelerMesh.markerSpotMesh(), defaultParams: {}, params: [], luz: 'spot' },
-    { key: 'hemi', label: 'Hemi', icone: '🌗', gerar: () => ModelerMesh.markerHemiMesh(), defaultParams: {}, params: [], luz: 'hemi' },
-    { key: 'area', label: 'Area', icone: '▬', gerar: () => ModelerMesh.markerAreaMesh(), defaultParams: {}, params: [], luz: 'area' },
+    { key: 'ponto', label: 'Ponto', icone: '💡', gerar: () => ModelerMesh.markerPontoMesh(), defaultParams: {}, params: [], luz: 'ponto', cena: ['luz', 'ponto'] },
+    { key: 'sol', label: 'Sol', icone: '☀️', gerar: () => ModelerMesh.markerSolMesh(), defaultParams: {}, params: [], luz: 'sol', cena: ['luz', 'sol'] },
+    { key: 'spot', label: 'Holofote', icone: '🔦', gerar: () => ModelerMesh.markerSpotMesh(), defaultParams: {}, params: [], luz: 'spot', cena: ['luz', 'holofote'] },
+    { key: 'area', label: 'Área', icone: '▬', gerar: () => ModelerMesh.markerAreaMesh(), defaultParams: {}, params: [], luz: 'area', cena: ['luz', 'area'] },
   ],
   outros: [
     {
@@ -189,10 +193,12 @@ const PRIMITIVE_CATALOG = {
         { key: 'boxOffsetY', label: 'Deslocamento da caixa Y', value: 0, step: 0.02, minDecimals: 3 },
       ],
     },
-    { key: 'armature', label: 'Armature', icone: '🦴', gerar: () => ModelerMesh.markerArmatureMesh(), defaultParams: {}, params: [] },
-    { key: 'lattice', label: 'Lattice', icone: '▧', gerar: () => ModelerMesh.markerLatticeMesh(), defaultParams: {}, params: [] },
-    { key: 'empty', label: 'Empty', icone: '✛', gerar: () => ModelerMesh.markerEmptyMesh(), defaultParams: {}, params: [] },
-    { key: 'speaker', label: 'Speaker', icone: '🔊', gerar: () => ModelerMesh.markerSpeakerMesh(), defaultParams: {}, params: [] },
+    /* [252ª] Armadura (esqueleto THREE.Bone/Skeleton), Lattice (gaiola que deforma), Vazio (THREE.Object3D só com linhas) e Alto-falante
+       (som 3D): na tela base viram objetos de verdade (js/objetos/od-elementos-cena.js); dentro do Modelador continuam marcadores na malha. */
+    { key: 'armadura', label: 'Armadura', icone: '🦴', gerar: () => ModelerMesh.markerArmatureMesh(), defaultParams: {}, params: [], cena: ['armadura', 'osso'] },
+    { key: 'lattice', label: 'Lattice', icone: '▧', gerar: () => ModelerMesh.markerLatticeMesh(), defaultParams: {}, params: [], cena: ['lattice', 'gaiola'] },
+    { key: 'vazio', label: 'Vazio', icone: '✛', gerar: () => ModelerMesh.markerEmptyMesh(), defaultParams: {}, params: [], cena: ['vazio', 'eixos'] },
+    { key: 'alto-falante', label: 'Alto-falante', icone: '🔊', gerar: () => ModelerMesh.markerSpeakerMesh(), defaultParams: {}, params: [], cena: ['alto-falante', 'padrao'] },
     // Marcador de câmera (`markerCameraMesh`), pelo mesmo motivo dos outros marcadores acima.
     // ÍCONE CORRIGIDO (29/09/2026), pedido verbatim: "coloque o mesmo ícone do
     // botão 'Câmera' na janela 'Ferramentas' do mapa 2D" — era '🎥' (câmera de
@@ -656,11 +662,12 @@ const ModelerUI = {
     // excedente era cortado. Agora usa só `m3d-sidebar-tabcontent` (overflow-y:auto) + classe própria para garantir min-height:0.
     wrap.className = 'm3d-sidebar-tabcontent m3d-sidebar-tabcontent-texto';
     const objs = (view3d._map && view3d._map.objects || []).filter((o) => o.tipo === 'texto3d' && !o.customMesh);
-    const alvo = objs.find((o) => o.id === view3d._textoAlvoId) || objs[objs.length - 1];
-    if (!alvo || !window.Texto3D) { wrap.innerHTML = '<div class="m3d-sidebar-props-empty">Nenhum Texto na cena. Crie um em "Criar → Outros → Texto" (ou clique num Texto existente, no Modo Edição).</div>'; return wrap; }
+    /* [252ª] "só quando um texto estiver selecionado é que deve aparecer as configurações de texto ali" — antes caía no último Texto da cena */
+    const alvo = objs.find((o) => o.id === view3d._textoAlvoId);
+    if (!alvo || !window.Texto3D) { wrap.innerHTML = '<div class="m3d-sidebar-props-empty">' + (objs.length ? 'Nenhum Texto selecionado. Clique num Texto da cena (Modo Edição) para ver as configurações dele aqui.' : 'Nenhum Texto na cena. Crie um em "Criar → Outros → Texto".') + '</div>'; return wrap; }
     view3d._textoAlvoId = alvo.id;
     // [71ª rodada] Vários Textos na cena: seletor no topo (além de clicar no Texto no cenário) — a aba edita o Texto escolhido.
-    if (objs.length > 1) {
+    if (false && objs.length > 1) {   /* [252ª] a aba segue só o Texto selecionado na cena (o seletor de "qualquer Texto" saiu) */
       const sel = document.createElement('select');
       sel.style.cssText = 'width:100%;box-sizing:border-box;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.18);border-radius:6px;color:#e8ecf2;font-size:12px;padding:4px 6px';
       objs.forEach((o, i) => {
@@ -701,7 +708,9 @@ const ModelerUI = {
         // os outros itens de "Outros" (Texto, Seta, etc. — sem ligação com
         // nenhum objeto de verdade do app) continuam indo por
         // `_createPrimitiveObjectAndEnter` normalmente.
-        b.onclick = () => (entry.key === 'camera' ? view3d._criarCameraViaPainelCriar() : view3d._createPrimitiveObjectAndEnter(entry));
+        b.onclick = () => (entry.key === 'camera' ? view3d._criarCameraViaPainelCriar()
+          : (entry.cena && window.ElementosCena) ? view3d._criarElementoCena(entry)   /* [252ª] luz, armadura, lattice, vazio, alto-falante de verdade */
+            : view3d._createPrimitiveObjectAndEnter(entry));
         grid.appendChild(b);
       });
       wrap.appendChild(glabel); wrap.appendChild(grid);
@@ -780,6 +789,8 @@ const ModelerUI = {
         { label: '🔘 Vértice selecionado', run: () => { this._closeOrigemCustomPanel(state); ModelerInput.setOrigin(state, 'verticeSelecionado'); } },
         { label: '✏️ Personalizado — livre (x/y/z)', run: () => this._openOrigemCustomPanel(state, 'livre') },
         { label: '📐 Personalizado — sobre arestas/vértices (mouse)', run: () => this._openOrigemCustomPanel(state, 'picking') },
+        /* [259ª] origem de POSIÇÃO (não mexe na malha): o mesmo seletor de 27 pontos das Configurações 2D e do botão ⌖ Origem das propriedades */
+        { label: '📍 Origem de posição (como no mapa)…', run: () => { const o = state.obj; if (o && window.OrigemObj) window.OrigemObj.abrirJanela(o); else Utils.toast?.('Abra um objeto do mapa no Modelador.', { type: 'info' }); } },
       ]);
     };
     const origemCustomWrap = document.createElement('div');
@@ -1288,8 +1299,8 @@ const ModelerUI = {
       toggleBtn.onclick = () => { state._torusRadiusMode = modo === 'principal' ? 'externo' : 'principal'; this._renderCreateProps(state); };
       wrap.appendChild(toggleBtn);
 
-      const raioMaior = lp.params.raioMaior != null ? lp.params.raioMaior : 1;
-      const raioMenor = lp.params.raioMenor != null ? lp.params.raioMenor : 0.5;
+      const raioMaior = lp.params.raioMaior != null ? lp.params.raioMaior : 0.5;
+      const raioMenor = lp.params.raioMenor != null ? lp.params.raioMenor : 0.125;
       if (modo === 'principal') {
         wrap.appendChild(this._createNumField({
           label: 'Principal:', value: raioMaior, step: 0.05, minDecimals: 3,

@@ -302,6 +302,8 @@ const OBJECT3D_PROFILES = {
   'teto-modular': { shape: 'box', w: 10, d: 10, h: 0.2, y0: 0, color: 0xf3f4f6 },
   // [87ª rodada] Telha/telhado (CustomRoof, js/objecttypes/telha-custom.js): pegada padrão 6×4 m; a malha 3D sai do contorno/retângulo + obj.telha (material, formato, inclinação). h = espessura nominal p/ hit-test.
   'telha': { shape: 'box', w: 6, d: 4, h: 0.1, y0: 0, color: 0xb4502c },
+  // [94ª] Guarda-Corpo/Corrimão (CustomRailing, js/objecttypes/custom-railing.js): caixa 3 × 0,3 m, altura 1,1 m; a malha 3D é gerada (postes + barras) a partir do trajeto.
+  'guarda-corpo': { shape: 'box', w: 3, d: 0.3, h: 1.1, y0: 0, color: 0xcfd4da },
   // Teto de gesso: liso, branco puro, SEM textura de grade (ao contrário do
   // modular) — as "rodelas de acesso" (pequenos discos cinza-claro,
   // simulando as tampas circulares de acesso a fiação/dutos comuns em forro
@@ -456,7 +458,6 @@ const OBJECT3D_PROFILES = {
   //    geometria arredondada de verdade — documentado como simplificação
   //    deliberada no pedido original: "sem geometria de vaso sanitário
   //    detalhada nesta rodada").
-  'vaso-sanitario': { shape: 'box', w: 0.38, d: 0.55, h: 0.4, y0: 0, color: 0xf2f3f5 },
   //  - mictorio: peça de parede mais estreita/rasa que o vaso, montada mais
   //    alta (aproximação de mictório de parede) — só pro banheiro masculino.
   mictorio: { shape: 'box', w: 0.35, d: 0.28, h: 0.5, y0: 0.3, color: 0xe8ecf2 },

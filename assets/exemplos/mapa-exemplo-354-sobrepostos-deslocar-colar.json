@@ -1,0 +1,112 @@
+{
+ "versao": 1,
+ "exportadoEm": "2026-11-29T22:00:00.000Z",
+ "_leiaMe354b": "Ferramenta Selecionar: passe o mouse no meio da parede (há duas paredes e uma medida no mesmo lugar) — o selo mostra \"1/3\"; Alt + roda escolhe a de baixo. Selecione as duas mesas e use Mover selecionados: a janela ✋ Deslocar seleção aplica ΔX/ΔZ exatos e as setas andam o mesmo para as duas. O texto alinhado à esquerda só responde ao clique em cima das letras.",
+ "maps": [
+  {
+   "id": "map_ex354b",
+   "nome": "Exemplo 354ª — objetos sobrepostos, deslocar seleção e colar",
+   "modo": "manual",
+   "walls": [
+    {
+     "id": "wex1",
+     "x1": 0,
+     "y1": 0,
+     "x2": 6,
+     "y2": 0,
+     "height": 2.8,
+     "espessura": 0.15,
+     "layerId": "layer_ex354b"
+    },
+    {
+     "id": "wex2",
+     "x1": 0,
+     "y1": 0.03,
+     "x2": 6,
+     "y2": 0.03,
+     "height": 2.8,
+     "espessura": 0.15,
+     "layerId": "layer_ex354b"
+    }
+   ],
+   "medidas2d": [
+    {
+     "id": "mdex1",
+     "x1": 2,
+     "y1": 0,
+     "x2": 4,
+     "y2": 0,
+     "layerId": "layer_ex354b",
+     "nome": "Medida no meio da parede"
+    }
+   ],
+   "points": [],
+   "trilha": [],
+   "objects": [
+    {
+     "id": "oex1",
+     "tipo": "mesa",
+     "x": 1.03,
+     "y": 3.01,
+     "largura": 1,
+     "profundidade": 0.6,
+     "altura": 0.75,
+     "layerId": "layer_ex354b",
+     "angulo": 0,
+     "nome": "Mesa fora da grade 1"
+    },
+    {
+     "id": "oex2",
+     "tipo": "mesa",
+     "x": 3.07,
+     "y": 3.04,
+     "largura": 1,
+     "profundidade": 0.6,
+     "altura": 0.75,
+     "layerId": "layer_ex354b",
+     "angulo": 0,
+     "nome": "Mesa fora da grade 2"
+    },
+    {
+     "id": "oex3",
+     "tipo": "texto3d",
+     "forma": "retangulo",
+     "x": 1,
+     "y": 5,
+     "largura": 2,
+     "profundidade": 0.5,
+     "altura": 0.06,
+     "layerId": "layer_ex354b",
+     "angulo": 0,
+     "nome": "Texto alinhado à esquerda",
+     "texto3d": {
+      "texto": "Sala 101",
+      "alignH": "left"
+     }
+    }
+   ],
+   "textos": [],
+   "portas": [],
+   "janelas": [],
+   "layers": [
+    {
+     "id": "layer_ex354b",
+     "nome": "Camada 1",
+     "visivel": true,
+     "bloqueada": false,
+     "opacidade": 255
+    }
+   ],
+   "bounds": {
+    "minX": -1,
+    "minY": -1,
+    "maxX": 7,
+    "maxY": 6
+   },
+   "parentId": null,
+   "criadoEm": "2026-11-29T22:00:00.000Z",
+   "atualizadoEm": "2026-11-29T22:00:00.000Z",
+   "alturaPiso": 2.8
+  }
+ ]
+}

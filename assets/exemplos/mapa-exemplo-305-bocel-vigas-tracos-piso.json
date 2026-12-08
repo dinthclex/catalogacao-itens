@@ -1,0 +1,417 @@
+{
+ "versao": 1,
+ "exportadoEm": "2026-10-30T17:04:22.736Z",
+ "maps": [
+  {
+   "id": "map305_bocel_vigas",
+   "nome": "(305ª rodada) Bocel acima da pisada, vigas com textura em metros, piso com recortes no zoom e traços guia na seleção",
+   "criadoEm": "2026-10-30T17:04:22.736Z",
+   "walls": [],
+   "portas": [],
+   "janelas": [],
+   "medidas2d": [],
+   "camadasNos": [],
+   "cameras": [],
+   "textos": [],
+   "tracos2d": [
+    {
+     "id": "tr305_1",
+     "x1": -4,
+     "y1": 4,
+     "x2": 4,
+     "y2": 4,
+     "layerId": "lay305_tracos",
+     "nome": "Traço guia 1"
+    },
+    {
+     "id": "tr305_2",
+     "x1": -4,
+     "y1": 5,
+     "x2": -1,
+     "y2": 6.5,
+     "layerId": "lay305_tracos",
+     "nome": "Traço guia 2"
+    }
+   ],
+   "cabos": [],
+   "itens": [],
+   "fotos": [],
+   "objects": [
+    {
+     "id": "esc305_sobe",
+     "tipo": "escada",
+     "x": -2.4,
+     "y": 0,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-30T17:04:22.736Z",
+     "nome": "Escada — bocel 15 mm acima da pisada (a pisada fica)",
+     "layerId": "lay305_escadas",
+     "classes": [
+      "escada"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0,
+     "largura": 1.3,
+     "profundidade": 3,
+     "altura": 2,
+     "alturaEscada": 2,
+     "escadaDegraus": 11,
+     "escadaModelo": "padrao",
+     "escadaBocel": true,
+     "itemIds": [],
+     "escadaBocelSaliencia": 0.015
+    },
+    {
+     "id": "esc305_alinhado",
+     "tipo": "escada",
+     "x": 0,
+     "y": 0,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-30T17:04:22.736Z",
+     "nome": "Escada — bocel com comprimento = largura e deslocamento 0 (bordas alinhadas)",
+     "layerId": "lay305_escadas",
+     "classes": [
+      "escada"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0,
+     "largura": 1.3,
+     "profundidade": 3,
+     "altura": 2,
+     "alturaEscada": 2,
+     "escadaDegraus": 11,
+     "escadaModelo": "padrao",
+     "escadaBocel": true,
+     "itemIds": [],
+     "escadaBocelDim": {
+      "comp": 1.3
+     },
+     "escadaBocelSaliencia": 0.005
+    },
+    {
+     "id": "esc305_texturas",
+     "tipo": "escada",
+     "x": 2.4,
+     "y": 0,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-30T17:04:22.736Z",
+     "nome": "Escada — texturas (em cima, lados e bocel)",
+     "layerId": "lay305_escadas",
+     "classes": [
+      "escada"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0,
+     "largura": 1.3,
+     "profundidade": 3,
+     "altura": 2,
+     "alturaEscada": 2,
+     "escadaDegraus": 11,
+     "escadaModelo": "padrao",
+     "escadaBocel": true,
+     "itemIds": [],
+     "escadaAcab": {
+      "cima": "cesteiro21ocre",
+      "lados": "forma318",
+      "bocel": "lavado"
+     }
+    },
+    {
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-30T17:04:22.736Z",
+     "components": [],
+     "itemIds": [],
+     "id": "viga305_0",
+     "tipo": "viga",
+     "modelo": "concreto",
+     "forma": "retangulo",
+     "nome": "Viga 3 × 0.2 × 0.4 m (textura em metros)",
+     "x": 9.5,
+     "y": -3,
+     "largura": 3,
+     "profundidade": 0.2,
+     "altura": 0.4,
+     "elevacao": 0.6,
+     "layerId": "lay305_vigas",
+     "classes": [
+      "viga"
+     ]
+    },
+    {
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-30T17:04:22.736Z",
+     "components": [],
+     "itemIds": [],
+     "id": "viga305_1",
+     "tipo": "viga",
+     "modelo": "concreto",
+     "forma": "retangulo",
+     "nome": "Viga 12 × 0.3 × 0.8 m (textura em metros)",
+     "x": 14,
+     "y": -1,
+     "largura": 12,
+     "profundidade": 0.3,
+     "altura": 0.8,
+     "elevacao": 0.6,
+     "layerId": "lay305_vigas",
+     "classes": [
+      "viga"
+     ]
+    },
+    {
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-30T17:04:22.736Z",
+     "components": [],
+     "itemIds": [],
+     "id": "viga305_2",
+     "tipo": "viga",
+     "modelo": "concreto",
+     "forma": "retangulo",
+     "nome": "Viga 0.6 × 0.2 × 0.4 m (textura em metros)",
+     "x": 8.3,
+     "y": 1,
+     "largura": 0.6,
+     "profundidade": 0.2,
+     "altura": 0.4,
+     "elevacao": 0.6,
+     "layerId": "lay305_vigas",
+     "classes": [
+      "viga"
+     ]
+    },
+    {
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-30T17:04:22.736Z",
+     "components": [],
+     "itemIds": [],
+     "id": "viga305_3",
+     "tipo": "viga",
+     "modelo": "concreto",
+     "forma": "retangulo",
+     "nome": "Viga 3 × 1 × 1.2 m (textura em metros)",
+     "x": 9.5,
+     "y": 3,
+     "largura": 3,
+     "profundidade": 1,
+     "altura": 1.2,
+     "elevacao": 0.6,
+     "layerId": "lay305_vigas",
+     "classes": [
+      "viga"
+     ]
+    },
+    {
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-30T17:04:22.736Z",
+     "components": [],
+     "itemIds": [],
+     "id": "viga305_mad",
+     "tipo": "viga",
+     "modelo": "madeira",
+     "forma": "retangulo",
+     "nome": "Viga de madeira 6 m (antes: um desenho esticado na viga inteira)",
+     "x": 11,
+     "y": 5,
+     "largura": 6,
+     "profundidade": 0.12,
+     "altura": 0.3,
+     "elevacao": 0.6,
+     "layerId": "lay305_vigas",
+     "classes": [
+      "viga"
+     ]
+    },
+    {
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-30T17:04:22.736Z",
+     "components": [],
+     "itemIds": [],
+     "id": "pilar305_a",
+     "tipo": "pilar",
+     "modelo": "concreto_30x30",
+     "forma": "retangulo",
+     "nome": "Pilar 1,2 × 0,6 × 6 m",
+     "x": 6,
+     "y": 7,
+     "largura": 1.2,
+     "profundidade": 0.6,
+     "altura": 6,
+     "layerId": "lay305_vigas",
+     "classes": [
+      "pilar"
+     ]
+    },
+    {
+     "id": "piso305_recortes",
+     "x": 0,
+     "y": 9,
+     "tipo": "piso",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-26T00:32:48.657Z",
+     "nome": "Piso com recortes e regiões — selecione e dê zoom até 6400%",
+     "classes": [
+      "piso"
+     ],
+     "layerId": "lay305_piso",
+     "forma": "retangulo",
+     "largura": 8,
+     "profundidade": 6,
+     "altura": 0.1,
+     "cor": "#b0b0b0",
+     "elevacao": 0,
+     "pisoPoligono": {
+      "contorno": [
+       [
+        -4,
+        -3
+       ],
+       [
+        4,
+        -3
+       ],
+       [
+        4,
+        3
+       ],
+       [
+        -4,
+        3
+       ]
+      ],
+      "furos": [
+       [
+        [
+         3.2,
+         -3.4
+        ],
+        [
+         4.4,
+         -3.4
+        ],
+        [
+         4.4,
+         -2.2
+        ],
+        [
+         3.2,
+         -2.2
+        ]
+       ]
+      ],
+      "regioes": [
+       {
+        "pts": [
+         [
+          -4.5,
+          1.6
+         ],
+         [
+          1.5,
+          1.6
+         ],
+         [
+          1.5,
+          2.6
+         ],
+         [
+          -4.5,
+          2.6
+         ]
+        ],
+        "padrao": "concreto"
+       },
+       {
+        "pts": [
+         [
+          1.8,
+          -1
+         ],
+         [
+          3.6,
+          -1
+         ],
+         [
+          3.6,
+          1
+         ],
+         [
+          1.8,
+          1
+         ]
+        ],
+        "padrao": "ceramica41"
+       },
+       {
+        "pts": [
+         [
+          -3.5,
+          -2.5
+         ],
+         [
+          -1.8,
+          -2.5
+         ],
+         [
+          -2.6,
+          -1.2
+         ]
+        ],
+        "padrao": "cor",
+        "cor": "#7a8f5a"
+       }
+      ]
+     },
+     "contornoPilares290": {
+      "ativo": true,
+      "largura": 0.1,
+      "padrao": "concreto"
+     }
+    }
+   ],
+   "layers": [
+    {
+     "id": "lay305_tracos",
+     "nome": "📏 Traços guia (camada ativa): Ctrl+A, retângulo e Mover selecionados agora pegam os traços",
+     "visivel": true,
+     "opacidade": 255
+    },
+    {
+     "id": "lay305_escadas",
+     "nome": "🪜 Escadas: o bocel sobe, a pisada fica; comprimento = largura alinha; texturas aplicadas",
+     "visivel": true,
+     "opacidade": 255
+    },
+    {
+     "id": "lay305_vigas",
+     "nome": "🏗️ Vigas e pilar: textura na mesma densidade em todas as faces",
+     "visivel": true,
+     "opacidade": 255
+    },
+    {
+     "id": "lay305_piso",
+     "nome": "🧱 Piso com recortes e regiões (zoom sem travar)",
+     "visivel": true,
+     "opacidade": 255
+    }
+   ],
+   "alturaPiso": 2.8,
+   "parentId": null,
+   "bounds": {
+    "minX": -6,
+    "minY": -5,
+    "maxX": 22,
+    "maxY": 14
+   }
+  }
+ ]
+}

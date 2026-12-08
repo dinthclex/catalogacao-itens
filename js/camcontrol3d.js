@@ -49,6 +49,9 @@
   .cc3d-tgl button{height:28px;padding:0 10px;border-radius:14px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.10);color:#e8ecf2;
     font:12px system-ui,sans-serif;cursor:pointer;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);opacity:.6}
   .cc3d-tgl button.on{opacity:1;background:rgba(111,177,255,.28);border-color:rgba(111,177,255,.7)}
+  /* [252ª] "A janela de 'configurações 3D', assim como as demais janelas, deve ficar acima de tudo quando for ativada. Atualmente, os controles da
+     câmera [...] acabam ficando por cima dela." Com qualquer janela (modal) aberta, os controles da câmera descem para baixo dela. */
+  body:has(.modal-backdrop) .cc3d-gimbal, body:has(.modal-backdrop) .cc3d-panel, body:has(.modal-backdrop) .cc3d-rings, body:has(.modal-backdrop) .cc3d-dpad, body:has(.modal-backdrop) .cc3d-tgl{z-index:900!important}
   .cc3d-rings{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2147483001;user-select:none;touch-action:none;pointer-events:none}
   .cc3d-rings>*{position:absolute;pointer-events:auto}
   .cc3d-ring{border-style:solid;border-color:rgba(255,255,255,.22);border-radius:50%;box-sizing:border-box;cursor:grab;

@@ -66,6 +66,7 @@ window.ObjectTypes = {
   register(tipo, def) {
     if (!this._defs[tipo]) this._order.push(tipo);
     this._defs[tipo] = def || {};
+    if (this._neg2D) this._neg2D.clear();   /* [279ª] cache negativo do tryDraw2D */
   },
 
   get(tipo) { return this._defs[tipo]; },
@@ -111,6 +112,24 @@ window.ObjectTypes = {
    *  do hook) -- `iconBoxPx`/`strokeColor`/`strokeW` são os mesmos locais
    *  que `_drawFormaShape` já calcula antes de chegar aqui. */
   tryDraw2D(renderer, ctx, obj, iconBoxPx, strokeColor, strokeW) {
+    /* [279ª] desempenho (mover 300+ objetos com as setas): para cada objeto, a lista INTEIRA de tipos era percorrida chamando matchesDraw2D.
+       Agora: (1) tenta primeiro o tipo registrado com o mesmo nome do obj.tipo; (2) tipo que não tem desenho 2D próprio fica marcado por 1 s
+       (cache negativo, zerado a cada register) e não percorre a lista de novo a cada objeto/quadro. */
+    const tp = obj && obj.tipo, agora = performance.now(), neg = this._neg2D || (this._neg2D = new Map());
+    const cfgRef = window.MapConfig && MapConfig._cache; if (cfgRef !== this._negCfgRef) { neg.clear(); this._negCfgRef = cfgRef; }   /* configurações mudaram (ex.: simbologia elétrica): refaz */
+    if (tp != null) {
+      const d0 = this._defs[tp];
+      if (d0 && typeof d0.matchesDraw2D === 'function' && typeof d0.draw2D === 'function') {
+        let b0 = false; try { b0 = !!d0.matchesDraw2D(obj); } catch (err) { b0 = false; }
+        if (b0) { try { d0.draw2D(renderer, ctx, obj, iconBoxPx, strokeColor, strokeW); return true; } catch (err) { console.error(`[ObjectTypes] erro em draw2D('${tp}'):`, err); return false; } }
+      }
+      const t = neg.get(tp); if (t && agora - t < 1000) return false;
+    }
+    const r = this._tryDraw2DTodos(renderer, ctx, obj, iconBoxPx, strokeColor, strokeW);
+    if (!r && tp != null) { neg.set(tp, agora); if (neg.size > 2000) neg.clear(); } else if (tp != null) neg.delete(tp);
+    return r;
+  },
+  _tryDraw2DTodos(renderer, ctx, obj, iconBoxPx, strokeColor, strokeW) {
     for (const tipo of this._order) {
       const def = this._defs[tipo];
       if (typeof def.matchesDraw2D !== 'function' || typeof def.draw2D !== 'function') continue;

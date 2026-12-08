@@ -1,0 +1,437 @@
+{
+ "versao": 1,
+ "exportadoEm": "2026-10-30T19:19:55.445Z",
+ "maps": [
+  {
+   "id": "map306_corrimao",
+   "nome": "(306ª rodada) Corrimão com postes um a um em vários pisos, bocel projetar × encolher, intradorso até a quina e Ctrl+clique",
+   "criadoEm": "2026-10-30T19:19:55.445Z",
+   "walls": [],
+   "portas": [],
+   "janelas": [],
+   "medidas2d": [],
+   "camadasNos": [],
+   "cameras": [],
+   "textos": [],
+   "tracos2d": [],
+   "cabos": [],
+   "itens": [],
+   "fotos": [],
+   "objects": [
+    {
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "criadoEm": "2026-10-30T19:19:55.445Z",
+     "components": [],
+     "itemIds": [],
+     "id": "esc306_mez",
+     "tipo": "escada",
+     "nome": "Escada sob o mezanino",
+     "x": 0,
+     "y": 0,
+     "largura": 1.3,
+     "profundidade": 3,
+     "altura": 2,
+     "alturaEscada": 2,
+     "escadaDegraus": 10,
+     "escadaModelo": "padrao",
+     "layerId": "lay306_corrimao",
+     "classes": [
+      "escada"
+     ]
+    },
+    {
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "criadoEm": "2026-10-30T19:19:55.445Z",
+     "components": [],
+     "itemIds": [],
+     "id": "laje306_mez",
+     "tipo": "piso",
+     "nome": "Laje do mezanino (passa por cima da escada)",
+     "x": 0,
+     "y": 0.2,
+     "largura": 3,
+     "profundidade": 1.2,
+     "altura": 0.15,
+     "elevacao": 2.6,
+     "layerId": "lay306_corrimao",
+     "classes": [
+      "piso"
+     ]
+    },
+    {
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "criadoEm": "2026-10-30T19:19:55.445Z",
+     "components": [],
+     "itemIds": [],
+     "id": "gc306_auto",
+     "tipo": "guarda-corpo",
+     "nome": "Corrimão automático (postes seguem a escada, não a laje)",
+     "x": 0.55,
+     "y": 0,
+     "largura": 0.4,
+     "profundidade": 3,
+     "altura": 0.92,
+     "elevacao": 0,
+     "cor": "#f2c200",
+     "layerId": "lay306_corrimao",
+     "guardaCorpo": {
+      "modelo": "amarelo",
+      "formato": "livre",
+      "pontos": [
+       [
+        0,
+        -1.4,
+        0
+       ],
+       [
+        0,
+        -0.93,
+        0
+       ],
+       [
+        0,
+        -0.46,
+        0
+       ],
+       [
+        0,
+        0.01,
+        0
+       ],
+       [
+        0,
+        0.48,
+        0
+       ],
+       [
+        0,
+        0.95,
+        0
+       ],
+       [
+        0,
+        1.42,
+        0
+       ]
+      ],
+      "ref": {
+       "l": 0.4,
+       "d": 3
+      },
+      "postesAuto": false,
+      "espacamentoPostes": 1.31,
+      "desnivel": 0,
+      "postesModo": "auto"
+     },
+     "classes": [
+      "guarda-corpo"
+     ]
+    },
+    {
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "criadoEm": "2026-10-30T19:19:55.445Z",
+     "components": [],
+     "itemIds": [],
+     "id": "gc306_manual",
+     "tipo": "guarda-corpo",
+     "nome": "Corrimão manual (altura de cada poste)",
+     "x": -0.55,
+     "y": 0,
+     "largura": 0.4,
+     "profundidade": 3,
+     "altura": 0.92,
+     "elevacao": 0,
+     "cor": "#cfd4da",
+     "layerId": "lay306_corrimao",
+     "guardaCorpo": {
+      "modelo": "inox_corrimao",
+      "formato": "livre",
+      "pontos": [
+       [
+        0,
+        -1.4,
+        0.3
+       ],
+       [
+        0,
+        -0.45,
+        0.85
+       ],
+       [
+        0,
+        0.5,
+        1.4
+       ],
+       [
+        0,
+        1.45,
+        1.95
+       ]
+      ],
+      "ref": {
+       "l": 0.4,
+       "d": 3
+      },
+      "postesAuto": false,
+      "espacamentoPostes": 1.485,
+      "desnivel": 0,
+      "postesModo": "manual",
+      "entradaPiso": true,
+      "entradaPisoCm": 10,
+      "prato": true,
+      "separacaoCm": 22,
+      "projecaoCm": 30,
+      "espessura": 0.05,
+      "barras": 0,
+      "perfil": "redondo",
+      "material": "inox"
+     },
+     "classes": [
+      "guarda-corpo"
+     ]
+    },
+    {
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "criadoEm": "2026-10-30T19:19:55.445Z",
+     "components": [],
+     "itemIds": [],
+     "id": "esc306_projetar",
+     "tipo": "escada",
+     "nome": "Bocel 15 mm — projetar (degraus ficam)",
+     "x": 4,
+     "y": 0,
+     "largura": 1.3,
+     "profundidade": 3,
+     "altura": 2,
+     "alturaEscada": 2,
+     "escadaDegraus": 10,
+     "escadaModelo": "padrao",
+     "layerId": "lay306_escadas",
+     "escadaBocel": true,
+     "escadaBocelSaliencia": 0.015,
+     "escadaBocelModo": "projetar",
+     "classes": [
+      "escada"
+     ]
+    },
+    {
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "criadoEm": "2026-10-30T19:19:55.445Z",
+     "components": [],
+     "itemIds": [],
+     "id": "esc306_encolher",
+     "tipo": "escada",
+     "nome": "Bocel 15 mm — encolher (degraus baixam)",
+     "x": 6,
+     "y": 0,
+     "largura": 1.3,
+     "profundidade": 3,
+     "altura": 2,
+     "alturaEscada": 2,
+     "escadaDegraus": 10,
+     "escadaModelo": "padrao",
+     "layerId": "lay306_escadas",
+     "escadaBocel": true,
+     "escadaBocelSaliencia": 0.015,
+     "escadaBocelModo": "encolher",
+     "classes": [
+      "escada"
+     ]
+    },
+    {
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "criadoEm": "2026-10-30T19:19:55.445Z",
+     "components": [],
+     "itemIds": [],
+     "id": "esc306_chao",
+     "tipo": "escada",
+     "nome": "Intradorso liso cortado no chão",
+     "x": 8,
+     "y": 0,
+     "largura": 1.3,
+     "profundidade": 3,
+     "altura": 2,
+     "alturaEscada": 2,
+     "escadaDegraus": 10,
+     "escadaModelo": "padrao",
+     "layerId": "lay306_escadas",
+     "escadaBaixo": "intradorso",
+     "escadaEspessura": 0.15,
+     "elevacao": 0.6,
+     "classes": [
+      "escada"
+     ]
+    },
+    {
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "criadoEm": "2026-10-30T19:19:55.445Z",
+     "components": [],
+     "itemIds": [],
+     "id": "esc306_quina",
+     "tipo": "escada",
+     "nome": "Intradorso liso até a quina do degrau mais baixo",
+     "x": 10,
+     "y": 0,
+     "largura": 1.3,
+     "profundidade": 3,
+     "altura": 2,
+     "alturaEscada": 2,
+     "escadaDegraus": 10,
+     "escadaModelo": "padrao",
+     "layerId": "lay306_escadas",
+     "escadaBaixo": "intradorso",
+     "escadaEspessura": 0.15,
+     "elevacao": 0.6,
+     "escadaIntradorsoQuina": true,
+     "classes": [
+      "escada"
+     ]
+    },
+    {
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "criadoEm": "2026-10-30T19:19:55.445Z",
+     "components": [],
+     "itemIds": [],
+     "id": "piso306_0",
+     "tipo": "piso",
+     "nome": "Piso 1 (Ctrl+clique: Fundir/Agrupar contam 5)",
+     "x": 4,
+     "y": 4.5,
+     "largura": 1.2,
+     "profundidade": 1.2,
+     "altura": 0.05,
+     "layerId": "lay306_selecao",
+     "classes": [
+      "piso"
+     ]
+    },
+    {
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "criadoEm": "2026-10-30T19:19:55.445Z",
+     "components": [],
+     "itemIds": [],
+     "id": "piso306_1",
+     "tipo": "piso",
+     "nome": "Piso 2 (Ctrl+clique: Fundir/Agrupar contam 5)",
+     "x": 5.6,
+     "y": 4.5,
+     "largura": 1.2,
+     "profundidade": 1.2,
+     "altura": 0.05,
+     "layerId": "lay306_selecao",
+     "classes": [
+      "piso"
+     ]
+    },
+    {
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "criadoEm": "2026-10-30T19:19:55.445Z",
+     "components": [],
+     "itemIds": [],
+     "id": "piso306_2",
+     "tipo": "piso",
+     "nome": "Piso 3 (Ctrl+clique: Fundir/Agrupar contam 5)",
+     "x": 7.2,
+     "y": 4.5,
+     "largura": 1.2,
+     "profundidade": 1.2,
+     "altura": 0.05,
+     "layerId": "lay306_selecao",
+     "classes": [
+      "piso"
+     ]
+    },
+    {
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "criadoEm": "2026-10-30T19:19:55.445Z",
+     "components": [],
+     "itemIds": [],
+     "id": "piso306_3",
+     "tipo": "piso",
+     "nome": "Piso 4 (Ctrl+clique: Fundir/Agrupar contam 5)",
+     "x": 8.8,
+     "y": 4.5,
+     "largura": 1.2,
+     "profundidade": 1.2,
+     "altura": 0.05,
+     "layerId": "lay306_selecao",
+     "classes": [
+      "piso"
+     ]
+    },
+    {
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "criadoEm": "2026-10-30T19:19:55.445Z",
+     "components": [],
+     "itemIds": [],
+     "id": "piso306_4",
+     "tipo": "piso",
+     "nome": "Piso 5 (Ctrl+clique: Fundir/Agrupar contam 5)",
+     "x": 10.4,
+     "y": 4.5,
+     "largura": 1.2,
+     "profundidade": 1.2,
+     "altura": 0.05,
+     "layerId": "lay306_selecao",
+     "classes": [
+      "piso"
+     ]
+    }
+   ],
+   "layers": [
+    {
+     "id": "lay306_corrimao",
+     "nome": "🧱 Corrimãos sobre a escada sob o mezanino: automático (continuidade) e manual (altura de cada poste)",
+     "visivel": true,
+     "opacidade": 255
+    },
+    {
+     "id": "lay306_escadas",
+     "nome": "🪜 Escadas: bocel projetar × encolher; intradorso liso cortado × até a quina",
+     "visivel": true,
+     "opacidade": 255
+    },
+    {
+     "id": "lay306_selecao",
+     "nome": "🖱️ 5 pisos: Ctrl+clique um a um (Fundir/Agrupar contam todos); Ctrl+clique de novo desmarca",
+     "visivel": true,
+     "opacidade": 255
+    }
+   ],
+   "alturaPiso": 2.8,
+   "parentId": null,
+   "bounds": {
+    "minX": -3,
+    "minY": -3,
+    "maxX": 13,
+    "maxY": 7
+   }
+  }
+ ]
+}

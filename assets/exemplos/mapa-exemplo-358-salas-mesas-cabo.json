@@ -1,0 +1,197 @@
+{
+ "versao": 1,
+ "exportadoEm": "2026-12-02T20:00:00.000Z",
+ "maps": [
+  {
+   "id": "map_exemplo_358a",
+   "nome": "Exemplo 358ª — sala com mesas encostadas, PCs e rack; cabo entre bornes",
+   "modo": "manual",
+   "points": [],
+   "trilha": [],
+   "objects": [
+    {
+     "layerId": "layer_base357d",
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "id": "t1",
+     "tipo": "mesa",
+     "x": 1.0,
+     "y": 1,
+     "largura": 1.2,
+     "profundidade": 0.6,
+     "altura": 0.75,
+     "nome": "Mesa A"
+    },
+    {
+     "layerId": "layer_base357d",
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "id": "t2",
+     "tipo": "mesa",
+     "x": 2.2,
+     "y": 1,
+     "largura": 1.2,
+     "profundidade": 0.6,
+     "altura": 0.75,
+     "nome": "Mesa B"
+    },
+    {
+     "layerId": "layer_base357d",
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "id": "pc1",
+     "tipo": "pc_escritorio",
+     "x": 1.0,
+     "y": 1,
+     "elevacao": 0.75,
+     "largura": 0.18,
+     "profundidade": 0.4,
+     "altura": 0.4,
+     "nome": "PC A"
+    },
+    {
+     "layerId": "layer_base357d",
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "id": "pc2",
+     "tipo": "pc_escritorio",
+     "x": 2.2,
+     "y": 1,
+     "elevacao": 0.75,
+     "largura": 0.18,
+     "profundidade": 0.4,
+     "altura": 0.4,
+     "nome": "PC B"
+    },
+    {
+     "layerId": "layer_base357d",
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "id": "rk",
+     "tipo": "rack",
+     "x": 4.5,
+     "y": 3.5,
+     "largura": 0.6,
+     "profundidade": 0.6,
+     "altura": 1.8,
+     "nome": "Rack"
+    },
+    {
+     "layerId": "layer_base357d",
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "id": "fo",
+     "tipo": "fonte-lab-357",
+     "modelo": "didatica",
+     "x": 3.4,
+     "y": 1,
+     "elevacao": 0.8,
+     "semY0": true
+    },
+    {
+     "layerId": "layer_base357d",
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "id": "md",
+     "tipo": "medidor-demo-357",
+     "modelo": "grande",
+     "x": 4.3,
+     "y": 1,
+     "elevacao": 0.8,
+     "semY0": true
+    },
+    {
+     "layerId": "layer_base357d",
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "id": "cb",
+     "tipo": "cabo-lab-357",
+     "modelo": "banana_banana",
+     "x": 3.85,
+     "y": 1.2,
+     "elevacao": 0.8,
+     "semY0": true,
+     "comp357": 1.5,
+     "a357": {
+      "obj": "fo",
+      "borne": "cc+"
+     },
+     "b357": {
+      "obj": "md",
+      "borne": "+"
+     }
+    }
+   ],
+   "textos": [],
+   "portas": [],
+   "janelas": [],
+   "walls": [
+    {
+     "id": "w1",
+     "x1": 0,
+     "y1": 0,
+     "x2": 5,
+     "y2": 0,
+     "height": 2.8,
+     "espessura": 0.12,
+     "piso": 0,
+     "tipo": "padrao",
+     "layerId": "layer_base357d"
+    },
+    {
+     "id": "w2",
+     "x1": 5,
+     "y1": 0,
+     "x2": 5,
+     "y2": 4,
+     "height": 2.8,
+     "espessura": 0.12,
+     "piso": 0,
+     "tipo": "padrao",
+     "layerId": "layer_base357d"
+    },
+    {
+     "id": "w3",
+     "x1": 5,
+     "y1": 4,
+     "x2": 0,
+     "y2": 4,
+     "height": 2.8,
+     "espessura": 0.12,
+     "piso": 0,
+     "tipo": "padrao",
+     "layerId": "layer_base357d"
+    },
+    {
+     "id": "w4",
+     "x1": 0,
+     "y1": 4,
+     "x2": 0,
+     "y2": 0,
+     "height": 2.8,
+     "espessura": 0.12,
+     "piso": 0,
+     "tipo": "padrao",
+     "layerId": "layer_base357d"
+    }
+   ],
+   "layers": [
+    {
+     "id": "layer_base357d",
+     "nome": "Camada 1",
+     "visivel": true,
+     "bloqueada": false
+    }
+   ]
+  }
+ ],
+ "_leiaMe358a": "🧩 Extensões › 🚪 Salas: \"Agrupar pelas mesas do mapa\" (as duas mesas encostadas ficam separadas) e 👁️ Objetos nas salas › \"só este\" no Rack. No Ver em 3D, mova o medidor: o cabo acompanha."
+}

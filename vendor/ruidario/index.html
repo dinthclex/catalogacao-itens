@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ruidário — estúdio de efeitos sonoros</title>
+<meta name="description" content="Gerador de efeitos sonoros estilo Bfxr, sintetizador, sequenciador e banco de sons — tudo sintetizado na hora, sem arquivos e sem internet.">
+<!-- [222ª] Projeto à parte: esta pasta (ruidario/) funciona sozinha — abra este arquivo direto (file:///) ou sirva a pasta por http.
+     Os mesmos arquivos são usados dentro do app (catalogacao-itens) e no programa "Ruidário" dos PCs simulados. -->
+<style>
+  html, body { margin: 0; height: 100%; background: #14161c; }
+  #app { height: 100vh; height: 100dvh; }
+  noscript { color: #e8ebf2; font: 15px system-ui, sans-serif; display: block; padding: 24px; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<noscript>O Ruidário precisa de JavaScript para sintetizar os sons.</noscript>
+<script src="sfxr.js"></script>
+<script src="audiokit.js"></script>
+<script src="ruidario-docs.js"></script>
+<script src="ruidario-ui.js"></script>
+<script>
+  (function () {
+    var aba = (location.hash || '').replace('#', '') || 'gerador';
+    var inst = Ruidario.montar(document.getElementById('app'), { aba: aba });
+    window.addEventListener('hashchange', function () { var a = location.hash.replace('#', ''); if (a) inst.aba(a); });
+  })();
+</script>
+</body>
+</html>

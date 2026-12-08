@@ -1,0 +1,12 @@
+/* Pomar OS — [155ª rodada] barra de menus translúcida clara, dock arredondado, janelas com semáforo (fechar/minimizar/maximizar) */
+#desk{background:linear-gradient(160deg,#ffb38a 0%,#f06d8c 35%,#7b5cd6 70%,#2f3d8f 100%)}
+#barra{top:0;height:26px;background:rgba(245,245,247,.72);backdrop-filter:blur(10px);color:#111;font-size:13px}
+#barra button:hover{background:rgba(0,0,0,.08)}
+#menu{left:6px;top:30px;background:rgba(245,245,247,.96);color:#111}
+#dock{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);display:flex;gap:6px;padding:6px 10px;background:rgba(255,255,255,.35);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.4);border-radius:18px;z-index:4900}
+#dock button{width:48px;height:48px;font-size:28px;border:0;border-radius:12px;background:rgba(255,255,255,.55);cursor:pointer;transition:transform .12s}
+#dock button:hover{transform:translateY(-6px) scale(1.12)}
+.jan{border-radius:12px} .jan-cab{background:#ececec;justify-content:flex-start}
+.jan-cab .semaf{display:flex;gap:6px;margin-right:8px} .jan-cab .semaf button{width:13px;height:13px;padding:0;border-radius:50%;font-size:0;line-height:0}
+.jan-cab .semaf .x{background:#ff5f57} .jan-cab .semaf .mn{background:#febc2e} .jan-cab .semaf .mx{background:#28c840}
+.jan-cab .tt{text-align:center;margin-right:60px}

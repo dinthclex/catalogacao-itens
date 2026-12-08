@@ -7,7 +7,8 @@
  * js/view3d.js, quando "Poste" precisar de comportamento próprio. */
 window.ObjectAssets.registerModel('poste', {
   malhaEstatica: true, // [15/09/2026 UTC] NOVO — carrega a malha estática assets/modelos/<tipo>.malha.js (gerada por ferramentas/gerar_malhas.js) em vez da geometria procedural de OBJECT3D_PROFILES/engine3d.js.
-  malhaGlb: true, // [16/09/2026 UTC] NOVO — carrega assets/modelos/<tipo>.glb.js (gerado por assets/obj/gerador-glb/, ver js/glbmeshsource.js) -- tem prioridade sobre malhaEstatica acima (material PBR/emissivo/textura embutida de verdade); malhaEstatica fica como fallback caso o .glb.js algum dia seja removido/falhe ao parsear.
+  /* [343ª] "adeque a luminária a sistemática dos objetos do catálogo": saiu o `malhaGlb: true` — ele mandava procurar assets/modelos/poste.glb.js, que nunca
+   * veio no app (era o 404 do Ver em 3D). Fica como os outros tipos do catálogo: a malha estática assets/modelos/js/poste.malha.js, acima. */
   id: 'poste',
   nome: 'Poste',
   propriedades: { interativo: true },

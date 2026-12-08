@@ -1,0 +1,100 @@
+{
+ "id": "map_ex361b",
+ "nome": "Exemplo 361 — colar parede com portas e janelas",
+ "modo": "manual",
+ "walls": [
+  {
+   "id": "w_ex1",
+   "nome": "Parede.001",
+   "x1": 0,
+   "y1": 0,
+   "x2": 5,
+   "y2": 0,
+   "height": 2.7,
+   "espessura": 0.14,
+   "layerId": "layer_ex361b",
+   "piso": 0
+  },
+  {
+   "id": "w_ex2",
+   "nome": "Parede.002",
+   "x1": 5,
+   "y1": 0,
+   "x2": 5,
+   "y2": 4,
+   "height": 2.7,
+   "espessura": 0.14,
+   "layerId": "layer_ex361b",
+   "piso": 0
+  }
+ ],
+ "portas": [
+  {
+   "id": "p_ex1",
+   "nome": "Porta.001",
+   "parentWallId": "w_ex1",
+   "posAoLongoDaParede": 1.2,
+   "x": 1.2,
+   "y": 0,
+   "angulo": 0,
+   "largura": 0.8,
+   "altura": 2.1,
+   "tipo": "padrao",
+   "abertura": "direita",
+   "layerId": "layer_ex361b",
+   "piso": 0
+  }
+ ],
+ "janelas": [
+  {
+   "id": "j_ex1",
+   "nome": "Janela.001",
+   "parentWallId": "w_ex1",
+   "posAoLongoDaParede": 3.6,
+   "x": 3.6,
+   "y": 0,
+   "angulo": 0,
+   "largura": 1.2,
+   "altura": 1.2,
+   "alturaPeitoril": 0.9,
+   "layerId": "layer_ex361b",
+   "piso": 0
+  },
+  {
+   "id": "j_ex2",
+   "nome": "Janela.002",
+   "parentWallId": "w_ex2",
+   "posAoLongoDaParede": 2,
+   "x": 5,
+   "y": 2,
+   "angulo": 0,
+   "largura": 1,
+   "altura": 1.1,
+   "alturaPeitoril": 1,
+   "layerId": "layer_ex361b",
+   "piso": 0
+  }
+ ],
+ "objects": [],
+ "textos": [
+  {
+   "id": "t_ex1",
+   "x": 0,
+   "y": -1.2,
+   "content": "Selecione as paredes, Ctrl+C. Ctrl+V cola só as paredes; Ctrl+Shift+V cola com as portas e janelas presas.",
+   "layerId": "layer_ex361b",
+   "piso": 0
+  }
+ ],
+ "points": [],
+ "trilha": [],
+ "layers": [
+  {
+   "id": "layer_ex361b",
+   "nome": "Camada 1",
+   "visivel": true,
+   "bloqueada": false,
+   "opacidade": 255
+  }
+ ]
+}

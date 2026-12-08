@@ -159,6 +159,9 @@
       this.tipo = 'parede';
       this._tipoManual = null;   // null => usa a regra automática
       this.montagem = Object.assign({}, MONTAGEM_COMPLETA, p.montagem || {});
+      /* [350ª] pedido: "Rack: as hastes verticais (trilhos/canaletas) estão mal posicionadas; devem ser controláveis" — recuo de cada par de
+         trilhos 19" a partir da frente e de trás (mm; padrão 60). O plano de montagem dos equipamentos acompanha. */
+      this.trilhos350 = Object.assign({ frente: RACK_CATALOGO.TRILHO.recuo, tras: RACK_CATALOGO.TRILHO.recuo }, p.trilhos350 || {});
       // [19/09/2026 UTC] NOVO (RODADA 205) -- `tampaEstado` é a fonte de verdade de topo/base a
       // partir de agora; `montagem.topo`/`.base` (legado, usado pelo resto de `_montarPartes` e
       // pela UI de "montar/desmontar peças") é DERIVADO dele logo abaixo, nunca o contrário. Se o
@@ -290,11 +293,12 @@
 
       // Trilhos 19" (4 colunas): esticam em Y. Plano de furos em X = ±232,55.
       const R = C.TRILHO, xTri = C.DISTANCIA_FUROS_MM / 2;
-      const zTri = Pa / 2 - R.recuo;
-      this.planoMontagem = { frontalZ: zTri + R.profundidade / 2, traseiroZ: -zTri - R.profundidade / 2, x: 0 };
+      const lim = (v) => Math.max(A / 2 + R.profundidade, Math.min(Pa / 2 - 40, +v || R.recuo));   /* entre a armação e o meio do rack (sobra 4 cm entre os pares) */
+      const zTriF = Pa / 2 - lim(this.trilhos350.frente), zTriT = Pa / 2 - lim(this.trilhos350.tras);
+      this.planoMontagem = { frontalZ: zTriF + R.profundidade / 2, traseiroZ: -zTriT - R.profundidade / 2, x: 0 };
       [['trilho_fe', -1, +1], ['trilho_fd', +1, +1], ['trilho_te', -1, -1], ['trilho_td', +1, -1]].forEach(([id, sx, sz]) =>
         add(id, 'armadura', 'esticavel_y', { x: R.largura, y: d.alturaU, z: R.profundidade },
-          { x: sx * xTri, y: yUi + d.alturaU / 2, z: sz * zTri }, { material: 'trilho', faceFuros: sz }));
+          { x: sx * xTri, y: yUi + d.alturaU / 2, z: sz > 0 ? zTriF : -zTriT }, { material: 'trilho', faceFuros: sz }));
 
       // Rodízios (só tipo "piso"): tamanho FIXO, nos 4 cantos.
       if (d.rodizio > 0) {
@@ -562,12 +566,12 @@
       return { kind: 'rackModular19', v: 3, us: this.us, profundidade: this.profundidade, tipo: this._tipoManual,
                montagem: Object.assign({}, this.montagem), traseiraTipo: this.traseiraTipo, acessorios: this.acessorios(),
                tampaEstado: Object.assign({}, this.tampaEstado), cableEntry: this.cableEntry, chicoteHabilitado: this.chicoteHabilitado,
-               cableExitAlignment: this.cableExitAlignment, customExitOffset: Object.assign({}, this.customExitOffset) };
+               cableExitAlignment: this.cableExitAlignment, customExitOffset: Object.assign({}, this.customExitOffset), trilhos350: Object.assign({}, this.trilhos350) };
     }
     static fromJSON(j) {
       return new RackModular({ us: j.us, profundidade: j.profundidade, tipo: j.tipo, montagem: j.montagem,
                                traseiraTipo: j.traseiraTipo, acessorios: j.acessorios,
-                               tampaEstado: j.tampaEstado, cableEntry: j.cableEntry, chicoteHabilitado: j.chicoteHabilitado,
+                               tampaEstado: j.tampaEstado, cableEntry: j.cableEntry, chicoteHabilitado: j.chicoteHabilitado, trilhos350: j.trilhos350,
                                cableExitAlignment: j.cableExitAlignment, customExitOffset: j.customExitOffset });
     }
 
@@ -587,7 +591,7 @@
                                traseiraTipo: obj && obj.rackTraseiraTipo, acessorios: obj && obj.rackAcessorios,
                                tampaEstado: obj && obj.rackTampaEstado, cableEntry: obj && obj.rackCableEntry,
                                chicoteHabilitado: obj && obj.rackChicoteHabilitado,
-                               cableExitAlignment: obj && obj.rackCableExitAlignment, customExitOffset: obj && obj.rackCustomExitOffset });
+                               cableExitAlignment: obj && obj.rackCableExitAlignment, customExitOffset: obj && obj.rackCustomExitOffset, trilhos350: obj && obj.rackTrilhos350 });
     }
     /** Patch (para Mapping.updateObject) que aplica novos Us/profundidade ao
      *  objeto: parâmetros + forma 2D + altura total + elevação (parede/piso). */

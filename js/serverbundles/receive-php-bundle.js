@@ -38,6 +38,10 @@
  * (backslash -> crase -> "${", nesta ordem) a partir do arquivo real -- NAO
  * edite este arquivo a mao; edite server/receive.php e gere de novo.
  */
+// [322ª/323ª] Regerado a partir do server/receive.php da 323ª rodada (pedido verbatim: "Faça uma verificação em todos os recursos do app
+// que ficam limitados ao 'file:///' para que funcionem corretamente e de forma simples quando estiverem rodando por um
+// servidor."). Esta cópia é só o arquivo principal; os recursos novos (pasta storage/ na raiz, abertura rápida,
+// ações de sincronização) precisam também de server/carga-rapida.php, server/pacote.php e index.php — use a pasta completa do app.
 window.RECEIVE_PHP_BUNDLE = `<?php
 // receive.php — recebe os dados do app (POST JSON). Usos:
 //   1) "salvar-item": salvamento automático de UM item por vez (chamado a cada
@@ -232,13 +236,38 @@ function migrarParaStorageSeNecessario($abs, $usandoPadrao) {
 // Relida a cada chamada (arquivo pequeno) pra "configurar-pasta-dados" valer
 // na hora, sem precisar reiniciar nada (PHP não tem processo persistente
 // mesmo, cada requisição já é nova).
+// [322ª] PASTA DE DADOS NA RAIZ DO APP — pedido verbatim: "Faça uma pesquisa sobre pastas intuitivas para se guardar arquivos
+// como 'saved', 'storage'. Implemente o melhor método, mantendo a organização e simplicidade da estrutura de pastas e arquivos."
+// Decisão (ver assets/pesquisas/servidor-carga-rapida-pastas-de-dados-exportar-objetos.md): UMA pasta "storage/" (o nome que você
+// já tinha escolhido, o mesmo do Laravel; no Unreal o equivalente é "Saved/") — só que AO LADO do index.html, e não mais dentro de
+// server/. Assim o que é programa (server/, js/, assets/) fica separado do que é seu (storage/), como no esquema que você mandou
+// ("outputs/ … └── storage/"), e dá para copiar/zipar/fazer backup só dos dados. Dentro dela continuam as 5 pastas por tipo
+// (3d, images, text, raw, app) e, nelas, uma pasta com o NOME do que guarda (text/mapas, images/fotos, 3d/importados…).
+// Instalação antiga (server/storage/ com arquivos): na 1ª chamada a pasta inteira é RENOMEADA para ../storage (rename = atômico,
+// nada é copiado nem perdido). Se as duas já tiverem arquivos, nada é mexido.
+// receive.php copiado sozinho para outra pasta (ex.: htdocs/catalogo/ do XAMPP, sem index.html ao lado): storage/ fica ao lado dele.
+function raizDoApp322() {
+  $pai = dirname(__DIR__);
+  if (basename(__DIR__) === 'server' && is_file($pai . '/index.html')) return $pai;
+  if (is_file(__DIR__ . '/index.html')) return __DIR__;
+  return null;
+}
+function pastaPadrao322() { $r = raizDoApp322(); return ($r !== null && $r !== __DIR__) ? ($r . '/storage') : (__DIR__ . '/storage'); }
+function migrarDeServerStorage322($abs) {
+  $antiga = __DIR__ . '/storage';
+  if (realpath($antiga) && realpath($abs) && realpath($antiga) === realpath($abs)) return;
+  $tem = function ($p) { if (!is_dir($p)) return false; $i = @scandir($p); return $i && count(array_diff($i, ['.', '..'])) > 0; };
+  if (!$tem($antiga)) return;
+  if (!$tem($abs)) { if (is_dir($abs)) @rmdir($abs); @rename($antiga, $abs); }
+}
 function pastaDadosAtual() {
   $cfg = carregarConfigJson();
   $pastaConfigurada = isset($cfg['pastaDados']) ? trim((string) $cfg['pastaDados']) : '';
   $usandoPadrao = ($pastaConfigurada === '');
-  $pasta = $usandoPadrao ? (__DIR__ . '/storage') : $pastaConfigurada;
+  $pasta = $usandoPadrao ? pastaPadrao322() : $pastaConfigurada;
   $abs = (strpos($pasta, '/') === 0 || preg_match('/^[A-Za-z]:[\\\\\\\\\\/]/', $pasta)) ? $pasta : (__DIR__ . '/' . $pasta);
 
+  if ($usandoPadrao) migrarDeServerStorage322($abs);
   migrarParaStorageSeNecessario($abs, $usandoPadrao);
 
   if (!is_dir($abs)) mkdir($abs, 0777, true);
@@ -246,6 +275,7 @@ function pastaDadosAtual() {
     $subAbs = $abs . '/' . $sub;
     if (!is_dir($subAbs)) mkdir($subAbs, 0777, true);
   }
+  if (!is_file($abs . '/LEIA-ME.txt')) @file_put_contents($abs . '/LEIA-ME.txt', leiaMeStorage322());   // [322ª] o que vai em cada pasta
   // BUG CORRIGIDO (07/09/2026), pedido verbatim: "No nome da pasta do
   // servidor, as barras devem ficar todas para o mesmo lado, atualmente só
   // a pasta do servidor que é indicada com a barra '/'
@@ -286,7 +316,7 @@ function txtSimplesFromItens($itens, $campos = null, $organizarPorSetor = false)
   if (is_array($campos) && count($campos)) {
     foreach ($campos as $c) { if (!empty($c['ativo']) && !empty($c['key'])) $camposAtivos[] = $c['key']; }
   }
-  if (!count($camposAtivos)) $camposAtivos = ['patrimonio', 'tipo']; // padrão de fábrica
+  if (!count($camposAtivos) && !(is_array($campos) && count($campos))) $camposAtivos = ['patrimonio', 'tipo']; // padrão de fábrica ([352ª] tudo desmarcado = sem as informações)
 
   $linhaDoItem = function ($it) use ($camposAtivos) {
     $partes = [];
@@ -294,7 +324,8 @@ function txtSimplesFromItens($itens, $campos = null, $organizarPorSetor = false)
       $v = trim((string) valorCampoItemTxt($it, $chave));
       if ($v !== '') $partes[] = $v;
     }
-    return count($partes) ? implode(' ', $partes) : (!empty($it['patrimonio']) ? $it['patrimonio'] : '(sem informação)');
+    if (!count($camposAtivos)) return null;
+    return count($partes) ? implode(' ', $partes) : '(sem informação)';
   };
 
   $setores = [];
@@ -321,10 +352,10 @@ function txtSimplesFromItens($itens, $campos = null, $organizarPorSetor = false)
       if (!$primeiro) $linhas[] = '';
       $primeiro = false;
       $linhas[] = "--- $chave ---";
-      foreach ($grupos[$chave] as $it) $linhas[] = $linhaDoItem($it);
+      foreach ($grupos[$chave] as $it) { $l = $linhaDoItem($it); if ($l !== null) $linhas[] = $l; }
     }
   } else {
-    foreach ($itens as $it) $linhas[] = $linhaDoItem($it);
+    foreach ($itens as $it) { $l = $linhaDoItem($it); if ($l !== null) $linhas[] = $l; }
   }
 
   return implode("\\r\\n", $linhas);
@@ -351,6 +382,15 @@ if (($data['acao'] ?? '') === 'salvar-item') {
   $txtCampos = $data['txtCampos'] ?? null; // [{key, ativo}, ...] — ver Utils.getTxtConfig() no navegador
   $txtOrganizarPorSetor = !empty($data['txtOrganizarPorSetor']);
   if (!$item || empty($item['id'])) { http_response_code(400); echo json_encode(['erro' => 'item ausente ou sem id']); exit; }
+  // [323ª] item vindo de OUTRO aparelho (celular/PC que só envia): vai para a pasta dele, separado — sem entrar no catálogo do PC (a mesclagem
+  // é feita depois, no PC, por Configurações › Servidor e rede › 📱 Aparelhos). Ver aparelho323()/pastaAparelho323() mais abaixo.
+  $apI = aparelho323($data);
+  if ($apI) {
+    $arqI = pastaAparelho323($apI) . '/itens/' . (slugify($item['patrimonio'] ?? '') !== 'sem_id' ? slug322($item['patrimonio'] ?? '', 40) . '__' : '') . slug322($item['id'], 50) . '.json';
+    gravar322($arqI, json_encode($item, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+    echo json_encode(['ok' => true, 'acao' => 'salvar-item', 'aparelho' => $apI['nome'], 'arquivoIndividual' => basename($arqI), 'caminhos' => [realpath($arqI) ?: $arqI]], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    exit;
+  }
 
   // "caminhos" reúne o caminho REAL no servidor de cada arquivo tocado nesta
   // chamada — é isso que o app mostra na mensagem "salvo em ..." (o
@@ -471,9 +511,19 @@ if (($data['acao'] ?? '') === 'carregar-preferencias') {
 // ---------- 4) NOVO (03/09/2026): backup completo recuperável — mesma ação/
 // mesmo formato de receive.js (espelha DB.exportAll() inteiro). ----------
 if (($data['acao'] ?? '') === 'salvar-backup-completo') {
+  $p = pastaDadosAtual() . '/text/backup-completo.json'; // NOVO (07/09/2026): dentro de storage/text/
+  // [322ª] CORRIGIDO: o PHP, ao decodificar o JSON em array e codificar de novo, transforma todo objeto vazio {} em lista vazia []
+  // (ex.: "layers": {} virava "layers": []) — o backup restaurado vinha diferente do original. O app agora manda o backup já em
+  // texto ("backupJson") e o servidor grava o texto como veio. O formato antigo ("backup" como objeto) continua aceito.
+  if (isset($data['backupJson']) && is_string($data['backupJson']) && $data['backupJson'] !== '' && $data['backupJson'][0] === '{') {
+    if (is_file($p)) { $dirB = dirname($p) . '/backups'; if (!is_dir($dirB)) @mkdir($dirB, 0777, true); @copy($p, $dirB . '/backup-completo_' . date('Y-m-d_H-i-s') . '.json');
+      $velhos = glob($dirB . '/backup-completo_*.json') ?: []; sort($velhos); while (count($velhos) > 5) @unlink(array_shift($velhos)); }   // [322ª] guarda só os 5 últimos
+    gravar322($p, $data['backupJson']);
+    echo json_encode(['ok' => true, 'acao' => 'salvar-backup-completo', 'caminho' => realpath($p) ?: $p]);
+    exit;
+  }
   $backup = $data['backup'] ?? null;
   if (!is_array($backup)) { http_response_code(400); echo json_encode(['erro' => 'backup ausente ou inválido']); exit; }
-  $p = pastaDadosAtual() . '/text/backup-completo.json'; // NOVO (07/09/2026): dentro de storage/text/
   file_put_contents($p, json_encode($backup, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
   echo json_encode(['ok' => true, 'acao' => 'salvar-backup-completo', 'caminho' => realpath($p) ?: $p, 'totalItens' => isset($backup['items']) && is_array($backup['items']) ? count($backup['items']) : null]);
   exit;
@@ -490,7 +540,7 @@ if (($data['acao'] ?? '') === 'carregar-backup-completo') {
 // pedido verbatim: "deve ser possível configurar. Por padrão é em uma pasta
 // dentro do app [...] Isto deve ficar claro visualmente." ----------
 if (($data['acao'] ?? '') === 'status-armazenamento') {
-  echo json_encode(['ok' => true, 'pastaDadosAtual' => pastaDadosAtual(), 'pastaDadosPadrao' => __DIR__ . '/storage', 'subpastas' => subpastasStorage()]);
+  echo json_encode(['ok' => true, 'pastaDadosAtual' => pastaDadosAtual(), 'pastaDadosPadrao' => str_replace('\\\\', '/', pastaPadrao322()), 'subpastas' => subpastasStorage()]);
   exit;
 }
 
@@ -569,6 +619,340 @@ if (($data['acao'] ?? '') === 'listarObjs') {
     }
   }
   echo json_encode(['ok' => true, 'arquivos' => $arquivos]);
+  exit;
+}
+
+// =====================================================================================================================
+// [322ª] SERVIDOR "PRONTO PARA USAR" — pedidos verbatim: "Faça uma verificação em todos os recursos do app que ficam limitados ao
+// 'file:///' para que funcionem corretamente e de forma simples quando estiverem rodando por um servidor. Por exemplo, quando
+// estiver rodando por um servidor, os arquivos devem ser guardados (além do IndexedDB opcionalmente) em uma pasta do app." e
+// "Ações padrão devem ser executadas para não sobrecarregar o servidor nem entupir de arquivos duplicados."
+// Ações novas (as mesmas no receive.js):
+//   info-servidor       — endereços desta máquina na rede local, porta, pasta de dados, limites do PHP (tela Servidor e rede).
+//   salvar-mapa         — 1 arquivo por mapa: storage/text/mapas/<nome>__<id>.json (sobrescreve; não grava se nada mudou).
+//   salvar-foto         — foto do ambiente: storage/images/fotos/<mapa>__<id>/<foto>.jpg + <foto>.json (só se mudou).
+//   arquivar            — mapa/foto apagado no app vai para storage/lixeira/ (nunca apagado de vez pelo servidor).
+//   restauracao-pastas  — junta os mapas e as fotos das pastas num backup que o app importa.
+//   instalar-objeto     — objeto importado (.obj/.mtl) gravado direto em assets/modelos/js/ (o .bat do file:/// não é preciso).
+//   excluir-objeto      — o contrário (só para objetos importados; os originais ficam em storage/3d/importados/).
+//   salvar-arquivo      — arquivo avulso (ex.: objeto exportado) numa pasta de storage/, sem duplicar o mesmo conteúdo.
+// Contra duplicados/sobrecarga: o app só manda o que mudou (hash), e o servidor confere de novo pelo índice
+// storage/app/indice-servidor.json (com trava de arquivo, para vários aparelhos ao mesmo tempo); limites de tamanho por pedido.
+// =====================================================================================================================
+function leiaMeStorage322() {
+  return "PASTA DE DADOS DO APP (storage/) — gravada pelo servidor local (server/receive.php ou receive.js)\\r\\n"
+    . "======================================================================================\\r\\n"
+    . "Tudo o que é SEU fica aqui; o resto da pasta do app é o programa. Para guardar/levar seus dados, copie só esta pasta.\\r\\n\\r\\n"
+    . "  app/                 preferências do app (preferencias-usuario.json) e o índice do servidor\\r\\n"
+    . "  text/mapas/          um arquivo .json por mapa (arraste no app para importar)\\r\\n"
+    . "  text/itens/          um arquivo por patrimônio (quando ligado em Configurações)\\r\\n"
+    . "  text/                catalogo-unico.json, backup-completo.json, recebidos/\\r\\n"
+    . "  images/fotos/        fotos dos ambientes, uma pasta por mapa (a foto .jpg/.png + os dados .json)\\r\\n"
+    . "  3d/importados/       os .obj/.mtl originais dos objetos importados (o objeto instalado fica em assets/modelos/js/)\\r\\n"
+    . "  3d/exportados/       objetos exportados do app (.glb, .obj, .stl, .json…)\\r\\n"
+    . "  raw/                 planilhas (.csv)\\r\\n"
+    . "  aparelhos/           [323ª] o que cada celular/outro PC enviou — uma pasta por aparelho (itens/ = patrimônios, mapas/, fotos/, aparelho.json)\\r\\n"
+    . "  lixeira/             mapas e fotos apagados no app (o servidor nunca apaga de vez — apague você, se quiser)\\r\\n";
+}
+function slug322($s, $max = 60) {
+  $s = (string) $s;
+  if (function_exists('iconv')) { $t = @iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $s); if ($t !== false) $s = $t; }
+  $s = strtolower(preg_replace('/[^A-Za-z0-9]+/', '-', $s));
+  $s = trim($s, '-');
+  return substr($s !== '' ? $s : 'sem-nome', 0, $max);
+}
+function gravar322($p, $conteudo) {
+  $dir = dirname($p); if (!is_dir($dir)) @mkdir($dir, 0777, true);
+  $tmp = $p . '.tmp-' . getmypid();
+  if (@file_put_contents($tmp, $conteudo) === false) return false;
+  if (!@rename($tmp, $p)) { @unlink($p); if (!@rename($tmp, $p)) { @unlink($tmp); return false; } }
+  return true;
+}
+/** Lê/altera o índice com trava (vários celulares/PCs gravando ao mesmo tempo). $fn recebe o índice por referência. */
+function comIndice322($fn) {
+  $p = pastaDadosAtual() . '/app/indice-servidor.json';
+  if (!is_dir(dirname($p))) @mkdir(dirname($p), 0777, true);
+  $h = @fopen($p, 'c+'); if (!$h) { $idx = []; return $fn($idx); }
+  @flock($h, LOCK_EX);
+  $txt = stream_get_contents($h); $idx = json_decode($txt ?: '{}', true); if (!is_array($idx)) $idx = [];
+  foreach (['mapas', 'fotos', 'arquivos', 'itens'] as $k) if (!isset($idx[$k]) || !is_array($idx[$k])) $idx[$k] = [];
+  $r = $fn($idx);
+  ftruncate($h, 0); rewind($h); fwrite($h, json_encode($idx, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_FORCE_OBJECT));   // objeto sempre ({}), também lido pelo receive.js
+  fflush($h); @flock($h, LOCK_UN); fclose($h);
+  return $r;
+}
+function ipsDaRede322() {
+  $ips = [];
+  $nomes = @gethostbynamel(gethostname()) ?: [];
+  foreach ($nomes as $ip) if (strpos($ip, '127.') !== 0) $ips[] = $ip;
+  $sa = $_SERVER['SERVER_ADDR'] ?? '';
+  if ($sa && strpos($sa, '127.') !== 0 && $sa !== '::1' && filter_var($sa, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) array_unshift($ips, $sa);
+  $privado = function ($ip) { return preg_match('/^(10\\.|192\\.168\\.|172\\.(1[6-9]|2\\d|3[01])\\.)/', $ip); };
+  $ips = array_values(array_unique($ips));
+  usort($ips, function ($a, $b) use ($privado) { return $privado($b) <=> $privado($a); });
+  return $ips;
+}
+function bytesIni322($v) { $v = trim((string) $v); if ($v === '') return 0; $n = (float) $v; $u = strtolower(substr($v, -1)); if ($u === 'g') $n *= 1073741824; elseif ($u === 'm') $n *= 1048576; elseif ($u === 'k') $n *= 1024; return (int) $n; }
+function caminhoRel322($abs) { $raiz = raizDoApp322(); $a = str_replace('\\\\', '/', $abs); if ($raiz) { $r = str_replace('\\\\', '/', $raiz) . '/'; if (strpos($a, $r) === 0) return substr($a, strlen($r)); } return $a; }
+function arquivar322($origem, $tipo) {
+  if (!is_file($origem)) return null;
+  $dest = pastaDadosAtual() . '/lixeira/' . $tipo . '/' . date('Y-m-d_H-i-s') . '__' . basename($origem);
+  if (!is_dir(dirname($dest))) @mkdir(dirname($dest), 0777, true);
+  return @rename($origem, $dest) ? $dest : null;
+}
+// [323ª] "Sobre usar celulares e PCs para se conectarem ao servidor, deve ser possível enviar os arquivos gerados nos aparelhos para o
+// servidor, não se conectar e usar a câmera. É só para enviar os arquivos. No caso dos patrimônios deve ser possível guardar todos os
+// arquivos enviados separadamente por ID de aparelho. A mesclagem pode ser feita posteriormente. A questão é poder enviar os arquivos para o
+// servidor numa rede local para servir de ponto central de guardar arquivos."
+// Cada aparelho (celular/outro PC) manda {aparelho: {id, nome}} junto: os arquivos dele vão para storage/aparelhos/<nome>__<id>/ —
+// itens/ (patrimônios, um .json por item), mapas/, fotos/ — e aparelho.json (nome, último envio, contagens). Nada se mistura: a mesclagem
+// é feita depois, no PC, por "Configurações › Servidor e rede › 📱 Aparelhos › Mesclar".
+function aparelho323($data) {
+  $a = $data['aparelho'] ?? null; if (!is_array($a)) return null;
+  $id = (string) ($a['id'] ?? ''); if (!preg_match('/^[A-Za-z0-9_-]{4,64}$/', $id)) return null;
+  return ['id' => $id, 'nome' => mb_substr((string) ($a['nome'] ?? 'aparelho'), 0, 60)];
+}
+function pastaAparelho323($ap) {
+  $base = pastaDadosAtual() . '/aparelhos'; $alvo = $base . '/' . slug322($ap['nome'], 40) . '__' . slug322($ap['id'], 40);
+  if (!is_dir($alvo)) { foreach (glob($base . '/*__' . slug322($ap['id'], 40), GLOB_ONLYDIR) ?: [] as $d) { @rename($d, $alvo); break; } }   // aparelho renomeado: a pasta acompanha
+  if (!is_dir($alvo)) @mkdir($alvo, 0777, true);
+  $info = $alvo . '/aparelho.json'; $j = is_file($info) ? (json_decode(@file_get_contents($info), true) ?: []) : [];
+  $j = array_merge($j, ['id' => $ap['id'], 'nome' => $ap['nome'], 'ultimoEnvio' => date('c'), 'ip' => $_SERVER['REMOTE_ADDR'] ?? '', 'navegador' => substr($_SERVER['HTTP_USER_AGENT'] ?? '', 0, 200)]);
+  if (empty($j['primeiroEnvio'])) $j['primeiroEnvio'] = date('c');
+  gravar322($info, json_encode($j, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+  return $alvo;
+}
+$acao322 = $data['acao'] ?? '';
+$AP323 = aparelho323($data);
+$LIMITE_MAPA = 200 * 1048576; $LIMITE_FOTO = 40 * 1048576;
+
+if ($acao322 === 'info-servidor') {
+  $uri = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+  $base = rtrim(str_replace('\\\\', '/', dirname(dirname($uri))), '/') . '/';
+  if (raizDoApp322() === __DIR__) $base = rtrim(str_replace('\\\\', '/', dirname($uri)), '/') . '/';
+  $pd = pastaDadosAtual();
+  $antiga = __DIR__ . '/storage';
+  echo json_encode(['ok' => true, 'acao' => 'info-servidor', 'servidor' => 'php', 'versao' => PHP_VERSION, 'sapi' => php_sapi_name(),
+    'host' => $_SERVER['HTTP_HOST'] ?? '', 'porta' => (int) ($_SERVER['SERVER_PORT'] ?? 0), 'base' => $base, 'ips' => ipsDaRede322(),
+    'nomeMaquina' => gethostname(), 'pastaDados' => $pd, 'pastaDadosRel' => caminhoRel322($pd), 'gravavel' => is_writable($pd),
+    'raizApp' => raizDoApp322() ? str_replace('\\\\', '/', raizDoApp322()) : null, 'podeInstalarObjetos' => raizDoApp322() !== null && is_writable(raizDoApp322() . '/assets/modelos/js'),
+    'cargaRapida' => is_file((raizDoApp322() ?: __DIR__) . '/index.php'), 'avisoPastaAntiga' => (is_dir($antiga) && realpath($antiga) !== realpath($pd) && count(array_diff(@scandir($antiga) ?: [], ['.', '..']))) ? 'server/storage/ ainda tem arquivos (a pasta nova também tinha) — junte as duas à mão' : null,
+    'limites' => ['post_max_size' => ini_get('post_max_size'), 'upload_max_filesize' => ini_get('upload_max_filesize'), 'memory_limit' => ini_get('memory_limit'), 'postBytes' => bytesIni322(ini_get('post_max_size'))]],
+    JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+  exit;
+}
+
+if ($acao322 === 'salvar-mapa') {
+  $id = (string) ($data['id'] ?? ''); $nome = (string) ($data['nome'] ?? ''); $hash = (string) ($data['hash'] ?? ''); $json = $data['mapaJson'] ?? null;
+  if ($id === '' || !is_string($json) || $json === '' || $json[0] !== '{') { http_response_code(400); echo json_encode(['ok' => false, 'erro' => 'mapa inválido']); exit; }
+  if (strlen($json) > $LIMITE_MAPA) { http_response_code(413); echo json_encode(['ok' => false, 'erro' => 'mapa grande demais para gravar (' . round(strlen($json) / 1048576) . ' MB)']); exit; }
+  $pasta = $AP323 ? pastaAparelho323($AP323) . '/mapas' : pastaDadosAtual() . '/text/mapas';   // [323ª] mapas de um aparelho: na pasta dele
+  $arq = slug322($nome, 50) . '__' . slug322($id, 40) . '.json'; $chave = $AP323 ? 'ap:' . $AP323['id'] . ':' . $id : $id;
+  $r = comIndice322(function (&$idx) use ($chave, $hash, $pasta, $arq, $json, $nome) {
+    $id = $chave; $ant = $idx['mapas'][$id] ?? null;
+    if ($ant && $hash !== '' && ($ant['hash'] ?? '') === $hash && ($ant['arquivo'] ?? '') === $arq && is_file($pasta . '/' . $arq)) return ['gravado' => false, 'motivo' => 'sem mudanças'];
+    $conteudo = '{"app":"catalogacao-itens","tipoArquivo":"mapa","salvoEm":' . json_encode(date('c')) . ',"maps":[' . $json . ']}';
+    if (!gravar322($pasta . '/' . $arq, $conteudo)) return ['erro' => 'não consegui gravar em ' . $pasta];
+    if ($ant && !empty($ant['arquivo']) && $ant['arquivo'] !== $arq && is_file($pasta . '/' . $ant['arquivo'])) @unlink($pasta . '/' . $ant['arquivo']);   // mapa renomeado: tira o arquivo do nome antigo
+    $idx['mapas'][$id] = ['hash' => $hash, 'arquivo' => $arq, 'pasta' => $pasta, 'nome' => $nome, 'em' => date('c'), 'bytes' => strlen($conteudo)];
+    return ['gravado' => true, 'arquivo' => caminhoRel322($pasta . '/' . $arq)];
+  });
+  echo json_encode(array_merge(['ok' => empty($r['erro'])], $r), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+  exit;
+}
+
+if ($acao322 === 'salvar-foto') {
+  $id = (string) ($data['id'] ?? ''); $mapaId = (string) ($data['mapaId'] ?? 'sem-mapa'); $mapaNome = (string) ($data['mapaNome'] ?? '');
+  $hash = (string) ($data['hash'] ?? ''); $meta = $data['metaJson'] ?? null; $img = $data['dataUrl'] ?? null;
+  if ($id === '' || !is_string($meta) || $meta === '' || $meta[0] !== '{') { http_response_code(400); echo json_encode(['ok' => false, 'erro' => 'foto inválida']); exit; }
+  if (is_string($img) && strlen($img) > $LIMITE_FOTO) { http_response_code(413); echo json_encode(['ok' => false, 'erro' => 'foto grande demais']); exit; }
+  $pasta = ($AP323 ? pastaAparelho323($AP323) . '/fotos/' : pastaDadosAtual() . '/images/fotos/') . slug322($mapaNome, 40) . '__' . slug322($mapaId, 40);   // [323ª]
+  $chaveF = $AP323 ? 'ap:' . $AP323['id'] . ':' . $id : $id;
+  $r = comIndice322(function (&$idx) use ($id, $chaveF, $hash, $pasta, $meta, $img) {
+    $ant = $idx['fotos'][$chaveF] ?? null; $base = slug322($id, 60);
+    $mesmaPasta = $ant && ($ant['pasta'] ?? '') === $pasta;
+    if ($ant && $mesmaPasta && $hash !== '' && ($ant['hash'] ?? '') === $hash && is_file($pasta . '/' . $base . '.json')) return ['gravado' => false, 'motivo' => 'sem mudanças'];
+    $ext = 'jpg';
+    if (is_string($img) && preg_match('#^data:image/(png|jpeg|jpg|webp|gif);base64,#i', $img, $mm)) {
+      $ext = strtolower($mm[1]) === 'jpeg' ? 'jpg' : strtolower($mm[1]);
+      $bin = base64_decode(substr($img, strpos($img, ',') + 1), true);
+      if ($bin === false || !gravar322($pasta . '/' . $base . '.' . $ext, $bin)) return ['erro' => 'não consegui gravar a imagem'];
+    } else if (!$mesmaPasta && $ant && !empty($ant['imagem']) && is_file($ant['pasta'] . '/' . $ant['imagem'])) {
+      @mkdir($pasta, 0777, true); @rename($ant['pasta'] . '/' . $ant['imagem'], $pasta . '/' . $ant['imagem']); $ext = pathinfo($ant['imagem'], PATHINFO_EXTENSION) ?: 'jpg';
+    } else if ($ant && !empty($ant['imagem'])) { $ext = pathinfo($ant['imagem'], PATHINFO_EXTENSION) ?: 'jpg'; }
+    else if (!is_string($img)) return ['precisaImagem' => true];
+    if (!gravar322($pasta . '/' . $base . '.json', $meta)) return ['erro' => 'não consegui gravar os dados da foto'];
+    if ($ant && !$mesmaPasta && !empty($ant['pasta']) && is_file($ant['pasta'] . '/' . $base . '.json')) @unlink($ant['pasta'] . '/' . $base . '.json');   // foto foi para outro mapa
+    $idx['fotos'][$chaveF] = ['hash' => $hash, 'pasta' => $pasta, 'imagem' => $base . '.' . $ext, 'em' => date('c')];
+    return ['gravado' => true, 'arquivo' => caminhoRel322($pasta . '/' . $base . '.' . $ext)];
+  });
+  echo json_encode(array_merge(['ok' => empty($r['erro'])], $r), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+  exit;
+}
+
+if ($acao322 === 'arquivar') {
+  $tipo = in_array($data['tipo'] ?? '', ['foto', 'item'], true) ? $data['tipo'] : 'mapa'; $id0 = (string) ($data['id'] ?? ''); $id = $AP323 ? 'ap:' . $AP323['id'] . ':' . $id0 : $id0;
+  $r = comIndice322(function (&$idx) use ($tipo, $id, $id0) {
+    if ($tipo === 'item') { $ant = $idx['itens'][$id] ?? null; if (!$ant) return ['arquivado' => false]; arquivar322($ant['arquivo'], 'itens'); unset($idx['itens'][$id]); return ['arquivado' => true]; }   // [323ª]
+    if ($tipo === 'mapa') {
+      $ant = $idx['mapas'][$id] ?? null; if (!$ant) return ['arquivado' => false];
+      $dest = arquivar322(($ant['pasta'] ?? pastaDadosAtual() . '/text/mapas') . '/' . $ant['arquivo'], 'mapas'); unset($idx['mapas'][$id]);
+      return ['arquivado' => (bool) $dest];
+    }
+    $ant = $idx['fotos'][$id] ?? null; if (!$ant) return ['arquivado' => false];
+    $b = slug322($id0, 60);
+    arquivar322($ant['pasta'] . '/' . ($ant['imagem'] ?? ''), 'fotos'); arquivar322($ant['pasta'] . '/' . $b . '.json', 'fotos'); unset($idx['fotos'][$id]);
+    return ['arquivado' => true];
+  });
+  echo json_encode(array_merge(['ok' => true], $r)); exit;
+}
+
+// [323ª] patrimônios de um aparelho: um .json por item na pasta do aparelho (nada se mistura com o catálogo do PC)
+if ($acao322 === 'salvar-item-aparelho') {
+  $id = (string) ($data['id'] ?? ''); $pat = (string) ($data['patrimonio'] ?? ''); $hash = (string) ($data['hash'] ?? ''); $json = $data['itemJson'] ?? null;
+  if (!$AP323 || $id === '' || !is_string($json) || $json === '' || $json[0] !== '{') { http_response_code(400); echo json_encode(['ok' => false, 'erro' => 'item ou aparelho inválido']); exit; }
+  if (strlen($json) > $LIMITE_FOTO) { http_response_code(413); echo json_encode(['ok' => false, 'erro' => 'item grande demais (' . round(strlen($json) / 1048576) . ' MB)']); exit; }
+  $arq = pastaAparelho323($AP323) . '/itens/' . ($pat !== '' ? slug322($pat, 40) . '__' : '') . slug322($id, 50) . '.json'; $chave = 'ap:' . $AP323['id'] . ':' . $id;
+  $r = comIndice322(function (&$idx) use ($chave, $hash, $arq, $json) {
+    $ant = $idx['itens'][$chave] ?? null;
+    if ($ant && $hash !== '' && ($ant['hash'] ?? '') === $hash && ($ant['arquivo'] ?? '') === $arq && is_file($arq)) return ['gravado' => false, 'motivo' => 'sem mudanças'];
+    if (!gravar322($arq, $json)) return ['erro' => 'não consegui gravar ' . caminhoRel322($arq)];
+    if ($ant && !empty($ant['arquivo']) && $ant['arquivo'] !== $arq && is_file($ant['arquivo'])) @unlink($ant['arquivo']);   // patrimônio mudou: o nome do arquivo acompanha
+    $idx['itens'][$chave] = ['hash' => $hash, 'arquivo' => $arq, 'em' => date('c')];
+    return ['gravado' => true, 'arquivo' => caminhoRel322($arq)];
+  });
+  echo json_encode(array_merge(['ok' => empty($r['erro'])], $r), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); exit;
+}
+if ($acao322 === 'listar-aparelhos') {
+  $out = [];
+  foreach (glob(pastaDadosAtual() . '/aparelhos/*', GLOB_ONLYDIR) ?: [] as $d) {
+    $j = json_decode(@file_get_contents($d . '/aparelho.json'), true) ?: ['nome' => basename($d)];
+    $j['pasta'] = caminhoRel322($d); $j['itens'] = count(glob($d . '/itens/*.json') ?: []); $j['mapas'] = count(glob($d . '/mapas/*.json') ?: []); $j['fotos'] = count(glob($d . '/fotos/*/*.json') ?: []);
+    $out[] = $j;
+  }
+  usort($out, function ($a, $b) { return strcmp($b['ultimoEnvio'] ?? '', $a['ultimoEnvio'] ?? ''); });
+  echo json_encode(['ok' => true, 'aparelhos' => $out], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); exit;
+}
+if ($acao322 === 'itens-aparelhos') {
+  // os .json dos itens vão como texto (sem decodificar: {} vazios continuam {}), um aparelho por vez ou todos
+  $so = (string) ($data['aparelhoId'] ?? ''); $partes = [];
+  foreach (glob(pastaDadosAtual() . '/aparelhos/*', GLOB_ONLYDIR) ?: [] as $d) {
+    $j = json_decode(@file_get_contents($d . '/aparelho.json'), true) ?: []; if ($so !== '' && ($j['id'] ?? '') !== $so) continue;
+    $itens = []; foreach (glob($d . '/itens/*.json') ?: [] as $f) { $t = trim((string) @file_get_contents($f)); if ($t !== '' && $t[0] === '{') $itens[] = $t; }
+    $mapas = []; foreach (glob($d . '/mapas/*.json') ?: [] as $f) { $t = json_decode(@file_get_contents($f)); if ($t && isset($t->maps)) foreach ($t->maps as $m) $mapas[] = json_encode($m, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); }
+    $partes[] = '{"id":' . json_encode($j['id'] ?? basename($d)) . ',"nome":' . json_encode($j['nome'] ?? basename($d), JSON_UNESCAPED_UNICODE) . ',"itens":[' . implode(',', $itens) . '],"mapas":[' . implode(',', $mapas) . ']}';
+  }
+  echo '{"ok":true,"aparelhos":[' . implode(',', $partes) . ']}'; exit;
+}
+
+if ($acao322 === 'restauracao-pastas') {
+  // Lê as pastas e monta {maps, mapPhotos} no formato do backup do app (o app importa pelo caminho de sempre).
+  $pd = pastaDadosAtual(); $maps = []; $fotos = [];
+  foreach (glob($pd . '/text/mapas/*.json') ?: [] as $f) { $j = json_decode(@file_get_contents($f)); if ($j && isset($j->maps) && is_array($j->maps)) foreach ($j->maps as $m) $maps[] = $m; }
+  foreach (glob($pd . '/images/fotos/*', GLOB_ONLYDIR) ?: [] as $dir) {
+    foreach (glob($dir . '/*.json') ?: [] as $f) {
+      $m = json_decode(@file_get_contents($f)); if (!$m || !isset($m->id)) continue;
+      $img = glob(substr($f, 0, -5) . '.{jpg,png,webp,gif}', GLOB_BRACE);
+      if ($img) { $e = strtolower(pathinfo($img[0], PATHINFO_EXTENSION)); $m->dataUrl = 'data:image/' . ($e === 'jpg' ? 'jpeg' : $e) . ';base64,' . base64_encode(file_get_contents($img[0])); }
+      $fotos[] = $m;
+    }
+  }
+  echo '{"ok":true,"backup":' . json_encode(['app' => 'catalogacao-itens', 'tipoArquivo' => 'restauracao-pastas', 'maps' => $maps, 'mapPhotos' => $fotos], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . '}';
+  exit;
+}
+
+// ---- objetos importados (mesmo formato que a janela "Importar objeto" gera para o .bat do file:///) ----
+function tipoValido322($t) { return is_string($t) && preg_match('/^[a-z0-9][a-z0-9-]{0,62}$/', $t); }
+function manifesto322() { return raizDoApp322() . '/assets/modelos/js/_novos-objetos.js'; }
+function linhaManifesto322($o) {
+  $q = function ($v) { return "'" . str_replace(["\\\\", "'", "\\r", "\\n"], ["\\\\\\\\", "\\\\'", ' ', ' '], (string) $v) . "'"; };
+  $n = function ($v, $p) { $x = is_numeric($v) ? (float) $v : $p; return rtrim(rtrim(number_format($x, 3, '.', ''), '0'), '.') ?: '0'; };
+  $m = $o['medidas'] ?? [];
+  return 'NovosObjetos.registrar({ tipo: ' . $q($o['tipo']) . ', nome: ' . $q($o['nome'] ?: $o['tipo']) . ', categoria: ' . $q(preg_replace('/[^a-z0-9-]/', '', (string) ($o['categoria'] ?? 'outros')) ?: 'outros')
+    . ', criadoEm: ' . $q(preg_replace('/[^0-9TZ:.\\-+]/', '', (string) ($o['criadoEm'] ?? date('c')))) . ', w: ' . $n($m['w'] ?? 0.5, 0.5) . ', d: ' . $n($m['d'] ?? 0.5, 0.5) . ', h: ' . $n($m['h'] ?? 0.5, 0.5) . ', y0: ' . $n($m['y0'] ?? 0, 0) . ' });';
+}
+function malhaJs322($tipo, $nomeObj, $texto, $mats) {
+  $opts = '';
+  if (is_array($mats) && $mats) {
+    $linhas = [];
+    foreach ($mats as $nome => $i) {
+      if (!is_array($i) || empty($i['corHex']) || !preg_match('/^[0-9a-fA-F]{6}$/', $i['corHex'])) continue;
+      $op = (isset($i['opacidade']) && is_numeric($i['opacidade']) && $i['opacidade'] < 1) ? ', opacidade: ' . (float) $i['opacidade'] : '';
+      $linhas[] = '    ' . json_encode((string) $nome, JSON_UNESCAPED_UNICODE) . ': { cor: 0x' . strtolower($i['corHex']) . $op . ' }';
+    }
+    if ($linhas) $opts = ", {\\n  materiais: {\\n" . implode(",\\n", $linhas) . "\\n  }\\n}";
+  }
+  return "/* assets/modelos/js/{$tipo}.malha.js\\n * GRAVADO PELO SERVIDOR (receive.php, ação instalar-objeto) a partir de \\"" . str_replace('*/', '', basename((string) $nomeObj)) . "\\".\\n"
+    . " * NÃO É CÓDIGO DE VERDADE: é o texto do .obj embrulhado numa chamada JS (assim funciona igual por file:/// e por servidor). Ver js/objmeshsource.js.\\n */\\n"
+    . 'window.ObjMeshSource.register(' . json_encode($tipo) . ', ' . json_encode((string) $texto, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . $opts . ");\\n";
+}
+function configJs322($tipo, $nome) {
+  return "/* assets/modelos/js/{$tipo}.config.js -- GRAVADO PELO SERVIDOR (ação instalar-objeto).\\n * Liga o tipo \\"{$tipo}\\" à malha estática {$tipo}.malha.js. Edite os eventos abaixo se o objeto precisar de comportamento próprio. */\\n"
+    . 'window.ObjectAssets.registerModel(' . json_encode($tipo) . ", {\\n  malhaEstatica: true,\\n  id: " . json_encode($tipo) . ",\\n  nome: " . json_encode((string) $nome, JSON_UNESCAPED_UNICODE)
+    . ",\\n  propriedades: { interativo: true },\\n  onModelClick(entity, ctx) { ctx.view3d._showObjectCard3D(entity); },\\n});\\n";
+}
+function tirarDoManifesto322($txt, $tipo) {
+  $linhas = preg_split('/\\r?\\n/', $txt); $fora = 0;
+  $linhas = array_values(array_filter($linhas, function ($l) use ($tipo, &$fora) {
+    if (strpos(ltrim($l), 'NovosObjetos.registrar(') === 0 && strpos($l, "tipo: '" . $tipo . "'") !== false) { $fora++; return false; }
+    return true;
+  }));
+  return [implode("\\n", $linhas), $fora];
+}
+if ($acao322 === 'instalar-objeto') {
+  if (raizDoApp322() === null) { http_response_code(409); echo json_encode(['ok' => false, 'erro' => 'este receive.php não está na pasta server/ do app — não sei onde fica assets/modelos/js/']); exit; }
+  $o = $data['objeto'] ?? null; $tipo = $o['tipo'] ?? '';
+  if (!is_array($o) || !tipoValido322($tipo)) { http_response_code(400); echo json_encode(['ok' => false, 'erro' => 'nome do tipo inválido (use letras minúsculas, números e hífen)']); exit; }
+  $texto = (string) ($o['obj'] ?? '');
+  if ($texto === '' || strlen($texto) > 120 * 1048576 || !preg_match('/^\\s*v\\s/m', $texto)) { http_response_code(400); echo json_encode(['ok' => false, 'erro' => 'o .obj está vazio ou não tem vértices']); exit; }
+  $dir = raizDoApp322() . '/assets/modelos/js';
+  $ok = gravar322("$dir/$tipo.malha.js", malhaJs322($tipo, $o['nomeObj'] ?? "$tipo.obj", $texto, $o['materiais'] ?? null))
+     && gravar322("$dir/$tipo.config.js", configJs322($tipo, $o['nome'] ?? $tipo));
+  if (!$ok) { http_response_code(500); echo json_encode(['ok' => false, 'erro' => 'não consegui gravar em assets/modelos/js/ (pasta somente-leitura?)']); exit; }
+  $man = manifesto322(); $h = @fopen($man, 'c+');
+  if ($h) {
+    flock($h, LOCK_EX); $txt = stream_get_contents($h);
+    list($txt, $tinha) = tirarDoManifesto322($txt, $tipo);
+    $txt = rtrim($txt) . "\\n" . linhaManifesto322($o) . "\\n";
+    ftruncate($h, 0); rewind($h); fwrite($h, $txt); fflush($h); flock($h, LOCK_UN); fclose($h);
+  }
+  $orig = pastaDadosAtual() . '/3d/importados/' . $tipo;   // os originais, para reinstalar/exportar depois
+  if (!is_dir($orig)) @mkdir($orig, 0777, true);
+  @file_put_contents($orig . '/' . (preg_replace('/[^A-Za-z0-9._-]/', '_', basename((string) ($o['nomeObj'] ?? "$tipo.obj"))) ?: "$tipo.obj"), $texto);
+  if (!empty($o['mtl']) && is_string($o['mtl'])) @file_put_contents($orig . '/' . (preg_replace('/[^A-Za-z0-9._-]/', '_', basename((string) ($o['nomeMtl'] ?? "$tipo.mtl"))) ?: "$tipo.mtl"), $o['mtl']);
+  echo json_encode(['ok' => true, 'acao' => 'instalar-objeto', 'tipo' => $tipo, 'substituiu' => !empty($tinha), 'linha' => linhaManifesto322($o),
+    'arquivos' => ["assets/modelos/js/$tipo.malha.js", "assets/modelos/js/$tipo.config.js", 'assets/modelos/js/_novos-objetos.js', caminhoRel322($orig) . '/']], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+  exit;
+}
+if ($acao322 === 'excluir-objeto') {
+  $tipo = $data['tipo'] ?? '';
+  if (raizDoApp322() === null || !tipoValido322($tipo)) { http_response_code(400); echo json_encode(['ok' => false, 'erro' => 'tipo inválido']); exit; }
+  $man = manifesto322(); $txt = is_file($man) ? file_get_contents($man) : '';
+  list($novo, $tinha) = tirarDoManifesto322($txt, $tipo);
+  if (!$tinha) { echo json_encode(['ok' => false, 'erro' => 'este objeto não é um objeto importado (não está em _novos-objetos.js) — nada foi apagado']); exit; }
+  gravar322($man, $novo);
+  $dir = raizDoApp322() . '/assets/modelos/js'; $apagados = [];
+  foreach (['malha', 'config', 'glb'] as $e) { $f = "$dir/$tipo.$e.js"; if (is_file($f) && @unlink($f)) $apagados[] = "assets/modelos/js/$tipo.$e.js"; }
+  echo json_encode(['ok' => true, 'acao' => 'excluir-objeto', 'apagados' => $apagados, 'originaisMantidos' => caminhoRel322(pastaDadosAtual() . '/3d/importados/' . $tipo) . '/'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+  exit;
+}
+if ($acao322 === 'salvar-arquivo') {
+  $sub = trim(str_replace('\\\\', '/', (string) ($data['pasta'] ?? '3d/exportados')), '/');
+  if (!preg_match('#^(3d|images|text|raw|app)(/[A-Za-z0-9._-]+){0,3}$#', $sub)) { http_response_code(400); echo json_encode(['ok' => false, 'erro' => 'pasta inválida']); exit; }
+  $nome = preg_replace('/[^A-Za-z0-9._-]/', '_', basename((string) ($data['nome'] ?? 'arquivo.bin'))) ?: 'arquivo.bin';
+  $bin = isset($data['base64']) ? base64_decode((string) $data['base64'], true) : (string) ($data['texto'] ?? '');
+  if ($bin === false) { http_response_code(400); echo json_encode(['ok' => false, 'erro' => 'conteúdo inválido']); exit; }
+  $pasta = pastaDadosAtual() . '/' . $sub; $sha = sha1($bin);
+  $r = comIndice322(function (&$idx) use ($pasta, $nome, $bin, $sha, $sub) {
+    $chave = $sub . '|' . $sha;
+    if (!empty($idx['arquivos'][$chave]) && is_file($pasta . '/' . $idx['arquivos'][$chave])) return ['gravado' => false, 'motivo' => 'o mesmo conteúdo já está guardado', 'arquivo' => $sub . '/' . $idx['arquivos'][$chave]];
+    $final = $nome; $i = 2; $base = pathinfo($nome, PATHINFO_FILENAME); $ext = pathinfo($nome, PATHINFO_EXTENSION);
+    while (is_file($pasta . '/' . $final)) { $final = $base . '-' . $i++ . ($ext !== '' ? '.' . $ext : ''); }
+    if (!gravar322($pasta . '/' . $final, $bin)) return ['erro' => 'não consegui gravar'];
+    $idx['arquivos'][$chave] = $final;
+    return ['gravado' => true, 'arquivo' => $sub . '/' . $final];
+  });
+  echo json_encode(array_merge(['ok' => empty($r['erro'])], $r), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
   exit;
 }
 

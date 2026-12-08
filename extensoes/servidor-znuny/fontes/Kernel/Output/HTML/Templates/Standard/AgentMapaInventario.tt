@@ -1,0 +1,10 @@
+# --
+# AgentMapaInventario.tt - tela "Mapa" (visualizador leve do catalogacao-itens dentro do Znuny) - [343ª rodada]
+# Pedido: "já faça uma versão para ser colocada dentro do servidor, podendo funcionar junto com o Znuny."
+# --
+<div class="MainBox ARIARoleMain">
+    <h1 class="InvisibleText">[% Translate("Mapa e inventário de rede") | html %]</h1>
+    <iframe id="MapaInventarioQuadro" title="[% Translate("Mapa e inventário de rede") | html %]" allow="fullscreen"
+        src="[% Config("Frontend::WebPath") %]mapa-inventario/visualizador.html?pagina=1&amp;servidor=1"
+        style="display:block;width:100%;height:calc(100vh - 170px);min-height:480px;border:1px solid #ccc;border-radius:4px;"></iframe>
+</div>

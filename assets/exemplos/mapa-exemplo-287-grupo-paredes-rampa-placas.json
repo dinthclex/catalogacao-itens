@@ -1,0 +1,342 @@
+{
+ "versao": 1,
+ "exportadoEm": "2026-10-25T14:00:35.602Z",
+ "maps": [
+  {
+   "id": "55ac0902-79d3-4378-a162-d69fe4d9e0be",
+   "nome": "Exemplo 287 — grupo com nome, paredes 2D = 3D, rampa com pilar recortado e redondo inclinado, sistema de placas do editor de texturas",
+   "modo": "manual",
+   "walls": [
+    {
+     "id": "wall_b3d6bo7",
+     "x1": -4,
+     "y1": 4,
+     "x2": 0,
+     "y2": 4,
+     "height": 2.6,
+     "espessura": 0.15,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Parede.001"
+    },
+    {
+     "id": "wall_z3cl3w9",
+     "x1": 0,
+     "y1": 4,
+     "x2": 0,
+     "y2": 7.1,
+     "height": 2.6,
+     "espessura": 0.15,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Parede.002"
+    },
+    {
+     "id": "wall_ua82eci",
+     "x1": -4,
+     "y1": 9,
+     "x2": -1,
+     "y2": 9,
+     "height": 2.6,
+     "espessura": 0.2,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Parede.003",
+     "pontasCaixa": true
+    },
+    {
+     "id": "wall_xz1gzku",
+     "x1": 2,
+     "y1": 4,
+     "x2": 2,
+     "y2": 7,
+     "height": 2.6,
+     "espessura": 0.9,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Parede.004"
+    }
+   ],
+   "points": [],
+   "trilha": [],
+   "objects": [
+    {
+     "id": "obj_vfz8lbk",
+     "x": 0,
+     "y": 0,
+     "tipo": "mesa",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-25T14:00:35.600Z",
+     "nome": "Mesa da sala de reunião",
+     "grupoId": "grp_exemplo287",
+     "classes": [
+      "mesa"
+     ],
+     "layerId": "layer_yjc4lxl",
+     "forma": "retangulo",
+     "largura": 1.2,
+     "profundidade": 0.6,
+     "altura": 0.74,
+     "cor": "#8a6a4a"
+    },
+    {
+     "id": "obj_809u0f3",
+     "x": -0.9,
+     "y": 0,
+     "tipo": "cadeira",
+     "piso": 0,
+     "angulo": 1.5707963267948966,
+     "criadoEm": "2026-10-25T14:00:35.601Z",
+     "nome": "Cadeira da reunião 1",
+     "grupoId": "grp_exemplo287",
+     "classes": [
+      "cadeira"
+     ],
+     "layerId": "layer_yjc4lxl",
+     "forma": "retangulo",
+     "largura": 0.7,
+     "profundidade": 0.7,
+     "altura": 1.23,
+     "cor": "#5a5f6b",
+     "elevacao": 0.74,
+     "semY0": true,
+     "_elevAuto": true
+    },
+    {
+     "id": "obj_o6vwkxs",
+     "x": 0.9,
+     "y": 0,
+     "tipo": "cadeira",
+     "piso": 0,
+     "angulo": -1.5707963267948966,
+     "criadoEm": "2026-10-25T14:00:35.601Z",
+     "nome": "Cadeira da reunião 2",
+     "grupoId": "grp_exemplo287",
+     "classes": [
+      "cadeira"
+     ],
+     "layerId": "layer_yjc4lxl",
+     "forma": "retangulo",
+     "largura": 0.7,
+     "profundidade": 0.7,
+     "altura": 1.23,
+     "cor": "#5a5f6b",
+     "elevacao": 0.74,
+     "semY0": true,
+     "_elevAuto": true
+    },
+    {
+     "id": "obj_a462p9x",
+     "x": 8,
+     "y": 0,
+     "tipo": "rampa",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-25T14:00:35.602Z",
+     "nome": "Rampa com pilares 287",
+     "rampa": {
+      "vigasL": [],
+      "vigasT": [],
+      "pilaresL": [
+       {
+        "id": "pl287a",
+        "t": 0,
+        "u": 3.41,
+        "x": 0.75,
+        "b": 1.2,
+        "d": 4.85
+       },
+       {
+        "id": "pl287b",
+        "t": 0,
+        "u": 4.5,
+        "x": 0.75,
+        "b": 0.35,
+        "d": 0.35,
+        "forma": "circ"
+       }
+      ]
+     },
+     "classes": [
+      "rampa"
+     ],
+     "layerId": "layer_yjc4lxl",
+     "forma": "retangulo",
+     "largura": 1.6,
+     "profundidade": 12,
+     "altura": 0.96,
+     "cor": "#9c9d98"
+    },
+    {
+     "id": "obj_nvi8ako",
+     "x": -6,
+     "y": -2,
+     "tipo": "piso",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-25T14:00:35.602Z",
+     "nome": "Piso com sistema de placas (editor)",
+     "largura": 4,
+     "profundidade": 8.5,
+     "altura": 0.05,
+     "elevacao": 0,
+     "material284": "tex:tx_srv_granilite287",
+     "classes": [
+      "piso"
+     ],
+     "layerId": "layer_yjc4lxl",
+     "forma": "retangulo",
+     "cor": "#b0b0b0",
+     "semY0": true
+    },
+    {
+     "id": "obj_6otmoqg",
+     "x": 0,
+     "y": -12,
+     "tipo": "via-urbana",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-25T14:00:35.602Z",
+     "nome": "Via-urbana.001",
+     "largura": 30,
+     "profundidade": 13,
+     "classes": [
+      "via-urbana"
+     ],
+     "layerId": "layer_yjc4lxl",
+     "forma": "retangulo",
+     "altura": 0.16,
+     "cor": "#3b3e42",
+     "elevacao": 0,
+     "semY0": true,
+     "_odElevPadrao": true
+    },
+    {
+     "id": "obj_dmh8pjf",
+     "x": 0,
+     "y": -8.5,
+     "tipo": "carro",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-25T14:00:35.602Z",
+     "nome": "Carro no meio-fio",
+     "classes": [
+      "carro"
+     ],
+     "layerId": "layer_yjc4lxl",
+     "forma": "retangulo",
+     "largura": 4.163,
+     "profundidade": 1.73,
+     "altura": 1.476,
+     "cor": "#b33a3a"
+    }
+   ],
+   "textos": [],
+   "portas": [],
+   "janelas": [],
+   "layers": [
+    {
+     "id": "layer_yjc4lxl",
+     "nome": "Camada 1",
+     "visivel": true,
+     "bloqueada": false,
+     "opacidade": 255,
+     "criadoEm": "2026-10-25T14:00:35.599Z"
+    }
+   ],
+   "bounds": {
+    "minX": -6,
+    "minY": -12,
+    "maxX": 8,
+    "maxY": 9
+   },
+   "parentId": null,
+   "criadoEm": "2026-10-25T14:00:35.599Z",
+   "grupos287": {
+    "grp_exemplo287": {
+     "nome": "Conjunto de reunião"
+    }
+   },
+   "texturas286": {
+    "tx_srv_granilite287": {
+     "id": "tx_srv_granilite287",
+     "nome": "Granilite em placas (pasta do servidor)",
+     "v": 1,
+     "tam": 0.4,
+     "res": 512,
+     "base": "#c9c3b6",
+     "aplicacao": "objeto",
+     "camadas": [
+      {
+       "tipo": "ruido",
+       "on": true,
+       "opac": 0.55,
+       "modo": "normal",
+       "cor1": "#5f5c58",
+       "cor2": "#f2efe9",
+       "semente": 7
+      },
+      {
+       "tipo": "celulas",
+       "on": true,
+       "opac": 0.25,
+       "modo": "multiplicar",
+       "cor1": "#6f6a62",
+       "cor2": "#ffffff",
+       "escala": 24,
+       "semente": 3
+      }
+     ],
+     "sistema": {
+      "on": true,
+      "seq": "125C 125C 250E 250E",
+      "pecas": [
+       {
+        "l": "C",
+        "cor": "#d6d0c3",
+        "comp": 125
+       },
+       {
+        "l": "E",
+        "cor": "#8f8a82",
+        "comp": 250
+       }
+      ],
+      "larg": 203,
+      "colunas": 0,
+      "dir": "longo",
+      "adaptar": false,
+      "contarDaBorda": true,
+      "meiaJunta": false,
+      "junta": 4,
+      "corJunta": "#2f2d2a",
+      "borda": {
+       "cima": 16.5,
+       "baixo": 16.5,
+       "esq": 16.5,
+       "dir": 16.5,
+       "cor": ""
+      },
+      "bordaAlinhada": true,
+      "acabamento": 0.6,
+      "amostra": {
+       "w": 4,
+       "d": 8.5
+      }
+     },
+     "relevo": {
+      "on": false
+     },
+     "vidro": {
+      "rugosidade": 0.35
+     }
+    }
+   }
+  }
+ ]
+}

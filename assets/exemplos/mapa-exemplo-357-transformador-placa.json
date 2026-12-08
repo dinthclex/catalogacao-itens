@@ -1,0 +1,196 @@
+{
+ "versao": 1,
+ "exportadoEm": "2026-12-02T20:00:00.000Z",
+ "_leiaMe357d": "Primária de 500 espiras ligada na saída CA da fonte (6 V); secundária de 1000 espiras; barra fechando o núcleo → 11,4 V no CH2 do osciloscópio. Placa: pilhas, lâmpada e chave — a lâmpada acende.",
+ "maps": [
+  {
+   "id": "map_exemplo_357d",
+   "nome": "Exemplo 357ª — transformador e placa de circuitos",
+   "modo": "manual",
+   "points": [],
+   "trilha": [],
+   "objects": [
+    {
+     "id": "fo",
+     "tipo": "fonte-lab-357",
+     "modelo": "didatica",
+     "x": -0.5,
+     "y": 0,
+     "largura": 0.25,
+     "profundidade": 0.22,
+     "altura": 0.12,
+     "elevacao": 0.888,
+     "fonte357": {
+      "vcc": 12,
+      "vca": 6
+     },
+     "layerId": "layer_base357d",
+     "piso": 0,
+     "forma": "retangulo",
+     "angulo": 0
+    },
+    {
+     "id": "nu",
+     "tipo": "nucleo-ferro-357",
+     "modelo": "u",
+     "x": 0,
+     "y": 0,
+     "largura": 0.15,
+     "profundidade": 0.04,
+     "altura": 0.13,
+     "elevacao": 0.888,
+     "layerId": "layer_base357d",
+     "piso": 0,
+     "forma": "retangulo",
+     "angulo": 0
+    },
+    {
+     "id": "b1",
+     "tipo": "bobina-357",
+     "modelo": "n500",
+     "x": -0.055,
+     "y": 0,
+     "largura": 0.088,
+     "profundidade": 0.078,
+     "altura": 0.111,
+     "elevacao": 0.928,
+     "liga1_357": {
+      "obj": "fo",
+      "saida": "ca"
+     },
+     "pe357": true,
+     "enc357": {
+      "nucleo": "nu",
+      "perna": "esq"
+     },
+     "layerId": "layer_base357d",
+     "piso": 0,
+     "forma": "retangulo",
+     "angulo": 0
+    },
+    {
+     "id": "b2",
+     "tipo": "bobina-357",
+     "modelo": "n1000",
+     "x": 0.055,
+     "y": 0,
+     "largura": 0.088,
+     "profundidade": 0.078,
+     "altura": 0.111,
+     "elevacao": 0.928,
+     "pe357": true,
+     "enc357": {
+      "nucleo": "nu",
+      "perna": "dir"
+     },
+     "layerId": "layer_base357d",
+     "piso": 0,
+     "forma": "retangulo",
+     "angulo": 0
+    },
+    {
+     "id": "ba",
+     "tipo": "nucleo-ferro-357",
+     "modelo": "barra_i",
+     "x": 0,
+     "y": 0,
+     "largura": 0.15,
+     "profundidade": 0.038,
+     "altura": 0.041,
+     "elevacao": 1.018,
+     "enc357": {
+      "nucleo": "nu"
+     },
+     "layerId": "layer_base357d",
+     "piso": 0,
+     "forma": "retangulo",
+     "angulo": 0
+    },
+    {
+     "id": "bd",
+     "tipo": "bobina-357",
+     "modelo": "n10000",
+     "x": 0.9,
+     "y": 0,
+     "largura": 0.088,
+     "profundidade": 0.078,
+     "altura": 0.111,
+     "elevacao": 0.888,
+     "layerId": "layer_base357d",
+     "piso": 0,
+     "forma": "retangulo",
+     "angulo": 0
+    },
+    {
+     "id": "pl",
+     "tipo": "placa-circuitos-357",
+     "modelo": "painel",
+     "x": 1.5,
+     "y": 0,
+     "largura": 0.4,
+     "profundidade": 0.258,
+     "altura": 0.018,
+     "elevacao": 0.788,
+     "layerId": "layer_base357d",
+     "piso": 0,
+     "forma": "retangulo",
+     "angulo": 0
+    },
+    {
+     "id": "os",
+     "tipo": "osciloscopio-357",
+     "modelo": "digital",
+     "x": 0.0,
+     "y": -0.4,
+     "largura": 0.326,
+     "profundidade": 0.124,
+     "altura": 0.158,
+     "elevacao": 0.888,
+     "angulo": 3.14159,
+     "liga1_357": {
+      "obj": "b1",
+      "saida": "AE"
+     },
+     "liga2_357": {
+      "obj": "b2",
+      "saida": "AE"
+     },
+     "os357": {
+      "v1": 5,
+      "v2": 5,
+      "td": 0.0025
+     },
+     "layerId": "layer_base357d",
+     "piso": 0,
+     "forma": "retangulo"
+    },
+    {
+     "id": "mesa",
+     "tipo": "mesa-laboratorio-357",
+     "modelo": "lab",
+     "x": 0.6,
+     "y": 0.1,
+     "angulo": 0,
+     "layerId": "layer_base357d",
+     "piso": 0,
+     "largura": 3.831,
+     "profundidade": 0.715,
+     "altura": 0.888,
+     "forma": "retangulo"
+    }
+   ],
+   "textos": [],
+   "portas": [],
+   "janelas": [],
+   "walls": [],
+   "layers": [
+    {
+     "id": "layer_base357d",
+     "nome": "Camada 1",
+     "visivel": true,
+     "bloqueada": false
+    }
+   ]
+  }
+ ]
+}

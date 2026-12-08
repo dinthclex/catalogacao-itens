@@ -66,7 +66,10 @@ window.SceneObjects = {
       const arr = map[key];
       if (!arr) continue;
       for (const ref of arr) {
-        if (ref && ref.nome) out.push({ kind, nome: ref.nome, ref, colecao: key });
+        /* [348ª] "executei [o script '🏷️ Ocultar / Opacidade / Destacar'], porém algumas paredes da aba 'L' ainda ficavam ativas. Mesmo no
+         * carry deste script estar 'parede, piso, pilar, viga'." — só entravam peças COM nome; paredes (e outras peças) sem nome ficavam de fora
+         * de qualquer seletor. Agora todas entram (sem nome: nome vazio — os seletores de tipo/classe/atributo continuam valendo). */
+        if (ref) out.push({ kind, nome: ref.nome || '', ref, colecao: key });
       }
     }
     return out;

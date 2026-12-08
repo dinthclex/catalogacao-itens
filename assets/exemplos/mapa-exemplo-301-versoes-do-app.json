@@ -1,0 +1,238 @@
+{
+ "versao": 1,
+ "exportadoEm": "2026-10-29T22:33:36.462Z",
+ "items": [
+  {
+   "criadoEm": "2026-10-29T22:33:36.462Z",
+   "modificadoEm": "2026-10-29T22:33:36.462Z",
+   "criadoOriginalmenteEm": "2026-10-29T22:33:36.462Z",
+   "id": "it301_1",
+   "patrimonio": "301001",
+   "descricao": "Mesa de escritório 160 × 80 cm",
+   "tipo": "Mobiliário",
+   "setor": "Laboratório",
+   "ambienteId": "map_versoes_do_app",
+   "mapaX": -3,
+   "mapaY": -2
+  },
+  {
+   "criadoEm": "2026-10-29T22:33:36.462Z",
+   "modificadoEm": "2026-10-29T22:33:36.462Z",
+   "criadoOriginalmenteEm": "2026-10-29T22:33:36.462Z",
+   "id": "it301_2",
+   "patrimonio": "301002",
+   "descricao": "Cadeira giratória",
+   "tipo": "Mobiliário",
+   "setor": "Laboratório",
+   "ambienteId": "map_versoes_do_app",
+   "mapaX": -3,
+   "mapaY": -1.3
+  },
+  {
+   "criadoEm": "2026-10-29T22:33:36.462Z",
+   "modificadoEm": "2026-10-29T22:33:36.462Z",
+   "criadoOriginalmenteEm": "2026-10-29T22:33:36.462Z",
+   "id": "it301_3",
+   "patrimonio": "301003",
+   "descricao": "Monitor 21,5\"",
+   "tipo": "Informática",
+   "setor": "Secretaria"
+  },
+  {
+   "criadoEm": "2026-10-29T22:33:36.462Z",
+   "modificadoEm": "2026-10-29T22:33:36.462Z",
+   "criadoOriginalmenteEm": "2026-10-29T22:33:36.462Z",
+   "id": "it301_4",
+   "patrimonio": "301004",
+   "descricao": "Armário de aço 2 portas",
+   "tipo": "Mobiliário",
+   "setor": "Secretaria"
+  }
+ ],
+ "maps": [
+  {
+   "id": "map_versoes_do_app",
+   "nome": "(301ª rodada) Versões do app: o que cada funcionalidade traz para o mapa",
+   "criadoEm": "2026-10-29T22:33:36.462Z",
+   "walls": [],
+   "portas": [],
+   "janelas": [],
+   "medidas2d": [],
+   "camadasNos": [],
+   "cameras": [],
+   "textos": [],
+   "tracos2d": [],
+   "cabos": [],
+   "itens": [],
+   "fotos": [],
+   "pcCabos": [],
+   "chamados": [],
+   "alturaPiso": 2.8,
+   "parentId": null,
+   "layers": [
+    {
+     "id": "lay_planta",
+     "nome": "🗺️ Planta baixa — mesas e cadeiras (sempre que a versão tiver a Planta baixa)",
+     "visivel": true,
+     "opacidade": 255
+    },
+    {
+     "id": "lay_pcs",
+     "nome": "🖥️ PCs montáveis — numa versão sem eles, o PC e o case viram caixas simples",
+     "visivel": true,
+     "opacidade": 255
+    },
+    {
+     "id": "lay_office",
+     "nome": "📝 Editor de texto — a folha de papel abre o editor; sem ele, fica só a folha",
+     "visivel": true,
+     "opacidade": 255
+    }
+   ],
+   "objects": [
+    {
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-29T22:33:36.462Z",
+     "forma": "retangulo",
+     "elevacao": 0,
+     "itemIds": [
+      "it301_1"
+     ],
+     "id": "obj301_mesa1",
+     "tipo": "mesa",
+     "x": -3,
+     "y": -2,
+     "nome": "Mesa do patrimônio 301001 (Planta baixa)",
+     "layerId": "lay_planta",
+     "largura": 1.6,
+     "profundidade": 0.8,
+     "altura": 0.74,
+     "classes": [
+      "mesa"
+     ]
+    },
+    {
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-29T22:33:36.462Z",
+     "forma": "retangulo",
+     "elevacao": 0,
+     "itemIds": [
+      "it301_2"
+     ],
+     "id": "obj301_cad1",
+     "tipo": "cadeira",
+     "x": -3,
+     "y": -1.3,
+     "nome": "Cadeira do patrimônio 301002",
+     "layerId": "lay_planta",
+     "classes": [
+      "cadeira"
+     ]
+    },
+    {
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-29T22:33:36.462Z",
+     "forma": "retangulo",
+     "elevacao": 0,
+     "itemIds": [],
+     "id": "obj301_mesa2",
+     "tipo": "mesa",
+     "x": -0.9,
+     "y": -2,
+     "nome": "Bancada (Planta baixa)",
+     "layerId": "lay_planta",
+     "largura": 1.6,
+     "profundidade": 0.8,
+     "altura": 0.74,
+     "classes": [
+      "mesa"
+     ]
+    },
+    {
+     "id": "obj301_pc",
+     "tipo": "pc_laboratorio",
+     "x": -3.2,
+     "y": -2,
+     "piso": 0,
+     "angulo": 3.141592653589793,
+     "criadoEm": "2026-10-29T22:33:36.462Z",
+     "nome": "PC de laboratório (só com \"PCs montáveis\"; sem eles vira uma caixa)",
+     "layerId": "lay_pcs",
+     "classes": [
+      "pc_laboratorio"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0.74,
+     "largura": 0.18,
+     "profundidade": 0.39,
+     "altura": 0.37,
+     "itemIds": []
+    },
+    {
+     "id": "obj301_case",
+     "tipo": "case-hd-externo",
+     "x": -0.9,
+     "y": -2.05,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-29T22:33:36.462Z",
+     "nome": "Case de HD (só com \"PCs montáveis\")",
+     "layerId": "lay_pcs",
+     "classes": [
+      "case-hd-externo"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0.74,
+     "caseHd": {
+      "painel": true,
+      "disco": "hdd_1t_7200",
+      "tampa": false,
+      "parafP": [
+       1,
+       0
+      ],
+      "parafT": [
+       1,
+       1
+      ],
+      "fonte12": {
+       "modelo": "padrao",
+       "nome": "Fonte 12 V"
+      }
+     },
+     "itemIds": [],
+     "largura": 0.125,
+     "profundidade": 0.19,
+     "altura": 0.035
+    },
+    {
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-29T22:33:36.462Z",
+     "forma": "retangulo",
+     "elevacao": 0.74,
+     "itemIds": [],
+     "id": "obj301_folha",
+     "tipo": "folha-papel",
+     "x": -2.6,
+     "y": -2.1,
+     "nome": "Folha de papel (E abre o editor de texto, se a versão tiver o Editor de texto e planilha)",
+     "layerId": "lay_office",
+     "semY0": true,
+     "classes": [
+      "folha-papel"
+     ]
+    }
+   ],
+   "bounds": {
+    "minX": -4,
+    "minY": -4,
+    "maxX": 4,
+    "maxY": 182
+   }
+  }
+ ]
+}

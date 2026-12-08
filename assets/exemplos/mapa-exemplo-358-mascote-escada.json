@@ -1,0 +1,119 @@
+{
+ "versao": 1,
+ "exportadoEm": "2026-12-02T20:00:00.000Z",
+ "maps": [
+  {
+   "id": "map_exemplo_358d",
+   "nome": "Exemplo 358ª — sala com canto apertado e escada (mascote)",
+   "modo": "manual",
+   "points": [],
+   "trilha": [],
+   "objects": [
+    {
+     "layerId": "layer_base357d",
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "id": "es",
+     "tipo": "escada",
+     "x": 4.8,
+     "y": 2.5,
+     "largura": 1,
+     "profundidade": 3,
+     "altura": 1.6,
+     "nome": "Escada"
+    },
+    {
+     "layerId": "layer_base357d",
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "id": "me",
+     "tipo": "mesa",
+     "x": 0.8,
+     "y": 0.6,
+     "largura": 1.2,
+     "profundidade": 0.6,
+     "altura": 0.75,
+     "nome": "Mesa no canto"
+    },
+    {
+     "layerId": "layer_base357d",
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "id": "ar",
+     "tipo": "armario",
+     "x": 0.4,
+     "y": 1.6,
+     "largura": 0.6,
+     "profundidade": 0.5,
+     "altura": 1.9,
+     "nome": "Armário no canto"
+    }
+   ],
+   "textos": [],
+   "portas": [],
+   "janelas": [],
+   "walls": [
+    {
+     "id": "w1",
+     "x1": 0,
+     "y1": 0,
+     "x2": 6,
+     "y2": 0,
+     "height": 2.8,
+     "espessura": 0.12,
+     "piso": 0,
+     "tipo": "padrao",
+     "layerId": "layer_base357d"
+    },
+    {
+     "id": "w2",
+     "x1": 6,
+     "y1": 0,
+     "x2": 6,
+     "y2": 5,
+     "height": 2.8,
+     "espessura": 0.12,
+     "piso": 0,
+     "tipo": "padrao",
+     "layerId": "layer_base357d"
+    },
+    {
+     "id": "w3",
+     "x1": 6,
+     "y1": 5,
+     "x2": 0,
+     "y2": 5,
+     "height": 2.8,
+     "espessura": 0.12,
+     "piso": 0,
+     "tipo": "padrao",
+     "layerId": "layer_base357d"
+    },
+    {
+     "id": "w4",
+     "x1": 0,
+     "y1": 5,
+     "x2": 0,
+     "y2": 0,
+     "height": 2.8,
+     "espessura": 0.12,
+     "piso": 0,
+     "tipo": "padrao",
+     "layerId": "layer_base357d"
+    }
+   ],
+   "layers": [
+    {
+     "id": "layer_base357d",
+     "nome": "Camada 1",
+     "visivel": true,
+     "bloqueada": false
+    }
+   ]
+  }
+ ],
+ "_leiaMe358d": "Ver em 3D com o mascote ativo: ele passeia sem ficar girando no canto (mesa + armário) e, ao usar a escada, o pé fica nos degraus. Mapas › 🗄️ Bancos do app: a seção \"Outros bancos deste endereço\"."
+}

@@ -2013,6 +2013,7 @@ const OrganizeView = {
     const headerBtnHtml = forcePending
       ? this._inlineRevertBtnHtml('delete-map', map.id)
       : `<button type="button" class="icon-btn sm organize-map-export-btn" data-map-id="${map.id}" title="Exportar apenas este mapa (planta, patrimônios e fotos dele)">⬇️🗺️</button>
+          <button type="button" class="icon-btn sm organize-colar-foto304" data-map-id="${map.id}" title="Colar aqui a foto copiada (📋), com as informações dela — entra como cópia neste mapa">📥</button>
           <button type="button" class="icon-btn sm organize-map-delete-btn" data-map-id="${map.id}" title="Excluir este mapa (pendente até 'Aplicar alterações')">🗑️</button>`;
     return `
       <div class="organize-map-card${forcePending ? ' organize-grid-card-map-pending' : ''}" data-map-id="${map.id}">
@@ -2373,6 +2374,7 @@ const OrganizeView = {
             ${numMedidas ? `<span class="organize-foto-badge organize-foto-badge-medidas">📏${numMedidas}</span>` : ''}
             ${f.orbs?.length ? `<span class="organize-foto-badge organize-foto-badge-vinc">📍${f.orbs.length}</span>` : ''}
             <button type="button" class="organize-foto-item-del-btn" data-foto-id="${f.id}" title="Excluir esta foto (pendente até 'Aplicar alterações')">🗑️</button>
+            <button type="button" class="organize-foto-copiar304" data-foto-id="${f.id}" title="Copiar esta foto COM as informações dela (marcações, medidas, nome, setor, patrimônios marcados) — cole com 📥 no cartão de qualquer mapa">📋</button><!-- [304ª] js/foto-json.js -->
           </div>
           ${nChips ? `<div class="organize-vinc-list organize-vinc-list-sm">${chipsHtml}</div>` : '<p class="organize-col-empty organize-col-empty-sm">Sem patrimônio vinculado.</p>'}
           ${(f.medidas || []).length ? `<div class="organize-medidas-list organize-medidas-list-cartoes">
@@ -2460,7 +2462,10 @@ const OrganizeView = {
     const toolset = this._overlayEl?.querySelector('#organize-toolset');
     const mergeBtn = this._overlayEl?.querySelector('#organize-merge-btn');
     const selCount = this._overlayEl?.querySelector('#organize-sel-count');
-    [toolset, mergeBtn, selCount].forEach((elx) => { if (elx) elx.style.display = mode === 'cards' ? '' : 'none'; });
+    [mergeBtn, selCount].forEach((elx) => { if (elx) elx.style.display = mode === 'cards' ? '' : 'none'; });
+    /* [270ª] "No modo de visualização 'Cartões', remova os botões 'Selecionar', 'Laço', 'Elipse', 'Mover seleção', 'Mover selecionados',
+       'Mão'": a barra de ferramentas de seleção some (fica a seleção por clique, que é o padrão) */
+    if (toolset) toolset.style.display = 'none';
     // ITENS C14/C15 — só fazem sentido no modo Grade (snap de posição/
     // reorganização de cartões, algo que não existe no modo Cartões).
     const gridOnlyEls = [
@@ -2675,6 +2680,11 @@ const OrganizeView = {
     const canvas = this._overlayEl?.querySelector('#organize-grid-canvas');
     if (!canvas) return;
     canvas.style.transform = `translate(${this._gridPan.x}px, ${this._gridPan.y}px) scale(${this._gridZoom})`;
+    /* [270ª] "Dependendo do nível de zoom, mesmo estando bastante ampliado, fica embaçado e demora para adquirir nitidez": com
+       `will-change: transform` o navegador guarda a camada rasterizada na escala antiga e só a estica. Durante o pan/zoom ela fica (fluido);
+       80 ms depois do último passo sai (`auto`) e o conteúdo é redesenhado nítido na escala atual. */
+    canvas.style.willChange = 'transform'; clearTimeout(this._nitidez270);
+    this._nitidez270 = setTimeout(() => { if (canvas.isConnected) canvas.style.willChange = 'auto'; }, 80);
     canvas.classList.toggle('organize-grid-zoomed-out', this._gridZoom < this._GRID_ZOOM_PLAQUINHA_THRESHOLD);
     // ITEM "grade de pontos em canvas de verdade" (31/08/2026) — antes,
     // aqui só se recalculava o MULTIPLICADOR (potência de 10) e escrevia
@@ -3091,6 +3101,7 @@ const OrganizeView = {
     const headerBtnHtml = forcePending
       ? this._inlineRevertBtnHtml('delete-map', map.id)
       : `<button type="button" class="icon-btn sm organize-map-export-btn" data-map-id="${map.id}" title="Exportar apenas este mapa (planta, patrimônios e fotos dele)">⬇️🗺️</button>
+          <button type="button" class="icon-btn sm organize-colar-foto304" data-map-id="${map.id}" title="Colar aqui a foto copiada (📋), com as informações dela — entra como cópia neste mapa">📥</button>
           <button type="button" class="icon-btn sm organize-map-delete-btn" data-map-id="${map.id}" title="Excluir este mapa (pedido do usuário, 31/08/2026 — pendente até 'Aplicar alterações')">🗑️</button>`;
     return `
       <div class="organize-grid-card${forcePending ? ' organize-grid-card-map-pending' : ''}" data-map-id="${map.id}" style="left:${pos.x}px; top:${pos.y}px">
@@ -3540,6 +3551,7 @@ const OrganizeView = {
             ${medidas.length ? `<span class="organize-foto-badge organize-foto-badge-medidas">📏${medidas.length}</span>` : ''}
             ${f.orbs?.length ? `<span class="organize-foto-badge organize-foto-badge-vinc">📍${f.orbs.length}</span>` : ''}
             <button type="button" class="organize-grid-foto-del-btn" data-foto-id="${f.id}" title="Excluir esta foto (pendente até 'Aplicar alterações')">🗑️</button>
+            <button type="button" class="organize-foto-copiar304" data-foto-id="${f.id}" title="Copiar esta foto COM as informações dela (marcações, medidas, nome, setor, patrimônios marcados) — cole com 📥 no cartão de qualquer mapa">📋</button><!-- [304ª] js/foto-json.js -->
           </div>
           ${nChips ? `
           <div class="organize-grid-section-head organize-grid-section-head-sm">
@@ -4770,7 +4782,12 @@ const OrganizeView = {
       this._itemSortMode[session.mapId] = 'custom';
     } else {
       entry.map.fotoOrder = order;
+      /* [270ª] a ordem também vai para cada foto (`ordem`, lida por DB.getPhotosByAmbiente) — sobrevive a qualquer gravação do mapa feita
+         por outra tela com uma cópia antiga (sem o fotoOrder novo) e aparece na mesma ordem em Mapa → Fotos */
+      order.forEach((fid, i) => { const f = (entry.fotos || []).find((x) => x.id === fid); if (f) f.ordem = i; DB.getAmbientePhoto(fid).then((r) => { if (r && r.ordem !== i) return DB.saveAmbientePhoto({ ...r, ordem: i }); }).catch(() => {}); });
     }
+    /* [270ª] as cópias do mapa em memória (Planta baixa, 3D, Fotos) recebem a mesma ordem — senão a próxima gravação delas a desfaz */
+    try { [window.MapView && MapView._map, window.View3D && View3D._map, window.PhotoGrid && PhotoGrid._map].forEach((m) => { if (m && m.id === entry.map.id && m !== entry.map) { if (isItem) m.itemOrder = order.slice(); else m.fotoOrder = order.slice(); } }); } catch (e) { /* ignora */ }
     DB.saveMap(entry.map).catch(() => {});
     session.el.classList.remove('organize-drag-placeholder-src');
     session.el.style.transform = '';
@@ -7339,6 +7356,7 @@ const OrganizeView = {
       const headerBtnHtml = forcePending
         ? this._inlineRevertBtnHtml('delete-map', map.id)
         : `<button type="button" class="icon-btn sm organize-map-export-btn" data-map-id="${map.id}" title="Exportar apenas este mapa (planta, patrimônios e fotos dele)">⬇️🗺️</button>
+          <button type="button" class="icon-btn sm organize-colar-foto304" data-map-id="${map.id}" title="Colar aqui a foto copiada (📋), com as informações dela — entra como cópia neste mapa">📥</button>
           <button type="button" class="icon-btn sm organize-map-delete-btn" data-map-id="${map.id}" title="Excluir este mapa (pedido do usuário, 31/08/2026 — pendente até 'Aplicar alterações')">🗑️</button>`;
       countsEl.insertAdjacentHTML('afterend', headerBtnHtml);
       // O botão "↩️ reverter" é resolvido pelo listener DELEGADO no overlay
@@ -7564,6 +7582,7 @@ const OrganizeView = {
       const headerBtnHtml = forcePending
         ? this._inlineRevertBtnHtml('delete-map', map.id)
         : `<button type="button" class="icon-btn sm organize-map-export-btn" data-map-id="${map.id}" title="Exportar apenas este mapa (planta, patrimônios e fotos dele)">⬇️🗺️</button>
+          <button type="button" class="icon-btn sm organize-colar-foto304" data-map-id="${map.id}" title="Colar aqui a foto copiada (📋), com as informações dela — entra como cópia neste mapa">📥</button>
           <button type="button" class="icon-btn sm organize-map-delete-btn" data-map-id="${map.id}" title="Excluir este mapa (pendente até 'Aplicar alterações')">🗑️</button>`;
       countsEl.insertAdjacentHTML('afterend', headerBtnHtml);
       // "↩️ reverter" é resolvido pelo listener DELEGADO no overlay inteiro

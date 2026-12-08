@@ -1,0 +1,241 @@
+{
+ "versao": 1,
+ "exportadoEm": "2026-10-30T22:10:38.085Z",
+ "maps": [
+  {
+   "id": "map308_junto",
+   "nome": "(308ª rodada) \"Mover tudo junto\" em qualquer ponto da grade e postes do corrimão com a camada oculta",
+   "criadoEm": "2026-10-30T22:10:38.085Z",
+   "walls": [
+    {
+     "id": "w308_0",
+     "x1": -3,
+     "y1": -2,
+     "x2": 3,
+     "y2": -2,
+     "espessura": 0.15,
+     "altura": 2.8,
+     "layerId": "lay308_par"
+    },
+    {
+     "id": "w308_1",
+     "x1": 3,
+     "y1": -2,
+     "x2": 3,
+     "y2": 2,
+     "espessura": 0.15,
+     "altura": 2.8,
+     "layerId": "lay308_par"
+    },
+    {
+     "id": "w308_2",
+     "x1": 3,
+     "y1": 2,
+     "x2": -3,
+     "y2": 2,
+     "espessura": 0.15,
+     "altura": 2.8,
+     "layerId": "lay308_par"
+    },
+    {
+     "id": "w308_3",
+     "x1": -3,
+     "y1": 2,
+     "x2": -3,
+     "y2": -2,
+     "espessura": 0.15,
+     "altura": 2.8,
+     "layerId": "lay308_par"
+    }
+   ],
+   "portas": [],
+   "janelas": [],
+   "medidas2d": [],
+   "cameras": [],
+   "textos": [
+    {
+     "id": "tx308",
+     "x": 0,
+     "y": 2.6,
+     "texto": "Aba \"Sala\": arraste em qualquer ponto da grade",
+     "layerId": "lay308_mov"
+    }
+   ],
+   "tracos2d": [],
+   "cabos": [],
+   "itens": [],
+   "fotos": [],
+   "objects": [
+    {
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "criadoEm": "2026-10-30T22:10:38.085Z",
+     "components": [],
+     "itemIds": [],
+     "id": "piso308",
+     "tipo": "piso",
+     "nome": "Piso em L (contorno livre — sem alças com \"Mover tudo junto\")",
+     "x": 0,
+     "y": 0,
+     "largura": 6,
+     "profundidade": 4,
+     "altura": 0.05,
+     "layerId": "lay308_mov",
+     "pisoPoligono": {
+      "contorno": [
+       [
+        -3,
+        -2
+       ],
+       [
+        3,
+        -2
+       ],
+       [
+        3,
+        2
+       ],
+       [
+        0,
+        2
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        -3,
+        0
+       ]
+      ],
+      "furos": []
+     },
+     "classes": [
+      "piso"
+     ]
+    },
+    {
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "criadoEm": "2026-10-30T22:10:38.085Z",
+     "components": [],
+     "itemIds": [],
+     "id": "mesa308",
+     "tipo": "mesa",
+     "nome": "Mesa da sala",
+     "x": 1.5,
+     "y": 0.5,
+     "largura": 1.2,
+     "profundidade": 0.7,
+     "altura": 0.75,
+     "layerId": "lay308_mov",
+     "classes": [
+      "mesa"
+     ]
+    },
+    {
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "criadoEm": "2026-10-30T22:10:38.085Z",
+     "components": [],
+     "itemIds": [],
+     "id": "mesa308_fora",
+     "tipo": "mesa",
+     "nome": "Mesa de fora (outra camada: não se mexe)",
+     "x": -5.5,
+     "y": 0,
+     "largura": 1,
+     "profundidade": 0.6,
+     "altura": 0.75,
+     "layerId": "lay308_fora",
+     "classes": [
+      "mesa"
+     ]
+    },
+    {
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "criadoEm": "2026-10-30T22:10:38.085Z",
+     "components": [],
+     "itemIds": [],
+     "id": "gc308",
+     "tipo": "guarda-corpo",
+     "nome": "Corrimão — oculte a camada: os destaques dos postes somem",
+     "x": 0,
+     "y": -4,
+     "largura": 4,
+     "profundidade": 0.1,
+     "altura": 1.1,
+     "layerId": "lay308_gc",
+     "guardaCorpo": {
+      "modelo": "tubular",
+      "formato": "reto",
+      "espacamentoPostes": 1
+     },
+     "classes": [
+      "guarda-corpo"
+     ]
+    }
+   ],
+   "layers": [
+    {
+     "id": "lay308_mov",
+     "nome": "🪑 Piso e móveis da sala",
+     "visivel": true,
+     "opacidade": 255,
+     "grupoPai": "aba308_sala"
+    },
+    {
+     "id": "lay308_par",
+     "nome": "🧱 Paredes da sala",
+     "visivel": true,
+     "opacidade": 255,
+     "grupoPai": "pasta308_est"
+    },
+    {
+     "id": "lay308_fora",
+     "nome": "📦 Fora da sala",
+     "visivel": true,
+     "opacidade": 255
+    },
+    {
+     "id": "lay308_gc",
+     "nome": "🧱 Corrimão (oculte para testar)",
+     "visivel": true,
+     "opacidade": 255
+    }
+   ],
+   "camadasNos": [
+    {
+     "id": "aba308_sala",
+     "tipo": "aba",
+     "nome": "Sala (✥ mover tudo junto)",
+     "pai": null,
+     "visivel": true,
+     "moverJunto": true
+    },
+    {
+     "id": "pasta308_est",
+     "tipo": "grupo",
+     "formato": "pasta",
+     "nome": "Estrutura",
+     "pai": "aba308_sala",
+     "visivel": true
+    }
+   ],
+   "camadasAbaAtiva": "aba308_sala",
+   "alturaPiso": 2.8,
+   "parentId": null,
+   "bounds": {
+    "minX": -7,
+    "minY": -5,
+    "maxX": 4,
+    "maxY": 3
+   }
+  }
+ ]
+}

@@ -1,0 +1,68 @@
+/* extensao-requisitar-servicos/assistente.css — [343ª rodada] tela do assistente (mapa à esquerda com as regiões clicáveis, passos à direita).
+ * Pedido: "cada tela forneça um nível de proximidade (zoom) fixo, podendo selecionar uma região". */
+:root { --fundo: #f4f5f7; --painel: #ffffff; --borda: #d5d9e0; --texto: #1f2733; --fraco: #5d6878; --azul: #004e6d; --azul2: #e3f1f6; --alerta: #b45309; }
+@media (prefers-color-scheme: dark) { :root { --fundo: #171a1f; --painel: #1f242b; --borda: #343b46; --texto: #e6e9ee; --fraco: #9aa5b5; --azul: #58b6d6; --azul2: #1d3540; --alerta: #f0b25a; } }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; font: 14px/1.45 system-ui, "Segoe UI", Roboto, Arial, sans-serif; color: var(--texto); background: var(--fundo); }
+#app { display: flex; flex-direction: column; height: 100%; }
+#topo { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: var(--painel); border-bottom: 1px solid var(--borda); flex-wrap: wrap; }
+#trilha { flex: 1; display: flex; gap: 4px; flex-wrap: wrap; align-items: center; min-width: 0; }
+#trilha button { border: 0; background: none; color: var(--fraco); padding: 3px 6px; border-radius: 5px; cursor: pointer; font: inherit; }
+#trilha button.feito { color: var(--azul); font-weight: 600; }
+#trilha button.atual { background: var(--azul); color: #fff; font-weight: 600; cursor: default; }
+#trilha button[disabled] { cursor: default; opacity: .6; }
+#trilha span { color: var(--fraco); }
+button { font: inherit; color: inherit; background: var(--fundo); border: 1px solid var(--borda); border-radius: 5px; padding: 5px 10px; cursor: pointer; }
+button:hover { border-color: var(--azul); }
+button.principal { background: var(--azul); border-color: var(--azul); color: #fff; font-weight: 600; }
+button.perigo { color: #b42318; }
+.grupo { display: inline-flex; }
+.grupo button { border-radius: 0; margin-left: -1px; }
+.grupo button:first-child { border-radius: 5px 0 0 5px; margin-left: 0; }
+.grupo button:last-child { border-radius: 0 5px 5px 0; }
+.grupo button.ligado { background: var(--azul); color: #fff; border-color: var(--azul); }
+#meio { flex: 1; display: flex; min-height: 0; }
+#palco { flex: 1; position: relative; min-width: 0; background: #bcd3ea; }
+#tela { width: 100%; height: 100%; display: block; }
+#regioes { position: absolute; inset: 0; overflow: hidden; }
+#regioes .reg { position: absolute; border: 2px solid rgba(0, 78, 109, .85); background: rgba(0, 78, 109, .10); border-radius: 4px; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; color: inherit; }
+#regioes .reg span { background: rgba(255, 255, 255, .92); color: #1f2733; font-size: 12px; font-weight: 600; padding: 1px 7px; border-radius: 9px; white-space: nowrap; pointer-events: none; flex: none; }
+#regioes .reg:hover, #regioes .reg.foco { background: rgba(255, 214, 10, .38); border-color: #b98900; }
+#regioes .reg.ponto { border-radius: 50%; border-width: 3px; background: rgba(255, 214, 10, .30); border-color: #b98900; }
+#regioes .reg.ponto span { position: absolute; top: -22px; }
+#lateral { width: 340px; max-width: 46vw; background: var(--painel); border-left: 1px solid var(--borda); display: flex; flex-direction: column; padding: 12px 14px; overflow: auto; }
+#lateral h1 { font-size: 17px; margin: 0 0 2px; }
+#lateral h2 { font-size: 14px; margin: 8px 0 4px; }
+.miudo { font-size: 12.5px; color: var(--fraco); margin: 4px 0; }
+.lista { list-style: none; margin: 8px 0; padding: 0; }
+.lista li { padding: 8px 8px; border: 1px solid var(--borda); border-radius: 6px; margin-bottom: 6px; cursor: pointer; }
+.lista li:hover, .lista li.foco { background: var(--azul2); border-color: var(--azul); }
+.lista li b { display: block; }
+.lista li small { color: var(--fraco); }
+.lista li.sugerido { border-color: var(--azul); border-width: 2px; }
+.linha { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; align-items: center; }
+#final textarea { width: 100%; min-height: 150px; font: 13px/1.4 ui-monospace, Consolas, monospace; color: var(--texto); background: var(--fundo); border: 1px solid var(--borda); border-radius: 6px; padding: 8px; }
+#final label { display: block; margin: 8px 0 2px; color: var(--fraco); font-size: 12.5px; }
+#final input[type=text] { width: 100%; color: var(--texto); background: var(--fundo); border: 1px solid var(--borda); border-radius: 5px; padding: 5px 7px; font: inherit; }
+#final a.principal { display: inline-block; background: var(--azul); color: #fff; text-decoration: none; border-radius: 5px; padding: 7px 12px; font-weight: 600; }
+.rodape { margin-top: auto; display: flex; gap: 6px; padding-top: 10px; }
+#sem-webgl { position: absolute; inset: auto 8px 8px 8px; background: #fff3cd; color: #5c4400; border: 1px solid #e5c965; border-radius: 6px; padding: 8px 10px; }
+@media (max-width: 760px) { #meio { flex-direction: column; } #lateral { width: 100%; max-width: none; max-height: 52%; border-left: 0; border-top: 1px solid var(--borda); } }
+
+/* [349ª] passo "outros institutos" (cartões) e Google Maps opcional */
+#campus { position: absolute; inset: 0; background: var(--fundo); display: flex; flex-wrap: wrap; gap: 12px; align-content: flex-start; padding: 18px; overflow: auto; }
+#campus[hidden] { display: none; }
+#campus .cartao-inst { width: 220px; min-height: 90px; text-align: left; background: var(--painel); border: 2px solid var(--borda); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; }
+#campus .cartao-inst:hover { border-color: var(--azul); background: var(--azul2); }
+#campus .cartao-inst small { color: var(--fraco); }
+#campus iframe.gmaps { flex: 1 1 100%; min-height: 320px; border: 1px solid var(--borda); border-radius: 10px; }
+.lista li a { float: right; font-size: 12px; color: var(--azul); text-decoration: none; }
+#dados label.miudo { display: flex; align-items: center; gap: 6px; }
+#dados input[type=range] { flex: 1; }
+
+/* [350ª] "A parte onde aparece os botões para clicar, na prévia do assistente, fica espremida na parte de baixo." — na prévia do construtor
+   (quadro mais estreito que 760 px) o mapa e a lista ficam lado a lado, como na extensão de verdade */
+body.previa350 #meio { flex-direction: row; }
+body.previa350 #lateral { width: 280px; max-width: 48%; max-height: none; border-left: 1px solid var(--borda); border-top: 0; padding: 10px; }
+body.previa350 #topo { padding: 6px 8px; gap: 6px; }
+body.previa350 #trilha button { padding: 2px 4px; font-size: 12.5px; }

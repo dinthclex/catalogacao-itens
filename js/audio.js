@@ -61,6 +61,8 @@
  * implementado é o do motor da câmera (escopo desta rodada). */
 window.AudioFX = {
   _ctx: null,
+  /** [168ª] Destino de um som: o barramento da categoria no UnifiedAudioManager (js/core/AudioManager.js) ou, sem ele, a saída do contexto. */
+  destino(cat) { const U = window.UnifiedAudioManager, d = U && U.destino && U.destino(cat); return d || this._ctx.destination; },
   _unlockListenersAdded: false,
   _motorOsc: null,   // oscilador grave (o "corpo" do zumbido do servo)
   _motorLfo: null,   // oscilador lento modulando o ganho (o "tremor"/textura do motor)
@@ -88,7 +90,7 @@ window.AudioFX = {
           if (!AC) return; // navegador sem Web Audio API — som simplesmente não toca, sem quebrar o app
           this._ctx = new AC();
         }
-        if (this._ctx.state === 'suspended') this._ctx.resume();
+        if (this._ctx.state === 'suspended' || this._ctx.state === 'interrupted') this._ctx.resume();
         // Se algum código já tinha pedido pra tocar o motor ANTES do áudio
         // destravar, aplica agora que já dá pra criar nós de áudio de verdade.
         if (this._pendenteAoDestravar !== null) {
@@ -103,8 +105,12 @@ window.AudioFX = {
     // `once:true` — cada listener se remove sozinho depois de disparar 1x;
     // os 3 juntos cobrem mouse, toque (o pointerdown já cobre touch/caneta
     // em navegadores modernos) e teclado, sem duplicar destravamento.
-    document.addEventListener('pointerdown', destravar, { once: true, passive: true });
-    document.addEventListener('keydown', destravar, { once: true });
+    // [222ª] SEM `once`: o navegador pode suspender o áudio de novo depois (aba escondida, iOS "interrupted", fone desconectado) — cada gesto
+    // tenta retomar enquanto o contexto não estiver "running" (barato: com o áudio rodando, `destravar` só confere o estado). Voltar à aba também.
+    document.addEventListener('pointerdown', destravar, { passive: true, capture: true });
+    document.addEventListener('keydown', destravar, { capture: true });
+    document.addEventListener('touchend', destravar, { passive: true, capture: true });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && this._ctx && this._ctx.state !== 'running' && this._ctx.state !== 'closed') { try { this._ctx.resume(); } catch (e) { /* ignora */ } } });
   },
 
   /** Liga (`iniciar:true`) ou desliga (`iniciar:false`) o zumbido sintético
@@ -146,7 +152,7 @@ window.AudioFX = {
       lfo.connect(lfoGain);
       lfoGain.connect(masterGain.gain); // LFO soma/subtrai em cima do ganho-base acima
       osc.connect(masterGain);
-      masterGain.connect(ctx.destination);
+      masterGain.connect(this.destino('maquinas'));   // [168ª] barramento "máquinas" do som unificado (volume/mudo no painel 🔊)
       osc.start();
       lfo.start();
       this._motorOsc = osc;
@@ -226,7 +232,7 @@ window.AudioFX = {
         lfo.connect(lfoGain);
         lfoGain.connect(masterGain.gain);
         osc.connect(masterGain);
-        masterGain.connect(ctx.destination);
+        masterGain.connect(this.destino('maquinas'));   // [168ª] barramento "máquinas" do som unificado (volume/mudo no painel 🔊)
         osc.start();
         lfo.start();
         this._carroOsc = osc; this._carroLfo = lfo; this._carroLfoGain = lfoGain; this._carroGain = masterGain;

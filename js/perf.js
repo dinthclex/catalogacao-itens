@@ -56,7 +56,7 @@ const Perf = {
       if (el.parentElement !== document.body) document.body.appendChild(el);
       el.classList.add('na-frente-de-tudo');
     } else {
-      el.classList.remove('na-frente-de-tudo');
+      if (!this._ancoraRs281) el.classList.remove('na-frente-de-tudo');   /* [281ª] no 3D o HUD continua acima de tudo */
       const pai = this._paiAntesDaFrente;
       this._paiAntesDaFrente = null;
       if (pai && pai !== el.parentElement && document.body.contains(pai)) pai.appendChild(el);
@@ -79,14 +79,29 @@ const Perf = {
    *  botão em si. Fora do 3D (Mapa 2D etc.), o HUD volta pro
    *  `document.body` e pra posição padrão (borda direita, centralizado na
    *  vertical — ver `_buildHud`), sem mudança nenhuma. */
+  /* [281ª] Pedido: "A janelinha do HUD deve ficar acima de tudo. Atualmente, ao ir para o 'Ver em 3D', o HUD acaba ficando por baixo do
+   *  cabeçalho…". CAUSA: dentro do `.view3d-wrap` o HUD fica preso no contexto de empilhamento do wrap (o z-index 99999 só vale lá
+   *  dentro), e o cabeçalho, irmão do wrap com z-index próprio, passa por cima. AGORA o HUD fica SEMPRE em `document.body`
+   *  (position:fixed, classe .na-frente-de-tudo = z-index máximo) e, no 3D, é só POSICIONADO no canto superior direito do canvas
+   *  (medido do retângulo do `.view3d-wrap`, refeito ao redimensionar); se a pessoa já arrastou o HUD, vale a posição dela. */
   setCanvasAnchor(wrapEl) {
     if (!this._hudEl) return;
+    const el = this._hudEl;
+    if (el.parentElement !== document.body) document.body.appendChild(el);
+    el.classList.remove('perf-hud-canvas');
+    if (this._ancoraRs281) { window.removeEventListener('resize', this._ancoraRs281); this._ancoraRs281 = null; }
     if (wrapEl) {
-      wrapEl.appendChild(this._hudEl);
-      this._hudEl.classList.add('perf-hud-canvas');
+      el.classList.add('na-frente-de-tudo');
+      const posicionar = () => {
+        if (this._hudPos || !document.body.contains(wrapEl)) return;   /* arrastado: a posição escolhida vale */
+        const r = wrapEl.getBoundingClientRect();
+        el.style.left = ''; el.style.transform = 'none'; el.style.top = Math.round(r.top + 8) + 'px'; el.style.right = Math.round(Math.max(0, window.innerWidth - r.right) + 8) + 'px';
+      };
+      posicionar(); requestAnimationFrame(posicionar); setTimeout(posicionar, 400);
+      this._ancoraRs281 = posicionar; window.addEventListener('resize', posicionar);
     } else {
-      document.body.appendChild(this._hudEl);
-      this._hudEl.classList.remove('perf-hud-canvas');
+      el.classList.remove('na-frente-de-tudo');
+      if (!this._hudPos) { el.style.top = '50%'; el.style.right = '8px'; el.style.left = ''; el.style.transform = 'translateY(-50%)'; }
     }
   },
   // BUG CORRIGIDO (07/09/2026), pedido verbatim: "No mapa 2D, o hud está

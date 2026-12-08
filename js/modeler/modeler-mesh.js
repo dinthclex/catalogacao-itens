@@ -1852,7 +1852,7 @@ const ModelerMesh = {
     const bevSeg = bevelOn && bevel > 0 ? Math.max(1, Math.min(16, Math.round(num(P.bevelSegments, 3)))) : 0;
     const offset = num(P.offset, 0), shear = num(P.shear, 0);
     const letterSp = num(P.letterSpacing, 0), wordSp = num(P.wordSpacing, 0), lineH = Math.max(0.1, num(P.lineHeight, 1));
-    let texto = String(P.texto == null ? '' : P.texto).replace(/\t/g, '    ').slice(0, 400);
+    let texto = String(P.texto == null ? '' : P.texto).replace(/\t/g, '    ').slice(0, 6000);   /* [354ª] "O campo Texto [...] parece ter limite, pois uma parte do texto já não aparecia mais" — eram 400 caracteres */
     if (!Font || !texto.trim()) {
       const largura = Math.max(0.3, (String(texto).length || 1) * 0.18);
       return this.defaultCubeMesh(largura, depth, size, true);

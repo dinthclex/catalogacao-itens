@@ -1,0 +1,225 @@
+{
+ "versao": 2,
+ "exportadoEm": "2026-11-16T15:00:00.000Z",
+ "_leiaMe350c": "Exemplo da 350ª (lote C): o projetor no teto (haste de 35 cm) está ligado e projeta na tela abaixada — sem cabo, mostra 'Sem sinal' azul. Mire o controle remoto na mesa e aperte E: ele 'chega perto da tela' com as teclas (FONTE troca HDMI 1/HDMI 2/VGA, MENU abre o menu na imagem, setas e OK mudam brilho, keystone, montagem e padrão de teste); dá para tirar as pilhas. E na tela recolhe/abaixa. Na mesa: o PC das fotos (torre ATX com a etiqueta de patrimônio), os 4 monitores novos (propriedades: polegadas, resolução, entradas, fonte externa), o teclado ABNT2 com teclas e legendas e o mouse. Ficha (ℹ️) e propriedades mostram faces, arestas, vértices e triângulos; em Acessar modelos, 'pc' acha só os gabinetes, numerados.",
+ "maps": [
+  {
+   "id": "map_ex350c",
+   "nome": "Exemplo 350 C — sala de aula (projetor, tela, monitores)",
+   "modo": "manual",
+   "points": [],
+   "trilha": [],
+   "layers": [
+    {
+     "id": "l350c",
+     "nome": "Camada 1",
+     "visivel": true,
+     "bloqueada": false,
+     "opacidade": 255
+    }
+   ],
+   "alturaPiso": 2.8,
+   "parentId": null,
+   "textos": [],
+   "objects": [
+    {
+     "id": "mesa",
+     "tipo": "mesa",
+     "forma": "retangulo",
+     "nome": "Mesa.001",
+     "x": 4,
+     "y": 4,
+     "largura": 2.4,
+     "profundidade": 0.7,
+     "altura": 0.75,
+     "layerId": "l350c",
+     "piso": 0
+    },
+    {
+     "id": "pcA",
+     "tipo": "pc_laboratorio_atx",
+     "nome": "Pc_laboratorio_atx.001",
+     "x": 3.0,
+     "y": 4.05,
+     "elevacao": 0.75,
+     "semY0": true,
+     "angulo": 1.5707963,
+     "layerId": "l350c",
+     "piso": 0
+    },
+    {
+     "id": "m0",
+     "tipo": "pc_monitor_s16",
+     "nome": "Monitor.001",
+     "x": 3.4,
+     "y": 4.1,
+     "elevacao": 0.75,
+     "semY0": true,
+     "layerId": "l350c",
+     "piso": 0
+    },
+    {
+     "id": "m1",
+     "tipo": "pc_monitor_a16",
+     "nome": "Monitor.002",
+     "x": 3.9,
+     "y": 4.1,
+     "elevacao": 0.75,
+     "semY0": true,
+     "layerId": "l350c",
+     "piso": 0
+    },
+    {
+     "id": "m2",
+     "tipo": "pc_monitor_a20",
+     "nome": "Monitor.003",
+     "x": 4.4,
+     "y": 4.1,
+     "elevacao": 0.75,
+     "semY0": true,
+     "layerId": "l350c",
+     "piso": 0
+    },
+    {
+     "id": "m3",
+     "tipo": "pc_monitor_h17",
+     "nome": "Monitor.004",
+     "x": 4.9,
+     "y": 4.1,
+     "elevacao": 0.75,
+     "semY0": true,
+     "layerId": "l350c",
+     "piso": 0
+    },
+    {
+     "id": "tec",
+     "tipo": "pc_teclado",
+     "nome": "Teclado.001",
+     "x": 4,
+     "y": 3.8,
+     "elevacao": 0.75,
+     "semY0": true,
+     "layerId": "l350c",
+     "piso": 0
+    },
+    {
+     "id": "mou",
+     "tipo": "pc_mouse",
+     "nome": "Mouse.001",
+     "x": 4.4,
+     "y": 3.8,
+     "elevacao": 0.75,
+     "semY0": true,
+     "layerId": "l350c",
+     "piso": 0
+    },
+    {
+     "id": "pj",
+     "tipo": "projetor",
+     "nome": "Projetor.001",
+     "x": 4,
+     "y": 3.0,
+     "elevacao": 2.3,
+     "semY0": true,
+     "angulo": 3.14159265,
+     "projetor": {
+      "teto": true,
+      "haste": 0.35,
+      "ligado": true,
+      "modelo": "dl420"
+     },
+     "layerId": "l350c",
+     "piso": 0
+    },
+    {
+     "id": "tela",
+     "tipo": "tela-projecao",
+     "nome": "Tela de projeção.001",
+     "x": 4,
+     "y": 0.12,
+     "elevacao": 2.4,
+     "semY0": true,
+     "largura": 1.85,
+     "altura": 1.5,
+     "tela350": {
+      "aberta": 1
+     },
+     "layerId": "l350c",
+     "piso": 0
+    },
+    {
+     "id": "ctl",
+     "tipo": "controle-projetor",
+     "nome": "Controle.001",
+     "x": 4.6,
+     "y": 3.8,
+     "elevacao": 0.75,
+     "semY0": true,
+     "controle350": {
+      "projetor": "pj",
+      "pilhas": true,
+      "carga": 100
+     },
+     "layerId": "l350c",
+     "piso": 0
+    }
+   ],
+   "walls": [
+    {
+     "id": "a",
+     "x1": 0,
+     "y1": 0,
+     "x2": 8,
+     "y2": 0,
+     "height": 2.8,
+     "espessura": 0.15,
+     "piso": 0,
+     "layerId": "l350c"
+    },
+    {
+     "id": "b",
+     "x1": 8,
+     "y1": 0,
+     "x2": 8,
+     "y2": 7,
+     "height": 2.8,
+     "espessura": 0.15,
+     "piso": 0,
+     "layerId": "l350c"
+    },
+    {
+     "id": "c",
+     "x1": 8,
+     "y1": 7,
+     "x2": 0,
+     "y2": 7,
+     "height": 2.8,
+     "espessura": 0.15,
+     "piso": 0,
+     "layerId": "l350c"
+    },
+    {
+     "id": "d",
+     "x1": 0,
+     "y1": 7,
+     "x2": 0,
+     "y2": 0,
+     "height": 2.8,
+     "espessura": 0.15,
+     "piso": 0,
+     "layerId": "l350c"
+    }
+   ],
+   "portas": [],
+   "janelas": [],
+   "bounds": {
+    "minX": 0,
+    "minY": 0,
+    "maxX": 8,
+    "maxY": 7
+   },
+   "criadoEm": "2026-11-16T15:00:00.000Z",
+   "atualizadoEm": "2026-11-16T15:00:00.000Z"
+  }
+ ]
+}

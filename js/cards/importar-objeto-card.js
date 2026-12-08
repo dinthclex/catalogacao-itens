@@ -199,6 +199,16 @@ window.ObjectAssets.registerModel(${JSON.stringify(tipo)}, {
     document.head.appendChild(st);
   }
 
+  /* [322ª] passo a passo quando o app roda por um servidor (vem ANTES do texto do file:///, que continua valendo para quem abre pelo arquivo) */
+  const PASSO_SERVIDOR = `
+<h3>Rodando por um servidor (o seu caso agora)</h3>
+<p><b>1.</b> No programa de modelagem (Blender etc.), exporte em <b>OBJ</b> marcando "materiais" (gera <code>.obj</code> + <code>.mtl</code>). Use <b>metros</b>, eixo <b>Y para cima</b>, origem no centro da base.<br>
+<b>2.</b> Arraste o <code>.obj</code> <b>junto com o .mtl</b> para esta janela (ou "📂 Selecionar arquivos"). Aparece o que foi recebido e a linha do objeto.<br>
+<b>3.</b> Se quiser, <b>⚡ Testar</b> (vira <b>✅ Testado</b> quando o modelo carregou).<br>
+<b>4.</b> <b>✔ Concluir importação</b>: o servidor grava <code>assets/modelos/js/&lt;tipo&gt;.malha.js</code>, <code>&lt;tipo&gt;.config.js</code> e a linha em <code>_novos-objetos.js</code>; os arquivos originais ficam em <code>storage/3d/importados/&lt;tipo&gt;/</code>. O objeto já aparece em <b>Ferramentas › Objetos</b> (selo "novo"), sem .bat e sem recarregar — e continua lá quando o app for aberto pelo arquivo (file:///).</p>
+<p>O <b>.json</b> de um objeto exportado pelo app (📤 Exportar) também entra aqui: a malha que vier nele é instalada e o objeto é colado no mapa aberto.</p>
+<h3 style="opacity:.75">Aberto pelo arquivo (file:///) — para referência</h3>
+`;
   const PASSO_A_PASSO = `
 <div class="aviso"><b>Por que é assim?</b> ${esc(AVISO_FILE)} Também não é possível ler um .obj/.glb direto da pasta com <code>fetch()</code> (bloqueio CORS de <code>file:///</code>); já uma tag <code>&lt;script src&gt;</code> é permitida — por isso o modelo vira um arquivo <code>.js</code> que se registra sozinho.</div>
 
@@ -225,7 +235,7 @@ window.ObjectAssets.registerModel(${JSON.stringify(tipo)}, {
 
 <h3>Outras situações</h3>
 <p><b>Só uma caixa (sem modelo):</b> basta a linha do manifesto — o app desenha uma caixa com as medidas.<br>
-<b>Textura de imagem / material "sempre aceso":</b> use <b>.glb</b> (ver <code>js/glbmeshsource.js</code> e <code>js/gerador-glb/</code>); o OBJ só guarda cor sólida.<br>
+<b>Textura de imagem / material "sempre aceso":</b> use um modelo <b>.glb</b> importado pelo usuário (o leitor de <code>.glb.js</code> embutido saiu na 343ª rodada: nenhum objeto do catálogo usava); o OBJ só guarda cor sólida.<br>
 <b>Objeto paramétrico (tamanho muda por objeto, como a Escada):</b> é sempre código: perfil em <code>js/engine3d-profiles.js</code>, ícone em <code>js/icons.js</code>, construtor em <code>js/objecttypes/&lt;tipo&gt;.js</code> (+ tag no <code>index.html</code>) e categoria em <code>js/objcategorias.js</code>.<br>
 <b>Testar sem gravar nada:</b> "⚡ Testar agora" carrega o .obj só nesta sessão (some ao recarregar).</p>
 `;
@@ -248,31 +258,113 @@ window.ObjectAssets.registerModel(${JSON.stringify(tipo)}, {
   }
   const mkBtn = (cls, txt, title) => { const b = document.createElement('button'); b.type = 'button'; b.className = `btn ${cls} sm imp-obj-btn`; b.textContent = txt; b.title = title; return b; };
 
+  /* ===================================================================================================================
+   * [322ª] IMPORTAÇÃO SIMPLES, COM RETORNO VISUAL E BOTÃO DE CONCLUIR — pedido verbatim: "Sobre a importação de objetos no app,
+   * quando estiver rodando por um servidor, isso deve ser identificado e o importador deve ser ajustado para tornar as coisas mais
+   * simples, ou seja, sem todos os avisos que tem quando está rodando por 'file:///'. Deve gravar na pasta, pois tem este recurso
+   * quando roda por servidor. O botão testar que tem na janela de importação deve mostrar algum indicador visual de que o teste foi
+   * bem sucedido (um visto verde ou algo assim). Deve ter algum botão de concluir a importação, enquanto não tiver nenhum arquivo
+   * importado, deve ficar esmaecido e desativado esse botão. Atualmente, arrasta-se os arquivos e fica-se sem saber o que aconteceu."
+   *  • Ao soltar/escolher arquivos: a caixa pisca, aparece "Recebido: …" com o que foi entendido de cada arquivo (✓/✗) e a lista.
+   *  • ⚡ Testar → "✅ Testado" (verde) quando o objeto carregou; "⚠️ Falhou" com o motivo, se não.
+   *  • ✔ Concluir importação: esmaecido/desativado até haver um arquivo válido.
+   *      Por servidor: grava direto na pasta do app (assets/modelos/js/ + o manifesto; os originais em storage/3d/importados/) e o
+   *      objeto JÁ aparece em Ferramentas › Objetos (selo "novo"), sem .bat e sem recarregar.
+   *      Por file:///: baixa o .bat (como antes) e explica o passo seguinte.
+   *  • Aceita também o .json de objeto exportado pelo app ("📤 Exportar" — ExportarObjeto): instala a malha que vier nele e cola o
+   *    objeto no mapa aberto (ou deixa pronto para Ctrl+V).
+   * =================================================================================================================== */
+  const porServidor = () => !!(window.ServidorApp && ServidorApp.podeInstalarObjetos && ServidorApp.podeInstalarObjetos());
+  function materiaisParaRegistro(mats) {   // { nome: {corHex, opacidade} } (conversor) → { nome: {cor: 0xRRGGBB, opacidade} } (ObjMeshSource)
+    if (!mats) return null; const r = {};
+    Object.entries(mats).forEach(([n, i]) => { if (i && i.corHex) r[n] = Object.assign({ cor: parseInt(i.corHex, 16) }, typeof i.opacidade === 'number' && i.opacidade < 1 ? { opacidade: i.opacidade } : {}); });
+    return Object.keys(r).length ? r : null;
+  }
+  /** Liga o objeto ao app AGORA (o mesmo que o .malha.js/.config.js/manifesto fariam ao recarregar). */
+  function registrarAoVivo(def) {
+    const tipo = def.tipo, m = def.medidas || {};
+    try { window.ObjMeshSource?.esquecer?.(tipo); window.ObjMeshSource?.register?.(tipo, def.texto, { materiais: materiaisParaRegistro(def.materiais) }); } catch (e) { /* ignora */ }
+    try { if (window.OBJECT3D_PROFILES) delete window.OBJECT3D_PROFILES[tipo]; } catch (e) { /* ignora */ }
+    try { window.NovosObjetos?.registrar?.({ tipo, nome: def.nome || tipo, categoria: def.categoria || 'outros', criadoEm: def.criadoEm || new Date().toISOString(), w: m.w || 0.5, d: m.d || 0.5, h: m.h || 0.5, y0: m.y0 || 0 }); } catch (e) { /* ignora */ }
+    try {
+      const OA = window.ObjectAssets;
+      if (OA) {
+        OA.CONFIGS_EXISTENTES?.add?.(tipo); OA._cfgLista?.add?.(tipo); if (OA._modelAttempted) OA._modelAttempted[tipo] = true;
+        OA.registerModel?.(tipo, { malhaEstatica: true, id: tipo, nome: def.nome || tipo, propriedades: { interativo: true }, onModelClick(entity, ctx) { ctx.view3d._showObjectCard3D(entity); } });
+      }
+    } catch (e) { /* ignora */ }
+    atualizarCatalogos();
+  }
+  function atualizarCatalogos() {
+    try { window.dispatchEvent(new CustomEvent('catalogo-objetos-mudou')); } catch (e) { /* ignora */ }
+    try { const MV = window.MapView; if (MV && MV._objectPickerEl && typeof MV._objectPickerEl._recarregar === 'function') { MV._objectPickerEl.remove(); MV._objectPickerEl = null; MV._openObjectPickerPanel(); } } catch (e) { /* ignora */ }
+    try { if (window.View3D && View3D._objCatalogPanelEl && typeof View3D._renderObjectCatalogPanel === 'function') View3D._renderObjectCatalogPanel(); } catch (e) { /* ignora */ }
+  }
+  /** Instala no servidor (grava em assets/modelos/js/). Devolve a resposta do servidor. */
+  async function instalarNoServidor(it) {
+    const objeto = { tipo: it.tipo, nome: it.nome || it.tipo, categoria: it.categoria || 'outros', criadoEm: it.criadoEm || new Date().toISOString(), medidas: it.medidas, obj: it.texto, materiais: it.materiais || null, nomeObj: it.arquivo, mtl: it.mtlTexto || null, nomeMtl: it.mtlFile ? it.mtlFile.name : null };
+    const r = await ServidorApp.post({ acao: 'instalar-objeto', objeto }, { prazo: 180000 });
+    if (!r || !r.ok) throw new Error((r && r.erro) || 'o servidor não confirmou');
+    registrarAoVivo(Object.assign({}, it, { criadoEm: objeto.criadoEm }));
+    return r;
+  }
+  /** Cola objetos (do .json do app) no mapa 2D aberto, centrados na tela; sem mapa aberto, deixa prontos para Ctrl+V. */
+  function colarObjetos(objetos) {
+    const lista = (objetos || []).filter((o) => o && o.tipo).map((o) => JSON.parse(JSON.stringify(o)));
+    if (!lista.length) return 'nada';
+    const MV = window.MapView, v = MV && MV._renderer && MV._renderer.view;
+    if (v && Number.isFinite(v.cx)) {
+      let mnx = Infinity, mny = Infinity, mxx = -Infinity, mxy = -Infinity;
+      lista.forEach((o) => { const x = +o.x || 0, y = +o.y || 0; mnx = Math.min(mnx, x); mny = Math.min(mny, y); mxx = Math.max(mxx, x); mxy = Math.max(mxy, y); });
+      const dx = v.cx - (mnx + mxx) / 2, dy = v.cy - (mny + mxy) / 2;
+      lista.forEach((o) => { o.x = (+o.x || 0) + dx; o.y = (+o.y || 0) + dy; });
+    }
+    const entradas = lista.map((o, i) => ({ kind: 'object', id: o.id || ('imp322_' + i), ordem: i, fromCut: false, data: o }));
+    try { localStorage.setItem('clipboardMapa288', JSON.stringify({ tipo: 'catalogacao-clipboard-288', versao: 1, t: Date.now(), aba: 'importar-objeto', entradas })); } catch (e) { /* ignora */ }
+    if (MV) { MV._clipboard = entradas; MV._clipboardT288 = Date.now(); MV._clipboardVista = null; }
+    if (MV && MV._map && MV._screen === 'planta' && typeof MV._clipboardPaste === 'function') { try { MV._clipboardPaste(); return 'colado'; } catch (e) { return 'pronto'; } }
+    return 'pronto';
+  }
+
   function open(opts) {
     opts = opts || {};
-    const { ov, body, fechar } = criarOverlay('imp-obj-ov', '📥 Importar objeto', !!opts.standalone, opts.onFechar);
+    const srv = porServidor();
+    const { ov, body, fechar } = criarOverlay('imp-obj-ov', '📥 Importar objeto' + (srv ? ' <span class="imp-obj-srv" title="O app está rodando por um servidor: o objeto é gravado direto na pasta do app">🖥️ servidor</span>' : ''), !!opts.standalone, opts.onFechar);
+    garantirCss322();
     const cats = window.ObjCategorias?.CATEGORIAS || [{ id: 'outros', label: 'Outros' }];
+    const onTestar = opts.onTestar || (async (files) => { const n = await window.ObjImport?.importFiles?.(files); return n; });
     body.innerHTML = `
-      <div class="imp-obj-drop" id="imp-drop" title="Solte aqui o arquivo .obj e o .mtl (com as cores) do seu modelo 3D">Arraste aqui o <b>.obj</b> (e o <b>.mtl</b>)</div>
+      <div class="imp-obj-drop" id="imp-drop" title="Solte aqui o .obj e o .mtl (cores) do seu modelo 3D, ou o .json de um objeto exportado pelo app">📥 Arraste aqui o <b>.obj</b> (e o <b>.mtl</b>) — ou o <b>.json</b> de um objeto exportado pelo app</div>
+      <div class="imp-obj-status" id="imp-status" hidden></div>
       <div class="imp-obj-actions">
-        <label class="btn primary sm imp-obj-btn" title="Escolher, no computador, o .obj e o .mtl do modelo"><span>📂 Selecionar arquivos</span><input type="file" id="imp-input" accept=".obj,.mtl" multiple style="display:none"></label>
-        <button type="button" class="btn primary sm imp-obj-btn" id="imp-bat" disabled title="Baixa um .bat pronto para estes arquivos. Fica ativo depois de escolher os arquivos.">⬇ Baixar .bat</button>
+        <label class="btn secondary sm imp-obj-btn" title="Escolher, no computador, o .obj e o .mtl do modelo (ou o .json de um objeto exportado pelo app)"><span>📂 Selecionar arquivos</span><input type="file" id="imp-input" accept=".obj,.mtl,.json" multiple style="display:none"></label>
         <button type="button" class="btn secondary sm imp-obj-btn" id="imp-toggle" title="Mostrar/ocultar o passo a passo completo e os detalhes">📖 Passo a passo e detalhes</button>
       </div>
-      <div class="imp-obj-hint" id="imp-hint">Escolha o(s) arquivo(s) para liberar o .bat. Depois: baixe o .bat e dê dois cliques nele, na mesma pasta do index.html.</div>
+      <div class="imp-obj-hint" id="imp-hint"></div>
       <div class="imp-obj-list" id="imp-list"></div>
       <div class="imp-obj-mf" id="imp-term" hidden></div>
-      <div class="imp-obj-det" id="imp-det" hidden>${PASSO_A_PASSO}</div>`;
+      <div class="imp-obj-res" id="imp-res" hidden></div>
+      <div class="imp-obj-fim">
+        <button type="button" class="btn secondary sm imp-obj-btn" id="imp-cancelar" title="Fechar sem importar">Fechar</button>
+        <button type="button" class="btn primary imp-obj-btn imp-obj-concluir" id="imp-concluir" disabled title="Escolha ou arraste um arquivo válido primeiro">✔ ${srv ? 'Concluir importação' : 'Concluir (baixar o .bat)'}</button>
+      </div>
+      <div class="imp-obj-det" id="imp-det" hidden>${srv ? PASSO_SERVIDOR : ''}${PASSO_A_PASSO}</div>`;
     const det = body.querySelector('#imp-det');
     body.querySelector('#imp-toggle').onclick = () => { det.hidden = !det.hidden; if (!det.hidden) det.scrollIntoView({ block: 'start', behavior: 'smooth' }); };
-    const lista = body.querySelector('#imp-list'), term = body.querySelector('#imp-term'), btnBat = body.querySelector('#imp-bat'), hint = body.querySelector('#imp-hint');
+    body.querySelector('#imp-cancelar').onclick = () => fechar();
+    const lista = body.querySelector('#imp-list'), term = body.querySelector('#imp-term'), btnFim = body.querySelector('#imp-concluir'), hint = body.querySelector('#imp-hint');
+    const status = body.querySelector('#imp-status'), res = body.querySelector('#imp-res'), drop = body.querySelector('#imp-drop');
     const itens = [];
-    const validos = () => itens.filter((i) => !i.erro);
+    const validos = () => itens.filter((i) => !i.erro && !i.feito);
+    const dicaPadrao = () => (srv
+      ? 'Rodando pelo servidor: ao concluir, o objeto é gravado direto na pasta do app e já aparece em Ferramentas › Objetos — sem .bat e sem recarregar.'
+      : 'Aberto pelo arquivo (file:///): ao concluir, o app baixa um .bat — dê dois cliques nele, na pasta do index.html, e recarregue com Ctrl+F5.');
+    hint.textContent = dicaPadrao();
 
     const desenharTerm = () => {
-      const v = validos();
-      term.hidden = !v.length;
-      if (!v.length) return;
+      const v = validos().filter((i) => i.tipoArq === 'obj');
+      term.hidden = srv || !v.length;   // por servidor o manifesto é gravado sozinho: não precisa aparecer
+      if (term.hidden) return;
       v.forEach((it) => { it.criadoEm = it.criadoEm || new Date().toISOString(); });
       term.innerHTML = '<h4>Manifesto</h4>';
       const ed = document.createElement('pre'); ed.className = 'imp-obj-editor';
@@ -283,25 +375,27 @@ window.ObjectAssets.registerModel(${JSON.stringify(tipo)}, {
       c.onclick = async () => { const t = v.map(linhaManifesto).join('\n'); try { await navigator.clipboard.writeText(t); window.Utils?.toast?.('Manifesto copiado', { type: 'ok' }); } catch (e) { window.prompt('Copie:', t); } };
       term.appendChild(c);
     };
-    const atualizarBat = () => {
+    const atualizarFim = () => {
       const n = validos().length;
-      btnBat.disabled = !n;
-      hint.textContent = n
-        ? 'Baixe o .bat e dê dois cliques nele, na MESMA pasta que contém o index.html. Ele cria os arquivos do objeto e o registra no app.'
-        : 'Escolha o(s) arquivo(s) para liberar o .bat. Depois: baixe o .bat e dê dois cliques nele, na mesma pasta do index.html.';
+      btnFim.disabled = !n;
+      btnFim.title = n ? (srv ? `Grava ${n} objeto(s) na pasta do app e já deixa disponível em Ferramentas › Objetos` : `Baixa o .bat que instala ${n} objeto(s); depois é só dar dois cliques nele na pasta do index.html`) : 'Escolha ou arraste um arquivo válido primeiro';
     };
-    btnBat.onclick = () => {
-      const v = validos(); if (!v.length) return;
-      v.forEach((it) => { it.criadoEm = new Date().toISOString(); });
-      baixar(v.length === 1 ? `importar-${v[0].tipo}.bat` : 'importar-objetos.bat', gerarBatImportar(v), 'application/x-bat;charset=utf-8');
-      window.Utils?.toast?.('.bat baixado — dê dois cliques nele na pasta do index.html', { type: 'ok' });
+    const mostrarStatus = (linhas, tipo) => {
+      status.hidden = false; status.className = 'imp-obj-status ' + (tipo || '');
+      status.innerHTML = linhas.join('<br>');
+      drop.classList.remove('flash'); void drop.offsetWidth; drop.classList.add('flash');
     };
 
     const desenhar = () => {
       lista.innerHTML = '';
       itens.forEach((it) => {
-        const row = document.createElement('div'); row.className = 'imp-obj-row';
-        row.innerHTML = `<span class="nm" title="${esc(it.arquivo)}">${it.erro ? '⚠️' : '✅'} ${esc(it.arquivo)}${it.aviso ? `<br><span class="imp-obj-warn">${esc(it.aviso)}</span>` : ''}</span>`;
+        const row = document.createElement('div'); row.className = 'imp-obj-row' + (it.feito ? ' feito' : '');
+        if (it.tipoArq === 'json') {
+          row.innerHTML = `<span class="nm" title="${esc(it.arquivo)}">${it.erro ? '⚠️' : (it.feito ? '✅' : '🧩')} ${esc(it.arquivo)}<br><span class="imp-obj-ok">${esc(it.descricao || '')}</span></span>`;
+          if (it.erro) row.insertAdjacentHTML('beforeend', `<span class="imp-obj-warn">${esc(it.erro)}</span>`);
+          lista.appendChild(row); return;
+        }
+        row.innerHTML = `<span class="nm" title="${esc(it.arquivo)}">${it.erro ? '⚠️' : (it.feito ? '✅' : '✓')} ${esc(it.arquivo)}${it.aviso ? `<br><span class="imp-obj-warn">${esc(it.aviso)}</span>` : (it.materiais ? '<br><span class="imp-obj-ok">com as cores do .mtl</span>' : '')}</span>`;
         if (it.erro) { row.insertAdjacentHTML('beforeend', `<span class="imp-obj-warn">${esc(it.erro)}</span>`); lista.appendChild(row); return; }
         const inp = document.createElement('input'); inp.value = it.tipo; inp.title = 'Nome do tipo (minúsculas, sem espaços) — vira o nome dos arquivos';
         inp.oninput = () => { it.tipo = nomeDoTipo(inp.value); desenharTerm(); };
@@ -310,43 +404,138 @@ window.ObjectAssets.registerModel(${JSON.stringify(tipo)}, {
         const sel = document.createElement('select'); sel.title = 'Categoria em que o objeto aparece em "Por categoria"';
         sel.innerHTML = cats.map((c) => `<option value="${c.id}"${c.id === it.categoria ? ' selected' : ''}>${esc(c.label.replace(/ \(.*/, ''))}</option>`).join('');
         sel.onchange = () => { it.categoria = sel.value; desenharTerm(); };
+        if (it.feito) { inp.disabled = nome.disabled = sel.disabled = true; }
         row.append(nome, inp, sel);
-        if (opts.onTestar) {
-          const bT = mkBtn('secondary', '⚡ Testar agora', 'Carrega este objeto só nesta sessão (some ao recarregar) para conferir o modelo antes de instalar');
-          bT.onclick = async () => { await opts.onTestar([it.file].concat(it.mtlFile ? [it.mtlFile] : [])); };
-          row.appendChild(bT);
+        const bT = mkBtn('secondary', it.testado === true ? '✅ Testado' : (it.testado === false ? '⚠️ Falhou' : '⚡ Testar'), 'Carrega este objeto só nesta sessão (some ao recarregar) para conferir o modelo antes de concluir');
+        if (it.testado === true) bT.classList.add('imp-obj-testado'); if (it.testado === false) bT.classList.add('imp-obj-falhou');
+        bT.onclick = async () => {
+          bT.disabled = true; bT.textContent = '⏳ Testando…';
+          try {
+            const n = await onTestar([it.file]);   // o teste usa só o .obj (o .mtl entra ao concluir)
+            it.testado = n === undefined ? true : n > 0;
+            if (!it.testado) it.motivoTeste = 'nenhuma face válida no .obj';
+          } catch (e) { it.testado = false; it.motivoTeste = (e && e.message) || String(e); }
+          desenhar();
+          window.Utils?.toast?.(it.testado ? `✅ "${it.nome}" carregou — já dá para ver em Ferramentas › Objetos (só nesta sessão).` : `⚠️ O teste de "${it.nome}" falhou: ${it.motivoTeste}`, { type: it.testado ? 'ok' : 'warn' });
+        };
+        row.appendChild(bT);
+        if (!srv) {
+          const bS = mkBtn('secondary', '⬇ .js soltos', 'Método manual: baixa só os arquivos .malha.js e .config.js deste objeto');
+          bS.onclick = () => { baixar(`${it.tipo}.malha.js`, gerarMalhaJs(it.tipo, it.arquivo, it.texto, it.materiais)); setTimeout(() => baixar(`${it.tipo}.config.js`, gerarConfigJs(it.tipo, it.nome || it.tipo)), 350); };
+          row.appendChild(bS);
         }
-        const bS = mkBtn('secondary', '⬇ .js soltos', 'Método manual: baixa só os arquivos .malha.js e .config.js deste objeto');
-        bS.onclick = () => { baixar(`${it.tipo}.malha.js`, gerarMalhaJs(it.tipo, it.arquivo, it.texto, it.materiais)); setTimeout(() => baixar(`${it.tipo}.config.js`, gerarConfigJs(it.tipo, it.nome || it.tipo)), 350); };
-        row.appendChild(bS);
         lista.appendChild(row);
       });
-      desenharTerm(); atualizarBat();
+      desenharTerm(); atualizarFim();
     };
 
     const processar = async (files) => {
       const arr = Array.from(files || []);
-      const porNome = new Map();
+      if (!arr.length) return;
+      res.hidden = true;
+      const porNome = new Map(), linhas = [];
       const mtls = arr.filter((f) => /\.mtl$/i.test(f.name));
       for (const f of mtls) porNome.set(f.name.toLowerCase(), await lerTexto(f));
-      const objs = arr.filter((x) => /\.obj$/i.test(x.name));
+      const objs = arr.filter((x) => /\.obj$/i.test(x.name)), jsons = arr.filter((x) => /\.json$/i.test(x.name));
       for (const f of objs) {
         try {
           const texto = await lerTexto(f);
           const { materiais, aviso } = lerMateriaisDoObj(texto, porNome);
           const mm = /^\s*mtllib\s+(\S+)/m.exec(texto);
-          itens.push({ arquivo: f.name, file: f, mtlFile: mm ? mtls.find((x) => x.name.toLowerCase() === mm[1].trim().toLowerCase()) : null, texto, materiais, aviso, tipo: nomeDoTipo(f.name), nome: f.name.replace(/\.[^.]+$/, ''), categoria: 'outros', medidas: medir(texto) });
-        } catch (e) { itens.push({ arquivo: f.name, erro: 'não consegui ler o arquivo' }); }
+          const mtlFile = mm ? mtls.find((x) => x.name.toLowerCase() === mm[1].trim().toLowerCase()) : null;
+          const medidas = medir(texto);
+          if (!medidas) { itens.push({ arquivo: f.name, erro: 'o .obj não tem vértices (v x y z)' }); linhas.push(`✗ <b>${esc(f.name)}</b> — sem vértices`); continue; }
+          const ant = itens.findIndex((i) => i.arquivo === f.name && !i.feito); if (ant >= 0) itens.splice(ant, 1);   // o mesmo arquivo de novo: substitui
+          itens.push({ tipoArq: 'obj', arquivo: f.name, file: f, mtlFile, mtlTexto: mtlFile ? porNome.get(mtlFile.name.toLowerCase()) : null, texto, materiais, aviso, tipo: nomeDoTipo(f.name), nome: f.name.replace(/\.[^.]+$/, ''), categoria: 'outros', medidas });
+          linhas.push(`✓ <b>${esc(f.name)}</b> — modelo 3D, ${medidas.w} × ${medidas.d} × ${medidas.h} m${materiais ? ', com as cores do .mtl' : ''}${aviso ? ` <span class="imp-obj-warn">(${esc(aviso)})</span>` : ''}`);
+        } catch (e) { itens.push({ arquivo: f.name, erro: 'não consegui ler o arquivo' }); linhas.push(`✗ <b>${esc(f.name)}</b> — não deu para ler`); }
       }
-      if (!objs.length) itens.push({ arquivo: arr[0]?.name || '(nenhum)', erro: 'envie um arquivo .obj (com o .mtl junto)' });
+      for (const f of jsons) {
+        try {
+          const j = JSON.parse(await lerTexto(f));
+          if (!(window.ExportarObjeto && ExportarObjeto.ehJSONDoApp(j))) { itens.push({ tipoArq: 'json', arquivo: f.name, erro: 'não é um objeto exportado pelo app (mapas e backups: arraste na tela do app)' }); linhas.push(`✗ <b>${esc(f.name)}</b> — .json que não é de objeto`); continue; }
+          const nO = j.objetos.length, nM = (j.malhas || []).length;
+          itens.push({ tipoArq: 'json', arquivo: f.name, json: j, descricao: `objeto do app: ${nO} objeto(s)${nM ? `, ${nM} malha(s) importada(s) junto` : ''} — ao concluir, ${nM ? 'a malha é instalada e ' : ''}o objeto é colado no mapa` });
+          linhas.push(`✓ <b>${esc(f.name)}</b> — objeto exportado pelo app (${nO} objeto(s)${nM ? `, ${nM} malha(s)` : ''})`);
+        } catch (e) { itens.push({ tipoArq: 'json', arquivo: f.name, erro: 'JSON inválido' }); linhas.push(`✗ <b>${esc(f.name)}</b> — JSON inválido`); }
+      }
+      mtls.filter((m) => !objs.some((o) => itens.some((i) => i.mtlFile === m))).forEach((m) => linhas.push(`• <b>${esc(m.name)}</b> — cores (.mtl)${objs.length ? ', mas nenhum .obj aponta para ele (mtllib)' : '; falta o .obj junto'}`));
+      arr.filter((f) => !/\.(obj|mtl|json)$/i.test(f.name)).forEach((f) => linhas.push(`✗ <b>${esc(f.name)}</b> — formato não aceito aqui (use .obj + .mtl, ou o .json do app)`));
+      const ok = validos().length;
+      mostrarStatus([`📥 Recebido${arr.length > 1 ? 's' : ''} ${arr.length} arquivo(s):`].concat(linhas, [ok ? `<b>Pronto: ${ok} objeto(s) para importar.</b> Confira o nome e a categoria, teste se quiser, e clique em <b>✔ ${srv ? 'Concluir importação' : 'Concluir'}</b>.` : '<b>Nada para importar ainda.</b>']), ok ? 'ok' : 'aviso');
       desenhar();
     };
-    const drop = body.querySelector('#imp-drop');
+
+    btnFim.onclick = async () => {
+      const v = validos(); if (!v.length) return;
+      btnFim.disabled = true; const txt0 = btnFim.textContent; btnFim.textContent = '⏳ Concluindo…';
+      const feitos = [], falhas = [];
+      try {
+        const objs = v.filter((i) => i.tipoArq === 'obj'), jsons = v.filter((i) => i.tipoArq === 'json');
+        if (srv) {
+          for (const it of objs) {
+            try { it.criadoEm = new Date().toISOString(); const r = await instalarNoServidor(it); it.feito = true; feitos.push(`✅ <b>${esc(it.nome)}</b> instalado — ${(r.arquivos || []).map((a) => '<code>' + esc(a) + '</code>').join(', ')}${r.substituiu ? ' (substituiu o anterior)' : ''}`); }
+            catch (e) { falhas.push(`⚠️ <b>${esc(it.nome)}</b>: ${esc((e && e.message) || e)}`); }
+          }
+        } else if (objs.length) {
+          objs.forEach((it) => { it.criadoEm = new Date().toISOString(); registrarAoVivo(it); it.feito = true; });
+          baixar(objs.length === 1 ? `importar-${objs[0].tipo}.bat` : 'importar-objetos.bat', gerarBatImportar(objs), 'application/x-bat;charset=utf-8');
+          feitos.push(`✅ ${objs.length} objeto(s) já disponível(is) nesta sessão em Ferramentas › Objetos.`);
+          feitos.push('⬇ <b>.bat baixado</b> — para ficar no app de vez: dê dois cliques nele <b>na mesma pasta do index.html</b> e recarregue com Ctrl+F5.');
+        }
+        for (const it of jsons) {
+          try {
+            const j = it.json; const malhas = j.malhas || [];
+            for (const m of malhas) {
+              const def = { tipo: m.tipo, nome: m.nome, categoria: m.categoria, criadoEm: m.criadoEm || new Date().toISOString(), medidas: m.medidas, texto: m.obj, arquivo: m.tipo + '.obj', materiais: m.materiais, tipoArq: 'obj' };
+              if (srv) await instalarNoServidor(def); else registrarAoVivo(def);
+            }
+            if (!srv && malhas.length) baixar(`importar-${malhas[0].tipo}.bat`, gerarBatImportar(malhas.map((m) => ({ tipo: m.tipo, nome: m.nome, categoria: m.categoria, criadoEm: m.criadoEm, medidas: m.medidas, texto: m.obj, arquivo: m.tipo + '.obj', materiais: m.materiais }))), 'application/x-bat;charset=utf-8');
+            const onde = colarObjetos(j.objetos);
+            it.feito = true;
+            feitos.push(`✅ <b>${esc(it.arquivo)}</b> — ${malhas.length ? malhas.length + ' malha(s) instalada(s); ' : ''}${onde === 'colado' ? 'objeto(s) colado(s) no centro do mapa aberto' : 'objeto(s) prontos para colar: abra a Planta baixa e aperte Ctrl+V'}.`);
+          } catch (e) { falhas.push(`⚠️ <b>${esc(it.arquivo)}</b>: ${esc((e && e.message) || e)}`); }
+        }
+      } finally {
+        btnFim.textContent = txt0; desenhar();
+        res.hidden = false; res.className = 'imp-obj-res ' + (falhas.length ? 'aviso' : 'ok');
+        res.innerHTML = feitos.concat(falhas).join('<br>') + (feitos.length && srv ? '<br><span class="imp-obj-hint">Os objetos já estão em <b>Ferramentas › Objetos</b> (2D) e no catálogo do 3D, com o selo "novo".</span>' : '');
+        res.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        if (feitos.length) window.Utils?.toast?.(srv ? `✅ Importação concluída — ${feitos.length} item(ns) gravado(s) na pasta do app.` : '✅ Importação concluída — veja o próximo passo na janela.', { type: 'ok', duration: 4500 });
+        if (opts.onConcluir) { try { opts.onConcluir({ feitos: feitos.length, falhas: falhas.length }); } catch (e) { /* ignora */ } }
+      }
+    };
+
     ['dragenter', 'dragover'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add('over'); }));
     ['dragleave', 'drop'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove('over'); }));
-    drop.addEventListener('drop', (e) => processar(e.dataTransfer.files));
+    drop.addEventListener('drop', (e) => { e.stopPropagation(); processar(e.dataTransfer.files); });
+    /* soltar em qualquer lugar da janela também vale (não só na caixa tracejada) */
+    ov.addEventListener('dragover', (e) => { if (e.dataTransfer && [...(e.dataTransfer.types || [])].includes('Files')) { e.preventDefault(); drop.classList.add('over'); } });
+    ov.addEventListener('drop', (e) => { if (e.target.closest && e.target.closest('#imp-drop')) return; if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) { e.preventDefault(); e.stopPropagation(); drop.classList.remove('over'); processar(e.dataTransfer.files); } });
     body.querySelector('#imp-input').onchange = (e) => { processar(e.target.files); e.target.value = ''; };
-    return { close: fechar };
+    if (opts.arquivos && opts.arquivos.length) processar(opts.arquivos);   // vindo do "arrastar para o app" (importar-arrastando.js)
+    return { close: fechar, processar };
+  }
+  function garantirCss322() {
+    if (document.getElementById('imp-obj-css322')) return;
+    const st = document.createElement('style'); st.id = 'imp-obj-css322';
+    st.textContent = `
+.imp-obj-srv{font-size:11px;font-weight:500;background:rgba(76,175,80,.18);color:#9fe3a6;border:1px solid rgba(124,227,154,.4);border-radius:10px;padding:1px 8px;margin-left:6px;vertical-align:middle}
+.imp-obj-drop.flash{animation:impflash322 .9s ease-out}
+@keyframes impflash322{0%{background:rgba(124,227,154,.35);border-color:#7ce39a}100%{background:transparent}}
+.imp-obj-status{font-size:12.5px;line-height:1.55;padding:8px 10px;border-radius:8px;border:1px solid #39425a;background:rgba(255,255,255,.03)}
+.imp-obj-status.ok{border-color:rgba(124,227,154,.5);background:rgba(124,227,154,.07)}.imp-obj-status.aviso{border-color:rgba(255,180,84,.5);background:rgba(255,180,84,.07)}
+.imp-obj-ok{color:#9fe3a6;font-size:11px}
+.imp-obj-btn.imp-obj-testado{background:rgba(76,175,80,.22)!important;border-color:#4caf50!important;color:#c8f7cf!important;font-weight:600}
+.imp-obj-btn.imp-obj-falhou{background:rgba(255,138,128,.15)!important;border-color:#ff8a80!important;color:#ffd0cb!important}
+.imp-obj-row.feito{opacity:.7;border-color:rgba(124,227,154,.5)}
+.imp-obj-fim{display:flex;justify-content:flex-end;gap:8px;align-items:center;border-top:1px solid #39425a;padding-top:10px}
+.imp-obj-concluir{font-size:14px;padding:7px 16px}
+.imp-obj-concluir[disabled]{opacity:.35;filter:grayscale(1);cursor:not-allowed}
+.imp-obj-res{font-size:12.5px;line-height:1.6;padding:8px 10px;border-radius:8px}
+.imp-obj-res.ok{background:rgba(124,227,154,.09);border:1px solid rgba(124,227,154,.45)}.imp-obj-res.aviso{background:rgba(255,180,84,.08);border:1px solid rgba(255,180,84,.45)}
+.imp-obj-res code{font-size:11px}`;
+    document.head.appendChild(st);
   }
 
   /** Janela mostrada DEPOIS de confirmar a exclusão de um objeto: lista o que precisa ser apagado/alterado e
@@ -371,8 +560,18 @@ window.ObjectAssets.registerModel(${JSON.stringify(tipo)}, {
       <div class="imp-obj-hint">Baixe o .bat e dê dois cliques nele, <b>na mesma pasta que contém o index.html</b> (ele confere e avisa se estiver na pasta errada). Depois recarregue o app com Ctrl+F5.</div>
       <div class="imp-obj-aviso"><b>Por que um .bat?</b> ${esc(AVISO_FILE)}</div>`;
     body.querySelector('#exc-bat').onclick = () => baixar(`excluir-${tipo}.bat`, gerarBatExcluir(tipo), 'application/x-bat;charset=utf-8');
+    /* [322ª] por servidor: apaga direto (só objetos importados; os originais ficam em storage/3d/importados/) */
+    if (porServidor() && !info.codigo && !info.soNavegador) {
+      const bS = mkBtn('primary', '🗑 Apagar os arquivos agora (servidor)', 'O servidor apaga os arquivos do objeto e tira a linha do manifesto — sem .bat');
+      body.querySelector('.imp-obj-actions').prepend(bS);
+      bS.onclick = async () => {
+        bS.disabled = true;
+        try { const r = await ServidorApp.post({ acao: 'excluir-objeto', tipo }); if (!r.ok) throw new Error(r.erro || 'falhou'); bS.textContent = '✅ Apagado: ' + (r.apagados || []).length + ' arquivo(s)'; window.Utils?.toast?.(`✅ Arquivos de "${info.nome || tipo}" apagados. Os originais ficaram em ${r.originaisMantidos}.`, { type: 'ok', duration: 5000 }); }
+        catch (e) { bS.disabled = false; window.Utils?.toast?.('⚠️ ' + ((e && e.message) || e), { type: 'warn' }); }
+      };
+    }
     return { close: fechar };
   }
 
-  window.ImportarObjetoCard = { open, abrirExclusao };
+  window.ImportarObjetoCard = { open, abrirExclusao, registrarAoVivo, colarObjetos, porServidor };
 })();

@@ -206,7 +206,7 @@ window.MapDynamicCards.mountPlanta = function () {
           <div class="map2d-drawer-encaixar-wrap">
             <button type="button" class="icon-btn sm2 map2d-drawer-btn" id="map2d-drawer-hdr-encaixar" title="Encaixar (snap) na grade — toque pra ligar/desligar. Enquanto ligado, expande pra digitar a distância do encaixe.">🧲</button>
             <label class="map2d-drawer-encaixar-field" id="map2d-drawer-encaixar-field" title="Distância do snap na grade">
-              <input type="number" id="map2d-drawer-gridsnap-val" step="0.5" min="0.1">
+              <input type="number" id="map2d-drawer-gridsnap-val" step="any" min="0.001">
               <span id="map2d-drawer-gridsnap-unit">cm</span>
             </label>
           </div>` : `
@@ -282,7 +282,9 @@ window.MapDynamicCards.mountTopbarMapa = function (layersIcon) {
           <span id="tbm-piso-bar" style="display:none;gap:4px;align-items:center;margin-left:6px;padding-left:8px;border-left:1px solid var(--border,#3a4250)">
             <span style="font-size:11px;opacity:.75">Piso</span>
             <button type="button" class="icon-btn sm" id="tbm-piso-vertice" title="Adicionar vértice na linha do piso: ligue e clique numa aresta (do piso ou de um recorte); o vértice nasce ali e já pode ser arrastado. Esc desliga">＋ Vértice</button>
+            <button type="button" class="icon-btn sm" id="tbm-piso-vertice-rm" title="[294ª] Excluir vértices: ligue e clique nos vértices (do piso, dos recortes ou das regiões) para tirá-los; um recorte com só 3 vértices sai inteiro. Também: clique direito num vértice, ou Delete com o cursor sobre ele (ou no último vértice clicado); Ctrl+Z desfaz. Esc desliga">− Vértice</button>
             <button type="button" class="icon-btn sm" id="tbm-piso-recorte" title="Desenhar um recorte como polilinha (formas variadas): clique os pontos, podendo passar da borda do piso (vira entalhe) ou ficar dentro (vira furo). Feche no 1º ponto, com duplo clique ou Enter; Esc cancela">✂️ Recorte</button>
+            <button type="button" class="icon-btn sm" id="tbm-piso-regiao" title="[290ª] Desenhar uma REGIÃO com outra textura (ex.: faixa de concreto, cimentado em volta de um pilar): clique os pontos; o que passar da borda do piso não aparece. Feche no 1º ponto, com duplo clique ou Enter; Shift = passos de 15°; Esc cancela. A textura de cada região se escolhe na janela de propriedades do piso">🎨 Região</button>
             <button type="button" class="icon-btn sm" id="tbm-piso-rm" title="Remove o último furo/recorte" style="display:none">🗑 Último</button>
             <button type="button" class="icon-btn sm" id="tbm-piso-rect" title="Descarta contorno, furos e recortes: volta a ser a laje retangular" style="display:none">↩ Retângulo</button>
           </span>
@@ -328,9 +330,14 @@ window.MapDynamicCards.mountTopbarMapa = function (layersIcon) {
           <div class="topbar-mapa-sep"></div>
           <button class="icon-btn sm" id="tbm-gridsnap" title="Encaixar (snap) na grade: ao desenhar ou mover qualquer coisa na grade (parede, câmera, objeto, texto, forma...), a posição encaixa no múltiplo mais próximo da distância ao lado, em vez de ficar livre">🧲</button>
           <label class="tbm-gridsnap-field" title="Distância do snap na grade — distância real do mundo, mostrada na unidade escolhida ao lado do mapa (cm/m, polegadas ou pixels) — quanto maior, mais grosso o encaixe">
-            <input type="number" id="tbm-gridsnap-val" step="0.5" min="0.1">
+            <input type="number" id="tbm-gridsnap-val" step="any" min="0.001">
             <span id="tbm-gridsnap-unit">cm</span>
           </label>
+          <div class="topbar-mapa-sep"></div>
+          <!-- [255ª] Duplicados: identificar / remover / opções (critério e alcance) — ver js/mapa2d-utilidades.js (cliques por delegação) -->
+          <button class="icon-btn sm" id="tbm-dup-identificar" title="Identificar objetos duplicados: seleciona os duplicados (o original de cada grupo fica de fora) e informa quantos são. Critério e alcance na setinha ▾ ao lado (padrão: mesmo objeto, posição e forma, no mapa inteiro).">⧉🔍</button>
+          <button class="icon-btn sm" id="tbm-dup-remover" title="Remover objetos duplicados: apaga as cópias (fica o primeiro de cada grupo) — objetos, paredes, portas, janelas, textos, medidas e traços. Ctrl+Z desfaz. Critério e alcance na setinha ▾ ao lado.">⧉🗑️</button>
+          <button class="icon-btn sm" id="tbm-dup-opcoes" title="Opções de duplicados: 'Mesmo objeto, posição e forma' (padrão) ou 'Sobrepostos' (um dentro do outro em qualquer parte); aplicar ao 'Mapa inteiro' (padrão) ou à 'Seleção feita'" style="min-width:18px;padding:0 3px">▾</button>
           <div class="topbar-mapa-sep"></div>
           <!-- Histórico/Camadas/barra-de-ferramentas agrupados no canto
                superior direito (pedido do usuário) — margin-left:auto no
@@ -356,6 +363,7 @@ window.MapDynamicCards.mountTopbarMapa = function (layersIcon) {
                    escalonar, animar, piscar), seleciona objetos por
                    classe/tipo/seletor. -->
               <button class="icon-btn sm" id="map-scripts" title="Scripts: crie rotinas (Executar/Desexecutar) que selecionam objetos por classe/tipo e os movem, giram, escalam, animam ou piscam">🎬</button>
+              <button class="icon-btn sm" id="map-console-scripts" title="Console de scripts: escreva e rode scripts com a API app (estilo bpy do Blender) — criar objetos, materiais, animações, mexer no mapa e nos botões do app (Ctrl+Enter executa)">📜</button><!-- [253ª] js/console-scripts.js -->
               <!-- [14/09/2026 UTC] "🧊 Novo Cubo 3D"/"🔍 Buscar" mudaram pra
                    cá (cabeçalho) — pedido verbatim: "Como não são uma
                    ferramenta/modo de verdade, retire... de 'Ferramentas' e
@@ -504,45 +512,9 @@ window.MapDynamicCards.mountBottombarMapa = function (zoomStepsPct) {
  *  contagem de fotos sem organizar). `unsorted` vem de
  *  `await PhotoGrid.getUnsorted()`, calculado em mapview.js antes da
  *  chamada (e assincrono, nao da pra recalcular aqui dentro). */
-window.MapDynamicCards.mountEntryScreen = function (unsorted) {
-  return `
-      <div class="mapa-entry-wrap view-pad">
-        <button type="button" class="btn secondary sm mapa-entry-switch" id="mapa-entry-switch" title="Trocar de mapa, criar um novo, renomear ou excluir">
-          🗺️ ${Utils.escapeHtml(this._displayName(this._map))} <span aria-hidden="true">▾</span>
-          <!-- Pedido do usuário (rodada 52): "Enquanto os arquivos estão
-               sendo processados (os que vieram pelo botão de importação),
-               no botão de lista de mapas em 'Mapa' deve aparecer um ícone
-               com mensagem avisando que está carregando ainda." — objetos
-               .obj importados (ver js/objimport.js: isBusy/onBusyChange);
-               começa escondido, _wireObjImportBusyBadge abaixo liga/
-               desliga a classe .visible ao vivo. -->
-          <span class="mapa-entry-importing" id="mapa-entry-importing" title="Importando objeto(s) .obj em segundo plano...">⏳ importando objetos…</span>
-        </button>
-        <!-- "🗂️ Organizar" mudou pra cá (pedido do usuário, rodada 51:
-             "Remova o botão 'Organizar' dali [Planta baixa] e coloque em
-             'Mapa', ao lado do botão de seleção do mapa.") — antes vivia
-             dentro da Planta baixa (ver #tbm-organize-btn/#map-organize,
-             removidos de lá). MESMO método de sempre (_openOrganizeView). -->
-        <button type="button" class="btn secondary sm" id="mapa-entry-organize" title="Ver como patrimônios/mapas/fotos/vínculos se relacionam, num desenho único">🗂️ Organizar</button>
-        <button type="button" class="mapa-entry-caixa" id="mapa-entry-caixa" title="Itens e fotos ainda sem lugar definido no mapa">
-          📦 Caixa <span class="badge mapa-entry-caixa-badge" id="mapa-entry-caixa-badge">${unsorted.total}</span>
-        </button>
-        <div class="mapa-entry-btns">
-          <button type="button" class="mapa-entry-btn" id="mapa-entry-planta" title="Editar a planta baixa 2D: paredes, câmeras, objetos e itens posicionados">
-            ${this._floorplanIconSvg()}
-            <span>Planta baixa</span>
-          </button>
-          <!-- [15/09/2026 UTC] MUDADO — pedido verbatim: "Mudar nome do
-               botão 'Foto' ('Mapa'->'Foto') para 'Fotos'. Preserve o
-               ícone." Ícone (_photoIconSvg) intocado, só o texto. -->
-          <button type="button" class="mapa-entry-btn" id="mapa-entry-foto" title="Ver todas as fotos do ambiente numa grade, com os orbs já marcados em cada uma">
-            ${this._photoIconSvg()}
-            <span>Fotos</span>
-          </button>
-        </div>
-      </div>
-    `;
-};
+/* [303ª] o HTML da entrada do Mapa foi para js/mapa-entrada.js (MapaEntrada.htmlEntrada), compartilhado com as Fotos sem a
+ * Planta baixa — pedido verbatim: "a parte de seleção de mapa ficou sem o estilo e botões que tem." Fica o repasse. */
+window.MapDynamicCards.mountEntryScreen = function (unsorted) { return window.MapaEntrada.htmlEntrada.call(this, unsorted); };
 
 /** MapView._updateToolCtx (ramo "Parede") -- barra de contexto da
  *  ferramenta Parede, no topbar-mapa. So usa `this.*`. */
@@ -553,7 +525,7 @@ window.MapDynamicCards.wallToolCtx = function () {
         <div class="topbar-mapa-sep"></div>
         <label class="map2d-toolctx-numfield" title="Espessura da parede sendo desenhada, em metros (afeta só paredes NOVAS — editar uma já colocada continua sendo pelo painel dela)">
           <span>Espessura (m)</span>
-          <input type="number" step="0.01" min="0.02" max="0.6" id="toolctx-parede-esp" value="${this._paredeEspessura.toFixed(2)}">
+          <input type="number" step="0.01" min="0.005" id="toolctx-parede-esp" value="${this._paredeEspessura.toFixed(2)}">
         </label>
         <div class="topbar-mapa-sep"></div>
         <button type="button" class="icon-btn sm ${this._wallSnapEnabled ? 'active' : ''}" id="toolctx-parede-snap" title="Snap PRÓPRIO da parede: encaixa o ponto sendo posicionado na linha de centro de qualquer parede próxima (útil pra continuar alinhado numa parede transversal ao desenho)">🧲 Snap de parede</button>
@@ -576,7 +548,7 @@ window.MapDynamicCards.scriptCodeEditor = function (entity, comp) {
       <div class="comp-code-head-sticky" style="position:sticky; top:0; z-index:1; background:#0a0d11">
         <div class="map-panel-head" style="padding:10px 12px">
           <b>📄 Código do Script — ${Utils.escapeHtml(entity.nome || '')}</b>
-          <button type="button" class="icon-btn sm" id="comp-code-back" title="Voltar para a lista de componentes">⬅️</button>
+          <button type="button" class="btn secondary sm" id="comp-code-back" title="Voltar para a lista de componentes (o código já fica salvo)" style="font-weight:700">↩ Voltar à lista</button><!-- [334ª] "Coloque um ícone que indique uma saída ou retorno, mas que seja mais intuitivo do que este ícone de seta branca com fundo azul." -->
         </div>
         <div class="comp-code-error-banner" id="comp-code-error-banner" data-comp-id="${comp.id}">${Utils.escapeHtml(this._scriptErrorBannerText(comp))}</div>
       </div>

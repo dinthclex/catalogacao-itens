@@ -1,0 +1,180 @@
+# extensao-znuny/znuny-cmdb/classe-dispositivo-de-rede.yml — [342ª rodada] definição de classe para o CMDB do Znuny (ITSM).
+# Pedido: "guardar as informações dos pcs, impresoras, projetores, rede, ip, mac, máscara, racks, switches".
+# Para quem tem acesso de administrador: Admin › General Catalog › ITSM::ConfigItem::Class › criar "Dispositivo de rede";
+# depois Admin › Config Items › escolher a classe › "Change class definition" e colar o conteúdo abaixo.
+# Formato: lista YAML de atributos (Key, Name, Searchable, Input{Type…}, CountMin/CountMax/CountDefault, Sub), conforme
+# https://doc.znuny.org/znuny/annexes/itsm/configurationitemdefinition/index.html — não foi testado num Znuny real.
+---
+- Key: Tipo
+  Name: Tipo
+  Searchable: 1
+  Input:
+    Type: Text
+    Size: 30
+    MaxLength: 40
+- Key: Patrimonio
+  Name: Patrimônio
+  Searchable: 1
+  Input:
+    Type: Text
+    Size: 30
+    MaxLength: 40
+- Key: SerialNumber
+  Name: Nº de série
+  Searchable: 1
+  Input:
+    Type: Text
+    Size: 30
+    MaxLength: 60
+- Key: Vendor
+  Name: Marca
+  Searchable: 1
+  Input:
+    Type: Text
+    Size: 30
+    MaxLength: 60
+- Key: Model
+  Name: Modelo
+  Searchable: 1
+  Input:
+    Type: Text
+    Size: 30
+    MaxLength: 60
+- Key: Predio
+  Name: Prédio
+  Searchable: 1
+  Input:
+    Type: Text
+    Size: 30
+    MaxLength: 60
+- Key: Andar
+  Name: Andar
+  Searchable: 1
+  Input:
+    Type: Text
+    Size: 30
+    MaxLength: 40
+- Key: Sala
+  Name: Sala
+  Searchable: 1
+  Input:
+    Type: Text
+    Size: 30
+    MaxLength: 60
+- Key: FQDN
+  Name: Nome na rede
+  Searchable: 1
+  Input:
+    Type: Text
+    Size: 40
+    MaxLength: 100
+- Key: NIC
+  Name: Interface de rede (MAC)
+  Searchable: 1
+  Input:
+    Type: Text
+    Size: 30
+    MaxLength: 40
+  CountMin: 0
+  CountMax: 4
+  CountDefault: 1
+  Sub:
+  - Key: IPoverDHCP
+    Name: IP por DHCP
+    Input:
+      Type: GeneralCatalog
+      Class: ITSM::ConfigItem::YesNo
+    CountMin: 0
+    CountMax: 1
+    CountDefault: 1
+  - Key: IPAddress
+    Name: Endereço IP
+    Searchable: 1
+    Input:
+      Type: Text
+      Size: 30
+      MaxLength: 45
+    CountMin: 0
+    CountMax: 4
+    CountDefault: 1
+  - Key: SubnetMask
+    Name: Máscara
+    Input:
+      Type: Text
+      Size: 30
+      MaxLength: 20
+    CountMin: 0
+    CountMax: 1
+    CountDefault: 1
+  - Key: Gateway
+    Name: Gateway
+    Input:
+      Type: Text
+      Size: 30
+      MaxLength: 45
+    CountMin: 0
+    CountMax: 1
+    CountDefault: 1
+  - Key: VLAN
+    Name: VLAN
+    Searchable: 1
+    Input:
+      Type: Text
+      Size: 10
+      MaxLength: 10
+    CountMin: 0
+    CountMax: 1
+    CountDefault: 0
+- Key: Switch
+  Name: Switch
+  Searchable: 1
+  Input:
+    Type: Text
+    Size: 30
+    MaxLength: 60
+  CountMin: 0
+  CountMax: 1
+  CountDefault: 1
+  Sub:
+  - Key: Porta
+    Name: Porta
+    Input:
+      Type: Text
+      Size: 10
+      MaxLength: 10
+- Key: Rack
+  Name: Rack
+  Searchable: 1
+  Input:
+    Type: Text
+    Size: 30
+    MaxLength: 60
+  CountMin: 0
+  CountMax: 1
+  CountDefault: 0
+  Sub:
+  - Key: U
+    Name: Posição (U)
+    Input:
+      Type: Integer
+      ValueMin: 1
+      ValueMax: 48
+      ValueDefault: 1
+- Key: PontoDeRede
+  Name: Ponto de rede (tomada)
+  Searchable: 1
+  Input:
+    Type: Text
+    Size: 20
+    MaxLength: 30
+- Key: Mapa
+  Name: Lugar no mapa (x; y; z em metros)
+  Input:
+    Type: Text
+    Size: 30
+    MaxLength: 60
+- Key: Note
+  Name: Observações
+  Searchable: 1
+  Input:
+    Type: TextArea

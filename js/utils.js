@@ -11,8 +11,9 @@ const Utils = {
   // `CACHE_VERSION` em sw.js (mesmo número — "v292" aqui é "catalogo-v292"
   // lá): sempre que `CACHE_VERSION` for incrementado numa rodada, atualizar
   // os dois valores abaixo junto, no mesmo commit/rodada.
-  APP_VERSION: 'v564',
-  APP_LAST_UPDATE: '18/09/2026',
+  // [312ª] pedido verbatim: "no topo, há uma mensagem de quando foi atualizado. Atualize esse texto." — estava parado em v564 de 18/09/2026.
+  APP_VERSION: 'v1186',
+  APP_LAST_UPDATE: '06/12/2026 (361ª rodada, lote G)',
 
   formatDateTime(iso) {
     if (!iso) return '—';
@@ -79,6 +80,54 @@ const Utils = {
    * uma regra do próprio navegador (spec de "Secure Contexts"), não algo
    * que este app controla.
    */
+  /** [131ª/143ª] Preferência da câmera (guardada neste aparelho): deviceId da lente usada na câmera ao vivo do app. */
+  cameraPrefs() {
+    let dev = '';
+    try { dev = localStorage.getItem('catalogo_camera_dev') || ''; } catch (e) { /* ignora */ }
+    return { dev };
+  },
+  setCameraPref(k, v) { try { localStorage.setItem('catalogo_camera_dev', v || ''); } catch (e) { /* ignora */ } },
+  /** constraints de vídeo da câmera ao vivo respeitando a lente escolhida (cai em facingMode se não houver/for inválida). */
+  cameraVideoConstraints(facing = 'environment') {
+    const { dev } = this.cameraPrefs(), base = { width: { ideal: 1280 }, height: { ideal: 960 } };
+    return dev && facing === 'environment' ? { ...base, deviceId: { ideal: dev } } : { ...base, facingMode: facing };
+  },
+  /** [143ª rodada] MESMA câmera ao vivo do app (lente escolhida em Configurações do app) para todo ponto que tira foto fora da tela
+   *  "Foto" (ex.: Mapa › Planta baixa › Adicionar foto). Devolve { canvas } (foto tirada), { files } (se `galeria` e a pessoa
+   *  escolheu arquivos) ou null (voltou/sem câmera — nesse caso já avisou). */
+  cameraAoVivo(opts = {}) {
+    return new Promise((resolve) => {
+      const motivo = this.cameraUnsupportedReason();
+      if (motivo) { this.toast?.('Câmera indisponível: ' + motivo, { type: 'danger', duration: 6000 }); resolve(null); return; }
+      const ov = document.createElement('div');
+      ov.className = 'camera-wrap';
+      ov.style.cssText = 'position:fixed; inset:0; z-index:2147483000';
+      ov.innerHTML = `<video autoplay playsinline muted></video>
+        <div class="camera-topbar"><button class="icon-btn" data-x="voltar" title="Voltar sem tirar foto">← Voltar</button>${opts.galeria ? '<button class="icon-btn" data-x="galeria" title="Escolher foto(s) já existentes no aparelho">🖼️ Galeria</button>' : ''}</div>
+        <div class="camera-controls"><button class="shutter-btn" data-x="tirar" title="Tirar foto"></button></div>
+        ${opts.galeria ? '<input type="file" accept="image/*" multiple style="display:none">' : ''}`;
+      document.body.appendChild(ov);
+      const video = ov.querySelector('video');
+      let stream = null, feito = false;
+      const fim = (v) => { if (feito) return; feito = true; try { stream?.getTracks().forEach((t) => t.stop()); } catch (e) { /* ignora */ } ov.remove(); resolve(v); };
+      ov.querySelector('[data-x="voltar"]').onclick = () => fim(null);
+      navigator.mediaDevices.getUserMedia({ video: this.cameraVideoConstraints('environment'), audio: false })
+        .then((s) => { if (feito) { s.getTracks().forEach((t) => t.stop()); return; } stream = s; video.srcObject = s; })
+        .catch((e) => { console.warn('Erro ao acessar câmera:', e); this.toast?.('Não foi possível acessar a câmera: ' + (e.message || e.name || e), { type: 'danger', duration: 5000 }); fim(null); });
+      ov.querySelector('[data-x="tirar"]').onclick = () => {
+        if (!video.videoWidth) { this.toast?.('Câmera ainda carregando…', { type: 'warn' }); return; }
+        const c = document.createElement('canvas'); c.width = video.videoWidth; c.height = video.videoHeight;
+        c.getContext('2d').drawImage(video, 0, 0, c.width, c.height);
+        fim({ canvas: c });
+      };
+      if (opts.galeria) {
+        const inp = ov.querySelector('input[type=file]');
+        ov.querySelector('[data-x="galeria"]').onclick = () => inp.click();
+        inp.onchange = () => { const fs = Array.from(inp.files || []); if (fs.length) fim({ files: fs }); };
+      }
+    });
+  },
+
   cameraUnsupportedReason() {
     if (navigator.mediaDevices?.getUserMedia) return null;
     if (typeof window.isSecureContext === 'boolean' && !window.isSecureContext) {
@@ -226,6 +275,15 @@ const Utils = {
   },
 
   clamp(v, min, max) { return Math.max(min, Math.min(max, v)); },
+  /** [214ª] Casas decimais digitadas num campo ("3,531" → 3). */
+  decimaisDe(s) { const m = String(s == null ? '' : s).trim().match(/[.,](\d+)\s*$/); return m ? m[1].length : 0; },
+  /** [214ª] Número com a MESMA precisão que a pessoa digitou no campo vizinho (mín. 2, máx. 6 casas). Pedido verbatim: "Ao aumentar a
+   *  precisão no Y global, o Y local deve ficar com esta precisão e vice versa. Por exemplo, colocar '3,531', deve ficar '3,531'". */
+  fmtPrec(v, refStr) { const d = Math.max(2, Math.min(6, Utils.decimaisDe(refStr))); return (Math.round(v * 1e6) / 1e6).toFixed(d); },
+  /** [214ª] Exibição automática: 2 casas, ou até 4 se o valor tiver mais precisão (3,531 → "3.531"; 3,5 → "3.50"). */
+  /** [224ª] Valor EXATO para campos de propriedades (sem arredondar para 2 casas: com snap de 0,1 cm, 8,587 e 8,594 apareciam os dois como 8,59). Só tira o ruído de ponto flutuante (6 casas). */
+  fmtExato(v) { v = Number(v); if (!Number.isFinite(v)) return ''; return String(+v.toFixed(6)); },
+  fmtAuto(v) { if (!Number.isFinite(v)) return ''; let s = (Math.round(v * 1e4) / 1e4).toFixed(4); while (/\.\d{3,}0$/.test(s)) s = s.slice(0, -1); return s; },
 
   /** [01/10/2026] NOVO (44ª rodada) — "[Workspace] ao clicar em qualquer janela para arrastar e movê-la, a janela dá um 'salto' de posição, em vez de ficar na posição relativa do mouse no momento
    *  do clique." CAUSA RAIZ: as janelas flutuantes são position:fixed, e left/top de um elemento fixed são medidos a partir do seu BLOCO CONTENTOR, que normalmente é a janela do navegador. Em cada
@@ -243,6 +301,46 @@ const Utils = {
       return { x: r.left, y: r.top, w: r.width || window.innerWidth, h: r.height || window.innerHeight };
     } catch (e) { return { x: 0, y: 0, w: window.innerWidth, h: window.innerHeight }; }
   },
+
+  /** [306ª] pedido verbatim: "Quando o app está no modo Workspace (telas divididas, acessível por um botão no cabeçalho do app) e no mapa 2D, por
+   *  exemplo, a janela 'Camadas' ficou com a altura maior do que a tela, fica impossível de movê-la ou redimensioná-la verticalmente, pois fica além
+   *  da tela. Deve ter algum jeito de solucionar está situação e para outros casos semelhantes." — encaixa uma janela flutuante no bloco que a
+   *  contém (a tela do Workspace ou o navegador, ver fixedOrigin): altura/largura no máximo a do bloco (a lista dela rola por dentro) e a posição
+   *  trazida para dentro, de modo que o título (arrastar) e as bordas (redimensionar) fiquem sempre alcançáveis. Devolve true se mexeu. */
+  caberNoContentor(el, folga = 4) {
+    if (!el || !el.isConnected) return false;
+    const r = el.getBoundingClientRect(); if (!r.width || !r.height) return false;
+    const pos = getComputedStyle(el).position; if (pos !== 'fixed' && pos !== 'absolute') return false;
+    const fo = this.fixedOrigin(el), maxW = Math.max(120, fo.w - 2 * folga), maxH = Math.max(80, fo.h - 2 * folga);
+    let mexeu = false, w = r.width, h = r.height;
+    if (h > maxH + 0.5) { if (el.style.height) el.style.height = maxH + 'px'; el.style.maxHeight = maxH + 'px'; if (getComputedStyle(el).overflowY === 'visible' && !el.querySelector('.map-panel-clip')) el.style.overflowY = 'auto'; h = maxH; mexeu = true; }
+    if (w > maxW + 0.5) { if (el.style.width) el.style.width = maxW + 'px'; el.style.maxWidth = maxW + 'px'; w = maxW; mexeu = true; }
+    const left = r.left - fo.x, top = r.top - fo.y;
+    /* [327ª] pedido verbatim: "Sobre as janelas ficarem fora da tela, apenas se o cabeçalho dela ficar fora da tela é que ela deve ser
+       reposicionada para que fique dentro da tela. Atualmente, ao clicar e arrastar um janela pelo seu cabeçalho (barra de título), mesmo só a
+       parte de baixo dela ficando fora da tela, a janela é reposicionada para dentro da tela." — antes a janela INTEIRA era trazida para dentro;
+       agora só o cabeçalho conta: ele fica inteiro na vertical e com pelo menos 80 px à vista na horizontal (o resto pode sair da tela). */
+    const hc = this.alturaCabecalho327(el), vis = Math.min(80, w);
+    const nl = Math.min(Math.max(vis - w, left), Math.max(folga, fo.w - vis)), nt = Math.min(Math.max(folga, top), Math.max(folga, fo.h - hc - folga));
+    if (Math.abs(nl - left) > 0.5 || Math.abs(nt - top) > 0.5) {
+      el.classList.add('dragged'); el.style.right = 'auto'; el.style.bottom = 'auto'; if (!el.style.width) el.style.width = w + 'px';
+      el.style.left = nl + 'px'; el.style.top = nt + 'px'; mexeu = true;
+    }
+    return mexeu;
+  },
+  /** [327ª] altura do cabeçalho (barra de título) de uma janela flutuante — o que precisa ficar à vista (ver caberNoContentor). */
+  alturaCabecalho327(el) {
+    try { const h = el.querySelector(':scope > .map-panel-head, :scope > header, :scope > .card-header, :scope > [class*="-head"], :scope > [class*="cabecalho"], .map-panel-head'); const a = h && h.getBoundingClientRect().height; if (a > 8 && a < 120) return a; } catch (e) { /* ignora */ }
+    return 40;
+  },
+  /** [327ª] traz de volta só o necessário para o CABEÇALHO aparecer (top dentro da tela e 80 px na horizontal) — usado ao reabrir numa posição
+   *  lembrada; devolve {left, top} já relativos ao bloco contentor (fixedOrigin). */
+  posCabecalhoNaTela327(el, left, top, folga = 0) {
+    const r = el.getBoundingClientRect(), fo = this.fixedOrigin(el), w = r.width || 200, hc = this.alturaCabecalho327(el), vis = Math.min(80, w);
+    return { left: Math.min(Math.max(vis - w, left), Math.max(folga, fo.w - vis)), top: Math.min(Math.max(folga, top), Math.max(folga, fo.h - hc - folga)) };
+  },
+  /** [306ª] janelas flutuantes vigiadas por caberNoContentor (Camadas, Ferramentas, Cores, Objetos, Propriedades, Depuração, Scripts…) */
+  JANELAS_FLUTUANTES: '.map-obj-picker-panel, .map-layers-panel, .map2d-props-panel, .map2d-toolsidebar, .map-debug-panel, .map-panel-flutuante',
 
   lerp(a, b, t) { return a + (b - a) * t; },
 
@@ -311,9 +409,10 @@ const Utils = {
     const anterior = registry.get(msg);
     if (anterior && anterior.el.isConnected) {
       anterior.count += 1;
-      anterior.el.textContent = `${msg} x${anterior.count}`;
+      if (anterior.txt) anterior.txt.textContent = `${msg} x${anterior.count}`; else anterior.el.textContent = `${msg} x${anterior.count}`;   /* [343ª] o texto fica num <span> para o ✕ não sumir */
       clearTimeout(anterior.hideTimer);
       clearTimeout(anterior.removeTimer);
+      if (anterior.agendar) { anterior.duracao = duration; if (!anterior.emCima) anterior.agendar(); return; }   /* [354ª] */
       anterior.hideTimer = setTimeout(() => {
         anterior.el.classList.remove('toast--show');
         anterior.removeTimer = setTimeout(() => {
@@ -325,18 +424,56 @@ const Utils = {
     }
     const el = document.createElement('div');
     el.className = `toast toast--${type}`;
-    el.textContent = msg;
+    /* [343ª] "Nas mensagens de notificação, deve ter um botão de fechar ao final para caso queira se fechar a notificação mais cedo do que o tempo
+     * que ela fica aparecendo.": texto num <span> + botão ✕ no fim. A notificação continua deixando o clique passar (pointer-events:none herdado
+     * do #toast-host); só o ✕ recebe o clique. */
+    const txt = document.createElement('span'); txt.className = 'toast-txt'; txt.textContent = msg;
+    const fechar = document.createElement('button'); fechar.type = 'button'; fechar.className = 'toast-fechar'; fechar.textContent = '✕';
+    fechar.title = 'Fechar esta notificação'; fechar.setAttribute('aria-label', 'Fechar esta notificação');
+    fechar.style.cssText = 'pointer-events:auto;margin-left:10px;padding:0 4px;border:0;background:transparent;color:inherit;font:inherit;font-size:13px;line-height:1;cursor:pointer;opacity:.65;vertical-align:baseline';
+    el.appendChild(txt); el.appendChild(fechar);
     host.appendChild(el);
     requestAnimationFrame(() => el.classList.add('toast--show'));
-    const entry = { el, count: 1, hideTimer: null, removeTimer: null };
+    const entry = { el, txt, count: 1, hideTimer: null, removeTimer: null };
     registry.set(msg, entry);
-    entry.hideTimer = setTimeout(() => {
+    fechar.addEventListener('click', (e) => {
+      e.stopPropagation(); e.preventDefault(); entry.fechada = true;   /* [354ª] fechada no ✕: o "mouse em cima" não a segura mais */
+      clearTimeout(entry.hideTimer); clearTimeout(entry.removeTimer);
       el.classList.remove('toast--show');
-      entry.removeTimer = setTimeout(() => {
-        el.remove();
-        if (registry.get(msg) === entry) registry.delete(msg);
-      }, 300);
-    }, duration);
+      entry.removeTimer = setTimeout(() => { el.remove(); if (registry.get(msg) === entry) registry.delete(msg); }, 200);
+    });
+    ['pointerdown', 'mousedown', 'touchstart'].forEach((t) => fechar.addEventListener(t, (e) => e.stopPropagation()));
+    /* [354ª] "ao posicionar o cursor em cima de uma notificação e enquanto o cursor do mouse estiver em cima dela, ela deve resetar o seu contador.
+       Ao retirar o cursor do mouse de cima da notificação, o contador começa a contar novamente" — o host deixa o clique passar (pointer-events:none),
+       então o "mouse em cima" é conferido pela posição do cursor (Utils._toastHover354); em cima: o contador para e volta ao início; ao sair: conta
+       de novo o tempo inteiro. */
+    entry.agendar = () => {
+      clearTimeout(entry.hideTimer); clearTimeout(entry.removeTimer);
+      entry.hideTimer = setTimeout(() => {
+        if (entry.emCima) return;
+        el.classList.remove('toast--show');
+        entry.removeTimer = setTimeout(() => {
+          el.remove();
+          if (registry.get(msg) === entry) registry.delete(msg);
+        }, 300);
+      }, entry.duracao);
+    };
+    entry.duracao = duration; entry.agendar();
+    this._toastHover354();
+  },
+  _toastHover354() {
+    if (this._toastHov354) return; this._toastHov354 = true; let pend = false, ult = null;
+    const conferir = () => {
+      pend = false; const reg = this._toastRegistry; if (!reg || !ult) return;
+      reg.forEach((en) => {
+        if (!en.el || !en.el.isConnected || !en.agendar || en.fechada) return;
+        const r = en.el.getBoundingClientRect(), dentro = ult.x >= r.left && ult.x <= r.right && ult.y >= r.top && ult.y <= r.bottom;
+        if (dentro && !en.emCima) { en.emCima = true; clearTimeout(en.hideTimer); clearTimeout(en.removeTimer); en.el.classList.add('toast--show'); en.el.classList.add('toast--pausada'); }
+        else if (!dentro && en.emCima) { en.emCima = false; en.el.classList.remove('toast--pausada'); en.agendar(); }
+      });
+    };
+    document.addEventListener('mousemove', (e) => { ult = { x: e.clientX, y: e.clientY }; if (!pend && this._toastRegistry && this._toastRegistry.size) { pend = true; requestAnimationFrame(conferir); } }, { passive: true, capture: true });
+    document.addEventListener('mouseleave', () => { ult = { x: -1, y: -1 }; conferir(); });
   },
 
   downloadJSON(obj, filename, opts) {
@@ -429,8 +566,11 @@ const Utils = {
       return '';
     };
     const linhaDoItem = (it) => {
+      /* [352ª] "ao deixar tudo desmarcado, então, não deve ter nenhuma das informações que os checkbox controlam" — nada marcado = linha
+         vazia (sai da lista); com algo marcado mas vazio no item = "(sem informação)" (antes caía no número do patrimônio, mesmo desmarcado) */
+      if (!camposAtivos.length) return null;
       const partes = camposAtivos.map((c) => valorCampo(it, c.key)).filter((v) => v !== '');
-      return partes.length ? partes.join(' ') : (it.patrimonio || '(sem informação)').toString();
+      return partes.length ? partes.join(' ') : '(sem informação)';
     };
 
     const linhas = [];
@@ -450,10 +590,10 @@ const Utils = {
       chaves.forEach((chave, i) => {
         if (i > 0) linhas.push('');
         linhas.push(`--- ${chave} ---`);
-        grupos.get(chave).forEach((it) => linhas.push(linhaDoItem(it)));
+        grupos.get(chave).forEach((it) => { const l = linhaDoItem(it); if (l != null) linhas.push(l); });
       });
     } else {
-      items.forEach((it) => linhas.push(linhaDoItem(it)));
+      items.forEach((it) => { const l = linhaDoItem(it); if (l != null) linhas.push(l); });
     }
 
     return linhas.join('\r\n');
@@ -786,7 +926,12 @@ const Utils = {
    * `opts.identidadeNovoLado(m)` (opcional) devolve o resumo do lado do backup (com os itens/fotos que vieram
    * junto); sem ele (ex.: unify.js), o lado novo usa `countNewSide` e o hash só da planta.
    */
-  async importMapsWithConflictUI(maps, { title = 'Mapas já existentes encontrados', countNewSide, identidadeNovoLado, rawNovoLado } = {}) {
+  async importMapsWithConflictUI(maps, opcs = {}) {   /* [243ª] embrulho: avisa os mapas excluídos que ficaram de fora */
+    const r = await this._importMapsWithConflictUI0(maps, opcs);
+    if (r && r.ignoradosExcluidos) { try { this.toast('🗑️ ' + r.ignoradosExcluidos + ' mapa(s) deste arquivo tinham sido excluídos e não voltaram. Para recuperar um deles, importe um arquivo só com ele.', { type: 'warn', duration: 6000 }); } catch (e) { /* ignora */ } }
+    return r;
+  },
+  async _importMapsWithConflictUI0(maps, { title = 'Mapas já existentes encontrados', countNewSide, identidadeNovoLado, rawNovoLado } = {}) {
     if (!maps?.length) return { idRemap: new Map(), criados: 0, atualizados: 0, mantidos: 0, criadosMaps: [], atualizadosAntes: [] };
     const conflitos = await DB.countMapConflicts(maps);
     // `OrganizeView.invalidate()` (rodada 52, item 9) — marca que a lista de
@@ -1230,3 +1375,15 @@ Utils.releaseFront = function releaseFront(el) {
 };
 
 window.Utils = Utils;
+/* [306ª] vigia: a cada 0,7 s (e ao redimensionar/soltar o mouse) as janelas flutuantes visíveis voltam para dentro do bloco que as contém —
+   no Workspace, quando a divisão encolhe, a janela não fica mais com o título ou as bordas fora da tela (sem jeito de mover/redimensionar).
+   Não mexe na janela enquanto um botão do mouse está apertado (arrastando/redimensionando). */
+(function () {
+  let apertado = false;
+  const passo = () => { if (apertado || document.hidden) return; try { document.querySelectorAll(Utils.JANELAS_FLUTUANTES).forEach((el) => { if (el.offsetParent !== null || getComputedStyle(el).position === 'fixed') Utils.caberNoContentor(el); }); } catch (e) { /* ignora */ } };
+  window.addEventListener('pointerdown', () => { apertado = true; }, true);
+  window.addEventListener('pointerup', () => { apertado = false; setTimeout(passo, 30); }, true);
+  window.addEventListener('pointercancel', () => { apertado = false; }, true);
+  window.addEventListener('resize', () => setTimeout(passo, 60));
+  setInterval(passo, 700);
+})();

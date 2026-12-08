@@ -1,0 +1,134 @@
+{
+ "versao": 1,
+ "exportadoEm": "2026-12-02T20:00:00.000Z",
+ "maps": [
+  {
+   "id": "map_exemplo_358b",
+   "nome": "Exemplo 358ª — Mesa 37: desmontar, unir com guias, divisória que se leva e peças",
+   "modo": "manual",
+   "points": [],
+   "trilha": [],
+   "objects": [
+    {
+     "layerId": "layer_base357d",
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "tipo": "mesa",
+     "id": "q",
+     "modelo": "real_mesa37_quad",
+     "x": 2,
+     "y": 2,
+     "largura": 1.8,
+     "profundidade": 1.322,
+     "altura": 0.73,
+     "nome": "Conjunto de 4",
+     "modoDiv358": "pegar"
+    },
+    {
+     "layerId": "layer_base357d",
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "tipo": "mesa",
+     "id": "s1",
+     "modelo": "real_mesa37",
+     "x": 5,
+     "y": 2,
+     "largura": 0.9,
+     "profundidade": 0.6,
+     "altura": 0.73,
+     "nome": "Mesa 37 sozinha (unir: veja as guias)"
+    },
+    {
+     "layerId": "layer_base357d",
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "tipo": "mesa",
+     "id": "f1",
+     "modelo": "real_mesa37",
+     "x": 8,
+     "y": 2,
+     "largura": 0.9,
+     "profundidade": 0.6,
+     "altura": 0.73,
+     "nome": "Mesa 37 A"
+    },
+    {
+     "layerId": "layer_base357d",
+     "piso": 0,
+     "angulo": 3.14159265,
+     "forma": "retangulo",
+     "tipo": "mesa",
+     "id": "f2",
+     "modelo": "real_mesa37",
+     "x": 8,
+     "y": 2.722,
+     "largura": 0.9,
+     "profundidade": 0.6,
+     "altura": 0.73,
+     "nome": "Mesa 37 B"
+    },
+    {
+     "layerId": "layer_base357d",
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "tipo": "divisoria-mesa37",
+     "id": "dv",
+     "x": 5,
+     "y": 3.5,
+     "largura": 0.902,
+     "profundidade": 0.12,
+     "altura": 0.377,
+     "semY0": true,
+     "modelo": "padrao"
+    },
+    {
+     "layerId": "layer_base357d",
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "tipo": "tabua-juncao-mesa37",
+     "id": "tb",
+     "x": 6,
+     "y": 3.5,
+     "largura": 0.1,
+     "profundidade": 0.33,
+     "altura": 0.015,
+     "semY0": true,
+     "modelo": "padrao"
+    },
+    {
+     "layerId": "layer_base357d",
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "tipo": "calha-mesa37",
+     "id": "cl",
+     "x": 6.6,
+     "y": 3.5,
+     "largura": 0.688,
+     "profundidade": 0.185,
+     "altura": 0.055,
+     "semY0": true,
+     "modelo": "padrao"
+    }
+   ],
+   "textos": [],
+   "portas": [],
+   "janelas": [],
+   "walls": [],
+   "layers": [
+    {
+     "id": "layer_base357d",
+     "nome": "Camada 1",
+     "visivel": true,
+     "bloqueada": false
+    }
+   ]
+  }
+ ],
+ "_leiaMe358b": "Conjunto de 4: Desmontar (o botão fica inativo depois). A e B de frente: Unir. A sozinha: Unir mostra as linhas guia. No 3D, E na divisória do conjunto de 4 a pega (modo \"pegar e levar\"); mirando o vão livre, encaixa."
+}

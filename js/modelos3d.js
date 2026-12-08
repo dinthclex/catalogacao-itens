@@ -551,6 +551,7 @@ const Modelos3DView = {
           const n = await window.ObjImport?.importFiles?.(files);
           if (n > 0) Utils.toast?.(`${n} objeto(s) carregado(s) nesta sessão ✓ — já disponível na ferramenta Objetos.`, { type: 'ok' });
           await this._render();
+          return n;   // [322ª] a janela mostra ✅ Testado / ⚠️ Falhou
         },
       });
     };
@@ -565,6 +566,9 @@ const Modelos3DView = {
       if (btnRenomear) btnRenomear.onclick = () => this._renomearCustom(tipo);
       const btn2D = container.querySelector(`.m3dv-2d[data-tipo="${CSS.escape(tipo)}"]`);
       if (btn2D) btn2D.onclick = () => this._abrirEditor2D(tipo);
+      /* [208ª] documentação do objeto */
+      const btnDocs = container.querySelector(`.m3dv-docs[data-tipo="${CSS.escape(tipo)}"]`);
+      if (btnDocs) btnDocs.onclick = () => { if (window.ObjDocs) ObjDocs.abrir(tipo); else Utils.toast?.('Documentação indisponível.', { type: 'warn' }); };
       // NOVO (12/09/2026) — ver comentário grande junto ao botão, acima.
       const btnComportamento = container.querySelector(`.m3dv-comportamento[data-tipo="${CSS.escape(tipo)}"]`);
       if (btnComportamento) btnComportamento.onclick = () => this._abrirComportamentoPadrao(tipo);
@@ -649,6 +653,8 @@ const Modelos3DView = {
           <span class="modelos3d-row-head-actions">
             ${isCustom ? `<button type="button" class="btn secondary sm m3dv-renomear" data-tipo="${Utils.escapeHtml(tipo)}" title="Trocar o nome deste modelo customizado">✏️ Renomear</button>` : ''}
             <button type="button" class="btn secondary sm m3dv-2d" data-tipo="${Utils.escapeHtml(tipo)}" title="Editar a representação 2D (ícone SVG) deste tipo, usado na planta baixa">🎨 Representação 2D</button>
+            <!-- [208ª] Documentação do objeto: textos, dados técnicos, Representação 2D e renderizações feitas na hora num estúdio 3D (js/objdocs.js) -->
+            <button type="button" class="btn secondary sm m3dv-docs" data-tipo="${Utils.escapeHtml(tipo)}" title="Abrir a documentação deste objeto: o que é, como usar, medidas de mercado, modelos e renderizações 3D geradas na hora">📘 Documentação</button>
             <!-- NOVO (12/09/2026), pedido verbatim: "deve ser possível
                  definir características de cada objeto [...] Esta
                  padronização é para que ao criar novos objetos, eles
@@ -790,6 +796,9 @@ const Modelos3DView = {
       };
       obj.customMeshXform = { rotX: 0, rotY: 0, rotZ: 0, scaleX: 1, scaleY: 1, scaleZ: 1 };
     }
+    /* [223ª] variação escolhida (galeria / apresentação): o visualizador mostra a variação certa, com as medidas dela */
+    const _md = this._modeloVer, _def = window.ObjDet && ObjDet.REG && ObjDet.REG[tipo], _m = _md && _def && _def.modelos && _def.modelos[_md];
+    if (_m && !obj.customMesh) { Object.assign(obj, { modelo: _md, forma: 'retangulo', largura: _m.w || obj.largura, profundidade: _m.d || obj.profundidade, altura: _m.h || obj.altura, semY0: true }); delete obj.raio; delete obj.lados; }
     const mapaFalso = { id: 'molde-preview-map', bounds: { minX: -3, minY: -3, maxX: 3, maxY: 3 }, objects: [obj], walls: [] };
 
     const overlay = document.createElement('div');
@@ -1079,9 +1088,15 @@ const Modelos3DView = {
     this._sessao = { modo: 'ver', tipo, nivel, engine: ctx.engine, overlay: ctx.overlay, obj: ctx.obj };
     const barra = document.createElement('div');
     barra.className = 'modelos3d-editor-bar';
-    barra.innerHTML = `<button type="button" class="btn primary sm" id="m3dv-ver-sair">✕ Fechar visualização</button>`;
+    barra.innerHTML = `<button type="button" class="btn secondary sm" id="m3dv-ver-interagir" title="Câmera do personagem: andar em volta e interagir com o objeto como no Ver em 3D completo (clique, duplo clique, scripts…). O botão ↩ Voltar retorna para cá, na mesma vista.">🕹️ Interagir</button><button type="button" class="btn primary sm" id="m3dv-ver-sair">✕ Fechar visualização</button>`;
     ctx.overlay.appendChild(barra);
     barra.querySelector('#m3dv-ver-sair').onclick = () => { this._encerrarSessao(); };
+    /* [224ª] "Interagir": abre o objeto no Ver em 3D de verdade (personagem), com botão para voltar exatamente para cá */
+    const modeloInteragir = this._modeloVer || (ctx.obj && ctx.obj.modelo) || null;
+    barra.querySelector('#m3dv-ver-interagir').onclick = () => {
+      const s = this._sessao; if (!s || !window.InteragirObjeto) return;
+      InteragirObjeto.abrir({ tipo, modelo: modeloInteragir, obj: ctx.obj, esconder: [ctx.overlay], pausar: () => { if (s.orbitCtl) s.orbitCtl.pausado = true; }, retomar: () => { if (s.orbitCtl) s.orbitCtl.pausado = false; } });
+    };
 
     // NOVO (01/09/2026), pedido verbatim (item 8 da rodada de 13 itens):
     // "O '+' (menu lateral esquerdo) deve ficar sempre ativo, não somente no
@@ -1115,7 +1130,7 @@ const Modelos3DView = {
     // sempre nasce em x:0/y:0/piso:0/elevacao:0 (ver _montarCenaMolde), então
     // baseY é sempre 0 aqui.
     this._sessao.orbitCtl = this._iniciarOrbitPreview(ctx.engine, { x: 0, y: 0.4, z: 0 }, ctx.canvas);
-    Utils.toast?.('👁️ Arraste pra girar, roda do mouse pra aproximar/afastar', { duration: 3200 });
+    Utils.toast?.('👁️ Arraste para girar, Shift + arrastar para deslocar, roda do mouse para aproximar/afastar', { duration: 3600 });
   },
 
   /** Converte a malha `{vertices,...}` da sessão de edição, aplicando o
@@ -1205,7 +1220,21 @@ const Modelos3DView = {
    *  com posição/`lookAt`, mesma técnica mais simples que `_updateOrbitCamera`
    *  já usa por baixo. */
   _iniciarOrbitPreview(engine, target, canvas) {
-    const st = { yaw: 0.7, pitch: 0.35, dist: 3, dragging: false, lastX: 0, lastY: 0 };
+    const st = { yaw: 0.7, pitch: 0.35, dist: 3, dragging: false, lastX: 0, lastY: 0, pan: false };
+    /* [223ª] enquadra o objeto (caixa das malhas dele) — antes era sempre (0, 0,4, 0) a 3 m: um arranha-céu não cabia e um mouse ficava minúsculo */
+    try {
+      const T = engine.THREE, box = new T.Box3(), tmp = new T.Box3(); let achou = false;
+      engine.scene.updateMatrixWorld(true);
+      engine._group.traverse((n) => { const pk = n.userData && n.userData.pick; if (!pk || pk.type !== 'object' || !n.isMesh && !n.isGroup) return; tmp.setFromObject(n); if (tmp.isEmpty()) return; if (achou) box.union(tmp); else { box.copy(tmp); achou = true; } });
+      if (achou) {
+        const c = box.getCenter(new T.Vector3()), r = Math.max(0.05, box.getSize(new T.Vector3()).length() / 2);
+        target = { x: c.x, y: c.y, z: c.z };
+        st.dist = r / Math.sin(((engine.camera3.fov || 50) * Math.PI / 180) / 2) * 1.1;
+        st.distMax = Math.max(60, st.dist * 4);
+        engine.camera3.near = Math.max(0.005, Math.min(0.1, r * 0.01)); engine.camera3.far = Math.max(500, st.dist * 20); engine.camera3.updateProjectionMatrix();
+        st.caixaInterior = box.clone();
+      }
+    } catch (e) { /* mantém o enquadramento antigo */ }
     // CORRIGIDO (01/09/2026), pedido verbatim (item 4 da rodada B): "No
     // visualizador 3D dos modelos, desabilite a ação padrão do navegador
     // para o botão do meio do mouse. Pois, em vez de só mudar a perspectiva
@@ -1221,6 +1250,16 @@ const Modelos3DView = {
     const onDown = (e) => { if (e.button === 1) e.preventDefault(); st.dragging = true; st.lastX = e.clientX; st.lastY = e.clientY; try { canvas.setPointerCapture?.(e.pointerId); } catch (err) { /* ignora */ } };
     const onMove = (e) => {
       if (!st.dragging) return;
+      /* [223ª] "ao segurar o shift, deve ser possível deslocar para os lados e cima/baixo (assim como é no Modelador) [...] os deslocamentos
+         devem ser menores, de acordo com o nível de zoom" — Shift + arrastar = panorâmica do alvo no plano da tela; a velocidade é a altura
+         visível no plano do alvo ÷ altura do canvas (o ponto agarrado segue o cursor em qualquer zoom). */
+      if (e.shiftKey) {
+        const dx = e.clientX - st.lastX, dy = e.clientY - st.lastY, cam = engine.camera3, T = engine.THREE;
+        const right = new T.Vector3(), up = new T.Vector3(), fwd = new T.Vector3(); cam.matrixWorld.extractBasis(right, up, fwd);
+        const k = (2 * st.dist * Math.tan(((cam.fov || 50) * Math.PI / 180) / 2)) / Math.max(100, canvas.clientHeight || 600);
+        target.x += (-right.x * dx + up.x * dy) * k; target.y += (-right.y * dx + up.y * dy) * k; target.z += (-right.z * dx + up.z * dy) * k;
+        st.lastX = e.clientX; st.lastY = e.clientY; return;
+      }
       st.yaw -= (e.clientX - st.lastX) * 0.008;
       // CORRIGIDO (01/09/2026), pedido verbatim: "No 'Ver em 3D' dos
       // modelos, o mover vertical está invertido." Causa: sinal trocado —
@@ -1234,7 +1273,8 @@ const Modelos3DView = {
       st.lastX = e.clientX; st.lastY = e.clientY;
     };
     const onUp = () => { st.dragging = false; };
-    const onWheel = (e) => { st.dist = Math.max(0.6, Math.min(20, st.dist + e.deltaY * 0.004)); e.preventDefault(); };
+    /* [223ª] zoom multiplicativo e bem mais perto (5 cm) — antes 0,6–20 m em passos fixos */
+    const onWheel = (e) => { st.dist = Math.max(0.05, Math.min(st.distMax || 60, st.dist * Math.exp(e.deltaY * 0.0012))); e.preventDefault(); };
     // `mousedown` extra (além do `pointerdown` acima) — mesmo motivo/mesmo
     // padrão de reforço já usado em view3d.js (`onMouseDownMiddle`,
     // comentário lá: "alguns navegadores já iniciam o modo de autoscroll no
@@ -1280,11 +1320,22 @@ const Modelos3DView = {
       const z = target.z + st.dist * Math.cos(st.pitch) * Math.cos(st.yaw);
       engine.camera3.position.set(x, y, z);
       engine.camera3.lookAt(target.x, target.y, target.z);
+      if (ctl.pausado) { raf = requestAnimationFrame(loop); return; }   // [224ª] escondido enquanto o "Interagir" está aberto
+      /* [224ª] "deve renderizar o interior dos objetos ao aplicar zoom (câmera dentro do objeto)" — com a câmera dentro da caixa do objeto,
+         as faces passam a ser desenhadas dos DOIS lados (por dentro a casca aparece em vez de sumir); ao sair, voltam ao lado original. */
+      try {
+        const dentro = !!(st.caixaInterior && st.caixaInterior.containsPoint(engine.camera3.position));
+        if (dentro !== !!st.dentroInterior) {
+          st.dentroInterior = dentro; const T = engine.THREE;
+          engine._group.traverse((n) => { if (!n.isMesh || !n.material) return; (Array.isArray(n.material) ? n.material : [n.material]).forEach((m) => { if (m._side === undefined) m._side = m.side; m.side = dentro ? T.DoubleSide : m._side; m.needsUpdate = true; }); });
+        }
+      } catch (e) { /* segue */ }
       engine._presentFrame();
       raf = requestAnimationFrame(loop);
     };
-    loop();
-    return {
+    const ctl = {
+      pausado: false,
+      st,
       dispose() {
         ativo = false;
         if (raf) cancelAnimationFrame(raf);
@@ -1296,6 +1347,8 @@ const Modelos3DView = {
         canvas.removeEventListener('wheel', onWheel);
       },
     };
+    loop();
+    return ctl;
   },
 };
 

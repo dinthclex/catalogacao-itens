@@ -586,7 +586,14 @@ const ModelerInput = {
         // Shift+MMB da navegação normal (ver comentário lá — "agarrar e
         // arrastar" tipo Blender/Google Maps: arrastar pra direita desloca o
         // alvo pra esquerda; arrastar pra baixo desloca o alvo pra cima).
-        const PAN_SPEED = 0.012;
+        /* [223ª] "quando o nível de zoom estiver mais próximo, ao segurar o shift, os deslocamentos devem ser menores, de modo que sejam de
+           acordo com o nível de zoom" — no modo Órbita a velocidade passa a ser a altura visível no plano do alvo dividida pela altura do
+           canvas (o ponto agarrado acompanha o cursor em qualquer zoom); no modo Livre continua a constante de sempre. */
+        let PAN_SPEED = 0.012;
+        if (!(state.camPosMode === 'free' && state.freeCam) && state.orbit && state.camera) {
+          const hPx = (state.canvas && state.canvas.clientHeight) || (state.renderer && state.renderer.domElement && state.renderer.domElement.clientHeight) || 600;
+          PAN_SPEED = (2 * state.orbit.dist * Math.tan(((state.camera.fov || 50) * Math.PI / 180) / 2)) / Math.max(100, hPx);
+        }
         const panX = -right.x * dx + up.x * dy;
         const panY = up.y * dy;
         const panZ = -right.z * dx + up.z * dy;
@@ -745,7 +752,7 @@ const ModelerInput = {
       return;
     }
     if (state.camPosMode === 'free' && state.camLocked) return;
-    state.orbit.dist = Math.max(0.5, Math.min(20, state.orbit.dist * (1 + Math.sign(e.deltaY) * 0.1)));
+    state.orbit.dist = Math.max(0.05, Math.min(60, state.orbit.dist * (1 + Math.sign(e.deltaY) * 0.1)));   /* [223ª] zoom maior (0,05–60 m) */
   },
 
   // ==================== seleção ====================

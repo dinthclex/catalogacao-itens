@@ -1,0 +1,360 @@
+{
+ "versao": 2,
+ "exportadoEm": "2026-11-19T12:00:00.000Z",
+ "_leiaMe352": "Rodada 352 (lote D): tela de projeção com controle de parede (▲ ■ ▼, motor de 5 cm/s com som), rack colorido metálico, Porta 4 com sistema antipânico, Porta 19 como nas fotos (grade por fora, porta verde-água com visor oval), Mesa 37 conjunto de 4 (calha e divisória removível: E), Mesa 38, Armários de madeira 5 e 6 e as pilhas (o controle remoto usa as AAA do cenário). Importe em Dados › Importar.",
+ "maps": [
+  {
+   "id": "map_ex352_moveis",
+   "nome": "Exemplo 352 — tela com controle, rack colorido, Porta 4 antipânico, Porta 19 nas fotos, móveis novos e pilhas",
+   "modo": "manual",
+   "alturaPiso": 2.8,
+   "parentId": null,
+   "bounds": {
+    "minX": -1,
+    "minY": -1,
+    "maxX": 9,
+    "maxY": 7.5
+   },
+   "criadoEm": "2026-11-16T15:00:00.000Z",
+   "atualizadoEm": "2026-11-16T15:00:00.000Z",
+   "points": [],
+   "trilha": [],
+   "layers": [
+    {
+     "id": "l352",
+     "nome": "Camada 1",
+     "visivel": true,
+     "bloqueada": false,
+     "opacidade": 255
+    }
+   ],
+   "textos": [],
+   "objects": [
+    {
+     "id": "tela",
+     "tipo": "tela-projecao",
+     "x": 6,
+     "y": 0.12,
+     "piso": 0,
+     "angulo": 0,
+     "layerId": "l352",
+     "elevacao": 2.4,
+     "semY0": true,
+     "largura": 1.85,
+     "altura": 1.5,
+     "tela350": {
+      "aberta": 0.1,
+      "controle": true,
+      "velocidade": 0.05
+     }
+    },
+    {
+     "id": "rk",
+     "tipo": "rack",
+     "x": 11,
+     "y": 2,
+     "piso": 0,
+     "angulo": 0,
+     "layerId": "l352",
+     "rackUs": 12,
+     "rackProfundidade": 600,
+     "cor": "#8d939b"
+    },
+    {
+     "id": "m37",
+     "tipo": "mesa",
+     "x": 2.5,
+     "y": 4,
+     "piso": 0,
+     "angulo": 0,
+     "layerId": "l352",
+     "modelo": "real_mesa37_quad",
+     "largura": 1.8,
+     "profundidade": 1.322,
+     "altura": 0.73
+    },
+    {
+     "id": "m38",
+     "tipo": "mesa",
+     "x": 6,
+     "y": 5.5,
+     "piso": 0,
+     "angulo": 0,
+     "layerId": "l352",
+     "modelo": "real_mesa38",
+     "largura": 1.793,
+     "profundidade": 1.793,
+     "altura": 0.75
+    },
+    {
+     "id": "a5",
+     "tipo": "armario",
+     "x": 2.5,
+     "y": 8.5,
+     "piso": 0,
+     "angulo": 0,
+     "layerId": "l352",
+     "modelo": "real_madeira5",
+     "largura": 1.5,
+     "profundidade": 0.3,
+     "altura": 0.874
+    },
+    {
+     "id": "a6",
+     "tipo": "armario",
+     "x": 9.5,
+     "y": 8.5,
+     "piso": 0,
+     "angulo": 3.14159,
+     "layerId": "l352",
+     "modelo": "real_madeira6",
+     "largura": 1.137,
+     "profundidade": 0.452,
+     "altura": 1.97
+    },
+    {
+     "id": "ctl",
+     "tipo": "controle-projetor",
+     "x": 6,
+     "y": 4.2,
+     "piso": 0,
+     "angulo": 0,
+     "layerId": "l352",
+     "elevacao": 0.75,
+     "semY0": true,
+     "controle350": {
+      "pilhas": true,
+      "carga": 90
+     }
+    },
+    {
+     "id": "pl_aaa",
+     "tipo": "pilha",
+     "x": 5.3,
+     "y": 5.0,
+     "piso": 0,
+     "angulo": 0,
+     "layerId": "l352",
+     "modelo": "aaa",
+     "elevacao": 0.75,
+     "semY0": true
+    },
+    {
+     "id": "pl_aa",
+     "tipo": "pilha",
+     "x": 5.42,
+     "y": 5.0,
+     "piso": 0,
+     "angulo": 0,
+     "layerId": "l352",
+     "modelo": "aa",
+     "elevacao": 0.75,
+     "semY0": true
+    },
+    {
+     "id": "pl_c",
+     "tipo": "pilha",
+     "x": 5.54,
+     "y": 5.0,
+     "piso": 0,
+     "angulo": 0,
+     "layerId": "l352",
+     "modelo": "c",
+     "elevacao": 0.75,
+     "semY0": true
+    },
+    {
+     "id": "pl_d",
+     "tipo": "pilha",
+     "x": 5.66,
+     "y": 5.0,
+     "piso": 0,
+     "angulo": 0,
+     "layerId": "l352",
+     "modelo": "d",
+     "elevacao": 0.75,
+     "semY0": true
+    },
+    {
+     "id": "pl_v9",
+     "tipo": "pilha",
+     "x": 5.779999999999999,
+     "y": 5.0,
+     "piso": 0,
+     "angulo": 0,
+     "layerId": "l352",
+     "modelo": "v9",
+     "elevacao": 0.75,
+     "semY0": true
+    },
+    {
+     "id": "pl_v45",
+     "tipo": "pilha",
+     "x": 5.8999999999999995,
+     "y": 5.0,
+     "piso": 0,
+     "angulo": 0,
+     "layerId": "l352",
+     "modelo": "v45",
+     "elevacao": 0.75,
+     "semY0": true
+    },
+    {
+     "id": "pl_cr2032",
+     "tipo": "pilha",
+     "x": 6.02,
+     "y": 5.0,
+     "piso": 0,
+     "angulo": 0,
+     "layerId": "l352",
+     "modelo": "cr2032",
+     "elevacao": 0.75,
+     "semY0": true
+    },
+    {
+     "id": "pl_lr44",
+     "tipo": "pilha",
+     "x": 6.14,
+     "y": 5.0,
+     "piso": 0,
+     "angulo": 0,
+     "layerId": "l352",
+     "modelo": "lr44",
+     "elevacao": 0.75,
+     "semY0": true
+    },
+    {
+     "id": "pl_li18650",
+     "tipo": "pilha",
+     "x": 6.26,
+     "y": 5.0,
+     "piso": 0,
+     "angulo": 0,
+     "layerId": "l352",
+     "modelo": "li18650",
+     "elevacao": 0.75,
+     "semY0": true
+    },
+    {
+     "id": "pl_cr123a",
+     "tipo": "pilha",
+     "x": 6.38,
+     "y": 5.0,
+     "piso": 0,
+     "angulo": 0,
+     "layerId": "l352",
+     "modelo": "cr123a",
+     "elevacao": 0.75,
+     "semY0": true
+    }
+   ],
+   "walls": [
+    {
+     "id": "w1",
+     "x1": 0,
+     "y1": 0,
+     "x2": 12,
+     "y2": 0,
+     "espessura": 0.15,
+     "height": 2.8,
+     "tipo": "padrao",
+     "piso": 0,
+     "layerId": "l352",
+     "components": []
+    },
+    {
+     "id": "w2",
+     "x1": 12,
+     "y1": 0,
+     "x2": 12,
+     "y2": 9,
+     "espessura": 0.15,
+     "height": 2.8,
+     "tipo": "padrao",
+     "piso": 0,
+     "layerId": "l352",
+     "components": []
+    },
+    {
+     "id": "w3",
+     "x1": 12,
+     "y1": 9,
+     "x2": 0,
+     "y2": 9,
+     "espessura": 0.25,
+     "height": 2.8,
+     "tipo": "padrao",
+     "piso": 0,
+     "layerId": "l352",
+     "components": []
+    },
+    {
+     "id": "w4",
+     "x1": 0,
+     "y1": 9,
+     "x2": 0,
+     "y2": 0,
+     "espessura": 0.15,
+     "height": 2.8,
+     "tipo": "padrao",
+     "piso": 0,
+     "layerId": "l352",
+     "components": []
+    }
+   ],
+   "portas": [
+    {
+     "id": "p4",
+     "parentWallId": "w1",
+     "posAoLongoDaParede": 3,
+     "anguloExtra": 0,
+     "piso": 0,
+     "elevacaoBase": 0,
+     "x": 0,
+     "y": 0,
+     "angulo": 0,
+     "alturaPeitoril": 0,
+     "largura": 1.21,
+     "altura": 2.71,
+     "tipo": "aluminio_vidro_bandeira",
+     "abertura": "direita",
+     "aberta": false,
+     "nome": "Porta p4",
+     "layerId": "l352",
+     "anguloAbertura": 0,
+     "components": [],
+     "portaModelo": {
+      "antipanico352": true
+     }
+    },
+    {
+     "id": "p19",
+     "parentWallId": "w3",
+     "posAoLongoDaParede": 4,
+     "anguloExtra": 0,
+     "piso": 0,
+     "elevacaoBase": 0,
+     "x": 0,
+     "y": 0,
+     "angulo": 0,
+     "alturaPeitoril": 0,
+     "largura": 1.505,
+     "altura": 2.185,
+     "tipo": "grade_dupla",
+     "abertura": "direita",
+     "aberta": false,
+     "nome": "Porta p19",
+     "layerId": "l352",
+     "anguloAbertura": 0,
+     "components": [],
+     "gradeFora352": true,
+     "corGrade334": "#2f5fa8",
+     "corDentro352": "#3f9c94",
+     "visorDentro352": true
+    }
+   ],
+   "janelas": [],
+   "pcCabos": []
+  }
+ ]
+}

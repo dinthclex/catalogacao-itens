@@ -1,0 +1,78 @@
+{
+ "versao": 1,
+ "exportadoEm": "2026-12-04T18:00:00.000Z",
+ "_leiaMe359f": "Ver em 3D: escavação de 3 × 2 m com um piso a −16,5 cm (dá para andar nele). No Modo Edição, escolha Porta ou Janela no rodapé e mire a parede: aparece o ghost da peça. Com ⛏️ Escavar (Configurações 3D › Rodapé), cada célula solta torrões; aterre com areia e escave de novo: a tampa sai junto.",
+ "maps": [
+  {
+   "id": "map_exemplo_359f",
+   "nome": "Exemplo 359ª F — escavação com piso a −16,5 cm, parede para o ghost",
+   "modo": "manual",
+   "points": [],
+   "trilha": [],
+   "textos": [],
+   "janelas": [],
+   "portas": [],
+   "objects": [
+    {
+     "id": "pb",
+     "tipo": "piso",
+     "nome": "Piso na escavação (topo a −16,5 cm)",
+     "x": 4.5,
+     "y": 5.5,
+     "largura": 2,
+     "profundidade": 2,
+     "altura": 0.1,
+     "elevacao": -0.265,
+     "angulo": 0,
+     "layerId": "camada_ex359f",
+     "piso": 0
+    },
+    {
+     "id": "cx",
+     "tipo": "caixa-generica",
+     "nome": "Caixa enterrada (fora do desenho)",
+     "x": 10.5,
+     "y": 10.5,
+     "largura": 0.5,
+     "profundidade": 0.5,
+     "altura": 0.5,
+     "elevacao": -3,
+     "angulo": 0,
+     "layerId": "camada_ex359f",
+     "piso": 0
+    }
+   ],
+   "layers": [
+    {
+     "id": "camada_ex359f",
+     "nome": "Camada 1",
+     "visivel": true
+    }
+   ],
+   "walls": [
+    {
+     "id": "w1",
+     "x1": 0,
+     "y1": 0,
+     "x2": 8,
+     "y2": 0,
+     "height": 2.6,
+     "espessura": 0.15,
+     "layerId": "camada_ex359f",
+     "piso": 0
+    }
+   ],
+   "subsolo": {
+    "tam": 1,
+    "celulas": [
+     "3,-1,5",
+     "4,-1,5",
+     "3,-1,6",
+     "4,-1,6",
+     "5,-1,5",
+     "5,-1,6"
+    ]
+   }
+  }
+ ]
+}

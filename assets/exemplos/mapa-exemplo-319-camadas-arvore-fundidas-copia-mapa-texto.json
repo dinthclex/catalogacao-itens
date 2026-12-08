@@ -1,0 +1,495 @@
+{
+ "versao": null,
+ "exportadoEm": "2026-11-01T22:00:00.000Z",
+ "maps": [
+  {
+   "id": "mapa319exemplo",
+   "nome": "Exemplo 319ª — camadas (árvore/diretório, fundidas), cópia de pasta, mapa em texto, montar por descrição",
+   "criadoEm": "2026-11-01T18:00:00.000Z",
+   "walls": [],
+   "portas": [],
+   "janelas": [],
+   "medidas2d": [],
+   "cameras": [],
+   "textos": [],
+   "tracos2d": [],
+   "cabos": [],
+   "itens": [],
+   "fotos": [],
+   "objects": [
+    {
+     "id": "obj_i00z6im",
+     "x": 0,
+     "y": 0,
+     "tipo": "pilar",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-11-01T20:09:18.893Z",
+     "nome": "Pilar.001",
+     "layerId": "layer_5l8diko",
+     "largura": 0.3,
+     "profundidade": 0.3,
+     "altura": 3,
+     "elevacao": 0,
+     "classes": [
+      "pilar"
+     ],
+     "forma": "retangulo",
+     "cor": "#9aa4b2",
+     "semY0": true,
+     "assado": "asg_319est"
+    },
+    {
+     "id": "obj_19q8a8r",
+     "x": 0,
+     "y": 6,
+     "tipo": "pilar",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-11-01T20:09:18.894Z",
+     "nome": "Pilar.002",
+     "layerId": "layer_5l8diko",
+     "largura": 0.3,
+     "profundidade": 0.3,
+     "altura": 3,
+     "elevacao": 0,
+     "classes": [
+      "pilar"
+     ],
+     "forma": "retangulo",
+     "cor": "#9aa4b2",
+     "semY0": true,
+     "assado": "asg_319est"
+    },
+    {
+     "id": "obj_r9wmri4",
+     "x": 6,
+     "y": 0,
+     "tipo": "pilar",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-11-01T20:09:18.894Z",
+     "nome": "Pilar.003",
+     "layerId": "layer_5l8diko",
+     "largura": 0.3,
+     "profundidade": 0.3,
+     "altura": 3,
+     "elevacao": 0,
+     "classes": [
+      "pilar"
+     ],
+     "forma": "retangulo",
+     "cor": "#9aa4b2",
+     "semY0": true,
+     "assado": "asg_319est"
+    },
+    {
+     "id": "obj_zx7b2s3",
+     "x": 6,
+     "y": 6,
+     "tipo": "pilar",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-11-01T20:09:18.894Z",
+     "nome": "Pilar.004",
+     "layerId": "layer_5l8diko",
+     "largura": 0.3,
+     "profundidade": 0.3,
+     "altura": 3,
+     "elevacao": 0,
+     "classes": [
+      "pilar"
+     ],
+     "forma": "retangulo",
+     "cor": "#9aa4b2",
+     "semY0": true,
+     "assado": "asg_319est"
+    },
+    {
+     "id": "obj_tmhpmla",
+     "x": 12,
+     "y": 0,
+     "tipo": "pilar",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-11-01T20:09:18.894Z",
+     "nome": "Pilar.005",
+     "layerId": "layer_5l8diko",
+     "largura": 0.3,
+     "profundidade": 0.3,
+     "altura": 3,
+     "elevacao": 0,
+     "classes": [
+      "pilar"
+     ],
+     "forma": "retangulo",
+     "cor": "#9aa4b2",
+     "semY0": true,
+     "assado": "asg_319est"
+    },
+    {
+     "id": "obj_de7lo0o",
+     "x": 12,
+     "y": 6,
+     "tipo": "pilar",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-11-01T20:09:18.895Z",
+     "nome": "Pilar.006",
+     "layerId": "layer_5l8diko",
+     "largura": 0.3,
+     "profundidade": 0.3,
+     "altura": 3,
+     "elevacao": 0,
+     "classes": [
+      "pilar"
+     ],
+     "forma": "retangulo",
+     "cor": "#9aa4b2",
+     "semY0": true,
+     "assado": "asg_319est"
+    },
+    {
+     "id": "obj_2octhyp",
+     "x": 6,
+     "y": 0,
+     "tipo": "viga",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-11-01T20:09:18.895Z",
+     "nome": "Viga.001",
+     "layerId": "layer_p9tz9pi",
+     "largura": 12.3,
+     "profundidade": 0.2,
+     "altura": 0.5,
+     "elevacao": 3,
+     "classes": [
+      "viga"
+     ],
+     "forma": "retangulo",
+     "cor": "#9aa4b2",
+     "semY0": true,
+     "assado": "asg_319est"
+    },
+    {
+     "id": "obj_p4xq91n",
+     "x": 6,
+     "y": 6,
+     "tipo": "viga",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-11-01T20:09:18.895Z",
+     "nome": "Viga.002",
+     "layerId": "layer_p9tz9pi",
+     "largura": 12.3,
+     "profundidade": 0.2,
+     "altura": 0.5,
+     "elevacao": 3,
+     "classes": [
+      "viga"
+     ],
+     "forma": "retangulo",
+     "cor": "#9aa4b2",
+     "semY0": true,
+     "assado": "asg_319est"
+    },
+    {
+     "id": "obj_vww0hzp",
+     "x": 6,
+     "y": 3,
+     "tipo": "piso",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-11-01T20:09:18.895Z",
+     "nome": "Piso.001",
+     "layerId": "layer_e1oc32q",
+     "largura": 12.6,
+     "profundidade": 6.6,
+     "altura": 0.15,
+     "elevacao": 3.5,
+     "forma": "retangulo",
+     "classes": [
+      "piso"
+     ],
+     "semY0": true
+    },
+    {
+     "id": "obj_jrs5jjf",
+     "x": 6,
+     "y": 3,
+     "tipo": "piso",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-11-01T20:09:18.895Z",
+     "nome": "Piso.002",
+     "layerId": "layer_a9r1kcy",
+     "largura": 12,
+     "profundidade": 6,
+     "altura": 0.02,
+     "elevacao": 0,
+     "forma": "retangulo",
+     "padrao": "vinilicoFaixas",
+     "classes": [
+      "piso"
+     ],
+     "semY0": true
+    },
+    {
+     "id": "obj_uv2xl7l",
+     "x": -30,
+     "y": 0,
+     "tipo": "montador-descricao",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-11-01T20:09:18.895Z",
+     "nome": "Montador-descricao.001",
+     "layerId": "layer_q61fcqb",
+     "montadorTexto": "Uma cidade de 3 x 2 quarteirões com hospital, escola, praça e avenida",
+     "classes": [
+      "montador-descricao"
+     ],
+     "forma": "retangulo",
+     "largura": 0.9,
+     "profundidade": 0.5,
+     "altura": 1.3,
+     "cor": "#334155"
+    }
+   ],
+   "layers": [
+    {
+     "id": "layer_5l8diko",
+     "nome": "pilares",
+     "visivel": true,
+     "bloqueada": false,
+     "opacidade": 255,
+     "criadoEm": "2026-11-01T20:09:18.892Z",
+     "grupoPai": "lgrp_3u8qmkp"
+    },
+    {
+     "id": "layer_p9tz9pi",
+     "nome": "vigas",
+     "visivel": true,
+     "bloqueada": false,
+     "opacidade": 255,
+     "criadoEm": "2026-11-01T20:09:18.892Z",
+     "grupoPai": "lgrp_3u8qmkp"
+    },
+    {
+     "id": "layer_e1oc32q",
+     "nome": "laje",
+     "visivel": true,
+     "bloqueada": false,
+     "opacidade": 255,
+     "criadoEm": "2026-11-01T20:09:18.892Z",
+     "grupoPai": "lgrp_6bd5bcs"
+    },
+    {
+     "id": "layer_a9r1kcy",
+     "nome": "revestimento",
+     "visivel": true,
+     "bloqueada": false,
+     "opacidade": 255,
+     "criadoEm": "2026-11-01T20:09:18.892Z",
+     "grupoPai": "lgrp_6bd5bcs"
+    },
+    {
+     "id": "layer_rt3qalm",
+     "nome": "elétrica",
+     "visivel": true,
+     "bloqueada": false,
+     "opacidade": 255,
+     "criadoEm": "2026-11-01T20:09:18.892Z",
+     "grupoPai": "lgrp_johiljp"
+    },
+    {
+     "id": "layer_1yccv9x",
+     "nome": "hidráulica",
+     "visivel": true,
+     "bloqueada": false,
+     "opacidade": 255,
+     "criadoEm": "2026-11-01T20:09:18.892Z",
+     "grupoPai": "lgrp_johiljp"
+    },
+    {
+     "id": "layer_q61fcqb",
+     "nome": "montador",
+     "visivel": true,
+     "bloqueada": false,
+     "opacidade": 255,
+     "criadoEm": "2026-11-01T20:09:18.892Z",
+     "grupoPai": "laba_8arzxin"
+    }
+   ],
+   "camadasNos": [
+    {
+     "id": "laba_uibtx5u",
+     "tipo": "aba",
+     "nome": "Edifício",
+     "pai": null,
+     "visivel": true,
+     "formato": "arvore",
+     "estilo": "grade",
+     "alternar": "segurar",
+     "expandido": true,
+     "criadoEm": 1793563758892
+    },
+    {
+     "id": "lgrp_3u8qmkp",
+     "tipo": "grupo",
+     "nome": "Estrutura",
+     "pai": "laba_uibtx5u",
+     "visivel": true,
+     "formato": "pasta",
+     "estilo": "grade",
+     "alternar": "segurar",
+     "expandido": true,
+     "criadoEm": 1793563758892,
+     "exibicao": "arvore"
+    },
+    {
+     "id": "lgrp_y60kk1k",
+     "tipo": "grupo",
+     "nome": "Acabamentos",
+     "pai": "laba_uibtx5u",
+     "visivel": true,
+     "formato": "pasta",
+     "estilo": "grade",
+     "alternar": "segurar",
+     "expandido": true,
+     "criadoEm": 1793563758892
+    },
+    {
+     "id": "lgrp_6bd5bcs",
+     "tipo": "grupo",
+     "nome": "Pisos",
+     "pai": "lgrp_y60kk1k",
+     "visivel": true,
+     "formato": "pasta",
+     "estilo": "grade",
+     "alternar": "segurar",
+     "expandido": true,
+     "criadoEm": 1793563758892,
+     "exibicao": "arvore"
+    },
+    {
+     "id": "lgrp_johiljp",
+     "tipo": "grupo",
+     "nome": "Instalações",
+     "pai": "laba_uibtx5u",
+     "visivel": true,
+     "formato": "compacto",
+     "estilo": "grade",
+     "alternar": "segurar",
+     "expandido": true,
+     "criadoEm": 1793563758892,
+     "grade": {
+      "cols": 2,
+      "rows": 1,
+      "mesclas": [],
+      "celulas": {
+       "0,0": "layer_rt3qalm",
+       "0,1": "layer_1yccv9x"
+      }
+     }
+    },
+    {
+     "id": "laba_8arzxin",
+     "tipo": "aba",
+     "nome": "Cidade",
+     "pai": null,
+     "visivel": true,
+     "formato": "arvore",
+     "estilo": "grade",
+     "alternar": "segurar",
+     "expandido": true,
+     "criadoEm": 1793563758892
+    }
+   ],
+   "camadasOrdem": {
+    "_raiz": [
+     "c:l319_base",
+     "n:laba_uibtx5u",
+     "n:laba_8arzxin"
+    ],
+    "laba_uibtx5u": [
+     "n:lgrp_3u8qmkp",
+     "n:lgrp_y60kk1k",
+     "n:lgrp_johiljp"
+    ],
+    "lgrp_3u8qmkp": [
+     "c:layer_5l8diko",
+     "c:layer_p9tz9pi"
+    ],
+    "lgrp_y60kk1k": [
+     "n:lgrp_6bd5bcs"
+    ],
+    "lgrp_6bd5bcs": [
+     "c:layer_e1oc32q",
+     "c:layer_a9r1kcy"
+    ],
+    "laba_8arzxin": [
+     "c:layer_q61fcqb"
+    ]
+   },
+   "camadasAbaAtiva": null,
+   "alturaPiso": 2.8,
+   "parentId": null,
+   "bounds": {
+    "minX": -30,
+    "minY": -4,
+    "maxX": 12,
+    "maxY": 6
+   },
+   "atualizadoEm": "2026-11-01T20:09:15.741Z",
+   "energia": {
+    "concessionaria": true,
+    "ups": {},
+    "reativo": {
+     "kWhExcedente": 0,
+     "reais": 0,
+     "horasAbaixo": 0
+    },
+    "bipe": true
+   },
+   "orcamento": {
+    "verba": 500000,
+    "precos": {},
+    "desperdicio": {
+     "kWh": 0,
+     "reais": 0
+    },
+    "serie": [
+     {
+      "r": "01 de 17h",
+      "opex": 0,
+      "capex": 0
+     }
+    ],
+    "bonus": 0,
+    "multasSla": 0,
+    "terceiros": 0,
+    "expediente": [
+     7,
+     19
+    ],
+    "_ultSerie": "305:17"
+   },
+   "pcCabos": [],
+   "chamados": {
+    "lista": [],
+    "pontos": 0,
+    "auto": false,
+    "intervaloH": 8,
+    "n": 0
+   },
+   "assados": [
+    {
+     "id": "asg_319est",
+     "nome": "Estrutura",
+     "cor": "#f97316",
+     "criadoEm": "2026-11-01T22:00:00.000Z"
+    }
+   ]
+  }
+ ]
+}

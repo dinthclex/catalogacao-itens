@@ -517,12 +517,16 @@ const THREE_GLOBAL_URL = './lib/three.global.js';
 // rodado antes de qualquer cena que possa conter um RectAreaLight.
 const RECTAREA_UNIFORMS_URL = './lib/RectAreaLightUniformsLib.global.js';
 
+/* [252ª] tipos que andam pelo mapa: o corte (por bloco, setor e distância) usa a posição atual deles, não a de quando a malha nasceu. */
+const ENGINE_MOVEL_RE = /^(carro|onibus|robo|pedestre|humanoide|elevador|trem|locomotiva|vagao|caminhao|moto|bicicleta|aviao|helicoptero|barco|drone|cachorro|gato|npc|mascote)/;
+
 class Engine3D {
   // cfg.resolucao3D -> teto de devicePixelRatio usado pelo renderer. Maior
   // dpr = mais nítido, mas custa em pixels de verdade desenhados (quadrático
   // com a resolução) — é o botão de MAIOR impacto no FPS de todos os
   // configuráveis aqui, por isso é o primeiro que se mexe pra "ganhar FPS".
   static RESOLUCAO_DPR = { alta: 2, media: 1.5, baixa: 1 };
+  static RESOLUCAO_FATOR341 = { alta: 1, media: 0.6, baixa: 0.35 };   /* [341ª] fração da resolução da tela (ver _pixelRatioCap) */
 
   // Luminárias adicionam uma luz de VERDADE cada (THREE.PointLight) — cada
   // luz a mais custa um laço extra no shader de FRAGMENTO da cena inteira
@@ -573,7 +577,7 @@ class Engine3D {
    *  permissivo) se o valor configurado for desconhecido/ausente — mesmo
    *  fallback já usado ali. */
   _maxLuzesReais() { return Engine3D.MAX_LUMINARIA_LIGHTS[this._config.resolucao3D] ?? Engine3D.MAX_LUMINARIA_LIGHTS.alta; }
-  _maxLuzesAtivas() { return Engine3D.MAX_LUMINARIAS_ATIVAS[this._config.resolucao3D] ?? Engine3D.MAX_LUMINARIAS_ATIVAS.alta; }
+  _maxLuzesAtivas() { const b = Engine3D.MAX_LUMINARIAS_ATIVAS[this._config.resolucao3D] ?? Engine3D.MAX_LUMINARIAS_ATIVAS.alta, n = (this._ad && this._config.adaptLuzes3D) ? this._ad.luzes : 0; return n ? Math.max(1, Math.floor(b * [1, 0.66, 0.4, 0.2][n])) : b; }   /* [260ª] campo adaptativo 'luzes' */
 
   // NOVO (02/09/2026), pedido verbatim (rodada C): "O poste de luz deve
   // iluminar 3 vezes o que a luminária ilumina." — antes, `_buildLuminariaMesh`
@@ -821,7 +825,7 @@ class Engine3D {
       // 'configurações 3D', há a 'Precisão de mira', deixe, como padrão, 'Pixel Perfect'." (só o
       // valor-padrão MUDOU aqui, antes de qualquer `setConfig`/preferência salva do usuário —
       // ver comentário grande acima sobre `initialConfig`.)
-      raycastEnabled: true, raycastHighlightStyle: 'hitbox', raycastPrecision: 'pixelperfect',
+      raycastEnabled: true, raycastHighlightStyle: 'outline2d', raycastPrecision: 'pixelperfect',
       // Pedido do usuário (28/08/2026, rodada do Modelador 3D — "Não use
       // antialiasing"): o antialiasing só pode ser decidido na CRIAÇÃO do
       // WebGLRenderer (ver comentário grande em _initThree, logo abaixo,
@@ -835,9 +839,10 @@ class Engine3D {
       // tinha "Antialiasing 3D" ligado explicitamente no painel de
       // configurações (MapConfig) continua vendo antialiasing normalmente —
       // só o PADRÃO de quem nunca mexeu nessa opção é que muda.
-      renderDistance: 42, resolucao3D: 'alta', fpsLimite: 0, antialiasing3D: false, refracaoVidros3D: false, vidroJanela3D: 'atual',
+      renderDistance: 42, resolucao3D: 'alta', fpsLimite: 0, antialiasing3D: false, refracaoVidros3D: false, vidroJanela3D: 'atual', guardaCorpoSuavizarCantos: false,
+      calhaLowpoly3D: false, calhaMateriaisBaratos3D: false, calhaSemFuros3D: false, calhaSemEmendas3D: false, semCantosArredondados: false, veiculosSemInterior3D: false,   // [257ª] veiculosSemInterior3D; [148ª] ver mapconfig.js DEFAULTS; [243ª] semCantosArredondados
       modoLuminarias3D: 'dinamico',
-      tipoChao3D: 'tabuas', quadriculadoChao3D: true, sombras3D: 'media',   // [01/10/2026] 37ª rodada — ver mapconfig.js DEFAULTS
+      tipoChao3D: 'tabuas', chaoMundo3D: 'referencia', quadriculadoChao3D: false, sombras3D: 'media',   // [342ª] grade de referência desligada por padrão ("Por padrão, as linhas de referência na seção 'chão e sombras' deve vir desligada.") — [01/10/2026] 37ª rodada — ver mapconfig.js DEFAULTS
       // Ver mapconfig.js DEFAULTS (seção "🔗 Item associado") e
       // _addItemAssociadoDestaque logo abaixo.
       itemAssociado3DSelo: 'plaquinha', itemAssociado3DContorno: true,
@@ -1015,8 +1020,11 @@ class Engine3D {
       offscreenCanvas.width = 1;
       offscreenCanvas.height = 1;
       Engine3D._sharedRenderer = new THREE.WebGLRenderer({ canvas: offscreenCanvas, antialias: false, alpha: true, powerPreference: 'high-performance' });
+      /* [223ª] sem a checagem síncrona de erros de shader (getProgramInfoLog a cada programa novo travava a thread — maior custo medido na galeria de modelos e na 1ª abertura do 3D); ?shaderdebug=1 na URL religa */
+      try { if (Engine3D._sharedRenderer.debug && !/[?&]shaderdebug=1/.test(location.search)) Engine3D._sharedRenderer.debug.checkShaderErrors = false; } catch (e) { /* ignora */ }
       Engine3D._sharedRenderer.setClearColor(0x000000, 0);
       Engine3D._sharedRenderer.outputColorSpace = THREE.SRGBColorSpace;
+      Engine3D._contagemGeometria(Engine3D._sharedRenderer);   /* [239ª] faces, vértices e arestas desenhados por quadro (rodapé do 3D) */
       Engine3D._sharedRenderer.setPixelRatio(1); // sempre 1 aqui — o "dpr" de verdade de cada "olho" é aplicado no TAMANHO do seu próprio render target (ver _resize), nunca neste renderer
     }
     return Engine3D._sharedRenderer;
@@ -1338,6 +1346,63 @@ class Engine3D {
   /** Textura xadrez pequena (repetida) pro chão — mesmo efeito "lowpoly" de
    *  antes (grade 2x2m alternando duas cores), agora como textura real em
    *  vez de centenas de quadrados desenhados um a um. */
+  /** [222ª] Tufos de grama (chão "Grama"): 1 InstancedMesh com 2 planos cruzados por tufo, num raio de ~14 m em volta da câmera. As posições
+   *  vêm de um sorteio fixo por célula de 1 m (mesmo lugar sempre que se volta) e são refeitas só quando a câmera muda de célula. */
+  _atualizarTufos(camera) {
+    const T = this.THREE; if (!T) return;
+    const quer = (this._config.chaoMundo3D === 'grama') && !!this._floorMesh && this.mode !== 'wireframe';
+    if (!quer) { if (this._tufos) { this._tufos.parent && this._tufos.parent.remove(this._tufos); this._tufos.geometry.dispose(); this._tufos.material.dispose(); this._tufos = null; } return; }
+    const cp = (this.camera3 && this.camera3.position) || (camera && camera.position); if (!cp) return;
+    if (!this._tufos || !this._tufos.parent) {
+      if (this._tufos) { try { this._tufos.geometry.dispose(); this._tufos.material.map && this._tufos.material.map.dispose(); this._tufos.material.dispose(); } catch (e) { /* ignora */ } }
+      const cv = document.createElement('canvas'); cv.width = 64; cv.height = 64; const g = cv.getContext('2d');
+      for (let i = 0; i < 26; i++) { const x = 6 + Math.random() * 52, h = 30 + Math.random() * 30, a = (Math.random() - 0.5) * 0.7; g.strokeStyle = `rgb(${50 + Math.random() * 40},${110 + Math.random() * 70},${35 + Math.random() * 25})`; g.lineWidth = 2; g.beginPath(); g.moveTo(x, 64); g.quadraticCurveTo(x + a * 10, 64 - h / 2, x + a * h * 0.5, 64 - h); g.stroke(); }
+      const tex = new T.CanvasTexture(cv); if (T.SRGBColorSpace) tex.colorSpace = T.SRGBColorSpace;
+      const p1 = new T.PlaneGeometry(0.32, 0.22), p2 = p1.clone(); p1.translate(0, 0.11, 0); p2.translate(0, 0.11, 0); p2.rotateY(Math.PI / 2);
+      const pos = [], uv = [], idx = []; [p1, p2].forEach((p, k) => { const o = pos.length / 3; pos.push(...p.attributes.position.array); uv.push(...p.attributes.uv.array); idx.push(...Array.from(p.index.array).map((v) => v + o)); });
+      const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals(); p1.dispose(); p2.dispose();
+      const mat = new T.MeshLambertMaterial({ map: tex, alphaTest: 0.45, side: T.DoubleSide, transparent: false });
+      this._tufos = new T.InstancedMesh(geo, mat, 900); this._tufos.frustumCulled = false; this._tufos.userData.semPick = true; this._tufos.name = 'chao:tufos';
+      this._group.add(this._tufos); this._tufosCel = null;
+    }
+    const cx = Math.floor(cp.x), cz = Math.floor(cp.z), chave = cx + ',' + cz; if (this._tufosCel === chave) return; this._tufosCel = chave;
+    const M = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), sc = new T.Vector3(); let n = 0, R = 14;
+    const hash = (i, j, k) => { let h = (i * 73856093) ^ (j * 19349663) ^ (k * 83492791); h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+    for (let i = cx - R; i <= cx + R && n < 900; i++) for (let j = cz - R; j <= cz + R && n < 900; j++) {
+      if ((i - cx) * (i - cx) + (j - cz) * (j - cz) > R * R) continue;
+      for (let k = 0; k < 2 && n < 900; k++) { if (hash(i, j, k + 7) > 0.55) continue; const x = i + hash(i, j, k), z = j + hash(j, i, k + 3), s2 = 0.7 + hash(i, k, j) * 0.8;
+        e.set(0, hash(k, i, j) * Math.PI, 0); q.setFromEuler(e); v.set(x, 0, z); sc.set(s2, s2, s2); M.compose(v, q, sc); this._tufos.setMatrixAt(n++, M); }
+    }
+    this._tufos.count = n; this._tufos.instanceMatrix.needsUpdate = true;
+  }
+
+  /** [222ª] Texturas naturais do chão (canvas 512 px, geradas na hora — sem arquivo de imagem): grama (tons de verde com folhinhas), terra
+   *  (marrom com torrões e pedrinhas), rocha (cinza com manchas de ruído em várias escalas e rachaduras) e areia (bege fino com ondulações).
+   *  Ruído "value noise" em oitavas com borda periódica → a textura repete sem emenda. */
+  _buildNaturalTexture(kind) {
+    const THREE = this.THREE, N = 512, cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d'), img = g.createImageData(N, N), d = img.data;
+    let seed = { grama: 7, terra: 11, rocha: 23, areia: 31 }[kind] || 1; const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+    const grade = (n) => { const a = new Float32Array(n * n); for (let i = 0; i < a.length; i++) a[i] = rnd(); return a; };
+    const oit = [8, 16, 32, 64, 128].map((n) => ({ n, a: grade(n) }));
+    const amostra = (o, x, y) => { const fx = x / N * o.n, fy = y / N * o.n, x0 = Math.floor(fx), y0 = Math.floor(fy), tx = fx - x0, ty = fy - y0, sx = tx * tx * (3 - 2 * tx), sy = ty * ty * (3 - 2 * ty), I = (i, j) => o.a[((j % o.n + o.n) % o.n) * o.n + ((i % o.n + o.n) % o.n)];
+      const a = I(x0, y0) + (I(x0 + 1, y0) - I(x0, y0)) * sx, b = I(x0, y0 + 1) + (I(x0 + 1, y0 + 1) - I(x0, y0 + 1)) * sx; return a + (b - a) * sy; };
+    const P = { grama: [[0.22, 0.42, 0.14], [0.36, 0.58, 0.2]], terra: [[0.33, 0.22, 0.13], [0.5, 0.36, 0.22]], rocha: [[0.38, 0.38, 0.4], [0.62, 0.61, 0.6]], areia: [[0.78, 0.68, 0.48], [0.9, 0.82, 0.62]] }[kind];
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      let v = 0, amp = 0.5, tot = 0; oit.forEach((o, i) => { const pw = kind === 'areia' ? [0.15, 0.15, 0.2, 0.25, 0.25][i] : kind === 'rocha' ? [0.35, 0.25, 0.2, 0.12, 0.08][i] : [0.3, 0.25, 0.2, 0.15, 0.1][i]; v += amostra(o, x, y) * pw; tot += pw; }); v /= tot; void amp;
+      if (kind === 'areia') v = v * 0.8 + 0.2 * (0.5 + 0.5 * Math.sin((x * 0.11 + y * 0.03 + amostra(oit[0], x, y) * 18)));   /* ondulações do vento */
+      const r = rnd() * 0.08 - 0.04, c0 = P[0], c1 = P[1], k = Math.max(0, Math.min(1, v + r)), o = (y * N + x) * 4;
+      d[o] = 255 * (c0[0] + (c1[0] - c0[0]) * k); d[o + 1] = 255 * (c0[1] + (c1[1] - c0[1]) * k); d[o + 2] = 255 * (c0[2] + (c1[2] - c0[2]) * k); d[o + 3] = 255;
+    }
+    g.putImageData(img, 0, 0);
+    const borda = (fn) => { for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) { g.save(); g.translate(dx * N, dy * N); fn(); g.restore(); } };   /* desenha também nas cópias vizinhas: sem corte na emenda */
+    if (kind === 'grama') { for (let i = 0; i < 2600; i++) { const x = rnd() * N, y = rnd() * N, h = 3 + rnd() * 7, a = (rnd() - 0.5) * 0.9, cl = 90 + rnd() * 90; borda(() => { g.strokeStyle = `rgba(${40 + rnd() * 40},${cl},${30 + rnd() * 30},0.8)`; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.sin(a) * h, y - Math.cos(a) * h); g.stroke(); }); } }
+    if (kind === 'terra') { for (let i = 0; i < 380; i++) { const x = rnd() * N, y = rnd() * N, r = 0.8 + rnd() * 3.2, c = 90 + rnd() * 70; borda(() => { g.fillStyle = `rgba(${c},${c * 0.85},${c * 0.7},0.9)`; g.beginPath(); g.ellipse(x, y, r, r * (0.6 + rnd() * 0.4), rnd() * 3, 0, Math.PI * 2); g.fill(); }); } }
+    if (kind === 'rocha') { g.lineCap = 'round'; for (let i = 0; i < 42; i++) { let x = rnd() * N, y = rnd() * N, a = rnd() * Math.PI * 2; const pts = [[x, y]]; for (let k = 0; k < 7; k++) { a += (rnd() - 0.5) * 1.2; x += Math.cos(a) * (6 + rnd() * 14); y += Math.sin(a) * (6 + rnd() * 14); pts.push([x, y]); } borda(() => { g.strokeStyle = 'rgba(40,40,44,0.55)'; g.lineWidth = 0.8 + rnd(); g.beginPath(); pts.forEach((p, j) => (j ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.stroke(); }); } }
+    if (kind === 'areia') { for (let i = 0; i < 1800; i++) { const x = rnd() * N, y = rnd() * N, c = 150 + rnd() * 90; g.fillStyle = `rgba(${c},${c * 0.9},${c * 0.7},0.6)`; g.fillRect(x, y, 1, 1); } }
+    const tex = new THREE.CanvasTexture(cv); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.anisotropy = 8; if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+
   _buildCheckerTexture() {
     const THREE = this.THREE;
     const c = document.createElement('canvas');
@@ -1872,11 +1937,11 @@ class Engine3D {
    *  iniciada (`chainStart` — 1º ponto já clicado), mostra TAMBÉM uma caixa
    *  cobrindo o trecho pendente (mesma espessura/altura de uma parede de
    *  verdade), pra visualizar o segmento que o próximo clique vai fechar. */
-  showGhostWall(x, z, chainStart) {
+  showGhostWall(x, z, chainStart, baseY) {
     if (!this._ghostWall) return;
-    const t = WALL_THICKNESS_3D;
+    const t = WALL_THICKNESS_3D, yb = +baseY || 0;   /* [220ª] base da parede = superfície mirada */
     this._ghostWall.scale.set(t, t, 1);
-    this._ghostWall.position.set(x, 0.02, z);
+    this._ghostWall.position.set(x, yb + 0.02, z);
     this._ghostWall.visible = true;
     if (chainStart) {
       const dx = x - chainStart.x, dz = z - chainStart.y;
@@ -1884,7 +1949,7 @@ class Engine3D {
       if (len > 0.02) {
         const wallH = 2.6;
         this._ghostWallSeg.scale.set(t, wallH, len);
-        this._ghostWallSeg.position.set((chainStart.x + x) / 2, wallH / 2, (chainStart.y + z) / 2);
+        this._ghostWallSeg.position.set((chainStart.x + x) / 2, (+chainStart.yBase || yb) + wallH / 2, (chainStart.y + z) / 2);
         this._ghostWallSeg.rotation.y = Math.atan2(dx, dz);
         this._ghostWallSeg.visible = true;
         return;
@@ -2037,11 +2102,11 @@ class Engine3D {
    *  encaixando numa parede (o ghost fica sem girar nesse caso, só marcando
    *  o ponto — simplificação aceita: a peça de verdade já nasce alinhada
    *  certo à parede ao clicar, só o GHOST prévio não gira). */
-  showGhostDoorWindow(x, z, angulo, isDoor) {
+  showGhostDoorWindow(x, z, angulo, isDoor, apoioY) {
     if (!this._ghostDoorWindow) return;
     const largura = isDoor ? 0.8 : 1.2;
     const altura = isDoor ? 2.1 : 1.2;
-    const baseY = isDoor ? 0 : 1.0;
+    const baseY = (isDoor ? 0 : 1.0) + (+apoioY || 0);   /* [220ª] apoiada na superfície mirada */
     this._ghostDoorWindow.scale.set(largura, altura, WALL_THICKNESS_3D);
     this._ghostDoorWindow.position.set(x, baseY + altura / 2, z);
     // 24/08/2026: usava `Math.PI/2 - angulo` (mesma fórmula errada do
@@ -2455,6 +2520,7 @@ class Engine3D {
    *  `setPickExclude`) — usado por `pickFromRay`/`hoverPick`/
    *  `_hoverPickPixelPerfect` pra pular o próprio orb calibrado. */
   _isPickExcluded(type, id) {
+    if (id != null && this._olSemClique && this._olSemClique.has(id)) return true;   /* [244ª] Outliner: "cursor" desligado = não clicável */
     const ex = this._pickExclude;
     return !!(ex && ex.type === type && ex.id === id);
   }
@@ -2681,8 +2747,102 @@ class Engine3D {
   }
 
   _pixelRatioCap() {
-    const teto = Engine3D.RESOLUCAO_DPR[this._config.resolucao3D] || Engine3D.RESOLUCAO_DPR.alta;
-    return Math.min(window.devicePixelRatio || 1, teto);
+    /* [341ª] "as opções 'Automática' mudam só o desenho de exemplo, não a cena" — CAUSA: o nível era um TETO do devicePixelRatio
+       (min(dpr, 2 | 1,5 | 1)); num monitor com dpr 1 (o comum no Windows a 100 %) as três davam 1 — nada mudava. Agora é uma fração da
+       resolução da tela, a mesma do desenho do monitor nas configurações (js/config-resolucao-desenho.js): nítido 100 %, média 60 %, mais FPS
+       35 % (em telas de alta densidade a base é limitada a 2×). A adaptativa multiplica por cima disso (nunca passa do escolhido). */
+    const FAT = Engine3D.RESOLUCAO_FATOR341, fat = FAT[this._config.resolucao3D] != null ? FAT[this._config.resolucao3D] : 1;
+    const esc = this._config.resolucaoAdaptativa3D ? (this._escalaAdaptativa || 1) : 1;   /* [221ª] resolução adaptativa */
+    /* [350ª] "setPixelRatio(1) (0,75 no 'Desempenho Máximo') como opção de desempenho do 3D": pixelRatio350 > 0 fixa o pixel ratio do
+       renderizador (1 = um pixel do canvas por pixel CSS, mesmo em tela de alta densidade; 0,75 = 75 % disso) no lugar do automático. */
+    const pr = +this._config.pixelRatio350; if (pr > 0) return Math.max(0.25, Math.min(2, pr)) * esc;
+    return Math.min(window.devicePixelRatio || 1, 2) * fat * esc;
+  }
+  /** [221ª] Resolução adaptativa (Configurações 3D › Desempenho 3D › Mais controles).
+   *  [258ª] Pedido: "a opção 'Resolução adaptativa (segura o FPS)' não está funcionando, pois, mesmo com ela ligada, não vai regulando
+   *  a resolução até chegar ao FPS alvo. Eu mesmo coloquei uma resolução baixíssima de 300 x 150 e o FPS ficou em 30."
+   *  O que estava errado: (1) com "Resolução de renderização" personalizada (ex.: 800 × 500) a escala era ignorada — o tamanho vinha
+   *  fixo do campo; (2) no modo sem "olho" o redimensionamento só olhava largura/altura e nunca reaplicava o pixelRatio novo; (3) a
+   *  escala parava em 50 %; (4) se o gargalo NÃO são os pixels (muitas peças/chamadas de desenho, scripts, física — o caso dos 300 × 150
+   *  a 30 fps), baixar a resolução não adianta nada e o FPS nunca chegava ao alvo.
+   *  Agora é um controlador em dois estágios, medido a cada 1 s nos quadros realmente desenhados:
+   *   1º PIXELS — escala da resolução proporcional ao déficit (área ∝ escala²), de 100 % até 30 %, também sobre a resolução personalizada;
+   *   2º CENA — com a resolução no mínimo e o FPS ainda baixo, encurta a distância de renderização (e o plano de corte) em passos de 15 %
+   *      até 35 % — menos objetos e chamadas de desenho; com folga (+8 fps) devolve primeiro a distância e depois a resolução.
+   *  O alvo nunca passa do "FPS máximo" (limite de quadros) escolhido. Nada é gravado: são ajustes temporários do motor. */
+  /** [260ª] Pedido: "Nas 'configurações 3D', a opção 'Resolução adaptativa' deve tratar apenas da resolução. Mexer em distância de
+   *  renderização deve ser outra opção e outras configurações devem ser outras opções. Deste modo, deve ser um subtítulo chamado
+   *  'campos adaptativos'. Dando para ligar/desligar o que vai sendo alterado para se chegar a um FPS alvo."
+   *  Agora é um controlador de CAMPOS independentes (cada um com a sua chave no MapConfig, todos com o mesmo "FPS alvo"):
+   *    res    → resolucaoAdaptativa3D  — escala dos pixels de 100 % até 30 % (proporcional ao déficit);
+   *    lod    → adaptLodPequenos3D     — objetos pequenos só de perto (25 → 15 → 8 m; no último nível, raio < 50 cm);
+   *    sombra → adaptSombras3D         — o mapa de sombra do sol é redesenhado a cada 2/4/8/30 quadros;
+   *    luzes  → adaptLuzes3D           — menos luminárias com luz de verdade (66 % → 40 % → 20 %);
+   *    dist   → adaptDistancia3D       — encurta a distância de renderização (e o plano de corte) até 35 %;
+   *           (adaptNeblina3D: a neblina acompanha a distância encurtada, escondendo o corte — padrão ligado).
+   *  Abaixo do alvo − 2 fps degrada UM passo do primeiro campo ligado (na ordem acima) que ainda tem para onde ir; com folga
+   *  (alvo + 8) devolve um passo na ordem inversa. Medido a cada 1 s nos quadros realmente desenhados. Nada é gravado. */
+  _camposAdaptativos() {
+    const c = this._config || {};
+    return { res: !!c.resolucaoAdaptativa3D, lod: !!c.adaptLodPequenos3D, sombra: !!c.adaptSombras3D, luzes: !!c.adaptLuzes3D, dist: !!c.adaptDistancia3D };
+  }
+  _atualizarResolucaoAdaptativa() {
+    const C = this._camposAdaptativos(), algum = C.res || C.lod || C.sombra || C.luzes || C.dist;
+    const A = this._ad || (this._ad = { lod: 0, sombra: 0, luzes: 0 });
+    /* campo desligado volta ao normal na hora */
+    if (!C.res && this._escalaAdaptativa && this._escalaAdaptativa !== 1) { this._escalaAdaptativa = 1; this._lastDpr = 0; this._lastW = -1; }
+    if (!C.dist && this._distAdaptativa && this._distAdaptativa !== 1) { this._distAdaptativa = 1; this._aplicarNeblinaCorte(); }
+    if (!C.lod) A.lod = 0; if (!C.sombra) A.sombra = 0; if (!C.luzes) A.luzes = 0;
+    if (!algum) { this._estadoAdaptativo = null; return; }
+    const t = performance.now(), st = this._resAd || (this._resAd = { t0: t, n: 0 });
+    st.n++;
+    if (t - st.t0 < 1000) return;
+    const fps = st.n * 1000 / (t - st.t0); st.t0 = t; st.n = 0; this._fpsAdaptativo = fps;
+    const lim = +this._config.fpsLimite || 0, alvo = Math.min(Math.max(15, +this._config.resolucaoAdaptativaFps || 30), lim > 0 ? lim - 2 : 1e9);
+    let e = this._escalaAdaptativa || 1, d = this._distAdaptativa || 1; const ESC_MIN = 0.3, DIST_MIN = 0.35, NIV = { lod: 4, sombra: 4, luzes: 3 };
+    let mudou = '';
+    if (fps < alvo - 2) {
+      if (C.res && e > ESC_MIN + 1e-3) { e = Math.max(ESC_MIN, e * Math.max(0.6, Math.min(0.93, Math.sqrt(Math.max(0.05, fps / alvo))))); mudou = 'res'; }
+      else if (C.lod && A.lod < NIV.lod) { A.lod++; mudou = 'lod'; }
+      else if (C.sombra && A.sombra < NIV.sombra) { A.sombra++; mudou = 'sombra'; }
+      else if (C.luzes && A.luzes < NIV.luzes) { A.luzes++; mudou = 'luzes'; }
+      else if (C.dist && d > DIST_MIN + 1e-3) { d = Math.max(DIST_MIN, d - 0.15); mudou = 'dist'; }
+    } else if (fps > alvo + 8) {
+      if (C.dist && d < 1) { d = Math.min(1, d + 0.1); mudou = 'dist'; }
+      else if (C.luzes && A.luzes > 0) { A.luzes--; mudou = 'luzes'; }
+      else if (C.sombra && A.sombra > 0) { A.sombra--; mudou = 'sombra'; }
+      else if (C.lod && A.lod > 0) { A.lod--; mudou = 'lod'; }
+      else if (C.res && e < 1) { e = Math.min(1, e + 0.08); mudou = 'res'; }
+    }
+    if (e !== (this._escalaAdaptativa || 1)) { this._escalaAdaptativa = e; this._lastDpr = 0; this._lastW = -1; }
+    if (d !== (this._distAdaptativa || 1)) { this._distAdaptativa = d; this._aplicarNeblinaCorte(); }
+    if (mudou === 'sombra') this._sombraForcar = true;
+    const esgotado = fps < alvo - 2 && !mudou;
+    this._estadoAdaptativo = { fps: Math.round(fps), alvo, campos: C, escala: e, dist: d, lod: A.lod, sombra: A.sombra, luzes: A.luzes, ultimo: mudou, gargalo: esgotado ? 'esgotado' : fps < alvo - 2 ? 'ajustando' : 'ok' };
+  }
+  /** [260ª] distância de "objetos pequenos só de perto" efetiva (config do usuário ou o campo adaptativo, o que for mais curto) e o raio
+   *  máximo que conta como "pequeno". */
+  _lodEfetivo() {
+    if (this._distObrigatoria299 && this._distObrigatoria299() > 0) { this._lodRaioMax = 0.25; return 0; }   /* [299ª] a distância manda: sem "pequenos só de perto" */
+    const u = +this._config.lodObjetosPequenos3D || 0, n = (this._ad && this._camposAdaptativos().lod) ? this._ad.lod : 0;
+    const a = [0, 25, 15, 8, 8][n] || 0; this._lodRaioMax = n >= 4 ? 0.5 : 0.25;
+    return u > 0 && a > 0 ? Math.min(u, a) : (u || a);
+  }
+  /** [258ª] Reaplica neblina e plano de corte distante com a distância de renderização atual (inclusive o encurtamento adaptativo). */
+  _aplicarNeblinaCorte() {
+    if (!this.scene || !this.camera3) return;
+    const rd = Math.max(this._renderDistance(), this._rdCidade ? this._rdCidade() : 0);
+    /* [260ª] 'Neblina acompanha a distância' (adaptNeblina3D, padrão ligado): desligado, a neblina fica na distância cheia e só o corte encurta */
+    const rdNeb = this._config.adaptNeblina3D === false ? Math.max(3, this._config.renderDistance || 42, this._rdCidade ? this._rdCidade() : 0) : rd;
+    if (this.scene.fog && this._config.neblina3DAtiva !== false) { this.scene.fog.near = this._fogNear(rdNeb); this.scene.fog.far = rdNeb; }
+    if (this._clipFarOverride == null) { const u = (Number.isFinite(this._config.cameraZFar) && this._config.cameraZFar > 0) ? this._config.cameraZFar : null, base = u ?? Math.max(rd * 2.4, 60); this.camera3.far = (this._distAdaptativa || 1) < 1 && !(this._distObrigatoria299 && this._distObrigatoria299() > 0) ? Math.min(base, Math.max(rd * 2.4, 40)) : base; this.camera3.updateProjectionMatrix(); }   /* [299ª] a distância manda: o Fim escolhido não encolhe */
+  }
+  /** [221ª] Filtragem anisotrópica escolhida nas Configurações 3D aplicada a toda textura da cena ('auto' = cada textura com o seu valor). */
+  _aplicarAnisotropia() {
+    const v = this._config.anisotropia3D; if (!this.scene || v == null || v === 'auto') return;
+    const max = (this.renderer && this.renderer.capabilities && this.renderer.capabilities.getMaxAnisotropy) ? this.renderer.capabilities.getMaxAnisotropy() : 16;
+    const a = Math.max(1, Math.min(max, +v || 1)), vistos = new Set();
+    this.scene.traverse((o) => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; ms.forEach((m) => ['map', 'normalMap', 'roughnessMap', 'aoMap'].forEach((k) => { const tx = m && m[k]; if (!tx || vistos.has(tx)) return; vistos.add(tx); if (tx.anisotropy !== a) { tx.anisotropy = a; tx.needsUpdate = true; } })); });
   }
 
   /** NOVO (07/09/2026) — ver "⚙️ Configurações 3D › Efeitos de tela" no
@@ -2723,7 +2883,7 @@ class Engine3D {
     if (this._eye && this.renderTarget) this.renderTarget.texture.colorSpace = this._colorSpaceEfeito();
   }
 
-  _renderDistance() { return Math.max(3, this._config.renderDistance || 42); }
+  _renderDistance() { return Math.max(3, (this._config.renderDistance || 42) * (this._config.adaptDistancia3D && this._config.distanciaManda299 === false ? (this._distAdaptativa || 1) : 1)); }   /* [299ª] a distância manda: sem encurtamento adaptativo */   /* [258ª] × encurtamento adaptativo — [260ª] agora campo próprio (adaptDistancia3D) */
 
   /** Início da neblina (`THREE.Fog.near`) — pedido do usuário: "distância de
    *  renderização" agora aceita um valor "customizado" livre, com mínimo de
@@ -2955,17 +3115,17 @@ class Engine3D {
    *  sombras3D ('desligadas' | 'media' = 1024 | 'alta' = 2048) e prepara a luz direcional (Sol/Lua). LIMITES honestos: só a luz direcional
    *  projeta sombra (as PointLight das luminárias NÃO — cada uma custaria 6 render passes); só objetos e chão participam (paredes/portas não projetam);
    *  de noite a luz direcional é fraca, então a sombra quase não aparece. */
-  _sombrasAtivas() { const m = this._config?.sombras3D; return m === 'media' || m === 'alta' || m === undefined; }
+  _sombrasAtivas() { const m = this._config?.sombras3D; return m === 'media' || m === 'alta' || m === 'muito_alta' || m === undefined; }   /* [221ª] + 'muito_alta' (4096) */
   _aplicarSombras() {
     if (!this.renderer || !this._dirLight) return;
     const THREE = this.THREE;
     const on = this._sombrasAtivas();
-    const tam = this._config?.sombras3D === 'alta' ? 2048 : 1024;
+    const tam = this._config?.sombras3D === 'muito_alta' ? 4096 : this._config?.sombras3D === 'alta' ? 2048 : 1024;
     this.renderer.shadowMap.enabled = on || this.renderer.shadowMap.enabled;   // renderer compartilhado (eye): nunca desliga o de outro olho
     if (!this._eye) this.renderer.shadowMap.enabled = on;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     const dl = this._dirLight;
-    dl.castShadow = on;
+    dl.castShadow = on; this._sombraForcar = true;   /* [236ª] redesenha o mapa de sombra no próximo quadro */
     if (dl.shadow.mapSize.x !== tam) { dl.shadow.mapSize.set(tam, tam); if (dl.shadow.map) { dl.shadow.map.dispose(); dl.shadow.map = null; } }
     dl.shadow.bias = -0.0004;
     dl.shadow.normalBias = 0.03;
@@ -3058,9 +3218,10 @@ class Engine3D {
       // garantia de efeito imediato na cena já em tela.
       this._applyColorSpaceEfeito();
       this._aplicarSombras();   // [01/10/2026] 37ª rodada — sombras3D
+      try { this._aplicarAnisotropia(); } catch (e) { /* [221ª] */ }
     }
     if (this.scene?.fog && this.camera3) {
-      const rd = this._renderDistance();
+      const rd = Math.max(this._renderDistance(), this._rdCidade ? this._rdCidade() : 0);   // [195ª] com arranha-céus na cena, neblina e plano de corte vão até a "distância da cidade" (PerformanceConfigManager)
       // [30/09/2026] NOVO (19ª rodada) — pedido verbatim: "Deve haver um controle para ativar/desativar a neblina." Desligada: near/far da neblina vão pra muito longe (efetivamente sem neblina); o far da CÂMERA (abaixo) continua vindo de `rd`, então a distância de renderização segue valendo.
       if (this._config.neblina3DAtiva === false) {
         this.scene.fog.near = 1e6;
@@ -3091,6 +3252,7 @@ class Engine3D {
       const cfgFarUser = (Number.isFinite(this._config.cameraZFar) && this._config.cameraZFar > 0) ? this._config.cameraZFar : null;
       const cfgNearUser = (Number.isFinite(this._config.cameraZNear) && this._config.cameraZNear > 0) ? this._config.cameraZNear : null;
       this.camera3.far = (this._clipFarOverride != null) ? this._clipFarOverride : (cfgFarUser ?? Math.max(rd * 2.4, 60));
+      if ((this._distAdaptativa || 1) < 1 || this._config.adaptNeblina3D === false) this._aplicarNeblinaCorte();   /* [260ª] não perde o corte encurtado (nem a neblina na distância cheia) ao mudar outra config */
       this.camera3.near = (this._clipNearOverride != null) ? this._clipNearOverride : (cfgNearUser ?? 0.1);
       this.camera3.updateProjectionMatrix();
       // NOVO (01/09/2026), item "Sol e Lua": a posição dos dois depende do
@@ -3110,6 +3272,16 @@ class Engine3D {
   }
 
   setScene(mapData) {
+    try { window.Mapping && Mapping.invalidarApoioLaje && Mapping.invalidarApoioLaje(); } catch (e) { /* ignora */ }   // [312ª]
+    /* [314ª] "Apoio na laje" ligado: grava a puxada na elevação (o mapa do 2D, se for o mesmo, também — e é ele que salva) */
+    try {
+      if (!this._estudio3d && window.Mapping && Mapping.aplicarApoioLaje && Mapping.aplicarApoioLaje(mapData)) {
+        const MV = window.MapView, V = window.View3D;
+        if (MV && MV._map && MV._map.id === mapData.id && MV._map !== mapData) { Mapping.aplicarApoioLaje(MV._map); MV._saveMap && MV._saveMap('apoio na laje'); MV._redrawDirty = true; }
+        else if (MV && MV._map === mapData) MV._saveMap && MV._saveMap('apoio na laje');
+        else if (V && V._map === mapData && window.DB) DB.saveMap(mapData);
+      }
+    } catch (e) { /* ignora */ }
     this.mapData = mapData;
     this.pickables = [];
     // [30/09/2026] NOVO — o selo "ℹ️ Informações" (ver setInfoBadgeWorldPos)
@@ -3236,6 +3408,7 @@ class Engine3D {
     this._xrayObjId = null;
     this._xrayMeshes = [];
     this._disposeGroupContents(); // limpa a cena anterior (evita vazar geometria/textura de GPU a cada troca de modo/mapa)
+    this._caixaRealCache = null;   /* [224ª] caixas reais do destaque mudam com a cena */
     // Malhas testáveis pelo THREE.Raycaster no modo 'pixelperfect' (ver
     // hoverPick) — repovoada do zero a cada setScene, junto com this.pickables.
     this._pickMeshes = [];
@@ -3262,7 +3435,7 @@ class Engine3D {
     if (this._config.modoLuminarias3D === 'leve') {
       (mapData.objects || []).forEach((o) => {
         if (o.tipo !== 'luminaria' && o.tipo !== 'luminaria-mesa') return;
-        this._luzesLeves.push({ x: o.x, y: (o.piso || 0) * (mapData.alturaPiso || 2.8) + (o.elevacao || 0), z: o.y });
+        this._luzesLeves.push({ x: o.x, y: (o.piso || 0) * (mapData.alturaPiso || 2.8) + (o.elevacao || 0) + this._liftLaje(o), z: o.y });
       });
     }
 
@@ -3304,19 +3477,21 @@ class Engine3D {
       floorMat = new THREE.MeshBasicMaterial({ color: colWireframe, wireframe: true });
     } else {
       // [01/10/2026] NOVO (37ª rodada) — tipo de chão escolhido nas configurações 3D (padrão: tábuas, o chão do HTML; alternativa: xadrez antigo).
-      const _tc = this._config.tipoChao3D;
-      const _kindBase = (_tc === 'xadrez' || _tc === 'quadriculado30') ? _tc : 'tabuas';
+      const _tc = this._config.tipoChao3D, _cm = this._config.chaoMundo3D;
+      /* [222ª] chão natural (grama/terra/rocha/areia) troca a textura; referência/sólido usam o "Tipo de chão" de sempre */
+      const _natural = /^(grama|terra|rocha|areia)$/.test(_cm || '') ? _cm : null;
+      const _kindBase = _natural || ((_tc === 'xadrez' || _tc === 'quadriculado30') ? _tc : 'tabuas');
       // [01/10/2026] MUDADO (46ª rodada) — "[Quadriculado sobre as tábuas] em vez do jeito atual, use THREE.GridHelper [...] Deve servir para todos os 'chãos', não só para as 'Tábuas'." A grade deixou de
       // ser desenhada na textura das tábuas: agora é um THREE.GridHelper separado (ver _updateRefGrid), valendo para qualquer tipo de chão.
       const _grade = false;
       const _kindChao = _kindBase;
       if (this._floorTexKind !== _kindChao) {
         try { this._floorTexture?.dispose?.(); } catch (e) { /* ignora */ }
-        this._floorTexture = _kindBase === 'tabuas' ? this._buildPlankTexture(_grade) : (_kindBase === 'quadriculado30' ? this._buildQuad30Texture() : this._buildCheckerTexture());
+        this._floorTexture = _natural ? this._buildNaturalTexture(_natural) : _kindBase === 'tabuas' ? this._buildPlankTexture(_grade) : (_kindBase === 'quadriculado30' ? this._buildQuad30Texture() : this._buildCheckerTexture());
         this._floorTexKind = _kindChao;
       }
       const tex = this._floorTexture;
-      const _tileM = _kindBase === 'quadriculado30' ? 0.6 : cell;   // metros que uma repetição da textura cobre
+      const _tileM = _natural ? (_natural === 'rocha' ? 3 : 2) : _kindBase === 'quadriculado30' ? 0.6 : cell;   // metros que uma repetição da textura cobre
       tex.repeat.set(floorLargura / _tileM, floorProfundidade / _tileM);
       // Alinha a FASE do padrão quadriculado com a ORIGEM DO MUNDO (0,0) —
       // pedido do usuário (03/09/2026): "o ladrilho do chão do mundo deve
@@ -3340,6 +3515,7 @@ class Engine3D {
         mod1(-(centroZ + floorProfundidade / 2) / _tileM),
       );
       floorMat = new THREE.MeshLambertMaterial({ map: tex });
+      this._floorSegue = { L: floorLargura, P: floorProfundidade, tile: _tileM };   /* [223ª] ver _segueChao */
       // [13/09/2026] NOVO — ver comentário grande em
       // `setFotoCamBackdropMaskActive`/`_updateFloorMaskUniform` (mais
       // abaixo nesta classe) pro motivo completo: o chão precisa "sumir"
@@ -3383,6 +3559,7 @@ class Engine3D {
       // decida reaproveitar um programa de shader já compilado antes).
       floorMat.needsUpdate = true;
     }
+    if (wireframe) this._floorSegue = null;
     const floor = new THREE.Mesh(floorGeo, floorMat);
     floor.receiveShadow = this._sombrasAtivas();   // [01/10/2026] 37ª rodada
     floor.rotation.x = -Math.PI / 2;
@@ -3410,6 +3587,14 @@ class Engine3D {
     // normalmente atrás de paredes/objetos reais.
     floor.material.depthWrite = false;
     floor.renderOrder = -2000;
+    /* [222ª] chão SÓLIDO (sólido/grama/terra/rocha/areia): escreve profundidade e esconde o que está embaixo (túneis, esgoto, fundações).
+     *  Exceções: com o subsolo escavado aberto o oclusor dele faz esse papel (o chão não pode tampar as colunas abertas); e o fundo 'Trás'
+     *  da foto-câmera precisa do chão sem profundidade (ver comentário acima). */
+    /* [224ª] "Só referência"/"Sólido" viraram uma opção à parte (chaoSolido3D), que vale para qualquer tipo de chão; configs antigas
+       (sem chaoSolido3D) continuam como antes: sólido sempre que chaoMundo3D não for 'referencia'. */
+    const _cs = this._config.chaoSolido3D, _cmS = this._config.chaoMundo3D || 'referencia';
+    this._chaoSolido = !wireframe && (typeof _cs === 'boolean' ? _cs : (_cmS !== 'referencia' && _cmS !== 'tipo'));
+    if (this._chaoSolido && !(this.mapData && this.mapData.subsolo && Array.isArray(this.mapData.subsolo.celulas) && this.mapData.subsolo.celulas.some((k) => String(k).split(',')[1] === '-1'))) floor.material.depthWrite = true;
     // [13/09/2026] NOVO — pedido verbatim: "Confirmado, não precisa
     // aparecer mais o chão quando está marcado 'Trás'." Guarda a
     // referência pra `_updateFloorMaskUniform` (ver `onBeforeCompile` do
@@ -3421,7 +3606,7 @@ class Engine3D {
     // [...] grade de referência. Deve servir para todos os 'chãos'." GridHelper de 200 m com 400 divisões (células de 0,5 m, como o GridHelper(10, 20) do HTML enviado). O chão é "infinito" e um GridHelper
     // tem tamanho finito: a grade acompanha a câmera em passos de 0,5 m (_updateRefGrid, todo quadro), então as linhas ficam sempre alinhadas à origem do mundo e parecem não ter fim.
     this._refGrid = null;
-    if (!wireframe && this._config.quadriculadoChao3D !== false) {
+    if (!wireframe && this._config.quadriculadoChao3D === true) {   /* [342ª] só quando ligada de propósito (o padrão passou a desligada) */
       const grid = new THREE.GridHelper(200, 400);
       grid.material.opacity = 0.4;
       grid.material.transparent = true;
@@ -3584,15 +3769,63 @@ class Engine3D {
       if (segLen <= 1e-4 || segH <= 1e-4) return;
       const ux = dx / len, uz = dz / len;
       const midT = (t0 + t1) / 2;
-      const geo = this._moldeGeoAjustada('parede', wallThickness, segH, segLen) || new THREE.BoxGeometry(wallThickness, segH, segLen);
+      /* [235ª] Pedido: "a mudança de espessura da parede não atualiza no 3D". Causa: toda parede era desenhada com a espessura fixa de 12 cm
+         (WALL_THICKNESS_3D), ignorando w.espessura (só as divisórias liam o campo). Agora cada parede usa a sua espessura. */
+      const espW = Math.max(0.005, +w.espessura || wallThickness);   /* [287ª] sem limite de espessura */
+      const geo = this._moldeGeoAjustada('parede', espW, segH, segLen) || new THREE.BoxGeometry(espW, segH, segLen);
       let mat;
       if (wireframe) {
         mat = new THREE.MeshBasicMaterial({ color: colWireframe, wireframe: true });
       } else {
-        const cor = (this.mode === 'colorido' && w.colorRGB)
+        /* [243ª] "a cor definida em 'Cor' deve ser aplicada de fato" — antes a cor própria só valia no modo de cor 'colorido'; agora vale sempre
+           que a parede tem cor própria (w.colorRGB). Sem cor própria, segue a cor padrão do modo / do material. */
+        const cor = w.colorRGB
           ? new THREE.Color(w.colorRGB[0] / 255, w.colorRGB[1] / 255, w.colorRGB[2] / 255)
           : new THREE.Color(colWall);
         mat = new THREE.MeshLambertMaterial({ color: cor });
+        /* [212ª] material da parede (prompt 15: "mudar o material de uma parede para vidro curvo" — painel da parede, Scripts:
+           parede.material = 'vidro' ou Select().material('vidro')): vidro = pele de vidro refletiva translúcida; os outros mudam a cor/aspecto. */
+        const matP = w.material && w.material !== 'padrao' ? String(w.material) : null;
+        if (matP === 'vidro') { mat.dispose(); mat = new THREE.MeshStandardMaterial({ color: w.colorRGB ? cor : new THREE.Color(0x7fb0d6), metalness: 0.6, roughness: 0.08, transparent: true, opacity: 0.4, depthWrite: false, side: THREE.DoubleSide }); mat.userData.paredeVidro = true; }
+        else if (matP === 'concreto' && !w.colorRGB) mat.color.setHex(0x9b9ea1);
+        else if (matP === 'drywall' && !w.colorRGB) mat.color.setHex(0xf1efe9);
+        else if (matP === 'tijolo' && !w.colorRGB) mat.color.setHex(0xb5603f);
+        /* [227ª] "Tijolo laminado cerâmico maciço com junta frisada" — textura da foto (js/texturas/tijolo-laminado-tex.js), repetida
+           pelo tamanho real de cada trecho (0,96 m × 0,56 m por ladrilho); a cor da parede, se escolhida, tinge a textura */
+        /* [235ª] "Parede com material cerâmica (41 × 41 cm)" — azulejo branco liso com rejunte (foto de referência do banheiro): textura de canvas
+           repetida pelo tamanho real do trecho, brilho de cerâmica esmaltada (Phong); a cor da parede, se escolhida, tinge o azulejo */
+        else if (matP === 'ceramica') {
+          if (!Engine3D._texCeramica) {
+            const N = 512, cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d');
+            const gr = g.createLinearGradient(0, 0, N, N); gr.addColorStop(0, '#f8f8f6'); gr.addColorStop(0.5, '#efefed'); gr.addColorStop(1, '#f5f5f3'); g.fillStyle = gr; g.fillRect(0, 0, N, N);
+            for (let i = 0; i < 500; i++) { g.fillStyle = 'rgba(205,205,200,0.22)'; g.fillRect(Math.random() * N, Math.random() * N, 2, 2); }
+            const j = N / 410 * 2.5 / 2; g.strokeStyle = '#857565'; g.lineWidth = j * 2; g.strokeRect(j, j, N - 2 * j, N - 2 * j);
+            Engine3D._texCeramica = new THREE.CanvasTexture(cv); Engine3D._texCeramica.wrapS = Engine3D._texCeramica.wrapT = THREE.RepeatWrapping; Engine3D._texCeramica.anisotropy = 8;
+          }
+          const tx = Engine3D._texCeramica.clone(); tx.needsUpdate = true; tx.repeat.set(Math.max(0.05, segLen / 0.41), Math.max(0.05, segH / 0.41)); tx.offset.set((t0 / 0.41) % 1, (y0 / 0.41) % 1);
+          try { if (window.ParedeGres282 && ParedeGres282.uvParedePorPosicao && geo.type === 'BoxGeometry') { ParedeGres282.uvParedePorPosicao(geo, segLen, segH, t0, y0, 0.41, 0.41, null); tx.repeat.set(1, 1); tx.offset.set(0, 0); } } catch (e) { /* ignora */ }   /* [284ª] */
+          const corC = w.colorRGB ? cor : new THREE.Color(0xffffff); mat.dispose();
+          mat = new THREE.MeshPhongMaterial({ color: corC, map: tx, shininess: 70, specular: new THREE.Color(0x555555) }); mat.userData.texTijoloClone = true;
+        }
+        else if (window.ParedeFaces326 && ParedeFaces326.TEX359 && ParedeFaces326.TEX359[matP] && !wireframe) {
+          /* [360ª] face A com as texturas desenhadas (concreto lavado, reboco, granito… e as roladas novas: rolada, travertino, projetada, com relevo) */
+          const PF = ParedeFaces326, D = PF.TEX359[matP], tx = PF.tex359(THREE, matP).clone(); tx.needsUpdate = true;
+          try { if (window.ParedeGres282 && ParedeGres282.uvParedePorPosicao && geo.type === 'BoxGeometry') ParedeGres282.uvParedePorPosicao(geo, segLen, segH, t0, y0, D.m, D.m, null); else tx.repeat.set(Math.max(0.05, segLen / D.m), Math.max(0.05, segH / D.m)); } catch (e) { /* ignora */ }
+          const corT = w.colorRGB ? cor : new THREE.Color(PF.COR_PAD && PF.COR_PAD[matP] != null ? PF.COR_PAD[matP] : 0xffffff); mat.dispose();
+          mat = new THREE.MeshPhongMaterial({ color: corT, map: tx, shininess: D.brilho, specular: new THREE.Color(D.brilho > 30 ? 0x444444 : 0x111111) }); mat.userData.texTijoloClone = true;
+          if (D.bumpTex) { const bt = D.bumpTex(THREE).clone(); bt.needsUpdate = true; mat.bumpMap = bt; mat.bumpScale = D.bumpScale || 2; }
+        }
+        else if (matP === 'gres' && window.ParedeGres282) {   /* [282ª] parede de pedra grês (blocos, juntas, tom, limo por cor de vértice) */
+          const mg = window.ParedeGres282.material(THREE, w, segLen, segH, t0, y0, cor, geo); if (mg) { mat.dispose(); mat = mg; }
+        }
+        else if (matP === 'tijolo_laminado' && window.TEXTURA_TIJOLO_LAMINADO) {
+          const TT = window.TEXTURA_TIJOLO_LAMINADO;
+          if (!Engine3D._texTijoloLam) { Engine3D._texTijoloLam = new THREE.TextureLoader().load(TT.url); Engine3D._texTijoloLam.wrapS = Engine3D._texTijoloLam.wrapT = THREE.RepeatWrapping; if (THREE.SRGBColorSpace) Engine3D._texTijoloLam.colorSpace = THREE.SRGBColorSpace; }
+          const tx = Engine3D._texTijoloLam.clone(); tx.needsUpdate = true; tx.repeat.set(Math.max(0.05, segLen / TT.larguraM), Math.max(0.05, segH / TT.alturaM)); tx.offset.set((t0 / TT.larguraM) % 1, (y0 / TT.alturaM) % 1);
+          mat.map = tx; mat.userData.texTijoloClone = true; if (!w.colorRGB) mat.color.setHex(0xffffff);
+          /* [284ª] UVs pela posição: juntas alinhadas entre as duas faces, o topo/base e as cabeceiras (ParedeGres282.uvParedePorPosicao) */
+          try { if (window.ParedeGres282 && ParedeGres282.uvParedePorPosicao && geo.type === 'BoxGeometry') { ParedeGres282.uvParedePorPosicao(geo, segLen, segH, t0, y0, TT.larguraM, TT.alturaM, null); tx.repeat.set(1, 1); tx.offset.set(0, 0); } } catch (e) { /* ignora */ }
+        }
       }
       const mesh = new THREE.Mesh(geo, mat);
       const cx = w.x1 + ux * midT, cz = w.y1 + uz * midT;
@@ -3601,11 +3834,11 @@ class Engine3D {
       // parede empilha na altura do seu próprio piso (mesmo `piso*2.8` que
       // objetos já usavam, ver `baseY` em `_buildOneObjectMesh`)
       // — ver comentário grande em Mapping.addWall (js/mapping.js).
-      const pisoY = (w.piso || 0) * (mapData.alturaPiso || 2.8);
+      const pisoY = (w.piso || 0) * (mapData.alturaPiso || 2.8) + (+w.elevacaoBase || 0);   /* [220ª] parede apoiada numa superfície (Y local da base) */
       mesh.position.set(cx, pisoY + y0 + segH / 2, cz);
       mesh.rotation.y = wRotY;
       this._group.add(mesh);
-      const wHalf = { x: wallThickness / 2, y: segH / 2, z: segLen / 2 };
+      const wHalf = { x: espW / 2, y: segH / 2, z: segLen / 2 };
       mesh.userData.pick = { type: 'wall', ref: w, center: { x: cx, y: pisoY + y0 + segH / 2, z: cz }, rotY: wRotY, half: wHalf, obb: { half: wHalf, rotY: wRotY } };
       this._pickMeshes.push(mesh);
       // [27/09/2026] `w.opacidade`/`w.destacado` — campos DIRETOS gravados
@@ -3631,8 +3864,24 @@ class Engine3D {
           }
         }
       }
+      /* [326ª] "Deve ser possível colocar uma diferente em cada face da parede." — w.faceB326 = { ativo, material, cor }: a face B (o lado de
+         −x da caixa = lado B do revestimento) ganha material e cor próprios; a face A, o topo e as cabeceiras ficam com os da parede */
+      if (!wireframe && w.faceB326 && w.faceB326.ativo && window.ParedeFaces326 && geo.groups && geo.groups.length >= 6) {
+        try { const mB = ParedeFaces326.materialFaceB(THREE, w, geo, segLen, segH, t0, y0, mat); if (mB) { mesh.material = [mat, mB, mat, mat, mat, mat]; if (mat.transparent) { mB.transparent = true; mB.opacity = mat.opacity; } } } catch (e) { console.warn('[Parede 326] face B', e); }
+      }
+      /* [329ª] "deve ser possível selecionar a textura que vai ficar nas faces que não são a 'face A' e 'face B', ou seja, as 4 outras faces
+         da Parede" — w.faceOutras329 (ver js/parede-faces.js): topo (+y), base (−y) e cabeceiras (±z) com o material da face B ou um próprio */
+      if (!wireframe && w.faceOutras329 && w.faceOutras329.modo && w.faceOutras329.modo !== 'a' && window.ParedeFaces326 && ParedeFaces326.materialOutras329 && geo.groups && geo.groups.length >= 6) {
+        try { const mO = ParedeFaces326.materialOutras329(THREE, w, geo, segLen, segH, t0, y0, mat); if (mO) { const arr = Array.isArray(mesh.material) ? mesh.material.slice() : [mat, mat, mat, mat, mat, mat]; arr[2] = arr[3] = arr[4] = arr[5] = mO; mesh.material = arr; if (mat.transparent) { mO.transparent = true; mO.opacity = mat.opacity; } } } catch (e) { console.warn('[Parede 329] outras faces', e); }
+      }
+      /* [360ª] "A opção 'Outras faces (topo, base e cabeceiras)' deve se transformar em um controle individual das faces." — w.faces360 (js/parede-360.js) */
+      if (!wireframe && w.faces360 && window.ParedeFaces360 && geo.groups && geo.groups.length >= 6) { try { ParedeFaces360.aplicar(THREE, w, mesh, geo, segLen, segH, t0, y0, mat); } catch (e) { console.warn('[Parede 360] faces', e); } }
+      if (!wireframe && (w.texFaces360 || (w.tinta360 && w.tinta360.on)) && window.Texturas360) { try { Texturas360.aplicarParede(THREE, w, mesh); } catch (e) { /* ignora */ } }   /* [360ª] ajuste por face e tinta */
+      /* [357ª] "ao colocar uma cor de preenchimento, deve ser possível ficar como se fosse uma pintura por cima do concreto, por exemplo. Ou apenas a cor
+         sem considerar textura." — w.pintura357 ('pintura' | 'lisa'): js/parede-pintura-357.js troca os materiais das faces com cor própria */
+      if (!wireframe && w.pintura357 && window.ParedePintura357) { try { ParedePintura357.aplicar(THREE, w, mesh, segLen, segH); } catch (e) { console.warn('[Parede 357] pintura', e); } }
     };
-    (mapData.walls || []).forEach((w) => {
+    const construirParede = (w) => {
       const h = w.height || wallH;
       const dx = w.x2 - w.x1, dz = w.y2 - w.y1;
       const len = Math.hypot(dx, dz);
@@ -3669,14 +3918,25 @@ class Engine3D {
         ...(mapData.portas || []).filter((d) => d.parentWallId === w.id).map((d) => ({
           t0: Utils.clamp((d.posAoLongoDaParede || 0) - (d.largura || 0.8) / 2, 0, len),
           t1: Utils.clamp((d.posAoLongoDaParede || 0) + (d.largura || 0.8) / 2, 0, len),
-          y0: 0, y1: Math.min(h, d.altura || 2.1),
+          y0: Math.max(0, Math.min(h, (d.alturaPeitoril || 0) + (d.elevacaoBase || 0) - (+w.elevacaoBase || 0))), y1: Math.min(h, (d.alturaPeitoril || 0) + (d.elevacaoBase || 0) - (+w.elevacaoBase || 0) + (d.altura || 2.1) + ((d.bandeira === true && !(window.MetalDoors && MetalDoors.ehMetal(d))) ? (+d.alturaBandeira || 0.4) : 0)),   /* [214ª] vão da parede na altura da porta; [220ª] relativo à base da parede; [223ª] + bandeira opcional das portas comuns */
         })),
         ...(mapData.janelas || []).filter((j) => j.parentWallId === w.id).map((j) => ({
           t0: Utils.clamp((j.posAoLongoDaParede || 0) - (j.largura || 1.2) / 2, 0, len),
           t1: Utils.clamp((j.posAoLongoDaParede || 0) + (j.largura || 1.2) / 2, 0, len),
-          y0: Math.min(h, j.alturaPeitoril || 0), y1: Math.min(h, (j.alturaPeitoril || 0) + (j.altura || 1.2)),
+          y0: Math.max(0, Math.min(h, (j.alturaPeitoril || 0) + (j.elevacaoBase || 0) - (+w.elevacaoBase || 0))), y1: Math.min(h, (j.alturaPeitoril || 0) + (j.elevacaoBase || 0) - (+w.elevacaoBase || 0) + (j.altura || 1.2)),   /* [214ª] + elevacaoBase (igual à malha); [220ª] relativo à base da parede */
         })),
+        /* [341ª] "Verifique o recorte da parede na 'Porta.032', parte da parede fica na passagem." — vãos de portas/janelas presas a OUTRA parede
+           sobreposta a esta (mesma linha) também recortam esta (js/vaos-paredes-sobrepostas.js) */
+        ...((window.VaosSobrepostos341 && VaosSobrepostos341.extras(mapData, w)) || []).map((x) => ({ t0: Utils.clamp(x.tc - x.largura / 2, 0, len), t1: Utils.clamp(x.tc + x.largura / 2, 0, len), y0: Math.max(0, Math.min(h, x.y0)), y1: Math.min(h, x.y1) })),
       ].filter((o) => o.t1 - o.t0 > 1e-3).sort((a, b) => a.t0 - b.t0);
+      /* [287ª] pontas: de vértice a vértice exato. A ponta que encosta em outra parede avança meia espessura só com a junção "Atual (sem
+         tratamento)" — igual ao 2D (Map2DRenderer, 284ª), fechando o canto; a ponta SOLTA só ganha o "resto da caixa" (meia espessura, o vértice
+         no centro do quadrado da ponta) se a parede tiver a opção "Ponta solta com a caixa inteira" (w.pontasCaixa, padrão desligada). */
+      try {
+        const cn = (this._pc287 && this._pc287.get(w.id)) || [false, false], esp = Math.max(0.005, +w.espessura || wallThickness), ex = esp / 2, atual = (this._config && this._config.paredeJuncaoTipo || 'atual') === 'atual' && ((window.MapConfig && MapConfig._cache) || {}).paredeFecharCantos3D288 === true;   /* [288ª] pontas ligadas só fecham o canto com 'Fechar cantos abertos (cenário 3D)' (padrão: desligado) */
+        if ((cn[0] && atual) || (!cn[0] && w.pontasCaixa)) addWallBox(w, -ex, 0, 0, h, dx, dz, len);
+        if ((cn[1] && atual) || (!cn[1] && w.pontasCaixa)) addWallBox(w, len, len + ex, 0, h, dx, dz, len);
+      } catch (e) { /* ignora */ }
       if (!openings.length) {
         // Caminho de sempre — SEM nenhum vão aberto nesta parede, uma caixa só (idêntico ao comportamento anterior).
         addWallBox(w, 0, len, 0, h, dx, dz, len);
@@ -3690,7 +3950,11 @@ class Engine3D {
         cursorT = Math.max(cursorT, o.t1);
       });
       if (cursorT < len) addWallBox(w, cursorT, len, 0, h, dx, dz, len); // trecho sólido DEPOIS do último vão
-    });
+    };   /* [216ª] uma parede (com os vãos de porta/janela) — reaproveitado por rebuildParedeIncremental */
+    if (window.CullingPredial) try { window.CullingPredial.reset(this); this._cpReset = true; } catch (e) { /* ignora */ }   /* [232ª] antes das paredes: peças internas de prédio de peças ficam fora da cena com a câmera fora */
+    this._pc287 = this._pontasConectadas287(mapData.walls);   /* [287ª] quais pontas encostam em outra parede (mesma regra do 2D) */
+    (mapData.walls || []).forEach((w) => { if (window.CullingPredial && window.CullingPredial.adiarEntidade && window.CullingPredial.adiarEntidade(this, w, 'wall')) return; construirParede(w); });
+    this._construirParede = construirParede;
 
     // --- Junção das quinas ("🧱 Parede" › "Estilo de junção das quinas",
     // pedido do usuário — ver o comentário grande/equacionamento completo
@@ -3698,7 +3962,8 @@ class Engine3D {
     // arquivo). 'atual' (padrão) não desenha NADA aqui — comportamento
     // idêntico a antes desta rodada. As "capas" são só ADICIONADAS por cima
     // das caixas retas de sempre, nunca as substituem. ---
-    const wallJoinType = this._config?.paredeJuncaoTipo || 'atual';
+    let wallJoinType = this._config?.paredeJuncaoTipo || 'atual';
+    if (wallJoinType === 'round' && this._config?.semCantosArredondados) wallJoinType = 'miter';   /* [243ª] controle mestre "Sem cantos arredondados": quina arredondada da parede vira bico exato */
     if (wallJoinType !== 'atual' && (mapData.walls || []).length >= 2) {
       const corners = this._detectWallCorners(mapData.walls);
       if (corners.length) {
@@ -3747,8 +4012,9 @@ class Engine3D {
     // "imagem"/"objimport" acima, em vez de chamar uma closure local.
     const portaDef = window.ObjectTypes.get('porta');
     const janelaDef = window.ObjectTypes.get('janela');
-    (mapData.portas || []).forEach((d) => portaDef.buildMesh3D(this, d, mapData));
-    (mapData.janelas || []).forEach((j) => janelaDef.buildMesh3D(this, j, mapData));
+    const CPa = window.CullingPredial && window.CullingPredial.adiarEntidade ? window.CullingPredial : null;   /* [232ª] */
+    (mapData.portas || []).forEach((d) => { if (CPa && CPa.adiarEntidade(this, d, 'porta')) return; portaDef.buildMesh3D(this, d, mapData); });
+    (mapData.janelas || []).forEach((j) => { if (CPa && CPa.adiarEntidade(this, j, 'janela')) return; janelaDef.buildMesh3D(this, j, mapData); });
 
     // --- marcadores dos itens (pirâmides — cone de 4 lados = base quadrada) ---
     (mapData.itens || []).forEach((it) => {
@@ -4079,7 +4345,13 @@ class Engine3D {
     // mapview.js._pickObjectType/_openObjectPanel) — nesse caso o "perfil" é
     // montado na hora a partir dos campos do próprio objeto (largura/
     // profundidade ou raio/lados, altura, cor) em vez de vir da tabela fixa. ---
+    if (window.CullingPredial && !this._cpReset) try { window.CullingPredial.reset(this); } catch (e) { /* ignora */ }   /* [213ª] prédio de peças: interior dos andares longe da câmera é montado sob demanda */
+    this._cpReset = false;
+    if (window.SceneStreamer) try { window.SceneStreamer.reset(this); } catch (e) { /* ignora */ }   /* [214ª] mapa grande: monta em lotes, do mais perto ao mais longe */
+    if (window.BuildingBakingManager) try { window.BuildingBakingManager.reset(this); } catch (e) { /* ignora */ }   /* [215ª] descarta as malhas fundidas/instanciadas da cena anterior */
     (mapData.objects || []).forEach((obj) => {
+      if (window.CullingPredial && window.CullingPredial.adiar(this, obj)) return;   /* [213ª] */
+      if (window.SceneStreamer && window.SceneStreamer.adiar(this, obj)) return;   /* [214ª] */
       const childrenBefore = this._group.children.length;
       this._buildOneObjectMesh(obj, wireframe, colWireframe);
       this._applyObjMaterialOverride(obj, childrenBefore);
@@ -4300,9 +4572,39 @@ class Engine3D {
    *  é bem mais barato que redesenhar o canvas do zero. */
   _getProceduralFloorTexture(kind, larguraM, profundidadeM) {
     const THREE = this.THREE;
-    const TAMANHO_LAJOTA_M = kind === 'lajota30' ? 0.3 : 0.6; // 60cm — chão lajotado e forro modular; [88ª] 'lajota30' = 30×30 cm
-    const cacheKeyCanvas = 'canvas::' + kind;
+    /* [235ª] novos desenhos: lajota394 (cinza antiderrapante 39,4 cm, rejunte escuro — foto de referência), ceramica41 (branca lisa 41 cm),
+       concreto (textura de 1 m) e 'ladrilho:LxP' (medida livre, desenho da lajota394). Tamanho do ladrilho por eixo: TX × TZ. */
+    let TX = kind === 'lajota30' ? 0.3 : 0.6, TZ;
+    let kindCanvas = kind;
+    if (kind === 'lajota394') TX = 0.394;
+    else if (kind === 'ceramica41') TX = 0.41;
+    else if (kind === 'concreto') TX = 1.0;
+    else if (typeof kind === 'string' && kind.indexOf('ladrilho:') === 0) { const m = /ladrilho:([\d.]+)x([\d.]+)/.exec(kind); TX = m ? Math.max(0.02, +m[1]) : 0.394; TZ = m ? Math.max(0.02, +m[2]) : TX; kindCanvas = 'lajota394'; }
+    if (TZ == null) TZ = TX;
+    const TAMANHO_LAJOTA_M = TX; // 60cm — chão lajotado e forro modular; [88ª] 'lajota30' = 30×30 cm
+    const cacheKeyCanvas = 'canvas::' + kindCanvas;
     let base = this._texturaProceduralCache[cacheKeyCanvas];
+    if (!base && (kindCanvas === 'lajota394' || kindCanvas === 'ceramica41' || kindCanvas === 'concreto')) {
+      const N = kindCanvas === 'concreto' ? 512 : 512, cv = document.createElement('canvas'); cv.width = cv.height = N;
+      const g = cv.getContext('2d');
+      if (kindCanvas === 'lajota394') {
+        g.fillStyle = '#c4c6c6'; g.fillRect(0, 0, N, N);
+        for (let i = 0; i < 9000; i++) { const v = 150 + (Math.random() * 70 | 0); g.fillStyle = 'rgba(' + v + ',' + v + ',' + (v + 3) + ',0.55)'; g.fillRect(Math.random() * N, Math.random() * N, 1 + Math.random() * 2.2, 1 + Math.random() * 2.2); }   /* granilha antiderrapante */
+        for (let i = 0; i < 900; i++) { g.fillStyle = 'rgba(245,246,246,0.6)'; g.fillRect(Math.random() * N, Math.random() * N, 1.5, 1.5); }
+        const j = N / 394 * 3 / 2; g.strokeStyle = '#4e4640'; g.lineWidth = j * 2; g.strokeRect(j, j, N - 2 * j, N - 2 * j);   /* rejunte ~3 mm escuro (meia junta em cada borda) */
+      } else if (kindCanvas === 'ceramica41') {
+        const gr = g.createLinearGradient(0, 0, N, N); gr.addColorStop(0, '#f7f7f5'); gr.addColorStop(0.55, '#eeeeec'); gr.addColorStop(1, '#f4f4f2'); g.fillStyle = gr; g.fillRect(0, 0, N, N);
+        for (let i = 0; i < 600; i++) { g.fillStyle = 'rgba(210,210,206,0.25)'; g.fillRect(Math.random() * N, Math.random() * N, 2, 2); }
+        const j = N / 410 * 2.5 / 2; g.strokeStyle = '#8a7b6c'; g.lineWidth = j * 2; g.strokeRect(j, j, N - 2 * j, N - 2 * j);
+      } else {
+        g.fillStyle = '#a3a5a4'; g.fillRect(0, 0, N, N);
+        for (let i = 0; i < 7000; i++) { const k = Math.random() * 44 - 22 | 0, c = 163 + k; g.fillStyle = 'rgba(' + c + ',' + (c + 2) + ',' + (c + 1) + ',0.35)'; g.fillRect(Math.random() * N, Math.random() * N, 2 + Math.random() * 4, 2 + Math.random() * 4); }
+        for (let i = 0; i < 26; i++) { const x = Math.random() * N; g.fillStyle = 'rgba(70,72,70,0.10)'; g.fillRect(x, 0, 8 + Math.random() * 20, N); }
+        for (let i = 0; i < 300; i++) { g.fillStyle = 'rgba(40,40,40,0.4)'; g.beginPath(); g.arc(Math.random() * N, Math.random() * N, 0.6 + Math.random() * 1.4, 0, Math.PI * 2); g.fill(); }
+      }
+      base = new THREE.CanvasTexture(cv); base.wrapS = base.wrapT = THREE.RepeatWrapping; base.anisotropy = 8;
+      this._texturaProceduralCache[cacheKeyCanvas] = base;
+    }
     if (!base) {
       const CANVAS_PX = kind === 'lajota30' ? 1024 : 256;   // [88ª] 1024 px por 300 mm: o rejunte de 1 mm fica com ~3,4 px
       const canvas = document.createElement('canvas');
@@ -4359,7 +4661,7 @@ class Engine3D {
     if (!tex) {
       tex = base.clone();
       tex.needsUpdate = true;
-      tex.repeat.set(rw / TAMANHO_LAJOTA_M, rd / TAMANHO_LAJOTA_M);
+      tex.repeat.set(rw / TX, rd / TZ);   /* [235ª] ladrilho retangular (TX × TZ) */
       this._texturaProceduralCache[cacheKeyRepeat] = tex;
     }
     return tex;
@@ -4424,11 +4726,12 @@ class Engine3D {
    *  aqui por cima duplicaria a transformação. */
   _buildOneObjectMesh(obj, wireframe, colWireframe) {
     const childrenBefore = this._group.children.length;
-    const baseYExtra = (obj.piso || 0) * (this.mapData?.alturaPiso || 2.8) + (obj.elevacao || 0);
+    const baseYExtra = (obj.piso || 0) * (this.mapData?.alturaPiso || 2.8) + (obj.elevacao || 0) + this._liftLaje(obj);   // [312ª] apoio na laje
     this._assocDestaqueFeito = false;
     this._itemBadgeTop = null;   // [30/09/2026] NOVO (16ª rodada) — ver _alteracaoBadgeY
     this._caixaFallbackObj = null;   // [30/09/2026] NOVO (21ª rodada) — caixa delimitadora do objeto ANTES dos destaques (ver fallback dos selos)
     this._alteracaoDestaqueFeito = false;   // [30/09/2026] NOVO (15ª rodada) — ver fallback dos selos Histórico/Especificações abaixo
+    this._customMeshFeito350 = null;
     this._buildOneObjectMeshCore(obj, wireframe, colWireframe);
     this._applyObjectExtraTransform(obj, baseYExtra, childrenBefore);
     // [01/10/2026] NOVO (37ª rodada) — sombras: em QUALQUER builder, as malhas novas (lambert/standard/phong, não Basic/vidro) projetam e recebem sombra.
@@ -4524,7 +4827,11 @@ class Engine3D {
    *  vivo nesta sessão, preferi não arriscar uma fórmula nova de bounding
    *  box errada silenciosamente. */
   _applyObjectExtraTransform(obj, baseY, childrenBefore) {
-    if (!obj || !this._group || obj.customMesh) return;
+    /* [350ª] pedido: "No Modelador, as mudanças (projetor girado 180° em X) não valem depois de sair." CAUSA (reproduzida): ao sair, o Modelador
+       grava obj.customMesh (a caixa-semente) junto com customMeshXform; o projetor (e outros tipos com construtor próprio) continua desenhado
+       pelo construtor DELE, que ignora customMesh — e aqui o giro/escala era pulado só porque obj.customMesh existia. Agora só pula quando a
+       malha foi de fato desenhada por _buildCustomMeshObject (lá o giro já vai nos vértices). */
+    if (!obj || !this._group || (obj.customMesh && this._customMeshFeito350 === obj.id)) return;
     const xf = obj.customMeshXform;
     if (!xf) return;
     const rotX = xf.rotX || 0, rotZ = xf.rotZ || 0;
@@ -4641,6 +4948,8 @@ class Engine3D {
     return obj.tipo === 'escada';
   }
 
+  /** [312ª] quanto o objeto sobe por estar apoiado no topo de uma laje (ver Mapping.apoioLaje) — 0 sem Mapping */
+  _liftLaje(obj) { try { return (window.Mapping && Mapping.apoioLaje && this.mapData) ? Mapping.apoioLaje(this.mapData, obj, this.mapData.alturaPiso || 2.8) : 0; } catch (e) { return 0; } }
   _buildOneObjectMeshCore(obj, wireframe, colWireframe) {
     const THREE = this.THREE;
     // `obj.elevacao` (metros ACIMA do chão do piso, distinto de `obj.piso`
@@ -4649,7 +4958,7 @@ class Engine3D {
     // manda a altura de onde bateu, ver view3d.js raycastSurface) e
     // "a luminária... por padrão, ela fica a 3 metros do chão" (ver
     // Mapping.addObject). 0 por padrão = comportamento de sempre (chão).
-    const baseY = (obj.piso || 0) * (this.mapData?.alturaPiso || 2.8) + (obj.elevacao || 0);
+    const baseY = (obj.piso || 0) * (this.mapData?.alturaPiso || 2.8) + (obj.elevacao || 0) + this._liftLaje(obj);   // [312ª] objeto cuja base cai dentro da espessura de uma laje sobe para o topo dela (Mapping.apoioLaje)
     // Malha CUSTOMIZADA (pedido do usuário, 28/08/2026 — "Modelador 3D", ver
     // js/modeler/*.js): objeto modelado vértice-a-vértice pelo usuário (ao
     // invés de uma das formas fixas de OBJECT3D_PROFILES/retangulo/poligono
@@ -4973,7 +5282,7 @@ class Engine3D {
     let mapaProcedural = null;
     if (!wireframe) {
       // [88ª] desenho de referência escolhido no painel (Piso/Teto): ver PisoCustom.padraoDe/kindDe
-      const PCx = window.PisoCustom, kindPad = PCx && (obj.tipo === 'piso' || obj.tipo === 'teto-modular') ? PCx.kindDe(PCx.padraoDe(obj)) : null;
+      const PCx = window.PisoCustom, kindPad = PCx && (obj.tipo === 'piso' || obj.tipo === 'teto-modular') ? PCx.kindDe(PCx.padraoDe(obj), obj) : null;
       if (kindPad) mapaProcedural = this._getProceduralFloorTexture(kindPad, perfil.w, perfil.d);
     }
     const mat = wireframe
@@ -5247,9 +5556,133 @@ class Engine3D {
       meshesAdded.forEach((m) => { m.userData.pick = pick; this._pickMeshes.push(m); });
   }
 
+  /** [218ª] JANELAS MEDIDAS PELO USUÁRIO (com fotos) — pedido verbatim: "janela menor com armação de alumínio: altura 46cm; largura 215,5cm. A parte
+   *  esquerda dá para abrir com a alavanca de alumínio à esquerda" · "janela maior com armação de alumínio: altura 116,5cm; largura 341cm. Tem 3
+   *  folhas e dois trilhos. janela 1 à direita (trilho de dentro): 92,3cm; janela 2 no meio (trilho de dentro): 123,1cm; janela 3 à esquerda
+   *  (trilho de fora): 123,1cm. Cada trilho tem 1,6cm e entre eles há 2,6cm" · "janela menor com armação de madeira (uma janela): 107 × 62,8cm.
+   *  A moldura tem espessura de 1,2cm e largura de 4,3cm" · "(duas janelas): largura entre o lado esquerdo da haste de madeira central e a parte
+   *  externa da moldura à direita: 117,3cm; altura 63cm; moldura 4,5cm de largura e 1,5cm de espessura".
+   *  Desenho paramétrico (segue Largura/Altura do painel; os tipos preenchem as medidas medidas ao serem escolhidos — WINDOW_TYPES.preset).
+   *  `el.aberta`: basculante → a folha esquerda abre ~25° (eixo no topo, para fora); correr → a folha da direita corre por trás da do meio. */
+  _buildJanelaDetalhada(el, mapData, det) {
+    const THREE = this.THREE, wireframe = this.mode === 'wireframe', colWireframe = 0x78c8ff;
+    const tipos = window.WINDOW_TYPES || {};
+    const pos = (typeof Mapping !== 'undefined') ? Mapping.resolveDoorWindowPos(mapData, el) : { x: el.x, y: el.y, angulo: el.angulo || 0 };
+    const W = el.largura || 1.2, H = el.altura || 1.2;
+    const parede = el.parentWallId ? (mapData.walls || []).find((w) => w.id === el.parentWallId) : null;
+    const pisoY = ((parede ? parede.piso : el.piso) || 0) * (mapData.alturaPiso || 2.8);
+    const baseY = (el.alturaPeitoril != null ? el.alturaPeitoril : 1) + pisoY + (el.elevacaoBase || 0);
+    const corFrame = el.colorRGB ? ((el.colorRGB[0] << 16) | (el.colorRGB[1] << 8) | el.colorRGB[2]) : this._colorFromHex3D(tipos[el.tipo] && tipos[el.tipo].frameColor, 0xd6d9dc);
+    const mat = wireframe ? new THREE.MeshBasicMaterial({ color: colWireframe, wireframe: true }) : new THREE.MeshLambertMaterial({ color: corFrame });
+    const parts = [];
+    const caixa = (w, h, d, lx, ly, lz, rx) => { const m = new THREE.Mesh(new THREE.BoxGeometry(Math.max(0.001, w), Math.max(0.001, h), Math.max(0.001, d)), mat); if (rx) m.rotation.x = rx; parts.push({ mesh: m, lx, ly, lz }); };
+    const anel = (w, h, d, b, lx, ly, lz) => this._buildFrameRingParts(w, h, d, b, mat).forEach((p) => parts.push(Object.assign({}, p, { lx: p.lx + lx, ly: p.ly + ly, lz: p.lz + lz })));
+    const vidro = (w, h, lx, ly, lz, rx) => { const g = this._buildGlassPane(Math.max(0.02, w), Math.max(0.02, h)); if (rx) g.rotation.x = rx; parts.push({ mesh: g, lx, ly, lz }); };
+    if (det === 'basculante') {
+      const b = 0.03, d = 0.06, mont = 0.035, wi = W - 2 * b, hi = H - 2 * b;
+      anel(W, H, d, b, 0, 0, 0);
+      const wl = (wi - mont) * 0.52, wr = wi - mont - wl, xl = -W / 2 + b + wl / 2, xr = W / 2 - b - wr / 2;
+      caixa(mont, hi, d, -W / 2 + b + wl + mont / 2, 0, 0);                                   /* montante central */
+      const abre = el.aberta ? -25 * Math.PI / 180 : 0, fb = 0.025;
+      /* folha esquerda (basculante: gira no eixo de cima, para fora) */
+      const hl = hi, cy = H / 2 - b - (hl / 2) * Math.cos(abre), cz = (hl / 2) * Math.sin(-abre) * 1;
+      this._buildFrameRingParts(wl, hl, 0.025, fb, mat).forEach((p) => { p.mesh.rotation.x = abre; const yy = p.ly * Math.cos(abre) - p.lz * Math.sin(abre), zz = p.ly * Math.sin(abre) + p.lz * Math.cos(abre); parts.push(Object.assign({}, p, { lx: p.lx + xl, ly: yy + (cy - 0), lz: zz + cz })); });
+      vidro(wl - 2 * fb, hl - 2 * fb, xl, cy, cz, abre);
+      anel(wr, hi, 0.025, fb, xr, 0, 0); vidro(wr - 2 * fb, hi - 2 * fb, xr, 0, 0);            /* folha direita (fixa) */
+      /* alavanca de alumínio à esquerda: haste vertical descendo ~55 cm do pé da folha, com o punho */
+      const xa = -W / 2 + b + 0.06, ya = -H / 2 - 0.275;
+      caixa(0.012, 0.55, 0.012, xa, ya, 0.04); caixa(0.03, 0.08, 0.02, xa, ya - 0.3, 0.04); caixa(0.012, 0.012, 0.05, xa, -H / 2 + 0.01, 0.03);
+    } else if (det === 'correr3') {
+      /* moldura + 2 trilhos de 1,6 cm com 2,6 cm entre eles; folhas: direita 92,3 (dentro), meio 123,1 (dentro), esquerda 123,1 (fora) */
+      const b = 0.0125, dTot = 0.016 * 2 + 0.026 + 0.012, wi = W - 2 * b, hi = H - 2 * b, k = wi / 3.385;
+      anel(W, H, dTot, b, 0, 0, 0);
+      const zIn = (0.026 / 2 + 0.008), zOut = -zIn;                                            /* "dentro" = +z (lado de quem olha a janela pelo ambiente) */
+      [zIn, zOut].forEach((z) => { caixa(wi, 0.012, 0.016, 0, -H / 2 + b + 0.006, z); caixa(wi, 0.012, 0.016, 0, H / 2 - b - 0.006, z); });
+      const fb = 0.04, folhas = [[0.923, 'dir', zIn], [1.231, 'meio', zIn], [1.231, 'esq', zOut]];
+      const xRight = W / 2 - b;
+      let xDir = xRight - 0.923 * k / 2;
+      if (el.aberta) xDir -= 0.923 * k * 0.9;                                                  /* aberta: a folha da direita corre para trás da do meio */
+      const xs = { dir: xDir, meio: xRight - 0.923 * k - 1.231 * k / 2, esq: -W / 2 + b + 1.231 * k / 2 };
+      folhas.forEach(([w0, nome, z]) => { const w = w0 * k, x = xs[nome]; anel(w, hi - 0.024, 0.016, fb, x, 0, nome === 'dir' && el.aberta ? z + 0.0001 : z); vidro(w - 2 * fb, hi - 0.024 - 2 * fb, x, 0, z); });
+    } else if (det === 'madeira1' || det === 'madeira2') {
+      /* moldura de madeira (largura 4,3/4,5 cm, espessura 1,2/1,5 cm de cada lado da parede) + batente + vidro fixo */
+      const n = det === 'madeira2' ? 2 : 1, mw = det === 'madeira2' ? 0.045 : 0.043, me = det === 'madeira2' ? 0.015 : 0.012, wj = W / n;
+      for (let i = 0; i < n; i++) {
+        const cx = -W / 2 + wj * (i + 0.5);
+        anel(wj, H, 0.05, mw, cx, 0, 0);                                                        /* batente/caixilho */
+        [-1, 1].forEach((sd) => anel(wj + 0.01, H + 0.01, me, mw, cx, 0, sd * (0.05 / 2 + me / 2)));   /* moldura nas duas faces */
+        vidro(wj - 2 * mw, H - 2 * mw, cx, 0, 0);
+      }
+    } else if (det === 'madeira3relevos' || det === 'madeira3relevos1') {   /* [333ª] "uma janela de madeira como a 'Madeira – dois vidros fixos com haste central' mas com um vidro só": madeira3relevos1 = a mesma moldura, sem a haste, um vidro único */
+      /* [220ª] "Janela 1" medida pelo usuário: 235,5 × 118 cm de fora a fora, 101,5 cm do chão; moldura de cantos a 45°.
+       * Frente (+z): 3 relevos — externa 4,5 × 1,2 cm, do meio 1 × 0,5 cm, interna (o forro do vão) 1 × 17 cm. Trás (−z): 2 relevos —
+       * externa 1,5 × 4,5 cm e a mesma interna. Haste vertical central de 3,3 cm (na frente + uma madeira de 1,5 × 1 cm de cima a baixo);
+       * 110 cm da face interna do forro esquerdo até a face direita da haste (igual do outro lado); vidro 3 cm atrás da face da frente.
+       * ESTIMADO pela foto: a tábua lisa entre a moldura externa e o filete (3,9 cm, 0,7 cm de espessura) e os baguetes do vidro (1,5 cm). */
+      const madH = wireframe ? mat : new THREE.MeshLambertMaterial({ color: corFrame }), madV = wireframe ? mat : new THREE.MeshLambertMaterial({ color: new THREE.Color(corFrame).multiplyScalar(0.86) });
+      const kx = W / 2.355, ky = H / 1.18;   /* esticada pelo painel: medidas proporcionais */
+      const vaoW = (1.10 * 2 - 0.033) * kx, faixa = (W - vaoW) / 2, vaoH = H - 2 * faixa, ej = 0.01;
+      const espP = Math.max(0.06, (parede && parede.espessura) || 0.12), jd = Math.max(0.17, espP), zF = jd / 2, zT = -jd / 2;
+      /* anel de 4 trapézios (cantos a 45°), largura `b`, espessura `d`, com a face de trás em z0 (sentido sd = +1 frente, −1 trás) */
+      const anel45 = (w, h, b, d, z0, sd) => {
+        const lados = [
+          [[-w / 2, h / 2], [w / 2, h / 2], [w / 2 - b, h / 2 - b], [-w / 2 + b, h / 2 - b], madH],
+          [[-w / 2, -h / 2], [-w / 2 + b, -h / 2 + b], [w / 2 - b, -h / 2 + b], [w / 2, -h / 2], madH],
+          [[-w / 2, -h / 2], [-w / 2, h / 2], [-w / 2 + b, h / 2 - b], [-w / 2 + b, -h / 2 + b], madV],
+          [[w / 2, -h / 2], [w / 2 - b, -h / 2 + b], [w / 2 - b, h / 2 - b], [w / 2, h / 2], madV],
+        ];
+        lados.forEach(([a, b2, c, e, m]) => {
+          const sh = new THREE.Shape(); sh.moveTo(a[0], a[1]); sh.lineTo(b2[0], b2[1]); sh.lineTo(c[0], c[1]); sh.lineTo(e[0], e[1]); sh.closePath();
+          const g = new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: false }); g.translate(0, 0, sd > 0 ? z0 : z0 - d);
+          parts.push({ mesh: new THREE.Mesh(g, m), lx: 0, ly: 0, lz: 0 });
+        });
+      };
+      /* forro do vão (camada interna 1 × 17 cm) */
+      caixa(vaoW + 2 * ej, ej, jd, 0, vaoH / 2 + ej / 2, 0); caixa(vaoW + 2 * ej, ej, jd, 0, -vaoH / 2 - ej / 2, 0);
+      caixa(ej, vaoH, jd, -vaoW / 2 - ej / 2, 0, 0); caixa(ej, vaoH, jd, vaoW / 2 + ej / 2, 0, 0);
+      /* frente: externa 4,5 × 1,2; tábua lisa (estimada) 0,7; filete do meio 1 × 0,5 junto do vão */
+      anel45(W, H, 0.045 * kx, 0.012, zF, 1);
+      anel45(W - 2 * 0.045 * kx, H - 2 * 0.045 * kx, faixa - 0.045 * kx - ej, 0.007, zF, 1);
+      anel45(vaoW + 2 * ej + 0.02, vaoH + 2 * ej + 0.02, 0.01, 0.007 + 0.005, zF, 1);
+      /* trás: externa 1,5 × 4,5 e a tábua lisa */
+      anel45(W, H, 0.045 * kx, 0.015, zT, -1);
+      anel45(W - 2 * 0.045 * kx, H - 2 * 0.045 * kx, faixa - 0.045 * kx - ej, 0.007, zT, -1);
+      /* haste vertical central (3,3 cm) + madeira de 1,5 × 1 cm na frente, de baixo a cima */
+      const umVidro = det === 'madeira3relevos1', hasteW = umVidro ? 0 : 0.033;
+      if (!umVidro) { caixa(0.033, vaoH, jd, 0, 0, 0); caixa(0.015, vaoH, 0.01, 0, 0, zF + 0.005); }
+      /* vidros (3 cm atrás da face da frente) e baguetes estimados de 1,5 cm nas duas faces do vidro */
+      const zv = zF - 0.03, wv = umVidro ? vaoW : (vaoW - hasteW) / 2;
+      (umVidro ? [1] : [-1, 1]).forEach((sx) => {
+        const xc = umVidro ? 0 : sx * (hasteW / 2 + wv / 2);
+        vidro(wv - 0.004, vaoH - 0.004, xc, 0, zv);
+        [-1, 1].forEach((sz) => { const zb = zv + sz * 0.0075; caixa(wv, 0.015, 0.012, xc, vaoH / 2 - 0.0075, zb); caixa(wv, 0.015, 0.012, xc, -vaoH / 2 + 0.0075, zb); caixa(0.015, vaoH, 0.012, xc - sx * (wv / 2 - 0.0075), 0, zb); caixa(0.015, vaoH, 0.012, xc + sx * (wv / 2 - 0.0075), 0, zb); });
+      });
+      void ky;
+    }
+    const rotY = objAnguloToRotY(pos.angulo || 0), cosR = Math.cos(rotY), sinR = Math.sin(rotY), meshes = [];
+    parts.forEach(({ mesh, lx, ly, lz }) => {
+      mesh.position.set(pos.x + lx * cosR + lz * sinR, baseY + H / 2 + ly, pos.y - lx * sinR + lz * cosR);
+      mesh.rotation.y = rotY; mesh.rotation.order = 'YXZ';
+      this._group.add(mesh); meshes.push(mesh);
+    });
+    const half = { x: W / 2, y: H / 2, z: 0.05 }, posPick = { x: pos.x, y: baseY + H / 2, z: pos.y };
+    const pick = { id: el.id, type: 'janela', ref: el, pos: posPick, center: posPick, radius: Math.max(W, H) / 2, obb: { half, rotY } };
+    this.pickables.push(pick);
+    meshes.forEach((m) => { m.userData.pick = pick; this._pickMeshes.push(m); });
+  }
+
   /** Molde editado em "Acessar modelos" para Porta/Janela/Parede (elementos gerados por código): devolve a geometria do
    *  molde (nível detalhado, senão low poly) centralizada e esticada para caber em `w` x `h` x `d` (largura, altura,
    *  espessura/comprimento), ou null quando não há molde salvo — nesse caso vale o desenho padrão por código. */
+  /** [287ª] Para cada parede: [ponta 1 encosta em outra parede?, ponta 2?] — a até meia espessura (mín. 1 cm) da ponta ou do eixo de outra
+   *  parede (a MESMA regra de MapView._wallPontasConectadas284, para o 2D e o 3D terem o mesmo comprimento). */
+  _pontasConectadas287(walls) {
+    const L = walls || [], out = new Map();
+    const perto = (px, py, w, tol) => { const dx = w.x2 - w.x1, dy = w.y2 - w.y1, l2 = dx * dx + dy * dy || 1e-12, t = Math.max(0, Math.min(1, ((px - w.x1) * dx + (py - w.y1) * dy) / l2)); return Math.hypot(w.x1 + dx * t - px, w.y1 + dy * t - py) <= tol; };
+    if (L.length > 4000) { L.forEach((w) => out.set(w.id, [false, false])); return out; }   /* mapas enormes: evita o O(n²) — pontas exatas */
+    L.forEach((w) => { const r = [false, false]; [[w.x1, w.y1], [w.x2, w.y2]].forEach(([px, py], k) => { for (const o of L) { if (o === w || (o.piso || 0) !== (w.piso || 0)) continue; const tol = Math.max(0.01, Math.max(+w.espessura || 0.12, +o.espessura || 0.12) / 2 + 0.005); if (perto(px, py, o, tol)) { r[k] = true; break; } } }); out.set(w.id, r); });
+    return out;
+  }
   _moldeGeoAjustada(tipo, w, h, d) {
     const THREE = this.THREE;
     const m = this._objectModelsByTipo && this._objectModelsByTipo[tipo];
@@ -5269,7 +5702,9 @@ class Engine3D {
     const THREE = this.THREE;
     const wireframe = this.mode === 'wireframe';
     const colWireframe = 0x78c8ff; // MESMA constante de `setScene`
-    const wallThickness = WALL_THICKNESS_3D;
+    /* [235ª] porta/janela presa acompanha a espessura da SUA parede (antes sempre 12 cm) */
+    const _pw = el && el.parentWallId && mapData && (mapData.walls || []).find((w) => w.id === el.parentWallId);
+    const wallThickness = _pw && +_pw.espessura > 0 ? Math.max(0.005, +_pw.espessura) : WALL_THICKNESS_3D;
     const DOOR_TYPES3D = window.DOOR_TYPES || {};
     const WINDOW_TYPES3D = window.WINDOW_TYPES || {};
     const colorFromHex = (hex, fallback) => this._colorFromHex3D(hex, fallback);
@@ -5292,9 +5727,22 @@ class Engine3D {
         this._applyGrupoOpacidadeDestaque(el, childrenBefore, wireframe);
         return;
       }
-      const pos = (typeof Mapping !== 'undefined') ? Mapping.resolveDoorWindowPos(mapData, el) : { x: el.x, y: el.y, angulo: el.angulo || 0 };
-      const largura = el.largura || (kind === 'porta' ? 0.8 : 1.2);
-      const altura = el.altura || (kind === 'porta' ? 2.1 : 1.2);
+      /* [218ª] janelas medidas pelo usuário (basculante de alumínio, correr 3 folhas, madeira 1 e 2 janelas) — desenho próprio */
+      const detJ = kind === 'janela' && WINDOW_TYPES3D[el.tipo] && WINDOW_TYPES3D[el.tipo].detalhe;
+      if (detJ && !this._moldeGeoAjustada('janela', 1, 1, 1)) {
+        this._buildJanelaDetalhada(el, mapData, detJ);
+        this._applyGrupoOpacidadeDestaque(el, childrenBefore, wireframe);
+        return;
+      }
+      const pos0331 = (typeof Mapping !== 'undefined') ? Mapping.resolveDoorWindowPos(mapData, el) : { x: el.x, y: el.y, angulo: el.angulo || 0 };
+      /* [331ª] "As portas 1, 2 e 3 [...] Deve ser possivel habilitar o marco delas, assim como as demais." + "Deve ser possível definir as
+         medidas do marco da porta [...] controlar a posição da porta em relação ao marco (mais para dentro ou mais para fora)" — nas portas
+         genéricas (Padrão/Madeira/Metal), com el.marco331.ativo o vão ganha o marco (2 montantes + travessa, largura e profundidade
+         editáveis) e a folha fica por dentro dele; el.marco331.posFolha desloca a folha no sentido da espessura da parede (m, + = frente). */
+      const MC331 = (kind === 'porta' && window.Marco331) ? Marco331.cfg(el, _pw) : null, mc331 = MC331 && MC331.ativo ? MC331.largura : 0;
+      const pos = (MC331 && MC331.posFolha) ? { x: pos0331.x - Math.sin(pos0331.angulo || 0) * MC331.posFolha, y: pos0331.y + Math.cos(pos0331.angulo || 0) * MC331.posFolha, angulo: pos0331.angulo, wall: pos0331.wall } : pos0331;
+      const largura = (el.largura || (kind === 'porta' ? 0.8 : 1.2)) - 2 * mc331;
+      const altura = (el.altura || (kind === 'porta' ? 2.1 : 1.2)) - mc331;
       // NOVO (01/09/2026), item GRANDE #9 — "andares de verdade" (ver
       // comentário grande em Mapping.addWall/addDoor/addWindow, js/
       // mapping.js). PRESA numa parede (parentWallId): usa o piso DA PAREDE
@@ -5314,7 +5762,7 @@ class Engine3D {
       // nascendo no chão (não soma `alturaPeitoril`), mas ainda soma
       // `elevacaoBase` — uma porta apoiada em cima de um piso elevado deve
       // nascer no TOPO desse piso.
-      const baseY = (kind === 'porta' ? 0 : (el.alturaPeitoril || 0)) + pisoY + (el.elevacaoBase || 0);
+      const baseY = (el.alturaPeitoril || 0) + pisoY + (el.elevacaoBase || 0);   /* [214ª] porta também respeita a altura em relação ao piso (Y local = elevacaoBase + alturaPeitoril, campo do painel) — antes a porta ficava sempre no nível do piso */
       const tipos = kind === 'porta' ? DOOR_TYPES3D : WINDOW_TYPES3D;
       const corHex = el.colorRGB
         ? (el.colorRGB[0] << 16) | (el.colorRGB[1] << 8) | el.colorRGB[2]
@@ -5406,7 +5854,7 @@ class Engine3D {
       // comportamento padrão pra porta sem Script.
       if (kind === 'porta') {
         const openDeg = (el.anguloAbertura !== undefined && el.anguloAbertura !== null)
-          ? Math.max(0, Math.min(90, el.anguloAbertura))
+          ? Math.max(0, Math.min(135, el.anguloAbertura))
           : (el.aberta ? 90 : 0);
         const phi = openDeg * Math.PI / 180;
         // Porta ABERTA (phi>0): a folha gira a partir da DOBRADIÇA, igual ao
@@ -5429,7 +5877,8 @@ class Engine3D {
         const hingeX = pos.x + alongX * hingeSign * (largura / 2);
         const hingeZ = pos.y + alongY * hingeSign * (largura / 2);
         const v0x = -hingeSign * alongX * (largura / 2), v0z = -hingeSign * alongY * (largura / 2);
-        const v1x = perpX * (largura / 2), v1z = perpY * (largura / 2);
+        const sentidoPorta = el.sentidoAbertura === 'tras' ? -1 : 1;   /* [223ª] para que lado da parede a folha abre (frente/trás) */
+        const v1x = perpX * sentidoPorta * (largura / 2), v1z = perpY * sentidoPorta * (largura / 2);
         meshX = hingeX + Math.cos(phi) * v0x + Math.sin(phi) * v1x;
         meshZ = hingeZ + Math.cos(phi) * v0z + Math.sin(phi) * v1z;
         // CORRIGIDO (29/09/2026), pedido verbatim: "quando está marcado
@@ -5454,7 +5903,7 @@ class Engine3D {
         // uma das duas arestas fica a distância exatamente 0 da dobradiça
         // em TODO quadro, para os dois lados — antes, isso só acontecia pro
         // lado "direita".
-        meshRotY = rotY + hingeSign * phi;
+        meshRotY = rotY + hingeSign * phi * sentidoPorta;
       }
       // `partsLocal` — UMA peça (porta) ou VÁRIAS (moldura+vidro da janela,
       // ver acima): cada uma em coordenadas LOCAIS (lx/lz giram junto com
@@ -5504,7 +5953,12 @@ class Engine3D {
         // id), NÃO em `el` — ver comentário grande em `setScene` sobre por
         // que anexar um THREE.Mesh direto na entidade persistida quebrava
         // o salvamento no IndexedDB.
-        const rt = { leafMesh: meshesAdded[0] || null, pivotInfo: { pos, largura, altura, baseY, rotY }, manetaMesh: null };
+        if (mc331 > 0 && window.Marco331) { try { Marco331.construir(this, el, pos0331, el.largura || 0.8, el.altura || 2.1, baseY, wallThickness, MC331, corHex, wireframe); } catch (e) { /* ignora */ } }   /* [331ª] marco */
+        /* [332ª] "Ao variar as dimensões das portas, elas devem continuar abrindo e fechando." — ao refazer a porta (mudou largura/altura) a
+           folha é montada no ângulo gravado (aberta), mas o estado da animação começava em 0°: o próximo "abrir/fechar" achava que estava
+           fechada e mandava abrir de novo — nada se movia. O estado agora nasce no mesmo ângulo em que a folha foi montada. */
+        const ang0332 = (el.anguloAbertura !== undefined && el.anguloAbertura !== null && el.anguloAbertura !== '') ? Math.max(0, Math.min(135, +el.anguloAbertura)) : (el.aberta ? 90 : 0);
+        const rt = { leafMesh: meshesAdded[0] || null, pivotInfo: { pos, largura, altura, baseY, rotY }, manetaMesh: null, anguloAtualAnim: ang0332 };
         this._doorRuntime.set(el.id, rt);
         // [13/09/2026] NOVO — variante "porta com maçaneta" (pedido do
         // usuário: "faça uma porta com maçaneta e deve ter um script para
@@ -5680,13 +6134,22 @@ class Engine3D {
    *  tickEntity`). */
   _syncScriptedObjectTransforms(mapData) {
     if (!this._pickMeshes || !this._pickMeshes.length) return;
-    const objIndex = new Map((mapData?.objects || []).map((o) => [o.id, o]));
-    for (const mesh of this._pickMeshes) {
+    /* [241ª] antes: um Map novo com os 23 mil objetos e uma volta em todas as malhas clicáveis A CADA QUADRO. Agora o índice e a lista das
+       malhas com script são refeitos só quando o mapa/a lista mudam (ou a cada 2 s). */
+    const objs = mapData?.objects || [], pm = this._pickMeshes, ag = performance.now(); let SC = this._ssc;
+    if (!SC || SC.objs !== objs || SC.no !== objs.length || SC.pm !== pm || SC.np !== pm.length || ag - SC.t > 10000) {   /* [242ª] 10 s (o índice dos 23 mil objetos era refeito a cada 2 s) */
+      SC = this._ssc = { objs, no: objs.length, pm, np: pm.length, t: ag, idx: new Map(objs.map((o) => [o.id, o])), malhas: pm.filter((m) => m.userData && m.userData._scriptBase) };
+    }
+    const objIndex = SC.idx;
+    /* [242ª] só as malhas de objetos com a lógica ATIVA (chunk/setor da câmera): a lista é refeita junto com a dos scripts (Desempenho) */
+    const Dsp = window.Desempenho;
+    if (Dsp && Dsp.ativo && (SC.lsRef !== Dsp._ls || !SC.ativas)) { SC.lsRef = Dsp._ls; SC.ativas = SC.malhas.filter((m) => { const o = objIndex.get(m.userData._scriptBase && m.userData._scriptBase.objId); return o && Dsp.ativo(o); }); }
+    for (const mesh of (SC.ativas || SC.malhas)) {
       const base = mesh.userData._scriptBase;
       if (!base) continue;
       const obj = objIndex.get(base.objId);
       if (!obj) continue;
-      const baseY = (obj.piso || 0) * (this.mapData?.alturaPiso || 2.8) + (obj.elevacao || 0);
+      const baseY = (obj.piso || 0) * (this.mapData?.alturaPiso || 2.8) + (obj.elevacao || 0) + this._liftLaje(obj);   // [312ª]
       mesh.position.set(obj.x + base.offX, baseY + base.offY, obj.y + base.offZ);
       mesh.rotation.y = objAnguloToRotY(obj.angulo);
       // [30/09/2026] CORRIGIDO — ver comentário grande em `_tagScriptBase`
@@ -5788,7 +6251,7 @@ class Engine3D {
       const info = rt?.pivotInfo;
       if (!rt || !mesh || !info) continue;
       const targetDeg = (el.anguloAbertura !== undefined && el.anguloAbertura !== null)
-        ? Math.max(0, Math.min(90, el.anguloAbertura))
+        ? Math.max(0, Math.min(135, el.anguloAbertura))
         : (el.aberta ? 90 : 0);
       // [13/09/2026] NOVO — animação da MAÇANETA (variante `el.comManeneta`,
       // ver `buildDoorOrWindowMesh` acima). Só entra pra portas que TÊM a
@@ -5859,7 +6322,11 @@ class Engine3D {
       if (rt.anguloAtualAnim === undefined || rt.anguloAtualAnim === null) rt.anguloAtualAnim = targetDeg;
       const diff = targetDeg - rt.anguloAtualAnim;
       if (Math.abs(diff) < 0.05) {
-        if (rt.anguloAtualAnim === targetDeg) continue; // já parado no alvo — nada a recalcular
+        /* [347ª] "Se uma porta está com o campo 'Aberta (3D)' ativado, então, o teste inicial do raycaster acaba destacando como se ela ainda estivesse
+         * fechada no 3D." — na 1ª passada a porta já nasce no alvo (aberta) e este `continue` pulava a atualização da caixa de mira (pick.pos/obb),
+         * que ficava na posição fechada até fechar e abrir de novo. Agora a 1ª passada sempre posiciona folha e mira. */
+        if (rt.anguloAtualAnim === targetDeg && rt._posta347) continue; // já parado no alvo — nada a recalcular
+        rt._posta347 = true;
         rt.anguloAtualAnim = targetDeg;
       } else {
         const step = DEG_PER_SEC * Math.max(0, dt || 0);
@@ -5885,7 +6352,8 @@ class Engine3D {
       const hingeX = pos.x + alongX * hingeSign * (largura / 2);
       const hingeZ = pos.y + alongY * hingeSign * (largura / 2);
       const v0x = -hingeSign * alongX * (largura / 2), v0z = -hingeSign * alongY * (largura / 2);
-      const v1x = perpX * (largura / 2), v1z = perpY * (largura / 2);
+      const sentidoPorta = el.sentidoAbertura === 'tras' ? -1 : 1;   /* [223ª] lado para o qual a folha abre */
+      const v1x = perpX * sentidoPorta * (largura / 2), v1z = perpY * sentidoPorta * (largura / 2);
       const meshX = hingeX + Math.cos(phi) * v0x + Math.sin(phi) * v1x;
       const meshZ = hingeZ + Math.cos(phi) * v0z + Math.sin(phi) * v1z;
       mesh.position.set(meshX, baseY + altura / 2, meshZ);
@@ -5894,7 +6362,7 @@ class Engine3D {
       // precisa do MESMO `hingeSign` já usado na posição, senão a folha gira
       // no sentido errado pra dobradiça "esquerda" e parece deslizar em vez
       // de girar em torno da dobradiça.
-      const novoMeshRotY = rotY + hingeSign * phi;
+      const novoMeshRotY = rotY + hingeSign * phi * sentidoPorta;
       mesh.rotation.y = novoMeshRotY;
       // CORRIGIDO (29/09/2026), pedido verbatim: "O hit test da porta deve
       // ir junto. Percebi que a modelo 3D da porta se mexe, mas a caixa de
@@ -6783,12 +7251,12 @@ class Engine3D {
 
   _liveSig(o) {
     // [47ª rodada] + campos de conteúdo (folha de papel: texto/fonte/cor do texto; cor) -- editar o conteúdo no 2D reconstrói a malha no 3D
-    return [o.angulo, o.largura, o.profundidade, o.altura, o.piso, o.rotX, o.rotZ, o.escala, o.raio, o.texto, o.papelFonte, o.papelCorTexto, o.papelLinhas, o.papelMargem, o.papelFonteTam, o.cor, o.padrao, o.acabamento].join('|');
+    return [o.angulo, o.largura, o.profundidade, o.altura, o.piso, o.rotX, o.rotZ, o.escala, o.raio, o.texto, o.papelFonte, o.papelCorTexto, o.papelLinhas, o.papelMargem, o.papelFonteTam, o.cor, o.padrao, o.acabamento, o.escadaModelo, o.escadaDegraus, o.escadaCurva, o.escadaLance, o.escadaDegrausCurva, o.escadaBocelSaliencia, o.escadaBaixo, o.escadaEspessura, o.escadaPatamar ? JSON.stringify(o.escadaPatamar) : '', o.escadaBocel, o.escadaEspessuraModo, o.escadaAcab ? JSON.stringify(o.escadaAcab) : '', o.escadaBocelDim ? JSON.stringify(o.escadaBocelDim) : '',   /* [298ª] medidas/posição do bocel */ o.escadaBocelModo || '', o.escadaIntradorsoQuina ? 1 : 0, o.escadaIntradorsoTopo ? 1 : 0 /* [358ª] */,   /* [306ª] modo do bocel e intradorso até a quina */ /* [297ª] bocel (checkbox), medida da espessura e texturas da escada */ o.modelo, o.pilarBase, o.cantosArred, o.cantosRaio, o.ladrilhoW, o.ladrilhoD, o.rugosidade, o.metalico, o.opacidade, o.pilarRe ? JSON.stringify(o.pilarRe) : '', o.pilarAbertura ? JSON.stringify(o.pilarAbertura) : '', o.vigaRe ? JSON.stringify(o.vigaRe) : '', o.texto3d ? JSON.stringify(o.texto3d) : '', o.pilarProj ? JSON.stringify(o.pilarProj) : '', o.cupula ? JSON.stringify(o.cupula) : '', o.cantosCoplanares ? 1 : 0, o.vigaProj ? JSON.stringify(o.vigaProj) : '', o.vigaAbertura ? JSON.stringify(o.vigaAbertura) : '', o.pilarOrigem || '', o.vigaOrigem || '', o.pisoRef ? JSON.stringify(o.pisoRef) : '', o.revestimento || '', o.revestCor || '', o.revestMescla != null ? o.revestMescla : ''].join('|');   /* [278ª] + revestimento (carpete) */   /* [270ª] + configuração do desenho do piso */   /* [255ª] + projeções/aberturas da viga e a origem das posições */   /* [243ª] + projeções do pilar, cúpula, cantos coplanares */   /* [235ª] + modelo, cantos, ladrilho, material 3D, reentrâncias/abertura, Texto */   // [148ª] + tipo/degraus da escada; [227ª] + curva/leque/bocel
   }
 
   _liveSnap(o) {
     // [77ª rodada] pp = vértices do Piso editável (contorno/furos/recortes): mudou => troca só a geometria (CustomFloor.updateVertices) — sem isso a malha ficava "estática" no 3D.
-    return { x: o.x || 0, y: o.y || 0, e: this._liveEfetiva(o), sig: this._liveSig(o), pp: o.pisoPoligono ? JSON.stringify(o.pisoPoligono) : '', tl: o.telha ? JSON.stringify(o.telha) : '' };
+    return { x: o.x || 0, y: o.y || 0, e: this._liveEfetiva(o), sig: this._liveSig(o), pp: o.pisoPoligono ? JSON.stringify(o.pisoPoligono) : '', tl: o.telha ? JSON.stringify(o.telha) : '', gc: o.guardaCorpo ? JSON.stringify(o.guardaCorpo) : '', ct: o.calha ? JSON.stringify(o.calha) : '' };   // [147ª] ct = calha (eletrocalha/perfilado/canaleta)
   }
 
   /** Chamado logo depois de setScene (ver View3D._rebuildScene): grava a linha de base de todos os objetos/portas/janelas da cena. */
@@ -6809,6 +7277,10 @@ class Engine3D {
       if (!ok) return this.rebuildObjectIncremental(obj) ? 'rebuilt' : false;                          // converteu/voltou a retângulo: reconstrói
       base.pp = cur.pp;
     }
+    // [147ª rodada] Eletrocalha/Perfilado/Canaleta: trocar tipo/medida/tampa/pontos reconstrói; a ROTA também se reconstrói ao MOVER (os suportes são refeitos
+    //   pelo raycaster contra o teto/parede/piso do novo lugar — deslocar a malha pronta deixaria suspensões cortando a laje ou soltas no ar).
+    if (typeof obj.tipo === 'string' && obj.tipo.indexOf('ct-') === 0 && (cur.ct !== base.ct || (/^ct-(ec|pf|cn|ed|af|aq)-rota$/.test(obj.tipo) && (cur.x !== base.x || cur.y !== base.y || cur.e !== base.e)))) return this.rebuildObjectIncremental(obj) ? 'rebuilt' : false;
+    if (obj.tipo === 'guarda-corpo' && cur.gc !== base.gc) return this.rebuildObjectIncremental(obj) ? 'rebuilt' : false;   // [94ª] qualquer propriedade do guarda-corpo reconstrói postes/barras na hora
     if (obj.tipo === 'telha' && (cur.tl !== base.tl || (obj.telha && obj.telha.grupo && (cur.pp !== base.pp || cur.x !== base.x || cur.y !== base.y || cur.e !== base.e)))) {
       // [88ª] Telha: qualquer troca nas propriedades (material, formato, inclinação, águas, união) RECONSTRÓI a geometria; membros da mesma união se refazem juntos (ver rebuildObjectIncremental)
       return this.rebuildObjectIncremental(obj) ? 'rebuilt' : false;
@@ -6820,7 +7292,30 @@ class Engine3D {
 
   /** [01/10/2026] NOVO (44ª rodada) — envoltório de _rebuildObjectIncrementalCore: depois de reconstruir a malha de um objeto, regrava a "linha de base" dele (posição/elevação/assinatura
    *  que a malha representa) — ver _liveBaseline/syncObjectLive. */
+  /** [216ª] Porta/janela alterada (painel 2D/3D, script): refaz SÓ a malha dela e a(s) parede(s) que ela corta (vão), sem reconstruir a cena.
+   *  Pedido verbatim: "No 'Ver em 3D', a janela de propriedades do objeto porta [...] deve ser possível mexê-la e alterar os seus valores de modo
+   *  que a aplicação deles seja imediata no cenário." `paredesExtras`: ids de paredes que também precisam ser refeitas (ex.: parede antiga). */
+  rebuildAberturaIncremental(kind, el, paredesExtras) {
+    if (!this._ready || !this._group || !this.mapData || !el) return false;
+    const THREE = this.THREE, map = this.mapData, wireframe = this.mode === 'wireframe';
+    const tira = (pred) => {
+      const fora = this._group.children.filter((n) => { let ok = false; n.traverse((x) => { if (!ok && x.userData && x.userData.pick && pred(x.userData.pick)) ok = true; }); return ok; });
+      fora.forEach((n) => { this._group.remove(n); n.traverse((x) => { if (x.isMesh) { try { x.geometry && x.geometry.dispose(); } catch (e) { /* ignora */ } const ms = Array.isArray(x.material) ? x.material : [x.material]; ms.forEach((m) => { if (m && !(m.userData && (m.userData.compartilhado || m.userData.odCompartilhado))) try { m.dispose(); } catch (e) { /* ignora */ } }); } }); });
+      const set = new Set(); fora.forEach((n) => n.traverse((x) => set.add(x)));
+      this._pickMeshes = (this._pickMeshes || []).filter((m) => !set.has(m)); return fora.length;
+    };
+    tira((pk) => pk.type === kind && pk.ref && pk.ref.id === el.id);
+    this.pickables = (this.pickables || []).filter((p) => !(p && p.type === kind && p.ref && p.ref.id === el.id));
+    try { const def = window.ObjectTypes && window.ObjectTypes.get(kind); if (def && def.buildMesh3D) def.buildMesh3D(this, el, map); else this._buildDoorOrWindowMesh(el, kind, map); } catch (e) { console.warn('[3D] refazer ' + kind, e); }
+    const ids = new Set([el.parentWallId].concat(paredesExtras || []).filter(Boolean));
+    if (typeof this._construirParede === 'function') ids.forEach((wid) => { const w = (map.walls || []).find((x) => x.id === wid); tira((pk) => pk.type === 'wall' && pk.ref && pk.ref.id === wid); if (w) try { this._construirParede(w); } catch (e) { console.warn('[3D] refazer parede', e); } });
+    try { this._setupWallOcclusionMeshes(); } catch (e) { /* ignora */ }
+    if (this._cp) this._cp.sujo = true; void THREE; void wireframe;
+    return true;
+  }
+
   rebuildObjectIncremental(obj) {
+    try { window.Mapping && Mapping.invalidarApoioLaje && Mapping.invalidarApoioLaje(); } catch (e) { /* ignora */ }   // [312ª]
     const r = this._rebuildObjectIncrementalCore(obj);
     if (r && this._liveBase && obj) { try { this._liveBase.set(obj, this._liveSnap(obj)); } catch (e) { /* ignora */ } }
     // [88ª] telhados unidos são uma peça única: refazer um refaz os outros membros da união (superfície = máximo das águas de todos)
@@ -6830,6 +7325,42 @@ class Engine3D {
       this._rebuildGrupoTelha = false;
     }
     return r;
+  }
+
+  /** [244ª] Desmonta (sem remontar) vários objetos de uma vez — usado pelo carregamento por distância (SceneStreamer) para o que ficou longe.
+   *  Uma passada só por _group (o nó de topo com o pick do objeto, ou um grupo sem pick que o contém) e o mesmo descarte de malhas/materiais/
+   *  instâncias do refazer incremental. Devolve quantos nós de topo saíram. */
+  descarregarObjetos(objs) {
+    if (!this._group || !objs || !objs.length) return 0;
+    const set = new Set(objs), gr = this._group, rem = [], dentro = (n) => { let ok = false; n.traverse((x) => { if (!ok && x.userData && x.userData.pick && set.has(x.userData.pick.ref)) ok = true; }); return ok; };
+    const ids = new Set(objs.map((o) => o.id));
+    gr.children.forEach((top) => {
+      const pk = top.userData && top.userData.pick;
+      if (pk) { if (set.has(pk.ref)) rem.push(top); return; }
+      if (top.userData && top.userData.alteracaoObjId != null && ids.has(top.userData.alteracaoObjId)) { rem.push(top); return; }
+      if (top.isGroup && !(top.userData && (top.userData.bkChunk || top.userData.bkPool || top.userData.assadorRaiz || top.userData.hlodRaiz)) && top.children.length && top.children.length < 400 && dentro(top)) {
+        /* lote agrupado: tira só os filhos deste conjunto */
+        top.children.slice().forEach((ch) => { if (dentro(ch)) { top.remove(ch); this._descartarNo(ch); } });
+      }
+    });
+    rem.forEach((n) => { gr.remove(n); this._descartarNo(n); });
+    this._pickMeshes = this._pickMeshes.filter((m) => !(m.userData && m.userData.pick && set.has(m.userData.pick.ref)));
+    this.pickables = this.pickables.filter((p) => !(p && set.has(p.ref)));
+    if (this._liveBase) objs.forEach((o) => { try { this._liveBase.delete(o); } catch (e) { /* ignora */ } });
+    this._indiceFilhos = null; this._arv = null;
+    this._setupCullMeshes();
+    return rem.length;
+  }
+  _descartarNo(node) {
+    node.traverse?.((n) => {
+      if (n.isMesh && this._glassMeshesAtivos) { const gi = this._glassMeshesAtivos.indexOf(n); if (gi >= 0) this._glassMeshesAtivos.splice(gi, 1); }
+      if (n.userData?._inst) { const pool = this._instancedPools?.[n.userData._inst.poolKey]; if (pool) { if (!this._zeroInstMatrix) this._zeroInstMatrix = new this.THREE.Matrix4().makeScale(0, 0, 0); pool.mesh.setMatrixAt(n.userData._inst.index, this._zeroInstMatrix); pool.mesh.instanceMatrix.needsUpdate = true; } }
+      if (!n.isMesh) return;
+      if (n.material && n.material.map && n.material.map.isCanvasTexture && !n.material.map.userData?.compartilhado) n.material.map.dispose();
+      n.geometry?.dispose?.();
+      if (Array.isArray(n.material)) n.material.forEach((mt) => { if (!mt?.userData?.compartilhado) mt?.dispose?.(); });
+      else if (!n.material?.userData?.compartilhado) n.material?.dispose?.();
+    });
   }
 
   _rebuildObjectIncrementalCore(obj) {
@@ -6928,18 +7459,33 @@ class Engine3D {
    *  próxima chamada de _updateDistanceCulling. */
   _setupCullMeshes() {
     this._cullMeshes = [];
+    this._cullMoveis = [];
     this._cullChunks = null;
     this._cullChunksTam = null;
-    this._group.children.forEach((m) => {
+    /* [216ª] também desce em grupos SEM pick (lotes do SceneStreamer, agrupadores) — postes/árvores/carros/cabines dentro deles ficavam
+       fora do corte por distância e do "Limite de objetos por quadro" */
+    const filhosCorte = [];
+    const coletar = (lista, prof) => lista.forEach((m) => {
+      if (m.userData && m.userData.pick) { filhosCorte.push(m); return; }
+      if (prof < 3 && m.isGroup && m.children && m.children.length && !(m.userData && (m.userData.bkChunk || m.userData.bkPool))) coletar(m.children, prof + 1);
+    });
+    coletar(this._group.children, 0);
+    filhosCorte.forEach((m) => {
       const tipo = m.userData?.pick?.type;
       if (tipo !== 'object' && tipo !== 'item') return;
       const p = m.userData.pick.pos;
+      if (!p) return;
       // [22/09/2026] NOVO — `radius` (já calculado em `raioPick`/`itemPick.radius`,
       // ver `_buildOneObjectMesh`) guardado junto pra `_updateDistanceCulling` testar
       // a distância até a BORDA do objeto, não só o centro dele (ver comentário lá:
       // "objetos desaparecendo/aparecendo repentinamente ... com objetos muito
       // extensos como o Piso" — pedido verbatim do usuário, 22/09/2026).
-      this._cullMeshes.push({ mesh: m, x: p.x, z: p.z, radius: m.userData.pick.radius || 0, piso: m.userData.pick.ref?.piso || 0 });
+      this._cullMeshes.push({ mesh: m, x: p.x, z: p.z, radius: m.userData.pick.radius || 0, piso: (window.Mapping && Mapping.andarEfetivo && m.userData.pick.ref) ? Mapping.andarEfetivo(m.userData.pick.ref) : (m.userData.pick.ref?.piso || 0), ref: m.userData.pick.ref || null });
+      /* [252ª] o que anda (carros da perseguição, trânsito, robôs, pessoas): a entrada do corte guardava o x/z de quando a malha foi feita.
+         O corte por setor (paredes) e por distância seguiam testando esse ponto: o carro sumia ao mudar de setor ou ao se afastar de onde
+         nasceu, ficando só o contorno de destaque. Agora a posição é relida a cada quadro (_atualizarCorteMoveis). */
+      const ce = this._cullMeshes[this._cullMeshes.length - 1], tpM = (ce.ref && ce.ref.tipo) || '';
+      if (ENGINE_MOVEL_RE.test(tpM) || (ce.ref && ce.ref.temporarioPerseguicao)) { ce.movel = true; ce.pk = p; (this._cullMoveis || (this._cullMoveis = [])).push(ce); }
       // [13/09/2026 UTC] NOVO — `piso` guardado junto (mesmo campo de
       // sempre, `ref.piso`, já usado pra empilhar andares — ver `baseY` em
       // `_buildOneObjectMesh`) pra `_updateSectorOcclusionCulling` (mais
@@ -7136,6 +7682,7 @@ class Engine3D {
             t1: Utils.clamp((j.posAoLongoDaParede || 0) + (j.largura || 1.2) / 2, 0, len),
             bloqueiaComoParede: false, // janela: vidro, nunca bloqueia — ver comentário grande acima
           })),
+          ...((window.VaosSobrepostos341 && VaosSobrepostos341.extras(mapData, w)) || []).map((x) => ({ t0: Utils.clamp(x.tc - x.largura / 2, 0, len), t1: Utils.clamp(x.tc + x.largura / 2, 0, len), bloqueiaComoParede: x.kind === 'porta' && !x.el.aberta })),   /* [341ª] vão de porta presa a parede sobreposta */
         ].filter((o) => o.t1 - o.t0 > 1e-3).sort((a, b) => a.t0 - b.t0);
         if (!openings.length) {
           rasterizeSegment(w.x1, w.y1, w.x2, w.y2); // sem vão nenhum — parede maciça do início ao fim, igual addWallBox
@@ -7202,6 +7749,21 @@ class Engine3D {
    *  `_updateDistanceCulling`, chamado logo antes) — um objeto no MESMO
    *  setor da câmera não é tocado aqui, mantém o que a distância já
    *  decidiu. */
+  /** [150ª rodada] Algum ponto da pegada (retângulo largura × profundidade girado) do objeto está no setor `setor` (ou fora da grade)? Os setores
+   *  cobertos ficam em cache por objeto até a grade de setores mudar (`occ` novo). */
+  _pegadaNoSetor(c, occ, setor) {
+    if (c._occRef !== occ || !c._setores) {
+      const o = c.ref || {}, hx = Math.max(0.05, (+o.largura || c.radius * 1.4) / 2), hz = Math.max(0.05, (+o.profundidade || +o.largura || c.radius * 1.4) / 2);
+      const a = o.angulo || 0, co = Math.cos(a), si = Math.sin(a), nx = Math.min(40, Math.ceil(hx * 2)), nz = Math.min(40, Math.ceil(hz * 2)), set = new Set();
+      for (let i = 0; i <= nx; i++) for (let k = 0; k <= nz; k++) {
+        const lx = -hx + 2 * hx * i / nx, lz = -hz + 2 * hz * k / nz, id = this._sectorIdAt(c.piso, c.x + lx * co - lz * si, c.z + lx * si + lz * co);
+        set.add(id === null ? -1 : id);
+      }
+      c._setores = set; c._occRef = occ;
+    }
+    return c._setores.has(-1) || c._setores.has(setor);
+  }
+
   _updateSectorOcclusionCulling(camera) {
     const occ = this._occ;
     const lista = this._cullMeshes;
@@ -7216,6 +7778,10 @@ class Engine3D {
       if (!c.mesh.visible) return; // já escondido (por distância) — nada a fazer aqui
       const setorObjeto = this._sectorIdAt(c.piso, c.x, c.z);
       if (setorObjeto === null || setorObjeto === setorCamera) return; // sem informação, ou mesmo setor — mantém como estava
+      // [04/10/2026, 150ª rodada] CORRIGIDO — "O objeto 'Teto de gesso (c/ rodelas de acesso)' fica desaparecendo no 'Ver em 3D'". CAUSA: o teste
+      //   usava só o CENTRO do objeto; um forro/laje/rota grande que cobre vários cômodos sumia inteiro quando a câmera saía do cômodo do centro.
+      //   Agora objetos extensos (raio > 0,75 m) são amostrados em toda a PEGADA (grade ≤ 1 m): basta UM ponto no setor da câmera (ou sem setor).
+      if (c.radius > 0.75 && this._pegadaNoSetor(c, occ, setorCamera)) return;
       c.mesh.visible = false;
       this._syncInstanceVisibility(c.mesh);
     });
@@ -7244,6 +7810,8 @@ class Engine3D {
    *     por bloco, nunca corta um objeto sozinho no meio do caminho). */
   /** [01/10/2026] NOVO (46ª rodada) — mantém a grade de referência (THREE.GridHelper) centrada na câmera, em passos de 0,5 m (a fase da grade não muda: sempre alinhada à origem do mundo). */
   _updateRefGrid(camera) {
+    this._atualizarTufos(camera);   /* [222ª] tufos de grama acompanham a câmera */
+    this._segueChao(camera);
     const g = this._refGrid;
     const cp = (this.camera3 && this.camera3.position) || (camera && camera.position);
     if (!g || !cp) return;
@@ -7252,9 +7820,36 @@ class Engine3D {
     if (g.position.z !== z) g.position.z = z;
   }
 
+  /** [223ª] "Ao clicar em 'Buscar' e digitar '1000,1000' [...] mesmo tendo marcado que o chão estivesse como grama, lá, acaba ficando
+   *  cinza." CAUSA: o chão do mundo é um quad de 900 m centrado no mapa; a 1000 m dele não há chão (só o fundo/neblina). Agora o quad
+   *  acompanha a câmera em passos de 20 m quando ela se afasta mais de 120 m do centro dele — a textura é deslocada junto (mesma fase
+   *  ancorada na origem do mundo), então o padrão não "escorrega". */
+  _segueChao(camera) {
+    const f = this._floorMesh, inf = this._floorSegue;
+    const cp = (this.camera3 && this.camera3.position) || (camera && camera.position);
+    if (!f || !inf || !cp || !f.material || !f.material.map) return;
+    if (Math.abs(cp.x - f.position.x) < 120 && Math.abs(cp.z - f.position.z) < 120) return;
+    const cx = Math.round(cp.x / 20) * 20, cz = Math.round(cp.z / 20) * 20;
+    f.position.x = cx; f.position.z = cz;
+    const mod1 = (x) => ((x % 1) + 1) % 1, tex = f.material.map;
+    tex.offset.set(mod1((cx - inf.L / 2) / inf.tile), mod1(-(cz + inf.P / 2) / inf.tile));
+    f.updateMatrix(); f.updateMatrixWorld(true);
+  }
+
+  /** [252ª] relê a posição atual de cada item que anda (a do pick, que o veículo/pessoa atualiza a cada quadro; senão a da malha no mundo). */
+  _atualizarCorteMoveis() {
+    const L = this._cullMoveis; if (!L || !L.length) return;
+    for (let i = 0; i < L.length; i++) {
+      const c = L[i]; let x, z;
+      if (c.pk && Number.isFinite(c.pk.x)) { x = c.pk.x; z = c.pk.z; } else { const e = c.mesh.matrixWorld.elements; x = e[12]; z = e[14]; }
+      if (x !== c.x || z !== c.z) { c.x = x; c.z = z; c._setores = null; }
+    }
+  }
+
   _updateDistanceCulling(camera) {
     const lista = this._cullMeshes;
     if (!lista?.length) return;
+    this._atualizarCorteMoveis();
     // [13/09/2026] NOVO — pedido verbatim (revisão de performance): "objetos
     // além do plano de corte distante (z_far) nunca precisam ser
     // processados, pois o Three.js já os cortaria visualmente de qualquer
@@ -7283,48 +7878,10 @@ class Engine3D {
     // NUNCA é marcada visível por este método, não importa a distância.
     const forcado = this._forcedHiddenMeshes;
     if (modo === 'chunk') {
-      const tam = Math.max(2, Number(this._config.objetoChunkTamanho) || 10);
-      if (!this._cullChunks || this._cullChunksTam !== tam) {
-        const chunks = new Map();
-        lista.forEach((c) => {
-          const cx = Math.floor(c.x / tam), cz = Math.floor(c.z / tam);
-          const key = `${cx},${cz}`;
-          let chunk = chunks.get(key);
-          if (!chunk) { chunk = { minX: cx * tam, maxX: (cx + 1) * tam, minZ: cz * tam, maxZ: (cz + 1) * tam, items: [] }; chunks.set(key, chunk); }
-          chunk.items.push(c.mesh);
-        });
-        this._cullChunks = [...chunks.values()];
-        this._cullChunksTam = tam;
-      }
-      this._cullChunks.forEach((chunk) => {
-        // Distância da câmera até o PONTO MAIS PRÓXIMO da borda do bloco
-        // (clamp nos limites dele) — um bloco só fica invisível quando
-        // INTEIRO já passou da distância de renderização.
-        const nx = Utils.clamp(camera.x, chunk.minX, chunk.maxX);
-        const nz = Utils.clamp(camera.z, chunk.minZ, chunk.maxZ);
-        const visivel = Math.hypot(camera.x - nx, camera.z - nz) <= rd;
-        chunk.items.forEach((m) => {
-          // [27/09/2026] CORRIGIDO — pedido verbatim: "usando o método
-          // 'Ocultar()' [...] não está funcionando no 3D o piso." CAUSA
-          // RAIZ: este método roda TODO QUADRO (culling por distância) e
-          // sobrescrevia `m.visible` incondicionalmente com base só na
-          // distância — `_applyGrupoOpacidadeDestaque`/`rebuildObjectIncremental`
-          // ATÉ chegavam a marcar `node.visible = false` certinho quando
-          // `entity.visibility === false`, mas no quadro seguinte (o
-          // objeto estando dentro da distância de renderização) este
-          // método revertia pra `true` de novo — some por 1 quadro e volta.
-          // Paredes nunca sofriam disso (não entram em `_cullMeshes`, ver
-          // `_setupCullMeshes`). Corrigido tratando `visibility===false`
-          // com a MESMA prioridade absoluta de `_forcedHiddenMeshes`.
-          const escondidoPorVisibility = m.userData?.pick?.ref?.visibility === false;
-          m.visible = (escondidoPorVisibility || (forcado && forcado.has(m))) ? false : visivel;
-          // [26/09/2026] NOVO — ver `_syncInstanceVisibility`/comentário
-          // grande em `this._instancedPools` (constructor): mantém a
-          // instância (se houver) desta malha em sincronia com `m.visible`
-          // acabado de calcular.
-          this._syncInstanceVisibility(m);
-        });
-      });
+      /* [241ª] REESCRITO — pedido: "Em vez do corte por distância percorrer todos os objetos carregados, deve fazer o corte por setores que
+         estão dentro da frustum, assim, em vez de testar 23000 objetos, testa apenas alguns setores." Ver _corteSetores. */
+      this._corteSetores(camera, rd, forcado, lista);
+      return;
     } else {
       lista.forEach((c) => {
         // [22/09/2026] CORRIGIDO — pedido verbatim: "objetos estão desaparecendo/
@@ -7346,11 +7903,13 @@ class Engine3D {
         // e a neblina cuida sozinha de esmaecer gradualmente a parte distante dela,
         // exatamente como já acontecia com paredes (que nunca entram nesta lista —
         // ver comentário de `_setupCullMeshes` — e por isso só dependiam da neblina).
-        const visivel = Math.max(0, Math.hypot(c.x - camera.x, c.z - camera.z) - (c.radius || 0)) <= rd;
+        const dc = Math.max(0, Math.hypot(c.x - camera.x, c.z - camera.z) - (c.radius || 0)), lodP = this._lodEfetivo(), lodR = this._lodRaioMax || 0.25;   /* [221ª] objetos pequenos (raio < 25 cm) só de perto — [260ª] + campo adaptativo */
+        const visivel = dc <= (c.ref && c.ref.temporarioPerseguicao ? Math.max(rd, (this.camera3 && this.camera3.far) || rd) : rd) && !(lodP > 0 && (c.radius || 0) > 0 && c.radius < lodR && dc > lodP);
         // [27/09/2026] CORRIGIDO — mesma causa raiz/comentário grande do
         // ramo 'chunk' acima ("Ocultar()... não está funcionando no 3D o
         // piso"): `visibility===false` tem prioridade absoluta, igual `forcado`.
         const escondidoPorVisibility = c.mesh.userData?.pick?.ref?.visibility === false;
+        if (c.mesh.userData && c.mesh.userData.assadorUiFora) { c.mesh.visible = false; return; }   /* [241ª] peça assada: quem desenha é a malha fundida */
         c.mesh.visible = (escondidoPorVisibility || (forcado && forcado.has(c.mesh))) ? false : visivel;
         this._syncInstanceVisibility(c.mesh);
       });
@@ -7402,29 +7961,455 @@ class Engine3D {
    *  limite (a saída antecipada de baixo evita o sort inteiro no caso
    *  comum de mapas pequenos) — aceitável mesmo com milhares de objetos
    *  (é exatamente o cenário que motivou o pedido, "2700 objetos"). */
+  /** [241ª] CORTE POR SETOR/CHUNK DENTRO DO FRUSTUM ("Configurações 3D › Plano de corte (near/far) › Corte: por setor/chunk").
+   *  Os objetos da cena (lista de corte) e os nós de topo das paredes/portas/janelas (extras do orçamento) são distribuídos UMA vez numa
+   *  grade de blocos de `objetoChunkTamanho` m (caixa 3D de cada bloco = união das caixas dos itens). A cada quadro só os BLOCOS são
+   *  testados: distância até a câmera ≤ distância de renderização/far E caixa dentro do frustum da câmera (THREE.Frustum.intersectsBox).
+   *  • bloco que SAI: os itens ficam com visible = false e matrixWorldAutoUpdate = false (o three.js nem desce neles: sem teste de frustum
+   *    por objeto e sem atualizar matriz) — feito só na troca de estado, não a cada quadro;
+   *  • bloco que fica: só os itens DELE são revisitados (visibilidade própria, ocultos à força, peças assadas) — e são só eles que o
+   *    "Limite de objetos por quadro" ordena (this._visiveisLista), em vez da lista inteira;
+   *  • paredes/portas/janelas: só são escondidas quando o bloco sai e voltam ao estado anterior quando ele entra (outros cortes — andar,
+   *    fachada, subsolo — continuam mandando nelas). */
+  /** [242ª] RESIDÊNCIA POR CHUNK — pedido: "mesmo tendo milhares de objetos na cena, só os dos chunks ativos e com mais a restrição de
+   *  quantidade de objetos limite por quadro" (o mapa assado do IF, só estrutura, roda a 60 fps; o campus inteiro, não).
+   *  Parâmetros (Configurações 3D › Plano de corte › Corte por setor/chunk): `chunksAtivos` (liga), `raioChunksAtivos` (m — os chunks
+   *  cuja caixa está a até esta distância da câmera são os ATIVOS: tudo deles é desenhado), `raioObjetoGrande` (m — além do raio só os
+   *  objetos com raio ≥ isto: pisos, lajes, telhados, árvores grandes…), `hlodPortasJanelas` (portas/janelas dos chunks distantes viram
+   *  UMA malha fundida por material e célula — HLOD, ver js/residencia-chunks.js) e `hlodCelula` (m, lado da célula do HLOD). */
+  /** [243ª] Faixa de altura (y0, y1) dos nós de uma unidade do orçamento (paredes/portas/janelas): pela caixa do pick (paredes) ou pela caixa
+   *  da geometria no mundo (calculada uma vez por nó); sem nada, a faixa antiga (−2 a 12 m). */
+  _faixaY(nos) {
+    const memo = this._fy || (this._fy = new WeakMap()), T = this.THREE; let y0 = Infinity, y1 = -Infinity;
+    (nos || []).forEach((n) => {
+      let e = memo.get(n);
+      if (!e) {
+        const pk = n.userData && n.userData.pick;
+        if (pk && pk.center && pk.half && Number.isFinite(pk.center.y)) e = [pk.center.y - pk.half.y, pk.center.y + pk.half.y];
+        else { try { n.updateMatrixWorld(true); const bb = new T.Box3().setFromObject(n); e = bb.isEmpty() ? [-2, 12] : [bb.min.y, bb.max.y]; } catch (er) { e = [-2, 12]; } }
+        memo.set(n, e);
+      }
+      if (e[0] < y0) y0 = e[0]; if (e[1] > y1) y1 = e[1];
+    });
+    return Number.isFinite(y0) ? [y0 - 0.1, y1 + 0.1] : [-2, 12];
+  }
+  /** [299ª] Pedido (verbatim): "Nas 'configurações 3D', mesmo no campo 'Distância de renderização' deixar em 'Muito longa (150m)' e em 'Plano de
+   *  corte da câmera (near/far)', deixar o far em '150m', ainda sim objetos logo a frente da câmera ficam sem aparecer. Aqueles controles devem
+   *  funcionar, se é 150m então todos os objetos dentro dos 150m devem ser renderizados."
+   *  Causa: outros cortes de desempenho tiravam objetos DENTRO da distância — "chunks ativos" (além do raio, 32 m na configuração do usuário,
+   *  só objetos grandes, paredes e estrutura), raio dos cabos (10 m), "Limite de objetos por quadro"/"Limite de chamadas" (cortavam os de trás
+   *  da fila), "objetos pequenos só de perto" e a distância adaptativa. Agora a DISTÂNCIA MANDA (Configurações 3D › "A distância de
+   *  renderização manda", ligado por padrão): tudo dentro de min(distância de renderização, Fim/far) é desenhado; esses cortes só valem além
+   *  dela (ou se a opção for desligada). A fusão de geometria (assados, HLOD) continua — ela desenha os objetos, só que juntos. */
+  _distObrigatoria299() {
+    const c = this._config || {}; if (c.distanciaManda299 === false) return 0;
+    const rd = Math.max(3, +c.renderDistance || 42), far = Number.isFinite(+c.cameraZFar) && +c.cameraZFar > 0 ? +c.cameraZFar : Infinity;
+    return Math.min(rd, far);
+  }
+  _cfgRes() {
+    const c = this._config || {}, dm = this._distObrigatoria299 ? this._distObrigatoria299() : 0;
+    /* [341ª] "com os 13 prédios [...] mais de 11000 objetos em cena. [...] implemente tudo que conheces a respeito de renderização de modo que fique fluido rodando a pelo menos 30 fps, mesmo olhando todos os objetos": com a distância mandando (299ª) o raio dos chunks ativos virava a própria distância (1000 m = tudo "perto") e o HLOD nunca entrava — medido: 20.305 chamadas de desenho na rua do IF-mapa grande. Agora (hlodDentroDistancia341, padrão ligado) o raio dos chunks ativos volta a valer para a FUSÃO: além dele portas, janelas e objetos grandes são desenhados pela malha fundida da célula (HLOD), e `visTudo` mantém os objetos pequenos desenhados até a distância de renderização — nada some, só passa a ser desenhado junto. */
+    const hl341 = dm > 0 && c.hlodDentroDistancia341 !== false && c.hlodPortasJanelas !== false;
+    return { ativo: c.chunksAtivos !== false, raio: hl341 ? Math.max(4, +c.raioChunksAtivos || 32) : Math.max(4, +c.raioChunksAtivos || 32, dm), grande: Math.max(0.25, +c.raioObjetoGrande || 2), hlod: c.hlodPortasJanelas !== false, hcel: Math.max(8, +c.hlodCelula || 48), cabos: Math.max(2, +c.raioCabos || 10, dm), manda: dm > 0, visTudo: hl341 };   /* [299ª] a distância manda */
+  }
+  _corteSetores(camera, rd, forcado, lista) {
+    const T = this.THREE, tam = Math.max(2, Number(this._config.objetoChunkTamanho) || 10), RC = this._cfgRes(), C4 = this._cfgChunks(), sigR = [RC.ativo, RC.raio, RC.grande, RC.hlod, RC.hcel, RC.cabos, C4.c3d, C4.tamY, C4.sigEst].join('|');   /* [244ª] + chunks 3D e tipos de estrutura */
+    let G = this._corteBlocos;
+    const extras = this._extrasOrcamento ? this._extrasOrcamento() : [];
+    if (!G || G.lista !== lista || G.tam !== tam || G.extras !== extras || G.n !== lista.length || G.sigR !== sigR) {
+      const Gv = G;   /* [242ª] grade velha: no fim, só o que ficou de fora da nova volta ao normal (antes: TUDO era mostrado e escondido de novo a cada lote do cenário) */
+      const blocos = new Map(), v = new T.Vector3();
+      const tamY = C4.tamY, c3d = C4.c3d;   /* [244ª] chunks VOLUMÉTRICOS (3D): a chave do bloco inclui a faixa de altura (Configurações 3D › "Blocos em 3D") */
+      const bloco = (x, z, y) => { const k = Math.floor(x / tam) + ',' + Math.floor(z / tam) + (c3d ? ',' + Math.floor((y || 0) / tamY) : ''); let b = blocos.get(k); if (!b) { b = { k, box: new T.Box3(), itens: [], grandes: [], pequenos: [], nos: [], nosEst: [], nosDet: [], nosPeq: [], nosCabo: [], cabXZ: [], cabosOn: false, topos: [], modo: 2, dentro: true }; blocos.set(k, b); } return b; };
+      const moveis = [], MOVEL = ENGINE_MOVEL_RE;
+      lista.forEach((c) => { const m = c.mesh, tp = (m.userData && m.userData.pick && m.userData.pick.ref && m.userData.pick.ref.tipo) || ''; if (MOVEL.test(tp)) { moveis.push(c); return; }   /* o que anda não fica preso ao bloco de origem: testado sozinho */
+        const y = (m.userData && m.userData.pick && m.userData.pick.pos && m.userData.pick.pos.y) || 0, b = bloco(c.x, c.z, y), r = Math.max(c.radius || 0, 0.5); b.itens.push(c); c.blocoChunk = b;
+        /* [244ª] ESTRUTURAS (tipos marcados em "Estruturas do chunk" ou objetos grandes) × DETALHES (todo o resto) */
+        c.tiposEstr = null; const est = !RC.ativo || this._ehEstrutura(c, C4); (est ? b.grandes : b.pequenos).push(c);
+        /* [243ª] caixa CONSERVADORA do item (pedido: "cortar pelo frustum primeiro, considerando os objetos que estão só parcialmente dentro"):
+           antes era raio = c.radius em todas as direções — um pilar de 2,8 m com raio 0,3 entrava no bloco só com ±0,8 m de altura e o bloco
+           podia sair do frustum com o topo do objeto ainda na tela. Agora usa a caixa orientada do objeto (meia-altura real e meia-diagonal). */
+        const pk = m.userData && m.userData.pick, hh = pk && pk.obb && pk.obb.half, yc = (pk && pk.pos && Number.isFinite(pk.pos.y)) ? pk.pos.y : y;
+        const rxz = hh ? Math.max(r, Math.hypot(hh.x || 0, hh.z || 0)) : r, ry = hh ? Math.max(0.25, hh.y || 0) : r;
+        b.box.expandByPoint(v.set(c.x - rxz, yc - ry - 0.1, c.z - rxz)); b.box.expandByPoint(v.set(c.x + rxz, yc + ry + 0.1, c.z + rxz)); });
+      const cabG = this._cabosGroup, cabosUn = [];   /* [242ª] patch cords: cada malha vai para o bloco do SEU centro (o x/z da unidade vinha da geometria local) */
+      extras.forEach((u) => { if (!u.nos || !u.nos.length || (u.nos[0].parent !== this._group && !(cabG && u.nos[0].parent === cabG))) return; const fy0 = this._faixaY(u.nos), b = bloco(u.x, u.z, (fy0[0] + fy0[1]) / 2), r = Math.max(u.r || 0, 0.5); if (RC.ativo && cabG && u.nos[0].parent === cabG) { cabosUn.push(u); } else u.nos.forEach((n) => { b.nos.push(n); (!RC.ativo ? b.nosEst : (u.estr ? b.nosDet : b.nosPeq)).push(n); });   /* [242ª] com chunks ativos: paredes/portas/janelas de célula distante entram no HLOD (medido: 873 trechos de parede ao longe); o resto (PCs, cabos, periféricos) é detalhe — só nos chunks ativos */ const fy = this._faixaY(u.nos); b.box.expandByPoint(v.set(u.x - r, fy[0], u.z - r)); b.box.expandByPoint(v.set(u.x + r, fy[1], u.z + r)); });   /* [243ª] altura real (antes −2 a 12 m fixos: paredes de andares altos ficavam fora da caixa do bloco) */
+      /* [242ª] peças que não estão nem na lista de corte nem nas unidades do orçamento, mas são estáticas e presas a um lugar: os patch cords
+         (cada um com tubo, plugues e fios) e os cabos dos PCs — medido dentro do prédio: 1.140 + 1.044 malhas desenhadas sem bloco nenhum.
+         Entram como detalhe (só nos chunks ativos), pelo centro da caixa (calculada uma vez). */
+      if (RC.ativo) {
+        const cob = new Set(); blocos.forEach((b) => { b.itens.forEach((c) => { cob.add(c.mesh); let t = c.mesh; while (t && t.parent && t.parent !== this._group) t = t.parent; if (t) cob.add(t); }); b.nos.forEach((n) => cob.add(n)); b.nosCabo.forEach((n) => cob.add(n)); }); moveis.forEach((c) => { cob.add(c.mesh); let t = c.mesh; while (t && t.parent && t.parent !== this._group) t = t.parent; if (t) cob.add(t); });   /* [251ª] o topo do veículo também (senão virava "cabo" e só aparecia a 10 m da câmera) */
+        const memo = this._orf || (this._orf = new WeakMap()), bb = new T.Box3(), cc2 = new T.Vector3();
+        const centro = (n) => { let e = memo.get(n); if (e) return e; n.updateMatrixWorld(true); bb.setFromObject(n); if (bb.isEmpty()) e = { nada: true }; else { bb.getCenter(cc2); const r = Math.hypot(bb.max.x - bb.min.x, bb.max.z - bb.min.z) / 2; e = r > tam * 3 ? { nada: true } : { x: cc2.x, z: cc2.z, r, y0: bb.min.y, y1: bb.max.y }; } memo.set(n, e); return e; };
+        const add = (n) => { if (cob.has(n)) return; const e = centro(n); if (e.nada) return; const b = bloco(e.x, e.z, (e.y0 + e.y1) / 2); b.nosCabo.push(n); b.cabXZ.push(e.x, e.z);   /* cabos: só a até "Raio dos cabos" da câmera */ b.box.expandByPoint(v.set(e.x - e.r, e.y0, e.z - e.r)); b.box.expandByPoint(v.set(e.x + e.r, e.y1, e.z + e.r)); };
+        const cabG2 = this._cabosGroup; cabosUn.forEach((u) => u.nos.forEach((n) => { const e = centro(n); if (e.nada) return; const b = bloco(e.x, e.z, (e.y0 + e.y1) / 2); b.nosCabo.push(n); b.cabXZ.push(e.x, e.z); cob.add(n); }));
+        if (cabG2 && cabG2.parent === this._group) cabG2.children.forEach(add);
+        this._group.children.forEach((t) => { const u = t.userData || {}; if (t === cabG2 || u.assadorRaiz || u.hlodRaiz || u.semOrcamento) return; if (u.pcCabo != null || (u._cpRef && !cob.has(t))) add(t); });
+      }
+      /* [242ª] nó de TOPO (filho direto de _group) de cada item: o three.js só para de descer na árvore (updateMatrixWorld) no nó com
+         matrixWorldAutoUpdate = false — congelar só a malha do item deixava o grupo-pai sendo visitado e recomposto a cada quadro (medido no
+         campus: ~5 mil grupos, 14 ms/quadro só de matrizes). O topo congela quando nenhum item dele pode aparecer (bloco fora, ou bloco
+         distante e o item é pequeno). */
+      const gr = this._group, topos = new Map(), lb = [...blocos.values()];
+      lb.forEach((b) => { b.itens.forEach((c) => { let t = c.mesh; while (t && t.parent && t.parent !== gr) t = t.parent; c.topoGrupo = (t && t.parent === gr) ? t : null; if (!t || t === c.mesh || t.parent !== gr) return; let e = topos.get(t); if (!e) { e = { t, refs: [] }; topos.set(t, e); } if (!e.refs.some((x) => x.b === b)) b.topos.push(e); e.refs.push({ b, peq: b.pequenos.indexOf(c) >= 0 }); }); });
+      moveis.forEach((c) => { let t = c.mesh; while (t && t.parent && t.parent !== gr) t = t.parent; const e = t && topos.get(t); if (e) e.movel = true; });   /* topo com algo que anda nunca congela */
+      /* células do HLOD (várias por bloco): perto/longe é decidido por célula, para a malha fundida e os originais nunca aparecerem juntos */
+      const cels = new Map(), cc = new T.Vector3();
+      lb.forEach((b) => { if (b.box.isEmpty()) { b.cel = null; return; } b.box.getCenter(cc); const k = Math.floor(cc.x / RC.hcel) + ',' + Math.floor(cc.z / RC.hcel); let ce = cels.get(k); if (!ce) { ce = { k, box: new T.Box3(), blocos: [], perto: true }; cels.set(k, ce); } ce.box.union(b.box); ce.blocos.push(b); b.cel = ce; });
+      lb.forEach((b) => { b.modo = -1; });   /* estado aplicado no 1º quadro (idempotente para o que já estava escondido/congelado) */
+      /* [290ª] grade refeita (lotes do cenário chegando, lista de corte mudou): o bloco com EXATAMENTE os mesmos itens herda o estado do bloco
+         velho de mesma chave — antes TODOS os blocos voltavam a -1 e eram reaplicados (medido girando a câmera no mapa do IF: 7 reconstruções
+         = 252 das 265 trocas de bloco, cada uma recompondo matrizes); só os blocos que ganharam/perderam itens são reaplicados */
+      if (Gv && Gv.porK && Gv.sigR === sigR && Gv.tam === tam) lb.forEach((b) => {
+        const o = Gv.porK.get(b.k); if (!o || !(o.modo >= 0) || o.itens.length !== b.itens.length || o.nos.length !== b.nos.length || (o.nosCabo || []).length !== b.nosCabo.length || o.grandes.length !== b.grandes.length) return;
+        for (let i = 0; i < b.itens.length; i++) if (o.itens[i].mesh !== b.itens[i].mesh) return;
+        for (let i = 0; i < b.nos.length; i++) if (o.nos[i] !== b.nos[i]) return;
+        b.modo = o.modo; b.dentro = o.dentro; b.celPerto = o.celPerto; b.tFora290 = o.tFora290; b.cabosOn = o.cabosOn; b.herdou290 = true;
+      });
+      if (Gv) {
+        const novos = new Set(); lb.forEach((b) => { b.itens.forEach((c) => novos.add(c.mesh)); b.nos.forEach((n) => novos.add(n)); b.nosCabo.forEach((n) => novos.add(n)); }); moveis.forEach((c) => novos.add(c.mesh));
+        Gv.blocos.forEach((b) => { if (b.modo === 2) return;
+          b.itens.forEach((c) => { const m = c.mesh; if (novos.has(m) || (m.userData && (m.userData.assadorUiFora || m.userData.assadorUiFolha))) return; m.visible = true; m.matrixWorldAutoUpdate = true; m.matrixWorldNeedsUpdate = true; this._syncInstanceVisibility(m); });
+          (b.nosCabo || []).concat(b.nos).forEach((n) => { if (novos.has(n)) return; delete n.userData.cabOn; if (n.userData.vivoCorte != null) { if (!n.userData.assadorUiFora) n.visible = n.userData.vivoCorte; delete n.userData.vivoCorte; } if (!n.userData.assadorUiFora) { n.matrixWorldAutoUpdate = true; n.matrixWorldNeedsUpdate = true; } }); });
+        if (Gv.topos) Gv.topos.forEach((e, t) => { if (e.cong && !topos.has(t) && !(t.userData && t.userData.assadorUiFora)) { t.matrixWorldAutoUpdate = true; t.matrixWorldNeedsUpdate = true; } else if (e.cong && topos.has(t)) topos.get(t).cong = true; });
+      }
+      G = this._corteBlocos = { lista, tam, tamY, c3d, porK: blocos, extras, n: lista.length, blocos: lb, moveis, fr: new T.Frustum(), pm: new T.Matrix4(), sf: new T.Sphere(), topos, cels: [...cels.values()], sigR, RC };
+    }
+    /* [242ª] peça refeita com o mesmo nº de filhos (ex.: os cabos dos PCs são reconstruídos quando algo muda): 1×/s confere se algum nó da
+       grade saiu da cena — se saiu, a grade é refeita no próximo quadro (os nós novos ainda não estão em bloco nenhum) */
+    { const ag = performance.now(); if (!G.tVivo || ag - G.tVivo > 1000) { G.tVivo = ag; let morto = false; for (let i = 0; i < G.blocos.length && !morto; i++) { const b = G.blocos[i]; const gr = this._group, fora = (n) => !n.parent || (n.parent !== gr && n.parent.parent !== gr); for (let j = 0; j < b.nosCabo.length; j++) if (fora(b.nosCabo[j])) { morto = true; break; } if (!morto) for (let j = 0; j < b.nos.length; j++) if (fora(b.nos[j])) { morto = true; break; } } if (morto) G.n = -1; } }
+    const cam = this.camera3; G.pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); G.fr.setFromProjectionMatrix(G.pm);
+    /* [290ª] PRÉ-CARGA DOS SETORES — pedido: "no 3D, ao olhar em volta (possivelmente, no carregamento dos setores). Deve haver alguns setores
+       pré-carregados e outro jeito para não dar estas travadas ao recompor o leque de setores daquela perspectiva. Para isto, deve haver opções
+       nas 'configurações dos setores'". Antes, girar a câmera trocava o estado de vários blocos no MESMO quadro (os que entravam no frustum:
+       mostrar, recompor matrizes, e no 1º desenho compilar shaders e enviar texturas à GPU) e os que saíam eram escondidos na hora — olhar
+       para trás e voltar refazia tudo. Agora (Configurações 3D › Corte por setor/chunk › Pré-carga dos setores):
+       • blocos a até "Raio da pré-carga" ficam sempre carregados (360° em volta da câmera) — o three.js ainda corta cada malha pelo frustum,
+         mas nada precisa ser recomposto ao girar;
+       • o frustum de carga é MAIS LARGO que o da câmera (margem em graus): o bloco entra antes de aparecer na tela;
+       • quem sai do frustum só é descarregado depois do atraso (s): olhar para trás e voltar não refaz nada;
+       • trocas de PRÉ-CARGA são espalhadas (no máximo N blocos por quadro); um bloco que já está NA TELA entra sempre na hora;
+       • os blocos pré-carregados têm os shaders compilados e as texturas enviadas à GPU antes de aparecerem. */
+    const P290 = this._cfgPrecarga290 ? this._cfgPrecarga290() : null, ag290 = performance.now(); let trocas290 = 0, novos290 = null;
+    if (P290 && P290.ativo) {
+      const fovP = Math.min(170, (cam.fov || 60) + 2 * P290.margem), asp = cam.aspect || 1;
+      if (!G.frP) { G.frP = new T.Frustum(); G.pmP = new T.Matrix4(); G.camP = new T.PerspectiveCamera(); }
+      const cp = G.camP, rad = Math.PI / 180, hV = Math.min(85, fovP / 2) * rad, hH = Math.min(85 * rad, Math.atan(Math.tan((cam.fov || 60) / 2 * rad) * asp) + P290.margem * rad);   /* meio-ângulo horizontal também alargado */
+      cp.fov = fovP; cp.aspect = Math.tan(hH) / Math.tan(hV); cp.near = cam.near; cp.far = cam.far; cp.updateProjectionMatrix();
+      G.pmP.multiplyMatrices(cp.projectionMatrix, cam.matrixWorldInverse); G.frP.setFromProjectionMatrix(G.pmP);
+    }
+    let celsPerto = 0;
+    for (let i = 0; i < G.cels.length; i++) {   /* chunks ATIVOS: célula a até `raio` m da câmera (2 m de folga para não piscar na borda) */
+      const ce = G.cels[i], bx = ce.box, nx = Math.max(bx.min.x, Math.min(camera.x, bx.max.x)), nz = Math.max(bx.min.z, Math.min(camera.z, bx.max.z));
+      ce.perto = !RC.ativo || Math.hypot(camera.x - nx, camera.z - nz) <= RC.raio + (ce.perto ? 2 : 0); if (ce.perto) celsPerto++;
+    }
+    const vis = this._visiveisLista || (this._visiveisLista = []); vis.length = 0; let blocosDentro = 0, blocosAtivos = 0;
+    for (let i = 0; i < G.blocos.length; i++) {
+      const b = G.blocos[i], nx = Math.max(b.box.min.x, Math.min(camera.x, b.box.max.x)), nz = Math.max(b.box.min.z, Math.min(camera.z, b.box.max.z));
+      const dB = Math.hypot(camera.x - nx, camera.z - nz), dentroTela = dB <= rd && G.fr.intersectsBox(b.box);
+      let dentro = dentroTela;
+      if (P290 && P290.ativo && !dentro && dB <= rd) {   /* [290ª] pré-carga: raio em volta, frustum mais largo e atraso para descarregar */
+        if (dB <= P290.raio || G.frP.intersectsBox(b.box)) { dentro = true; b.tFora290 = 0; }
+        else if (b.modo > 0) { if (!b.tFora290) b.tFora290 = ag290; if (ag290 - b.tFora290 < P290.atraso) dentro = true; }
+      } else if (dentro) b.tFora290 = 0;
+      b.tela350 = dentroTela;   /* [350ª] fora da tela (só pré-carga): montado, mas não desenhado — ver o laço dos itens abaixo */
+      /* [244ª] frustum hierárquico: bloco 100 % dentro → os objetos dele pulam o teste individual no orçamento */
+      b.inteiro = dentro && this._caixaInteira(G.fr, b.box);
+      /* bloco ATIVO = o próprio bloco a até `raio` m (2 m de folga); com blocos em 3D a distância conta também a altura (X, Y, Z da câmera) */
+      const cy3 = camera.y != null ? (this.camera3 ? this.camera3.position.y : camera.y) : 0, ny = Math.max(b.box.min.y, Math.min(cy3, b.box.max.y)), dA = C4.c3d ? Math.hypot(dB, cy3 - ny) : dB;
+      const perto = !RC.ativo || dA <= RC.raio + (b.modo === 2 ? 2 : 0), cp = !b.cel || b.cel.perto; let modo = !dentro ? 0 : (perto ? 2 : 1);
+      if (P290 && P290.ativo && modo !== b.modo && b.modo >= 0 && !(dentroTela && modo > b.modo)) {   /* [290ª] troca que não é para a tela: no máximo N por quadro */
+        if (trocas290 >= P290.trocas) modo = b.modo; else { trocas290++; if (modo > b.modo) (novos290 = novos290 || []).push(b); }
+      }
+      if (modo !== b.modo || (modo === 1 && cp !== b.celPerto)) this._modoBloco(b, modo);
+      if ((modo === 2 || (modo === 1 && RC.visTudo)) && b.nosCabo.length) {   /* [341ª] com visTudo os cabos seguem a regra de perto também nos blocos distantes */ /* [242ª] cabos (patch cords, cabos dos PCs) só perto, cabo a cabo: são finos e cada um tem várias malhas */
+        b.cabosOn = true; const R2 = RC.cabos * RC.cabos, R2f = RC.manda ? R2 : Math.min(9, R2), X = b.cabXZ;   /* [299ª] com a distância mandando, os fios finos também */   /* fios soltos dos patch cords (8 por ponta, na traseira do rack): só a até 3 m */
+        if (dB > RC.cabos) { for (let j = 0; j < b.nosCabo.length; j++) { const n = b.nosCabo[j]; if (n.userData.cabOn !== false) { n.userData.cabOn = false; if (n.userData.vivoCorte == null) n.userData.vivoCorte = n.visible; n.visible = false; n.matrixWorldAutoUpdate = false; } } }
+        else for (let j = 0; j < b.nosCabo.length; j++) {
+          const n = b.nosCabo[j], dx = X[j * 2] - camera.x, dz = X[j * 2 + 1] - camera.z, q = dx * dx + dz * dz <= (n.userData.detalheFino ? R2f : R2) * (n.userData.cabOn ? 1.2 : 1);
+          if (q === !!n.userData.cabOn) continue; n.userData.cabOn = q;
+          if (q) { if (n.userData.vivoCorte != null) { n.visible = n.userData.vivoCorte; delete n.userData.vivoCorte; } n.matrixWorldAutoUpdate = true; n.matrixWorldNeedsUpdate = true; }
+          else { if (n.userData.vivoCorte == null) n.userData.vivoCorte = n.visible; n.visible = false; n.matrixWorldAutoUpdate = false; }
+        }
+      }
+      if (!modo) continue; blocosDentro++; if (modo === 2) blocosAtivos++;
+      const L = (modo === 2 || RC.visTudo) ? b.itens : b.grandes, prx = (modo === 1 && b.cel && !b.cel.perto && b.cel.proxy && b.cel.proxy.pronto) ? b.cel.proxy : null;
+      for (let j = 0; j < L.length; j++) {
+        const c = L[j], m = c.mesh;
+        if (m.userData && (m.userData.assadorUiFora || m.userData.assadorUiFolha || m.userData.oh350Fora)) { m.visible = false; continue; }   /* [350ª] oh350Fora: objeto desenhado pela caixa impostora/malha reduzida (js/otimizacao-hibrida-350.js) */   /* [341ª] malha já fundida pelo Assador (peça assada em parte): mostrar de novo fazia a célula ser refeita e a peça ser desenhada duas vezes */
+        if (prx && c.topoGrupo && prx.membros.has(c.topoGrupo)) { m.visible = false; continue; }   /* [242ª] objeto grande distante já desenhado pela malha fundida (HLOD) */
+        /* [350ª] pedido verbatim: "Os setores devem ser selecionados de forma robusta (setores atrás da câmera estavam ativos)". CAUSA (prints do
+           'Corte visto de fora', olhando para o nada: 7 blocos ativos, 0 no frustum, 24.534 faces desenhadas): a pré-carga da 290ª põe "dentro"
+           os blocos a até N m em volta da câmera (para virar sem engasgar) e os itens deles ficavam VISÍVEIS — e as malhas fundidas/assadas não
+           têm corte por frustum próprio, então eram desenhadas atrás da câmera. AGORA bloco só pré-carregado (fora da tela) fica montado (malhas,
+           shaders e texturas já na GPU), mas com os itens invisíveis; ao entrar na tela aparecem no mesmo quadro. Configurações 3D:
+           precargaDesenha350 = true volta ao comportamento antigo. */
+        const ok = !(m.userData?.pick?.ref?.visibility === false || (forcado && forcado.has(m))) && (b.tela350 !== false || this._config.precargaDesenha350 === true);
+        m.visible = ok; this._syncInstanceVisibility(m); if (ok) vis.push(c);
+      }
+    }
+    for (let j = 0; j < G.moveis.length; j++) {   /* veículos, robôs, pessoas: posição ATUAL da malha */
+      const c = G.moveis[j], m = c.mesh; if (m.userData && (m.userData.assadorUiFora || m.userData.oh350Fora)) { m.visible = false; continue; }
+      const mw = m.matrixWorld.elements, px = mw[12], pz = mw[14], r = Math.max(c.radius || 0, 0.5); G.sf.center.set(px, mw[13], pz);   /* [251ª] posição no MUNDO (as malhas do carro são filhas do grupo dele: a posição local é ~0 e o carro sumia longe da origem) */ G.sf.radius = r + 1;
+      const dd = Math.max(0, Math.hypot(px - camera.x, pz - camera.z) - r);
+      const missao = !!(m.userData && m.userData.pick && m.userData.pick.ref && m.userData.pick.ref.temporarioPerseguicao);   /* [252ª] carros da perseguição: vistos até o fim da câmera (não somem na distância de renderização nem fora dos chunks ativos) */
+      const ok = (missao ? dd <= Math.max(rd, (this.camera3 && this.camera3.far) || rd) : (dd <= rd && (!RC.ativo || r >= RC.grande || dd <= RC.raio))) && G.fr.intersectsSphere(G.sf) && !(m.userData?.pick?.ref?.visibility === false || (forcado && forcado.has(m)));
+      if (!m.matrixWorldAutoUpdate) { m.matrixWorldAutoUpdate = true; m.matrixWorldNeedsUpdate = true; }
+      m.visible = ok; this._syncInstanceVisibility(m); if (ok) vis.push(c);
+    }
+    if (novos290 && P290.gpu) { try { this._prepararGPU290(novos290); } catch (e) { /* segue */ } }   /* [290ª] */
+    let hl = null; if (window.Residencia) { try { hl = Residencia.quadro(this, G, rd, camera); } catch (e) { console.warn('[Residência]', e); } }
+    this._corteBlocosInfo = { blocos: G.blocos.length, dentro: blocosDentro, ativos: blocosAtivos, celulas: G.cels.length, celulasAtivas: celsPerto, itens: vis.length, moveis: G.moveis.length, raio: RC.ativo ? RC.raio : 0, hlod: hl };
+  }
+  /** [242ª] estado do bloco: 0 = fora (frustum/distância), 1 = distante (fora dos chunks ativos: só objetos grandes, paredes e — se a célula
+   *  já tem a malha fundida — portas/janelas pela malha fundida), 2 = ativo (tudo). Só roda na TROCA de estado. */
+  _modoBloco(b, modo) {
+    b.modo = modo; b.dentro = modo > 0;
+    /* congelar = o three.js para de recompor/descer nesta árvore (matrixWorldAutoUpdate = false); antes calcula a matriz uma vez (peça que
+       acabou de chegar ainda não tem matrixWorld) — o que está num chunk distante é estático; perto (modo 2) tudo volta a atualizar */
+    const cong = (n) => { if (!n.matrixWorldAutoUpdate) return; n.updateMatrixWorld(true); n.matrixWorldAutoUpdate = false; };
+    const esc = (c) => { const m = c.mesh; m.visible = false; m.matrixWorldAutoUpdate = false; this._syncInstanceVisibility(m); };
+    const mos = (c) => { const m = c.mesh; if (m.userData && m.userData.assadorUiFora) return; m.matrixWorldAutoUpdate = true; m.matrixWorldNeedsUpdate = true; };
+    const escN = (n) => { if (n.userData.vivoCorte == null) n.userData.vivoCorte = n.visible; n.visible = false; n.matrixWorldAutoUpdate = false; };
+    const mosN = (n) => { if (n.userData.vivoCorte != null) { if (!n.userData.assadorUiFora) n.visible = n.userData.vivoCorte; delete n.userData.vivoCorte; } if (!n.userData.assadorUiFora) { n.matrixWorldAutoUpdate = true; n.matrixWorldNeedsUpdate = true; } };
+    const vt341 = !!(this._corteBlocos && this._corteBlocos.RC && this._corteBlocos.RC.visTudo);   /* [341ª] distante mas dentro da distância: os pequenos continuam (congelados), só portas/janelas/grandes vão para o HLOD */
+    if (modo !== 2 && b.nosCabo && !(modo === 1 && vt341)) { b.nosCabo.forEach((n) => { escN(n); n.userData.cabOn = false; }); b.cabosOn = false; }
+    if (modo === 0) { b.itens.forEach(esc); b.nos.forEach(escN); }
+    else if (modo === 1) {
+      if (vt341) b.pequenos.forEach((c) => { const m = c.mesh; if (m.userData && m.userData.assadorUiFora) return; m.matrixWorldAutoUpdate = true; cong(m); }); else b.pequenos.forEach(esc);
+      b.grandes.forEach((c) => { if (c.mesh.userData && c.mesh.userData.assadorUiFora) return; c.mesh.matrixWorldAutoUpdate = true; cong(c.mesh); });
+      b.nosEst.forEach((n) => { mosN(n); if (!n.userData.assadorUiFora) cong(n); });
+      if (vt341) b.nosPeq.forEach((n) => { mosN(n); if (!n.userData.assadorUiFora) cong(n); }); else b.nosPeq.forEach(escN);
+      const pr = b.cel && !b.cel.perto && b.cel.proxy; b.nosDet.forEach((n) => { if (pr && pr.pronto && pr.membros.has(n)) escN(n); else { mosN(n); if (!n.userData.assadorUiFora) cong(n); } });   /* célula perto, ou sem malha fundida pronta: os originais continuam */
+    } else { b.itens.forEach(mos); b.nos.forEach(mosN); }
+    b.celPerto = !b.cel || b.cel.perto;
+    for (let i = 0; i < b.topos.length; i++) {
+      const e = b.topos[i]; if (e.movel || e.t.parent !== this._group || (e.t.userData && e.t.userData.assadorUiFora)) continue;
+      let ativo = false; for (let j = 0; j < e.refs.length; j++) if (e.refs[j].b.modo === 2) { ativo = true; break; }
+      if (!ativo && e.t.matrixWorldAutoUpdate) { cong(e.t); e.cong = true; }
+      else if (ativo && e.cong) { e.cong = false; e.t.matrixWorldAutoUpdate = true; e.t.matrixWorldNeedsUpdate = true; }
+    }
+  }
+  /** [290ª] Configurações da pré-carga dos setores (Configurações 3D › Corte por setor/chunk › Pré-carga dos setores). */
+  _cfgPrecarga290() {
+    const c = this._config || {}, n = (v, pad, a, b) => { const x = +v; return Number.isFinite(x) && v !== '' && v != null ? Math.max(a, Math.min(b, x)) : pad; };
+    return { ativo: c.precargaSetores290 !== false, raio: n(c.precargaRaio290, 24, 0, 500), margem: n(c.precargaMargem290, 25, 0, 60), atraso: n(c.precargaAtraso290, 3, 0, 120) * 1000, trocas: Math.round(n(c.precargaTrocas290, 8, 1, 200)), gpu: c.precargaGPU290 !== false };
+  }
+  /** [290ª] Prepara a GPU para os blocos que acabaram de ser pré-carregados (ainda fora da tela): envia as texturas (initTexture, no máximo
+   *  24 por quadro) e compila os shaders (compile da cena, sem esperar — no máximo a cada 1,5 s) — o 1º desenho deles não trava. */
+  _prepararGPU290(blocos) {
+    const R = this.renderer; if (!R) return;
+    const feitas = this._tex290 || (this._tex290 = new WeakSet()); let n = 0;
+    const tex = (t) => { if (!t || !t.isTexture || feitas.has(t) || n >= 24) return; feitas.add(t); n++; try { if (R.initTexture) R.initTexture(t); } catch (e) { /* segue */ } };
+    const KEYS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'aoMap', 'bumpMap', 'alphaMap'];
+    for (const b of blocos) { for (const c of b.itens) { const m = c.mesh; if (!m || !m.material) continue; (Array.isArray(m.material) ? m.material : [m.material]).forEach((mt) => KEYS.forEach((k) => tex(mt[k]))); if (n >= 24) break; } if (n >= 24) break; }
+    const ag = performance.now();
+    /* compile() (sem esperar): com KHR_parallel_shader_compile o link segue em paralelo; o compileAsync do three r160 estoura com material
+       ainda sem programa (setTimeout sem try), por isso não é usado */
+    if (R.compile && this.scene && this.camera3 && (!this._tComp290 || ag - this._tComp290 > 1500)) { this._tComp290 = ag; try { R.compile(this.scene, this.camera3); } catch (e) { /* segue */ } }
+  }
+  _esconderBloco(b) { this._modoBloco(b, 0); }
+  _mostrarBloco(b) { this._modoBloco(b, 2); }
+
+  /** [239ª] Unidades do orçamento que não estão em _cullMeshes: nós de topo de _group com entidade do mapa (paredes, portas, janelas, PCs,
+   *  periféricos…) e cada patch cord do grupo 'cabos-rede'. Índice refeito só quando a cena muda (assinatura = nº de filhos). */
+  _extrasOrcamento() {
+    const g = this._group; if (!g) return [];
+    const cab = this._cabosGroup, sig = g.children.length * 31 + (cab ? cab.children.length : 0) + (this._cullMeshes ? this._cullMeshes.length * 7 : 0);
+    if (this._ext && this._ext.sig === sig && this._ext.cab === cab) return this._ext.lista;   /* [242ª] o grupo dos patch cords é trocado inteiro quando os cabos são refeitos */
+    const T = this.THREE, emLista = new Set(), lista = [], bb = new T.Box3(), c = new T.Vector3();
+    (this._cullMeshes || []).forEach((cm) => { let p = cm.mesh; while (p && p.parent && p.parent !== g) p = p.parent; if (p) emLista.add(p); });
+    const refDe = (n) => { let r = null; n.traverse((x) => { if (!r && x.userData) r = x.userData._cpRef || (x.userData.pick && x.userData.pick.ref) || null; }); return r; };
+    g.updateMatrixWorld(false);   /* [241ª] sem forçar a cena inteira (peças assadas/blocos fora da visão têm a matriz congelada); nó novo é atualizado na hora */
+    const memo = this._extMemo || (this._extMemo = new WeakMap());   /* [241ª] caixa e entidade de cada nó guardadas: durante a montagem em lotes o índice era refeito a cada quadro com setFromObject de TODOS os nós */
+    g.children.forEach((n) => {
+      if (n === cab || emLista.has(n) || (n.userData && (n.userData.semOrcamento || n.userData.debugCaixas))) return;
+      let e = memo.get(n);
+      if (!e) {
+        const r = refDe(n); if (!r || r.tipo === 'piso' || r.tipo === 'terreno' || /^via-|^terreno|^ferrovia/.test(r.tipo || '')) { memo.set(n, { nada: true }); return; }
+        n.updateMatrixWorld(true); bb.setFromObject(n); if (bb.isEmpty()) { memo.set(n, { nada: true }); return; } bb.getCenter(c); e = { x: c.x, z: c.z, r: Math.hypot(bb.max.x - bb.min.x, bb.max.z - bb.min.z) / 2, det: r.x1 == null && r.parentWallId !== undefined, parede: r.x1 != null }; memo.set(n, e);   /* [242ª] det: porta/janela (ou peça presa à parede) — detalhe que o HLOD funde ao longe */   /* [240ª] r: meia diagonal (paredes compridas) */
+      }
+      if (e.nada) return; lista.push({ nos: [n], x: e.x, z: e.z, r: e.r, det: e.det, estr: e.det || e.parede });
+    });
+    if (cab) { const porCabo = new Map(); cab.children.forEach((m) => { const id = m.userData && m.userData.caboId; if (id == null) return; let u = porCabo.get(id); if (!u) { u = { nos: [], x: 0, z: 0, n: 0 }; porCabo.set(id, u); lista.push(u); } u.nos.push(m); if (u.n < 1 && m.geometry) { if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); const s = m.geometry.boundingSphere; if (s) { u.x = s.center.x; u.z = s.center.z; u.n = 1; } } }); }
+    this._ext = { sig, lista, cab }; return lista;
+  }
+
   _updateFrameBudgetCulling(camera) {
-    const lista = this._cullMeshes;
-    if (!lista?.length) return;
-    if (this._config?.objetoLimitePorFrameAtivo === false) return;
-    const limite = Math.max(1, Math.round(Number(this._config?.objetoLimitePorFrame) || 1200));
-    const forcado = this._forcedHiddenMeshes;
-    // Só entram no orçamento quem SOBREVIVEU aos cortes de distância/setor
-    // (chamados logo antes, ver render()) — um objeto já escondido por eles
-    // não "gasta vaga" nem precisa ser reavaliado aqui.
-    const candidatos = [];
+    /* [216ª] CORRIGIDO — pedido verbatim: "Há uma opção de limitação de quantidade de objetos no cenário 3D [...] ('Limite de objetos por
+       quadro'). Porém, mesmo deixando em 200, apareceu que estava renderizando mais de 2800 objetos, no cenário, para o mapa do arranha-céu."
+       Causas: (1) o orçamento rodava ANTES do corte por andar do prédio e DEPOIS da fusão de geometria — um andar fundido (BuildingBaking-
+       Manager) desenhava todas as peças mesmo com o limite estourado; (2) o contador do canto ("Objetos: N") mostrava o TOTAL do mapa, não o
+       que foi desenhado. Agora: roda depois do corte por andar e da fusão (e ressincroniza os pedaços fundidos); um andar fundido entra como UMA unidade que pesa o número de
+       peças dele (ou cabe inteiro, ou some inteiro — nunca desenha "de graça"); o contador mostra desenhados/total (`_objetosDesenhados`). */
+    /* [216ª] objetos que entram DEPOIS do setScene (lotes do SceneStreamer: postes, árvores, carros…; reconstrução incremental) ficavam
+       fora da lista de corte e, portanto, fora do limite — a lista é refeita quando o número de filhos do grupo muda */
+    if (this._group) {
+      const fs = this._group.children; let sig = fs.length;
+      for (let i = 0; i < fs.length; i++) { const f = fs[i]; if (f.isGroup && !(f.userData && f.userData.pick)) sig += f.children.length * 7919; }
+      if (sig !== this._cullNFilhos && (!this._tCullUlt || performance.now() - this._tCullUlt > 400)) { this._cullNFilhos = sig; this._tCullUlt = performance.now(); try { this._setupCullMeshes(); } catch (e) { /* ignora */ } }   /* [241ª] no máximo a cada 0,4 s durante a montagem em lotes */
+    }
+    const lista = ((this._config.objetoRenderModo === 'chunk') && this._visiveisLista && this._corteBlocos) ? this._visiveisLista : (this._cullMeshes || []);   /* [241ª] por setor/chunk: só os itens dos blocos dentro do frustum */
+    this._objetosDesenhados = 0; this._orcMexeuChunk = false;
+    /* [244ª] LIMITE DE CHAMADAS DE DESENHO + "FLUXO SEQUENCIAL" + MODO DE VISIBILIDADE. Pedidos: "Deve ser possível colocar um limite de
+       chamada de desenho, além do limite de objetos" e os prompts "1/2 prompt-IA otimização de fps": (1) chunks ativos; (2) primeiro as
+       ESTRUTURAS, depois os DETALHES ordenados pela distância; (3) parar (break) no instante em que o limite é atingido; (4) frustum
+       hierárquico: bloco 100 % dentro do frustum aprova os objetos dele sem teste individual, bloco na borda testa um a um; (5) dois modos:
+       'inversao' (Opção B — só troca visible de quem mudou, o de sempre) e 'grupo' (Opção A — a árvore que o three.js percorre no quadro
+       contém só o que passou: ver _arvoreAtiva / render()). O limite de chamadas usa uma ESTIMATIVA por objeto (malhas × grupos de
+       material, medida 1 vez por nó) mais o que o quadro anterior desenhou fora dos objetos do mapa (chão, céu, sombras, HLOD, assados). */
+    const C4 = this._cfgChunks(), manda299 = (this._distObrigatoria299 ? this._distObrigatoria299() : 0) > 0, limObjAtivo = !manda299 && this._config?.objetoLimitePorFrameAtivo !== false, limDcAtivo = !manda299 && C4.dcAtivo, modoA = C4.modoA;   /* [299ª] a distância manda: nenhum limite tira objeto de dentro dela */
+    const limAtivo = limObjAtivo || limDcAtivo;
+    /* [242ª] a câmera não andou 1 m e a lista de candidatos é a mesma: reaplica a decisão do último cálculo (até 1 s) em vez de montar e
+       ordenar as ~10 mil unidades de novo a cada quadro (dentro do prédio: ~8 ms por quadro só nisso, medido) */
+    const chaveO = this._config.objetoRenderModo === 'chunk' && (limAtivo || modoA) ? (Math.round(camera.x) + ',' + Math.round(camera.y || 0) + ',' + Math.round(camera.z) + '|' + (this.camera3 ? Math.round(this.camera3.rotation.x * 6) + ':' + Math.round(this.camera3.rotation.y * 6) + ':' + Math.round(this.camera3.rotation.z * 6) : '') + '|' + lista.length + '|' + (this._ext ? this._ext.lista.length : 0) + '|' + (limObjAtivo ? (this._config.objetoLimitePorFrame || 1200) : '-') + '|' + (limDcAtivo ? C4.dc : '-') + '|' + (modoA ? 'A' : 'B') + '|' + (this._bk && !this._bk.suspenso && this._bk.chunks ? this._bk.chunks.size : 0)) : null;
+    { const C = this._orcC; if (chaveO && C && C.chave === chaveO && performance.now() - C.t < 1000) {
+      for (let i = 0; i < C.itens.length; i++) { const m = C.itens[i].mesh; m.visible = false; this._syncInstanceVisibility(m); }
+      const oc = this._orcOcultos || (this._orcOcultos = []); for (let i = 0; i < C.nos.length; i++) { const n = C.nos[i]; if (n.visible) { n.visible = false; oc.push(n); } }
+      this._objetosDesenhados = C.acc; this._chamadasEstimadas = C.dc || 0; this._orcMexeuChunk = C.mexeu; this._ativosChunks = C.ativos || null; return;
+    } }
+    const forcado = this._forcedHiddenMeshes, bk = this._bk;
+    const unidades = [], porChunk = new Map(); let total = 0, totalDc = 0;
+    /* [243ª] ORDEM pedida: "primeiro corta pelo frustum, considerando os objetos que estão só parcialmente dentro; depois aplica o limite". */
+    const T3 = this.THREE;
+    let frO = null, esf = null;
+    if ((limAtivo || modoA) && T3 && this.camera3) {
+      const F = this._frOrc || (this._frOrc = { fr: new T3.Frustum(), pm: new T3.Matrix4(), sf: new T3.Sphere() }), cam3 = this.camera3;
+      cam3.updateMatrixWorld(); F.pm.multiplyMatrices(cam3.projectionMatrix, cam3.matrixWorldInverse); F.fr.setFromProjectionMatrix(F.pm); frO = F.fr; esf = F.sf;
+    }
+    const naTela = (x, y, z, r) => { if (!frO) return true; esf.center.set(x, y, z); esf.radius = Math.max(0.3, r); return frO.intersectsSphere(esf); };
+    let testes = 0, aprovadosSemTeste = 0;
+    const naTelaItem = (c) => {
+      if (!frO) return true;
+      if (c.blocoChunk && c.blocoChunk.inteiro) { aprovadosSemTeste++; return true; }   /* [244ª] frustum hierárquico: bloco 100 % dentro */
+      testes++; const pk = c.mesh.userData && c.mesh.userData.pick, hh = pk && pk.obb && pk.obb.half, y = pk && pk.pos && Number.isFinite(pk.pos.y) ? pk.pos.y : (c.mesh.position ? c.mesh.position.y : 0);
+      return naTela(c.x, y, c.z, hh ? Math.hypot(hh.x || 0, hh.y || 0, hh.z || 0) : Math.max(c.radius || 0, 1.5));
+    };
+    /* [216ª] andares fundidos: um pedaço é UMA unidade com o peso das peças visíveis dele */
+    const chunkUnid = (ck) => {
+      let u = porChunk.get(ck); if (u !== undefined) return u;
+      const ch = bk.chunks.get(ck); if (!ch) return null;
+      const nos = []; let d2 = Infinity;
+      if (ch.assado) for (let i = 0; i < ch.nos.length; i++) { const n = ch.nos[i]; if (n.visible && n.parent === ch.pais[i] && !(ch.nosMortos && ch.nosMortos.has(n))) nos.push(n); }
+      if (!nos.length) { porChunk.set(ck, null); return null; }
+      const m0 = ch.malhas && ch.malhas[0];
+      if (m0 && m0.geometry) { if (!m0.geometry.boundingSphere) m0.geometry.computeBoundingSphere(); const c = m0.geometry.boundingSphere.center; d2 = (c.x - camera.x) ** 2 + (c.z - camera.z) ** 2; }
+      const dc = Math.max(1, (ch.malhas && ch.malhas.length) || 1);
+      u = { d2, peso: nos.length, dc, est: true, itens: [], nos, chunk: true };
+      porChunk.set(ck, u); unidades.push(u); total += u.peso; totalDc += dc; return u;
+    };
+    if (bk && !bk.suspenso && bk.chunks) bk.chunks.forEach((ch, ck) => { if (ch.assado) chunkUnid(ck); });
+    const descongela = (c) => { const t = c.topoGrupo; if (t && t.userData.orcCong) { delete t.userData.orcCong; t.matrixWorldAutoUpdate = true; t.matrixWorldNeedsUpdate = true; } };   /* [242ª] voltou ao orçamento: a matriz anda de novo */
     for (let i = 0; i < lista.length; i++) {
       const c = lista[i];
       if (!c.mesh.visible) continue;
       if (forcado && forcado.has(c.mesh)) continue;
-      candidatos.push(c);
+      if (c.mesh.userData && c.mesh.userData.asOrc) continue;   /* [240ª] peça assada: quem desenha é a malha fundida do Assador */
+      if (!naTelaItem(c)) { descongela(c); continue; }   /* [243ª] fora do frustum: não conta no limite */
+      const dB = Math.max(0, Math.hypot(c.x - camera.x, c.z - camera.z) - (c.radius || 0)), d2 = dB * dB, ck = bk && !bk.suspenso && c.mesh.userData && c.mesh.userData._bkChunk;
+      const u = ck ? chunkUnid(ck) : null;
+      if (u) { if (d2 < u.d2) u.d2 = d2; u.itens.push(c); }
+      else { const dc = this._dcPeso(c.mesh); unidades.push({ d2, peso: 1, dc, est: (c.movel && c.ref && (c.ref.temporarioPerseguicao || c.ref === this._mirarIgnorar)) ? 2 : this._ehEstrutura(c, C4), itens: [c] }); total += 1; totalDc += dc; }   /* [252ª] carro dirigido e carros da perseguição: antes de tudo no limite de objetos (eram 'detalhe' e sumiam no campus, que passa do limite só com as estruturas) */
     }
-    if (candidatos.length <= limite) return; // dentro do orçamento — nada a esconder
-    candidatos.forEach((c) => { c._d2 = (c.x - camera.x) ** 2 + (c.z - camera.z) ** 2; });
-    candidatos.sort((a, b) => a._d2 - b._d2); // mais perto primeiro — "maior prioridade"
-    for (let i = limite; i < candidatos.length; i++) {
-      candidatos[i].mesh.visible = false;
-      this._syncInstanceVisibility(candidatos[i].mesh);
+    /* [239ª] paredes, portas, janelas, PCs, cabos… também entram (peso 1 cada) */
+    const extras = this._extrasOrcamento();
+    for (let i = 0; i < extras.length; i++) {
+      const u = extras[i]; let vis = false; for (let j = 0; j < u.nos.length; j++) if (u.nos[j].visible) { vis = true; break; }
+      if (!vis || (forcado && u.nos.some((n) => forcado.has(n))) || (u.nos[0].userData && u.nos[0].userData.asOrc)) continue;
+      if (frO) { const fy = this._faixaY(u.nos); if (!naTela(u.x, (fy[0] + fy[1]) / 2, u.z, Math.hypot(u.r || 0.5, (fy[1] - fy[0]) / 2))) continue; }   /* [243ª] frustum antes do limite */
+      const dB = Math.max(0, Math.hypot(u.x - camera.x, u.z - camera.z) - (u.r || 0)), d2 = dB * dB; let dc = 0; for (let j = 0; j < u.nos.length; j++) dc += this._dcPeso(u.nos[j]);
+      unidades.push({ d2, peso: 1, dc, est: !!u.estr, itens: [], nos: u.nos, extra: true }); total += 1; totalDc += dc;
     }
+    this._objetosDesenhados = total; this._chamadasEstimadas = totalDc; this._frustumEstat = { testes, semTeste: aprovadosSemTeste };
+    /* chamadas que NÃO são dos objetos do mapa (chão, céu, sombras, HLOD, assados, gizmos): medidas no quadro anterior, média móvel */
+    const info = this.renderer && this.renderer.info && this.renderer.info.render;
+    if (info && this._dcEstUlt != null) { const fora = Math.max(0, (info.calls || 0) - this._dcEstUlt); this._dcFora = this._dcFora == null ? fora : this._dcFora * 0.85 + fora * 0.15; }
+    const limite = limObjAtivo ? Math.max(1, Math.round(Number(this._config?.objetoLimitePorFrame) || 1200)) : Infinity;
+    /* correção em malha fechada: o erro (limite − chamadas reais do quadro anterior) vai acumulando um ajuste — a estimativa por objeto erra
+       (passes extras, materiais compartilhados), e assim o total real converge para o limite */
+    if (limDcAtivo && info && info.calls > 0 && this._dcEstUlt != null) this._dcAjuste = Math.max(-C4.dc, Math.min(C4.dc, (this._dcAjuste || 0) + 0.35 * (C4.dc - info.calls))); else if (!limDcAtivo) this._dcAjuste = 0;
+    const limiteDc = limDcAtivo ? Math.max(1, C4.dc - Math.round(this._dcFora || 0) + Math.round(this._dcAjuste || 0)) : Infinity;
+    const arv = modoA ? this._arvoreBase() : null;   /* Opção A: nós de topo gerenciados × livres (chão, luzes, HLOD…) */
+    const ativos = modoA ? arv.livres.slice() : null, admitir = (u) => { if (!ativos) return; for (let j = 0; j < u.itens.length; j++) { const c = u.itens[j]; if (c.mesh.parent === this._group) ativos.push(c.mesh); } if (u.extra) for (let j = 0; j < u.nos.length; j++) if (u.nos[j].parent === this._group) ativos.push(u.nos[j]); };
+    if (total <= limite && totalDc <= limiteDc) {   /* dentro dos dois limites — nada a esconder */
+      for (let i = 0; i < unidades.length; i++) { const u = unidades[i]; for (let j = 0; j < u.itens.length; j++) descongela(u.itens[j]); admitir(u); }
+      this._dcEstUlt = totalDc; this._ativosChunks = ativos;
+      this._orcC = chaveO ? { chave: chaveO, t: performance.now(), itens: [], nos: [], acc: total, dc: totalDc, mexeu: false, ativos } : null; return;
+    }
+    unidades.sort((a, b) => (b.est - a.est) || (a.d2 - b.d2));   /* ESTRUTURAS primeiro, depois DETALHES; dentro de cada um, do mais perto ao mais longe */
+    let acc = 0, accDc = 0, i0 = unidades.length; const foraOrc = [], escItens = [], escNos = [];
+    const ocultos = this._orcOcultos || (this._orcOcultos = []);
+    for (let i = 0; i < unidades.length; i++) {
+      const u = unidades[i];
+      if (acc + u.peso > limite || accDc + u.dc > limiteDc) { i0 = i; break; }   /* break no instante em que um dos limites é atingido */
+      acc += u.peso; accDc += u.dc; for (let j = 0; j < u.itens.length; j++) descongela(u.itens[j]); admitir(u);
+    }
+    /* o que ficou de fora: na Opção A basta não estar na árvore do quadro (nada a percorrer); na Opção B some só o que estava visível */
+    for (let i = i0; i < unidades.length; i++) {
+      const u = unidades[i];
+      if (modoA && !u.chunk) { for (let j = 0; j < u.itens.length; j++) if (u.itens[j].mesh.parent !== this._group) { const c = u.itens[j]; c.mesh.visible = false; this._syncInstanceVisibility(c.mesh); escItens.push(c); } continue; }
+      u.itens.forEach((c) => { c.mesh.visible = false; this._syncInstanceVisibility(c.mesh); escItens.push(c); if (c.topoGrupo) foraOrc.push(c.topoGrupo); });
+      if (u.nos && !u.extra) this._orcMexeuChunk = true;
+      /* peças do pedaço fundido fora da lista de corte: escondidas só neste quadro (devolvidas no início do próximo render) */
+      if (u.nos) u.nos.forEach((n) => { if (n.visible) { n.visible = false; ocultos.push(n); escNos.push(n); } });
+    }
+    this._objetosDesenhados = acc; this._chamadasEstimadas = accDc; this._dcEstUlt = accDc; this._ativosChunks = ativos;
+    this._orcC = chaveO ? { chave: chaveO, t: performance.now(), itens: escItens, nos: escNos, acc, dc: accDc, mexeu: this._orcMexeuChunk, ativos } : null;
+    /* [242ª] objeto que ficou fora do limite neste quadro e não tem nada visível no mesmo nó de topo: a matriz congela até voltar ao orçamento */
+    if (foraOrc.length && this._config.objetoRenderModo === 'chunk') {
+      const gr = this._group, vivo = (t) => { let v = false; t.traverse((n) => { if (!v && n.isMesh && n.visible) { let a = n; while (a && a !== t && a.visible !== false) a = a.parent; if (a === t) v = true; } }); return v; };
+      for (let i = 0; i < foraOrc.length; i++) { const t = foraOrc[i]; if (!t.matrixWorldAutoUpdate || t.parent !== gr || t.userData.orcCong || (t.userData && t.userData.assadorUiFora)) continue; if (this._corteBlocos && this._corteBlocos.topos && this._corteBlocos.topos.get(t) && this._corteBlocos.topos.get(t).movel) continue; if (t !== foraOrc[i] || vivo(t)) continue; t.updateMatrixWorld(true); t.matrixWorldAutoUpdate = false; t.userData.orcCong = true; }
+    }
+  }
+
+  /** [244ª] Informações do CHUNK onde a câmera está (rodapé / F8 e Outliner): objetos (estruturas × detalhes), paredes/portas/janelas, quantos
+   *  estão sendo desenhados, chamadas de desenho estimadas e o estado (ativo / distante / fora). */
+  infoChunkAtual() {
+    const G = this._corteBlocos, cam = this.camera3; if (!G || !cam || this._config.objetoRenderModo !== 'chunk') return null;
+    const p = cam.position, k = Math.floor(p.x / G.tam) + ',' + Math.floor(p.z / G.tam) + (G.c3d ? ',' + Math.floor(p.y / G.tamY) : ''), b = G.porK && G.porK.get(k);
+    if (!b) return { k, vazio: true };
+    let desenhados = 0, dc = 0; const vis = (n) => { let a = n; while (a && a !== this._group) { if (!a.visible) return false; a = a.parent; } return true; };
+    b.itens.forEach((c) => { if (vis(c.mesh)) { desenhados++; dc += this._dcPeso(c.mesh); } });
+    let nosVis = 0; b.nos.concat(b.nosCabo).forEach((n) => { if (vis(n)) { nosVis++; dc += this._dcPeso(n); } });
+    return { k, objetos: b.itens.length, estruturas: b.grandes.length, detalhes: b.pequenos.length, nos: b.nos.length + b.nosCabo.length, desenhados, nosVis, dc, modo: b.modo, inteiro: !!b.inteiro };
+  }
+  /** [244ª] Configuração das novidades da 244ª (calculada 1× por objeto de configuração). */
+  _cfgChunks() {
+    const c = this._config || {}; if (this._cfgMemo && this._cfgMemo.src === c) return this._cfgMemo;
+    const PAD = Engine3D.TIPOS_ESTRUTURA, lt = Array.isArray(c.tiposEstrutura) ? c.tiposEstrutura : PAD;
+    this._cfgMemo = { src: c, dcAtivo: c.limiteChamadasAtivo === true, dc: Math.max(10, Math.round(+c.limiteChamadas || 600)), modoA: c.modoVisibilidade === 'grupo',
+      c3d: c.chunk3D !== false, tamY: Math.max(2, +c.chunkAltura || 12), est: new Set(lt), sigEst: lt.join(',') };
+    return this._cfgMemo;
+  }
+  /** [244ª] Objeto de "estrutura" (vai antes dos detalhes no orçamento e fica nos chunks distantes): tipo marcado em Configurações 3D ›
+   *  "Estruturas do chunk", ou objeto grande (raio ≥ "Raio dos objetos grandes"). Todo o resto é "detalhe". */
+  _ehEstrutura(c, C4) {
+    if (c.tiposEstr != null && c.tiposEstrS === C4.sigEst) return c.tiposEstr;
+    const tp = (c.mesh.userData && c.mesh.userData.pick && c.mesh.userData.pick.ref && c.mesh.userData.pick.ref.tipo) || '';
+    const RC = this._cfgRes(); c.tiposEstr = C4.est.has(tp) || (c.radius || 0) >= RC.grande; c.tiposEstrS = C4.sigEst; return c.tiposEstr;
+  }
+  /** [244ª] Estimativa de chamadas de desenho de um nó (malhas × grupos de material; instância de pool = 0), medida 1× por nó. */
+  _dcPeso(no) {
+    /* com sombras ligadas, malha que projeta sombra é desenhada de novo no mapa de sombras (+1 por luz com sombra) */
+    const sombra = !!(this.renderer && this.renderer.shadowMap && this.renderer.shadowMap.enabled), memo = sombra ? (this._dcMemoS || (this._dcMemoS = new WeakMap())) : (this._dcMemo || (this._dcMemo = new WeakMap())); let n = memo.get(no); if (n != null) return n;
+    n = 0; no.traverse((x) => { if (x.userData && x.userData._inst) return; if (x.isMesh || x.isLine || x.isPoints) { const g = x.geometry, k = Array.isArray(x.material) ? Math.max(1, (g && g.groups && g.groups.length) || x.material.length) : 1; n += k * (sombra && x.castShadow ? 2 : 1); } });
+    memo.set(no, n); return n;
+  }
+  /** [244ª] Opção A ("grupo de renderização dinâmico"): nós de topo de _group que o orçamento controla (objetos diretamente no grupo, nós das
+   *  paredes/portas/janelas) × os LIVRES (chão, céu, luzes, HLOD, assados, gizmos, lotes agrupados), que entram sempre. Refeito quando os
+   *  filhos do grupo mudam. */
+  _arvoreBase() {
+    const gr = this._group, ch = gr.children, sig = ch.length + '|' + (this._cullMeshes ? this._cullMeshes.length : 0) + '|' + (this._ext ? this._ext.lista.length : 0);
+    if (this._arv && this._arv.sig === sig) return this._arv;
+    const ger = new Set(); (this._cullMeshes || []).forEach((c) => { if (c.mesh.parent === gr) ger.add(c.mesh); });
+    ((this._ext && this._ext.lista) || []).forEach((u) => u.nos.forEach((n) => { if (n.parent === gr) ger.add(n); }));
+    const livres = ch.filter((n) => !ger.has(n));
+    this._arv = { sig, ger, livres }; return this._arv;
+  }
+  /** [244ª] Caixa 100 % dentro do frustum? (o vértice "mais negativo" da caixa em relação a cada plano tem de estar do lado de dentro) */
+  _caixaInteira(fr, box) {
+    const p = fr.planes; for (let i = 0; i < 6; i++) { const n = p[i].normal, x = n.x > 0 ? box.min.x : box.max.x, y = n.y > 0 ? box.min.y : box.max.y, z = n.z > 0 ? box.min.z : box.max.z; if (n.x * x + n.y * y + n.z * z + p[i].constant < 0) return false; }
+    return true;
   }
 
   // ---------- Junção das quinas (estilo "🧱 Parede" › "Estilo de junção
@@ -7960,6 +8945,10 @@ class Engine3D {
     // obj.cor. Agora a cor é um campo do MESMO passe de material (rugosidade/metálico/opacidade/textura), aplicado depois de QUALQUER builder,
     // em setScene, addObjectIncremental e rebuildObjectIncremental. LIMITE: tinge todas as malhas lambert/standard/phong do objeto com a cor
     // única (peças multicoloridas de um mesmo builder ficam de uma cor só); vidro (transparente) e materiais com textura de canvas são preservados.
+    // [04/10/2026, 150ª rodada] tipos com material próprio por PARTE (eletrocalhas, perfilados, canaletas, eletrodutos, tubulações): a cor/material do
+    //   painel vale só para o CORPO da peça (suportes, caixas, conexões metálicas mantêm os seus) — o próprio tipo aplica (gancho `aplicarMaterial`).
+    const _defMat = window.ObjectTypes && window.ObjectTypes.get ? window.ObjectTypes.get(obj.tipo) : null;
+    if (_defMat && typeof _defMat.aplicarMaterial === 'function') { try { _defMat.aplicarMaterial(this, obj, this._group.children.slice(childrenBefore)); } catch (e) { console.warn('[material] aplicarMaterial:', e); } return; }
     const temCor = typeof obj.cor === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(obj.cor);
     const temOverride = temCor || obj.rugosidade != null || obj.metalico != null || obj.opacidade != null || !!obj.texturaUrl;
     if (!temOverride) return;
@@ -7968,7 +8957,7 @@ class Engine3D {
     novos.forEach((node) => {
       if (!node || typeof node.traverse !== 'function') return;
       node.traverse((n) => {
-        if (!n.isMesh || !n.material) return;
+        if (!n.isMesh || !n.material || (n.userData && n.userData.semTinta)) return;   // [158ª] peça com cor própria (ex.: eletroduto colocado num espelho de rede)
         const mats = Array.isArray(n.material) ? n.material : [n.material];
         mats.forEach((mat) => {
           if (temCor && mat.color && !(mat.isMeshBasicMaterial) && !(mat.transparent && mat.opacity < 1 && obj.opacidade == null) && !(mat.map && mat.map.isCanvasTexture)) {
@@ -7976,7 +8965,16 @@ class Engine3D {
             mat.userData = mat.userData || {};
             mat.userData._corMaterial = obj.cor;
           }
-          if (!mat.isMeshStandardMaterial && !mat.isMeshPhysicalMaterial) return;
+          if (!mat.isMeshStandardMaterial && !mat.isMeshPhysicalMaterial) {
+            /* [235ª] Pedido: "verificar se Rugosidade/Metálico do Material 3D têm efeito visível (no pilar não vi nenhum)". Causa: a maioria dos objetos
+               usa material Lambert/Phong, que não tem rugosidade nem metal — os campos eram ignorados. Agora, com um dos dois definidos, a peça
+               ganha um MeshStandardMaterial equivalente (mesma cor/textura/transparência) e os valores passam a valer. */
+            if ((obj.rugosidade == null && obj.metalico == null) || !(mat.isMeshLambertMaterial || mat.isMeshPhongMaterial)) return;
+            const st = new THREE.MeshStandardMaterial({ color: mat.color ? mat.color.clone() : 0xffffff, map: mat.map || null, normalMap: mat.normalMap || null, transparent: mat.transparent, opacity: mat.opacity, side: mat.side, emissive: mat.emissive ? mat.emissive.clone() : 0x000000, depthWrite: mat.depthWrite, vertexColors: mat.vertexColors });
+            st.userData = Object.assign({}, mat.userData, { _deLambert: true });
+            if (Array.isArray(n.material)) n.material[n.material.indexOf(mat)] = st; else n.material = st;
+            mat = st;
+          }
           if (obj.rugosidade != null) mat.roughness = Utils.clamp(obj.rugosidade, 0, 1);
           if (obj.metalico != null) mat.metalness = Utils.clamp(obj.metalico, 0, 1);
           if (obj.opacidade != null) {
@@ -8149,6 +9147,7 @@ class Engine3D {
   }
 
   _buildCustomMeshObject(obj, baseY, wireframe, colWireframe) {
+    this._customMeshFeito350 = obj && obj.id;   /* [350ª] ver _applyObjectExtraTransform */
     const THREE = this.THREE;
     const cm = obj.customMesh;
     const verts = cm.vertices;
@@ -8859,6 +9858,18 @@ class Engine3D {
         });
         return;
       }
+      /* [223ª] VAZAMENTO: grupos (objetos detalhados, prédios de peças, arranha-céu…) só tinham a geometria do nó de TOPO descartada —
+         a dos filhos ficava na GPU a cada troca de cena (a galeria de "Acessar modelos" acumulava ~35 mil geometrias depois dos
+         arranha-céus e o navegador travava). Agora os descendentes também são liberados (materiais/geometrias marcados como
+         compartilhados ficam; as texturas não são tocadas aqui — podem vir de caches). */
+      if (!obj.isLOD && obj.children && obj.children.length) {
+        obj.traverse((n) => {
+          if (n === obj) return;
+          if (n.geometry && !(n.geometry.userData && n.geometry.userData.compartilhada)) n.geometry.dispose?.();
+          const ms = Array.isArray(n.material) ? n.material : (n.material ? [n.material] : []);
+          ms.forEach((m) => { if (m && !(m.userData && m.userData.compartilhado)) m.dispose?.(); });
+        });
+      }
       if (obj.isLOD) {
         obj.levels.forEach((lvl) => {
           lvl.object.geometry?.dispose?.();
@@ -8934,7 +9945,8 @@ class Engine3D {
       // na tela.
       const cw = this.canvas.clientWidth || 1, ch = this.canvas.clientHeight || 1;
       const custom = this._customRes;
-      const w = custom ? custom.w : cw, h = custom ? custom.h : ch;
+      const escAd = (custom && this._config.resolucaoAdaptativa3D) ? (this._escalaAdaptativa || 1) : 1;   /* [258ª] a adaptativa também reduz a resolução personalizada */
+      const w = custom ? Math.max(32, Math.round(custom.w * escAd)) : cw, h = custom ? Math.max(18, Math.round(custom.h * escAd)) : ch;
       const effDpr = custom ? 1 : dpr;
       if (w === this._lastW && h === this._lastH && effDpr === this._lastDpr && cw === this._lastCw && ch === this._lastCh) return;
       this._lastW = w; this._lastH = h; this._lastDpr = effDpr;
@@ -9003,7 +10015,10 @@ class Engine3D {
         // contrário de dependência do resto do arquivo). `cw`/`ch` (a caixa
         // CSS cheia, calculados logo acima) e `w`/`h` (o conteúdo,
         // `custom.w`/`custom.h`) já estão em escopo aqui.
-        if (custom && custom.fit === 'caber' && cw && ch) {
+        if (custom && custom.fit === 'original' && cw && ch) {   /* [227ª] tamanho real em pixels, centralizado */
+          this._outlineCanvas.style.left = `${(cw - w) / 2}px`; this._outlineCanvas.style.top = `${(ch - h) / 2}px`;
+          this._outlineCanvas.style.width = `${w}px`; this._outlineCanvas.style.height = `${h}px`;
+        } else if (custom && custom.fit === 'caber' && cw && ch) {
           const boxRatio = cw / ch, contentRatio = w / h;
           let left = 0, top = 0, dispW = cw, dispH = ch;
           if (boxRatio > contentRatio) {
@@ -9030,8 +10045,8 @@ class Engine3D {
       return;
     }
     const w = this.canvas.clientWidth || 1, h = this.canvas.clientHeight || 1;
-    if (w === this._lastW && h === this._lastH) return;
-    this._lastW = w; this._lastH = h;
+    if (w === this._lastW && h === this._lastH && dpr === this._lastDprNE) return;   /* [258ª] também quando só o pixelRatio muda (resolução adaptativa) */
+    this._lastW = w; this._lastH = h; this._lastDprNE = dpr;
     this.renderer.setPixelRatio(dpr);
     this.renderer.setSize(w, h, false);
     this.camera3.aspect = w / h;
@@ -9551,8 +10566,35 @@ class Engine3D {
    *  mas AINDA PRECISA de confirmação visual (abrir o Modelador, trocar
    *  Modo Objeto/Edição, redimensionar a divisão) antes de considerar o
    *  bug 100% fechado. */
+  /* [236ª] Sombras adaptativas: o mapa de sombra do sol redesenha a cena inteira de novo (vista pelo sol) a cada quadro. Com quadros
+     rápidos (< 22 ms) continua a cada quadro; entre 22 e 40 ms, a cada 2 quadros; acima disso, a cada 4. Entre uma atualização e outra o
+     three.js reaproveita o mapa anterior (a matriz da sombra só muda quando o mapa é redesenhado, então a sombra continua coerente). */
+  _decidirSombra() {
+    const R = this.renderer; if (!R || !R.shadowMap || !R.shadowMap.enabled) return false;
+    const t = performance.now(), st = this._sb || (this._sb = { n: 0, ms: 16, t, atualizacoes: 0 });
+    const dt = t - st.t; st.t = t; if (dt > 0) st.ms = st.ms * 0.8 + Math.min(dt, 1000) * 0.2;
+    st.k = Engine3D.sombraAdaptativa === false ? 1 : (st.ms < 22 ? 1 : st.ms < 40 ? 2 : 4);
+    if (this._ad && this._config.adaptSombras3D && this._ad.sombra) st.k = Math.max(st.k, [1, 2, 4, 8, 30][this._ad.sombra]);   /* [260ª] campo adaptativo 'sombras' */
+    st.n++;
+    const precisa = (st.n % st.k) === 0 || this._sombraForcar;
+    this._sombraForcar = false; if (precisa) st.atualizacoes++;
+    R.shadowMap.autoUpdate = false; R.shadowMap.needsUpdate = precisa;
+    return true;
+  }
+
   _presentFrame() {
+    /* [252ª] "Para que não fique duas janelas renderizando a mesma cena": com a janela "Corte visto de fora" em foco (modo "só a que estiver
+       em foco"), a vista principal pula só o DESENHO — o corte, a mira e a lógica do quadro continuam rodando (js/debug-visao-corte.js). */
+    if (this._pularDesenho && this._pularDesenho()) return;
+    const mexeu = this._decidirSombra();
+    try { return this._presentFrame0(); }
+    finally { if (mexeu) { this.renderer.shadowMap.autoUpdate = true; this.renderer.shadowMap.needsUpdate = false; } }
+  }
+
+  _presentFrame0() {
     if (!this._ready) return;
+    /* [239ª] zera a contagem de faces/vértices/arestas deste quadro (só conta o que é desenhado pela câmera principal) */
+    const geoMemo = this._geoCache || (this._geoCache = {}); this._geoUlt = geoMemo.v != null ? { v: geoMemo.v, f: geoMemo.f, a: geoMemo.a, aprox: geoMemo.aprox } : this._geoUlt; Object.assign(geoMemo, { v: 0, f: 0, a: 0, aprox: false, cam: this.camera3 }); Engine3D._contador = geoMemo;
     this._resize();
     // [13/09/2026] NOVO — ver comentário grande em `_updateFloorMaskUniform`:
     // precisa rodar ANTES de `renderer.render()` (a chamada de verdade,
@@ -9577,9 +10619,44 @@ class Engine3D {
         visibilidadeOriginalVidro = meshesVidro.map((m) => m.visible);
         meshesVidro.forEach((m) => { m.visible = false; });
       }
+      /* [236ª] Apresentação rápida: sem máscara da foto-câmera, sem passe de vidro e sem passe de ambiente (o caso comum), desenha direto no
+         framebuffer padrão do renderer compartilhado e copia para o canvas 2D desta instância com drawImage (cópia na GPU) — sem
+         readRenderTargetPixels, que parava a CPU esperando a GPU terminar e copiava w×h×4 bytes por quadro (86% do tempo medido no Teatro
+         Colón). O canvas compartilhado só cresce; a região usada fica no canto inferior esquerdo (convenção do GL). A saída fica no mesmo espaço
+         de cor que o render target produzia (sRGB, ou linear com o efeito "tela escurecida"). ?readpixels=1 volta ao antigo. */
+      const opacidadeMask0 = this._fotoCamMask?.opacity;
+      const precisaPasseAmb = this._fotoCamBackdropMaskAtiva && opacidadeMask0 != null && opacidadeMask0 < 1;
+      if (Engine3D.apresentacaoRapida && !usarPasseVidro && !precisaPasseAmb && !(this._fotoCamMask && this._fotoCamMask.rectPx && this._fotoCamMask.color) && this._displayCtx) {
+        const R = this.renderer, cv = R.domElement, pw = this._rtPixelW, ph = this._rtPixelH;
+        if (pw >= 1 && ph >= 1) {
+          try {
+            if (cv.width < pw || cv.height < ph) { cv.width = Math.max(cv.width, pw); cv.height = Math.max(cv.height, ph); }
+            /* o render target com colorSpace sRGB usa formato interno SRGB8_ALPHA8 (a GPU converte ao gravar); aqui a conversão é feita no
+               shader (outputColorSpace sRGB). Com o efeito "tela escurecida" (NoColorSpace) fica linear, como antes. */
+            const csAnt = R.outputColorSpace, csQuero = this.renderTarget.texture.colorSpace === this.THREE.SRGBColorSpace ? this.THREE.SRGBColorSpace : this.THREE.LinearSRGBColorSpace;
+            R.setRenderTarget(null);
+            if (csAnt !== csQuero) R.outputColorSpace = csQuero;
+            R.setViewport(0, 0, pw, ph);
+            R.render(this.scene, this.camera3);
+            if (this._posRender285) try { this._posRender285(null, pw, ph); } catch (e285) { /* ignora */ }   /* [285ª] passes de pós-processamento (silhueta) */
+            if (R.outputColorSpace !== csAnt) R.outputColorSpace = csAnt;
+            const ctx = this._displayCtx;
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.clearRect(0, 0, pw, ph);
+            ctx.drawImage(cv, 0, cv.height - ph, pw, ph, 0, 0, pw, ph);
+            this._glassPassActive = false; this._backdropEnvPassActive = false;
+            this._apresentacoesRapidas = (this._apresentacoesRapidas || 0) + 1;
+            return;
+          } catch (e) {
+            console.warn('[Engine3D] apresentação rápida falhou; voltando ao caminho com readPixels:', e);
+            Engine3D.apresentacaoRapida = false;
+          }
+        }
+      }
       this.renderer.setRenderTarget(this.renderTarget);
       this.renderer.setViewport(0, 0, this._rtPixelW, this._rtPixelH);
       this.renderer.render(this.scene, this.camera3);
+      if (this._posRender285) try { this._posRender285(this.renderTarget, this._rtPixelW, this._rtPixelH); } catch (e285) { /* ignora */ }   /* [285ª] */
       if (usarPasseVidro) {
         // devolve a visibilidade REAL de cada vidro antes do passe
         // isolado — `_renderGlassOnlyPass` decide sozinho quem fica
@@ -9608,6 +10685,7 @@ class Engine3D {
       return;
     }
     this.renderer.render(this.scene, this.camera3);
+    if (this._posRender285) try { const sz = this.renderer.getDrawingBufferSize(new this.THREE.Vector2()); this._posRender285(null, sz.x, sz.y); } catch (e285) { /* ignora */ }   /* [285ª] */
   }
 
   /** [13/09/2026] NOVO — pedido verbatim: "A transparência do vidro ainda
@@ -9714,6 +10792,7 @@ class Engine3D {
     // sessão, sem custo nenhum por quadro (só uma subtração+comparação de
     // números na maioria dos quadros).
     if (performance.now() - (this._lastSkyUpdateAt || 0) > 30000) this._updateSky();
+    try { this._atualizarResolucaoAdaptativa(); } catch (e) { /* [221ª] */ }
     this._resize();
     const dir = cameraForward(camera);
     this.camera3.position.set(camera.x, camera.y, camera.z);
@@ -9779,18 +10858,27 @@ class Engine3D {
     (this._lodObjects || []).forEach((lod) => lod.update(this.camera3));
     this._updateRefGrid(camera);
     try { window.FolhaAtlas && window.FolhaAtlas.updateLOD(this, this.camera3); } catch (e) { /* ignora */ }   // [51ª] LOD das folhas de papel (célula alta quando perto)
+    if (this._orcOcultos && this._orcOcultos.length) { this._orcOcultos.forEach((n) => { n.visible = true; }); this._orcOcultos.length = 0; }   /* [216ª] devolve o que o orçamento escondeu no quadro anterior */
     this._updateDistanceCulling(camera);
     // [13/09/2026 UTC] NOVO — ver comentário grande de _buildOcclusionSectors
     // (mais acima) pro sistema completo. Roda DEPOIS de
     // _updateDistanceCulling de propósito: só ESCONDE em cima do que a
     // distância já decidiu, nunca reexibe nada.
     this._updateSectorOcclusionCulling(camera);
+    if (window.CullingPredial) try { window.CullingPredial.aplicar(this, camera); } catch (e) { /* ignora */ }   /* [213ª] corte por andar do prédio de peças */
+    if (window.SceneStreamer) try { window.SceneStreamer.quadro(this, camera); } catch (e) { /* ignora */ }   /* [214ª] próximo lote do cenário */
+    if (window.BuildingBakingManager) try { window.BuildingBakingManager.quadro(this, camera); } catch (e) { console.warn('[Baking]', e); }   /* [215ª] fusão de geometria dos prédios de peças (visibilidade dos chunks, assar/reassar) */
+    /* [216ª] o orçamento roda DEPOIS da fusão (a fusão decide o que assar com a visibilidade real, sem o corte transitório do limite) e,
+       se esconder peças de andares fundidos, a visibilidade dos pedaços/instâncias é sincronizada de novo — assim um andar fundido também
+       respeita o "Limite de objetos por quadro" */
+    { const n0 = this._orcOcultos ? this._orcOcultos.length : 0; this._updateFrameBudgetCulling(camera);
+      if (this._bk && window.BuildingBakingManager && (this._orcMexeuChunk || (this._orcOcultos && this._orcOcultos.length !== n0))) try { window.BuildingBakingManager.sincronizar(this); } catch (e) { /* ignora */ } }
     // [13/09/2026 UTC] NOVO — ver comentário grande de
     // _updateFrameBudgetCulling (mais abaixo) pro sistema completo/pedido.
     // Roda por ÚLTIMO dos 3 cortes de propósito: só decide entre quem já
     // sobreviveu à distância E ao setor — nunca reexibe ninguém que os
     // cortes anteriores já esconderam.
-    this._updateFrameBudgetCulling(camera);
+    // [216ª] (movido para antes da fusão de geometria, acima)
     this._updateItemBadgeOcclusion(camera);
     this._updateEffects();
     // REESCRITO (07/09/2026), arquitetura WebGLRenderTarget — ver "MODO EYE"
@@ -9814,7 +10902,46 @@ class Engine3D {
     // causa raiz encontrada do "cenário congelado"/"tela preta ao
     // redimensionar" no Modelador (ver comentário grande em
     // `_presentFrame`, acima).
-    this._presentFrame();
+    /* [244ª] Outliner (olho) + Opção A ("grupo de renderização dinâmico"): só durante o desenho deste quadro, (1) os nós escondidos pelo olho do
+       Outliner ficam com visible = false e (2) na Opção A a lista de filhos de _group que o three.js percorre é só a dos nós aprovados pelo fluxo
+       (estruturas → detalhes → limite) + os livres. Fora do desenho tudo volta ao normal: mira, scripts, painéis e reconstruções continuam
+       vendo a cena inteira. */
+    const olEsc = this._aplicarOutliner ? this._aplicarOutliner() : null;
+    const olTr = this._aplicarTransf ? this._aplicarTransf() : null;   /* [311ª] deslocamentos só no desenho (animação do filme, despejo da construção) */
+    const A = this._cfgChunks().modoA && this._config.objetoRenderModo === 'chunk' ? this._ativosChunks : null;
+    if (A && this._group) { const todos = this._group.children; this._group.children = A; this._arvoreAtivaN = A.length; try { this._presentFrame(); } finally { this._group.children = todos; } }
+    else { this._arvoreAtivaN = null; this._presentFrame(); }
+    if (olEsc) for (let i = 0; i < olEsc.length; i++) olEsc[i].visible = true;
+    if (olTr) for (let i = olTr.length - 1; i >= 0; i--) { const q = olTr[i]; q[0].position.set(q[1], q[2], q[3]); q[0].rotation.y = q[4]; }
+  }
+
+  /** [244ª] Outliner: aplica o "olho" (esconde, só no desenho deste quadro, os nós dos objetos/chunks desligados) — devolve a lista para reexibir. */
+  _aplicarOutliner() {
+    const ids = this._olOcultos, nos = this._olOcultosNos; if ((!ids || !ids.size) && (!nos || !nos.size)) return null;
+    const out = [], idx = ids && ids.size ? this._indiceIds() : null;
+    if (idx) ids.forEach((id) => { const l = idx.get(id); if (l) for (let i = 0; i < l.length; i++) { const n = l[i]; if (n.visible) { n.visible = false; out.push(n); } } });
+    if (nos) nos.forEach((n) => { if (!n.parent) { nos.delete(n); return; } if (n.visible) { n.visible = false; out.push(n); } });
+    return out;
+  }
+  /** [311ª] Deslocamentos SÓ NO DESENHO deste quadro: this._olTransf = { fonte: Map(id → {dx, dy, dz, dr}) } (fontes: 'anim' = animação de
+   *  objetos do filme do Diretor, js/animacao-filme.js; 'despejo' = peças caindo do balde, js/construcao-mapa-pronto.js). dr gira no sentido do
+   *  "ângulo" do objeto (rotation.y = −ângulo). Devolve [nó, x, y, z, rotY] para desfazer logo depois do desenho — o mapa, a mira e a física não
+   *  veem o deslocamento. */
+  _aplicarTransf() {
+    const F = this._olTransf; if (!F) return null; let idx = null, out = null;
+    for (const k in F) { const M = F[k]; if (!M || !M.size) continue; if (!idx) idx = this._indiceIds(); M.forEach((t, id) => { const l = idx.get(id); if (!l) return; for (let i = 0; i < l.length; i++) { const n = l[i]; if (!out) out = []; out.push([n, n.position.x, n.position.y, n.position.z, n.rotation.y]); n.position.x += t.dx || 0; n.position.y += t.dy || 0; n.position.z += t.dz || 0; if (t.dr) n.rotation.y -= t.dr; } }); }
+    return out;
+  }
+  /** [244ª] Índice id do objeto/parede/porta/janela → nós de topo dele em _group (refeito quando o número de filhos muda ou a cada 2 s). */
+  _indiceIds() {
+    const gr = this._group, agora = performance.now();
+    if (this._indiceFilhos && this._indiceFilhos.n === gr.children.length && agora - this._indiceFilhos.t < 2000) return this._indiceFilhos.m;
+    const m = new Map(), put = (id, n) => { let l = m.get(id); if (!l) { l = []; m.set(id, l); } if (l.indexOf(n) < 0) l.push(n); };
+    /* só o nó MAIS ALTO de cada objeto (esconder a raiz esconde as peças); desce em grupos sem pick (lotes) até achar a raiz de cada um */
+    const descer = (n, prof) => { const p = n.userData && n.userData.pick; if (p && p.ref && p.ref.id != null) { put(p.ref.id, n); return; } const dono = n.userData && n.userData.idDono; if (dono != null) { put(dono, n); return; }   /* [310ª] peça animada criada à parte (ex.: robô operário andando) — o "olho" e o filme da construção também a escondem */
+    if (prof < 4 && n.children) for (let i = 0; i < n.children.length; i++) descer(n.children[i], prof + 1); };
+    gr.children.forEach((top) => { if (top.userData && (top.userData.bkChunk || top.userData.bkPool || top.userData.assadorRaiz || top.userData.hlodRaiz)) return; descer(top, 0); });
+    this._indiceFilhos = { n: gr.children.length, t: agora, m }; return m;
   }
 
   /** [13/09/2026] NOVO — pedido verbatim: "Entre eles [posição X/Y/Z e FPS
@@ -9847,6 +10974,8 @@ class Engine3D {
       drawCalls: info?.render?.calls || 0,
       triangles: info?.render?.triangles || 0,
       pickables: this.pickables?.length || 0,
+      desenhados: this._objetosDesenhados == null ? null : this._objetosDesenhados,
+      geometria: this._geoUlt || null,   /* [239ª] { v: vértices, f: faces (triângulos), a: arestas, aprox } do último quadro completo */   /* [216ª] objetos realmente desenhados neste quadro (depois dos cortes e do limite) */
     };
   }
 
@@ -9915,9 +11044,25 @@ class Engine3D {
    *  Retorna `false` (nunca bloqueado) se as malhas ainda não existirem ou
    *  a distância for desprezível — chamador (`view3d.js`
    *  `_trena3DAtualizarOclusao`) decide o que fazer com isso. */
+  /** [241ª] Malhas que de fato tapam a visão (visíveis — ou peças assadas, que estão desenhadas pela malha fundida), em cache por 300 ms.
+   *  Antes, cada teste de oclusão (até 48 por quadro, Trena 3D) raycastava TODAS as malhas clicáveis, inclusive as fora da cena por
+   *  distância/setor — 74 ms por quadro no campus. */
+  _malhasOclusao() {
+    const pm = this._pickMeshes || [], ag = performance.now(); let C = this._ocl;
+    if (C && C.arr === pm && C.n === pm.length && ag - C.t < 1000) return C.lista;   /* [242ª] 1 s (era 0,3 s) */
+    const vis = (n) => { for (let a = n; a; a = a.parent) { if (a.visible === false && !(a.userData && (a.userData.assadorUiFora || a.userData.assadorUiFolha))) return false; } return true; };
+    const lista = pm.filter((m) => vis(m)), T = this.THREE, v = new T.Vector3();
+    /* [242ª] as malhas fundidas visíveis (HLOD dos chunks distantes) também tapam: as paredes originais de lá saíram do desenho */
+    if (this._hlod) this._hlod.children.forEach((m) => { if (m.isMesh && m.visible) lista.push(m); });
+    /* esfera de mundo de cada malha (pré-filtro do segmento: só raycasta as malhas cuja esfera encosta no segmento) */
+    const esf = new Float32Array(lista.length * 4);
+    lista.forEach((m, i) => { const g = m.geometry; if (!g || !g.attributes || !g.attributes.position) { esf[i * 4 + 3] = -1; return; } if (!g.boundingSphere) g.computeBoundingSphere(); v.copy(g.boundingSphere.center).applyMatrix4(m.matrixWorld); esf[i * 4] = v.x; esf[i * 4 + 1] = v.y; esf[i * 4 + 2] = v.z; esf[i * 4 + 3] = g.boundingSphere.radius * m.matrixWorld.getMaxScaleOnAxis(); });
+    this._ocl = { arr: pm, n: pm.length, t: ag, lista, esf }; return lista;
+  }
+
   isSegmentOccluded(fromPos, toPos) {
     const THREE = this.THREE;
-    const meshes = this._pickMeshes;
+    const meshes = this._malhasOclusao();
     if (!THREE || !meshes || !meshes.length) return false;
     const dx = toPos.x - fromPos.x, dy = toPos.y - fromPos.y, dz = toPos.z - fromPos.z;
     const dist = Math.hypot(dx, dy, dz);
@@ -9928,7 +11073,10 @@ class Engine3D {
     );
     this._raycaster.near = 0;
     this._raycaster.far = Math.max(0.01, dist - 0.05);
-    const _bloq = this._raycaster.intersectObjects(meshes, false).length > 0;
+    /* [241ª] pré-filtro: esfera da malha × segmento (distância do centro ao segmento ≤ raio) — tira quase tudo antes do raycast */
+    const E = this._ocl && this._ocl.lista === meshes ? this._ocl.esf : null, cand = E ? [] : meshes;
+    if (E) { const l2 = dist * dist; for (let i = 0; i < meshes.length; i++) { const r = E[i * 4 + 3]; if (r < 0) { cand.push(meshes[i]); continue; } const cx = E[i * 4] - fromPos.x, cy = E[i * 4 + 1] - fromPos.y, cz = E[i * 4 + 2] - fromPos.z; let t = (cx * dx + cy * dy + cz * dz) / l2; t = t < 0 ? 0 : t > 1 ? 1 : t; const ex = cx - dx * t, ey = cy - dy * t, ez = cz - dz * t; if (ex * ex + ey * ey + ez * ez <= r * r) cand.push(meshes[i]); } }
+    const _bloq = cand.length > 0 && this._raycaster.intersectObjects(cand, false).length > 0;
     this._raycaster.far = Infinity; // [84ª rodada] ver nota acima: raycaster compartilhado com o picking
     return _bloq;
   }
@@ -10201,7 +11349,7 @@ class Engine3D {
    *  ali. Coordenadas de MUNDO (x,y,z). */
   raycastSurface(origin, dir) {
     const floorHit = this.raycastFloor(origin, dir);
-    let best = floorHit ? { x: floorHit.x, y: 0, z: floorHit.z, t: floorHit.t, restingOnId: null } : null;
+    let best = floorHit ? { x: floorHit.x, y: floorHit.y || 0, z: floorHit.z, t: floorHit.t, restingOnId: null } : null;   /* [220ª] y: fundo de escavação (Subsolo) */
     if (this.THREE && this._raycaster && this._pickMeshes?.length) {
       const THREE = this.THREE;
       this._rcLivre(); this._raycaster.set(
@@ -10215,12 +11363,14 @@ class Engine3D {
       // um tijolo em cima de outro (e em cima de objetos normais, e
       // vice-versa — objetos normais pousando em cima de uma pilha de
       // tijolos já existente, de graça, mesmo filtro).
-      const alvos = this._pickMeshes.filter((m) => m.userData?.pick?.type === 'object' || m.userData?.pick?.type === 'tijolo');
+      const alvos = this._pickMeshes.filter((m) => m.userData?.pick?.type === 'object' || m.userData?.pick?.type === 'tijolo' || m.userData?.pick?.type === 'subsolo');   /* [220ª] + faces do subsolo (fundo de buraco/túnel) */
       const hits = this._raycaster.intersectObjects(alvos, false);
       for (const hit of hits) {
         const localNormal = hit.face?.normal;
         if (!localNormal) continue;
         const worldNormal = localNormal.clone().transformDirection(hit.object.matrixWorld);
+        // [131ª] malhas modeladas (Cubo 3D) podem ter faces com a ordem dos vértices invertida (normal p/ baixo mesmo no topo) e material DoubleSide: a normal vira para o lado do raio.
+        if (worldNormal.dot(this._raycaster.ray.direction) > 0) worldNormal.negate();
         if (worldNormal.y < 0.5) continue; // só topo virado pra cima — não a lateral
         // `hits` já vem ordenado por distância crescente — o 1º que passar
         // no filtro de normal já é a superfície horizontal mais próxima
@@ -10233,6 +11383,33 @@ class Engine3D {
         // exatamente ele (ver setXRayTarget/showGhostFootprintShadow) sem
         // ter que refazer este mesmo raycast de novo.
         if (!best || hit.distance < best.t) best = { x: hit.point.x, y: hit.point.y, z: hit.point.z, t: hit.distance, restingOnId: hit.object.userData?.pick?.id ?? null };
+        break;
+      }
+    }
+    return best;
+  }
+
+  /** [220ª] Pedido: "No 'Ver em 3D', o raycaster deve bater em quaisquer superfícies para que se possa colocar um objeto sobre ela.
+   *  Atualmente, para os objetos porta, janela e parede, o raycaster só atinge o chão, passando reto por quaisquer superfícies que
+   *  estejam na frente, inclusive passa direto pelo objeto piso." — interseção MAIS PRÓXIMA da mira entre o plano do chão (com os furos
+   *  do subsolo) e TODAS as malhas clicáveis (objetos — inclusive o Piso —, tijolos, paredes, portas, janelas, escavações do subsolo).
+   *  Devolve { x, y, z, t, normal:{x,y,z}, type, ref, wall } (wall = a parede, quando o 1º contato é uma parede) ou null. */
+  raycastMira(origin, dir) {
+    const fh = this.raycastFloor(origin, dir);
+    let best = (fh && !fh.y && !(window.Subsolo && Subsolo.abertoNoChao && Subsolo.abertoNoChao(this.mapData, fh.x, fh.z))) ? { x: fh.x, y: 0, z: fh.z, t: fh.t, normal: { x: 0, y: 1, z: 0 }, type: 'floor', ref: null, wall: null } : null;
+    if (this.THREE && this._raycaster && this._pickMeshes?.length) {
+      const THREE = this.THREE;
+      this._rcLivre(); this._raycaster.set(new THREE.Vector3(origin.x, origin.y, origin.z), new THREE.Vector3(dir.x, dir.y, dir.z).normalize());
+      const TIPOS = { object: 1, tijolo: 1, wall: 1, porta: 1, janela: 1, subsolo: 1 };
+      const alvos = this._pickMeshes.filter((m) => m.visible !== false && TIPOS[m.userData?.pick?.type]);
+      const hits = this._raycaster.intersectObjects(alvos, false);
+      for (const hit of hits) {
+        if (hit.distance < 0.05) continue;
+        if (best && hit.distance >= best.t) break;
+        let n = { x: 0, y: 1, z: 0 };
+        if (hit.face?.normal) { const wn = hit.face.normal.clone().transformDirection(hit.object.matrixWorld); if (wn.dot(this._raycaster.ray.direction) > 0) wn.negate(); n = { x: wn.x, y: wn.y, z: wn.z }; }
+        const pk = hit.object.userData.pick;
+        best = { x: hit.point.x, y: hit.point.y, z: hit.point.z, t: hit.distance, normal: n, type: pk.type, ref: pk.ref || null, wall: pk.type === 'wall' ? pk.ref : null, restingOnId: pk.type === 'object' ? (pk.id ?? null) : null };
         break;
       }
     }
@@ -10279,6 +11456,7 @@ class Engine3D {
       if (perto && (!best || perto.distance < best.t)) {
         const localNormal = perto.face?.normal;
         const worldNormal = localNormal ? localNormal.clone().transformDirection(perto.object.matrixWorld).normalize() : { x: 0, y: 1, z: 0 };
+        if (localNormal && worldNormal.dot(this._raycaster.ray.direction) > 0) worldNormal.negate();   // [131ª] normal sempre voltada para o raio (faces invertidas do Cubo 3D)
         best = {
           x: perto.point.x, y: perto.point.y, z: perto.point.z, t: perto.distance,
           restingOnId: perto.object.userData?.pick?.id ?? null,
@@ -10335,6 +11513,34 @@ class Engine3D {
    *  ou objeto sob a mira. Com raycastPrecision:'pixelperfect', testa a malha
    *  real (só as de tipo item/câmera/objeto — paredes e chão nunca são
    *  "clicáveis" aqui) em vez da esfera aproximada do modo 'hitbox'. */
+  /** [117ª] DESEMPATE POR PONTO EXATO DE IMPACTO (hover/clique por malha). `hits` = resultado de raycaster.intersectObjects(..., false), já por distância.
+   *  Por que `point.y` e não a caixa do objeto: uma escada tem UMA caixa alta, mas cada degrau é uma superfície diferente — o que decide quem está "em cima" é a altura do PONTO
+   *  onde o raio tocou a superfície (o notebook sobre o degrau baixo é atingido num Y maior que o degrau embaixo dele), nunca o tamanho/altura global do objeto.
+   *  Critérios em cascata: 1) maior point.y; 2) menor distance; 3) menor área local (largura × profundidade da geometria). Descarta infraestrutura (piso/grade, invisíveis, userData.semPick).
+   *  Só reordena entre superfícies VOLTADAS PARA CIMA (normal.y > 0.5 — tampos, degraus): se a primeira superfície vista é uma lateral, ela vence (senão a ordem não seria transitiva).
+   *  Custo: O(k log k) com k = nº de acertos (poucos); sem alocação por comparação (chaves calculadas uma vez); nenhum trabalho se houver 0/1 acerto. */
+  _ordenarIntersecoes(hits) {
+    if (!hits || !hits.length) return null;
+    const ok = [];
+    for (let i = 0; i < hits.length; i++) {
+      const h = hits[i], o = h.object, pk = o && o.userData && o.userData.pick;
+      if (!pk || pk.type === 'floor' || o.visible === false || o.userData.semPick || (o.isGridHelper)) continue;
+      ok.push(h);
+    }
+    if (ok.length < 2) return ok[0] || null;
+    const THREE = this.THREE; if (!this._tmpN) this._tmpN = new THREE.Vector3();
+    const subiu = (h) => { if (!h.face) return false; const n = this._tmpN.copy(h.face.normal).transformDirection(h.object.matrixWorld); return n.y > 0.5; };
+    if (!subiu(ok[0])) return ok[0];   // lateral à frente: ela é a superfície visível
+    const area = (h) => {
+      const g = h.object.geometry; if (!g) return Infinity;
+      if (g.userData._areaXZ == null) { if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox; g.userData._areaXZ = (b.max.x - b.min.x) * (b.max.z - b.min.z); }
+      return g.userData._areaXZ;
+    };
+    const cand = ok.filter(subiu);
+    cand.sort((a, b) => (Math.abs(b.point.y - a.point.y) > 1e-3 ? b.point.y - a.point.y : (Math.abs(a.distance - b.distance) > 1e-4 ? a.distance - b.distance : area(a) - area(b))));
+    return cand[0];
+  }
+
   pickFromRay(origin, dir) {
     // [30/09/2026] NOVO (14ª rodada) — pedido verbatim: "O raycaster deve atingir somente o botão 'i' quando apontado para ele,
     // não o que estiver atrás dele." Se a mira está em cima do selo "ℹ️" visível, NADA atrás dele é devolvido (clique,
@@ -10346,7 +11552,7 @@ class Engine3D {
         new THREE.Vector3(origin.x, origin.y, origin.z),
         new THREE.Vector3(dir.x, dir.y, dir.z).normalize(),
       );
-      const alvos = this._pickMeshes.filter((m) => {
+      const alvos = (window.Desempenho ? Desempenho.malhasDoRaio(this, this._pickMeshes, { origin, dir }, Math.max(60, Math.min(400, this._renderDistance() * 1.5))) : this._pickMeshes).filter((m) => {   /* [241ª] grade espacial */
         const pick = m.userData?.pick;
         const t = pick?.type;
         // 'fotoPin' incluído (03/09/2026) — ver o retângulo texturizado da
@@ -10372,13 +11578,16 @@ class Engine3D {
         // verbatim: "o clique está pegando a própria câmera [...] deve
         // ser desativado".
         if (this._isPickExcluded(t, pick.id)) return false;
+        if (this._foraDoDesenho(m)) return false;   /* [241ª] peça assada: sem raycaster por malha (a caixa orientada responde, abaixo) */
         return true;
       });
       const hits = this._raycaster.intersectObjects(alvos, false);
-      return hits.length ? hits[0].object.userData.pick : null;
+      const melhor = this._ordenarIntersecoes(hits) || hits[0];   // [117ª] ponto exato de impacto (point.y) decide entre superfícies empilhadas
+      { const pa = this._pickAssados({ origin, dir }, melhor ? melhor.distance : Infinity); if (pa) return pa.p; }   /* [241ª] */
+      return melhor ? melhor.object.userData.pick : null;
     }
     let best = null, bestT = Infinity;
-    for (const p of this.pickables) {
+    for (const p of (this._candidatosPick ? this._candidatosPick({ origin, dir }) : this.pickables)) {   /* [241ª] grade espacial: só as células do raio */
       // [10/09/2026] NOVO — ver this._pickExclude/setPickExclude acima.
       if (this._isPickExcluded(p.type, p.id)) continue;
       const t = this._rayPickableT(p, origin, dir);
@@ -10403,8 +11612,21 @@ class Engine3D {
    *  volta pra esfera quando não há obb (nenhum caso conhecido hoje, mas
    *  mantido por segurança). */
   _rayPickableT(p, origin, dir) {
+    // [04/10/2026, 150ª rodada] `pickPorMalha` (eletrocalhas, perfilados, canaletas, eletrodutos, tubulações): o teste é contra as MALHAS reais do
+    //   objeto (o trajeto), nunca contra a caixa envolvente — uma rota em L não "engole" o que está dentro do L.
+    if (p.pickPorMalha) return this._rayMalhasT(p, origin, dir);
     if (p.obb) return this._rayBoxT(origin, dir, p.pos, p.obb.rotY || 0, p.obb.half);
     return this._raySphereT(origin, dir, p.pos, p.radius);
+  }
+
+  /** [150ª] Distância do raio até as malhas do pickable `p` (as que apontam para ele em userData.pick), ou null. */
+  _rayMalhasT(p, origin, dir) {
+    const THREE = this.THREE; if (!THREE) return null;
+    const rc = this._rcMalhas || (this._rcMalhas = new THREE.Raycaster());
+    rc.set(new THREE.Vector3(origin.x, origin.y, origin.z), new THREE.Vector3(dir.x, dir.y, dir.z).normalize()); rc.near = 0.05; rc.far = 1000;
+    const ms = (this._pickMeshes || []).filter((m) => m.userData && m.userData.pick === p && (m.visible !== false || this._foraDoDesenho(m)));   /* [241ª] peça assada: fora do desenho, mas a malha (matriz congelada) ainda responde ao clique */
+    const h = ms.length ? rc.intersectObjects(ms, false)[0] : null;
+    return h ? h.distance : null;
   }
 
   _raySphereT(o, d, c, radius) {
@@ -10474,12 +11696,15 @@ class Engine3D {
     // ficaria sempre preso na própria câmera, que fica bem na frente da
     // câmera renderizada. Filtra ANTES de intersectar, não depois (senão
     // um hit excluído em 1º lugar esconderia o que está atrás dele).
-    const pickMeshes = this._pickExclude
-      ? this._pickMeshes.filter((m) => !this._isPickExcluded(m.userData?.pick?.type, m.userData?.pick?.id))
-      : this._pickMeshes;
+    const malhasBase = window.Desempenho ? Desempenho.malhasDoRaio(this, this._pickMeshes, ray, Math.max(60, Math.min(400, this._renderDistance() * 1.5))) : this._pickMeshes;   /* [241ª] só as malhas dos itens das células do raio */
+    const sc = this.scene, visivel = (m) => { for (let a = m; a && a !== sc; a = a.parent) if (a.visible === false) return false; return true; };   /* [242ª] a mira só testa o que está sendo DESENHADO (o raycaster ignora visible: antes testava também os milhares de peças escondidas pelo corte por chunk/limite de objetos) */
+    const pickMeshes = malhasBase.filter((m) => visivel(m) && !(this._pickExclude && this._isPickExcluded(m.userData?.pick?.type, m.userData?.pick?.id)) && !this._foraDoDesenho(m));   /* [241ª] peças assadas fora do raycaster por malha */
     const hits = this._raycaster.intersectObjects(pickMeshes, false);
+    const hit0 = hits.length ? (this._ordenarIntersecoes(hits) || hits[0]) : null;
+    { const pa = this._pickAssados(ray, hit0 ? hit0.distance : Infinity), pw = this._pickParedesAssadas(ray, pa ? pa.t : (hit0 ? hit0.distance : Infinity));   /* [241ª] peças e paredes assadas (fora do desenho): caixa orientada */
+      if (pw) return pw; if (pa) return { type: pa.p.type, id: pa.p.id, ref: pa.p.ref, radius: pa.p.radius, pos: pa.p.pos, center: pa.p.pos, obb: pa.p.obb, t: pa.t }; }
     if (!hits.length) return null;
-    const hit = hits[0];
+    const hit = hit0;   // [117ª] mesmo desempate por ponto exato de impacto (floor só se nada mais foi atingido)
     const pick = hit.object.userData?.pick;
     if (!pick) return null;
     if (pick.type === 'floor') {
@@ -10505,6 +11730,63 @@ class Engine3D {
    *  Com raycastPrecision:'pixelperfect' (ver setConfig), delega inteiro pra
    *  _hoverPickPixelPerfect em vez do teste analítico por esfera/caixa/plano
    *  abaixo. */
+  /** [241ª] A malha pertence a uma peça assada que saiu do desenho (js/assador.js)? */
+  _foraDoDesenho(m) { for (let a = m; a && a !== this._group; a = a.parent) { const u = a.userData; if (u && (u.assadorUiFora || u.assadorUiFolha)) return true; } return false; }
+  /** [241ª] Clique/mira nas peças assadas no modo pixel perfect: caixa orientada da peça, só entre os itens das células do raio. */
+  _pickAssados(ray, tMax) {
+    if (!this._as || !this._as.celulas || !this._as.celulas.size) return null; let best = null, bt = tMax;   /* só há peça fora do desenho com células assadas */
+    for (const p of (this._candidatosPick ? this._candidatosPick(ray) : this.pickables)) {
+      if (!p || !p.ref || !p.ref.assado || this._isPickExcluded(p.type, p.id)) continue;
+      const t = this._rayPickableT(p, ray.origin, ray.dir); if (t !== null && t < bt) { bt = t; best = p; }
+    }
+    return best ? { p: best, t: bt } : null;
+  }
+
+  /** [241ª] Mira nas PAREDES assadas no modo pixel perfect (a malha delas saiu do desenho): mesma caixa da mira analítica. */
+  _pickParedesAssadas(ray, tMax) {
+    if (!this._as || !this._as.celulas || !this._as.celulas.size || !this.mapData) return null; let best = null, bt = tMax;
+    (this.mapData.walls || []).forEach((w) => {
+      if (!w.assado) return; const dx = w.x2 - w.x1, dz = w.y2 - w.y1, len = Math.hypot(dx, dz); if (len < 1e-4) return;
+      const H = this.mapData.alturaPiso || 2.8, h = w.height || 2.6, y0 = (w.piso || 0) * H + (+w.elevacaoBase || 0), center = { x: (w.x1 + w.x2) / 2, y: y0 + h / 2, z: (w.y1 + w.y2) / 2 }, rotY = Math.atan2(dx, dz), half = { x: WALL_THICKNESS_3D / 2, y: h / 2, z: len / 2 };
+      const t = this._rayBoxT(ray.origin, ray.dir, center, rotY, half); if (t !== null && t < bt) { bt = t; best = { type: 'wall', ref: w, center, rotY, half, obb: { half, rotY }, t }; }
+    });
+    return best;
+  }
+
+  /** [243ª] Parede atingida pelo raio (caixa da parede com a espessura, a altura, o andar e a base reais) → { hit, t } ou null.
+   *  Pedido: "No 'Ver em 3D' › Modo Edição, ao clicar numa parede, deve aparecer a mesma janela de opções dos outros objetos". Causa: o
+   *  pickFromRay nunca devolvia parede (modo 'hitbox': as paredes não estão em `pickables`; modo 'pixelperfect': o filtro descartava 'wall'). */
+  pickParedeDoRaio(origin, dir) {
+    const md = this.mapData; if (!md) return null; const aP = md.alturaPiso || 2.8; let best = null;
+    const aberturasPorParede = new Map(); if (typeof Mapping !== 'undefined') [md.portas || [], md.janelas || []].forEach((L) => L.forEach((el) => { if (!el || !el.parentWallId) return; let a = aberturasPorParede.get(el.parentWallId); if (!a) aberturasPorParede.set(el.parentWallId, (a = [])); a.push(el); }));   /* [331ª] */
+    if (window.VaosSobrepostos341) (md.walls || []).forEach((w) => { const ex = VaosSobrepostos341.extras(md, w); if (!ex) return; let a = aberturasPorParede.get(w.id); if (!a) aberturasPorParede.set(w.id, (a = [])); ex.forEach((x) => a.push(x.el)); });   /* [341ª] vãos de parede sobreposta */
+    (md.walls || []).forEach((w) => {
+      if (w.visibility === false) return;
+      const dx = w.x2 - w.x1, dz = w.y2 - w.y1, len = Math.hypot(dx, dz); if (len < 1e-4) return;
+      if (this._isPickExcluded && this._isPickExcluded('wall', w.id)) return;
+      const h = +w.height || 2.6, base = (w.piso || 0) * aP + (+w.elevacaoBase || 0), esp = Math.max(0.005, +w.espessura || WALL_THICKNESS_3D);
+      const center = { x: (w.x1 + w.x2) / 2, y: base + h / 2, z: (w.y1 + w.y2) / 2 }, rotY = Math.atan2(dx, dz), half = { x: esp / 2, y: h / 2, z: len / 2 };
+      const t = this._rayBoxT(origin, dir, center, rotY, half);
+      if (t !== null && (!best || t < best.t)) {
+        /* [331ª] "No 'Ver em 3D', mesmo uma porta estando presa a uma parede, ao apontar para ela, o raycaster deve bater nela não na parede
+           [...] no 'Modo Edição'." — a caixa da parede é a parede INTEIRA (sem os vãos); a folha da porta fica no meio da espessura, atrás da
+           face da caixa, e a parede sempre ganhava. Agora, se o ponto em que o raio entra na parede cai dentro do vão de uma porta/janela
+           presa a ela, essa parede não conta (ali não há parede): o alvo é a porta/janela (ou o que estiver atrás, pelo vão). */
+        const hx = origin.x + dir.x * t, hy = origin.y + dir.y * t, hz = origin.z + dir.z * t, ux = dx / len, uz = dz / len, u = (hx - w.x1) * ux + (hz - w.y1) * uz;
+        const noVao = (aberturasPorParede.get(w.id) || []).some((el) => { const q = Mapping.resolveDoorWindowPos(md, el), uc = (q.x - w.x1) * ux + (q.y - w.y1) * uz, b0 = (w.piso || 0) * aP + (+el.elevacaoBase || 0) + (+el.alturaPeitoril || 0), alt = (+el.altura || 2.1) + (el.bandeira === true ? Math.max(0.15, +el.alturaBandeira || 0.4) : 0); return Math.abs(u - uc) <= (+el.largura || 0.8) / 2 && hy >= b0 - 0.01 && hy <= b0 + alt + 0.01; });
+        if (!noVao) best = { t, hit: { type: 'wall', ref: w, id: w.id, center, rotY, half, obb: { half, rotY }, t } };
+      }
+    });
+    return best;
+  }
+  /** [243ª] Pick do clique do Modo Edição: o alvo de sempre (pickFromRay) OU a parede, o que estiver mais perto da câmera. */
+  pickEdicao(origin, dir) {
+    const obj = this.pickFromRay(origin, dir), par = this.pickParedeDoRaio(origin, dir);
+    if (!par) return obj; if (!obj) return par.hit;
+    let tObj = null; try { tObj = this._rayPickableT(obj, origin, dir); } catch (e) { tObj = null; }
+    return tObj != null && par.t < tObj - 0.02 ? par.hit : obj;
+  }
+
   hoverPick(camera, rayOverride) {
     if (!this._ready || !this.mapData) return null;
     // [30/09/2026] NOVO (14ª rodada) — idem pickFromRay: mirando o selo "ℹ️", o destaque/hover não pega o objeto atrás dele.
@@ -10512,7 +11794,7 @@ class Engine3D {
     if (this._config.raycastPrecision === 'pixelperfect') return this._hoverPickPixelPerfect(camera, rayOverride);
     const ray = rayOverride || this.centerRay(camera);
     let best = null, bestT = Infinity;
-    for (const p of this.pickables) {
+    for (const p of (this._candidatosPick ? this._candidatosPick(ray) : this.pickables)) {   /* [241ª] grade espacial: só as células do raio */
       // [10/09/2026] NOVO — ver this._pickExclude/setPickExclude acima.
       if (this._isPickExcluded(p.type, p.id)) continue;
       const t = this._rayPickableT(p, ray.origin, ray.dir); // ver comentário em _rayPickableT — caixa justa, não esfera inchada
@@ -10523,18 +11805,8 @@ class Engine3D {
       // excluir.
       if (t !== null && t < bestT) { bestT = t; best = { type: p.type, id: p.id, ref: p.ref, radius: p.radius, pos: p.pos, center: p.pos, obb: p.obb, t }; }
     }
-    const wallH = 2.6;
-    (this.mapData.walls || []).forEach((w) => {
-      const dx = w.x2 - w.x1, dz = w.y2 - w.y1;
-      const len = Math.hypot(dx, dz);
-      if (len < 1e-4) return;
-      const h = w.height || wallH;
-      const center = { x: (w.x1 + w.x2) / 2, y: h / 2, z: (w.y1 + w.y2) / 2 };
-      const rotY = Math.atan2(dx, dz);
-      const half = { x: WALL_THICKNESS_3D / 2, y: h / 2, z: len / 2 };
-      const t = this._rayBoxT(ray.origin, ray.dir, center, rotY, half);
-      if (t !== null && t < bestT) { bestT = t; best = { type: 'wall', ref: w, center, rotY, half, obb: { half, rotY }, t }; }
-    });
+    /* [243ª] parede com andar, base, espessura e altura reais (antes: sempre no térreo, com 12 cm e base em y = 0) */
+    { const par = this.pickParedeDoRaio(ray.origin, ray.dir); if (par && par.t < bestT) { bestT = par.t; best = par.hit; } }
     if (this._floorInfo) {
       const t = this._rayPlaneT(ray.origin, ray.dir, 0);
       if (t !== null && t < bestT) {
@@ -10581,6 +11853,7 @@ class Engine3D {
    *  quadro antes da pausa. Corrigido chamando este método uma vez, direto,
    *  em `Modeler3D.enter()`, assim que a sessão começa. */
   clearHoverHighlight() {
+    this._hoverForcar = true;   /* [236ª] a próxima mira é refeita na hora */
     if (this._hoverTile) this._hoverTile.visible = false;
     if (this._hoverWall) this._hoverWall.visible = false;
     if (this._hoverPick) this._hoverPick.visible = false;
@@ -10603,7 +11876,48 @@ class Engine3D {
    *  Chamado uma vez por quadro, de render(). O QUÊ é desenhado depende de
    *  this._config (raycastEnabled/raycastHighlightStyle — ver setConfig,
    *  MapConfig no menu de configurações do mapa 2D/3D). */
+  /** [224ª] Caixa REAL (orientada pela rotação do objeto) das malhas visíveis de um alvo da mira — cache por cena (zerado no setScene). */
+  _caixaReal(hit) {
+    const ref = hit && hit.ref; if (!ref || !this.THREE) return null;
+    const chave = [hit.type, ref.id, ref.x, ref.y, ref.angulo, ref.largura, ref.profundidade, ref.altura, ref.elevacao, ref.modelo, ref.posAoLongoDaParede, ref.anguloAbertura, ref.aberta].join('|'), C = this._caixaRealCache || (this._caixaRealCache = new Map());   /* a chave muda quando o objeto muda (rebuild incremental) */
+    if (C.has(chave)) return C.get(chave);
+    const T = this.THREE, rotY = (hit.obb && hit.obb.rotY) || hit.rotY || 0, inv = new T.Matrix4().makeRotationY(-rotY), mm = new T.Matrix4(), box = new T.Box3(), tmp = new T.Box3();
+    let achou = false;
+    const visivel = (n) => { for (let a = n; a; a = a.parent) { if (a.visible === false && !(a.userData && (a.userData.assadorUiFora || a.userData.assadorUiFolha))) return false; } return true; };   /* [241ª] peça assada (fora do desenho) ainda tem caixa real */
+    (this._pickMeshes || []).forEach((m) => {
+      const pk = m.userData && m.userData.pick; if (!pk || pk.ref !== ref || pk.type !== hit.type || !m.geometry) return;
+      if (m.userData.semPick || (m.material && ((m.material.visible === false && !(m.material.userData && m.material.userData.asFantasma)) || (m.material.opacity === 0 && m.material.transparent))) || !visivel(m)) return;   /* [240ª] peça assada (material fantasma do Assador) continua respondendo à mira */
+      if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+      if (!m.geometry.boundingBox || m.geometry.boundingBox.isEmpty()) return;
+      m.updateMatrixWorld(true);
+      tmp.copy(m.geometry.boundingBox).applyMatrix4(mm.multiplyMatrices(inv, m.matrixWorld));
+      if (achou) box.union(tmp); else { box.copy(tmp); achou = true; }
+    });
+    let out = null;
+    if (achou) {
+      const c = box.getCenter(new T.Vector3()).applyMatrix4(new T.Matrix4().makeRotationY(rotY)), h = box.getSize(new T.Vector3()).multiplyScalar(0.5);
+      out = { center: { x: c.x, y: c.y, z: c.z }, half: { x: h.x, y: h.y, z: h.z }, rotY };
+    }
+    if (C.size > 4000) C.clear();
+    C.set(chave, out);
+    return out;
+  }
+
   _updateHoverHighlight(camera) {
+    /* [236ª] A mira (raycast em centenas de malhas, ~3 ms no Teatro Colón) só é refeita quando a câmera/mouse mudou ou a cada 250 ms; com a
+       câmera andando e quadros lentos (> 33 ms), no máximo a cada 100 ms. Nada muda na tela entre um teste e outro. */
+    {
+      const agora = performance.now(), n = this._hoverScreenNdc, h = this._hov || (this._hov = { t: -1e9, x: NaN, y: NaN, z: NaN, a: NaN, b: NaN, nx: NaN, ny: NaN });
+      const cx = camera && camera.x, cy = camera && camera.y, cz = camera && camera.z, ca = camera && camera.yaw, cb = camera && camera.pitch, nx = n ? n.x : null, ny = n ? n.y : null;
+      const igual = cx === h.x && cy === h.y && cz === h.z && ca === h.a && cb === h.b && nx === h.nx && ny === h.ny;
+      const lento = (this._sb && this._sb.ms > 33);
+      /* [340ª] "Implemente novas otimização no 2D e no 3D para maior fluidez e desempenho": com a câmera andando e quadros rápidos a mira era refeita a CADA quadro (1,6 ms no IF-mapa). Config `miraIntervaloMs340`: 'auto' (padrão) = 33 ms em cenas com 1500 malhas clicáveis ou mais (30 testes por segundo, não se nota), 0 nas pequenas; ou um valor fixo em ms. */
+      const mi340 = this._config.miraIntervaloMs340, min340 = (mi340 == null || mi340 === 'auto' || mi340 === '') ? ((this._pickMeshes && this._pickMeshes.length >= 1500) ? 33 : 0) : Math.max(0, Math.min(500, +mi340 || 0));
+      const espera = igual ? 250 : (lento ? Math.max(100, min340) : min340);
+      if (this._config.raycastEnabled && agora - h.t < espera && !this._hoverForcar) return;
+      Object.assign(h, { t: agora, x: cx, y: cy, z: cz, a: ca, b: cb, nx, ny }); this._hoverForcar = false;
+    }
+    this._miraAtual = null;
     this._hoverTile.visible = false;
     this._hoverWall.visible = false;
     this._hoverPick.visible = false;
@@ -10621,7 +11935,17 @@ class Engine3D {
     // (raio central, via `centerRay` dentro de `hoverPick`).
     const rayOverride = this._hoverScreenNdc ? this.rayFromScreenPoint(this._hoverScreenNdc.x, this._hoverScreenNdc.y) : null;
     const hit = this.hoverPick(camera, rayOverride);
+    /* [252ª] "Ao se entrar em um veículo, o contorno de destaque não deve ficar aparecendo nele" — o carro dirigido fica no meio da tela
+       (câmera atrás dele), então a mira sempre o tocava. O veículo em uso (e o que a View3D marcar em _mirarIgnorar) não recebe destaque. */
+    if (hit && hit.ref && this._mirarIgnorar && hit.ref === this._mirarIgnorar) { this._miraAtual = null; return; }
+    this._miraAtual = hit || null;   /* [224ª] o rodapé do Ver em 3D mostra o nome e o tipo do que a mira está tocando */
     if (!hit) return;
+    // [04/10/2026, 150ª rodada] Eletrocalhas/perfilados/canaletas/eletrodutos/tubulações: o destaque segue a SILHUETA das malhas (máscara + Sobel,
+    //   o mesmo contorno pontilhado do pixel perfect), em qualquer estilo de destaque — nunca a caixa envolvente do objeto.
+    if (hit.type === 'object' && hit.ref && window.CableTraySystem && window.CableTraySystem.ehCT(hit.ref.tipo)) {
+      const orig = (this.pickables || []).find((p) => p.type === 'object' && p.ref === hit.ref) || hit;
+      if (this._tryOutlineSobelPass(orig, camera)) return;
+    }
 
     // [13/09/2026] NOVO — pedido verbatim: com "Pixel perfect" marcado
     // (`raycastPrecision === 'pixelperfect'`), o objeto em destaque/mira
@@ -10657,17 +11981,42 @@ class Engine3D {
     // já existe um `hit` de mira (aborta antes disso, linha acima) — fora
     // dessas condições o comportamento é 100% o de antes (zero overhead,
     // zero mudança), exatamente como pedido.
-    if (this._config.raycastPrecision === 'pixelperfect') {
+    /* [223ª] "a opção 'Estilo do destaque' só está alterando quando 'Precisão de mira' está em 'Caixa de colisão'... Deve funcionar nas duas
+       opções" — o Pixel perfect só decide QUAL objeto é mirado; o desenho do destaque segue o estilo escolhido. O Sobel (contorno pontilhado
+       de verdade) fica só para o estilo 'outline2d'. */
+    if (this._config.raycastPrecision === 'pixelperfect' && (this._config.raycastHighlightStyle || 'hitbox') === 'outline2d') {
       // [22/09/2026] Tenta o pipeline REAL de pós-processamento (Sobel +
       // pontilhado via shader, ver `_tryOutlineSobelPass`/comentário grande
       // em `_ensureOutlineSobelResources`) primeiro; qualquer falha (ou
       // alvo sem malha real, ex. chão/parede) cai automaticamente pro
       // contorno 2D aproximado de sempre — nunca fica sem contorno nenhum.
-      if (!this._tryOutlineSobelPass(hit, camera)) this._drawOutline2D(hit, camera);
+      /* [285ª] "'Contorno pontilhado na projeção da tela' deve ser o 'simples'; deve haver outro que destaque a SILHUETA do objeto já renderizado"
+         → este estilo agora é sempre o contorno 2D simples; a silhueta é o estilo 'silhueta' (js/silhueta.js, pós-processamento na GPU) */
+      this._drawOutline2D(hit, camera);
       return;
     }
 
     const style = this._config.raycastHighlightStyle;
+    /* [223ª] alvo do Pixel perfect sem os dados de caixa (algumas malhas só marcam {type, ref}): usa o contorno, como antes */
+    const semCaixa = (hit.type === 'wall' ? !(hit.half && hit.center) : (hit.type === 'floor' ? !(Number.isFinite(hit.x) && hit.tileSize) : !(hit.pos || hit.center)));
+    if (semCaixa || (style === 'tightbox' && !(hit.obb && hit.center))) {
+      this._drawOutline2D(hit, camera);   /* [285ª] simples (a silhueta é o estilo 'silhueta') */
+      return;
+    }
+    if (!hit.pos && hit.center) hit.pos = hit.center;
+    /* [224ª] "as caixas de destaque não seguem bem a caixa do objeto, acabam sendo maiores [...] vigas e pilares, as extremidades são maiores
+       ainda" — CAUSA: o destaque usava o obb do perfil (medidas genéricas do tipo / caixa de clique) multiplicado por 2,05–2,15 (5–7,5 % a mais
+       de cada lado). Agora, para objetos/portas/janelas/patrimônios, a caixa vem das MALHAS VISÍVEIS do próprio objeto (no referencial da
+       rotação dele) com 5 mm de folga. */
+    const real = (style === 'tightbox' || style === 'hitbox' || !style) && hit.type !== 'wall' && hit.type !== 'floor' ? this._caixaReal(hit) : null;
+    if (real) {
+      const m = style === 'tightbox' ? this._hoverWall : this._hoverPick;
+      m.visible = true;
+      m.scale.set(Math.max(real.half.x * 2 + 0.01, 0.02), Math.max(real.half.y * 2 + 0.01, 0.02), Math.max(real.half.z * 2 + 0.01, 0.02));
+      m.position.set(real.center.x, real.center.y, real.center.z);
+      m.rotation.set(0, real.rotY, 0);
+      return;
+    }
     if (style === 'outline2d') {
       this._drawOutline2D(hit, camera);
       return;
@@ -10680,7 +12029,7 @@ class Engine3D {
       // outras duas ficam sempre escondidas neste estilo).
       if (!hit.obb) return; // segurança — nunca deve faltar, mas evita quebrar o quadro se faltar
       this._hoverWall.visible = true;
-      this._hoverWall.scale.set(Math.max(hit.obb.half.x * 2.05, 0.02), Math.max(hit.obb.half.y * 2.05, 0.02), Math.max(hit.obb.half.z * 2.05, 0.02));
+      this._hoverWall.scale.set(Math.max(hit.obb.half.x * 2 + 0.01, 0.02), Math.max(hit.obb.half.y * 2 + 0.01, 0.02), Math.max(hit.obb.half.z * 2 + 0.01, 0.02));   /* [224ª] justa: +5 mm, não +2,5 % */
       this._hoverWall.position.set(hit.center.x, hit.center.y, hit.center.z);
       this._hoverWall.rotation.y = hit.obb.rotY || 0;
       return;
@@ -11000,9 +12349,9 @@ class Engine3D {
     while (res.maskScene.children.length) res.maskScene.remove(res.maskScene.children[0]);
     meshes.forEach((m) => {
       const clone = new THREE.Mesh(m.geometry, res.maskMat);
-      clone.position.copy(m.position);
-      clone.rotation.copy(m.rotation);
-      clone.scale.copy(m.scale);
+      // [150ª] posição/rotação/escala do MUNDO (matrixWorld): malhas filhas de um grupo (rotas de eletrocalha/tubo) ficavam no lugar errado na máscara
+      m.updateWorldMatrix(true, false);
+      clone.matrixAutoUpdate = false; clone.matrix.copy(m.matrixWorld);
       res.maskScene.add(clone);
     });
     const prevClearColor = new THREE.Color();
@@ -11071,6 +12420,19 @@ class Engine3D {
    *  disso, os mais antigos são derrubados à força). */
   dispose() {
     this._ready = false;
+    /* [350ª] pedido: "a RAM do Chrome vai enchendo depois de várias idas e voltas 2D ↔ 3D". MEDIDO (6 idas e voltas, mapa do laboratório):
+       a memória JS estabiliza, mas as TEXTURAS na GPU cresciam +13 por visita (31 → 97) — material.dispose() não libera as texturas dele
+       (telas dos monitores, espelho recortado de cada gabinete, brilho do vidro, tábuas do piso, monumentos…), e o renderizador é
+       compartilhado entre as visitas. Agora todas as texturas usadas pela cena são liberadas ao sair; uma textura guardada em cache e usada de
+       novo na próxima visita é simplesmente enviada outra vez à GPU (o three.js refaz o envio sozinho). */
+    try {
+      const tx = new Set(), pega = (m) => { if (!m) return; for (const k in m) { const v = m[k]; if (v && v.isTexture) tx.add(v); } if (m.uniforms) for (const k in m.uniforms) { const v = m.uniforms[k] && m.uniforms[k].value; if (v && v.isTexture) tx.add(v); } };
+      this.scene?.traverse?.((o) => { const mm = o.material; if (Array.isArray(mm)) mm.forEach(pega); else pega(mm); });
+      if (this.scene && this.scene.background && this.scene.background.isTexture) tx.add(this.scene.background);
+      if (this.scene && this.scene.environment && this.scene.environment.isTexture) tx.add(this.scene.environment);
+      this._texturasLiberadas350 = tx.size; tx.forEach((t) => { try { t.dispose(); } catch (e) { /* ignora */ } });
+    } catch (e) { console.warn('[350ª] liberar texturas', e); }
+    if (window.BuildingBakingManager) try { window.BuildingBakingManager.reset(this, true); } catch (e) { /* ignora */ }   /* [215ª] */
     this._disposeGroupContents();
     this._pickMeshes = [];
     this._lodObjects = []; // NOVO (01/09/2026), item GRANDE #5 — as malhas em si já foram descartadas por _disposeGroupContents (ver ramo isLOD lá), isto só solta a referência da lista
@@ -11168,4 +12530,48 @@ class Engine3D {
   }
 }
 
+/* [221ª] filtragem anisotrópica escolhida nas Configurações 3D vale também para a cena recém-montada */
+{ const s0 = Engine3D.prototype.setScene; Engine3D.prototype.setScene = function () { const r = s0.apply(this, arguments); try { this._aplicarAnisotropia(); } catch (e) { /* ignora */ } return r; }; }
+/* [239ª] Pedido: "deve aparecer a quantidade de faces, vértices e arestas também". Cada chamada de desenho passa por
+   renderer.renderBufferDirect: aqui se soma, para a câmera principal (sombras e outras câmeras ficam de fora), os VÉRTICES da geometria
+   (× instâncias), as FACES (triângulos efetivamente desenhados: índices ÷ 3) e as ARESTAS (arestas únicas da malha, calculadas uma vez por
+   geometria — aos poucos, ≤ 3 ms por quadro; enquanto não calculadas, entram como 1,5 × faces, a relação de uma malha fechada, e o rodapé
+   mostra "≈"). Linhas contam como arestas; pontos só como vértices. */
+Engine3D._arestasDe = function (geo) {
+  const pos = geo.attributes && geo.attributes.position; if (!pos) return 0; const idx = geo.index, set = new Set();
+  let ids = null, nV = pos.count;
+  if (!idx) { const m = new Map(); ids = new Uint32Array(pos.count); let n = 0; for (let i = 0; i < pos.count; i++) { const k = Math.round(pos.getX(i) * 1e4) + ',' + Math.round(pos.getY(i) * 1e4) + ',' + Math.round(pos.getZ(i) * 1e4); let id = m.get(k); if (id === undefined) { id = n++; m.set(k, id); } ids[i] = id; } nV = n; }
+  const nTri = (idx ? idx.count : pos.count) / 3 | 0, vi = (i) => (idx ? idx.getX(i) : i), id = (i) => (ids ? ids[vi(i)] : vi(i));
+  for (let t = 0; t < nTri; t++) { const a = id(t * 3), b = id(t * 3 + 1), c = id(t * 3 + 2); set.add(a < b ? a * nV + b : b * nV + a); set.add(b < c ? b * nV + c : c * nV + b); set.add(c < a ? c * nV + a : a * nV + c); }
+  return set.size;
+};
+Engine3D._contagemGeometria = function (R) {
+  if (!R || R._geoCache) return; R._geoCache = true; const fila = []; let tFila = 0;
+  const orig = R.renderBufferDirect;
+  R.renderBufferDirect = function (camera, scene, geometry, material, object, group) {
+    const c = Engine3D._contador;
+    if (c && camera === c.cam && geometry && geometry.attributes && geometry.attributes.position && !(material && (material.isMeshDepthMaterial || material.isMeshDistanceMaterial))) {
+      try {
+        const pos = geometry.attributes.position, idx = geometry.index, tot = idx ? idx.count : pos.count, dr = geometry.drawRange;
+        let cnt = group ? group.count : tot; if (dr && isFinite(dr.count)) cnt = Math.min(cnt, dr.count); cnt = Math.max(0, Math.min(cnt, tot));
+        const inst = object && object.isInstancedMesh ? object.count : (geometry.isInstancedBufferGeometry ? (geometry.instanceCount || 0) : 1), frac = tot ? cnt / tot : 0;
+        c.v += Math.round(pos.count * frac) * inst;
+        if (object && object.isMesh) {
+          const f = (cnt / 3 | 0); c.f += f * inst; let a = geometry.userData && geometry.userData._arestas;
+          if (a == null) { c.aprox = true; a = Math.round(tot / 3 * 1.5); if (!geometry.userData._naFila && fila.length < 4000) { geometry.userData._naFila = true; fila.push(geometry); } }
+          c.a += Math.round(a * frac) * inst;
+        } else if (object && (object.isLineSegments)) c.a += (cnt / 2 | 0) * inst; else if (object && object.isLine) c.a += Math.max(0, cnt - 1) * inst;
+      } catch (e) { /* contagem nunca interrompe o desenho */ }
+    }
+    return orig.apply(this, arguments);
+  };
+  /* arestas únicas: aos poucos, fora do desenho */
+  const passo = () => { const t0 = performance.now(); while (fila.length && performance.now() - t0 < 3) { const g = fila.shift(); const n = g.index ? g.index.count : (g.attributes.position ? g.attributes.position.count : 0); if (n > 900000) { g.userData._arestas = Math.round(n / 3 * 1.5); continue; } try { g.userData._arestas = Engine3D._arestasDe(g); } catch (e) { g.userData._arestas = 0; } } tFila = requestAnimationFrame(passo); };
+  tFila = requestAnimationFrame(passo); void tFila;
+};
+/* [236ª] apresentação rápida (sem readPixels) ligada por padrão; ?readpixels=1 na URL usa o caminho antigo */
+Engine3D.apresentacaoRapida = !(typeof location !== 'undefined' && /[?&]readpixels=1/.test(location.search));
+/* [244ª] "Estruturas" do chunk (padrão): o que vai antes dos detalhes no orçamento e continua nos chunks distantes. Editável em Configurações 3D
+   › Plano de corte › "Estruturas do chunk" (MapConfig.tiposEstrutura); todo o resto é "detalhe". */
+Engine3D.TIPOS_ESTRUTURA = ['piso', 'piso_lajotado', 'laje', 'forro', 'telha', 'telhado', 'pilar', 'viga', 'viga-calha', 'viga-parapeito', 'pingadeira', 'abobada-berco', 'cupula-fechamento', 'escada', 'rampa', 'guarda-corpo', 'divisoria_sanitaria', 'edificio-modular', 'terreno', 'via-urbana', 'calcada'];
 window.Engine3D = Engine3D;

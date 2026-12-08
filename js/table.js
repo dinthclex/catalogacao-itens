@@ -111,6 +111,7 @@ const TableView = {
           <span id="tbl-select-count">0 selecionado(s)</span>
           <button class="btn secondary sm" id="tbl-select-all" title="Selecionar todos os itens filtrados/visíveis na lista atual">Marcar todos os filtrados</button>
           <button class="btn secondary sm" id="tbl-select-none" title="Desmarcar todos">Desmarcar todos</button>
+          <button class="btn sm" id="tbl-select-export" title="[352ª] Exportar só os patrimônios marcados — com a foto dele, as fotos de ambiente em que ele foi marcado e o mapa dele já marcados (se 'Vincular itens associados' de Patrimônios estiver ligado). Shift+clique marca/desmarca o intervalo desde o último clique.">⬇️ Exportar selecionados</button>
           <button class="btn danger sm" id="tbl-select-delete" title="Excluir definitivamente todos os itens selecionados">🗑️ Excluir selecionados</button>
           <button class="btn secondary sm" id="tbl-select-cancel" title="Sair do modo de seleção">Cancelar</button>
         </div>
@@ -141,6 +142,11 @@ const TableView = {
       this._renderWindow();
     };
     container.querySelector('#tbl-select-delete').onclick = () => this._deleteSelected();
+    container.querySelector('#tbl-select-export').onclick = () => {   /* [352ª] */
+      if (!this._selected.size) { Utils.toast('Nenhum item selecionado.', { type: 'warn' }); return; }
+      const ordem = this._filtered.map((it) => it.id).filter((id) => this._selected.has(id)), resto = [...this._selected].filter((id) => ordem.indexOf(id) < 0);
+      if (window.SettingsView && SettingsView._openExportModal) SettingsView._openExportModal({ onlyItemIds: ordem.concat(resto) });
+    };
     const scroll = container.querySelector('#tbl-scroll');
     scroll.addEventListener('scroll', () => { this._scrollTop = scroll.scrollTop; this._renderWindow(); });
     window.addEventListener('resize', this._onResize = () => this._renderWindow());
@@ -780,10 +786,19 @@ const TableView = {
     }
     spacer.innerHTML = html;
     spacer.querySelectorAll('.vtable-row').forEach((row) => {
-      row.onclick = () => {
+      row.onclick = (ev) => {
         if (this._selectMode) {
           const id = row.dataset.id;
-          if (this._selected.has(id)) this._selected.delete(id); else this._selected.add(id);
+          /* [352ª] "Ao ir selecionando e se segurar o shift entre o item já marcado e outro mais distante, deve-se selecionar todos os itens
+             até esse mais distante [...] fica-se guardado a última seleção feita" — Shift+clique: o intervalo entre o último clique (âncora) e
+             este fica igual ao estado que este item passa a ter */
+          const iA = this._ancora352 ? this._filtered.findIndex((x) => x.id === this._ancora352) : -1, iB = this._filtered.findIndex((x) => x.id === id);
+          if (ev && ev.shiftKey && iA >= 0 && iB >= 0 && iA !== iB) {
+            const marcar = this._selected.has(this._ancora352); const [a, b] = iA < iB ? [iA, iB] : [iB, iA];
+            for (let k = a; k <= b; k++) { const x = this._filtered[k].id; if (marcar) this._selected.add(x); else this._selected.delete(x); }
+            try { const sl = getSelection(); if (sl) sl.removeAllRanges(); } catch (e) { /* ignora */ }
+          } else if (this._selected.has(id)) this._selected.delete(id); else this._selected.add(id);
+          this._ancora352 = id;
           this._updateSelectBar();
           this._renderWindow();
         } else {

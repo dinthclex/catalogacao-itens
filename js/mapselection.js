@@ -142,8 +142,8 @@ const MapSelection = {
    *  testáveis, já coletada por quem chama (ver MapView._forEachSelectableEl): cada item é
    *  `{kind, id, x, y}` — a "chave" da seleção é sempre `${kind}:${id}`. Devolve um Set NOVO
    *  (não mexe em nenhum Set existente). */
-  computeFromRegions(regions, candidates) {
-    const result = new Set();
+  computeFromRegions(regions, candidates, inicial) {
+    const result = new Set(inicial || []);   // [304ª] o que já estava selecionado por clique antes das regiões (ver MapView._selBase304)
     (regions || []).forEach((r) => {
       const inRegion = new Set();
       (candidates || []).forEach((c) => { if (this.pointInRegion(c.x, c.y, r)) inRegion.add(`${c.kind}:${c.id}`); });
@@ -163,7 +163,7 @@ const MapSelection = {
    *  nada — só entra em ação de verdade quando o snap geral está DESLIGADO. */
   snapPoint(world, gridSnapOn, gridSnapMeters) {
     const step = (gridSnapOn && gridSnapMeters > 0) ? gridSnapMeters : 0.01;
-    return { x: Math.round(world.x / step) * step, y: Math.round(world.y / step) * step };
+    return { x: +(Math.round(world.x / step) * step).toFixed(6), y: +(Math.round(world.y / step) * step).toFixed(6) };   /* [222ª] sem resíduo de ponto flutuante */
   },
 
   // ==================== Desenho do contorno (Map2DRenderer) ====================

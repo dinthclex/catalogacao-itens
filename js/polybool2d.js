@@ -5,7 +5,8 @@
  *
  * API:  PolyBool2D.diferenca(contorno, cortes) -> [{ outer: [[x,y]...], holes: [[[x,y]...], ...] }, ...]
  *       (contorno e cortes = anéis simples [[x,y],...] sem repetir o 1º ponto; devolve 0..n regiões com furos). Em caso de falha numérica devolve null.
- *       PolyBool2D.area(anel) -> área com sinal. */
+ *       PolyBool2D.area(anel) -> área com sinal.
+ *       [290ª] PolyBool2D.intersecao(A, B) -> [[x,y]...] anéis de A ∩ B (lista vazia se não se tocam; null em falha). */
 (function () {
   'use strict';
   const EPS_INFLAR = 1e-4; // 0,1 mm
@@ -123,6 +124,40 @@
     return r.length ? [r[0]] : [A, B];
   }
 
+  /* [294ª] "No objeto piso, ao aplicar um recorte colocando vértice a vértice, deve ser exatamente de vértice a vértice. Atualmente, está
+   * recortando 0,25mm de margem da aresta de corte desenhada." — a inflação de 0,1 mm (× até 3 na quina e × 3/× 9 nas novas tentativas)
+   * evita os casos degenerados do Greiner–Hormann, mas ficava no resultado. Agora, DEPOIS da operação, cada vértice do resultado volta para
+   * a geometria desenhada: perto de um vértice original do recorte → esse vértice; sobre uma aresta do contorno e perto de uma aresta do
+   * recorte → a interseção EXATA das duas retas originais; perto de duas arestas de recortes → a interseção delas; perto de uma só → a
+   * projeção nela. Vértices repetidos/colineares que sobram são retirados; faces que ficam sem área somem. */
+  function retaX(a, b, c, d) { const r = [b[0] - a[0], b[1] - a[1]], q = [d[0] - c[0], d[1] - c[1]], den = r[0] * q[1] - r[1] * q[0]; if (Math.abs(den) < 1e-12 * Math.hypot(r[0], r[1]) * Math.hypot(q[0], q[1])) return null; const t = ((c[0] - a[0]) * q[1] - (c[1] - a[1]) * q[0]) / den; return [a[0] + r[0] * t, a[1] + r[1] * t]; }
+  function distSeg(p, a, b) { const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy; let t = L2 > 0 ? ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L2 : 0; t = Math.max(0, Math.min(1, t)); return Math.hypot(p[0] - a[0] - dx * t, p[1] - a[1] - dy * t); }
+  function projetar(p, a, b) { const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy; if (!(L2 > 0)) return [a[0], a[1]]; const t = ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L2; return [a[0] + dx * t, a[1] + dy * t]; }
+  function ajustarExato(rings, contorno, cortes, tol) {
+    const arestas = (r) => r.map((p, i) => [p, r[(i + 1) % r.length]]);
+    const eC = contorno ? arestas(contorno) : [], eK = [], vK = [];
+    cortes.forEach((c) => { arestas(c).forEach((e) => eK.push(e)); c.forEach((v) => vK.push(v)); });
+    const snap = (p) => {
+      for (const v of contorno || []) if (Math.hypot(p[0] - v[0], p[1] - v[1]) < 1e-9) return [v[0], v[1]];
+      let mv = null, md = tol; for (const v of vK) { const d = Math.hypot(p[0] - v[0], p[1] - v[1]); if (d <= md) { md = d; mv = v; } }
+      if (mv) return [mv[0], mv[1]];
+      const ks = eK.map((e) => ({ e, d: distSeg(p, e[0], e[1]) })).filter((x) => x.d <= tol).sort((a, b) => a.d - b.d);
+      if (!ks.length) return p;
+      const cs = eC.filter((e) => distSeg(p, e[0], e[1]) < 1e-7);
+      for (const c of cs) { const x = retaX(c[0], c[1], ks[0].e[0], ks[0].e[1]); if (x && Math.hypot(x[0] - p[0], x[1] - p[1]) <= tol * 2) return x; }
+      if (ks.length > 1) { const x = retaX(ks[0].e[0], ks[0].e[1], ks[1].e[0], ks[1].e[1]); if (x && Math.hypot(x[0] - p[0], x[1] - p[1]) <= tol * 2) return x; }
+      if (cs.length) return p;   /* sobre o contorno e paralelo ao recorte: já está na borda */
+      return projetar(p, ks[0].e[0], ks[0].e[1]);
+    };
+    return rings.map((r) => {
+      let o = r.map(snap);
+      o = o.filter((p, i) => { const q = o[(i + o.length - 1) % o.length]; return Math.hypot(p[0] - q[0], p[1] - q[1]) > 1e-9; });
+      /* tira vértices exatamente colineares com os vizinhos (sobras do ajuste) */
+      let mudou = true; while (mudou && o.length > 3) { mudou = false; for (let i = 0; i < o.length; i++) { const a = o[(i + o.length - 1) % o.length], b = o[i], c = o[(i + 1) % o.length], cr = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]); if (Math.abs(cr) < 1e-12 && ((b[0] - a[0]) * (c[0] - b[0]) + (b[1] - a[1]) * (c[1] - b[1])) >= 0) { o.splice(i, 1); mudou = true; break; } } }
+      return o;
+    });
+  }
+
   function diferenca(contorno, cortes) {
     // se um caso degenerado escapar, tenta de novo com a inflação ×3 e ×9 (continua sub-milimétrico)
     for (const k of [1, 3, 9]) { const r = diferenca1(contorno, cortes, k); if (r) return r; }
@@ -155,10 +190,27 @@
         faces = novas; if (interno) internos.push(K);
       }
       internos.forEach((K) => { const f = faces.find((x) => dentro(K[0][0], K[0][1], x.outer)); if (f) f.holes.push(K); });
+      /* [294ª] de volta à geometria desenhada (sem a margem da inflação) */
+      const orig = (cortes || []).filter((c) => c && c.length >= 3), nC = orig.length, tol = EPS_INFLAR * mult * (1 + 0.31 * nC + 0.07 * nC * nC) * 3.2 + 1e-7;
+      faces = faces.map((f) => ({ outer: ajustarExato([f.outer], contorno, orig, tol)[0], holes: ajustarExato(f.holes, null, orig, tol).filter((h) => h.length >= 3 && Math.abs(area(h)) > 1e-10) }))
+        .filter((f) => f.outer.length >= 3 && Math.abs(area(f.outer)) > 1e-10);
       return faces;
     } catch (err) { return null; }
   }
 
-  window.PolyBool2D = { diferenca, area, inflar };
+  /** [290ª] A ∩ B para anéis simples (regiões com outra textura recortadas pelo contorno do piso). B levemente inflado (0,1 mm × k) para
+   *  bordas coincidentes virarem cruzamentos. Devolve uma lista de anéis (vazia se não se tocam) ou null em falha numérica. */
+  function intersecao(A, B) {
+    for (const k of [1, 3, 9]) {
+      try {
+        const Bi = inflar(B, EPS_INFLAR * k), r = gh(A, Bi, true, true);
+        if (r === null) continue;
+        if (r === 'sem-cruzamento') { if (dentro(A[0][0], A[0][1], Bi)) return [A.map((p) => [p[0], p[1]])]; if (dentro(Bi[0][0], Bi[0][1], A)) return [B.map((p) => [p[0], p[1]])]; return []; }
+        return ajustarExato(r.map((g) => g.map((p) => (Array.isArray(p) ? p : [p.x, p.y]))), A, [B], EPS_INFLAR * k * 3.2 + 1e-7).filter((g) => g.length >= 3 && Math.abs(area(g)) > 1e-10);   /* [294ª] sem a margem da inflação */
+      } catch (err) { /* tenta de novo */ }
+    }
+    return null;
+  }
+  window.PolyBool2D = { diferenca, area, inflar, intersecao, ajustarExato };
   if (typeof module !== 'undefined') module.exports = window.PolyBool2D;
 })();

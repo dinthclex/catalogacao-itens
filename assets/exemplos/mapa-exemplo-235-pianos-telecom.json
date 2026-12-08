@@ -1,0 +1,498 @@
+{
+ "versao": 1,
+ "exportadoEm": "2026-10-13T04:16:59.377Z",
+ "maps": [
+  {
+   "id": "ex235-piano-telecom",
+   "nome": "Exemplo 235 — Pianos e telecomunicações (ERB, emissoras, central, telefones)",
+   "walls": [],
+   "objects": [
+    {
+     "id": "obj_4n6mu65",
+     "x": 0,
+     "y": 0,
+     "tipo": "piano",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-13T04:16:59.340Z",
+     "nome": "Piano.001",
+     "_naoEmpilhar": true,
+     "layerId": "ex235-piano-telecom-l1",
+     "modelo": "cauda_concerto",
+     "classes": [
+      "piano"
+     ],
+     "forma": "retangulo",
+     "largura": 1.59,
+     "profundidade": 3.39,
+     "altura": 1,
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_fk7pags",
+     "x": 4,
+     "y": 0,
+     "tipo": "piano",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-13T04:16:59.340Z",
+     "nome": "Piano.002",
+     "_naoEmpilhar": true,
+     "layerId": "ex235-piano-telecom-l1",
+     "modelo": "semi_concerto",
+     "classes": [
+      "piano"
+     ],
+     "forma": "retangulo",
+     "largura": 1.54,
+     "profundidade": 2.76,
+     "altura": 1,
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_vkffor3",
+     "x": 8,
+     "y": 0,
+     "tipo": "piano",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-13T04:16:59.340Z",
+     "nome": "Piano.003",
+     "_naoEmpilhar": true,
+     "layerId": "ex235-piano-telecom-l1",
+     "modelo": "salao",
+     "classes": [
+      "piano"
+     ],
+     "forma": "retangulo",
+     "largura": 1.51,
+     "profundidade": 2.53,
+     "altura": 1,
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_wnhtc1m",
+     "x": 12,
+     "y": 0,
+     "tipo": "piano",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-13T04:16:59.340Z",
+     "nome": "Piano.004",
+     "_naoEmpilhar": true,
+     "layerId": "ex235-piano-telecom-l1",
+     "modelo": "meia_cauda",
+     "classes": [
+      "piano"
+     ],
+     "forma": "retangulo",
+     "largura": 1.49,
+     "profundidade": 2.2,
+     "altura": 1,
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_rgvlfg9",
+     "x": 16,
+     "y": 0,
+     "tipo": "piano",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-13T04:16:59.340Z",
+     "nome": "Piano.005",
+     "_naoEmpilhar": true,
+     "layerId": "ex235-piano-telecom-l1",
+     "modelo": "petit",
+     "classes": [
+      "piano"
+     ],
+     "forma": "retangulo",
+     "largura": 1.44,
+     "profundidade": 2.05,
+     "altura": 1,
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_a9l7ikh",
+     "x": 20,
+     "y": 0,
+     "tipo": "piano",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-13T04:16:59.340Z",
+     "nome": "Piano.006",
+     "_naoEmpilhar": true,
+     "layerId": "ex235-piano-telecom-l1",
+     "modelo": "armario_grande",
+     "classes": [
+      "piano"
+     ],
+     "forma": "retangulo",
+     "largura": 1.54,
+     "profundidade": 1.27,
+     "altura": 1.32,
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_din5bmo",
+     "x": 24,
+     "y": 0,
+     "tipo": "piano",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-13T04:16:59.340Z",
+     "nome": "Piano.007",
+     "_naoEmpilhar": true,
+     "layerId": "ex235-piano-telecom-l1",
+     "modelo": "estudio",
+     "classes": [
+      "piano"
+     ],
+     "forma": "retangulo",
+     "largura": 1.52,
+     "profundidade": 1.27,
+     "altura": 1.14,
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_2avqe83",
+     "x": 28,
+     "y": 0,
+     "tipo": "piano",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-13T04:16:59.340Z",
+     "nome": "Piano.008",
+     "_naoEmpilhar": true,
+     "layerId": "ex235-piano-telecom-l1",
+     "modelo": "console",
+     "classes": [
+      "piano"
+     ],
+     "forma": "retangulo",
+     "largura": 1.48,
+     "profundidade": 1.27,
+     "altura": 1.04,
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_ex3uiwf",
+     "x": 32,
+     "y": 0,
+     "tipo": "piano",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-13T04:16:59.340Z",
+     "nome": "Piano.009",
+     "_naoEmpilhar": true,
+     "layerId": "ex235-piano-telecom-l1",
+     "modelo": "espineta",
+     "classes": [
+      "piano"
+     ],
+     "forma": "retangulo",
+     "largura": 1.44,
+     "profundidade": 1.27,
+     "altura": 0.94,
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_wbuskcg",
+     "x": 36,
+     "y": 0,
+     "tipo": "piano",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-13T04:16:59.340Z",
+     "nome": "Piano.010",
+     "_naoEmpilhar": true,
+     "layerId": "ex235-piano-telecom-l1",
+     "modelo": "digital",
+     "classes": [
+      "piano"
+     ],
+     "forma": "retangulo",
+     "largura": 1.3800000000000001,
+     "profundidade": 1.03,
+     "altura": 0.92,
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_1j0sqc0",
+     "x": 40,
+     "y": 0,
+     "tipo": "piano",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-13T04:16:59.340Z",
+     "nome": "Piano.011",
+     "_naoEmpilhar": true,
+     "layerId": "ex235-piano-telecom-l1",
+     "modelo": "quadrado",
+     "classes": [
+      "piano"
+     ],
+     "forma": "retangulo",
+     "largura": 1.82,
+     "profundidade": 1.5,
+     "altura": 0.92,
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_0w00k3j",
+     "x": 0,
+     "y": 20,
+     "tipo": "erb",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-13T04:16:59.340Z",
+     "nome": "Erb.001",
+     "_naoEmpilhar": true,
+     "layerId": "ex235-piano-telecom-l2",
+     "classes": [
+      "erb"
+     ],
+     "forma": "retangulo",
+     "largura": 14,
+     "profundidade": 14,
+     "altura": 47,
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_ekbdw3l",
+     "x": 8,
+     "y": 20,
+     "tipo": "emissora-tv",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-13T04:16:59.340Z",
+     "nome": "Emissora-tv.001",
+     "_naoEmpilhar": true,
+     "layerId": "ex235-piano-telecom-l2",
+     "classes": [
+      "emissora-tv"
+     ],
+     "forma": "retangulo",
+     "largura": 40,
+     "profundidade": 40,
+     "altura": 132,
+     "cor": "#8a92a3",
+     "elevacao": 0,
+     "semY0": true,
+     "_odElevPadrao": true
+    },
+    {
+     "id": "obj_74r5dbj",
+     "x": 16,
+     "y": 20,
+     "tipo": "emissora-radio",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-13T04:16:59.341Z",
+     "nome": "Emissora-radio.001",
+     "_naoEmpilhar": true,
+     "layerId": "ex235-piano-telecom-l2",
+     "classes": [
+      "emissora-radio"
+     ],
+     "forma": "retangulo",
+     "largura": 30,
+     "profundidade": 30,
+     "altura": 84,
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_1vpuurm",
+     "x": 24,
+     "y": 20,
+     "tipo": "central-telefonica",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-13T04:16:59.341Z",
+     "nome": "Central-telefonica.001",
+     "_naoEmpilhar": true,
+     "layerId": "ex235-piano-telecom-l2",
+     "classes": [
+      "central-telefonica"
+     ],
+     "forma": "retangulo",
+     "largura": 4.2,
+     "profundidade": 1.2,
+     "altura": 2.8,
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_g3zdu5u",
+     "x": 32,
+     "y": 20,
+     "tipo": "tomada-telefone",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-13T04:16:59.341Z",
+     "nome": "Tomada-telefone.001",
+     "_naoEmpilhar": true,
+     "layerId": "ex235-piano-telecom-l2",
+     "classes": [
+      "tomada-telefone"
+     ],
+     "forma": "retangulo",
+     "largura": 0.08,
+     "profundidade": 0.03,
+     "altura": 0.08,
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_l5u26f4",
+     "x": 40,
+     "y": 20,
+     "tipo": "secretaria-eletronica",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-13T04:16:59.341Z",
+     "nome": "Secretaria-eletronica.001",
+     "_naoEmpilhar": true,
+     "layerId": "ex235-piano-telecom-l2",
+     "classes": [
+      "secretaria-eletronica"
+     ],
+     "forma": "retangulo",
+     "largura": 0.26,
+     "profundidade": 0.2,
+     "altura": 0.07,
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_r0cpcer",
+     "x": 48,
+     "y": 20,
+     "tipo": "robo-secretaria",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-13T04:16:59.341Z",
+     "nome": "Robo-secretaria.001",
+     "_naoEmpilhar": true,
+     "layerId": "ex235-piano-telecom-l2",
+     "classes": [
+      "robo-secretaria"
+     ],
+     "forma": "retangulo",
+     "largura": 1.6,
+     "profundidade": 1.2,
+     "altura": 1.5,
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_qrcjj9h",
+     "x": 56,
+     "y": 20,
+     "tipo": "smartphone",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-13T04:16:59.341Z",
+     "nome": "Smartphone.001",
+     "_naoEmpilhar": true,
+     "layerId": "ex235-piano-telecom-l2",
+     "classes": [
+      "smartphone"
+     ],
+     "forma": "retangulo",
+     "largura": 0.072,
+     "profundidade": 0.147,
+     "altura": 0.009,
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_bsczxpa",
+     "x": 64,
+     "y": 20,
+     "tipo": "radio-receptor",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-13T04:16:59.341Z",
+     "nome": "Radio-receptor.001",
+     "_naoEmpilhar": true,
+     "layerId": "ex235-piano-telecom-l2",
+     "classes": [
+      "radio-receptor"
+     ],
+     "forma": "retangulo",
+     "largura": 0.5,
+     "profundidade": 0.25,
+     "altura": 0.34,
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_6bv6887",
+     "x": 72,
+     "y": 20,
+     "tipo": "tv-receptor",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-13T04:16:59.342Z",
+     "nome": "Tv-receptor.001",
+     "_naoEmpilhar": true,
+     "layerId": "ex235-piano-telecom-l2",
+     "classes": [
+      "tv-receptor"
+     ],
+     "forma": "retangulo",
+     "largura": 1.12,
+     "profundidade": 0.25,
+     "altura": 0.72,
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_5l0uwu3",
+     "x": 80,
+     "y": 20,
+     "tipo": "armario-telecom",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-13T04:16:59.343Z",
+     "nome": "Armario-telecom.001",
+     "_naoEmpilhar": true,
+     "layerId": "ex235-piano-telecom-l2",
+     "classes": [
+      "armario-telecom"
+     ],
+     "forma": "retangulo",
+     "largura": 1.6,
+     "profundidade": 0.6,
+     "altura": 1.5,
+     "cor": "#8a92a3"
+    }
+   ],
+   "portas": [],
+   "janelas": [],
+   "textos": [],
+   "medidas2d": [],
+   "layers": [
+    {
+     "id": "ex235-piano-telecom-l1",
+     "nome": "Prédios",
+     "visivel": true,
+     "opacidade": 255
+    },
+    {
+     "id": "ex235-piano-telecom-l2",
+     "nome": "Detalhes",
+     "visivel": true,
+     "opacidade": 255
+    }
+   ],
+   "alturaPiso": 2.8,
+   "cameras": [],
+   "tracos2d": [],
+   "parentId": null,
+   "cabos": [],
+   "bounds": {
+    "minX": -4,
+    "minY": -4,
+    "maxX": 80,
+    "maxY": 20
+   },
+   "atualizadoEm": 1791865019344,
+   "criadoEm": 1791865019344
+  }
+ ]
+}

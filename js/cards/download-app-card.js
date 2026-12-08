@@ -43,6 +43,9 @@ window.ModalCards.register('download-app', () => `
           navegador do celular.
         </p>
         <button class="btn secondary block" id="download-app-mobile" style="margin-top:8px">📱 Rodar no celular (sem precisar de servidor "de verdade")</button>
+        <!-- [301ª] NOVO — pedido verbatim: "Implemente, no app, a capacidade de poder exportar uma versão do app,
+             usando os próprios arquivos, de forma comprimida." — ver js/exportar-app.js -->
+        <button class="btn secondary block" id="download-app-exportar" style="margin-top:8px" title="Gera um .zip com o app (todo ou só as funcionalidades escolhidas), a partir dos arquivos desta cópia">📦 Exportar esta versão do app (.zip, escolhendo as funcionalidades)</button>
         <button class="btn secondary block" id="download-app-fechar" style="margin-top:10px">Fechar</button>
       </div>`);
 

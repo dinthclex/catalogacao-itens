@@ -30,7 +30,7 @@ const SearchView = {
     container.innerHTML = `
       <div class="search-shell">
         <div class="search-top" style="display:flex; gap:8px; align-items:center">
-          <input type="search" id="srch-input" placeholder="Buscar por patrimônio, descrição, tipo ou setor…" autofocus title="Buscar um item já catalogado" value="${Utils.escapeHtml(this._query)}" style="flex:1">
+          <input type="search" id="srch-input" placeholder="Patrimônio, descrição, setor — ou objeto do mapa por nome, IP, MAC…" autofocus title="Busca itens catalogados (patrimônio, descrição, tipo, setor) e, nos mapas, objetos (PC, monitor, projetor, impressora…), salas, prédios, pastas e camadas pelo nome, tipo, IP, MAC, nome na rede ou qualquer texto guardado no objeto" value="${Utils.escapeHtml(this._query)}" style="flex:1">
           <!-- NOVO (03/09/2026), pedido verbatim (item 4): "Deve poder
                escolher se vai ser 2D ou 3D a visualização." -->
           <div class="seg-toggle" id="srch-viewmode" style="display:flex; border:1px solid var(--border); border-radius:8px; overflow:hidden; flex:none">
@@ -52,7 +52,22 @@ const SearchView = {
     this._iconState = await Avatar.loadIconState();
 
     const canvas = container.querySelector('#srch-canvas');
-    this._renderer2d = new Map2DRenderer(canvas);
+    // [301ª] MUDADO — pedido verbatim: "Se a 'Planta baixa' não for selecionada, então, o app fica só com o modo de
+    // operação 'Conferência de patrimônios' [...] o 2D e 3D também ficariam de fora." — sem a Planta baixa
+    // (Map2DRenderer é do mapview.js) a busca fica só com a lista e o cartão do item: sem prévia do mapa e sem 2D/3D.
+    if (window.ModulosApp && !window.ModulosApp.tem('planta')) {
+      this._renderer2d = null;
+      canvas.style.display = 'none';
+      // [302ª] com o 3D (e sem a Planta baixa) fica só o botão "3D", que leva o item para o Ver em 3D
+      if (window.ModulosApp.tem('ver3d')) { container.querySelector('#srch-viewmode-2d').style.display = 'none'; this._viewMode = '3d'; }
+      else container.querySelector('#srch-viewmode').style.display = 'none';
+      const vazio = container.querySelector('#srch-empty');
+      if (vazio) vazio.innerHTML = '<div class="ic">🔎</div>Busque um item para ver os dados dele.';
+    } else {
+      this._renderer2d = new Map2DRenderer(canvas);
+      // [302ª] sem o 3D, a prévia 2D fica sem o botão "3D"
+      if (window.ModulosApp && !window.ModulosApp.tem('ver3d')) { container.querySelector('#srch-viewmode').style.display = 'none'; this._viewMode = '2d'; }
+    }
     // [26/09/2026] NOVO -- pedido verbatim: "o mapa 2D, que aparece logo em
     // baixo da entrada de busca, fica travado não dando para movê-lo." Esta
     // prévia nunca teve NENHUM fio de pan/zoom (confirmado por busca no
@@ -62,7 +77,7 @@ const SearchView = {
     // mesma necessidade (arrastar pra fazer pan + roda do mouse ancorada no
     // cursor pra zoom, sobre um `Map2DRenderer` isolado) -- em vez do
     // `MapView._attachPanZoom`, gigante e amarrado a estado só do Mapa.
-    this._wireCanvasPanZoom(canvas, this._renderer2d);
+    if (this._renderer2d) this._wireCanvasPanZoom(canvas, this._renderer2d); // [301ª] sem renderer numa versão sem a Planta baixa
 
     // NOVO (03/09/2026), pedido verbatim (item 4): "Inserir um novo item de
     // busca ou refazer a mesma (tirar algum caractere e colocar o mesmo de
@@ -84,8 +99,8 @@ const SearchView = {
     // seleção), nunca um atalho separado que pudesse divergir do clique.
     container.querySelector('#srch-input').addEventListener('keydown', (e) => {
       if (e.key !== 'Enter') return;
-      const rows = this._container?.querySelectorAll('#srch-results .search-result-row[data-id]');
-      if (rows && rows.length === 1) { e.preventDefault(); this._pickSuggestion(rows[0].dataset.id); }
+      const rows = this._container?.querySelectorAll('#srch-results .search-result-row[data-id], #srch-results .search-result-row[data-obj340]');   /* [340ª] + resultados "nos mapas" */
+      if (rows && rows.length === 1) { e.preventDefault(); rows[0].click(); }
     });
 
     this._updateViewModeButtons();
@@ -105,11 +120,13 @@ const SearchView = {
       this._viewMode = '2d';
       this._updateViewModeButtons();
       if (this._currentItem) this._selectItem(this._currentItem.id);
+      else if (this._atualObj340) this._pickObj340(this._atualObj340);   /* [340ª] o achado "nos mapas" também é reapresentado ao trocar 2D/3D */
     };
     container.querySelector('#srch-viewmode-3d').onclick = () => {
       this._viewMode = '3d';
       this._updateViewModeButtons();
       if (this._currentItem) this._selectItem(this._currentItem.id);
+      else if (this._atualObj340) this._pickObj340(this._atualObj340);   /* [340ª] o achado "nos mapas" também é reapresentado ao trocar 2D/3D */
     };
 
     // Restaura o estado da busca ao voltar para esta aba (query, resultados e
@@ -217,7 +234,32 @@ const SearchView = {
     if (this._suggestionsCollapsed) { list.innerHTML = ''; return; }
     const results = container_safe(this._container) ? await DB.searchItems(query, { limit: 60 }) : [];
     if (!query.trim()) { list.innerHTML = ''; return; }
-    if (results.length === 0) { list.innerHTML = `<div class="search-result-row">Nenhum item encontrado.</div>`; return; }
+    /* [340ª] "Nos botões de busca que tem no app (rodapé do app e na tela 'Ver em 3D' [...]) deve ser simples buscar um gabinete (pc), monitor, projetor, impressora, sala, prédio pelo número de ip, mac, nome, alguma característica que tenha no objeto": além dos patrimônios, a aba Buscar procura nos objetos, salas, prédios, pastas e camadas de TODOS os mapas gravados (js/busca-geral.js). */
+    let obj340 = { total: 0, linhas: [] };
+    try { if (window.BuscaGeral340 && (!window.ModulosApp || window.ModulosApp.tem('planta') || window.ModulosApp.tem('ver3d'))) obj340 = await BuscaGeral340.buscarEmTodos(query, { limite: 60 }); } catch (e) { console.warn('[Buscar] objetos dos mapas:', e); }
+    if (query !== this._query) return;   /* chegou uma consulta mais nova enquanto esta procurava */
+    this._obj340 = obj340.linhas;
+    const htmlObj340 = () => {
+      if (!obj340.linhas.length) return '';
+      let h = `<div class="search-count-281" style="padding:6px 10px;font-size:12px;color:var(--text-dim);position:sticky;top:0;background:var(--bg,#111);z-index:1">🗺️ Nos mapas: ${obj340.total} resultado${obj340.total === 1 ? '' : 's'}${obj340.total > obj340.linhas.length ? ' (mostrando ' + obj340.linhas.length + ')' : ''} — objetos, salas, prédios, pastas e camadas</div>`;
+      obj340.linhas.forEach((l, i) => { h += `
+      <div class="search-result-row" data-obj340="${i}" title="Clique para ver no mapa (2D ou 3D, conforme o seletor acima)">
+        <span class="thumb-svg" style="font-size:24px;display:flex;align-items:center;justify-content:center;width:40px;height:40px">${Utils.escapeHtml(l.e.icone)}</span>
+        <div style="flex:1">
+          <div style="font-weight:600; font-size:13.5px">${Utils.escapeHtml(l.e.rotulo)}</div>
+          <div style="font-size:11.5px; color:var(--text-dim)">${Utils.escapeHtml(l.sub)}</div>
+          <div style="font-size:10.5px; color:var(--text-dim)">🗺️ ${Utils.escapeHtml(l.map.nome || 'Mapa')}</div>
+        </div>
+        <span class="badge">📍 no mapa</span>
+      </div>`; });
+      return h;
+    };
+    const ligarObj340 = () => { list.querySelectorAll('.search-result-row[data-obj340]').forEach((row) => { row.onclick = () => this._pickObj340(this._obj340[+row.dataset.obj340]); }); };
+    if (results.length === 0) { list.innerHTML = (obj340.linhas.length ? '' : `<div class="search-count-281" style="padding:6px 10px;font-size:12px;color:var(--text-dim)">🔎 0 resultados para “${Utils.escapeHtml(query.trim())}”</div><div class="search-result-row">Nenhum item encontrado.</div>`) + htmlObj340(); ligarObj340(); return; }
+    /* [281ª] "Deve aparecer o número de resultados encontrados para a pesquisa feita": a lista mostra até 60; o total vem de uma 2ª consulta sem limite
+       (só quando bateu no limite) */
+    let total281 = results.length;
+    if (results.length >= 60) { try { total281 = (await DB.searchItems(query, { limit: 1e9 })).length; } catch (e) { total281 = results.length; } }
     // Duplicado = o patrimônio deste item também aparece em outro item em
     // QUALQUER lugar do catálogo (não só nestes resultados) — mesmo conceito
     // usado na tabela, no detalhe do item e nos orbs (ver DB.getDuplicatePatrimonios).
@@ -233,7 +275,7 @@ const SearchView = {
       groups.get(key).push(it);
     });
 
-    let html = '';
+    let html = `<div class="search-count-281" style="padding:6px 10px;font-size:12px;color:var(--text-dim);position:sticky;top:0;background:var(--bg,#111);z-index:1">🔎 ${total281} resultado${total281 === 1 ? '' : 's'} encontrado${total281 === 1 ? '' : 's'} para “${Utils.escapeHtml(query.trim())}”${total281 > results.length ? ' (mostrando os ' + results.length + ' primeiros)' : ''}</div>`;
     for (const itens of groups.values()) {
       if (itens.length > 1) {
         html += `<div class="search-group-header">🔁 Patrimônio ${Utils.escapeHtml(itens[0].patrimonio || '—')} — ${itens.length} catálogos recebidos</div>`;
@@ -253,10 +295,35 @@ const SearchView = {
       </div>`;
       });
     }
-    list.innerHTML = html;
+    list.innerHTML = html + htmlObj340();
     list.querySelectorAll('.search-result-row[data-id]').forEach((row) => {
       row.onclick = () => this._pickSuggestion(row.dataset.id);
     });
+    ligarObj340();
+  },
+
+  /** [340ª] Clique num resultado "nos mapas" (objeto, sala, prédio, pasta ou camada): no modo 2D mostra o mapa dele na prévia desta tela, com a vista indo até lá; no modo 3D abre o Ver em 3D daquele mapa e voa até o achado. */
+  async _pickObj340(l) {
+    if (!l) return;
+    const input = this._container.querySelector('#srch-input');
+    if (input) input.value = l.e.rotulo; this._query = l.e.rotulo;
+    this._suggestionsCollapsed = true; this._container.querySelector('#srch-results').innerHTML = '';
+    this._container.querySelector('#srch-empty').style.display = 'none';
+    const e = l.e, map = l.map;
+    this._currentItem = null; this._atualObj340 = l;
+    if (this._viewMode === '3d' && window.ModulosApp?.tem('ver3d') !== false && window.App?.verNoMapa3D) {
+      await App.verNoMapa3D({ x: e.x, y: e.z, ambienteId: map.id });
+      /* já no 3D: troca o voo padrão pelo da busca (pousa perto, olhando para o achado, no andar dele) */
+      try { for (let i = 0; i < 40 && !(window.View3D && View3D._camera && View3D._map && View3D._map.id === map.id); i++) await new Promise((r) => setTimeout(r, 100)); if (window.View3D && View3D._map && View3D._map.id === map.id) BuscaGeral340.irPara3D(View3D, e); } catch (er) { /* fica com o voo padrão */ }
+      return;
+    }
+    if (!this._renderer2d) { if (window.App?.verNoMapa2D) await App.verNoMapa2D({ x: e.x, y: e.z, ambienteId: map.id }); return; }
+    try { const allItems = await DB.getItemsByAmbiente(map.id); map.itens = allItems.filter((it) => typeof it.mapaX === 'number').map((it) => ({ id: it.id, x: it.mapaX, y: it.mapaY, piso: it.mapaPiso || 0, label: it.patrimonio })); } catch (er) { /* sem pinos */ }
+    this._renderer2d.setMapData(map);
+    this._renderer2d.selectedItemId = null;
+    this._renderer2d.selectedObjectId = e.kind === 'object' ? e.id : null;
+    this._renderer2d.animateTo(e.x, e.z);
+    Utils.toast(`${e.icone} ${e.rotulo} — ${map.nome || 'mapa'}${l.sub ? ' · ' + l.sub : ''}`, { type: 'ok' });
   },
 
   /** NOVO (03/09/2026), pedido verbatim (item 4): "ao clicar em uma das
@@ -280,10 +347,13 @@ const SearchView = {
   async _selectItem(id, opts = {}) {
     const item = await DB.getItem(id);
     if (!item) return;
+    this._atualObj340 = null;   /* [340ª] */
     await DB.touchLastConsulted(id);
     this._currentItem = item;
     this._container.querySelector('#srch-empty').style.display = 'none';
 
+    // [301ª] sem a Planta baixa não há mapa para mostrar: só o cartão do item
+    if (!this._renderer2d && !(this._viewMode === '3d' && window.ModulosApp?.tem('ver3d'))) { this._showFlashcardOverlay(item); return; }
     if (!item.ambienteId || typeof item.mapaX !== 'number') {
       Utils.toast('Este item ainda não tem posição registrada no mapa.', { type: 'warn' });
       this._showFlashcardOverlay(item);
@@ -317,6 +387,7 @@ const SearchView = {
       id: it.id, x: it.mapaX, y: it.mapaY, piso: it.mapaPiso || 0, label: it.patrimonio,
     }));
 
+    if (!this._renderer2d) return;   // [302ª]
     this._renderer2d.setMapData(map);
     this._renderer2d.selectedItemId = item.id;
     this._renderer2d.animateTo(item.mapaX, item.mapaY); // transição suave em x,y

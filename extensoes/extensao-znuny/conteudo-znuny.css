@@ -1,0 +1,20 @@
+/* extensao-znuny/conteudo-znuny.css — [342ª rodada] o que a extensão põe NA PÁGINA do Znuny: botão do mapa, janela com o visualizador e o
+ * quadro "Mapa e inventário" na lateral do chamado. Tudo com prefixo cz342- para não esbarrar no estilo do Znuny.
+ * Pedido: "deve ser possível fazer uma extensão para o navegador de modo que dê para adicionar este recurso ao site". */
+#cz342-botao { position: fixed; right: 18px; bottom: 18px; z-index: 2147483000; background: #1f6fd0; color: #fff; border: 0; border-radius: 22px; padding: 9px 15px; font: 600 13px/1 system-ui, "Segoe UI", Arial, sans-serif; cursor: pointer; box-shadow: 0 4px 14px rgba(0, 0, 0, .3); display: flex; gap: 6px; align-items: center; }
+#cz342-botao:hover { background: #1859a8; }
+#cz342-botao .cz342-bolha { background: #ffd60a; color: #1f2733; border-radius: 9px; padding: 1px 6px; font-size: 11px; }
+#cz342-fundo { position: fixed; inset: 0; z-index: 2147483001; background: rgba(15, 20, 28, .45); display: none; }
+#cz342-fundo.cz342-aberto { display: block; }
+#cz342-janela { position: absolute; left: 3vw; top: 4vh; width: 94vw; height: 92vh; background: #fff; border-radius: 10px; overflow: hidden; box-shadow: 0 18px 60px rgba(0, 0, 0, .45); display: flex; flex-direction: column; }
+#cz342-janela.cz342-cheia { left: 0; top: 0; width: 100vw; height: 100vh; border-radius: 0; }
+#cz342-cab { display: flex; align-items: center; gap: 8px; padding: 5px 10px; background: #1f2733; color: #fff; font: 13px/1.2 system-ui, "Segoe UI", Arial, sans-serif; }
+#cz342-cab span { flex: 1; }
+#cz342-cab a, #cz342-cab button { color: #fff; background: none; border: 1px solid rgba(255, 255, 255, .35); border-radius: 5px; padding: 3px 8px; font: inherit; cursor: pointer; text-decoration: none; }
+#cz342-quadro { flex: 1; width: 100%; border: 0; display: block; }
+.cz342-widget .cz342-lista { list-style: none; margin: 0; padding: 0; }
+.cz342-widget .cz342-lista li { padding: 5px 2px; border-bottom: 1px solid rgba(128, 128, 128, .25); cursor: pointer; }
+.cz342-widget .cz342-lista li:hover { background: rgba(31, 111, 208, .1); }
+.cz342-widget .cz342-lista li small { display: block; opacity: .75; }
+.cz342-widget .cz342-vazio { opacity: .75; padding: 4px 2px; }
+.cz342-widget .cz342-abrir { margin-top: 8px; background: #1f6fd0; color: #fff; border: 0; border-radius: 5px; padding: 6px 10px; cursor: pointer; font: inherit; }

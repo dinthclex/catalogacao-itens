@@ -1,0 +1,134 @@
+{
+ "versao": 1,
+ "exportadoEm": "2026-10-13T10:30:10.545Z",
+ "maps": [
+  {
+   "id": "ex237-cemiterios",
+   "nome": "Exemplo 237 — Cemitérios (tradicional, parque, vertical, paroquial, militar)",
+   "modo": "manual",
+   "walls": [],
+   "points": [],
+   "trilha": [],
+   "objects": [
+    {
+     "id": "obj_9hxypf0",
+     "x": 0,
+     "y": 0,
+     "tipo": "cemiterio-tradicional",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-13T10:30:10.545Z",
+     "nome": "Cemiterio-tradicional.001",
+     "_naoEmpilhar": true,
+     "classes": [
+      "cemiterio-tradicional"
+     ],
+     "layerId": "ex237-cemiterios-l1",
+     "forma": "retangulo",
+     "largura": 70,
+     "profundidade": 80,
+     "altura": 6,
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_9edf2pp",
+     "x": 100,
+     "y": 0,
+     "tipo": "cemiterio-parque",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-13T10:30:10.545Z",
+     "nome": "Cemiterio-parque.001",
+     "_naoEmpilhar": true,
+     "classes": [
+      "cemiterio-parque"
+     ],
+     "layerId": "ex237-cemiterios-l1",
+     "forma": "retangulo",
+     "largura": 80,
+     "profundidade": 90,
+     "altura": 6,
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_ciwhkde",
+     "x": 0,
+     "y": 100,
+     "tipo": "cemiterio-vertical",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-13T10:30:10.545Z",
+     "nome": "Cemiterio-vertical.001",
+     "_naoEmpilhar": true,
+     "classes": [
+      "cemiterio-vertical"
+     ],
+     "layerId": "ex237-cemiterios-l1",
+     "forma": "retangulo",
+     "largura": 40,
+     "profundidade": 46,
+     "altura": 14,
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_xwmleqr",
+     "x": 70,
+     "y": 100,
+     "tipo": "cemiterio-paroquial",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-13T10:30:10.545Z",
+     "nome": "Cemiterio-paroquial.001",
+     "_naoEmpilhar": true,
+     "classes": [
+      "cemiterio-paroquial"
+     ],
+     "layerId": "ex237-cemiterios-l1",
+     "forma": "retangulo",
+     "largura": 36,
+     "profundidade": 40,
+     "altura": 6,
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_w503a72",
+     "x": 150,
+     "y": 100,
+     "tipo": "cemiterio-militar",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-13T10:30:10.545Z",
+     "nome": "Cemiterio-militar.001",
+     "_naoEmpilhar": true,
+     "classes": [
+      "cemiterio-militar"
+     ],
+     "layerId": "ex237-cemiterios-l1",
+     "forma": "retangulo",
+     "largura": 60,
+     "profundidade": 70,
+     "altura": 6,
+     "cor": "#8a92a3"
+    }
+   ],
+   "textos": [],
+   "portas": [],
+   "janelas": [],
+   "layers": [
+    {
+     "id": "ex237-cemiterios-l1",
+     "nome": "Cidade",
+     "visivel": true
+    }
+   ],
+   "bounds": {
+    "minX": -4,
+    "minY": -4,
+    "maxX": 150,
+    "maxY": 100
+   },
+   "parentId": null,
+   "criadoEm": "2026-10-13T10:30:10.545Z"
+  }
+ ]
+}

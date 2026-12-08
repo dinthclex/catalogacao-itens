@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- [155ª rodada, 05/10/2026] Página web embutida da impressora (EWS), aberta pelo painel da impressora (🌐 Página web) — js/pc/pc-impressora.js.
+     Lê o estado de verdade pela janela do app (parent.PrinterEngine / parent.PCSim / parent.PrintServerManager). Visual genérico, sem marca. -->
+<title>Impressora — página web</title>
+<style>
+  *{box-sizing:border-box} body{margin:0;font:14px system-ui,sans-serif;color:#1d2330;background:#eef1f5}
+  header{display:flex;align-items:center;gap:12px;padding:10px 16px;background:#24364f;color:#fff} header b{font-size:16px}
+  nav{display:flex;gap:2px;padding:0 12px;background:#dfe5ee} nav button{border:0;background:transparent;padding:9px 14px;font:inherit;cursor:pointer;border-bottom:3px solid transparent} nav button.on{border-bottom-color:#2563eb;font-weight:600}
+  main{padding:14px 16px} .card{background:#fff;border:1px solid #d7dde7;border-radius:8px;padding:10px 12px;margin-bottom:10px}
+  table{border-collapse:collapse;width:100%} td,th{padding:5px 6px;border-bottom:1px solid #e6eaf0;text-align:left}
+  .bar{height:12px;background:#e3e8ef;border-radius:6px;overflow:hidden;width:220px;display:inline-block;vertical-align:middle} .bar i{display:block;height:100%}
+  .btn{padding:5px 11px;border:1px solid #b9c2d0;background:#fff;border-radius:6px;cursor:pointer;font:inherit} .btn.p{background:#2563eb;color:#fff;border-color:#2563eb}
+  input{font:inherit;padding:5px 7px;border:1px solid #b9c2d0;border-radius:6px;width:170px} .ok{color:#15803d} .err{color:#b91c1c} .mut{color:#6b7484;font-size:12.5px}
+  canvas{border-radius:6px;background:#000;max-width:100%}
+</style>
+</head>
+<body>
+<header><b id="nome">Impressora</b><span id="ip" class="mut" style="color:#c9d6ea"></span><span style="flex:1"></span><span id="st"></span></header>
+<nav><button data-t="status" class="on">Status</button><button data-t="rede">Rede</button><button data-t="fila">Trabalhos</button><button data-t="servidor">Servidor</button></nav>
+<main id="m"></main>
+<script>
+(function () {
+  'use strict';
+  const W = parent, PE = W.PrinterEngine, S = W.PCSim, PSM = W.PrintServerManager, NM = W.NetworkManager, id = new URLSearchParams(location.search).get('imp');
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  let aba = 'status', sig = '';
+  document.querySelectorAll('nav button').forEach((b) => { b.onclick = () => { aba = b.getAttribute('data-t'); document.querySelectorAll('nav button').forEach((x) => x.classList.toggle('on', x === b)); sig = ''; desenhar(); }; });
+  function desenhar() {
+    const o = S && S.obj(id); const m = document.getElementById('m'); if (!o || !PE) { m.innerHTML = '<p class="err">A impressora não responde (removida do mapa?).</p>'; return; }
+    const d = PE.dados(o), f = PE.familia(o), r = PE.rede(o), map = S.mapaAtivo(), net = NM ? NM.estado(map, o) : {};
+    document.getElementById('nome').textContent = o.nome || f.rotulo; document.getElementById('ip').textContent = d.conexao === 'usb' ? 'USB' : 'http://' + d.ip + '/';
+    document.getElementById('st').textContent = PE.status(o);
+    const s = JSON.stringify([aba, d, PE.status(o), net.link]); if (s === sig) return; sig = s;
+    let h = '';
+    if (aba === 'status') {
+      const cv = '<canvas id="lcd" width="256" height="128"></canvas>';
+      h = `<div class="card" style="display:flex;gap:14px;flex-wrap:wrap;align-items:center">${cv}<div><b>${esc(PE.status(o))}</b><div class="mut">${esc(f.rotulo)} · ${f.ppm} ppm · ${esc(f.papel)}</div><div class="mut">Páginas impressas: ${d.contador}</div></div></div>
+        <div class="card"><b>Consumíveis</b><table><tr><td>${esc(f.consumivel)}</td><td><span class="bar"><i style="width:${Math.round(d.toner)}%;background:${d.toner < 10 ? '#dc2626' : '#2563eb'}"></i></span> ${Math.round(d.toner)} %</td></tr>
+        <tr><td>Papel (bandeja 1)</td><td><span class="bar"><i style="width:${Math.round(d.papel / f.bandeja * 100)}%;background:#16a34a"></i></span> ${d.papel}/${f.bandeja} folhas</td></tr></table></div>
+        <div class="card"><button class="btn p" id="teste">Imprimir página de configuração</button> <button class="btn" id="limpar">Limpar trabalhos concluídos</button></div>`;
+    } else if (aba === 'rede') {
+      h = `<div class="card"><b>TCP/IP (IPv4)</b><div class="mut">Impressora de rede: IP estático (as filas dos computadores apontam para este endereço).</div><table>
+        <tr><td>Conexão</td><td>${esc(d.conexao)}</td></tr><tr><td>Link</td><td>${d.conexao === 'usb' ? '—' : net.link ? '<span class="ok">ativo</span>' + (net.canalM ? ' (' + String(net.canalM).replace('.', ',') + ' m de cabo)' : '') : '<span class="err">sem link</span>'}</td></tr>
+        <tr><td>Endereço IP</td><td><input id="i-ip" value="${esc(d.ip)}"></td></tr><tr><td>Máscara</td><td><input id="i-msk" value="${esc(d.mascara)}"></td></tr><tr><td>Gateway</td><td><input id="i-gw" value="${esc(d.gateway)}"></td></tr>
+        <tr><td>Nome do host</td><td>${esc(r.hostname)}</td></tr><tr><td>MAC</td><td>${esc(r.mac)}</td></tr><tr><td>Serviços</td><td>RAW 9100 · IPP 631 · LPD 515</td></tr></table>
+        <button class="btn p" id="salvar">Salvar</button> <span id="msg"></span></div>`;
+    } else if (aba === 'fila') {
+      h = '<div class="card"><b>Trabalhos</b><table><tr><th>Documento</th><th>Origem</th><th>Páginas</th><th>Estado</th><th></th></tr>' + (d.fila.slice().reverse().map((j) => `<tr><td>${esc(j.titulo)}</td><td>${esc(j.origemNome || '')}</td><td>${j.feitas || 0}/${j.paginas}</td><td>${esc(j.status)}</td><td>${['na fila', 'retido'].indexOf(j.status) >= 0 ? `<button class="btn" data-c="${j.id}">Cancelar</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="5" class="mut">Nenhum trabalho.</td></tr>') + '</table></div>';
+    } else {
+      const fl = PSM ? PSM.dados(map).filas : [];
+      h = '<div class="card"><b>Servidor de impressão</b><div class="mut">Filas compartilhadas: o trabalho vai para a impressora pronta com menos trabalhos; se nenhuma estiver pronta, fica retido no servidor.</div><table>' + (fl.map((q) => `<tr><td>\\\\SERVIDOR\\${esc(q.nome)}</td><td>${q.impressoras.length} impressora(s)</td><td>${q.impressoras.indexOf(o.id) >= 0 ? '<span class="ok">membro</span>' : ''}</td></tr>`).join('') || '<tr><td class="mut">Nenhuma fila (crie pelo painel da impressora no app).</td></tr>') + '</table>' + (PSM && PSM.dados(map).retidos.length ? '<div class="mut">Retidos no servidor: ' + PSM.dados(map).retidos.length + '</div>' : '') + '</div>';
+    }
+    m.innerHTML = h;
+    const lcd = document.getElementById('lcd'); if (lcd && W.PrinterFirmware) { const rt = PE.rt[o.id] || {}; W.PrinterFirmware.pintar(lcd.getContext('2d'), 256, 128, { fase: rt.fase, erro: rt.erro, status: PE.status(o), ip: d.ip, conexao: d.conexao, papel: d.papel, bandeja: f.bandeja, toner: d.toner, consumivel: f.consumivel, contador: d.contador, fila: d.fila.filter((j) => j.status === 'na fila').length, nome: o.nome || f.rotulo, tela: 'status', dt: 99999 }); }
+    const q = (s) => document.getElementById(s);
+    if (q('teste')) q('teste').onclick = () => { PE.paginaDeTeste(id); sig = ''; };
+    if (q('limpar')) q('limpar').onclick = () => { PE.limparConcluidos(id); sig = ''; desenhar(); };
+    if (q('salvar')) q('salvar').onclick = () => { const v = (k) => q(k).value.trim(); if (![v('i-ip'), v('i-msk'), v('i-gw')].every((x) => NM.ipValido(x))) { q('msg').innerHTML = '<span class="err">Endereço inválido.</span>'; return; } PE.gravar(id, { ip: v('i-ip'), mascara: v('i-msk'), gateway: v('i-gw') }); sig = ''; desenhar(); q('msg') && (q('msg').innerHTML = '<span class="ok">Salvo.</span>'); };
+    document.querySelectorAll('[data-c]').forEach((b) => { b.onclick = () => { PE.cancelar(id, b.getAttribute('data-c')); sig = ''; desenhar(); }; });
+  }
+  desenhar(); setInterval(desenhar, 1000);
+})();
+</script>
+</body>
+</html>

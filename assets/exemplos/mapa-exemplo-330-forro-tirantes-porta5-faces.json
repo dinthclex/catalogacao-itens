@@ -1,0 +1,243 @@
+{
+ "versao": null,
+ "exportadoEm": "2026-11-07T18:00:00.000Z",
+ "maps": [
+  {
+   "id": "exemplo-330-forro-tirantes-porta5-faces",
+   "nome": "Exemplo 330 — forro modular com tirantes (7 × 4 módulos de 49,07 × 120 cm), Porta 5 com a chapa em pirâmide, esquadria com comando por haste, não verificados, faces A/B, porta dupla",
+   "criadoEm": "2026-11-07T18:00:00.000Z",
+   "walls": [
+    {
+     "id": "w330a",
+     "x1": 0,
+     "y1": 0,
+     "x2": 4.95,
+     "y2": 0,
+     "height": 2.8,
+     "espessura": 0.15,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Parede da Porta 5 (pirâmide)",
+     "layerId": "layer_t330"
+    },
+    {
+     "id": "w330b",
+     "x1": 4.95,
+     "y1": 0,
+     "x2": 4.95,
+     "y2": 3.585,
+     "height": 2.8,
+     "espessura": 0.15,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Parede da esquadria (comando por haste)",
+     "layerId": "layer_t330"
+    },
+    {
+     "id": "w330c",
+     "x1": 4.95,
+     "y1": 3.585,
+     "x2": 0,
+     "y2": 3.585,
+     "height": 2.8,
+     "espessura": 0.15,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Parede da porta dupla",
+     "layerId": "layer_t330",
+     "naoVerificado330": true
+    },
+    {
+     "id": "w330d",
+     "x1": 0,
+     "y1": 3.585,
+     "x2": 0,
+     "y2": 0,
+     "height": 2.8,
+     "espessura": 0.15,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Parede (abra as propriedades: faces A/B na grade)",
+     "layerId": "layer_t330"
+    }
+   ],
+   "portas": [
+    {
+     "id": "d330a",
+     "parentWallId": "w330a",
+     "posAoLongoDaParede": 2.4,
+     "anguloExtra": 0,
+     "piso": 0,
+     "elevacaoBase": 0,
+     "x": 0,
+     "y": 0,
+     "angulo": 0,
+     "alturaPeitoril": 0,
+     "largura": 2.13,
+     "altura": 2.723,
+     "tipo": "metal_amarela_x",
+     "abertura": "direita",
+     "aberta": false,
+     "nome": "Porta 5 — chapa em pirâmide (2ª folha abre sozinha com dois cliques)",
+     "colorRGB": null,
+     "layerId": "layer_t330",
+     "criadoEm": "2026-11-07T18:00:00.000Z",
+     "portaModelo": {
+      "estampaX": "relevo",
+      "alturaPiramide": 0.03,
+      "ambasFolhas": false
+     }
+    },
+    {
+     "id": "d330b",
+     "parentWallId": "w330c",
+     "posAoLongoDaParede": 2.4,
+     "anguloExtra": 0,
+     "piso": 0,
+     "elevacaoBase": 0,
+     "x": 0,
+     "y": 0,
+     "angulo": 0,
+     "alturaPeitoril": 0,
+     "largura": 1.4,
+     "altura": 2.1,
+     "tipo": "azul_visor_oval_dupla",
+     "abertura": "direita",
+     "aberta": false,
+     "nome": "Porta dupla — dois cliques na folha estreita abre só ela",
+     "colorRGB": null,
+     "layerId": "layer_t330",
+     "criadoEm": "2026-11-07T18:00:00.000Z"
+    }
+   ],
+   "janelas": [
+    {
+     "id": "j330a",
+     "parentWallId": "w330b",
+     "posAoLongoDaParede": 1.8,
+     "anguloExtra": 0,
+     "piso": 0,
+     "elevacaoBase": 0,
+     "x": 0,
+     "y": 0,
+     "angulo": 0,
+     "alturaPeitoril": 0.01,
+     "largura": 1.765,
+     "altura": 2.735,
+     "tipo": "aluminio_maximar",
+     "abertura": "direita",
+     "aberta": false,
+     "nome": "Esquadria de alumínio — alavanca na haste do meio",
+     "colorRGB": null,
+     "layerId": "layer_t330",
+     "criadoEm": "2026-11-07T18:00:00.000Z"
+    }
+   ],
+   "medidas2d": [],
+   "cameras": [],
+   "textos": [],
+   "tracos2d": [],
+   "cabos": [],
+   "itens": [],
+   "fotos": [],
+   "objects": [
+    {
+     "id": "obj_330f",
+     "x": 2.475,
+     "y": 1.7925,
+     "tipo": "forro-modular",
+     "modelo": "isopor_120x49",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-11-07T18:00:00.000Z",
+     "nome": "Forro 4,80 × 3,435 m — só a suspensão (arames até o teto do andar)",
+     "layerId": "layer_t330",
+     "largura": 4.8,
+     "profundidade": 3.435,
+     "altura": 0.04,
+     "elevacao": 2.5,
+     "semY0": true,
+     "forro": {
+      "entreforro": "tirantes",
+      "divisaoIgual": true
+     }
+    },
+    {
+     "id": "obj_330m",
+     "x": 2.4,
+     "y": 1.8,
+     "tipo": "mesa",
+     "piso": 0,
+     "angulo": 0.3,
+     "criadoEm": "2026-11-07T18:00:00.000Z",
+     "nome": "Mesa não verificada (🚩)",
+     "layerId": "layer_t330",
+     "largura": 1.6,
+     "profundidade": 0.8,
+     "altura": 0.75,
+     "naoVerificado330": true
+    }
+   ],
+   "layers": [
+    {
+     "id": "layer_t330",
+     "nome": "Térreo",
+     "visivel": true,
+     "bloqueada": false,
+     "opacidade": 255,
+     "criadoEm": "2026-11-07T18:00:00.000Z"
+    }
+   ],
+   "camadasNos": [],
+   "camadasOrdem": {},
+   "camadasAbaAtiva": null,
+   "alturaPiso": 2.8,
+   "parentId": null,
+   "bounds": {
+    "minX": -2,
+    "minY": -2,
+    "maxX": 12,
+    "maxY": 8
+   },
+   "atualizadoEm": "2026-11-07T18:00:00.000Z",
+   "energia": {
+    "concessionaria": true,
+    "ups": {},
+    "reativo": {
+     "kWhExcedente": 0,
+     "reais": 0,
+     "horasAbaixo": 0
+    },
+    "bipe": true
+   },
+   "orcamento": {
+    "verba": 500000,
+    "precos": {},
+    "desperdicio": {
+     "kWh": 0,
+     "reais": 0
+    },
+    "serie": [],
+    "bonus": 0,
+    "multasSla": 0,
+    "terceiros": 0,
+    "expediente": [
+     7,
+     19
+    ]
+   },
+   "pcCabos": [],
+   "chamados": {
+    "lista": [],
+    "pontos": 0,
+    "auto": false,
+    "intervaloH": 8,
+    "n": 0
+   }
+  }
+ ]
+}

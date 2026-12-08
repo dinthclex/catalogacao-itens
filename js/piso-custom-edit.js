@@ -6,6 +6,7 @@
  * VER EM 3D — selecionando (clicando) o Piso editável aparecem esferas nos vértices (por cima da cena). No modelo de navegação com Pointer Lock: MIRE uma esfera
  *   (ela acende), SEGURE o botão esquerdo e MOVA o mouse — o vértice desliza no plano do topo da laje e a malha é atualizada em tempo real
  *   (CustomFloor.updateVertices: gera a geometria nova e dá dispose() na antiga). Ao soltar, grava no mapa.
+ * [289ª] recorte: Shift = passos de 15°; o fantasma encaixa e muda de destaque em cima de outro vértice; hover nos vértices (destaque e cursor).
  * Em repouso nenhum código daqui roda por quadro: o 3D só confere o alvo se houver um Piso selecionado, e o 2D só reage a eventos do mouse. */
 (function () {
   'use strict';
@@ -26,13 +27,31 @@
 
   /* ───────────────────────────────────────── 2D ───────────────────────────────────────── */
   const E2 = {
-    drag: null, modoVertice: false, desenho: null, _bloqueiaClick: false, ghost: null,
+    drag: null, modoVertice: false, modoExcluir: false, sel: null, desenho: null, _bloqueiaClick: false, ghost: null, hover: null,
     /** [84ª rodada] ponto-fantasma de inserção (local ao piso) para o piso `obj`, ou null. */
     ghostDe(obj) { const g = this.ghost; return g && g.id === obj.id && (this.modoVertice || this.desenho) && !this.drag ? g.p : null; },
+    ghostSobre(obj) { const g = this.ghost; return !!(g && g.id === obj.id && g.sobre && this.desenho); },   /* [289ª] fantasma em cima de outro vértice */
+    hoverDe(obj) { const h = this.hover; return h && h.id === obj.id && !this.drag && !this.desenho ? h : null; },   /* [289ª] vértice sob o cursor */
+    selDe(obj) { const h = this.sel; return h && h.id === obj.id && !this.drag && !this.desenho ? h : null; },   /* [294ª] último vértice clicado (Delete o exclui) */
+    /** [294ª] "além de mover e adicionar os vértices de recorte, deve ser possível excluí-los." — exclui o vértice (contorno, recorte ou região)
+     *  com Ctrl+Z; recorte/região com só 3 vértices sai inteiro; o contorno nunca fica com menos de 3. */
+    excluirVertice(obj, anel, i) {
+      const mv = window.MapView; if (!obj || !PC().tem(obj)) return false;
+      const antes = JSON.stringify(obj.pisoPoligono), n = (PC().anel(obj, anel) || []).length;
+      if (anel < 0 && n <= 3) { try { Utils.toast('O contorno do piso precisa de pelo menos 3 vértices.', { type: 'warn', duration: 2200 }); } catch (_) { /* ok */ } return false; }
+      if (!PC().removerVertice(obj, anel, i)) return false;
+      PC().sincronizarCaixa(obj); this.sel = null; this.hover = null; this._fim(obj);
+      const qual = anel < 0 ? 'do contorno' : anel >= PC().REGIAO0 ? 'da região ' + (anel - PC().REGIAO0 + 1) : 'do recorte ' + (anel + 1), inteiro = anel >= 0 && n <= 3;
+      try { Utils.toast(inteiro ? '✕ ' + (anel >= PC().REGIAO0 ? 'Região' : 'Recorte') + ' excluído (tinha 3 vértices) — Ctrl+Z desfaz.' : '✕ Vértice ' + qual + ' excluído — Ctrl+Z desfaz.', { duration: 2200 }); } catch (_) { /* ok */ }
+      const id = obj.id, depois = JSON.stringify(obj.pisoPoligono), aplicar = (txt) => { const o = ((mv && mv._map && mv._map.objects) || []).find((x) => x.id === id); if (!o) return; o.pisoPoligono = JSON.parse(txt); PC().sincronizarCaixa(o); E2._fim(o); };
+      try { if (window.History && History.push) History.push({ label: '✕ Vértice ' + qual, undo: () => aplicar(antes), redo: () => aplicar(depois) }); } catch (_) { /* ok */ }
+      return true;
+    },
     /** Piso editável "ativo" no mapa: o selecionado (selectedObjectId) ou o da seleção das ferramentas. */
     ativo2D(renderer, obj) {
       if (!PC() || !PC().tem(obj)) return false;
       const mv = window.MapView; if (!mv || mv._renderer !== renderer) return false;
+      if (mv._moverJuntoTravado && mv._moverJuntoTravado(obj.layerId)) return false;   /* [308ª] "está dando para reposicionar os vértices dos pisos, não deveria ser assim" — piso de aba/pasta com "✥ Mover tudo junto": sem alças de vértice (só se move junto com tudo) */
       // [81ª rodada] vértices/alças só com o piso SELECIONADO de verdade (o que a ferramenta Selecionar mostra). `renderer.selectedObjectId` sozinho fica "grudado" depois de
       // clicar no vazio, então só vale fora da ferramenta Selecionar. Arrasto/desenho de recorte em andamento também mantêm as alças.
       if ((this.drag && this.drag.id === obj.id) || (this.desenho && this.desenho.id === obj.id)) return true;
@@ -56,24 +75,34 @@
     },
     /* ---- desenho do recorte como polilinha: cliques adicionam pontos (podem passar da borda do piso); fecha no 1º ponto / duplo clique / Enter; Esc cancela; Backspace volta um ponto ---- */
     desenhoDe(obj) { const d = this.desenho; return d && d.id === obj.id ? d : null; },
-    iniciarDesenho(obj) {
-      this.modoVertice = false; this.desenho = { id: obj.id, pts: [], mouse: null };
+    /** [289ª] ponto do recorte sob o cursor: (1) em cima de um vértice existente (contorno, recortes ou pontos já marcados, 10 px) → encaixa
+     *  nele e o fantasma ganha destaque próprio; (2) com Shift, a direção a partir do último ponto trava em passos de 15°. */
+    _pontoDesenho(obj, sx, sy, e) {
+      const R = window.MapView._renderer, d = this.desenho; let l = this._local(obj, sx, sy), sobre = false;
+      const cand = PC().vertices(obj).map((v) => v.p).concat(d ? d.pts.slice(0, d.pts.length) : []);
+      let bd = 10; cand.forEach((p) => { const r = rot(p[0], p[1], obj.angulo || 0), s0 = R.worldToScreen(obj.x + r[0], obj.y + r[1]), dd = Math.hypot(s0.x - sx, s0.y - sy); if (dd < bd) { bd = dd; l = [p[0], p[1]]; sobre = true; } });
+      if (!sobre && e && e.shiftKey && d && d.pts.length) { const o = d.pts[d.pts.length - 1], dx = l[0] - o[0], dy = l[1] - o[1], L = Math.hypot(dx, dy); if (L > 1e-9) { const a = Math.round(Math.atan2(dy, dx) / (Math.PI / 12)) * (Math.PI / 12); l = [o[0] + Math.cos(a) * L, o[1] + Math.sin(a) * L]; } }
+      return { l, sobre };
+    },
+    iniciarDesenho(obj, tipo) {
+      /* [290ª] tipo 'regiao': o mesmo desenho em polilinha cria uma REGIÃO com outra textura (obj.pisoPoligono.regioes) em vez de um recorte */
+      this.modoVertice = false; this.desenho = { id: obj.id, pts: [], mouse: null, tipo: tipo === 'regiao' ? 'regiao' : 'recorte' };
       window.MapView._redrawDirty = true; BAR._chave = null;
-      try { Utils.toast('✂️ Desenhe o recorte: clique os pontos (pode passar da borda do piso). Feche clicando no 1º ponto, com duplo clique ou Enter. Backspace volta um ponto; Esc cancela.', { duration: 6000 }); } catch (_) { /* toast opcional */ }
+      try { Utils.toast(tipo === 'regiao' ? '🎨 Desenhe a região com outra textura: clique os pontos (o que passar da borda do piso não aparece). Feche no 1º ponto, com duplo clique ou Enter. Shift = passos de 15°; Backspace volta um ponto; Esc cancela.' : '✂️ Desenhe o recorte: clique os pontos (pode passar da borda do piso). Feche clicando no 1º ponto, com duplo clique ou Enter. Backspace volta um ponto; Esc cancela.', { duration: 6000 }); } catch (_) { /* toast opcional */ }
     },
     cancelarDesenho() { if (!this.desenho) return; this.desenho = null; window.MapView._redrawDirty = true; BAR._chave = null; BAR.sync(); },
     fecharDesenho() {
       const d = this.desenho; if (!d) return;
       const mv = window.MapView, obj = (mv._map.objects || []).find((o) => o.id === d.id);
       this.desenho = null; BAR._chave = null;
-      if (obj && PC().tem(obj) && d.pts.length >= 3) { obj.pisoPoligono.furos.push(d.pts.map((p) => [p[0], p[1]])); this._fim(obj); }
+      if (obj && PC().tem(obj) && d.pts.length >= 3) { const pts = d.pts.map((p) => [p[0], p[1]]); if (d.tipo === 'regiao') { (obj.pisoPoligono.regioes = obj.pisoPoligono.regioes || []).push({ pts, padrao: (window.PisoCustomEdit && window.PisoCustomEdit.padraoRegiao) || 'concreto' }); } else obj.pisoPoligono.furos.push(pts); this._fim(obj); }   /* [290ª] região com outra textura */
       mv._redrawDirty = true; BAR.sync();
     },
     _desenhoDown(e, sx, sy) {
       const d = this.desenho, mv = window.MapView, obj = (mv._map.objects || []).find((o) => o.id === d.id);
       if (!obj || !PC().tem(obj)) { this.desenho = null; return false; }
       e.stopImmediatePropagation(); e.preventDefault(); this._bloqueiaClick = true;
-      const l = this._local(obj, sx, sy);
+      const l = this._pontoDesenho(obj, sx, sy, e).l;   /* [289ª] Shift = 15°; encaixe nos vértices */
       if (d.pts.length >= 3) { // clicou perto do 1º ponto: fecha
         const R = mv._renderer, r = rot(d.pts[0][0], d.pts[0][1], obj.angulo || 0), s = R.worldToScreen(obj.x + r[0], obj.y + r[1]);
         if (Math.hypot(s.x - sx, s.y - sy) <= 12) { this.fecharDesenho(); return true; }
@@ -93,23 +122,25 @@
         }
         if (!h) continue;
         e.stopImmediatePropagation(); e.preventDefault(); this._bloqueiaClick = true; setTimeout(() => { E2._bloqueiaClick = false; }, 600);
-        if (e.altKey) { if (PC().removerVertice(obj, h.anel, h.i)) { PC().sincronizarCaixa(obj); this._fim(obj); } return; }
+        if ((e.altKey || this.modoExcluir) && !inseriu) { this.excluirVertice(obj, h.anel, h.i); return; }   /* [294ª] Alt+clique ou "− Vértice" */
+        this.sel = { id: obj.id, anel: h.anel, i: h.i };
         this.drag = { id: obj.id, anel: h.anel, i: h.i, moveu: false, inseriu };
         try { canvas.setPointerCapture(e.pointerId); } catch (_) { /* ok */ }
         return;
       }
+      if (this.sel) { this.sel = null; mv._redrawDirty = true; }   /* [294ª] clique fora de um vértice: nenhum vértice escolhido */
     },
     move(e) {
       if (!this.drag && (this.modoVertice || this.desenho)) { // ghost do ponto de inserção
         const mv1 = window.MapView, c1 = mv1 && mv1._container && mv1._container.querySelector('#map-canvas');
         const o1 = c1 && (this.desenho ? (mv1._map.objects || []).find((o) => o.id === this.desenho.id) : this._ativos()[0]);
         if (o1 && PC().tem(o1)) { const { sx, sy } = this._canvasXY(e, c1), l = this._local(o1, sx, sy);
-          const p = this.desenho ? l : PC().pontoNaAresta(o1, l[0], l[1], 10 / Math.max(1e-6, mv1._renderer.view.zoom));
-          this.ghost = p ? { id: o1.id, p } : null; mv1._redrawDirty = true; }
+          const pd = this.desenho ? this._pontoDesenho(o1, sx, sy, e) : null, p = this.desenho ? pd.l : PC().pontoNaAresta(o1, l[0], l[1], 10 / Math.max(1e-6, mv1._renderer.view.zoom));
+          this.ghost = p ? { id: o1.id, p, sobre: !!(pd && pd.sobre) } : null; mv1._redrawDirty = true; }
       }
       if (this.desenho && !this.drag) {
         const mv0 = window.MapView, canvas0 = mv0._container && mv0._container.querySelector('#map-canvas'), obj0 = (mv0._map.objects || []).find((o) => o.id === this.desenho.id);
-        if (canvas0 && obj0) { const { sx, sy } = this._canvasXY(e, canvas0); this.desenho.mouse = this._local(obj0, sx, sy); mv0._redrawDirty = true; }
+        if (canvas0 && obj0) { const { sx, sy } = this._canvasXY(e, canvas0); this.desenho.mouse = this._pontoDesenho(obj0, sx, sy, e).l; mv0._redrawDirty = true; }   /* [289ª] */
         return;
       }
       const d = this.drag; if (!d) return;
@@ -181,7 +212,7 @@
         const w = this._mundo(o, vt.p, topo), d = Math.hypot(cam.x - w.x, cam.y - w.y, cam.z - w.z), r = Math.min(0.5, Math.max(0.05, d * 0.018));
         const m = this._esferas[k]; m.position.set(w.x, w.y, w.z); m.userData.r = r;
         const quente = this.drag ? (this.drag.anel === vt.anel && this.drag.i === vt.i) : (this._hover && this._hover.k === k);
-        m.scale.setScalar(quente ? r * 1.5 : r); m.material.color.setHex(quente ? 0xffe066 : (vt.anel < 0 ? 0xffffff : 0xffb347));
+        m.scale.setScalar(quente ? r * 1.5 : r); m.material.color.setHex(quente ? 0xffe066 : (vt.anel < 0 ? 0xffffff : vt.anel >= PC().REGIAO0 ? 0x67e8f9 : 0xffb347));   /* [290ª] região: ciano */
       });
       if (!this.drag) this._hover = (document.pointerLockElement && !v._buildTool) ? this._pick(eng, eng.centerRay(v._camera)) : null;
     },
@@ -273,17 +304,18 @@
       try { TOG.sync(); } catch (err) { console.warn('[PisoCustomEdit] toggle:', err); }
       const bar = document.getElementById('tbm-piso-bar'); if (!bar) return;
       const info = this.alvoInfo(), o = info && !info.draft ? (window.MapView._map.objects || []).find((x) => x.id === info.id) : null;
-      const chave = info ? (info.draft ? 'd' : 'c') + ':' + (o && o.pisoPoligono ? o.pisoPoligono.furos.length : 0) + (E2.modoVertice ? 'v' : '') + (E2.desenho ? 'z' : '') : '-';
+      const chave = info ? (info.draft ? 'd' : 'c') + ':' + (o && o.pisoPoligono ? o.pisoPoligono.furos.length : 0) + (E2.modoVertice ? 'v' : '') + (E2.desenho ? 'z' + E2.desenho.tipo : '') : '-';
       if (chave === this._chave) return; this._chave = chave;
       bar.style.display = info ? 'inline-flex' : 'none';
       const custom = !!(info && info.custom), nf = o && o.pisoPoligono ? o.pisoPoligono.furos.length : 0;
       const rm = document.getElementById('tbm-piso-rm'), rc = document.getElementById('tbm-piso-rect');
       if (rm) rm.style.display = nf ? '' : 'none';
       if (rc) rc.style.display = custom ? '' : 'none';
-      const bv = document.getElementById('tbm-piso-vertice'), bz = document.getElementById('tbm-piso-recorte');
-      if (bv) bv.classList.toggle('active', !!E2.modoVertice);
-      if (bz) bz.classList.toggle('active', !!E2.desenho);
-      if (!info) { E2.modoVertice = false; E2.desenho = null; }
+      const bv = document.getElementById('tbm-piso-vertice'), bz = document.getElementById('tbm-piso-recorte'), bx = document.getElementById('tbm-piso-vertice-rm');
+      if (bv) bv.classList.toggle('active', !!E2.modoVertice); if (bx) bx.classList.toggle('active', !!E2.modoExcluir);   /* [294ª] */
+      if (bz) bz.classList.toggle('active', !!E2.desenho && E2.desenho.tipo !== 'regiao');
+      const bg = document.getElementById('tbm-piso-regiao'); if (bg) bg.classList.toggle('active', !!E2.desenho && E2.desenho.tipo === 'regiao');   /* [290ª] */
+      if (!info) { E2.modoVertice = false; E2.modoExcluir = false; E2.desenho = null; E2.sel = null; }
     },
     /** Resolve o piso alvo (fechando o gizmo de redimensionar, se estiver aberto) e, se pedido, converte em piso editável. */
     obter(converter) {
@@ -297,11 +329,14 @@
     agir(acao) {
       const mv = window.MapView; if (!mv) return;
       const o = this.obter(acao !== 'rect'); if (!o) return;
-      if (acao === 'recorte') { const ja = !!E2.desenho; E2.cancelarDesenho(); E2.ghost = null; if (!ja) E2.iniciarDesenho(o); mv._redrawDirty = true; this._chave = null; this.sync(); return; }
-      if (acao === 'vertice') { E2.cancelarDesenho(); E2.ghost = null; mv._redrawDirty = true; E2.modoVertice = !E2.modoVertice; this._chave = null; this.sync();
+      if (acao === 'recorte' || acao === 'regiao') { const ja = !!E2.desenho && E2.desenho.tipo === acao; E2.cancelarDesenho(); E2.ghost = null; if (!ja) E2.iniciarDesenho(o, acao); mv._redrawDirty = true; this._chave = null; this.sync(); return; }   /* [290ª] região */
+      if (acao === 'vertice-rm') { E2.cancelarDesenho(); E2.ghost = null; E2.modoVertice = false; E2.modoExcluir = !E2.modoExcluir; mv._redrawDirty = true; this._chave = null; this.sync();   /* [294ª] */
+        if (E2.modoExcluir) { try { Utils.toast('− Vértice: clique nos vértices para excluí-los (recorte com 3 vértices sai inteiro). Esc desliga · Ctrl+Z desfaz.', { duration: 4500 }); } catch (_) { /* ok */ } }
+        return; }
+      if (acao === 'vertice') { E2.cancelarDesenho(); E2.ghost = null; mv._redrawDirty = true; E2.modoExcluir = false; E2.modoVertice = !E2.modoVertice; this._chave = null; this.sync();
         if (E2.modoVertice) { try { Utils.toast('＋ Vértice: clique numa aresta do piso (ou do recorte) para criar um vértice e arraste para posicioná-lo.', { duration: 4500 }); } catch (_) { /* ok */ } }
         return; }
-      E2.cancelarDesenho(); E2.modoVertice = false;
+      E2.cancelarDesenho(); E2.modoVertice = false; E2.modoExcluir = false;
       if (acao === 'rm') PC().removerUltimoFuro(o);
       else if (acao === 'rect') { PC().restaurarRetangulo(o); }
       if (acao !== 'rect') PC().sincronizarCaixa(o);
@@ -376,13 +411,13 @@
 
   document.addEventListener('click', (e) => {
     const b = e.target && e.target.closest && e.target.closest('#tbm-piso-bar button'); if (!b) return;
-    const acao = { 'tbm-piso-vertice': 'vertice', 'tbm-piso-recorte': 'recorte', 'tbm-piso-rm': 'rm', 'tbm-piso-rect': 'rect' }[b.id];
+    const acao = { 'tbm-piso-vertice': 'vertice', 'tbm-piso-vertice-rm': 'vertice-rm', 'tbm-piso-recorte': 'recorte', 'tbm-piso-regiao': 'regiao', 'tbm-piso-rm': 'rm', 'tbm-piso-rect': 'rect' }[b.id];   /* [290ª] região */
     if (acao) { e.stopPropagation(); BAR.agir(acao); }
   }, true);
 
   setInterval(() => { try { if (TOG.el) { const c = document.getElementById('map-canvas'); if (!c || !c.offsetParent) TOG.rm(); } } catch (_) { /* ok */ } }, 600);   // Planta baixa fechada: o botão não fica solto na tela
   window.PisoCustomEdit = {
-    syncBar: () => BAR.sync(), bar: BAR, tog: TOG, desenhoDe: (o) => E2.desenhoDe(o), ghostDe: (o) => E2.ghostDe(o),
+    syncBar: () => BAR.sync(), bar: BAR, tog: TOG, selDe: (o) => E2.selDe(o), excluirVertice: (o, a, i) => E2.excluirVertice(o, a, i), desenhoDe: (o) => E2.desenhoDe(o), ghostDe: (o) => E2.ghostDe(o), ghostSobre: (o) => E2.ghostSobre(o), hoverDe: (o) => E2.hoverDe(o),
     ativo2D: (r, o) => E2.ativo2D(r, o), e2: E2, e3: E3,
     update3D: (v) => E3.update(v), mouseDown3D: (v, e) => E3.mouseDown(v, e), mouseMove3D: (v, e) => E3.mouseMove(v, e), mouseUp3D: (v) => E3.mouseUp(v),
   };
@@ -396,7 +431,24 @@
     if (e.target && e.target.id === 'map-canvas') { e.stopImmediatePropagation(); e.preventDefault(); }
     E2._bloqueiaClick = false;
   }, true);
+  /* [294ª] Delete / Backspace com o cursor sobre um vértice (ou no último vértice clicado) exclui o vértice — antes do Delete do mapa, que
+     apagaria o piso inteiro */
   document.addEventListener('keydown', (e) => {
+    if (E2.desenho || (e.key !== 'Delete' && e.key !== 'Backspace') || e.ctrlKey || e.metaKey || e.altKey) return;
+    const t = e.target, tag = t && t.tagName; if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) return;
+    const mv = window.MapView, alvo = E2.hover || E2.sel; if (!mv || !mv._map || !alvo) return;
+    const o = E2._ativos().find((x) => x.id === alvo.id); if (!o) { E2.sel = null; return; }
+    e.preventDefault(); e.stopImmediatePropagation(); E2.excluirVertice(o, alvo.anel, alvo.i);
+  }, true);
+  /* [294ª] clique direito num vértice: exclui (sem abrir o menu) */
+  document.addEventListener('contextmenu', (e) => {
+    const c = e.target; if (!c || c.id !== 'map-canvas' || E2.desenho) return;
+    const mv = window.MapView; if (!mv || !mv._map) return;
+    const { sx, sy } = E2._canvasXY(e, c);
+    for (const o of E2._ativos()) { const h = E2._hit(o, sx, sy, 11); if (h) { e.preventDefault(); e.stopImmediatePropagation(); E2.excluirVertice(o, h.anel, h.i); return; } }
+  }, true);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && E2.modoExcluir && !E2.desenho) { e.preventDefault(); e.stopImmediatePropagation(); E2.modoExcluir = false; BAR._chave = null; BAR.sync(); return; }   /* [294ª] */
     if (!E2.desenho && !E2.modoVertice) return;
     const t = e.target, tag = t && t.tagName; if (tag === 'INPUT' || tag === 'TEXTAREA' || (t && t.isContentEditable)) return;
     if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); if (E2.desenho) E2.cancelarDesenho(); else { E2.modoVertice = false; BAR._chave = null; BAR.sync(); } }
@@ -404,5 +456,14 @@
     else if (E2.desenho && e.key === 'Backspace') { e.preventDefault(); e.stopImmediatePropagation(); E2.desenho.pts.pop(); window.MapView._redrawDirty = true; }
   }, true);
   document.addEventListener('pointermove', (e) => { if ((E2.desenho || E2.modoVertice) && !E2.drag) { try { E2.move(e); } catch (err) { console.error('[PisoCustomEdit]', err); } } }, true);
+  /* [289ª] "ao colocar o cursor do mouse em cima de um vértice deve ter destaque de hover e o cursor deve ser de acordo" */
+  document.addEventListener('pointermove', (e) => {
+    try {
+      if (E2.drag || E2.desenho) return; const mv = window.MapView, c = e.target; if (!mv || !mv._map || !c || c.id !== 'map-canvas') { if (E2.hover) { E2.hover = null; if (mv) mv._redrawDirty = true; } return; }
+      const { sx, sy } = E2._canvasXY(e, c); let h = null; for (const o of E2._ativos()) { const r = E2._hit(o, sx, sy, 11); if (r) { h = { id: o.id, anel: r.anel, i: r.i }; break; } }
+      const ant = E2.hover; if ((h && (!ant || ant.id !== h.id || ant.anel !== h.anel || ant.i !== h.i)) || (!h && ant)) { E2.hover = h; mv._redrawDirty = true; }
+      if (h) { c.style.cursor = (e.altKey || E2.modoExcluir) ? 'not-allowed' : 'move'; c.dataset.piso289 = '1'; } else if (c.dataset.piso289) { c.style.cursor = ''; delete c.dataset.piso289; }
+    } catch (err) { /* ignora */ }
+  }, true);
   document.addEventListener('dblclick', (e) => { try { E2.dblclick(e); } catch (err) { console.error('[PisoCustomEdit]', err); } }, true);
 })();

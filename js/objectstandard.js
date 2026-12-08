@@ -151,6 +151,47 @@ const _DEFAULT_PORTA_SCRIPT_CODE = [
   '',
 ].join('\n');
 
+// [225ª] Pedido: "Sobre os vasos sanitários, deve ser por script, assim como o objeto porta 'Padrão (madeira)'. Neste objeto, há um script
+// que faz a porta abrir e fechar de acordo com a velocidade do clique com uma animação de transição. Para a tampa e assento dos vasos
+// sanitários deve ser a mesma coisa." — molde padrão dos 3 vasos detalhados (Script + Gatilho "Ao Clicar Duas Vezes"), semeado UMA vez
+// (flag `vasoScriptPadraoSeed`), igual ao da porta. A peça mirada no duplo clique vem em `view3d._ultimaParte3D` ('tampa' | 'assento' |
+// 'caixa'); a velocidade sai do intervalo entre os 2 cliques (mesma conta da porta) e a animação gira as dobradiças até o novo estado.
+const _DEFAULT_VASO_SCRIPT_CODE = [
+  '/**',
+  ' * Vaso sanitário: dois cliques na TAMPA levanta/abaixa a tampa; no ASSENTO levanta/abaixa o assento (a tampa sobe junto);',
+  ' * na CAIXA (ou na válvula/cordinha) dá a descarga. Mesma ideia do script da porta "Padrão (madeira)".',
+  ' */',
+  'function Start() {}',
+  'function Update() {}',
+  '',
+  '// Debounce: um duplo clique no meio da animação não dispara outra troca antes de a primeira terminar.',
+  'var _debounceAte = 0;',
+  '',
+  '// Velocidade (graus por segundo) a partir do intervalo real entre os 2 cliques do duplo clique.',
+  'function _calcularVelocidadeGrausPorSeg() {',
+  "  var intervaloMs = (typeof view3d !== 'undefined' && view3d && typeof view3d._ultimoIntervaloDuploCliqueMs === 'number')",
+  '    ? view3d._ultimoIntervaloDuploCliqueMs',
+  '    : 300;',
+  '  var MS_MIN = 100, MS_MAX = 600;',
+  '  var t = (Math.max(MS_MIN, Math.min(MS_MAX, intervaloMs)) - MS_MIN) / (MS_MAX - MS_MIN);',
+  '  var DEG_PER_SEC_RAPIDO = 90 / 0.25;',
+  '  var DEG_PER_SEC_LENTO = 90 / 0.8;',
+  '  return DEG_PER_SEC_RAPIDO + (DEG_PER_SEC_LENTO - DEG_PER_SEC_RAPIDO) * t;',
+  '}',
+  '',
+  '/** Chamada pelo Gatilho de Evento "Ao Clicar Duas Vezes" (onDoubleClick). */',
+  'function aoClicarDuasVezes() {',
+  '  var agora = Date.now();',
+  '  if (agora < _debounceAte) return;',
+  "  var parte = (typeof view3d !== 'undefined' && view3d && view3d._ultimaParte3D) || '';",
+  '  if (!parte || !window.BathroomSanitarySystem) return;',
+  '  var dur = BathroomSanitarySystem.acaoParteVaso(obj, parte, { grausPorSeg: _calcularVelocidadeGrausPorSeg() });',
+  '  if (dur) _debounceAte = agora + Math.round(dur * 1000) + 50;',
+  '}',
+  '',
+].join('\n');
+const _TIPOS_VASO_SCRIPT = ['vaso_caixa_acoplada', 'vaso_valvula', 'vaso_caixa_elevada', 'vaso_caixa_externa'];   // [253ª] + caixa externa
+
 window.ObjectStandard = {
   _cache: {}, // tipoKey -> array de components (o "molde" cru, nunca mutado direto — sempre clonado antes de usar)
 
@@ -169,6 +210,25 @@ window.ObjectStandard = {
    *  (flag `portaScriptPadraoSeed`), depois de `_reloadCache()` já ter
    *  carregado o molde salvo — só semeia se NINGUÉM (nem o usuário, nem
    *  esta função antes) já tiver configurado um molde pra 'porta'. */
+  /** [225ª] Molde padrão dos vasos (ver _DEFAULT_VASO_SCRIPT_CODE) — uma vez só; não sobrescreve molde já configurado. */
+  async _seedVasoScriptPadraoSeNecessario() {
+    try {
+      if (await DB.getSetting('vasoScriptPadraoSeed', false)) return;
+      for (const tipo of _TIPOS_VASO_SCRIPT) {
+        const atual = this._cache && this._cache[tipo];
+        if (Array.isArray(atual) && atual.length) continue;
+        const scriptId = Utils.uid('comp'), gatilhoId = Utils.uid('comp');
+        await this.setDefaultComponents(tipo, [
+          { id: scriptId, type: 'Script', enabled: true, code: _DEFAULT_VASO_SCRIPT_CODE },
+          { id: gatilhoId, type: 'EventTrigger', enabled: true, events: [{ event: 'onDoubleClick', actions: [{ targetComponentId: scriptId, method: 'aoClicarDuasVezes', args: [] }] }] },
+        ]);
+      }
+      await DB.setSetting('vasoScriptPadraoSeed', true);
+    } catch (err) {
+      console.error('[ObjectStandard] falha ao semear o molde padrão dos vasos', err);
+    }
+  },
+
   async _seedPortaScriptPadraoSeNecessario() {
     try {
       const jaSemeado = await DB.getSetting('portaScriptPadraoSeed', false);
@@ -724,4 +784,4 @@ window.ObjectStandard = {
 // 156] Encadeado com `_seedPortaScriptPadraoSeNecessario()` (precisa do
 // cache já carregado pra decidir se semeia ou não) — ver comentário grande
 // acima de `_DEFAULT_PORTA_SCRIPT_CODE`.
-window.ObjectStandard._reloadCache().then(() => window.ObjectStandard._seedPortaScriptPadraoSeNecessario());
+window.ObjectStandard._reloadCache().then(() => window.ObjectStandard._seedPortaScriptPadraoSeNecessario()).then(() => window.ObjectStandard._seedVasoScriptPadraoSeNecessario());   // [225ª] vasos

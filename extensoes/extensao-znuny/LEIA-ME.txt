@@ -1,0 +1,130 @@
+MAPA E INVENTÁRIO DE REDE PARA O ZNUNY — extensão de navegador (342ª–343ª rodadas do catalogacao-itens)
+=======================================================================================================
+
+Novo na 351ª (versão 1.0.351 — clique em "Recarregar" na tela de extensões):
+- Só o número da versão acompanha a extensão de requisitar (lá: prédio/sala "só desenho", sem botão para clicar).
+
+Novo na 350ª, 2ª entrega (versão 1.0.350.1):
+- Mapa simples: teste de z-fighting na geração (faces coplanares corrigidas recuando 2 mm a caixa menor) e guarda-corpo de escada/rampa em caixas inclinadas, trecho a trecho.
+
+Novo na 350ª (versão 1.0.350 — clique em "Recarregar" na tela de extensões):
+- Mapa simples: salas ocultas escolhidas no construtor ficam fora do mapa; rede dos dispositivos só com o que foi definido no objeto (sem MAC/DHCP inventados).
+
+Novo na 349ª (versão 1.0.349):
+  • barra "⚡ Fluidez ⇄ Detalhe 🔍" na barra de cima do mapa (0 = cada prédio uma caixa; 5 = como era; 10 = todos os objetos com todos os
+    detalhes a qualquer distância) e "detalhar ao parar" (andando vale a barra; parado, o que está na tela é refeito com o detalhe máximo).
+    Vale no Navegável, no Extremo e no Completo;
+  • os andares de cada prédio saem do próprio mapa (paredes e lajes), até 60 por prédio — os botões de andar são montados por essa lista;
+  • os mapas e a configuração das extensões são gerados no app com um botão: 🧰 Ferramentas › 🧩 Construtor de extensões (aberto por um
+    servidor, grava direto nesta pasta; por file:///, baixa um .zip para descompactar dentro da pasta do app). O mesmo mapa serve às duas
+    extensões e ao pacote do servidor; dá para incluir os dispositivos cadastrados e ocultar as salas.
+
+Novo na 348ª (versão 1.0.348):
+  • "Completo" = o mapa como está no app: cada peça do 3D (tampo e pés da mesa, batente e folha da porta, caixilho e vidro da janela…) vira uma caixa.
+  • O app, aberto por um servidor, grava o mapa simples direto nesta pasta (mapas/if-navegavel.js, if-extremo.js, if-completo.js): é só recarregar a extensão.
+
+Novo na 347ª (versão 1.0.347 — clique em "Recarregar" na tela de extensões):
+  • "＋ Novo" / "Pôr no mapa": o raio aparece na tela e bate nas superfícies (tampo da mesa, laje…); a roda do mouse troca o snap vertical
+    (chão, em cima do móvel, embaixo da laje/teto, andar − margem, andar + margem). Projetor, AP e câmera vão por padrão logo abaixo do teto;
+  • campos dos dispositivos com invólucros (fieldsets) próprios, campos de lista e os tipos do catálogo (teclado e mouse de fábrica) — o
+    construtor fica no app (Ver em 3D › ➕ › Ferramentas › 🧾 Campos dos dispositivos); trocar o Tipo na ficha já vale na hora;
+  • busca da aba Dispositivos sempre à mostra ao rolar; "Andar à mostra" sem andares fantasmas (3º/4º piso);
+  • portas abertas com a dobradiça do lado certo e o forro sem z-fighting com o telhado no mapa simples;
+  • o pacote do servidor (servidor-znuny) agora leva também a versão Completo.
+
+Novo na 346ª, 2ª entrega (versão 1.0.346.2 — clique em "Recarregar" na tela de extensões; o navegador pede a permissão "scripting"):
+  • ENDEREÇOS DO ZNUNY: no ícone da extensão › "⚙ Endereços do Znuny", cole o endereço de uma página (ex.:
+    https://catalogoservicos.ufrgs.br/atendimento/?Action=AgentDashboard — vale a pasta dela) ou um padrão com * (https://servidor/atendimento/*)
+    e clique em "Salvar e permitir": o navegador pede a permissão daquele site e o botão 🗺️ Mapa passa a aparecer lá, mesmo que a página
+    não tenha a estrutura de sempre do Znuny. Os endereços de antes (…index.pl… e catalogoservicos.ufrgs.br/atendimento/) continuam valendo;
+  • versão COMPLETO do mapa (botão "Completo" na barra do mapa): todos os objetos do mapa do app, com os detalhes (luminárias, tomadas…),
+    tudo no nível de perto. É maior (mapas/if-completo.js) e só é lida quando o botão é clicado. No app: Mapa simples › Baixar completo;
+  • os arquivos mapas/*.js agora trazem o mapa em JSON.parse('…') — o navegador lê mais depressa que o formato antigo (os dois funcionam).
+
+Novo na 346ª (versão 1.0.346):
+  • esta pasta agora fica em extensoes\extensao-znuny (as duas extensões e o servidor-znuny estão juntos em extensoes\);
+  • botões Navegável / Extremo na barra do mapa: carregam a versão do mapa quando ela existe; sem ela, o botão fica esmaecido e o clique
+    mostra um aviso (com ✕);
+  • o mapa simples desenha as portas soltas (sem parede-mãe) e abertas — folha aberta e vão cortado na parede.
+
+Novo na 344ª (versão 1.0.344 — clique em "Recarregar" na tela de extensões):
+  • campos e rótulos dos dispositivos: aba Dados › "Importar campos e rótulos…" lê o arquivo campos-dispositivo.json feito no app
+    (Ver em 3D › ➕ › Ferramentas › 🧾 Campos dos dispositivos › Baixar); "Campos de fábrica" desfaz. Campos próprios entram no CSV;
+  • o mesmo visualizador agora abre dentro do app (Ver em 3D › 🧊 Modo simples), guardando o inventário no mapa aberto.
+
+Novo na 343ª (versão 1.0.343 — depois de copiar os arquivos, clique em "Recarregar" na tela de extensões):
+  • funciona no Znuny da UFRGS (https://catalogoservicos.ufrgs.br/atendimento/?Action=…); a versão anterior só era ativada em endereços
+    com index.pl. Outro Znuny em outro endereço: acrescente o endereço dele em "matches" no manifest.json;
+  • no Voar, as setas ↑ e ↓ sobem e descem a câmera; aba Mapa › "Andar à mostra" corta o prédio no andar escolhido, em qualquer modo;
+  • ao clicar num dispositivo, a câmera pára onde não há parede, piso, teto ou móvel na frente dele;
+  • aba Mapa › "Nível de detalhe" de 0 (uma caixa por prédio) a 5 (tudo) e "Automático: descer o nível até dar 30 fps";
+  • o mapa embutido troca-se copiando para a pasta mapas o if-navegavel.js / if-extremo.js que o catalogacao-itens baixa
+    (janela 🧰 Ferramentas › 🧊 Mapa simples › Baixar);
+  • há também a versão para instalar no servidor do Znuny (pasta servidor-znuny) e uma 2ª extensão, para a página Requisitar serviços
+    do IF (pasta extensao-requisitar-servicos).
+
+O que é
+-------
+Uma extensão que acrescenta ao Znuny, pelo lado do navegador (sem mexer no servidor):
+  • o botão "🗺️ Mapa" em todas as telas do atendente e o item "Mapa" no menu;
+  • um mapa 3D leve dos prédios (feito no catalogacao-itens), com Andar / Voar / Planta por andar;
+  • um inventário de PCs, notebooks, monitores, impressoras, projetores, racks, switches, roteadores/APs,
+    servidores, nobreaks, telefones e câmeras, com IP, máscara, gateway, DNS, MAC, VLAN, nome na rede,
+    switch/porta, rack/posição, ponto de rede, patrimônio, série, marca, modelo, prédio, andar e sala;
+  • na tela do chamado, o quadro "Mapa e inventário": mostra os dispositivos citados no texto do chamado
+    (por nome, nome na rede, patrimônio, IP ou MAC) e os que foram vinculados a ele; um clique leva ao lugar.
+
+Como instalar (não precisa de loja nem de servidor)
+---------------------------------------------------
+Chrome / Edge / Brave / Opera:
+  1. Abra chrome://extensions (no Edge: edge://extensions).
+  2. Ligue "Modo do desenvolvedor".
+  3. Clique em "Carregar sem compactação" e escolha ESTA pasta (extensao-znuny).
+  4. Abra o Znuny: o botão "🗺️ Mapa" aparece no canto de baixo, à direita.
+Firefox (115 ou mais novo):
+  1. Abra about:debugging#/runtime/this-firefox.
+  2. "Carregar extensão temporária…" e escolha o arquivo manifest.json desta pasta.
+  (No Firefox a extensão carregada assim sai quando o navegador fecha; para ficar fixa ela precisa ser assinada
+   em addons.mozilla.org. Não foi testada no Firefox nesta rodada.)
+
+Sem instalar nada: abra visualizador.html direto (duplo clique). Funciona igual, mas sem o botão dentro do Znuny;
+os dados ficam no armazenamento do navegador para esse arquivo.
+
+Onde os dados ficam
+-------------------
+No armazenamento da própria extensão, NESTE navegador e NESTE computador. Nada é enviado ao Znuny nem a outro lugar.
+Para levar a outro computador ou dividir com colegas: aba Dados › "Exportar .json" e, no outro, "Importar".
+Cópia de segurança: exporte o .json de vez em quando (se a extensão for removida, os dados dela vão junto).
+
+O mapa
+------
+Já vem com o Instituto de Física em duas versões (aba Mapa):
+  • navegável — de perto (até 20 m, ajustável) aparecem os vãos das portas, as janelas, pilares, vigas e móveis;
+    de longe, cada prédio vira poucas caixas;
+  • lowpoly extremo — só paredes de fora, lajes e telhado (o prédio "L" inteiro tem 28 caixas = 336 triângulos).
+Para trocar o mapa: no app catalogacao-itens use "Exportar dados" (ou 🧰 Ferramentas › 🧊 Mapa simples) e, aqui, aba
+Mapa › "Importar mapa…". Serve tanto o mapa simples (.json) quanto a exportação completa do app — neste caso a
+conversão é feita na hora, na versão escolhida ao lado do botão. Os dispositivos que existirem no mapa do app
+(PCs, impressoras… com IP e MAC) entram no inventário.
+
+Planilha
+--------
+Aba Dados › "Importar .json ou .csv…" aceita planilha salva como CSV (separador ; , ou tab) com uma linha de
+títulos. Títulos reconhecidos (sem diferenciar maiúsculas/acentos): Tipo, Nome, Patrimonio, Serie, Marca, Modelo,
+Predio, Andar, Sala, Responsavel, Hostname, IP, Mascara, Gateway, DNS, MAC, VLAN, DHCP, Switch, Porta, Rack, U,
+Ponto, Obs. Quem não tiver posição entra como "sem lugar"; use "Pôr no mapa" e clique no chão.
+
+CMDB do Znuny (para quem tem acesso de administrador)
+-----------------------------------------------------
+Aba Dados › botões Computer / Hardware / Network geram um CSV por classe do CMDB (módulo Import/Export do ITSM).
+As colunas seguem as classes padrão; o MAC, a máscara e o gateway vão também no campo Note. Na pasta znuny-cmdb
+há uma definição de classe (YAML) com campos próprios para IP, máscara, gateway, MAC, switch/porta e lugar no
+mapa, para colar em Admin › Config Items, caso o administrador queira esses campos separados.
+
+Limites conhecidos
+------------------
+  • Testada no Chromium com uma página de teste que imita a estrutura do Znuny; ainda não foi testada num Znuny real.
+    Se o seu Znuny tiver tema ou política de segurança (CSP) que barre a janela, use "↗ abrir numa aba".
+  • O mapa não tem colisão: anda-se através das paredes (é um localizador, não o Ver em 3D do app).
+  • Um clique pode selecionar um dispositivo que está atrás de uma parede.
+  • Telhados, abóbadas e cúpulas viram lajes; escadas e rampas viram uma laje inclinada.

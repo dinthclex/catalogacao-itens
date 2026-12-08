@@ -1,0 +1,136 @@
+{
+ "versao": 1,
+ "exportadoEm": "2026-11-29T23:00:00.000Z",
+ "_leiaMe354e": "Abra o Ver em 3D: os dois pisos de cima (3,1 m e 2,9 m) têm a lajota vinílica preta da foto e o desenho continua de um para o outro (\"Continuar o desenho entre pisos vizinhos\"). No painel de cada piso, a seção 🧭 Ajuste da textura tem o desenho de referência e os botões ⇅ ⇆. O granilite usa a sequência 125C 250E 250E 100E 25C.",
+ "maps": [
+  {
+   "id": "map_exemplo_354e",
+   "nome": "Exemplo 354ª — texturas do piso (contínuas, lajotas, granilite)",
+   "modo": "manual",
+   "walls": [],
+   "points": [],
+   "trilha": [],
+   "objects": [
+    {
+     "tipo": "piso",
+     "forma": "retangulo",
+     "altura": 0.05,
+     "layerId": "layer_ex354e",
+     "angulo": 0,
+     "elevacao": 0,
+     "id": "e354_p1",
+     "nome": "Lajota vinílica preta (foto) — contínua",
+     "x": 1.5,
+     "y": 1.5,
+     "largura": 3.1,
+     "profundidade": 3,
+     "padrao": "lajota30",
+     "lajotaMat354": "vinilicoPreto",
+     "texTransf354": {
+      "mundo": true
+     }
+    },
+    {
+     "tipo": "piso",
+     "forma": "retangulo",
+     "altura": 0.05,
+     "layerId": "layer_ex354e",
+     "angulo": 0,
+     "elevacao": 0,
+     "id": "e354_p2",
+     "nome": "Lajota vinílica preta — vizinha (3,1 m: não é múltiplo de 30 cm)",
+     "x": 4.6,
+     "y": 1.5,
+     "largura": 2.9,
+     "profundidade": 3,
+     "padrao": "lajota30",
+     "lajotaMat354": "vinilicoPreto",
+     "texTransf354": {
+      "mundo": true
+     }
+    },
+    {
+     "tipo": "piso",
+     "forma": "retangulo",
+     "altura": 0.05,
+     "layerId": "layer_ex354e",
+     "angulo": 0,
+     "elevacao": 0,
+     "id": "e354_p3",
+     "nome": "Lajota 30×30 com Cor de preenchimento",
+     "x": 1.5,
+     "y": 5,
+     "largura": 3,
+     "profundidade": 3,
+     "padrao": "lajota30",
+     "cor": "#2a6f3a"
+    },
+    {
+     "tipo": "piso",
+     "forma": "retangulo",
+     "altura": 0.05,
+     "layerId": "layer_ex354e",
+     "angulo": 0,
+     "elevacao": 0,
+     "id": "e354_p4",
+     "nome": "Lajota 60×60 mármore deslocada 15 cm e girada",
+     "x": 4.6,
+     "y": 5,
+     "largura": 3,
+     "profundidade": 3,
+     "padrao": "lajota60",
+     "lajotaMat354": "marmoreBranco",
+     "texTransf354": {
+      "offX": 15,
+      "giro": 45
+     }
+    },
+    {
+     "tipo": "piso",
+     "forma": "retangulo",
+     "altura": 0.05,
+     "layerId": "layer_ex354e",
+     "angulo": 0,
+     "elevacao": 0,
+     "id": "e354_g1",
+     "nome": "Granilite 125C 250E 250E 100E 25C",
+     "x": 4,
+     "y": 8.5,
+     "largura": 7.5,
+     "profundidade": 2.03,
+     "padrao": "granilite",
+     "pisoRef": {
+      "granilite": {
+       "seq": "125C 250E 250E 100E 25C",
+       "bCima": 10,
+       "bBaixo": 30
+      }
+     }
+    }
+   ],
+   "textos": [],
+   "portas": [],
+   "janelas": [],
+   "layers": [
+    {
+     "id": "layer_ex354e",
+     "nome": "Pisos",
+     "visivel": true,
+     "bloqueada": false,
+     "opacidade": 255,
+     "criadoEm": "2026-11-29T12:00:00.000Z"
+    }
+   ],
+   "bounds": {
+    "minX": 0,
+    "minY": 0,
+    "maxX": 8,
+    "maxY": 10
+   },
+   "parentId": null,
+   "criadoEm": "2026-11-29T12:00:00.000Z",
+   "atualizadoEm": "2026-11-29T12:00:00.000Z",
+   "alturaPiso": 2.8
+  }
+ ]
+}

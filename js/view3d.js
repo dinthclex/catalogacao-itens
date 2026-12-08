@@ -326,6 +326,7 @@ const View3D = {
   },
 
   async mount(container, { ambienteId } = {}) {
+    this._limparEstadoVeiculo();   // [259ª] nunca começar um mapa "dentro" de um veículo do mapa anterior
     this._container = container;
     try { document.body.classList.add('view3d-aberto'); } catch (e) { /* ignora */ }   // [26/09/2026] NOVO -- ↶/↷ seguem "Sempre mostrar" no 3D (ver css .history-widget)
     // [19/09/2026 UTC] RODADA 191 — instancia (1x só, reaproveitado pela
@@ -462,6 +463,8 @@ const View3D = {
             <b style="flex:1; color:#9be89b; font-weight:600;">🐞 Debug câmera (yaw/pitch) — ESC/Pointer Lock</b>
             <button type="button" id="v3d-debug-cam-toggle" title="Mostrar/ocultar o corpo do painel" style="background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.2); color:#d8f0d8; border-radius:4px; padding:2px 6px; font:inherit; cursor:pointer;">Ocultar</button>
             <button type="button" id="v3d-debug-cam-clear" title="Limpar o log" style="background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.2); color:#d8f0d8; border-radius:4px; padding:2px 6px; font:inherit; cursor:pointer;">Limpar</button>
+            <!-- [252ª] "O 'Painel de Debug da câmera' deve ter um botão de fechar" — desliga a opção (Configurações 3D › Debug; também pela barra de debug à esquerda) -->
+            <button type="button" id="v3d-debug-cam-fechar" title="Fechar (desliga o painel; reabra pela barra de debug à esquerda ou nas Configurações 3D › Debug)" onclick="try{MapConfig.set({debugCameraPanelAtivo:false});if(MapConfig._cache)MapConfig._cache.debugCameraPanelAtivo=false;var p=document.getElementById('v3d-debug-cam');if(p)p.style.display='none';}catch(e){}" style="background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.2); color:#d8f0d8; border-radius:4px; padding:2px 6px; font:inherit; cursor:pointer;">✕</button>
           </div>
           <div id="v3d-debug-cam-body" style="overflow-y:auto; padding:6px 8px; white-space:pre-wrap; word-break:break-word; line-height:1.45;"></div>
         </div>
@@ -591,11 +594,25 @@ const View3D = {
                verdade direto na cena que já está aberta aqui (ver
                'AutomationManager._motor3DVivo'/'.iniciarVarredura()' em
                js/automation.js). -->
-          <button type="button" class="icon-btn sm" id="v3d-scripts" title="Scripts: execute/desexecute os scripts de automação globais (mesmo painel do Mapa 2D) direto aqui no 'Ver em 3D'">🎬 Scripts</button>
+          <button type="button" class="icon-btn sm v3d-btn-ferr" id="v3d-scripts" title="Scripts: execute/desexecute os scripts de automação globais (mesmo painel do Mapa 2D) direto aqui no 'Ver em 3D'">🎬 Scripts</button>
+          <button type="button" class="icon-btn sm v3d-btn-ferr" id="v3d-console-scripts" title="Console de scripts: escreva e rode scripts com a API app (estilo bpy do Blender) — criar objetos, materiais, animações, mexer na cena e nos botões do app (Ctrl+Enter executa)">📜 Console</button><!-- [253ª] js/console-scripts.js -->
+          <button type="button" class="icon-btn sm v3d-btn-ferr" id="v3d-ambiente" title="Tempo e clima: hora e dia do cenário, velocidade do relógio, clima (limpo, nublado, chuva, tempestade), temperatura e consumo por faixa horária">🌦️ Ambiente</button>
+          <button type="button" class="icon-btn sm v3d-btn-ferr" id="v3d-etiquetas" title="Etiquetas autoadesivas: patrimônio (código de barras), aviso técnico, identificação — coladas na superfície (decalque) ou de texto (modo debug)">🏷️ Etiquetas</button>
+          <button type="button" class="icon-btn sm v3d-btn-ferr" id="v3d-cftv" title="Central CFTV: mosaico das câmeras IP, PTZ, alarme, controle de acesso e cancelas">📹 CFTV</button>
+          <button type="button" class="icon-btn sm v3d-btn-ferr" id="v3d-rede-antipassaros" title="Rede anti-pássaros: clique nas superfícies (paredes, teto, vigas, telhado, objetos) para colocar os ganchos — a rede de corda cobre a região entre eles">🕊️ Rede</button><!-- [253ª] substitui o botão das redes de proteção antigas -->
+          <button type="button" class="icon-btn sm v3d-btn-ferr" id="v3d-infra" title="Infraestrutura predial: climatização (chiller/fan coils/mapa térmico), energia (no-break, queda da concessionária, fator de potência), serviços de rede (DNS/NAS/firewall), orçamento e chamados de manutenção">🏢 Infra</button>
+          <button type="button" class="icon-btn sm v3d-btn-ferr" id="v3d-som" title="Som: ligar/desligar, volume geral e por categoria (ambiente, interruptores e portas, computadores, máquinas, alarmes, insetos, personagens) — som 3D que cai com a distância">🔊 Som</button>
+          <button type="button" class="icon-btn sm v3d-btn-ferr" id="v3d-mascote" title="Mascote assistente: Ovelha ou Urso de pelúcia que vivem no cenário, conversam, lembram de pausas e reagem aos chamados">🐑 Mascote</button>
+          <button type="button" class="icon-btn sm v3d-btn-ferr" id="v3d-extenso" title="Mapa extenso: origem flutuante, descarregar da memória o que está longe, hibernar o que está fora da vista, terreno em blocos (quadtree) e blocos no banco (IndexedDB)">🗺️ Extenso</button>
+          <button type="button" class="icon-btn sm v3d-btn-ferr" id="v3d-esgoto" title="Esgoto subterrâneo: desenhar a rede enterrada (PVC/manilha com declividade), caixas, fossa, filtro, biodigestor, grafo hidráulico e conflitos">🚽 Esgoto</button>
+          <button type="button" class="icon-btn sm v3d-btn-ferr" id="v3d-subsolo" title="Visualizar Subsolo: pisos, paredes e móveis ficam translúcidos (opacidade 0,2) e a rede enterrada aparece">🕳️ Subsolo</button>
           <button class="icon-btn icon-btn-corner" id="v3d-config" title="Configurações do 3D (raycasting/destaque)">⚙️<span class="icon-btn-corner-badge">3D</span></button>
         </div>
-        <div class="hud3d">
-          <span>WASD mover · espaço pular · shift correr · clique seleciona</span>
+        <!-- [238ª] "as informações que aparecem em baixo da tela (X,Y,Z, draw calls, etc) devem aparecer como lista, uma em baixo da outra na
+             parte direita da tela, pois algumas, em baixo acabavam não aparecendo" — a dica de teclas fica sozinha no canto inferior esquerdo e
+             as informações viram uma coluna à direita (.hud3d.hud3d-lista, css/style.css). -->
+        <div class="hud3d-dica">WASD mover · espaço pular · shift correr · clique seleciona</div>
+        <div class="hud3d hud3d-lista">
           <!-- [18/09/2026 UTC] NOVO (RODADA 145) — pedido verbatim: "No
                rodape do 'Ver em 3D' aparece as posicoes x, y e z da camera
                do personagem, coloque tambem as inclinacoes da camera ao
@@ -607,6 +624,7 @@ const View3D = {
                o valor no instante do ESC/saida do pointer lock). Preenchido
                no mesmo lugar do loop de render que ja atualiza #v3d-pos,
                logo abaixo. -->
+          <span id="v3d-clima" style="cursor:pointer" title="Tempo e clima"></span>   <!-- [161ª] hora do cenário, clima e temperatura (js/core/EnvironmentTimeSystem.js) -->
           <span id="v3d-angle"></span>
           <span id="v3d-pos"></span>
           <!-- [13/09/2026] NOVO — pedido verbatim: "Entre eles [posição
@@ -614,7 +632,9 @@ const View3D = {
                renderizada naquele frame." Ver getRenderInfo() (engine3d.js)
                e o preenchimento deste span no loop de render, mais abaixo
                (mesmo lugar que já atualiza #v3d-fps a cada quadro). -->
+          <span id="v3d-mira" title="Nome e tipo do que a mira (raycaster) está tocando agora — confira antes de apagar algo ao lado de peças finas (ex.: uma medida da Trena 3D)"></span>
           <span id="v3d-objcount" title="Objetos do catálogo (2D) vs. draw calls de verdade mandados pra GPU neste quadro — InstancedMesh agrupa vários objetos do mesmo tipo/andar num draw call só, e frustum/distância culling descartam o que está fora de vista"></span>
+          <span id="v3d-geom" title="Geometria desenhada no último quadro pela câmera principal: faces (triângulos), vértices e arestas (únicas). ≈ = arestas ainda sendo calculadas (estimativa de 1,5 × faces)"></span>
           <span id="v3d-fps"></span>
         </div>
         <!-- HUD "estilo jogo" da ferramenta "📍 Adicionar orb" (pedido do
@@ -774,9 +794,12 @@ const View3D = {
           <div class="v3d-objcat-tabcontent">
             <div id="v3d-objcat-tab-content-objetos">
               <div class="v3d-objcat-panel-title">Objetos padrão</div>
+              <input type="search" id="v3d-objcat-search" class="v3d-objcat-search" placeholder="🔎 Buscar objeto pelo nome…" autocomplete="off" spellcheck="false" aria-label="Buscar objeto pelo nome"
+                style="width:100%; box-sizing:border-box; margin:4px 0 6px; padding:6px 8px; border-radius:6px; border:1px solid rgba(255,255,255,0.25); background:rgba(0,0,0,0.35); color:#fff; font-size:12.5px">
               <div class="v3d-objcat-panel-list" id="v3d-objcat-panel-list"></div>
             </div>
             <div class="v3d-tijolo-panel hidden" id="v3d-tijolo-panel"></div>
+            <div class="v3d-ferr-panel hidden" id="v3d-objcat-tab-content-ferramentas"></div>   <!-- [221ª] aba Ferramentas -->
             <!-- [15/09/2026] NOVO -- pedido verbatim (Parte B): "o botao
                  dropdown 'Propriedades' [...] deve ficar dentro do botao
                  '+' [...] Ficando vertical junto com os botoes verticais:
@@ -837,6 +860,11 @@ const View3D = {
             </div>
           </div>
           <div class="v3d-objcat-tabs" id="v3d-objcat-tabs">
+            <!-- [221ª] pedido verbatim: "no botão lateral direito ('+'), deve haver um novo botão vertical chamado 'Ferramentas'. Deve ser o primeiro
+                 de cima. Nele, deve ficar os botões: 'Scripts', 'Ambiente', 'Etiquetas', 'CFTV', 'Rede', 'Infra', 'Som', 'Mascote', 'Extenso', 'Esgoto'
+                 e 'Subsolo'." Os botões do cabeçalho continuam existindo (os handlers são os mesmos — cada botão daqui clica no do cabeçalho), mas por
+                 padrão ficam escondidos (Configurações 3D › 🌐 Geral › "Mostrar os botões das ferramentas no cabeçalho"). -->
+            <button type="button" class="v3d-objcat-tab" id="v3d-objcat-tab-ferramentas" data-tab="ferramentas">Ferramentas</button>
             <button type="button" class="v3d-objcat-tab active" id="v3d-objcat-tab-objetos" data-tab="objetos">Objetos</button>
             <button type="button" class="v3d-objcat-tab" id="v3d-objcat-tab-tijolos" data-tab="tijolos">Tijolos</button>
             <button type="button" class="v3d-objcat-tab" id="v3d-objcat-tab-propriedades" data-tab="propriedades">Propriedades</button>
@@ -922,6 +950,7 @@ const View3D = {
 
     if (typeof MapConfig !== 'undefined') {
       this._onMapConfigChange = (c) => {
+        try { this._aplicarCabecalho(c); } catch (e) { /* [221ª] */ }
         // [16/09/2026 UTC] NOVO — mantém a janelinha de acesso rápido da
         // Trena 3D (ver `_trena3DEnsurePainelRapido`) sincronizada: mostra/
         // esconde conforme `trena3DPainelRapidoAtivo` e atualiza os ícones
@@ -968,7 +997,7 @@ const View3D = {
         // remontar a cena (setScene de novo) pra pegar efeito na hora, sem
         // exigir reabrir o 3D (diferente do antialiasing, ver painel).
         const modoAntes = this._engine?._config?.modoLuminarias3D;
-        const gradeAntes = this._engine?._config?.quadriculadoChao3D, chaoAntes = this._engine?._config?.tipoChao3D, sombrasAntes = this._engine?._config?.sombras3D;   // [01/10/2026] 37ª rodada — chão/sombras valem na hora (remonta a cena)
+        const gradeAntes = this._engine?._config?.quadriculadoChao3D, chaoAntes = this._engine?._config?.tipoChao3D, chaoMundoAntes = this._engine?._config?.chaoMundo3D, chaoSolidoAntes = this._engine?._config?.chaoSolido3D, semTexAntes = !!this._engine?._config?.semTexturas3D, sombrasAntes = this._engine?._config?.sombras3D;   // [01/10/2026] 37ª rodada — chão/sombras valem na hora (remonta a cena)
         // `paredeJuncaoTipo` (pedido do usuário, seção "🧱 Parede" — ver
         // mapconfig.js) MUDA a malha construída em setScene (as "capas" de
         // quina, ver engine3d.js _buildCornerFillMesh) — mesmo motivo do
@@ -1017,18 +1046,19 @@ const View3D = {
         }
         // [01/10/2026] NOVO (24ª rodada) — troca de layout/modo da ficha vale NA HORA para as fichas abertas (ver _v3dReabrirFichasAbertas).
         const fichaChave = (x) => (x?.fichaObjeto3DLayout || 'completo') + '|' + (x?.fichaObjeto3DFlutuante !== false);
-        const refracaoAntes = !!this._engine?._config?.refracaoVidros3D, vidroJanelaAntes = this._engine?._config?.vidroJanela3D || 'atual';
+        const refracaoAntes = !!this._engine?._config?.refracaoVidros3D, vidroJanelaAntes = this._engine?._config?.vidroJanela3D || 'atual'; const gcSuavAntes = !!this._engine?._config?.guardaCorpoSuavizarCantos; const ctOtmAntes = ['calhaLowpoly3D', 'calhaMateriaisBaratos3D', 'calhaSemFuros3D', 'calhaSemEmendas3D', 'semCantosArredondados', 'veiculosSemInterior3D'].map((k) => !!this._engine?._config?.[k]).join();   // [148ª]
         const fichaAntes = fichaChave(this._engine?._config);
         this._engine?.setConfig(c);
         try { if (fichaChave(c) !== fichaAntes) this._v3dReabrirFichasAbertas(); } catch (err) { console.warn('[View3D] reabrir fichas após mudança de config:', err); }
-        if (c.quadriculadoChao3D !== gradeAntes || c.tipoChao3D !== chaoAntes || c.sombras3D !== sombrasAntes || c.modoLuminarias3D !== modoAntes || c.paredeJuncaoTipo !== juncaoAntes
+        if (c.quadriculadoChao3D !== gradeAntes || c.tipoChao3D !== chaoAntes || c.chaoMundo3D !== chaoMundoAntes || c.chaoSolido3D !== chaoSolidoAntes || !!c.semTexturas3D !== semTexAntes || c.sombras3D !== sombrasAntes || c.modoLuminarias3D !== modoAntes || c.paredeJuncaoTipo !== juncaoAntes
           || c.itemAssociado3DContorno !== contornoAntes || c.itemAssociado3DSelo !== seloAntes
           || c.destaqueExtra3DRaioAtivo !== destaqueRaioAntes || c.destaqueExtra3DDouradoAtivo !== destaqueDouradoAntes
           || c.itemBadge3DAtravesParedesAtivo !== atravesParedesPlaquinhaAntes
           || c.anelDourado3DAtravesParedesAtivo !== atravesParedesDouradoAntes
           || c.raioAzul3DAtravesParedesAtivo !== atravesParedesRaioAntes
-          || !!c.refracaoVidros3D !== refracaoAntes || (c.vidroJanela3D || 'atual') !== vidroJanelaAntes
-          || c.destaqueAlteracoes3D !== destaqueAlteracoesAntes) this._rebuildScene();
+          || !!c.refracaoVidros3D !== refracaoAntes || (c.vidroJanela3D || 'atual') !== vidroJanelaAntes || !!c.guardaCorpoSuavizarCantos !== gcSuavAntes
+          || ['calhaLowpoly3D', 'calhaMateriaisBaratos3D', 'calhaSemFuros3D', 'calhaSemEmendas3D', 'semCantosArredondados', 'veiculosSemInterior3D'].map((k) => !!c[k]).join() !== ctOtmAntes
+          || c.destaqueAlteracoes3D !== destaqueAlteracoesAntes) this._rebuildScene({ completo: true });   /* [304ª] opção da configuração: reconstrução completa (a incremental só olha o mapa) */
         // Snaps da ferramenta 🧱 Parede (ver _resolveWallSnap) são lidos a
         // cada QUADRO (dentro de _updateBuildGhost, chamado no loop de
         // render) — não dá pra usar `await MapConfig.get()` ali (sem
@@ -1220,6 +1250,19 @@ const View3D = {
         this._camera = { x: s.x, y: s.y, z: s.z, yaw: s.yaw, pitch: s.pitch };
       }
       if (typeof s.gravityEnabled === 'boolean') this._gravityEnabled = s.gravityEnabled;
+      /* [279ª] "estando no mapa 2D e mudando de posição, ao ir para o 3D, não está mantendo a posição [...] para ambos os lados (do 2D para
+         o 3D e do 3D para o 2D) preservarem a posição do personagem". CAUSA: este estado salvo do último "Ver em 3D" sobrescrevia SEMPRE a
+         posição do personagem 2D (ramo `_personagem2D` acima) — andar no 2D (Modo Navegação) e entrar de novo no 3D voltava para onde
+         se tinha saído do 3D. Agora, se o personagem 2D mudou de lugar (> 5 cm) ou de direção desde então, vale a posição/direção do 2D
+         (a altura, o pitch e a gravidade continuam os guardados). */
+      const p2d = window.MapView && window.MapView._personagem2D;
+      if (p2d && Number.isFinite(p2d.x) && Number.isFinite(p2d.y)) {
+        const ref = s.p2d || { x: s.x, y: s.z, angulo: s.yaw + Math.PI / 2 };
+        const moveu = Math.hypot(p2d.x - ref.x, p2d.y - ref.y) > 0.05;
+        const da = Math.atan2(Math.sin((p2d.angulo || 0) - (ref.angulo || 0)), Math.cos((p2d.angulo || 0) - (ref.angulo || 0)));
+        if (moveu) { this._camera.x = p2d.x; this._camera.z = p2d.y; if (this._gravityEnabled) this._camera.y = Math.max(this._camera.y, this.EYE_HEIGHT); }
+        if (moveu || Math.abs(da) > 0.01) this._camera.yaw = (p2d.angulo || 0) - Math.PI / 2;
+      }
     }
     // Guarda a pose do personagem só depois de parada pelo tempo configurado em "configurações do app" (ver MapConfig.autoGuardarPose).
     if (this._stopAutoPose3D) this._stopAutoPose3D();
@@ -1234,7 +1277,7 @@ const View3D = {
     // App.closeView3D (não App.navigate('mapa')) — volta pra Planta baixa
     // direto, de onde "Ver em 3D" foi clicado, em vez de reiniciar a pilha
     // do Mapa na tela de entrada (pedido do usuário, ver comentário lá).
-    container.querySelector('#v3d-close').onclick = () => { document.exitPointerLock?.(); App.closeView3D(); };
+    container.querySelector('#v3d-close').onclick = () => { document.exitPointerLock?.(); if (window.InteragirObjeto && InteragirObjeto.ativo()) { InteragirObjeto.voltar(); return; } App.closeView3D(); };   // [224ª] no "Interagir", sair do 3D = voltar
     const modeSel = container.querySelector('#v3d-mode');
     modeSel.onchange = () => { this._engine.setMode(modeSel.value); this._rebuildScene(); };
     // [14/09/2026 UTC] REMOVIDO — chamada a '_syncPisoSeletor3D' (botão
@@ -1300,11 +1343,22 @@ const View3D = {
 
     await this._initBuildHotbar();
     container.querySelector('#v3d-objcat-toggle').onclick = () => this._toggleObjectCatalogPanel();
+    // [101ª] Busca de objetos pelo nome (aba "Objetos" do menu '+'): filtra a lista na hora (sem acento/maiúscula); Enter escolhe o 1º resultado.
+    const _busca = container.querySelector('#v3d-objcat-search');
+    if (_busca) {
+      ['keydown', 'keyup', 'keypress'].forEach((ev) => _busca.addEventListener(ev, (e) => e.stopPropagation()));   // digitar nunca aciona os atalhos do 3D (WASD, G, B…)
+      _busca.addEventListener('input', () => { this._objBusca = _busca.value; this._aplicarBuscaObjetos3D(); });
+      _busca.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { const r = [...(this._container?.querySelectorAll('#v3d-objcat-panel-list .v3d-objcat-row[data-idx]') || [])].find((x) => x.style.display !== 'none'); if (r) r.click(); }
+        else if (e.key === 'Escape') { _busca.value = ''; this._objBusca = ''; this._aplicarBuscaObjetos3D(); }
+      });
+    }
     // [10/09/2026] Botão "🧱" independente REMOVIDO (ver comentário grande
     // no HTML do painel unificado) — as duas abas agora vivem dentro do
     // mesmo painel/botão "+" acima; ver _setV3dRightTab.
     container.querySelector('#v3d-objcat-tab-objetos').onclick = () => this._setV3dRightTab('objetos');
     container.querySelector('#v3d-objcat-tab-tijolos').onclick = () => this._setV3dRightTab('tijolos');
+    container.querySelector('#v3d-objcat-tab-ferramentas').onclick = () => this._setV3dRightTab('ferramentas');   /* [221ª] */
     // [15/09/2026] NOVO -- 3ª aba "Propriedades" (ver HTML/comentário
     // grande acima) + os 3 cabeçalhos recolhíveis (Transformação/Fundo/
     // Câmera) dentro dela -- mesmo padrão de clique-pra-recolher já usado
@@ -1381,6 +1435,7 @@ const View3D = {
     this._running = true;
     this._lastT = performance.now();
     this._lastRenderT = 0;
+    try { this._v3dTopbar = null; this._v3dTopbarCasa = null; this._aplicarCabecalho(); } catch (e) { /* [221ª] */ }
     this._loopHandle = requestAnimationFrame((t) => this._loop(t));
 
     // Pedido do usuário: HUD (FPS/CPU/RAM) ancorado no canto superior
@@ -1428,8 +1483,24 @@ const View3D = {
     }
   },
 
+  /** [259ª] Pedido: "Ao entrar em um veículo em um mapa e, depois, sair deste mapa e entrar em outro mapa, fica como se estivesse
+   *  dentro de um veículo ainda, pelo menos na movimentação." CAUSA: `unmount` não zerava `_carroControlado` (nem o modo passageiro,
+   *  o assento, a animação da porta e as teclas presas); no `mount` seguinte o guard do `_update` continuava desviando o WASD para a
+   *  direção do veículo — que nem existe no mapa novo. Agora, ao sair do 3D (e de novo ao montar, por garantia): sai do veículo
+   *  pelo caminho normal (grava onde ele parou, desliga som/HUD), encerra táxi/ônibus como passageiro e limpa todo o resto. */
+  _limparEstadoVeiculo() {
+    try { if (this._carroControlado && this._engine) this._sairDoCarro(); } catch (e) { /* segue limpando */ }
+    this._carroControlado = null; this._posAntesDoCarro = null; this._passageiro = null; this._sentado = null;
+    if (this._engine) this._engine._mirarIgnorar = null;
+    this._keys = {}; if (this._vel) { this._vel.x = 0; this._vel.y = 0; this._vel.z = 0; }
+    try { window.AudioFX?.tocarSomMotorCarro?.(false, 0); } catch (e) { /* ignora */ }
+    try { if (window.CarroSistema && CarroSistema.S) { CarroSistema.S.anim = null; CarroSistema.S.trans = null; CarroSistema.pararTudo?.(); } } catch (e) { /* ignora */ }
+    try { window.ODTaxi?.limparTudo?.(); } catch (e) { /* ignora */ }
+  },
+
   unmount() {
     try { document.body.classList.remove('view3d-aberto'); } catch (e) { /* ignora */ }
+    try { this._devolverCabecalho(); } catch (e) { /* [221ª] cabeçalho volta para o 3D antes de desmontar */ }
     try { this._v3dRemoveAllWallLabels(); } catch (e) { /* ignora */ }
     try { this._v3dFecharFichaFlutuante(); } catch (e) { /* ignora */ }   // [30/09/2026] NOVO (12ª rodada)   // [30/09/2026] NOVO (11ª rodada) — caixas de medida das paredes colocadas   // [26/09/2026] NOVO -- ver mount()
     if (this._stopAutoPose3D) { this._stopAutoPose3D(); this._stopAutoPose3D = null; }
@@ -1519,6 +1590,7 @@ const View3D = {
     // de ANTES do sobrevoo começar (this._camera nunca é tocado enquanto ele
     // roda — ver _computeFlythroughPose/_loop).
     if (this._flythroughActive) this._finishFlythrough();
+    this._limparEstadoVeiculo();   // [259ª] sair do mapa dentro de um veículo deixava o controle "no carro" no próximo mapa
     // Desfaz a ancoragem do HUD no canvas (ver mount() acima) — volta pra
     // posição padrão (borda direita da janela) fora da Visualização 3D.
     window.Perf?.setCanvasAnchor?.(null);
@@ -1547,6 +1619,7 @@ const View3D = {
       // angulo - 90°), logo angulo = yaw + 90°.
       const angulo = this._camera.yaw + Math.PI / 2;
       window.MapView._personagem2D = { x: this._camera.x, y: this._camera.z, angulo };
+      if (this._v3dEstadoSalvo) this._v3dEstadoSalvo.p2d = { x: this._camera.x, y: this._camera.z, angulo };   /* [279ª] referência para saber, na volta, se o personagem andou no 2D */
       // [20/09/2026 UTC] NOVO (RODADA 228) -- ver comentário grande em mount() (ramo `_personagem2D`,
       // acima) explicando a correção de escopo. Grava o yaw/pitch DE VERDADE da câmera livre 3D
       // (`this._camera.yaw/pitch`, já finalizado aqui pelas correções de pose acima -- exitFotoCameraView/
@@ -1683,7 +1756,12 @@ const View3D = {
     if (liveSync && typeof this._cornerJoinDistCache === 'number') {
       cornerJoinDist = this._cornerJoinDistCache;
     } else {
-      cornerJoinDist = await DB.getSetting('paredeUniaoDist', 0.5);
+      /* [287ª] "A medida no 2D não está correspondendo ao 3D. Alguma parte é colocada a mais [...] de vértice a vértice deve ter 2 m." e "ao mover
+         um pouco a parede ela dá um salto no 3D": Mapping.analyzeWalls ESTICAVA as pontas soltas que ficassem a até 0,5 m de outra parede até o
+         cruzamento das duas (fechar "cantos abertos") — a parede crescia no 3D e, ao cruzar o limite de 0,5 m arrastando no 2D, pulava.
+         Agora isso é uma opção (Configurações 2D › 🧱 Parede › "Fechar cantos abertos no 3D"), DESLIGADA por padrão (0). */
+      /* [288ª] o 3D tem a opção própria (Configurações 3D › 🧱 Paredes no 3D); a distância do 2D (paredeUniaoDist) não vale mais aqui */
+      { const c288 = (window.MapConfig && MapConfig._cache) || {}; cornerJoinDist = c288.paredeFecharCantos3D288 === true ? Math.max(0, +c288.paredeUniaoDist3D288 || 0) : 0; }
       this._cornerJoinDistCache = cornerJoinDist;
     }
     // Pedido do usuário: "as camadas ativadas e desativadas na janela
@@ -1741,6 +1819,7 @@ const View3D = {
     // (não `this._map`) de propósito — mesma fonte que `Engine3D.setScene`
     // vai efetivamente desenhar logo abaixo.
     await window.ObjectAssets?.ensureMeshesReadyForMap?.(mapaVisivel);
+    if (!this._engine) return;   // [353ª] saiu do Ver em 3D durante as esperas acima (o motor já foi descartado)
     this._engine.setScene({ ...mapaVisivel, walls });
     // [01/10/2026] NOVO (44ª rodada) — linha de base de cada objeto desenhado (ver Engine3D.syncObjectLive): é com ela que o 2D->3D em tempo real sabe o quanto cada malha precisa andar.
     try { this._engine._liveBaseline(); } catch (e) { console.warn('[View3D] linha de base 2D->3D:', e); }
@@ -1833,8 +1912,13 @@ const View3D = {
     if (resCustom && resCustom.fit === 'caber') {
       canvas.style.objectFit = 'contain';
       canvas.style.backgroundColor = '#000';
+    } else if (resCustom && resCustom.fit === 'original') {   /* [227ª] "Original (tamanho real em pixels)": 1 px renderizado = 1 px, centralizado */
+      canvas.style.objectFit = 'none';
+      canvas.style.objectPosition = 'center';
+      canvas.style.backgroundColor = '#000';
     } else {
       canvas.style.objectFit = '';
+      canvas.style.objectPosition = '';
       canvas.style.backgroundColor = '';
     }
   },
@@ -1998,6 +2082,7 @@ const View3D = {
         Utils.toast(`${nomes[kind] || kind}: ${entity.label || entity.id}`, { type: 'ok' });
       },
       onDelete: async (kind, entity) => {
+        const hist361 = (kind === 'wall' || kind === 'object') ? this._historicoApagar318({ type: kind, ref: entity }) : () => {};   /* [361ª] excluir pela lista também é passo do histórico */
         if (kind === 'wall') Mapping.removeWall(this._map, entity.id);
         else if (kind === 'object') Mapping.removeObject(this._map, entity.id);
         else if (kind === 'itemPin') {
@@ -2012,6 +2097,7 @@ const View3D = {
         // disco, sem NADA a ver com reconstruir a cena (que já lê
         // `this._map`, mutado em memória pelas linhas acima). Sem isto, a
         // peça excluída continuaria aparecendo na tela por até 3s.
+        hist361();
         if (kind !== 'itemPin') DB.saveMap(this._map);
         await this._rebuildScene();
       },
@@ -2303,6 +2389,8 @@ const View3D = {
   ],
 
   _renderHotbar() {
+    this._gcCabecalho3D?.();   // [100ª] cabeçalho do Guarda-Corpo acompanha a ferramenta/objeto armado
+    try { window.CableTrayDraw?.cabecalho3D?.(this); } catch (e) { console.warn('[147ª] cabeçalho eletrocalha 3D', e); }   // [147ª rodada] cabeçalho/sessão da rota de Eletrocalha/Perfilado/Canaleta
     const bar = this._container?.querySelector('#v3d-hotbar');
     if (!bar) return;
     // [11/09/2026] NOVO — pedido verbatim: "Os botões de controle do 'Ver
@@ -2418,6 +2506,82 @@ const View3D = {
     this._selectBuildTool(id === 'mirar' ? null : id);
   },
 
+  // ───────── [100ª] Guarda-Corpo/Corrimão no 3D: Estrutura Padrão × Desenhar Livremente (Polilinha) — ver js/railing-draw.js ─────────
+  // FLUXO DO MOUSE no 3D (mira central, pointer lock): normal = `_placeWithBuildTool` carimba o objeto na mira; DESENHO (sessão ativa) = o MESMO clique é interceptado
+  // no topo do ramo 'objeto' de `_placeWithBuildTool` e vira ponto (raycastSurface: chão, degraus, tampos, pisos). A linha fantasma segue a mira a cada quadro (`_updateBuildGhost`).
+  // Enter (ou Esc/Backspace) vêm do listener de CAPTURA da própria sessão; Esc também sai do pointer lock, então `pointerlockchange` (saída) finaliza o desenho.
+  _gcEntradaAtual() { return this._buildTool === 'objeto' && (this._objectCatalog || [])[this._objectIndex]?.key === 'guarda-corpo'; },
+
+  /** Mostra/esconde/atualiza o cabeçalho flutuante (2 botões) conforme o objeto armado; sair do Guarda-Corpo cancela uma polilinha em andamento. */
+  _gcCabecalho3D() {
+    const RD = window.RailingDraw; if (!RD || !this._container) return;
+    const ehGc = this._gcEntradaAtual();
+    if (!ehGc && RD.sessao.ativa) { this._gcModo3D = null; RD.sessao.cancelar(true); this._gcPrevia?.limpar(); }
+    if (!ehGc) this._gcModo3D = null;
+    if (ehGc && RD.modoEscolhido === 'livre' && !RD.sessao.ativa) { this._gcIniciarSessao3D(false); return; }   // [106ª] voltou ao Guarda-Corpo com a polilinha escolhida antes
+    let el = this._container.querySelector('#v3d-gc-header');
+    if (!ehGc) { if (el) el.style.display = 'none'; return; }
+    if (!el) {
+      el = document.createElement('div'); el.id = 'v3d-gc-header'; el.className = 'v3d-gc-header';
+      el.style.cssText = 'position:absolute; top:56px; left:50%; transform:translateX(-50%); z-index:60; display:flex; gap:8px; align-items:center; flex-wrap:wrap; justify-content:center; padding:6px 10px; border-radius:10px; background:rgba(20,24,32,0.86); border:1px solid rgba(255,255,255,0.18); color:#fff; font-size:12px; max-width:92%';
+      (this._container.querySelector('#v3d-hotbar')?.parentElement || this._container).appendChild(el);
+    }
+    el.style.display = 'flex';
+    el.innerHTML = '<b style="white-space:nowrap">Guarda-Corpo/Corrimão</b>' + RD.cabecalhoHtml(this._gcModo3D, 'v3d-gc')
+      + `<span style="opacity:.75; font-size:11px">${this._gcModo3D === 'livre' ? 'clique ponto a ponto · Enter/Esc/duplo clique finalizam · Backspace desfaz' : 'G = padrão · B = desenhar (polilinha)'}</span>`;
+    RD.ligarCabecalho(el, { padrao: () => this._gcEstruturaPadrao3D(), livre: () => this._gcAlternarLivre3D() }, 'v3d-gc');
+  },
+
+  _gcPontoDaMira() {
+    const eng = this._engine, ray = eng?.centerRay?.(this._camera); if (!ray) return null;
+    const hit = eng.raycastSurface(ray.origin, ray.dir);
+    return hit ? { x: hit.x, z: hit.z, y: hit.y || 0 } : null;
+  },
+
+  /** Botão A (toggle): modo 'estrutura padrão' — ghost de sempre + clique coloca; DESLIGA a polilinha. */
+  async _gcEstruturaPadrao3D() {
+    const RD = window.RailingDraw; if (!RD) return;
+    if (RD.sessao.ativa) RD.sessao.cancelar(true);
+    RD.modoEscolhido = 'padrao'; this._gcModo3D = null; this._gcPrevia?.limpar(); this._gcCabecalho3D();
+  },
+
+  /** Botão B: liga/desliga a polilinha. */
+  _gcAlternarLivre3D() {
+    const RD = window.RailingDraw; if (!RD) return;
+    if (RD.sessao.ativa) { RD.modoEscolhido = 'padrao'; RD.sessao.cancelar(); return; }
+    this._gcIniciarSessao3D(true);
+  },
+  /** Liga/religa a polilinha. Ao CONCLUIR um corrimão o modo livre é MANTIDO (nova sessão); cancelar/desligar volta ao padrão. */
+  _gcIniciarSessao3D(avisar) {
+    const RD = window.RailingDraw; if (!RD) return;
+    this._gcModo3D = 'livre'; RD.modoEscolhido = 'livre';   // a escolha vale até recarregar a página
+    if (!this._gcPrevia && this._engine?.THREE) this._gcPrevia = RD.criarPrevia3D(this._engine.THREE, this._engine.scene);
+    if (this._gcLockFn) document.removeEventListener('pointerlockchange', this._gcLockFn);
+    this._gcLockFn = () => { if (!document.pointerLockElement && RD.sessao.ativa) RD.sessao.finalizar(); };   // Esc sai do pointer lock → finaliza
+    document.addEventListener('pointerlockchange', this._gcLockFn);
+    const fim = () => { document.removeEventListener('pointerlockchange', this._gcLockFn); this._gcPrevia?.limpar(); };
+    RD.sessao.iniciar({
+      onFinish: async (pts) => { fim(); await this._gcCriar3D(RD.criarSpec(pts)); if (this._gcModo3D === 'livre' && this._gcEntradaAtual()) this._gcIniciarSessao3D(false); else this._gcCabecalho3D(); },
+      onCancel: () => { fim(); if (RD.modoEscolhido === 'livre' && this._gcEntradaAtual()) this._gcIniciarSessao3D(false); else { this._gcModo3D = null; this._gcCabecalho3D(); } },
+    });
+    this._gcCabecalho3D();
+    if (avisar) Utils.toast('Polilinha: clique ponto a ponto; Shift trava em 15°; Enter, Esc ou duplo clique finalizam.', { duration: 2600 });
+  },
+
+  async _gcCriar3D(spec) {
+    if (!this._map || typeof Mapping === 'undefined') return;
+    const objNovo = Mapping.addObject(this._map, spec.x, spec.y, 'guarda-corpo', { ...spec.extra, angulo: 0, layerId: this._layerIdParaNovosItens() });
+    await this._afterObjectAddedIncremental(objNovo);
+    Utils.toast('Guarda-corpo inserido ✓', { type: 'ok', duration: 1500 });
+  },
+
+  /** A cada quadro durante o desenho: cursor = ponto mirado; linha fantasma do último ponto até ele. */
+  _gcAtualizarPrevia3D() {
+    const S = window.RailingDraw.sessao; if (!this._gcPrevia) return;
+    let p = this._gcPontoDaMira(); p = p && S.ajustar(p); S.cursor = p;
+    this._gcPrevia.atualizar(S.pts, p);
+  },
+
   _selectBuildTool(tool) {
     if (this._buildTool === tool) {
       // Clicar de novo na MESMA ferramenta já ativa: se for Parede com uma
@@ -2462,7 +2626,7 @@ const View3D = {
     // HUD "estilo jogo" da ferramenta "📍 Adicionar orb" — mostra/esconde e
     // recalcula os números ao entrar/sair da ferramenta (ver _refreshOrbHud).
     this._refreshOrbHud();
-    const nomes = { parede: 'Parede — clique no chão pra marcar o 1º ponto, de novo pro 2º (e segue encadeando); botão do meio, Enter ou clicar em 🧱 de novo conclui', porta: 'Porta — mire numa parede pra encaixar, ou em outro lugar pra deixar solta no ar', janela: 'Janela — mire numa parede pra encaixar, ou em outro lugar pra deixar solta no ar', objeto: 'Objeto — role o mouse pra escolher o tipo, clique pra colocar', item: 'Item — role o mouse pra escolher o patrimônio sem lugar, clique pra colocar', 'orbfoto-novo': 'Orb de foto — clique no chão, escolha uma foto sem vínculo pra colocar ali; pode ir clicando pra colocar várias seguidas', remover: 'Remover — mire em item/objeto/parede/porta/janela e clique pra remover da cena', orb: 'Adicionar orb — mire num objeto e clique pra abrir a busca de patrimônio e associá-lo a ele', tijolo: 'Blocos de construção — clique pra colocar 1 tijolo em cima da superfície mirada; segure Ctrl + botão esquerdo pra ir colocando vários seguidos no mesmo nível', 'tijolo-pintar': '🎨 Pintar tijolos — mire num tijolo já colocado e clique pra aplicar a cor/textura atual do menu nele', trena3d: 'Trena 3D — clique em 2 pontos pra medir a distância; segure Ctrl no 2º clique pra medir "no ar" (estabelece uma referência vertical no 1º ponto — o clique seguinte, sem Ctrl, sobe/desce por ela)' };
+    const nomes = { parede: 'Parede — clique no chão pra marcar o 1º ponto, de novo pro 2º (e segue encadeando); botão do meio, Enter ou clicar em 🧱 de novo conclui', porta: 'Porta — mire numa parede pra encaixar, ou em outro lugar pra deixar solta no ar', janela: 'Janela — mire numa parede pra encaixar, ou em outro lugar pra deixar solta no ar', objeto: 'Objeto — role o mouse pra escolher o tipo, clique pra colocar', item: 'Item — role o mouse pra escolher o patrimônio sem lugar, clique pra colocar', 'orbfoto-novo': 'Orb de foto — clique no chão, escolha uma foto sem vínculo pra colocar ali; pode ir clicando pra colocar várias seguidas', remover: 'Remover — mire em item/objeto/parede/porta/janela e clique pra remover da cena', orb: 'Adicionar orb — mire num objeto e clique pra abrir a busca de patrimônio e associá-lo a ele', tijolo: 'Blocos de construção — clique pra colocar 1 tijolo em cima da superfície mirada; segure Ctrl + botão esquerdo pra ir colocando vários seguidos no mesmo nível', 'tijolo-pintar': '🎨 Pintar tijolos — mire num tijolo já colocado e clique pra aplicar a cor/textura atual do menu nele', escavar: '⛏️ Escavar — mire no chão ou na terra de uma escavação e clique pra tirar o bloco de terra (buracos, poços, túneis)', rampa: '🛝 Rampa — mire no fundo de uma escavação e clique: vira uma rampa de terra subindo para onde você olha', aterrar: '🟫 Aterrar — mire numa face da escavação e clique pra devolver o bloco de terra', trena3d: 'Trena 3D — clique em 2 pontos pra medir a distância; segure Ctrl no 2º clique pra medir "no ar" (estabelece uma referência vertical no 1º ponto — o clique seguinte, sem Ctrl, sobe/desce por ela)' };
     if (tool) Utils.toast(nomes[tool] || tool, { duration: 2600 });
   },
 
@@ -2661,7 +2825,12 @@ const View3D = {
       // [01/10/2026] NOVO (36ª rodada) — "coloque um title mais condizente com a ação que este botão desempenha."
       toggle.title = 'Recolher menu lateral';
       requestAnimationFrame(() => { panel.classList.add('open'); });
-      this._setV3dRightTab(this._v3dRightTab || 'objetos');
+      this._setV3dRightTab(this._v3dRightTab || 'ferramentas');   /* [223ª] "o botão vertical 'Ferramentas' (o primeiro de cima para baixo) deve vir selecionado" */
+      // [103ª] aba Objetos ativa ao abrir o '+': a busca de nome já recebe o foco (pronto para digitar)
+      if ((this._v3dRightTab || 'ferramentas') === 'objetos') {
+        const foco = () => { const inp = this._container?.querySelector('#v3d-objcat-search'); if (inp && inp.offsetParent !== null) { try { inp.focus({ preventScroll: true }); inp.select?.(); } catch (_) {} } };
+        foco(); requestAnimationFrame(foco); setTimeout(foco, 120);
+      }
     } else {
       toggle.classList.remove('open');
       toggle.textContent = '+';
@@ -2684,9 +2853,11 @@ const View3D = {
     // "Propriedades" (ver HTML/comentário grande em mount()) -- MESMO
     // padrão das outras 2, só mais um valor possível pra
     // `this._v3dRightTab`/mais um par de classList.toggle.
-    this._v3dRightTab = tab === 'tijolos' ? 'tijolos' : (tab === 'propriedades' ? 'propriedades' : 'objetos');
+    this._v3dRightTab = tab === 'tijolos' ? 'tijolos' : (tab === 'propriedades' ? 'propriedades' : (tab === 'ferramentas' ? 'ferramentas' : 'objetos'));
     const container = this._container;
     if (!container) return;
+    container.querySelector('#v3d-objcat-tab-ferramentas')?.classList.toggle('active', this._v3dRightTab === 'ferramentas');   /* [221ª] */
+    container.querySelector('#v3d-objcat-tab-content-ferramentas')?.classList.toggle('hidden', this._v3dRightTab !== 'ferramentas');
     container.querySelector('#v3d-objcat-tab-objetos')?.classList.toggle('active', this._v3dRightTab === 'objetos');
     container.querySelector('#v3d-objcat-tab-tijolos')?.classList.toggle('active', this._v3dRightTab === 'tijolos');
     container.querySelector('#v3d-objcat-tab-propriedades')?.classList.toggle('active', this._v3dRightTab === 'propriedades');
@@ -2695,7 +2866,94 @@ const View3D = {
     container.querySelector('#v3d-objcat-tab-content-propriedades')?.classList.toggle('hidden', this._v3dRightTab !== 'propriedades');
     if (this._v3dRightTab === 'objetos') this._renderObjectCatalogPanel();
     else if (this._v3dRightTab === 'tijolos') this._renderTijoloPanel();
+    else if (this._v3dRightTab === 'ferramentas') this._renderFerramentasPanel();
     else this._renderPropriedadesPanel();
+  },
+  /** [221ª] Aba "Ferramentas" do "+" lateral: um botão por ferramenta do cabeçalho (Scripts, Ambiente, Etiquetas, CFTV, Rede, Infra, Som,
+   *  Mascote, Extenso, Esgoto, Subsolo). Cada um clica no botão do cabeçalho (mesmos handlers/estado); o estado "ativo" é espelhado. */
+  _FERRAMENTAS_CABECALHO: ['v3d-scripts', 'v3d-console-scripts', 'v3d-ambiente', 'v3d-etiquetas', 'v3d-cftv', 'v3d-rede-antipassaros', 'v3d-infra', 'v3d-som', 'v3d-mascote', 'v3d-extenso', 'v3d-esgoto', 'v3d-subsolo'],
+  _renderFerramentasPanel() {
+    const c = this._container, box = c && c.querySelector('#v3d-objcat-tab-content-ferramentas'); if (!box) return;
+    box.innerHTML = '<div class="v3d-objcat-panel-title">Ferramentas</div><div class="v3d-ferr-grid"></div>';
+    const grid = box.querySelector('.v3d-ferr-grid');
+    /* [317ª] "Ali, há botões repetidos, duas vezes o botão 'Escritório', por exemplo." — cada id e cada NOME entram uma vez só */
+    const vistos = new Set(), chave = (t) => String(t || '').replace(/[^A-Za-zÀ-ÿ0-9 ]/g, '').trim().toLowerCase();
+    [...new Set(this._FERRAMENTAS_CABECALHO)].forEach((id) => {
+      const orig = c.querySelector('#' + id); if (!orig) return;
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'v3d-ferr-btn' + (orig.classList.contains('active') ? ' active' : ''); b.dataset.alvo = id;
+      /* [311ª] "os 3 últimos botões não estão com nome, coloque os nomes deles: 'Outliner', 'Demonstração', 'Construção'" — botão do cabeçalho
+         só com ícone ganha o nome (data-rotulo do botão ou a tabela abaixo) */
+      const ROT_FERR = { 'v3d-outliner': 'Outliner', 'v3d-filme': 'Demonstração', 'v3d-filme-obra': 'Construção', 'v3d-cinema': 'Tour', 'v3d-hud': 'HUD' };
+      const soTxt = (orig.textContent || '').trim(), temNome = /[A-Za-zÀ-ÿ]{2}/.test(soTxt), nomeF = orig.dataset.rotulo || ROT_FERR[id];
+      b.innerHTML = temNome || !nomeF ? orig.innerHTML : Utils.escapeHtml(soTxt) + ' ' + Utils.escapeHtml(nomeF); b.title = orig.title || '';
+      b.addEventListener('click', (e) => { e.stopPropagation(); const alvo = (this._v3dTopbar && this._v3dTopbar.querySelector('#' + id)) || document.getElementById(id) || orig; alvo.click(); setTimeout(() => b.classList.toggle('active', alvo.classList.contains('active')), 60); });
+      const k = chave(b.textContent); if (k && vistos.has(k)) return; vistos.add(k);
+      grid.appendChild(b);
+    });
+    /* [315ª] pedido verbatim: "Deve ser possível simplesmente também usar o 'Anotador' (acessível pela ferramenta 'Escritório' na janela
+       'Ferramentas') e uma instância do 'Ver em 3D' para aquele mapa." — o Escritório e o Anotador também nas Ferramentas do 3D (janelas
+       flutuantes por cima do cenário; o que se digita nelas não anda com a câmera). */
+    [['🏢', 'Escritório', 'Documentos, planilhas, placas e imagens deste mapa', () => { if (window.OfficeSuite && OfficeSuite.abrirEscritorio) OfficeSuite.abrirEscritorio(); }],
+      ['🗒️', 'Anotador', 'Bloco de notas (texto simples) — os documentos ficam neste mapa', () => { if (window.Anotador && Anotador.abrir) Anotador.abrir({}); }]].forEach(([ic, nome, tit, fn]) => {
+      if (nome === 'Escritório' && !(window.OfficeSuite && OfficeSuite.abrirEscritorio)) return; if (nome === 'Anotador' && !window.Anotador) return;
+      if (vistos.has(chave(nome))) return; vistos.add(chave(nome));   /* [317ª] o 📝 Escritório do cabeçalho já está na lista */
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'v3d-ferr-btn'; b.dataset.ferr315 = nome; b.innerHTML = ic + ' ' + nome; b.title = tit;
+      b.addEventListener('click', (e) => { e.stopPropagation(); try { document.exitPointerLock && document.exitPointerLock(); } catch (er) { /* ignora */ } fn(); });
+      grid.appendChild(b);
+    });
+    /* [322ª] pedido verbatim: "No 'Ver em 3D', no botão lateral direito, no botão vertical 'Ferramentas' deve haver um botão para
+       'importar objetos'." — abre a mesma janela "📥 Importar objeto" (por servidor grava direto na pasta; por file:/// gera o .bat) */
+    if (window.ImportarObjetoCard && !vistos.has('importar objetos')) {
+      vistos.add('importar objetos');
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'v3d-ferr-btn v3d-ferr-importar322'; b.innerHTML = '📥 Importar objetos';
+      b.title = 'Importar um modelo 3D (.obj + .mtl) ou o .json de um objeto exportado pelo app' + (window.ImportarObjetoCard.porServidor?.() ? ' — rodando por servidor: grava direto na pasta do app' : '');
+      b.addEventListener('click', (e) => {
+        e.stopPropagation(); try { document.exitPointerLock && document.exitPointerLock(); } catch (er) { /* ignora */ }
+        window.ImportarObjetoCard.open({
+          onTestar: async (files) => { const n = await window.ObjImport?.importFiles?.(files); this._renderObjectCatalogPanel?.(); return n; },
+          onConcluir: () => { try { this._renderObjectCatalogPanel?.(); } catch (er) { /* ignora */ } },
+        });
+      });
+      grid.appendChild(b);
+    }
+  },
+  /** [221ª] Cabeçalho do "Ver em 3D": botões das ferramentas no cabeçalho só com a opção ligada; cabeçalho dentro do cabeçalho do app no layout
+   *  clássico/Workspace (opção "Cabeçalho do 3D no cabeçalho do app"); fora disso, o cabeçalho só aparece com o cenário "solto" (ESC). */
+  _aplicarCabecalho(cfg) {
+    const c = this._container; if (!c) return;
+    cfg = cfg || (window.MapConfig && MapConfig._cache) || {};
+    const wrap = c.querySelector('.view3d-wrap') || c, bar = this._v3dTopbar || c.querySelector('.camera-topbar'); if (!bar) return;
+    this._v3dTopbar = bar;
+    const classico = document.body.classList.contains('classic-mode-active'), workspace = c.id !== 'view' && !!c.closest('.bsp-panel, .bsp-tile, [data-bsp-panel], .bsp-leaf');
+    const noApp = !!cfg.v3dCabecalhoNoApp && (classico || workspace) && !c.closest('.interagirTela');   /* [225ª] no Interagir (tela cheia) o cabeçalho fica no próprio 3D */
+    /* [225ª] "ao marcar 'Cabeçalho do 3D no cabeçalho do app', deve aparecer todos os botões" — no cabeçalho do app as ferramentas aparecem sempre */
+    bar.classList.toggle('v3d-ferr-visiveis', !!cfg.v3dFerramentasNoCabecalho || noApp);
+    /* [225ª] para caberem TODOS no cabeçalho do app, cada botão mostra só o ícone (o nome continua no title e volta ao sair do modo) */
+    const compactarBarra = () => bar.querySelectorAll(':scope > button').forEach((b) => {
+      if (b.querySelector(':scope > .v3d-rot') || b.children.length) return;
+      const t = (b.textContent || '').trim(), m = t.match(/^(\S+)\s+(.+)$/); if (!m) return;
+      if (!b.title) b.title = m[2];
+      b.innerHTML = Utils.escapeHtml(m[1]) + '<span class="v3d-rot"> ' + Utils.escapeHtml(m[2]) + '</span>';
+    });
+    if (noApp) { compactarBarra(); setTimeout(compactarBarra, 400); setTimeout(compactarBarra, 1500); }   /* botões que entram depois (ex.: Camadas) */
+    if (!bar._rodaHoriz) { bar._rodaHoriz = true; bar.addEventListener('wheel', (e) => { if (!bar.classList.contains('v3d-topbar-no-app') || bar.scrollWidth <= bar.clientWidth) return; e.preventDefault(); bar.scrollLeft += (Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX); }, { passive: false }); }   /* roda do mouse rola os botões que não couberem */
+    if (noApp) {
+      /* Workspace: no cabeçalho do próprio painel (.bsp-leaf-header); layout clássico: no cabeçalho do app, logo depois do título */
+      const folha = workspace ? c.closest('.bsp-leaf') : null, hdrFolha = folha && folha.querySelector('.bsp-leaf-header');
+      const topo = hdrFolha || document.querySelector('header.topbar .topbar-default-row') || document.querySelector('header.topbar');
+      if (topo && bar.parentElement !== topo) {
+        if (!this._v3dTopbarCasa) this._v3dTopbarCasa = { pai: bar.parentElement, prox: bar.nextSibling };
+        const ref = hdrFolha ? hdrFolha.querySelector('.bsp-leaf-header-spacer') : (topo.querySelector('#view-title') || {}).nextSibling;
+        if (ref && ref.parentNode === topo) topo.insertBefore(bar, ref); else topo.appendChild(bar);
+        bar.classList.add('v3d-topbar-no-app'); wrap.classList.add('v3d-cabecalho-no-app');
+      }
+    } else this._devolverCabecalho();
+  },
+  _devolverCabecalho() {
+    const bar = this._v3dTopbar, casa = this._v3dTopbarCasa; if (!bar || !casa) return;
+    try { if (casa.prox && casa.prox.parentNode === casa.pai) casa.pai.insertBefore(bar, casa.prox); else casa.pai.appendChild(bar); } catch (e) { /* ignora */ }
+    bar.classList.remove('v3d-topbar-no-app'); this._v3dTopbarCasa = null;
+    const c = this._container, wrap = c && (c.querySelector('.view3d-wrap') || c); if (wrap) wrap.classList.remove('v3d-cabecalho-no-app');
   },
 
   /** [15/09/2026] NOVO -- pedido verbatim (Parte B, ver CHANGELOG do
@@ -2939,6 +3197,12 @@ const View3D = {
       <h5>🧱 Blocos de construção</h5>
       <button type="button" class="btn ${ativo ? '' : 'secondary'} sm block" id="tj-ativar" title="Clique esquerdo: 1 tijolo por clique, em cima da superfície mirada. Segurando Ctrl + clique: continua colocando (mesmo nível), enquanto a mira variar de alvo.">${ativo ? '✅ Ferramenta ativa' : '▶️ Ativar ferramenta'}</button>
       <button type="button" class="btn ${pintando ? '' : 'secondary'} sm block" id="tj-pintar" title="Mire num tijolo já colocado e clique pra aplicar a cor/textura atual do menu nele.">${pintando ? '✅ Pintura ativa' : '🎨 Pintar tijolos existentes'}</button>
+      <!-- [220ª] construção subterrânea: escavar/aterrar células de terra do chão para baixo (js/subsolo.js) -->
+      <div style="display:flex; gap:4px">
+        <button type="button" class="btn ${this._buildTool === 'escavar' ? '' : 'secondary'} sm" id="tj-escavar" style="flex:1" title="Mire no chão (ou na terra de uma escavação) e clique: tira a célula de terra atrás da face mirada — dá para cavar buracos, poços e túneis">${this._buildTool === 'escavar' ? '✅ Escavando' : '⛏️ Escavar'}</button>
+        <button type="button" class="btn ${this._buildTool === 'aterrar' ? '' : 'secondary'} sm" id="tj-aterrar" style="flex:1" title="Mire numa face da escavação e clique: devolve a terra na célula vazia em frente a ela">${this._buildTool === 'aterrar' ? '✅ Aterrando' : '🟫 Aterrar'}</button>
+        <button type="button" class="btn ${this._buildTool === 'rampa' ? '' : 'secondary'} sm" id="tj-rampa" style="flex:1" title="Mire no fundo de uma escavação e clique: a célula vira uma rampa de terra que sobe para onde você está olhando (até o nível de cima). Clicar de novo na mesma rampa a gira; olhando no mesmo sentido, retira.">${this._buildTool === 'rampa' ? '✅ Rampa' : '🛝 Rampa'}</button>
+      </div>
       <div style="display:flex; gap:4px">
         <button type="button" class="btn secondary sm" id="tj-undo" ${nUndo ? '' : 'disabled'} style="flex:1" title="Desfaz a última colocação (1 clique ou 1 preenchimento de volume inteiros)">↩️ Desfazer${nUndo ? ` (${nUndo})` : ''}</button>
         <button type="button" class="btn secondary sm" id="tj-redo" ${nRedo ? '' : 'disabled'} style="flex:1" title="Refaz a última colocação desfeita">↪️ Refazer${nRedo ? ` (${nRedo})` : ''}</button>
@@ -3041,6 +3305,9 @@ const View3D = {
       this._selectBuildTool(this._buildTool === 'tijolo-pintar' ? null : 'tijolo-pintar');
       this._renderTijoloPanel();
     };
+    panel.querySelector('#tj-escavar').onclick = () => { this._selectBuildTool(this._buildTool === 'escavar' ? null : 'escavar'); this._renderTijoloPanel(); };   /* [220ª] */
+    panel.querySelector('#tj-aterrar').onclick = () => { this._selectBuildTool(this._buildTool === 'aterrar' ? null : 'aterrar'); this._renderTijoloPanel(); };
+    panel.querySelector('#tj-rampa').onclick = () => { this._selectBuildTool(this._buildTool === 'rampa' ? null : 'rampa'); this._renderTijoloPanel(); };   /* [221ª] */
     panel.querySelector('#tj-undo').onclick = () => this._tijoloUndo();
     panel.querySelector('#tj-redo').onclick = () => this._tijoloRedo();
     // CORRIGIDO (08/09/2026, 38a rodada): estas seções agora ficam
@@ -3132,6 +3399,26 @@ const View3D = {
     this._objectIndex = idx >= 0 ? idx : 0;
   },
 
+  /** [101ª] Filtra as linhas do painel de objetos pelo texto digitado (nome do objeto, sem acento/maiúscula). Vazio = mostra tudo. */
+  _aplicarBuscaObjetos3D() {
+    const list = this._container?.querySelector('#v3d-objcat-panel-list'); if (!list) return;
+    const norm = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    const q = norm(this._objBusca), inp = this._container.querySelector('#v3d-objcat-search');
+    if (inp && inp.value !== (this._objBusca || '')) inp.value = this._objBusca || '';
+    let achou = 0;
+    list.querySelectorAll('.v3d-objcat-row').forEach((row) => {
+      const ehImport = row.classList.contains('v3d-objcat-import');
+      const nome = norm(row.querySelector('.v3d-objcat-label')?.textContent || row.textContent);
+      const ok = !q || (!ehImport && nome.includes(q));
+      row.style.display = ok ? '' : 'none'; if (ok && !ehImport && !row.classList.contains('center')) achou++;
+    });
+    const titulos = [...list.querySelectorAll('.v3d-objcat-panel-title')];
+    titulos.forEach((t) => { t.style.display = q && !(t.nextElementSibling && [...list.querySelectorAll('.v3d-objcat-row[data-ferr]')].some((r) => r.style.display !== 'none')) ? 'none' : ''; });
+    let vazio = list.querySelector('#v3d-objcat-sem-resultado');
+    if (q && !achou) { if (!vazio) { vazio = document.createElement('div'); vazio.id = 'v3d-objcat-sem-resultado'; vazio.className = 'v3d-objcat-row center'; vazio.textContent = 'Nenhum objeto com esse nome'; list.appendChild(vazio); } vazio.style.display = ''; }
+    else if (vazio) vazio.style.display = 'none';
+  },
+
   _renderObjectCatalogPanel() {
     const list = this._container?.querySelector('#v3d-objcat-panel-list');
     if (!list) return;
@@ -3147,7 +3434,8 @@ const View3D = {
     // repetir a busca no diretório configurado (a 1ª busca já roda sozinha
     // ao abrir o 3D, ver mount()).
     const isFile = location.protocol === 'file:';
-    let html = isFile
+    /* [322ª] por servidor o "📥 Importar objeto" também aparece (antes só por file:///; por servidor havia só o "Buscar objetos no servidor") */
+    let html = (isFile || window.ImportarObjetoCard)
       ? `<div class="v3d-objcat-row v3d-objcat-import">
           <button type="button" class="v3d-objcat-import-btn" id="v3d-objcat-importar" title="Abre a janela Importar objeto: conversor .obj e passo a passo para adicionar um objeto novo ao app">
             📥 Importar objeto
@@ -3157,6 +3445,7 @@ const View3D = {
           <span class="v3d-objcat-ic">🔄</span>
           <span class="v3d-objcat-label">Buscar objetos no servidor</span>
         </div>`;
+    if (!isFile && window.ImportarObjetoCard) html += `<div class="v3d-objcat-row v3d-objcat-import" id="v3d-objcat-obj-server-refresh" title="Carrega nesta sessão os .obj soltos em storage/3d/ (testes antigos)"><span class="v3d-objcat-ic">🔄</span><span class="v3d-objcat-label">Buscar objetos no servidor</span></div>`;
     if (!this._objectCatalog.length) {
       html += `<div class="v3d-objcat-row center">Nenhum tipo de objeto</div>`;
       list.innerHTML = html;
@@ -3189,6 +3478,7 @@ const View3D = {
       <span class="v3d-objcat-label">Texto</span>
     </div>`;
     list.innerHTML = html;
+    this._aplicarBuscaObjetos3D();   // [101ª] mantém o filtro da busca ao reconstruir a lista
     list.querySelectorAll('.v3d-objcat-row[data-ferr]').forEach((row) => {
       row.onclick = () => {
         const k = row.dataset.ferr;
@@ -3224,6 +3514,7 @@ const View3D = {
           const n = await window.ObjImport?.importFiles?.(files);
           if (n > 0) Utils.toast?.(`${n} objeto(s) carregado(s) nesta sessão ✓`, { type: 'ok' });
           this._renderObjectCatalogPanel(); // reconstrói a lista já com o(s) novo(s) item(ns)
+          return n;   // [322ª] a janela mostra ✅ Testado / ⚠️ Falhou
         },
       });
     }
@@ -3277,10 +3568,15 @@ const View3D = {
   _applyHudPosOverride(elSelector, offset) {
     const el = this._container?.querySelector(elSelector) || document.querySelector(elSelector);
     if (!el) return;
+    /* [325ª] "No 'Ver em 3D', o texto no canto superior esquerdo 'Hora do expediente' está cortado, pois está mais para cima." — CAUSA: sem
+       posição personalizada, este método apagava o top/right do PRÓPRIO estilo do elemento (a caixa do relógio nasce com top:78px;right:156px
+       no style); ela caía no canto de cima à esquerda e o translateY(-50%) cortava metade. Agora guarda a posição original e volta para ela. */
+    if (el.dataset.pos325 == null) el.dataset.pos325 = JSON.stringify(el.classList && el.classList.contains('relogio-mundo-hud') ? { top: '78px', right: '156px', left: '' } : { top: el.style.top || '', right: el.style.right || '', left: el.style.left || '' });
     if (offset && Number.isFinite(offset.top) && Number.isFinite(offset.right)) {
       el.style.top = offset.top + 'px'; el.style.right = offset.right + 'px'; el.style.left = 'auto';
     } else {
-      el.style.top = ''; el.style.right = ''; el.style.left = '';
+      let o = {}; try { o = JSON.parse(el.dataset.pos325) || {}; } catch (e) { o = {}; }
+      el.style.top = o.top || ''; el.style.right = o.right || ''; el.style.left = o.left || '';
     }
   },
 
@@ -3466,6 +3762,7 @@ const View3D = {
     const el = this._container?.querySelector('#v3d-debug-cam');
     if (!el) return;
     el.style.display = this._isDebugCameraPanelAtivo() ? 'flex' : 'none';
+    this._v3dDebugEscrever340?.(); /* [340ª] o texto do painel só é escrito com ele à vista */
   },
 
   /** Modo de alinhamento ATUAL pra ferramenta ATUAL (`this._buildTool`) —
@@ -3904,7 +4201,9 @@ const View3D = {
       return { x: baseX, z: baseZ, baseY, wallId: null, restingOnId: useWall ? null : (hit?.restingOnId ?? null) };
     }
     if (this._buildTool === 'porta' || this._buildTool === 'janela') {
-      const wallHit = eng.raycastWall(ray.origin, ray.dir);
+      const miraPv = this._miraConstrucao(ray);   /* [220ª] 1ª superfície da mira (Piso, mesa, tijolo…) */
+      if (miraPv && !miraPv.wall && Math.abs(miraPv.baseY) > 0.005) return { x: miraPv.x, z: miraPv.z, baseY: miraPv.baseY, wallId: null };
+      const wallHit = miraPv && miraPv.wall ? { wall: miraPv.wall, point: miraPv.wallPoint, distance: miraPv.t } : null;
       if (wallHit && wallHit.distance < 6) {
         const w = wallHit.wall;
         const dx = w.x2 - w.x1, dy = w.y2 - w.y1;
@@ -3932,23 +4231,35 @@ const View3D = {
     return null;
   },
 
+  /** [220ª] Ponto de construção da mira para Parede/Porta/Janela: o 1º contato com QUALQUER superfície (Engine3D.raycastMira) — não
+   *  atravessa mais objetos, Piso, tijolos nem outras paredes até o chão. { x, z, baseY, wall, wallPoint, t } ou null. Face lateral
+   *  (normal deitada): sai 2 cm para fora e desce até o topo do que estiver embaixo (dá para "colocar sobre"). */
+  _miraConstrucao(ray) {
+    const eng = this._engine; if (!eng) return null;
+    const h = eng.raycastMira ? eng.raycastMira(ray.origin, ray.dir) : null;
+    if (!h) return null;
+    if (h.type === 'wall' && h.wall) return { x: h.x, z: h.z, baseY: +h.wall.elevacaoBase || 0, wall: h.wall, wallPoint: { x: h.x, z: h.z }, t: h.t, hit: h };
+    if (h.normal.y >= 0.5) return { x: h.x, z: h.z, baseY: h.y, wall: null, t: h.t, hit: h };
+    const nl = Math.hypot(h.normal.x, h.normal.z) || 1, px = h.x + h.normal.x / nl * 0.02, pz = h.z + h.normal.z / nl * 0.02;
+    const baixo = eng.raycastSurface ? eng.raycastSurface({ x: px, y: h.y + 0.001, z: pz }, { x: 0, y: -1, z: 0 }) : null;
+    return { x: px, z: pz, baseY: baixo ? baixo.y : 0, wall: null, t: h.t, hit: h };
+  },
+
   async _placeWithBuildTool(ctrlHeld) {
     const tool = this._buildTool;
     if (!tool || !this._map || !this._engine || typeof Mapping === 'undefined') return;
     const ray = this._engine.centerRay(this._camera);
 
     if (tool === 'parede') {
-      // Ponto CRU da mira: testa uma parede PRIMEIRO (só no 1º ponto de
-      // uma cadeia nova — "ligar uma parede a partir dali", pedido do
-      // usuário), senão o chão como sempre.
-      let rawX, rawZ;
-      const wallHit = this._engine.raycastWall(ray.origin, ray.dir);
-      if (!this._wallChainStart && wallHit && wallHit.distance < 6) { rawX = wallHit.point.x; rawZ = wallHit.point.z; }
-      else {
-        const hit = this._engine.raycastFloor(ray.origin, ray.dir);
-        if (!hit) return;
-        rawX = hit.x; rawZ = hit.z;
-      }
+      /* [220ª] a mira bate na 1ª superfície (objeto, Piso, tijolo, parede…) — a parede nasce apoiada nela (elevacaoBase) */
+      let rawX, rawZ, baseYMira = 0;
+      const mira = this._miraConstrucao(ray);
+      if (!mira) return;
+      if (!this._wallChainStart && mira.wall && mira.t < 6) { rawX = mira.x; rawZ = mira.z; baseYMira = mira.baseY; }
+      else if (mira.wall) {
+        const fh = this._engine.raycastSurface(ray.origin, ray.dir); if (!fh) return;   /* encadeando: parede batida no caminho → ponto no chão/topo atrás dela, como antes */
+        rawX = fh.x; rawZ = fh.z; baseYMira = fh.y;
+      } else { rawX = mira.x; rawZ = mira.z; baseYMira = mira.baseY; }
       const resolved = this._resolveWallSnap(rawX, rawZ, this._wallChainStart);
       const px = resolved.x, pz = resolved.z;
 
@@ -3958,7 +4269,7 @@ const View3D = {
         // ela ali antes de começar a nova cadeia a partir do nó criado.
         const wAlvo = this._findWallContainingPoint(px, pz, []);
         if (wAlvo) Mapping.splitWallAt(this._map, wAlvo.id, px, pz);
-        this._wallChainStart = { x: px, y: pz };
+        this._wallChainStart = { x: px, y: pz, yBase: Math.abs(baseYMira) > 0.005 ? baseYMira : 0 };
         Utils.toast('Parede: clique no próximo ponto (botão do meio, Enter ou clicar em 🧱 de novo conclui).', { duration: 2600 });
         return;
       }
@@ -4006,14 +4317,14 @@ const View3D = {
       // nasce no mesmo lugar em que a medida ao vivo estava (logo abaixo da mira) mas ANCORADA NO MUNDO 3D, no
       // ponto da parede que a mira apontava; ao andar/virar, a caixa fica junto da parede que ficou pra trás.
       this._v3dSpawnWallLabel(this._formatWallLenHUD(comprimento), px, pz);
-      const novaParede = Mapping.addWall(this._map, p0.x, p0.y, px, pz, { layerId: this._layerIdParaNovosItens() });
+      const novaParede = Mapping.addWall(this._map, p0.x, p0.y, px, pz, Object.assign({ layerId: this._layerIdParaNovosItens() }, p0.yBase ? { elevacaoBase: p0.yBase } : {}));   /* [220ª] base na superfície do 1º ponto */
       // Conversão automática de quinas no PONTO FINAL do segmento — mesma
       // ideia do ponto inicial acima ("quando uma parede livre toca uma
       // parede de grade, divide a parede de grade no ponto de contato
       // criando um nó compartilhado").
       const wAlvoFinal = this._findWallContainingPoint(px, pz, [novaParede.id]);
       if (wAlvoFinal) Mapping.splitWallAt(this._map, wAlvoFinal.id, px, pz);
-      this._wallChainStart = { x: px, y: pz }; // encadeia — próximo clique continua a parede a partir daqui
+      this._wallChainStart = { x: px, y: pz, yBase: p0.yBase || 0 }; // encadeia — próximo clique continua a parede a partir daqui
       await this._afterMapMutated();
       return;
     }
@@ -4021,6 +4332,9 @@ const View3D = {
     if (tool === 'objeto') {
       const entry = this._objectCatalog[this._objectIndex];
       if (!entry) { Utils.toast('Nenhum tipo de objeto disponível.', { type: 'warn' }); return; }
+      // [100ª] FLUXO DE DESENHO: clique INTERCEPTADO — vira vértice da polilinha (superfície mirada), nada é carimbado.
+      if (window.RailingDraw && window.RailingDraw.sessao.ativa && entry.key === 'guarda-corpo') { const pm = this._gcPontoDaMira(); if (pm) window.RailingDraw.sessao.clicar(pm); return; }
+      if (window.CableTrayDraw?.interceptar3D?.(this, entry)) return;   // [147ª rodada] rota de eletrocalha: o clique vira ponto 3D (X, Y, Z da mira)
       // Giro Livre ativo (tecla R — ver onKeyDown/_captureFreeRotatePivot):
       // posição já CONGELADA no pivô capturado na hora de ativar, então nem
       // repete os raycasts de posição aqui — só finaliza com o ÂNGULO que o
@@ -4260,7 +4574,7 @@ const View3D = {
         x = piv.x; y = piv.z;
         extra = piv.wallId
           ? { parentWallId: piv.wallId, posAoLongoDaParede: piv.posAoLongoDaParede, anguloExtra: angulo - piv.wallAngulo, layerId: this._layerIdParaNovosItens() }
-          : { parentWallId: null, angulo, layerId: this._layerIdParaNovosItens() };
+          : Object.assign({ parentWallId: null, angulo, layerId: this._layerIdParaNovosItens() }, Math.abs(piv.baseY || 0) > 0.005 ? { elevacaoBase: piv.baseY } : {});   /* [220ª] */
         if (isDoor) Mapping.addDoor(this._map, x, y, extra);
         else Mapping.addWindow(this._map, x, y, extra);
         await this._afterMapMutated();
@@ -4271,19 +4585,23 @@ const View3D = {
         this._buildManualRot = 0;
         return;
       }
-      const wallHit = this._engine.raycastWall(ray.origin, ray.dir);
+      /* [220ª] 1ª superfície da mira: parede → encaixa; qualquer outra (Piso, mesa, tijolo…) → apoia em cima dela (elevacaoBase) */
+      const miraPJ = this._miraConstrucao(ray);
+      const wallHit = miraPJ && miraPJ.wall ? { wall: miraPJ.wall, point: miraPJ.wallPoint, distance: miraPJ.t } : null;
       if (wallHit && wallHit.distance < 6) {
         const w = wallHit.wall;
         const dx = w.x2 - w.x1, dy = w.y2 - w.y1;
         const len2 = (dx * dx + dy * dy) || 1;
         const tFrac = Utils.clamp(((wallHit.point.x - w.x1) * dx + (wallHit.point.z - w.y1) * dy) / len2, 0, 1);
         x = wallHit.point.x; y = wallHit.point.z;
-        // `anguloExtra` — rotação manual acumulada pelo botão do meio do
-        // mouse (this._buildManualRot, ver handleMiddleClickAction/_updateBuildGhost
-        // acima) enquanto se mirava nesta parede — MESMO campo que o ghost já
-        // usa pra pré-visualizar (precisa bater exatamente com o que o ghost
-        // mostrou, senão a peça "pula" de ângulo ao ser inserida de verdade).
         extra = { parentWallId: w.id, posAoLongoDaParede: tFrac * Math.sqrt(len2), anguloExtra: this._buildManualRot, layerId: this._layerIdParaNovosItens() };
+        if (+w.elevacaoBase) extra.elevacaoBase = +w.elevacaoBase;
+      } else if (miraPJ && !miraPJ.wall) {
+        x = miraPJ.x; y = miraPJ.z;
+        if (this._isDoorSnapActiveNow() && Math.abs(miraPJ.baseY) < 0.005) { const snapped = this._engine.snapToFloorTileCenter?.(x, y); if (snapped) { x = snapped.x; y = snapped.z; } }
+        const anguloBase = this._resolveFreeAlignmentAngle(Math.atan2(ray.dir.z, ray.dir.x));
+        extra = { parentWallId: null, angulo: anguloBase, layerId: this._layerIdParaNovosItens() };
+        if (Math.abs(miraPJ.baseY) > 0.005) extra.elevacaoBase = miraPJ.baseY;
       } else {
         // Não mirando numa parede: fica "no ar", solta — mas ainda na
         // posição X/Z onde a MIRA encosta no chão, igual a qualquer outro
@@ -7064,11 +7382,16 @@ const View3D = {
     const dist = Math.hypot(alvo.x - origem.x, alvo.z - origem.z);
     // Altura do "arco" proporcional à distância a percorrer (mínimo 3m, pra
     // "subir" ficar perceptível mesmo em destinos pertinho).
-    const alturaArco = Math.max(3, dist * 0.35);
+    /* [340ª] "Certifique-se de que [...] a movimentação da câmera de uma ponto até o outro é fluida": a busca passa `suave340` (arco baixo em viagens curtas — antes subia 3 m até para ir à mesa do lado —, teto de 60 m, curva de velocidade mais macia) e `olhar340` (o ponto para onde a câmera termina olhando: o objeto achado). */
+    const alturaArco = opts.suave340 ? (dist < 8 ? Math.max(0.2, dist * 0.12) : Math.min(60, Math.max(3, dist * 0.3))) : Math.max(3, dist * 0.35);
+    /* [255ª] rumo do voo fixado na partida (x/z andam em linha reta, então é o mesmo do começo ao fim). Antes o yaw de cada quadro saía de
+       _yawPitchToward(pos, alvo) e, no pouso, pos == alvo -> atan2(0, 0) = 0: a câmera virava para +z do nada ao chegar. */
+    const yawViagem = dist > 0.05 ? Math.atan2(-(alvo.x - origem.x), alvo.z - origem.z) : this._camera.yaw;
     this._flyTo = {
-      mode: 'arco', alvo, origem, alturaArco,
+      mode: 'arco', alvo, origem, alturaArco, yawViagem, yaw0: this._camera.yaw, pitch0: this._camera.pitch || 0,
+      olhar: opts.olhar340 || null, suave: !!opts.suave340,   /* [340ª] */
       t0: performance.now(),
-      T1: Math.min(6000, Math.max(1800, dist * 220)), // viagens longas duram mais, com teto
+      T1: opts.suave340 ? Math.min(6000, Math.max(1300, 900 + Math.sqrt(dist) * 520)) : Math.min(6000, Math.max(1800, dist * 220)), // viagens longas duram mais, com teto
       T2: 0,
       onComplete,
     };
@@ -7094,6 +7417,7 @@ const View3D = {
       const dir = this._yawPitchToward(pos, f.alvo);
       const pose = { x: pos.x, y: pos.y, z: pos.z, yaw: dir.yaw, pitch: dir.pitch };
       if (t >= 1) { this._finishFlyTo(pose); return this._camera; }
+      f.ultimaPose = pose;   /* [255ª] ver _finishFlyTo */
       return pose;
     }
     if (f.mode === 'orbita') {
@@ -7122,7 +7446,8 @@ const View3D = {
       }
       const pos = { x: f.alvo.x + orbitDist * Math.sin(orbitYaw), y: orbitHeight, z: f.alvo.z + orbitDist * Math.cos(orbitYaw) };
       const dir = this._yawPitchToward(pos, f.alvo);
-      return { x: pos.x, y: pos.y, z: pos.z, yaw: dir.yaw, pitch: dir.pitch };
+      f.ultimaPose = { x: pos.x, y: pos.y, z: pos.z, yaw: dir.yaw, pitch: dir.pitch };   /* [255ª] ver _finishFlyTo */
+      return f.ultimaPose;
     }
     if (f.mode === 'arco') {
       // Trajetória parabólica simples: interpola x/z linear (com easing) e
@@ -7158,7 +7483,7 @@ const View3D = {
       //      jeito" (mesma pose padrão de 1ª pessoa que o resto do app usa
       //      ao assentar — EYE_HEIGHT/pitch 0 — nunca um pulo/corte).
       const t = Math.min(1, decorrido / f.T1);
-      const ease = this._smoothstep(t);
+      const ease = f.suave ? t * t * t * (t * (t * 6 - 15) + 10) : this._smoothstep(t);   /* [340ª] busca: aceleração e freada sem tranco (curva de 5º grau) */
       const pos = {
         x: f.origem.x + (f.alvo.x - f.origem.x) * ease,
         z: f.origem.z + (f.alvo.z - f.origem.z) * ease,
@@ -7166,8 +7491,17 @@ const View3D = {
       };
       const dir = this._yawPitchToward(pos, f.alvo);
       const pitchFade = 1 - this._smoothstep(Math.max(0, Math.min(1, (t - 0.75) / 0.25))); // 1 até t=0.75, desce suave até 0 em t=1
-      const pose = { x: pos.x, y: pos.y, z: pos.z, yaw: dir.yaw, pitch: dir.pitch * pitchFade };
-      if (t >= 1) { this._finishFlyTo({ x: f.alvo.x, y: f.alvo.y, z: f.alvo.z, yaw: dir.yaw, pitch: 0 }); return this._camera; }
+      /* [255ª] começo contínuo: nos primeiros 20% do voo o apontamento sai suave da pose de antes (yaw0/pitch0) para o rumo do voo */
+      const giro = this._smoothstep(Math.max(0, Math.min(1, t / 0.2)));
+      const yawV = (f.yawViagem != null) ? f.yawViagem : dir.yaw;
+      const pitchV = dir.pitch * pitchFade;
+      const pose = { x: pos.x, y: pos.y, z: pos.z,
+        yaw: (f.yaw0 != null) ? Cam3DMath.lerpAngle(f.yaw0, yawV, giro) : yawV,
+        pitch: (f.pitch0 != null) ? f.pitch0 + (pitchV - f.pitch0) * giro : pitchV };
+      /* [340ª] na metade final o apontamento passa, aos poucos, do rumo da viagem para o ponto procurado (o objeto achado pela busca) */
+      if (f.olhar) { const d340 = this._yawPitchToward(pos, f.olhar), k340 = this._smoothstep(Math.max(0, Math.min(1, (t - 0.5) / 0.45))); pose.yaw = Cam3DMath.lerpAngle(pose.yaw, d340.yaw, k340); pose.pitch = pose.pitch + (Utils.clamp(d340.pitch, -1.3, 1.3) - pose.pitch) * k340; }
+      if (t >= 1) { this._finishFlyTo({ x: f.alvo.x, y: f.alvo.y, z: f.alvo.z, yaw: f.olhar ? pose.yaw : yawV, pitch: f.olhar ? pose.pitch : 0 }); return this._camera; }
+      f.ultimaPose = pose;
       return pose;
     }
     return this._camera;
@@ -7181,6 +7515,10 @@ const View3D = {
     const p = pose || this._computeFlyToPose();
     this._camera.x = p.x; this._camera.y = p.y; this._camera.z = p.z;
     this._camera.yaw = p.yaw; this._camera.pitch = p.pitch || 0;
+    /* [255ª] "terminando a animação deve ficar para onde se estava apontando ao pousar": o apontamento final é o do ÚLTIMO quadro
+       desenhado do voo (no ponto de chegada a direção até o alvo é indefinida — atan2(0, 0) — e o pitch era zerado de golpe). */
+    const ultP = this._flyTo?.ultimaPose;
+    if (pose && ultP && Number.isFinite(ultP.yaw)) { this._camera.yaw = ultP.yaw; this._camera.pitch = Utils.clamp(ultP.pitch || 0, -1.3, 1.3); }
     const cb = this._flyTo?.onComplete;
     this._flyToActive = false;
     this._flyTo = null;
@@ -7215,7 +7553,7 @@ const View3D = {
       <div class="modal-sheet">
         <div class="handle"></div>
         <div style="text-align:center; font-weight:700; font-size:16px; margin:4px 0 10px">🔍 Buscar no mapa 3D</div>
-        <input type="search" id="v3s-input" placeholder="Patrimônio, objeto, ou coordenada (ex.: 3,5)" autofocus style="width:100%; margin-bottom:8px">
+        <input type="search" id="v3s-input" placeholder="Nome, tipo, IP, MAC, patrimônio, sala, prédio ou coordenada (ex.: 3,5)" title="Busca objetos (PC, monitor, projetor, impressora…), salas, prédios, pastas e camadas pelo nome, tipo, IP, MAC, nome na rede, patrimônio ou qualquer texto guardado no objeto. Vários termos: todos têm de aparecer." autofocus style="width:100%; margin-bottom:8px">
         <div id="v3s-results" style="max-height:50vh; overflow-y:auto; display:flex; flex-direction:column; gap:6px"></div>
         <button class="btn block" id="v3s-close" style="margin-top:10px">Fechar</button>
       </div>`;
@@ -7223,18 +7561,24 @@ const View3D = {
     modal.addEventListener('mousedown', (e) => { if (e.target === modal) modal.remove(); });
     modal.querySelector('#v3s-close').onclick = () => modal.remove();
     const input = modal.querySelector('#v3s-input');
+    /* [255ª] autofoco: o atributo `autofocus` não vale para elemento inserido depois do carregamento — foca na hora (e de novo no
+       próximo quadro, caso algum handler do clique devolva o foco ao botão) */
+    try { input.focus({ preventScroll: true }); } catch (e) { input.focus(); }
+    requestAnimationFrame(() => { if (input.isConnected && document.activeElement !== input) input.focus(); });
     const resultsEl = modal.querySelector('#v3s-results');
-    const renderRow = (label, sub, x, z) => {
+    const renderRow = (label, sub, x, z, ent340) => {
       const row = document.createElement('div');
       row.style.cssText = 'display:flex; align-items:center; gap:8px; border:1px solid var(--border); border-radius:8px; padding:6px 8px';
       row.innerHTML = `<div style="flex:1"><div style="font-weight:600; font-size:13px">${Utils.escapeHtml(label)}</div><div style="font-size:11px; color:var(--text-dim)">${Utils.escapeHtml(sub)}</div></div><button class="btn secondary sm v3s-go">Ir ✈️</button>`;
       row.querySelector('.v3s-go').onclick = () => {
         modal.remove();
-        this.flyCameraToArc(x, z, undefined);
+        if (ent340 && window.BuscaGeral340) BuscaGeral340.irPara3D(this, ent340);   /* [340ª] pousa perto do achado, olhando para ele, no andar dele */
+        else this.flyCameraToArc(x, z, undefined, { suave340: true });
       };
       resultsEl.appendChild(row);
     };
     const doSearch = async (q) => {
+      const seq340 = (this._buscaSeq340 = (this._buscaSeq340 | 0) + 1);   /* [340ª] só a consulta mais nova escreve na lista (digitação rápida) */
       resultsEl.innerHTML = '';
       const query = (q || '').trim();
       if (!query) return;
@@ -7245,16 +7589,25 @@ const View3D = {
         renderRow(`📐 Coordenada (${x}, ${z})`, 'Ir direto para este ponto do mapa', x, z);
       }
       const ql = query.toLowerCase();
+      const items = await DB.getItemsByAmbiente(this._map.id);
+      /* [340ª] "deve ser simples buscar um gabinete (pc), monitor, projetor, impressora, sala, prédio pelo número de ip, mac, nome, alguma característica que tenha no objeto": a busca passa pelo índice geral (js/busca-geral.js) — antes só comparava o TIPO do objeto e o patrimônio. A câmera pousa perto do achado, olhando para ele. */
+      let total340 = null;
+      if (window.BuscaGeral340) {
+        if (seq340 !== this._buscaSeq340) return;
+        const r340 = BuscaGeral340.linhas(this._map, query, { itens: items, limite: 80 }); total340 = r340.total;
+        r340.linhas.forEach((l) => renderRow(l.rotulo, l.sub, l.e.x, l.e.z, l.e));
+      } else {
       (this._map.objects || []).forEach((o) => {
         const nome = o.tipo || 'Objeto';
         if (String(nome).toLowerCase().includes(ql)) renderRow(`🧊 ${nome}`, `x=${o.x.toFixed(1)} z=${o.y.toFixed(1)}`, o.x, o.y);
       });
-      const items = await DB.getItemsByAmbiente(this._map.id);
       items.filter((it) => typeof it.mapaX === 'number' && !it.mapaAuto).forEach((it) => {
         const hay = `${it.patrimonio || ''} ${it.descricao || ''} ${it.tipo || ''}`.toLowerCase();
         if (hay.includes(ql)) renderRow(`📦 ${it.descricao || it.patrimonio || 'Patrimônio'}`, it.patrimonio || '', it.mapaX, it.mapaY);
       });
-      if (!resultsEl.children.length) resultsEl.innerHTML = '<div style="color:var(--text-dim); font-size:13px; padding:6px">Nada encontrado.</div>';
+      }
+      if (!resultsEl.children.length) resultsEl.innerHTML = '<div style="color:var(--text-dim); font-size:13px; padding:6px">Nada encontrado (0 resultados).</div>';
+      else { const n = total340 != null ? Math.max(total340, resultsEl.children.length) : resultsEl.children.length, c = document.createElement('div'); c.className = 'search-count-281'; c.style.cssText = 'font-size:12px; color:var(--text-dim); padding:2px 4px'; c.textContent = '🔎 ' + n + ' resultado' + (n === 1 ? '' : 's') + ' encontrado' + (n === 1 ? '' : 's') + (total340 != null && total340 > 80 ? ' — mostrando os 80 primeiros; escreva mais para afinar' : ''); resultsEl.insertBefore(c, resultsEl.firstChild); }   /* [281ª] número de resultados */
     };
     input.addEventListener('input', Utils.debounce ? Utils.debounce(() => doSearch(input.value), 150) : () => doSearch(input.value));
     // NOVO (04/09/2026), pedido verbatim (item 6) — mesmo mecanismo de
@@ -7299,7 +7652,7 @@ const View3D = {
       const AUTOPILOT_SPEED = 1.1; // mais devagar que o andar controlado (2.6 base) — é só um passeio de fundo
       const nx = cam.x + (dx / dist) * AUTOPILOT_SPEED * delta;
       const nz = cam.z + (dz / dist) * AUTOPILOT_SPEED * delta;
-      const resolved = this._resolveCollision(nx, nz);
+      const resolved = this._moverDeslizando ? this._moverDeslizando(cam.x, cam.z, nx, nz) : this._resolveCollision(nx, nz);   /* [328ª] */
       cam.x = resolved.x; cam.z = resolved.z;
       // yaw que encara (dx,dz): inverso de cameraForwardFlat (ver
       // engine3d.js) — forward(yaw) = (-sin(yaw), cos(yaw)).
@@ -7405,6 +7758,7 @@ const View3D = {
     if (reloadItems && this._map) await this._buildItensNoMapa();
     Mapping.recalcBounds(this._map);
     DB.saveMap(this._map);
+    try { window.MapView && MapView._externoMudou && MapView._externoMudou(); } catch (e) { /* ignora */ }
     await this._rebuildScene();
   },
 
@@ -7475,6 +7829,8 @@ const View3D = {
     // aqui (ferramenta 🗑️ Remover, que sempre excluiu na hora, sem pedir
     // confirmação) e pelo popup novo do DEL/Backspace (`_openDeleteConfirmPopup`
     // abaixo), que pede confirmação ANTES de chegar a este mesmo código.
+    if (window.CamadasTrava && hit.ref && CamadasTrava.bloqueado(this._map, hit.ref)) { Utils.toast('🔒 Este elemento está numa camada bloqueada.', { type: 'warn' }); return; }   // [224ª]
+    if (hit.ref && hit.ref.fusaoId) { Utils.toast('🧩 Objeto fundido: desfunda (2D, ferramenta Selecionar) antes de apagar.', { type: 'warn' }); return; }   // [225ª]
     await this._confirmDeleteHit(hit);
   },
 
@@ -7508,6 +7864,8 @@ const View3D = {
       Utils.toast('Mire em algo pra excluir (item, câmera, objeto, parede, porta, janela ou medida da Trena 3D).', { type: 'warn' });
       return;
     }
+    if (window.CamadasTrava && hit.ref && CamadasTrava.bloqueado(this._map, hit.ref)) { Utils.toast('🔒 Este elemento está numa camada bloqueada.', { type: 'warn' }); return; }   // [224ª]
+    if (hit.ref && hit.ref.fusaoId) { Utils.toast('🧩 Objeto fundido: desfunda (2D, ferramenta Selecionar) antes de apagar.', { type: 'warn' }); return; }   // [225ª]
     document.exitPointerLock?.();
     // NOVO (08/09/2026, 38a rodada): rótulo 'tijolo' -- cobre tanto o
     // aglomerado inteiro (hit.id === 'tijolos-merged', ver
@@ -7579,12 +7937,14 @@ const View3D = {
       Utils.toast('Removido 🗑️', { type: 'ok', duration: 1400 });
       return;
     }
+    const hist318 = this._historicoApagar318(hit);   /* [318ª] "Ao se excluir um objeto no 3D (... botão de rodapé 'Apagar'), deve estar sujeito ao histórico (CTRL+Z e CTRL+Y)" */
     if (hit.type === 'object' || hit.type === 'item') {
       const cor = hit.type === 'object' ? (hit.ref?.cor || '#8a92a3') : '#4f8cff';
       this._engine.spawnDemolishEffect(pos, { x: half.x * 2, y: half.y * 2, z: half.z * 2 }, cor);
       if (hit.type === 'object') Mapping.removeObject(this._map, hit.ref.id);
       else if (hit.type === 'item') await DB.updateItem(hit.ref.id, { mapaX: null, mapaY: null, mapaPiso: 0 }); // solta o patrimônio do mapa, mesma ação de "Remover do mapa" — não exclui o item do catálogo
-      Utils.toast('Removido 🗑️', { type: 'ok', duration: 1400 });
+      Utils.toast('Removido 🗑️ (Ctrl+Z desfaz)', { type: 'ok', duration: 1600 });
+      hist318();   /* [361ª] o passo entra ANTES da reconstrução da cena (outro passo que chegasse durante a espera ficaria fora de ordem) */
       await this._afterMapMutated({ reloadItems: hit.type === 'item' });
       return;
     }
@@ -7595,8 +7955,31 @@ const View3D = {
     if (hit.type === 'wall') Mapping.removeWall(this._map, hit.ref.id);
     else if (hit.type === 'porta') Mapping.removeDoor(this._map, hit.ref.id);
     else if (hit.type === 'janela') Mapping.removeWindow(this._map, hit.ref.id);
-    Utils.toast('Removido 🗑️', { type: 'ok', duration: 1400 });
+    Utils.toast('Removido 🗑️ (Ctrl+Z desfaz)', { type: 'ok', duration: 1600 });
+    hist318();   /* [361ª] antes da reconstrução (ordem do histórico) */
     await this._afterMapMutated();
+  },
+  /** [318ª] fotografia do que vai ser apagado (o elemento + o que sai junto: aberturas da parede, cabos do objeto) → função que registra no
+   *  Histórico um desfazer (devolve tudo nas mesmas posições das listas) e um refazer (apaga de novo). */
+  _historicoApagar318(hit) {
+    try {
+      if (!window.History || !History.push || !this._map || !hit || !hit.ref) return () => {};
+      try { if (window.PainelHistorico && PainelHistorico.concluirPendentes) PainelHistorico.concluirPendentes(); } catch (e) { /* ignora */ }   /* [361ª] a mudança feita na janela de propriedades vira passo ANTES da exclusão */
+      const map = this._map, copia = (x) => JSON.parse(JSON.stringify(x)), V = this;
+      const listas = { object: 'objects', wall: 'walls', porta: 'portas', janela: 'janelas' }, nome = listas[hit.type];
+      if (hit.type === 'item') { const it = hit.ref, ant = { mapaX: it.mapaX, mapaY: it.mapaY, mapaPiso: it.mapaPiso || 0 }; return () => { try { History.push({ label: 'apagar do 3D', undo: async () => { await DB.updateItem(it.id, ant); await V._afterMapMutated({ reloadItems: true }); }, redo: async () => { await DB.updateItem(it.id, { mapaX: null, mapaY: null, mapaPiso: 0 }); await V._afterMapMutated({ reloadItems: true }); } }); } catch (e) { /* ignora */ } }; }
+      if (!nome) return () => {};
+      const id = hit.ref.id, foto = {}; ['objects', 'walls', 'portas', 'janelas', 'cabos'].forEach((k) => { foto[k] = (map[k] || []).map((x, i) => ({ i, id: x && x.id })); });
+      const antes = {}; ['objects', 'walls', 'portas', 'janelas', 'cabos'].forEach((k) => { antes[k] = (map[k] || []).slice(); });
+      return () => {
+        /* o que saiu de cada lista nesta exclusão */
+        const saiu = {}; Object.keys(antes).forEach((k) => { const ids = new Set((map[k] || []).map((x) => x && x.id)); saiu[k] = antes[k].map((x, i) => ({ i, x: copia(x) })).filter((e) => e.x && !ids.has(e.x.id)); });
+        const desfazer = async () => { Object.keys(saiu).forEach((k) => { if (!saiu[k].length) return; map[k] = map[k] || []; saiu[k].forEach(({ i, x }) => { if (!map[k].some((y) => y && y.id === x.id)) map[k].splice(Math.min(i, map[k].length), 0, copia(x)); }); }); await DB.saveMap(map); await V._afterMapMutated(); };
+        const refazer = async () => { Object.keys(saiu).forEach((k) => { const ids = new Set(saiu[k].map((e) => e.x.id)); if (ids.size) map[k] = (map[k] || []).filter((y) => !(y && ids.has(y.id))); }); await DB.saveMap(map); await V._afterMapMutated(); };
+        History.push({ label: 'apagar no 3D' + (hit.ref.nome ? ' — ' + hit.ref.nome : ''), undo: desfazer, redo: refazer });
+        void id; void foto;
+      };
+    } catch (e) { return () => {}; }
   },
 
   /** "📍 Adicionar orb" (ferramenta da hotbar 3D, pedido do usuário
@@ -7764,8 +8147,9 @@ const View3D = {
       const v = new THREE.Vector3(it.x, it.y, it.z).project(cam);
       if (v.z > 1 || v.z < -1) { it.el.style.display = 'none'; continue; } // atrás da câmera
       it.el.style.display = '';
-      it.el.style.left = ((v.x * 0.5 + 0.5) * W) + 'px';
-      it.el.style.top = ((-v.y * 0.5 + 0.5) * H) + 'px';   // [30/09/2026] MUDADO (14ª rodada) — sem o deslocamento de 22px da caixa ao vivo
+      const q329 = this._ndcParaTela329(v, pai) || { x: (v.x * 0.5 + 0.5) * W, y: (-v.y * 0.5 + 0.5) * H };   /* [329ª] caixa real da imagem */
+      it.el.style.left = q329.x + 'px';
+      it.el.style.top = q329.y + 'px';   // [30/09/2026] MUDADO (14ª rodada) — sem o deslocamento de 22px da caixa ao vivo
     }
   },
 
@@ -7800,11 +8184,19 @@ const View3D = {
     // o vazio etc.), pra cobrir todo caminho de saída de uma vez só, sem
     // precisar repetir a limpeza em cada um.
     eng.setXRayTarget?.(null);
+    if (window.RailingDraw && this._gcPrevia && !window.RailingDraw.sessao.ativa && !(window.MapView && MapView._gcGhost3DAtivo)) this._gcPrevia.limpar();   // [100ª] sem desenho em andamento, a linha fantasma some
     if (!this._buildTool) return;
     const ray = eng.centerRay(this._camera);
+    if (window.RailingDraw && window.RailingDraw.sessao.ativa) { this._gcAtualizarPrevia3D(); return; }   // [100ª] desenhando a polilinha: só a linha fantasma (nenhum ghost de objeto)
+    if (window.CableTrayDraw?.previa3D?.(this)) return;   // [147ª rodada] rota de eletrocalha em andamento: fantasma da rota até a mira (sem ghost de objeto)
     // NOVO (08/09/2026, 38a rodada), pedido verbatim: "Os tijolos devem ter
     // ghost." — ver comentário grande acima da função `showGhostTijolo`
     // (engine3d.js) e o item 8 logo abaixo (`this._tijoloGhostCfg`).
+    if ((this._buildTool === 'escavar' || this._buildTool === 'aterrar' || this._buildTool === 'rampa') && window.Subsolo) {   /* [220ª] fantasma da célula de terra ([221ª] e da rampa) */
+      const a = Subsolo.alvo(eng, this._camera, this._buildTool);
+      if (a) eng.showGhostTijolo(a.x, a.y, a.z, a.t * 1.002, a.t * 1.002, a.t * 1.002, 0, 'caixa');
+      return;
+    }
     if (this._buildTool === 'tijolo') {
       const cfg = this._tijoloGhostCfg || Tijolos.DEFAULTS;
       const hit = eng.raycastSurface(ray.origin, ray.dir);
@@ -7815,22 +8207,19 @@ const View3D = {
       return;
     }
     if (this._buildTool === 'parede') {
-      // MESMO critério de _placeWithBuildTool: só testa parede primeiro no
-      // 1º ponto de uma cadeia nova (pedido do usuário: "ao apontar para
-      // uma parede, deve ser possível ligar uma parede a partir dali") —
-      // o ghost já aparece encostado na parede mirada, na cor azul-clara
-      // de sempre (showGhostWall usa o MESMO material de porta/janela).
-      let rawX, rawZ;
-      const wallHit = eng.raycastWall(ray.origin, ray.dir);
+      let rawX, rawZ, baseYG = 0;
+      const miraG = this._miraConstrucao(ray);   /* [220ª] mesma mira da colocação (1ª superfície) */
+      if (!miraG) return;
+      const wallHit = miraG.wall ? { wall: miraG.wall, point: miraG.wallPoint, distance: miraG.t } : null;
       const mirandoParede = !this._wallChainStart && wallHit && wallHit.distance < 6;
-      if (mirandoParede) { rawX = wallHit.point.x; rawZ = wallHit.point.z; }
-      else {
-        const hit = eng.raycastFloor(ray.origin, ray.dir);
+      if (mirandoParede) { rawX = wallHit.point.x; rawZ = wallHit.point.z; baseYG = miraG.baseY; }
+      else if (miraG.wall) {
+        const hit = eng.raycastSurface(ray.origin, ray.dir);
         if (!hit) return;
-        rawX = hit.x; rawZ = hit.z;
-      }
+        rawX = hit.x; rawZ = hit.z; baseYG = hit.y;
+      } else { rawX = miraG.x; rawZ = miraG.z; baseYG = miraG.baseY; }
       const resolved = this._resolveWallSnap(rawX, rawZ, this._wallChainStart);
-      eng.showGhostWall?.(resolved.x, resolved.z, this._wallChainStart);
+      eng.showGhostWall?.(resolved.x, resolved.z, this._wallChainStart, this._wallChainStart ? (this._wallChainStart.yBase || 0) : baseYG);
       // [30/09/2026] NOVO -- pedido verbatim: "Nas 'configurações 3D', nas seção correspondente,
       // deve ter uma opção para que a medida apareça próximo do apontamento para definir a parede."
       // Ver DEFAULTS.paredeMostrarMedidaProxCrosshair3D em mapconfig.js e #v3d-wall-length em
@@ -8090,22 +8479,17 @@ const View3D = {
         if (this._isDebugTransferidorAtivo()) eng.showRotationProtractor?.(piv.x, piv.z);
         return;
       }
-      const wallHit = eng.raycastWall(ray.origin, ray.dir);
-      if (wallHit && wallHit.distance < 6) {
-        // Pedido do usuário: "ao apontar para uma parede, deve mostrar o
-        // ghost da porta como se ela já estivesse inserida na parede".
-        // ANTES passava `angulo: null` pra showGhostDoorWindow, que por sua
-        // vez tratava null como "não gira, só marca o ponto" (ver comentário
-        // em showGhostDoorWindow, engine3d.js) — o ghost ficava sempre de
-        // frente pra câmera/sem girar, em vez de deitado ALINHADO com a
-        // parede mirada, então não parecia nada uma porta encaixada.
-        // Corrigido calculando o MESMO ângulo que a peça de verdade vai
-        // receber ao clicar (Mapping.resolveDoorWindowPos: ângulo da parede,
-        // `atan2(dy,dx)`, mais `anguloExtra` — aqui, `_buildManualRot`, a
-        // rotação manual acumulada pelo botão do meio, ver handleMiddleClickAction).
+      const miraGP = this._miraConstrucao(ray);   /* [220ª] 1ª superfície da mira */
+      const wallHit = miraGP && miraGP.wall ? { wall: miraGP.wall, point: miraGP.wallPoint, distance: miraGP.t } : null;
+      if (miraGP && !miraGP.wall) {
+        let gx = miraGP.x, gz = miraGP.z;
+        if (this._isDoorSnapActiveNow() && Math.abs(miraGP.baseY) < 0.005) { const sn = eng.snapToFloorTileCenter?.(gx, gz); if (sn) { gx = sn.x; gz = sn.z; } }
+        eng.showGhostDoorWindow?.(gx, gz, this._resolveFreeAlignmentAngle(Math.atan2(ray.dir.z, ray.dir.x)), this._buildTool === 'porta', miraGP.baseY);
+        if (this._isDebugTransferidorAtivo()) eng.showRotationProtractor?.(gx, gz);
+      } else if (wallHit && wallHit.distance < 6) {
         const w = wallHit.wall;
         const wallAngulo = Math.atan2(w.y2 - w.y1, w.x2 - w.x1);
-        eng.showGhostDoorWindow?.(wallHit.point.x, wallHit.point.z, wallAngulo + this._buildManualRot, this._buildTool === 'porta');
+        eng.showGhostDoorWindow?.(wallHit.point.x, wallHit.point.z, wallAngulo + this._buildManualRot, this._buildTool === 'porta', +w.elevacaoBase || 0);
         // Transferidor de 8 divisões — mesmo recurso do ramo 'objeto' acima
         // (ver engine3d.js showRotationProtractor). Pedido do usuário,
         // 25/08/2026: sempre no chão e sempre alinhado pro norte — antes a
@@ -8178,9 +8562,17 @@ const View3D = {
     if (buf.length > 200) buf.splice(0, buf.length - 200);
     const el = this._v3dDebugListEl;
     if (!el) return;
-    const pertoDoFim = (el.scrollHeight - el.scrollTop - el.clientHeight) < 24;
-    el.textContent = buf.join('\n');
-    if (pertoDoFim) el.scrollTop = el.scrollHeight;
+    /* [340ª] "Busque por gargalos no app ('planta baixa' e 'Ver em 3D')": com a câmera girando, cada quadro juntava as 200 linhas, trocava o texto e lia scrollHeight (um layout forçado por quadro), mesmo com o painel 🐞 fechado — 0,8 ms/quadro medido no IF-mapa. Agora a escrita acontece no máximo a cada 200 ms e só com o painel à vista; fechado, o buffer guarda as linhas e o painel as mostra quando abrir. */
+    if (this._v3dDebugPend340) return;
+    this._v3dDebugPend340 = setTimeout(() => { this._v3dDebugPend340 = 0; this._v3dDebugEscrever340(); }, 200);
+  },
+  /** [340ª] escreve o buffer do debug no painel (só com ele à vista); chamado pelo temporizador de `_v3dLog` e ao mostrar o painel */
+  _v3dDebugEscrever340() {
+    const el2 = this._v3dDebugListEl, buf2 = this._v3dDebugBuf;
+    if (!el2 || !buf2 || el2.offsetParent === null) return;
+    const pertoDoFim = (el2.scrollHeight - el2.scrollTop - el2.clientHeight) < 24;
+    el2.textContent = buf2.join('\n');
+    if (pertoDoFim) el2.scrollTop = el2.scrollHeight;
   },
 
   /** [22/09/2026] NOVO — lógica de zoom (roda do mouse) de "Ver através desta Câmera" extraída de
@@ -8252,6 +8644,7 @@ const View3D = {
         const hidden = this._v3dDebugListEl.style.display === 'none';
         this._v3dDebugListEl.style.display = hidden ? '' : 'none';
         v3dDebugToggleBtn.textContent = hidden ? 'Ocultar' : 'Mostrar';
+        if (hidden) this._v3dDebugEscrever340(); /* [340ª] o texto só é escrito com o painel à vista */
       };
     }
     // [18/09/2026 UTC] NOVO (RODADA 150) — o painel inteiro passa a nascer
@@ -8392,6 +8785,7 @@ const View3D = {
         // sem timer nenhum (mesmo espírito da RODADA 141) — desligada em
         // `onPointerLockChange` assim que a saída assentar de vez (ver lá).
         this._pointerLockExitBlocking = true;
+        this._pointerLockExitBlockingT = performance.now();   /* [255ª] ver onMouseMove */
         // Salva o vetor de apontamento (yaw/pitch) atual da câmera ANTES do
         // navegador soltar o lock de verdade — pedido verbatim (rodada 141):
         // "o vetor de apontamento [...] deve ser guardado [...] volte com o
@@ -8550,6 +8944,10 @@ const View3D = {
       // do meio/re-clicar em 🧱 (ver handleMiddleClickAction/_selectBuildTool). Só a
       // Parede tem de fato uma "cadeia pendente" pra concluir; as outras
       // ferramentas colocam de uma vez no clique, sem estado pendente.
+      if (document.pointerLockElement === canvas && this._gcEntradaAtual?.() && !e.ctrlKey && !e.altKey && !e.metaKey) {   // [100ª] atalhos dos 2 botões do Guarda-Corpo (mouse travado na mira)
+        if (e.code === 'KeyG') { e.preventDefault(); this._gcEstruturaPadrao3D(); return; }
+        if (e.code === 'KeyB') { e.preventDefault(); this._gcAlternarLivre3D(); return; }
+      }
       if (e.code === 'Enter' && document.pointerLockElement === canvas && this._buildTool === 'parede' && this._wallChainStart) {
         this._wallChainStart = null;
         Utils.toast('Parede concluída ✓', { type: 'ok', duration: 1500 });
@@ -8885,6 +9283,8 @@ const View3D = {
         // ver o comentário grande junto a ele pro motivo (o `click` só
         // dispara DEPOIS do botão já ter sido solto, impossibilitando a
         // colocação contínua com Ctrl+segurar). Nada a fazer aqui agora.
+      } else if (this._buildTool === 'escavar' || this._buildTool === 'aterrar' || this._buildTool === 'rampa') {
+        this._subsoloClique(this._buildTool);   /* [220ª] subsolo ([221ª] rampa) */
       } else if (this._buildTool === 'tijolo-pintar') {
         // NOVO (07/09/2026) — "novas ideias" pedidas ("pintar tijolos já
         // colocados"): clique mira um tijolo JÁ colocado e aplica a
@@ -9098,12 +9498,14 @@ const View3D = {
       const hit = this._pickAtClientPoint(e.clientX, e.clientY, canvas);
       const obj = hit && hit.type === 'object' ? hit.ref : null;
       if (!obj || !(this._map?.objects || []).includes(obj)) return;
+      if (window.CamadasTrava && CamadasTrava.bloqueado(this._map, obj)) { Utils.toast('🔒 Este objeto está numa camada bloqueada.', { type: 'warn' }); return; }   // [224ª]
+      if (obj.fusaoId) { Utils.toast('🧩 Objeto fundido: mova pelo 2D (a fusão inteira) ou desfunda antes.', { type: 'warn' }); return; }   // [225ª]
       e.preventDefault(); e.stopImmediatePropagation();
       const planoY = (hit.pos && typeof hit.pos.y === 'number') ? hit.pos.y : 0;
       const pontoNoPlano = (ev) => {
         const rect = canvas.getBoundingClientRect();
         const custom = this._engine?._customRes;
-        const box = this._computeContainRect(rect, canvas.width, canvas.height, !!(custom && custom.fit === 'caber'));
+        const box = this._computeContainRect(rect, canvas.width, canvas.height, custom && custom.fit === 'original' ? 'original' : !!(custom && custom.fit === 'caber'));
         const ray = this._engine.rayFromScreenPoint(((ev.clientX - box.left) / box.width) * 2 - 1, -(((ev.clientY - box.top) / box.height) * 2 - 1));
         if (!ray || Math.abs(ray.dir.y) < 1e-6) return null;
         const t = (planoY - ray.origin.y) / ray.dir.y;
@@ -9176,7 +9578,9 @@ const View3D = {
       if (window.PisoCustomEdit?.mouseDown3D(this, e)) { e.preventDefault(); e.stopImmediatePropagation(); this._pisoSuppressClick = true; }
     };
     canvas.addEventListener('mousedown', onMouseDownPiso, true);
-    document.addEventListener('mouseup', (e) => { if (e.button === 0) window.PisoCustomEdit?.mouseUp3D(this); });
+    /* [255ª] handler nomeado (era anônimo e nunca saía em _unbindDesktopControls: +1 'mouseup' no document a cada entrada no Ver em 3D) */
+    const onMouseUpPiso = (e) => { if (e.button === 0) window.PisoCustomEdit?.mouseUp3D(this); };
+    document.addEventListener('mouseup', onMouseUpPiso);
     const onMouseDownTijolo = (e) => {
       if (e.button !== 0 || document.pointerLockElement !== canvas) return;
       if (this._buildTool !== 'tijolo') return;
@@ -9390,6 +9794,8 @@ const View3D = {
       // Pointer Lock, até `onPointerLockChange` confirmar (desliga a flag
       // lá). Checado ANTES até do guard de 1-evento abaixo (`_pointerLockReentering`,
       // que cobre a janela de ENTRADA/retomada, intacta desde a RODADA 141).
+      /* [255ª] ESC entregue mas o lock não saiu (o navegador não soltou): a trava não pode prender o giro para sempre */
+      if (this._pointerLockExitBlocking && document.pointerLockElement === canvas && (performance.now() - (this._pointerLockExitBlockingT || 0)) > 700) this._pointerLockExitBlocking = false;
       if (this._pointerLockExitBlocking) {
         // [18/09/2026 UTC] NOVO (RODADA 147) — painel de debug de câmera, ver
         // comentário grande em `onKeyDown` (Escape). mousemove DESCARTADO
@@ -9532,6 +9938,26 @@ const View3D = {
       if (this._yawPitchFrozen) {
         this._v3dLog?.(`mousemove DESCARTADO (_yawPitchFrozen) — dx=${Math.round(e.movementX || 0)} dy=${Math.round(e.movementY || 0)}`);
         return;
+      }
+      /* [255ª] Filtro do apontamento (salto ao ESC/clique). Causa reproduzida em teste (CDP + MouseEvent sintético): o Chrome entrega
+         `mousemove` com movementX/Y enormes (centenas de px num evento só) ao conceder/soltar o Pointer Lock e, no Windows, também
+         isolados no meio do jogo; o guard antigo descartava só o 1º evento depois do lock, então "1 movimento pequeno + o pico"
+         passava direto, e um pico logo antes do unlock sem keydown do ESC (o navegador às vezes o reserva) só era desfeito se fosse o
+         último. Agora: (1) por 160 ms e nos 3 primeiros eventos depois de o lock ser concedido, nada acima de 40 px gira a câmera;
+         (2) um evento acima do limite (250 px, ou o que 6000 px/s renderiam num quadro no FPS atual, até 600 px — com cena pesada o
+         Chrome junta os movimentos de um quadro inteiro num evento só) é descartado como pico; (3) cada giro aplicado entra num histórico curto, que o pointerlockchange de
+         saída usa para desfazer o que entrou nos últimos 150 ms (ver onPointerLockChange). */
+      {
+        const agoraF = performance.now();
+        const F = this._aimFiltro || (this._aimFiltro = { tLock: 0, hist: [] });
+        const mxF = e.movementX || 0, myF = e.movementY || 0, magF = Math.max(Math.abs(mxF), Math.abs(myF));
+        const fpsF = Math.max(4, Math.min(240, this._fpsSmoothed || 60));
+        const limiteF = Math.min(600, Math.max(250, 6000 / fpsF));
+        F.nAposLock = (F.nAposLock || 0) + 1;
+        if (((agoraF - (F.tLock || 0)) < 160 || F.nAposLock <= 3) && magF > 40) { this._v3dLog?.(`mousemove DESCARTADO (logo após o lock) — dx=${Math.round(mxF)} dy=${Math.round(myF)}`); return; }
+        if (magF > limiteF) { this._v3dLog?.(`mousemove DESCARTADO (pico > ${Math.round(limiteF)} px) — dx=${Math.round(mxF)} dy=${Math.round(myF)}`); return; }
+        F.hist.push({ t: agoraF, yaw: this._camera.yaw, pitch: this._camera.pitch });
+        if (F.hist.length > 48) F.hist.shift();
       }
       this._camLastMoveSnapshot = { yaw: this._camera.yaw, pitch: this._camera.pitch, t: performance.now() };
       this._camera.yaw += (e.movementX || 0) * 0.0022;
@@ -9734,6 +10160,26 @@ const View3D = {
           this._pointerLockSavedPitch = this._camera.pitch;
           this._v3dLog?.('pointerlockchange → saiu SEM keydown ESC ter rodado — "salto" desfeito (fallback)');
         }
+        /* [255ª] pose definitiva ao soltar: com o keydown do ESC entregue, a pose gravada nele (nenhum giro entrou depois, ver
+           _pointerLockExitBlocking); sem ele, desfaz TODO giro aplicado nos últimos 150 ms (o fallback acima só desfazia o último
+           evento — 2 picos seguidos sobreviviam). Depois disso a pose gravada é descartada: o clique de volta retoma a pose ATUAL
+           (antes ele reaplicava a pose do ESC, desfazendo o voo da busca feito com o mouse solto — o "salto" ao pousar e clicar). */
+        if (this._camera) {
+          const F = this._aimFiltro, agoraS = performance.now();
+          let poseS = null;
+          if (this._pointerLockExitBlocking && this._pointerLockSavedYaw != null) poseS = { yaw: this._pointerLockSavedYaw, pitch: this._pointerLockSavedPitch };
+          else if (F && F.hist.length) {
+            /* janela de 150 ms ou 2,5 quadros (cena pesada: o pointerlockchange chega um quadro inteiro depois do pico), até 1 s */
+            const janelaS = Math.min(1000, Math.max(150, 2500 / Math.max(1, this._fpsSmoothed || 60)));
+            poseS = F.hist.find((p) => agoraS - p.t <= janelaS) || null;
+          }
+          if (poseS) {
+            this._v3dLog?.(`pointerlockchange → pose ao soltar fixada (Δyaw=${((this._camera.yaw - poseS.yaw) * 180 / Math.PI).toFixed(2)}°)`);
+            this._camera.yaw = poseS.yaw; this._camera.pitch = poseS.pitch;
+          }
+          if (F) F.hist.length = 0;
+          this._pointerLockSavedYaw = null; this._pointerLockSavedPitch = null;
+        }
         // [18/09/2026 UTC] NOVO (RODADA 142) — a saída ACABOU de assentar de
         // vez (é exatamente isso que este `if` detecta) — desliga
         // `_pointerLockExitBlocking` (ligada no `keydown` do ESC, ver
@@ -9758,6 +10204,7 @@ const View3D = {
         // [18/09/2026 UTC] NOVO (RODADA 147) — painel de debug de câmera, ver
         // comentário grande em `onKeyDown` (Escape).
         this._v3dLog?.('pointerlockchange → entrou');
+        { const F = this._aimFiltro || (this._aimFiltro = { tLock: 0, hist: [] }); F.tLock = performance.now(); F.nAposLock = 0; F.hist.length = 0; }   /* [255ª] janela pós-lock do filtro (onMouseMove): 160 ms e os 3 primeiros eventos */
         // Pointer Lock CONCEDIDO de verdade neste canvas — religa a flag
         // (idempotente com o `onClick`) pra garantir que o `mousemove`
         // sintético do SO recentralizando o cursor seja descartado, não
@@ -9781,6 +10228,9 @@ const View3D = {
       const camTravada = !!this._fotoCamMode;
       lockBadge.classList.toggle('m3d-hidden', modelerActive || camTravada);
       lockBadge.classList.toggle('locked', document.pointerLockElement === canvas);
+      /* [221ª] "as opções do cabeçalho só devem aparecer quando se pressionar ESC (mesma tela em que aparece a mensagem 'Clique para interagir
+         com o cenário 3D')" — interagindo (pointer lock) o cabeçalho some; solto, volta. No Modelador ele continua. */
+      { const wrap3 = this._container && (this._container.querySelector('.view3d-wrap') || this._container); if (wrap3) wrap3.classList.toggle('v3d-jogando', document.pointerLockElement === canvas && !modelerActive); }
     };
     document.addEventListener('pointerlockchange', onPointerLockChange);
     onPointerLockChange();
@@ -9803,6 +10253,7 @@ const View3D = {
       document.removeEventListener('mousemove', onMouseMove);
       canvas.removeEventListener('wheel', onWheel);
       document.removeEventListener('pointerlockchange', onPointerLockChange);
+      document.removeEventListener('mouseup', onMouseUpPiso);   /* [255ª] */
     };
   },
 
@@ -9888,7 +10339,7 @@ const View3D = {
     // nunca chegava a ser respeitada aqui, só em _placeWithBuildTool (que já
     // usa _layerIdParaNovosItens() corretamente). Basta passar o mesmo
     // resolvedor de camada aqui também.
-    const novo = Mapping.addObject(this._map, x, y, null, { layerId: this._layerIdParaNovosItens() });
+    const novo = Mapping.addObject(this._map, x, y, null, { layerId: this._layerIdParaNovosItens(), malha317: 'Cubo', nome: Mapping._nextObjectName(this._map, 'Cubo') });   /* [317ª] título "🧊 Cubo — malha 3D editável" (antes: "Retângulo/quadrado desenhado") */
     Modeler3D.ensureCustomMesh(novo);
     Mapping.updateObject(this._map, novo.id, { customMesh: novo.customMesh, customMeshXform: novo.customMeshXform, forma: novo.forma, largura: novo.largura, profundidade: novo.profundidade, altura: novo.altura });
     DB.saveMap(this._map);
@@ -9934,6 +10385,18 @@ const View3D = {
     return t;
   },
 
+  /** [252ª] Botões de Lâmpada e de Outros (Armadura, Lattice, Vazio, Alto-falante) da aba "Criar": cria o objeto de verdade
+   *  (js/objetos/od-elementos-cena.js) à frente da câmera e abre o painel de propriedades dele. */
+  _criarElementoCena(entry) {
+    if (!this._map) { Utils.toast?.('Nenhum ambiente/mapa selecionado.', { type: 'warn' }); return null; }
+    ModelerUI.toggleSidebar(this);
+    const [tipo, modelo] = entry.cena, o = window.ElementosCena.criar(this, tipo, modelo);
+    if (!o) return null;
+    try { History.push({ label: 'criar ' + entry.label, undo: async () => { Mapping.removeObject(this._map, o.id); DB.saveMap(this._map); this._rebuildScene(); }, redo: async () => { this._map.objects.push(o); DB.saveMap(this._map); this._rebuildScene(); } }); } catch (e) { /* ignora */ }
+    Utils.toast?.((entry.icone || '') + ' ' + entry.label + ' criado — ajuste no painel de propriedades (clique nele no Modo Edição).', { type: 'ok', duration: 2600 });
+    return o;
+  },
+
   _createPrimitiveObjectAndEnter(entry) {
     if (typeof Modeler3D === 'undefined') { Utils.toast?.('Modelador 3D não carregado.', { type: 'danger' }); return; }
     if (!this._map) { Utils.toast?.('Nenhum ambiente/mapa selecionado.', { type: 'warn' }); return; }
@@ -9956,7 +10419,7 @@ const View3D = {
       Utils.toast?.('🔤 Texto criado — aparece no 2D e no 3D. Edite as definições na aba "Texto" da barra lateral.', { type: 'ok' });
       return t;
     }
-    const novo = Mapping.addObject(this._map, x, y, null, { layerId: this._layerIdParaNovosItens() });
+    const novo = Mapping.addObject(this._map, x, y, null, { layerId: this._layerIdParaNovosItens(), malha317: entry.label || 'Primitiva', nome: Mapping._nextObjectName(this._map, entry.label || 'Primitiva') });   /* [317ª] nome e título da primitiva que gerou a malha */
     const malha = entry.gerar({ ...entry.defaultParams });
     const customMesh = {
       vertices: malha.vertices.map((v) => v.slice()),
@@ -9972,6 +10435,8 @@ const View3D = {
       altura: Math.max(0.05, bb.maxY - bb.minY),
       cor: novo.cor || '#8a92a3',
     };
+    /* [252ª] Plano, Círculo e Grade são chatos (altura 0): nasciam exatamente na altura do chão e brigavam com ele (z-fighting). Ficam 1 cm acima. */
+    if (bb.maxY - bb.minY < 0.005) patch.elevacao = (+novo.elevacao || 0) + 0.01;
     Mapping.updateObject(this._map, novo.id, patch);
     DB.saveMap(this._map);
     this._rebuildScene();
@@ -10119,6 +10584,7 @@ const View3D = {
    *  função só REPLICA a matemática dele pra saber onde o mouse "realmente"
    *  cai dentro da imagem. */
   _computeContainRect(rect, intrinsicW, intrinsicH, contain) {
+    if (contain === 'original' && intrinsicW && intrinsicH) return { left: rect.left + (rect.width - intrinsicW) / 2, top: rect.top + (rect.height - intrinsicH) / 2, width: intrinsicW, height: intrinsicH };   /* [227ª] */
     if (!contain || !intrinsicW || !intrinsicH || !rect.width || !rect.height) {
       return { left: rect.left, top: rect.top, width: rect.width, height: rect.height };
     }
@@ -10134,6 +10600,26 @@ const View3D = {
     const h = rect.width / contentRatio;
     const top = rect.top + (rect.height - h) / 2;
     return { left: rect.left, top, width: rect.width, height: h };
+  },
+
+  /** [329ª] pedido verbatim: "Nas 'configurações 3D', ao mudar a resolução, no campo 'Resolução de renderização', a parte textual das
+   *  medidas acabam ficando desalinhadas. Acabam não ficando na posição certa, encima da sua própria medida, dependendo do ângulo da câmera.
+   *  A resolução de teste foi 550px (horizontal) por 350px (vertical)." — com uma resolução personalizada em "Caber" (ou "Original"), a
+   *  imagem 3D ocupa só um retângulo DENTRO do canvas (barras pretas nos lados), mas os rótulos HTML (textos das medidas da Trena 3D, das
+   *  paredes, fichas) eram posicionados como se a imagem ocupasse o canvas inteiro — o erro crescia do centro para as bordas, por isso
+   *  "dependendo do ângulo". Esta é a caixa REAL da imagem em px da janela (a mesma conta do clique, _computeContainRect). */
+  _caixaImagem3D329(canvas) {
+    const principal = this._container?.querySelector('#v3d-canvas'), cv = canvas || principal; if (!cv) return null;
+    const rect = cv.getBoundingClientRect(), custom = cv === principal || (this._engine && this._engine.renderer && cv === this._engine.renderer.domElement) ? this._engine?._customRes : null;
+    const contain = custom && custom.fit === 'original' ? 'original' : !!(custom && custom.fit === 'caber');
+    return this._computeContainRect(rect, cv.width, cv.height, contain);
+  },
+  /** [329ª] ponto projetado (NDC de Vector3.project) → px; relativo a `relEl` (ou à janela, sem ele) */
+  _ndcParaTela329(v, relEl) {
+    const b = this._caixaImagem3D329(); if (!b) return null;
+    let x = b.left + (v.x * 0.5 + 0.5) * b.width, y = b.top + (-v.y * 0.5 + 0.5) * b.height;
+    if (relEl) { const r = relEl.getBoundingClientRect(); x -= r.left; y -= r.top; }
+    return { x, y };
   },
 
   _pickAtClientPoint(clientX, clientY, canvasEl) {
@@ -10158,7 +10644,7 @@ const View3D = {
     // devolve o próprio `rect` sem alteração — zero mudança de comportamento
     // nesses casos.
     const custom = this._engine?._customRes;
-    const contain = !!(custom && custom.fit === 'caber');
+    const contain = custom && custom.fit === 'original' ? 'original' : !!(custom && custom.fit === 'caber');
     const box = this._computeContainRect(rect, canvas.width, canvas.height, contain);
     if (!box.width || !box.height) return null;
     if (clientX < box.left || clientX > box.left + box.width
@@ -10197,6 +10683,7 @@ const View3D = {
     let hit = this._engine.pickFromRay(ray.origin, ray.dir);
     if (!hit || !hit.ref) return;
     const _v3dCtx = { view3d: this, DB: window.DB, Utils: window.Utils, map: this._map };
+    try { if (window.Cena) Cena._disparar(hit.ref, evento === 'DoubleClick' ? 'dblclick' : evento === 'Contextmenu' ? 'contextmenu' : String(evento).toLowerCase(), { origem: '3d', tipo: hit.type }); } catch (_) { /* ignora */ }   /* [216ª] */
     // [14/09/2026] NOVO — porta/janela (hit.type 'porta'/'janela') não têm
     // `hit.ref.tipo` com esse valor literal (`tipo` ali é o TIPO DE
     // CATÁLOGO da porta/janela, ex. 'lisa'/'correr_2folhas' — ver
@@ -10225,6 +10712,20 @@ const View3D = {
     }
     const chave = hit.type === 'fotoPin' ? 'fotopin'
       : hit.type === 'porta' ? 'porta' : hit.type === 'janela' ? 'janela' : (hit.ref.tipo || '_generic');
+    /* [224ª/225ª] vaso: a peça mirada (tampa / assento / caixa) fica em this._ultimaParte3D para o SCRIPT padrão do vaso (Gatilho "Ao Clicar
+       Duas Vezes", como a porta "Padrão (madeira)"). Vaso sem esse script (criado antes da 225ª): a mesma ação é feita direto aqui. */
+    this._ultimaParte3D = null;
+    if (evento === 'DoubleClick' && hit.type === 'object' && window.BathroomSanitarySystem && BathroomSanitarySystem.parteVasoSob) {
+      try {
+        const parte = BathroomSanitarySystem.parteVasoSob(this._engine, hit.ref, ray.origin, ray.dir);
+        if (parte) {
+          this._ultimaParte3D = parte;
+          const comps = window.Components?.ensureComponents?.(hit.ref) || [];
+          const temScript = comps.some((c) => c.type === 'EventTrigger' && c.enabled !== false && (c.events || []).some((ev) => ev.event === 'onDoubleClick'));
+          if (!temScript) { BathroomSanitarySystem.acaoParteVaso(hit.ref, parte, { grausPorSeg: BathroomSanitarySystem.velocidadeDuploClique(this._ultimoIntervaloDuploCliqueMs) }); return; }
+        }
+      } catch (err) { console.warn('[View3D] vaso duplo clique', err); }
+    }
     window.ObjectAssets?.dispatchMouseEvent3D(evento, chave, hit.ref, _v3dCtx);
     // [14/09/2026] NOVO — pedido: expor `onDoubleClick` pro sistema de
     // Componentes (EventTrigger), MESMO caminho que `_tryPick` já usa pro
@@ -10620,7 +11121,7 @@ const View3D = {
       if (topo) { v = new THREE.Vector3(topo.x, topo.y + 0.1, topo.z).project(cam); if (v.z > 1 || v.z < -1) v = null; }
       if (!v) { f.el.style.display = 'none'; f.marcador.style.display = 'none'; f.linha.style.display = 'none'; return; }
       f.el.style.display = ''; f.marcador.style.display = ''; f.linha.style.display = '';
-      const mx = (v.x * 0.5 + 0.5) * W, my = (-v.y * 0.5 + 0.5) * H;
+      const q329 = this._ndcParaTela329(v, camada), mx = q329 ? q329.x : (v.x * 0.5 + 0.5) * W, my = q329 ? q329.y : (-v.y * 0.5 + 0.5) * H;   /* [329ª] caixa real da imagem */
       f.marcador.style.left = mx + 'px'; f.marcador.style.top = my + 'px';
       // [30/09/2026] MUDADO (14ª rodada) — SEM clamp nas bordas: o cartão fica logo acima da bolinha e sai da tela junto com o
       // objeto (recortado pela camada com overflow:hidden), em vez de "escorregar" pelos cantos.
@@ -10683,7 +11184,7 @@ const View3D = {
       const acess = RM.fromObjeto(obj).acessorios();
       const linhasA = acess.length ? acess.map((a) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:3px 0"><span>${a.id === (parte || '').slice(10) ? '👉 ' : ''}${esc((C.ACESSORIOS[a.tipo] && C.ACESSORIOS[a.tipo].rotulo) || a.tipo)} — U${a.uInicial}${a.alturaU > 1 ? '–' + (a.uInicial + a.alturaU - 1) : ''}</span><button type="button" data-ra="${esc(a.id)}" style="${btnCss}">Remover</button></div>`).join('')
         : '<div style="opacity:.6;padding:3px 0">Nenhum equipamento instalado.</div>';
-      el.innerHTML = `<div style="font-weight:600;margin-bottom:6px">🗄️ Rack — montagem</div>${miradaHtml}${linhas}
+      el.innerHTML = `<div class="rk-cab350" style="font-weight:600;margin:-12px -12px 6px;padding:8px 12px;cursor:move;user-select:none;border-bottom:1px solid #3a4250;border-radius:10px 10px 0 0;background:#1b2130" title="Arraste pelo título para mudar a janela de lugar">🗄️ Rack — montagem <span style="font-weight:400;opacity:.6;font-size:11px">(arraste por aqui)</span></div>${miradaHtml}${linhas}
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0 3px;border-top:1px solid #3a4250;margin-top:6px"><span>Traseira: <b>${tt === 'chapa' ? 'chapa metálica' : 'porta'}</b></span><button type="button" data-rt="1" style="${btnCss}">Trocar</button></div>
         <div style="font-weight:600;margin:8px 0 2px;border-top:1px solid #3a4250;padding-top:6px">Acessórios</div>${linhasA}${redeHtml}
         <div style="display:flex;gap:8px;margin-top:10px"><button type="button" data-rd="1" style="${btnCss}">Desmontar tudo</button><button type="button" data-rm="1" style="${btnCss}">Montar tudo</button><span style="flex:1"></span><button type="button" data-rf="1" style="${btnCss}">Ficha do objeto</button><button type="button" data-rc="1" style="${btnCss}">Fechar</button></div>
@@ -10703,11 +11204,14 @@ const View3D = {
       el.querySelector('[data-rf]').onclick = () => { fechar(); if (hit) this._tryPick(hit); };
     };
     const onKey = (e) => { if (e.code === 'Escape') { e.preventDefault(); e.stopPropagation(); fechar(); } };
-    const onFora = (e) => { if (!el.contains(e.target)) fechar(); };
+    /* [350ª] "a janela do rack deve ser arrastável pelo título": não fecha mais ao clicar fora (Esc ou Fechar fecham); o título arrasta a janela */
+    const onFora = () => {};
     this._container.appendChild(el);
     render();
     window.addEventListener('keydown', onKey, true);
-    setTimeout(() => document.addEventListener('mousedown', onFora, true), 0);
+    { let arr = null; el.addEventListener('pointerdown', (e) => { const cab = e.target.closest('.rk-cab350'); if (!cab) return; const r = el.getBoundingClientRect(), pr = this._container.getBoundingClientRect(); el.style.transform = 'none'; el.style.left = (r.left - pr.left) + 'px'; el.style.top = (r.top - pr.top) + 'px'; arr = { x: e.clientX, y: e.clientY, l: r.left - pr.left, t: r.top - pr.top }; cab.setPointerCapture && cab.setPointerCapture(e.pointerId); e.preventDefault(); e.stopPropagation(); });
+      el.addEventListener('pointermove', (e) => { if (!arr) return; el.style.left = (arr.l + e.clientX - arr.x) + 'px'; el.style.top = Math.max(0, arr.t + e.clientY - arr.y) + 'px'; });
+      el.addEventListener('pointerup', () => { arr = null; }); }
   },
 
   /** [18/09/2026 UTC] RODADA 166 -- clique ESQUERDO no MODO EDICAO: mostra as OPCOES do que esta na
@@ -10716,7 +11220,7 @@ const View3D = {
   _cliqueEdicao3D() {
     if (!this._engine || !this._camera) return;
     const ray = this._engine.centerRay(this._camera);
-    const hit = this._engine.pickFromRay(ray.origin, ray.dir);
+    const hit = this._engine.pickEdicao ? this._engine.pickEdicao(ray.origin, ray.dir) : this._engine.pickFromRay(ray.origin, ray.dir);   /* [243ª] inclui paredes */
     if (!hit) return;
     const RE = window.RedeEquip;
     const ehRack = hit.type === 'object' && hit.ref && hit.ref.tipo === 'rack' && !!window.RackModular;
@@ -10732,43 +11236,8 @@ const View3D = {
       }
       if (ehRede) { this._openRedeMenu(hit.ref, ray); return; }
     }
-    // [28/09/2026] NOVO -- "Exploded View Assembly" do gabinete de hardware (pedido verbatim:
-    // "Preciso implementar um sistema mecânico e interativo de um gabinete de computador [...]
-    // onde o usuário pode interagir e montar/desmontar as peças reais através de cliques na
-    // tela"). MESMA técnica do Rack acima (2º raycast restrito, `hardwarePecaSob`, ver
-    // js/objecttypes/hardware-gabinete.js): se o clique (Modo Edição) bateu numa peça REMOVÍVEL do
-    // gabinete, alterna ela (monta<->desmonta, com animação de trilho -- ver
-    // `ExplodedAssembly.tick`, já rodando no loop principal acima) em vez de abrir a ficha padrão
-    // do objeto. Clique na estrutura central (não removível) ou fora de qualquer peça cai no
-    // `_tryPick` de sempre (ficha do objeto).
-    const ehHardwareGabinete = hit.type === 'object' && hit.ref && hit.ref.tipo === 'pc_gabinete' && !!window.HardwareExploded;
-    if (ehHardwareGabinete) {
-      // [28/09/2026] NOVO -- botão de ligar/desligar tem PRIORIDADE sobre as tampas (pedido
-      // verbatim: "Observe como o objeto Switch liga/desliga. O Gabinete deve ser do mesmo jeito,
-      // só que deve estar apontando para o botão ligar/desligar. Use pixel perfect para isso.").
-      // `hardwareBotaoPowerSob` faz um raycast REAL (triângulo-a-triângulo, não o OBB grosso das
-      // tampas) só contra a malha pequena do botão -- então só aciona quando o usuário mira nele
-      // de verdade, do jeito que o modo 'pixelperfect' de "Configurações 3D" já faz pro resto da
-      // cena.
-      if (this._engine.hardwareBotaoPowerSob?.(hit.ref, ray.origin, ray.dir)) {
-        if (this._hardwareConfirmaDuploClique(hit.ref.id + ':power')) {
-          const assembly = this._engine.hardwareAssemblyDe?.(hit.ref);
-          if (assembly) {
-            const ligado = assembly.alternarEnergia();
-            Utils.toast(ligado ? 'Gabinete ligado.' : 'Gabinete desligado.', { type: 'ok', duration: 1400 });
-          }
-        }
-        return;
-      }
-      const peca = this._engine.hardwarePecaSob?.(hit.ref, ray.origin, ray.dir);
-      if (peca) {
-        if (this._hardwareConfirmaDuploClique(hit.ref.id + ':' + peca)) {
-          const assembly = this._engine.hardwareAssemblyDe?.(hit.ref);
-          if (assembly) assembly.alternarPeca(peca);
-        }
-        return;
-      }
-    }
+    // [152ª rodada] o antigo "Exploded View Assembly" do gabinete saiu: o simulador de PC novo (js/pc/pc-3d.js) trata o clique pelo
+    // ObjectAssets.dispatchClick3D (botão POWER, tampa, peças, portas, tela) logo abaixo, via _tryPick.
     // [30/09/2026] CORRIGIDO — 17ª rodada, pedido verbatim: "No 'Modo Edição', ao clicar em uma objeto, aparece direto a janela de patrimônio, não deve ser assim. Deve aparecer a janela de opções". Causa raiz: o clique de Edição reaproveitava _tryPick, que tem atalho 'objeto com patrimônio => abre a ficha do patrimônio'. Agora passa modoEdicao:true e o atalho é pulado. [18ª rodada: a edição da 17ª tinha ficado só pela metade — esta linha, a assinatura de _tryPick e o método _abrirPatrimoniosDoObjeto3D não tinham sido gravados, causando 'opts is not defined'.]
     this._tryPick(hit, { modoEdicao: true });
   },
@@ -10827,7 +11296,10 @@ const View3D = {
       const ray = this._engine.centerRay(this._camera);
       hit = this._engine.pickFromRay(ray.origin, ray.dir);
     }
+    /* [252ª] clicar fora de um Texto tira a seleção do Texto (a aba vertical "Texto" só mostra as configurações com um Texto selecionado) */
+    if (this._textoAlvoId && !(hit && hit.type === 'object' && hit.ref && hit.ref.tipo === 'texto3d')) { this._textoAlvoId = null; try { ModelerUI.refreshSharedSidebar(this); } catch (_) {} }
     if (!hit) return;
+    try { if (window.Cena && hit.ref) Cena._disparar(hit.ref, 'click', { origem: '3d', tipo: hit.type }); } catch (_) { /* ignora */ }   /* [216ª] evento 'click' por script */
     // [71ª rodada] Selecionar (clicar/mirar) um Texto entre vários faz a aba vertical "Texto" passar a editar ESTE Texto. Antes o alvo só era gravado em
     // _showObjectCard3D, que não roda quando o Modelo do tipo trata o clique (ObjectAssets.dispatchClick3D) nem quando há gatilho onClick.
     // [73ª rodada] o gizmo 3D (setas X/Y/Z) acompanha o Texto selecionado; selecionar outra coisa o esconde.
@@ -10870,7 +11342,7 @@ const View3D = {
     // Quem decide o cartão é `ObjectAssets.dispatchClick3D` (js/objectassets.js),
     // lendo o Modelo do tipo (assets/modelos/*.model.js) ou a instância própria
     // do objeto (assets/instancias/*.instance.js).
-    const _v3dCtx = { view3d: this, DB: window.DB, Utils: window.Utils, map: this._map };
+    const _v3dCtx = { view3d: this, DB: window.DB, Utils: window.Utils, map: this._map, modoEdicao: !!(opts && opts.modoEdicao) };   /* [313ª] o Modelo do tipo/Elétrica sabem se é Navegação (usar) ou Edição (editar) */
     // NOVO (03/09/2026), pedido verbatim: "deve ser possível interagir com
     // o objeto da foto tirada" — ver o retângulo texturizado + pickable
     // 'fotoPin' criados em engine3d.js setScene (bloco "fotos vinculadas ao
@@ -10921,6 +11393,7 @@ const View3D = {
     // ignorado aqui de propósito (mesmo comportamento de antes: sem
     // cartão), só o aglomerado fundido ganhou o novo cartão.
     else if ((hit.type === 'porta' || hit.type === 'janela') && hit.ref) { if (opts && opts.modoEdicao) this._showAberturaCard3D(hit); } // [66ª] Modo Edição: cartão de opções da porta/janela
+    else if (hit.type === 'wall' && hit.ref && opts && opts.modoEdicao) this._showParedeCard3D(hit);   // [227ª] Modo Edição: janela de opções da parede
     else if (hit.type === 'tijolo' && hit.id === 'tijolos-merged') this._showTijoloAglomeradoCard3D();
     else if (hit.type === 'tijolo') { /* tijolo individual (cunha/textura) — sem cartão próprio ainda, evita cair no cartão de item genérico abaixo */ }
     else this._showFlashcard3D(hit.ref); // item (ou pickable antigo sem `type`, por segurança)
@@ -11051,6 +11524,48 @@ const View3D = {
    *  caíam no último `else` (`_showFlashcard3D`, ficha de ITEM/patrimônio) e nada aparecia. Agora, no Modo Edição, abrem este cartão de opções
    *  (mesmo estilo `flashcard3d-overlay`): 📐 Propriedades (nome, tipo, largura, altura, altura do chão, abertura da porta, cor — grava no mapa e
    *  reconstrói a cena), 🧩 Scripts e 🗑️ Excluir. Se existir um Modelo próprio (assets/modelos/porta.model.js / janela.model.js) com `onModelClick`, ele manda. */
+  /** [227ª] "No 'Modo Edição', ao clicar apontando para uma parede, deve aparecer a janela com as opções, dentre elas, a opção de propriedades."
+   *  Cartão no mesmo estilo dos outros (flashcard3d-overlay): 📐 Propriedades (a MESMA janela do 2D: espessura, altura, comprimento, cor,
+   *  material — inclusive o tijolo laminado —, curvatura, camada, scripts), 🧩 Scripts e 🗑️ Excluir. */
+  _showParedeCard3D(hit) {
+    document.exitPointerLock?.();
+    const w = (this._map.walls || []).find((x) => x.id === hit.ref.id) || hit.ref;
+    this._container.querySelectorAll('.flashcard3d-overlay').forEach((x) => x.remove());
+    const el = document.createElement('div'); el.className = 'flashcard3d-overlay v3d-parede-card';
+    const L = Math.hypot(w.x2 - w.x1, w.y2 - w.y1);
+    /* [359ª] "Esses valores devem ser os exatos que aparecem nas propriedades, não arredondados." — Utils.fmtExato, como os campos Comprimento
+       e Altura da janela de propriedades (antes arredondava a 1 cm); com o topo inclinado (alturaFim359), mostra as duas alturas */
+    el.innerHTML = `<div style="text-align:center;font-weight:700;margin-bottom:4px">🧱 ${Utils.escapeHtml(w.nome || 'Parede')}</div>
+      <div style="text-align:center;font-size:12px;opacity:.8;margin-bottom:8px" data-dim359 title="[359ª] Os mesmos valores dos campos Comprimento e Altura da janela de propriedades (sem arredondar)">${String(Utils.fmtExato ? Utils.fmtExato(+L.toFixed(6)) : +L.toFixed(6)).replace('.', ',')} m × ${String(Utils.fmtExato ? Utils.fmtExato(+w.height || 2.6) : (+w.height || 2.6)).replace('.', ',')}${w.alturaFim359 != null && w.alturaFim359 !== '' ? ' → ' + String(Utils.fmtExato ? Utils.fmtExato(+w.alturaFim359) : +w.alturaFim359).replace('.', ',') : ''} m</div>
+      <button class="btn block sm" data-a="props" title="Abre a janela de propriedades da parede (a mesma do mapa 2D)">📐 Propriedades</button>
+      <button class="btn block sm secondary" data-a="excluir" style="margin-top:6px">🗑️ Excluir parede</button>
+      <button class="btn block sm secondary" data-a="fechar" style="margin-top:6px">Fechar</button>`;
+    ['mousedown', 'pointerdown', 'click', 'dblclick', 'wheel', 'keydown', 'contextmenu'].forEach((ev) => el.addEventListener(ev, (e) => e.stopPropagation()));
+    this._container.appendChild(el);
+    el.querySelector('[data-a="fechar"]').onclick = () => el.remove();
+    el.querySelector('[data-a="props"]').onclick = () => { el.remove(); this._abrirPropsParede3D(w); };
+    el.querySelector('[data-a="excluir"]').onclick = () => {
+      if (window.CamadasTrava && CamadasTrava.bloqueado(this._map, w)) { Utils.toast('🔒 Esta parede está numa camada bloqueada.', { type: 'warn' }); return; }
+      el.remove(); this._confirmDeleteHit({ type: 'wall', ref: w, id: w.id });
+    };
+  },
+  _abrirPropsParede3D(w) {
+    const MV = window.MapView; if (!MV || typeof MV._openWallPanel !== 'function') { Utils.toast('A janela de propriedades da parede não está disponível.', { type: 'warn' }); return null; }
+    this._ensureObjectPanelInfraFromMapView();
+    ['_openWallPanel', '_camadaFieldHtml', '_wireCamadaField', '_wallStyleDefaults', '_paredePosicaoHtml284', '_paredePosicaoWire284', '_secaoHtml'].forEach((n) => {   /* [284ª] + seção Posição da parede */ if (typeof this[n] !== 'function' && typeof MV[n] === 'function') this[n] = MV[n]; });
+    if (!this._renderer) this._renderer = { selectedDoorId: null, selectedWindowId: null, selectedWallId: null, view: { zoom: 1, rot: 0 }, worldToScreen: () => ({ x: -1e6, y: -1e6 }), render() {}, _computeItemAssocIndex: () => new Map() }   /* [243ª] sem isto, depois de abrir a parede/porta no 3D a janela dos OBJETOS não abria mais (ObjectPanelCard.build chamava _computeItemAssocIndex do stub) */;
+    const vivo = (this._map.walls || []).find((x) => x.id === w.id) || w;
+    this._wallPanelEl = null;
+    try { this._openWallPanel(vivo); } catch (e) { console.warn('[View3D] propriedades da parede', e); Utils.toast('Não consegui abrir as propriedades da parede.', { type: 'warn' }); return null; }
+    const panel = this._wallPanelEl; if (!panel) return null;
+    panel.style.zIndex = 60;
+    ['mousedown', 'pointerdown', 'click', 'dblclick', 'wheel', 'keydown', 'keyup', 'contextmenu'].forEach((ev) => panel.addEventListener(ev, (e) => e.stopPropagation()));
+    let t = 0; const refazer = () => { clearTimeout(t); t = setTimeout(() => { try { this._rebuildScene(); } catch (e) { /* ignora */ } try { window.MapView && MapView._externoMudou && MapView._externoMudou(); } catch (e) { /* ignora */ } }, 120); };
+    ['input', 'change'].forEach((ev) => panel.addEventListener(ev, refazer));
+    panel.addEventListener('click', (e) => { if (e.target.closest('button')) refazer(); });
+    try { const r = panel.getBoundingClientRect(), fo = Utils.fixedOrigin ? Utils.fixedOrigin(panel) : { w: innerWidth, h: innerHeight }; panel.style.right = 'auto'; panel.style.left = Math.max(10, fo.w - (r.width || 300) - 24) + 'px'; panel.style.top = '70px'; } catch (e) { /* ignora */ }
+    return panel;
+  },
   _showAberturaCard3D(hit) {
     document.exitPointerLock?.();
     const ehPorta = hit.type === 'porta';
@@ -11069,8 +11584,90 @@ const View3D = {
     window.CardSystem?.mount(this._container, 'object', ent, ctx);
   },
 
-  /** [66ª rodada] Janela de propriedades da porta/janela no 3D (ver `_showAberturaCard3D`). Cada campo grava no mapa e reconstrói a cena ao confirmar. */
+  /** [224ª] Texto do rodapé para o alvo da mira: "🎯 Nome · Tipo". */
+  /** [227ª] "ao apontar para uma medida, deve aparecer, no rodapé, o nome e o tipo também" — as medidas da Trena 3D não entram no hoverPick
+   *  do motor (raycast próprio); a mira testa o grupo delas no máximo a cada 150 ms quando não há outro alvo. */
+  _textoMiraTrena() {
+    const T3 = this._trena3D; if (!T3 || !this._engine || !this._camera) return '';
+    const agora = performance.now();
+    if (this._miraTrena && agora - this._miraTrena.t < 150) return this._miraTrena.txt;
+    let txt = '';
+    try {
+      const ray = this._engine.centerRay?.(this._camera), h = ray ? T3.pickAtRay(ray) : null;
+      if (h) {
+        const md = (this._map && this._map.medidas2d || []).find((m) => m.id === h.medidaId) || {};
+        const e = (T3._trena3DEntries || []).find((x) => x.id === h.medidaId || (x.medida && x.medida.id === h.medidaId));
+        let comp = '';
+        if (e && e.p1 && e.p2) { const L = Math.hypot(e.p2.x - e.p1.x, e.p2.y - e.p1.y, e.p2.z - e.p1.z); comp = ' · ' + (L < 1 ? Math.round(L * 1000) / 10 + ' cm' : (Math.round(L * 1000) / 1000).toString().replace('.', ',') + ' m'); }
+        txt = '🎯 ' + (md.nome || 'Medida') + ' · Medida da Trena 3D' + comp;
+      }
+    } catch (err) { txt = ''; }
+    this._miraTrena = { t: agora, txt };
+    return txt;
+  },
+  _textoMira(hit) {
+    if (!hit) return '';
+    const r = hit.ref || {}, TIPOS = { wall: 'Parede', porta: 'Porta', janela: 'Janela', floor: 'Chão', item: 'Patrimônio', fotoPin: 'Foto (câmera)', piso: 'Piso', texto: 'Texto' };
+    let tipo = TIPOS[hit.type] || '';
+    if (hit.type === 'object' || (!tipo && r.tipo)) {
+      const t = r.tipo || ''; let rot = '';
+      try { rot = (window.Icons && Icons.LIBRARY && Icons.LIBRARY[t] && Icons.LIBRARY[t].label) || (window.Icons && Icons.MAP_OBJECT_EXTRAS && Icons.MAP_OBJECT_EXTRAS[t] && Icons.MAP_OBJECT_EXTRAS[t].label) || (window.ObjDet && ObjDet.REG[t] && ObjDet.REG[t].rotulo) || ''; } catch (e) { rot = ''; }
+      tipo = rot || t || (r.forma ? 'Forma (' + r.forma + ')' : 'Objeto');
+    }
+    if (!tipo) tipo = hit.type || 'Objeto';
+    if (r.medidaTrena || /trena|medida/i.test(hit.type || '')) tipo = 'Medida (Trena)';
+    const nome = r.nome || r.patrimonio || r.descricao || r.content || '';
+    return '🎯 ' + (nome ? nome + ' · ' : '') + tipo;
+  },
+
+  /** [223ª] "As propriedades que aparecem no 2D devem aparecer no 3D também. Para o objeto porta, por exemplo, muitas opções não aparecem no
+   *  3D. Deve ser a mesma janela de propriedades acessada tanto pelo 2D quanto pelo 3D para todos os objetos do app." Os objetos já usavam a
+   *  janela do 2D (MapView._openObjectPanel, ver _openObjectProperties3D); agora porta e janela também: MapView._openDoorPanel /
+   *  _openWindowPanel rodam com `this` = View3D (mesma técnica de _ensureObjectPanelInfraFromMapView) e cada mudança refaz só a porta/janela
+   *  e a parede dela na cena (Engine3D.rebuildAberturaIncremental). Se algo falhar, cai na janela antiga do 3D (_abrirPropsAbertura3DAntiga). */
   _abrirPropsAbertura3D(ent, ehPorta, aoFechar) {
+    const MV = window.MapView;
+    try {
+      if (!MV || typeof MV._openDoorPanel !== 'function' || typeof MV._openWindowPanel !== 'function') throw new Error('MapView indisponível');
+      this._ensureObjectPanelInfraFromMapView();
+      ['_openDoorPanel', '_openWindowPanel', '_secaoHtml', '_yFieldsHtml', '_wireYFields', '_wireCamadaField', '_syncTipoPersonalizado'].forEach((n) => { if (typeof this[n] !== 'function' && typeof MV[n] === 'function') this[n] = MV[n]; });
+      if (typeof this._hitTestWallForAttach !== 'function') this._hitTestWallForAttach = () => null;   /* "unir à parede" é gesto do 2D (posição na tela) */
+      if (!this._renderer) this._renderer = { selectedDoorId: null, selectedWindowId: null, selectedWallId: null, view: { zoom: 1, rot: 0 }, worldToScreen: () => ({ x: -1e6, y: -1e6 }), render() {}, _computeItemAssocIndex: () => new Map() }   /* [243ª] sem isto, depois de abrir a parede/porta no 3D a janela dos OBJETOS não abria mais (ObjectPanelCard.build chamava _computeItemAssocIndex do stub) */;
+      const vivo = (ehPorta ? (this._map.portas || []) : (this._map.janelas || [])).find((x) => x.id === ent.id) || ent;
+      /* sempre um painel novo dentro do 3D (o elemento reaproveitado do 2D pode estar em outra tela) */
+      this._doorPanelEl = null; this._windowPanelEl = null;
+      if (ehPorta) this._openDoorPanel(vivo); else this._openWindowPanel(vivo);
+      const panel = ehPorta ? this._doorPanelEl : this._windowPanelEl;
+      if (!panel || !panel.isConnected) throw new Error('painel não abriu');
+      panel.classList.add('v3d-abertura-props'); panel.style.zIndex = 60;
+      ['mousedown', 'pointerdown', 'click', 'dblclick', 'wheel', 'keydown', 'keyup', 'contextmenu'].forEach((ev) => panel.addEventListener(ev, (e) => e.stopPropagation()));
+      let paredeAntes = vivo.parentWallId, t = 0;
+      const refazer = () => {
+        clearTimeout(t);
+        t = setTimeout(() => {
+          const atual = (ehPorta ? (this._map.portas || []) : (this._map.janelas || [])).find((x) => x.id === ent.id);
+          if (!atual) { try { this._rebuildScene(); } catch (e) { /* ignora */ } return; }
+          let ok = false; try { ok = this._engine && this._engine.rebuildAberturaIncremental ? this._engine.rebuildAberturaIncremental(ehPorta ? 'porta' : 'janela', atual, [paredeAntes]) : false; } catch (e) { ok = false; }
+          if (!ok) { try { this._rebuildScene(); } catch (e) { /* ignora */ } }
+          paredeAntes = atual.parentWallId;
+          try { window.MapView && MapView._externoMudou && MapView._externoMudou(); } catch (e) { /* ignora */ }
+        }, 40);
+      };
+      ['input', 'change'].forEach((ev) => panel.addEventListener(ev, refazer));
+      panel.addEventListener('click', (e) => { if (e.target.closest('button')) refazer(); });
+      const fechar = panel.querySelector('.map-panel-close');
+      if (fechar) fechar.addEventListener('click', () => { if (aoFechar) setTimeout(aoFechar, 0); });
+      try { const r = panel.getBoundingClientRect(), fo = Utils.fixedOrigin ? Utils.fixedOrigin(panel) : { w: innerWidth, h: innerHeight }; panel.style.right = 'auto'; panel.style.left = Math.max(10, fo.w - (r.width || 300) - 24) + 'px'; panel.style.top = '70px'; } catch (e) { /* ignora */ }
+      return panel;
+    } catch (e) {
+      console.warn('[View3D] janela de propriedades do 2D indisponível, usando a do 3D:', e);
+      return this._abrirPropsAbertura3DAntiga(ent, ehPorta, aoFechar);
+    }
+  },
+
+  /** [66ª rodada] Janela de propriedades da porta/janela no 3D (ver `_showAberturaCard3D`). Cada campo grava no mapa e reconstrói a cena ao confirmar.
+   *  [223ª] virou só a reserva de _abrirPropsAbertura3D (que usa a MESMA janela do 2D). */
+  _abrirPropsAbertura3DAntiga(ent, ehPorta, aoFechar) {
     const prev = this._container.querySelector('.v3d-abertura-props'); if (prev) prev.remove();
     const tipos = ehPorta ? (window.DOOR_TYPES3D || window.DOOR_TYPES || {}) : (window.WINDOW_TYPES3D || window.WINDOW_TYPES || {});
     const esc = (t) => (window.Utils?.escapeHtml ? Utils.escapeHtml(String(t == null ? '' : t)) : String(t == null ? '' : t));
@@ -11079,30 +11676,56 @@ const View3D = {
     const hex = '#' + rgb.map((v) => Math.max(0, Math.min(255, v | 0)).toString(16).padStart(2, '0')).join('');
     const el = document.createElement('div');
     el.className = 'map2d-props-panel v3d-abertura-props';
+    el.dataset.entityId = String(ent.id); el.dataset.panelType = ehPorta ? 'porta' : 'janela';   /* [216ª] título com linha de script acha a entidade */
     el.style.cssText = 'position:absolute; right:12px; top:70px; z-index:60; width:270px; max-height:80%; overflow:auto;';
     el.innerHTML = `
       <div class="map-panel-head"><b>${ehPorta ? '🚪 Porta' : '🪟 Janela'}</b><button type="button" class="icon-btn sm map-panel-close" title="Fechar">✕</button></div>
       <label class="map-panel-field"><span>Nome</span><input type="text" id="ab-nome" value="${esc(ent.nome || '')}"></label>
       ${Object.keys(tipos).length ? `<label class="map-panel-field"><span>Tipo</span><select id="ab-tipo">${Object.entries(tipos).map(([k, v]) => `<option value="${esc(k)}" ${k === (ent.tipo || (ehPorta ? 'padrao' : '')) ? 'selected' : ''}>${esc(v.label || k)}</option>`).join('')}</select></label>` : ''}
       ${ehPorta ? `<label class="map-panel-field"><span>Abertura (lado da dobradiça)</span><select id="ab-abertura"><option value="esquerda" ${ent.abertura === 'esquerda' ? 'selected' : ''}>Esquerda</option><option value="direita" ${ent.abertura !== 'esquerda' ? 'selected' : ''}>Direita</option></select></label>` : ''}
-      <label class="map-panel-field"><span>Largura (m)</span><input type="number" step="0.05" min="0.2" id="ab-largura" value="${(ent.largura || def.l).toFixed(2)}"></label>
-      <label class="map-panel-field"><span>Altura (m)</span><input type="number" step="0.05" min="0.2" id="ab-altura" value="${(ent.altura || def.a).toFixed(2)}"></label>
-      <label class="map-panel-field"><span>Altura em relação ao chão (m)</span><input type="number" step="0.05" min="0" id="ab-peitoril" value="${(ent.alturaPeitoril != null ? ent.alturaPeitoril : def.p).toFixed(2)}"></label>
+      ${(() => { const MV = window.MapView, presa = !!ent.parentWallId, d1 = (v) => (+v || 0).toFixed(2);
+        /* [217ª] mesmas seções Posição / Rotação / Forma do painel 2D (pedido: "Padronize a janela de propriedades dos objeto porta") */
+        const sec = (t) => (MV && MV._secaoHtml ? MV._secaoHtml(t) : '');
+        const pos = presa
+          ? `<label class="map-panel-field"><span>Posição na parede (m)</span><input type="number" step="0.05" id="ab-pos" value="${d1(ent.posAoLongoDaParede)}"></label><div class="map2d-toolctx-info" style="display:block;margin:4px 0;">🔗 presa à parede — se move junto com ela</div>`
+          : `<label class="map-panel-field"><span>Posição X (m) →</span><input type="number" step="0.1" id="ab-x" value="${d1(ent.x)}"></label><label class="map-panel-field"><span>Posição Z (m) ↓</span><input type="number" step="0.1" id="ab-z" value="${d1(ent.y)}"></label>`;
+        const rot = presa
+          ? `<label class="map-panel-field"><span>Rotação (°, relativa à parede) ⟳Y</span><input type="number" step="1" id="ab-rot-rel" value="${Math.round((ent.anguloExtra || 0) * 180 / Math.PI)}"></label>`
+          : `<label class="map-panel-field"><span>Rotação (°) ⟳Y</span><input type="number" step="1" id="ab-rot" value="${Math.round((ent.angulo || 0) * 180 / Math.PI)}"></label>`;
+        const forma = `<label class="map-panel-field"><span>Largura (m)</span><input type="number" step="0.05" min="0.2" id="ab-largura" value="${(ent.largura || def.l).toFixed(2)}"></label>
+      <label class="map-panel-field"><span>Altura (m)</span><input type="number" step="0.05" min="0.2" id="ab-altura" value="${(ent.altura || def.a).toFixed(2)}"></label>`;
+        return sec('Posição') + pos + (MV && MV._yFieldsHtml ? MV._yFieldsHtml.call(this, 'ab', ent, def.p) : '') + sec('Rotação') + rot + sec('Forma') + forma + sec('Aparência'); })()}
       <label class="map-panel-field"><span>Cor</span><input type="color" id="ab-cor" value="${hex}"></label>`;
     this._container.appendChild(el);
     const fechar = () => { el.remove(); if (aoFechar) aoFechar(); };
     el.querySelector('.map-panel-close').onclick = fechar;
-    const aplicar = async (patch) => {
+    /* [216ª] a janela é um painel de verdade: não deixa o clique/teclado vazar para o 3D (antes WASD nos campos andava com o personagem e o
+       clique tentava travar o ponteiro), e dá para ARRASTAR pela barra de título. */
+    ['mousedown', 'pointerdown', 'click', 'dblclick', 'wheel', 'keydown', 'keyup', 'contextmenu'].forEach((ev) => el.addEventListener(ev, (e) => e.stopPropagation()));
+    { const head = el.querySelector('.map-panel-head'); if (head) { head.style.cursor = 'move'; head.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; const r = el.getBoundingClientRect(), pr = this._container.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top; el.style.right = 'auto'; const mv = (ev) => { el.style.left = Math.max(0, Math.min(pr.width - 60, ev.clientX - pr.left - dx)) + 'px'; el.style.top = Math.max(0, Math.min(pr.height - 30, ev.clientY - pr.top - dy)) + 'px'; }; const up = () => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); }; window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); e.preventDefault(); }); } }
+    /* [216ª] aplicação IMEDIATA: grava no mapa e refaz só a porta/janela e a parede dela (Engine3D.rebuildAberturaIncremental); o salvamento
+       em disco e o aviso ao 2D vão com um pequeno atraso. Mudança de tipo/abertura (lado) também é incremental. */
+    let tSalvar = null;
+    const aplicar = (patch) => {
+      const paredeAntiga = ent.parentWallId;
       if (ehPorta) Mapping.updateDoor(this._map, ent.id, patch); else Mapping.updateWindow(this._map, ent.id, patch);
       Object.assign(ent, patch);
-      await this._afterMapMutated();
+      const vivo = (ehPorta ? (this._map.portas || []) : (this._map.janelas || [])).find((x) => x.id === ent.id) || ent;
+      let ok = false; try { ok = this._engine && this._engine.rebuildAberturaIncremental ? this._engine.rebuildAberturaIncremental(ehPorta ? 'porta' : 'janela', vivo, [paredeAntiga]) : false; } catch (e) { ok = false; }
+      clearTimeout(tSalvar); tSalvar = setTimeout(() => { Mapping.recalcBounds(this._map); DB.saveMap(this._map); try { window.MapView && MapView._externoMudou && MapView._externoMudou(); } catch (e) { /* ignora */ } if (!ok) this._afterMapMutated(); }, 400);
     };
-    const num = (id, campo, min) => el.querySelector('#' + id)?.addEventListener('change', (e) => { const v = parseFloat(e.target.value); if (isFinite(v) && v >= min) aplicar({ [campo]: v }); });
-    el.querySelector('#ab-nome')?.addEventListener('change', (e) => aplicar({ nome: e.target.value }));
-    el.querySelector('#ab-tipo')?.addEventListener('change', (e) => aplicar({ tipo: e.target.value }));
+    const num = (id, campo, min) => el.querySelector('#' + id)?.addEventListener('input', (e) => { const v = parseFloat(e.target.value); if (isFinite(v) && v >= min) aplicar({ [campo]: v }); });
+    el.querySelector('#ab-nome')?.addEventListener('input', (e) => aplicar({ nome: e.target.value }));
+    el.querySelector('#ab-tipo')?.addEventListener('change', (e) => { if (e.target.value === '__personalizado') return; aplicar(Object.assign({ tipo: e.target.value }, (ehPorta && window.MetalDoors && MetalDoors.presetDe(e.target.value)) || {}, (!ehPorta && window.WINDOW_TYPES && WINDOW_TYPES[e.target.value] && WINDOW_TYPES[e.target.value].preset) || {})); });   // [174ª] portas de metal: medidas do conjunto; [220ª] + janelas medidas
     el.querySelector('#ab-abertura')?.addEventListener('change', (e) => aplicar({ abertura: e.target.value }));
-    num('ab-largura', 'largura', 0.2); num('ab-altura', 'altura', 0.2); num('ab-peitoril', 'alturaPeitoril', 0);
-    el.querySelector('#ab-cor')?.addEventListener('change', (e) => { const h = e.target.value; aplicar({ colorRGB: [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)] }); });
+    num('ab-largura', 'largura', 0.05); num('ab-altura', 'altura', 0.05);   /* [216ª] altura livre (sem teto de 3 m) */
+    const salvarLento = (patch) => aplicar(patch);
+    const gp = (id, fn) => el.querySelector('#' + id)?.addEventListener('input', (e) => { const v = parseFloat(e.target.value); if (Number.isFinite(v)) salvarLento(fn(v)); });
+    gp('ab-pos', (v) => ({ posAoLongoDaParede: v })); gp('ab-x', (v) => ({ x: v })); gp('ab-z', (v) => ({ y: v }));
+    gp('ab-rot', (v) => ({ angulo: v * Math.PI / 180 })); gp('ab-rot-rel', (v) => ({ anguloExtra: v * Math.PI / 180 }));
+    if (window.MapView && MapView._wireYFields) MapView._wireYFields.call(this, el, 'ab', ent, salvarLento, 1000);
+    el.querySelector('#ab-camada')?.addEventListener('change', (e) => { const L = (this._map.layers || []).find((l) => l.id === e.target.value); if (L && L.bloqueada) { Utils.toast('🔒 Camada bloqueada.', { type: 'warn' }); e.target.value = ent.layerId || ''; return; } aplicar({ layerId: e.target.value || null }); if (L && L.visivel === false) this._afterMapMutated(); });
+    el.querySelector('#ab-cor')?.addEventListener('input', (e) => { const h = e.target.value; aplicar({ colorRGB: [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)] }); });
   },
 
   /** Corpo de verdade de `_showObjectCard3D` acima — separado só pra poder
@@ -11434,6 +12057,10 @@ const View3D = {
       '_componentsSummaryHtml', '_openComponentsEditorFullscreen',
       '_closeComponentsEditorFullscreen', '_renderComponentsEditor',
       '_renderScriptCodeEditor', '_refreshComponentErrorFlags',
+      /* [334ª] "No 'Ver em 3D', ao clicar em 'Editar componente' e acessar o script de um objeto Porta, mesmo clicando no botão 'Voltar para a
+         lista de componentes', não está funcionando. Acaba-se ficando preso naquela tela" — o editor de código chama estes dois e eles não eram
+         copiados: o erro parava a montagem antes de o botão Voltar ser ligado. */
+      '_cmEditorFixo315', '_updateScriptErrorBannerLive',
       '_closeFotoPinWheel', '_scriptErrorBannerText',
       // [15/09/2026 UTC RODADA 65] `_TIPOS_ROBO_TRAJETO` (4ª lacuna, achada
       // na mesma auditoria): NÃO é uma função, é um array de dados (lista de
@@ -11754,7 +12381,7 @@ const View3D = {
     // a janela abrir).
     const icone = el.querySelector('#v3d-computador-icone-app');
     icone.addEventListener('mousedown', () => { icone.style.background = 'rgba(255,255,255,0.18)'; });
-    document.addEventListener('mouseup', () => { icone.style.background = ''; }, { once: false });
+    el.addEventListener('mouseup', () => { icone.style.background = ''; });   /* [255ª] no overlay (no document ficava 1 listener a mais a cada computador acessado) */
 
     icone.addEventListener('dblclick', () => this._abrirJanelaMonitoramento3D(entity, el));
     el.querySelector('#v3d-computador-sair').addEventListener('click', () => this._sairDoComputador3D());
@@ -12295,6 +12922,9 @@ const View3D = {
   },
 
   _resolveCollision(nx, nz, feetY = 0) {
+    /* [216ª] "Configurações 3D › 🧱 Parede › Colisão lateral" — pedido verbatim: "Por padrão, deve ficar desabilitada a colisão lateral com o
+       objeto parede." Desligada: atravessa paredes (e portas fechadas) andando; ligada: o empurrão de sempre. */
+    if ((this._paredeConfig || {}).paredeColisaoLateral !== true) return { x: nx, z: nz };
     // Usa as MESMAS paredes "analisadas" (cantos fechados) que foram usadas
     // pra montar a cena visual — senão dava pra atravessar andando por uma
     // fresta num canto que visualmente já parece fechado.
@@ -12328,7 +12958,8 @@ const View3D = {
       // CABEÇA (aproximada por `feetY + EYE_HEIGHT`) já tiver alcançado a
       // base da parede — abaixo disso o jogador está literalmente andando
       // por baixo do vão livre e não deve colidir.
-      const wallBase = (w.piso || 0) * (this._map?.alturaPiso || 2.8);
+      if (window.Ocultos331 && Ocultos331.semColisao(w, this._map)) continue;   /* [331ª] parede oculta e "sem colisão" */
+      const wallBase = (w.piso || 0) * (this._map?.alturaPiso || 2.8) + (+w.elevacaoBase || 0);   /* [220ª] parede apoiada numa superfície */
       const wallTop = wallBase + (w.height ?? 2.6);
       if (feetY >= wallTop - 1e-4) continue; // por cima da parede
       if (feetY + this.EYE_HEIGHT <= wallBase + 1e-4) continue; // por baixo do vão livre (parede levitando)
@@ -12347,10 +12978,19 @@ const View3D = {
       // 2D, sem eixo Y pra considerar isso direito).
       const len = Math.sqrt(len2);
       const tMeters = t * len;
+      const _ex341 = window.VaosSobrepostos341 ? VaosSobrepostos341.extras(this._map, w) : null;   /* [341ª] porta presa a parede sobreposta a esta */
       const dentroDeVaoAberto = (this._map?.portas || []).some((d) => {
-        if (d.parentWallId !== w.id || !d.aberta) return false;
+        let _c341 = null; if (d.parentWallId !== w.id) { const x = _ex341 && _ex341.find((e) => e.el === d); if (!x) return false; _c341 = x.tc; }
+        /* [179ª] "Não está dando para passar pela porta, mesmo abrindo ela": a porta aberta por clique/script mexe em `anguloAbertura`
+         * (que tem prioridade sobre `aberta`) e o vão só liberava com `aberta === true`. Agora vale o ângulo REAL da folha (animação
+         * do motor) ou, sem ele, `anguloAbertura`/`aberta`: a partir de 25° o vão fica livre. */
+        const rtP = this._engine?._doorRuntime?.get?.(d.id);
+        const eP = (this._engine?.mapData?.portas || []).find((x) => x.id === d.id), animP = [d._anguloAtualAnim, eP && eP._anguloAtualAnim, rtP && rtP.anguloAtualAnim].find((v) => Number.isFinite(v));
+        const angP = animP != null ? animP : ((d.anguloAbertura != null && d.anguloAbertura !== '') ? +d.anguloAbertura : (d.aberta ? 90 : 0));
+        const ang2P = (rtP && rtP.folha2 && Number.isFinite(rtP.folha2.ang)) ? rtP.folha2.ang : 0;   /* [181ª] porta de 2 folhas: a outra folha aberta também libera o vão */
+        if (!(angP > 25 || ang2P > 25 || (d.aberta && d.anguloAbertura == null))) return false;
         const largura = d.largura || 0.8;
-        const centro = d.posAoLongoDaParede || 0;
+        const centro = _c341 != null ? _c341 : (d.posAoLongoDaParede || 0);
         return tMeters > centro - largura / 2 + 1e-3 && tMeters < centro + largura / 2 - 1e-3;
       });
       if (dentroDeVaoAberto) continue;
@@ -12391,37 +13031,33 @@ const View3D = {
    *  (`best`), não só o mais recente. Sem `window.Mapping` carregado (não
    *  deveria acontecer, mas por segurança) ou nenhum objeto ali, cai pro
    *  chão (0). */
+  /** [258ª] linha do rodapé: estado da resolução adaptativa (escala de pixels, encurtamento da distância, fps × alvo, gargalo). */
+  _txtAdaptativa() {
+    const e = this._engine && this._engine._estadoAdaptativo; if (!e) return '';
+    /* [260ª] um pedaço por campo adaptativo ligado */
+    const C = e.campos || { res: true, dist: true }, p = [];
+    if (C.res) p.push(`pixels ${Math.round(e.escala * 100)}%`);
+    if (C.lod) p.push(`pequenos ${['normal', 'até 25 m', 'até 15 m', 'até 8 m', '8 m (≤50 cm)'][e.lod || 0]}`);
+    if (C.sombra) p.push(`sombra ${['todo quadro', 'a cada 2', 'a cada 4', 'a cada 8', 'a cada 30'][e.sombra || 0]}`);
+    if (C.luzes) p.push(`luzes ${[100, 66, 40, 20][e.luzes || 0]}%`);
+    if (C.dist) p.push(`distância ${Math.round(e.dist * 100)}%`);
+    return `\nCampos adaptativos: ${p.join(' · ')} · ${e.fps}/${e.alvo} fps` + (e.gargalo === 'esgotado' ? ' (todos os campos ligados já no mínimo — ligue mais campos ou baixe o alvo)' : '');
+  },
   _surfaceHeightAt(x, z, feetY) {
-    let best = 0; // chão
-    const Mapping = window.Mapping;
-    if (!Mapping) return best;
-    const objects = this._map?.objects || [];
-    for (const o of objects) {
-      if (o.colisaoTopo === false) continue;   // 'Colisão (serve de chão visto de cima)' desmarcada: não vira degrau/chão
-      if (!Mapping.pointInObjectFootprint(o, x, z)) continue;
-      Mapping.applyDefaultShapeToObject?.(o); // garante o.altura calculada, se ainda não tiver forma explícita
-      // Mapping.objectTopHeight — "imagem" (decalque chato no chão, sem
-      // volume de verdade) não conta `o.altura`, só a elevação (ver
-      // comentário grande lá): pedido do usuário, "coloquei uma imagem...
-      // ao pular, o personagem sobe... só sai quando sai da área
-      // equivalente" — sem esta exceção, QUALQUER imagem colada no chão
-      // virava sem querer um degrau/bloco sólido de 0,5m.
-      // CORRIGIDO (01/09/2026), pedido verbatim: "Sobre o objeto escada, no
-      // 3D, deve dar para subir pela escada." Trocado `objectTopHeight(o)`
-      // (altura ÚNICA pro objeto inteiro) por `objectTopHeightAt(o, x, z)`
-      // — pra qualquer objeto que não seja 'escada' devolve exatamente o
-      // mesmo valor de antes (ver comentário grande em mapping.js), só que
-      // pra escada calcula o degrau exato em que (x,z) cai, permitindo subir
-      // andando normalmente (cada degrau bem menor que STEP_MAX, abaixo).
-      // [13/09/2026] alturaPiso do mapa repassado pra escada não usar mais
-      // um valor fixo desconectado do pé-direito real (ver comentário grande
-      // em Mapping.objectTopHeightAt) — pra qualquer objeto que não seja
-      // 'escada' esse argumento extra é simplesmente ignorado.
-      const top = Mapping.objectTopHeightAt(o, x, z, this._map?.alturaPiso, this._map);
-      if (top <= best) continue; // já achamos algo mais alto (ou igual) nesta mesma varredura
-      if (top <= feetY + this.STEP_MAX + 1e-4) best = top; // alcançável andando (degrau) ou já vindo de cima dele
+    // [106ª] mesma conta do 2D (Mapping.alturaDoPiso): topo mais alto sob (x,z) que dá para alcançar andando (≤ feetY + STEP_MAX)
+    if (!window.Mapping) return 0;
+    let h = window.Mapping.alturaDoPiso(this._map, x, z, { limite: feetY + this.STEP_MAX + 1e-4 });
+    /* [216ª] "Configurações 3D › 🧱 Parede › Colisão de cima (como chão)" — habilitada por padrão: o topo de uma parede segura quem está em
+       cima dela (dá para andar sobre a parede), respeitando a mesma regra do degrau máximo dos outros pisos. */
+    if ((this._paredeConfig || {}).paredeColisaoTopo !== false) {
+      const lim = feetY + this.STEP_MAX + 1e-4, aP = this._map?.alturaPiso || 2.8, walls = this._analyzedWalls || this._map?.walls || [];
+      for (let i = 0; i < walls.length; i++) {
+        const w = walls[i]; if (w.visibility === false || (window.Ocultos331 && Ocultos331.semColisao(w, this._map))) continue; const top = (w.piso || 0) * aP + (+w.elevacaoBase || 0) + (w.height ?? 2.6); if (top > lim || top <= h) continue;
+        const dx = w.x2 - w.x1, dz = w.y2 - w.y1, l2 = dx * dx + dz * dz || 1, t = Utils.clamp(((x - w.x1) * dx + (z - w.y1) * dz) / l2, 0, 1);
+        if (Math.hypot(x - (w.x1 + t * dx), z - (w.y1 + t * dz)) <= Math.max(0.06, (w.espessura || 0.12) / 2)) h = top;
+      }
     }
-    return best;
+    return h;
   },
 
   _loop(t) {
@@ -12439,7 +13075,10 @@ const View3D = {
     // Assembly" do gabinete de hardware (js/hardware-exploded.js/js/objecttypes/hardware-
     // gabinete.js): sem isto, alternarPeca()/desmontarTudo()/montarTudo() registram a animação mas
     // nenhuma peça se move de verdade -- é aqui que ela avança, quadro a quadro, com o mesmo `t`.
-    if (this._engine?._hardwareRuntime) this._engine._hardwareRuntime.forEach((rt) => rt.assembly.tick(t));
+    // [152ª rodada] simulador de PC (js/pc/pc-3d.js): boot, ventoinhas, LEDs, telas, cabos e peça/cabo na mão, a cada quadro.
+    if (window.PCSim3D) { try { window.PCSim3D.tick(t, delta, this); } catch (err) { console.warn('[PC] tick 3D:', err); } }
+    if (window.EletricaDisp) { try { window.EletricaDisp.tick(t, delta, this); } catch (err) { console.warn('[Elétrica] tick 3D:', err); } }   // [153ª] teclas, disjuntores e porta do quadro
+    if (window.EnvironmentTimeSystem) { try { window.EnvironmentTimeSystem.tick(t, delta, this); } catch (err) { console.warn('[Ambiente] tick 3D:', err); } }   // [161ª] relógio (acumulador, lógica a cada 500 ms), céu, Sol, neblina, clima e luzes noturnas
     // [18/09/2026 UTC] NOVO (RODADA 152) — WATCHDOG por QUADRO, pedido
     // verbatim do usuário: "a solução que você implementou funciona, porém
     // ainda existe o salto (agora o salto que tinha antes + o salto de
@@ -12527,8 +13166,18 @@ const View3D = {
     // pulado quando ainda não passou tempo suficiente desde o último quadro
     // desenhado. "Limite de FPS" no painel ⚙️ do 3D (mapconfig.js) — 0 =
     // sem limite (padrão, sempre desenha).
+    /* [338ª] "A tela de espera não pausa o Ver em 3D que fica aberto atrás dela. Para melhor desempenho, a renderização deve pausar durante a
+     *  apresentação da 'Tela de espera'." — com a tela de espera na frente (ela cobre a janela inteira), o laço só se reagenda: nem lógica de
+     *  câmera nem desenho; ao sair, o próximo quadro segue de onde estava (o delta é limitado a 50 ms). */
+    if (window.TelaEspera285 && TelaEspera285.D && TelaEspera285.D.ativo && TelaEspera285.D.el) { this._pausadoTE338 = (this._pausadoTE338 || 0) + 1; this._loopHandle = requestAnimationFrame((tt) => this._loop(tt)); return; }
     this._update(delta);
-    const fpsLimite = this._engine?._config?.fpsLimite || 0;
+    let fpsLimite = this._engine?._config?.fpsLimite || 0;
+    /* [221ª] "Com a janela fora de foco" (Configurações 3D › Desempenho 3D › Mais controles): até 15 fps ou sem desenhar; a lógica segue */
+    const semFoco = this._engine?._config?.fpsSemFoco3D;
+    if (semFoco && semFoco !== 'normal' && typeof document.hasFocus === 'function' && !document.hasFocus()) {
+      if (semFoco === 'pausar') { this._loopHandle = requestAnimationFrame((tt) => this._loop(tt)); return; }
+      fpsLimite = fpsLimite > 0 ? Math.min(fpsLimite, 15) : 15;
+    }
     const intervaloMin = fpsLimite > 0 ? 1000 / fpsLimite : 0;
     const desdeUltimoRender = t - (this._lastRenderT || 0);
     // Pergunta do usuário: "por que 'Sem limite' fica cravado em 60fps,
@@ -12568,7 +13217,9 @@ const View3D = {
       // NOVO (03/09/2026) — voos "Ver no mapa 3D"/busca 3D (flyCameraTo/
       // flyCameraToArc) têm prioridade sobre o Sobrevoo automático: MESMO
       // padrão (pose calculada à parte substitui só a câmera renderizada).
-      let renderCam = this._flyToActive ? this._computeFlyToPose()
+      // [155ª rodada] "Acessar o PC" / ligação cinemática de cabos (js/pc/pc-imersao.js): pose calculada à parte, como o voo da câmera de foto
+      let renderCam = (window.PCImersao && PCImersao.ativa) ? PCImersao.pose(this)
+        : this._flyToActive ? this._computeFlyToPose()
         : this._flythroughActive ? this._computeFlythroughPose()
         // [10/09/2026] RESTAURADO — "ver através" de um orb de foto/câmera,
         // MESMO padrão de pose calculada à parte substituindo só a câmera
@@ -12803,16 +13454,35 @@ const View3D = {
       // número que realmente cai quando InstancedMesh agrupa objetos e
       // frustum/distância culling descartam o que está fora de vista (ver
       // `_rebuildInstancedPools`/`_updateDistanceCulling`, engine3d.js).
+      /* [224ª] "ao mirar em um objeto, deve aparecer o nome e tipo do objeto que está com o raycaster batendo nele" */
+      const miraEl = this._container?.querySelector('#v3d-mira');
+      if (miraEl) { const txt = this._textoMira(this._engine._miraAtual) || this._textoMiraTrena(); if (miraEl.textContent !== txt) { miraEl.textContent = txt; miraEl.style.display = txt ? '' : 'none'; } }
       const objEl = this._container?.querySelector('#v3d-objcount');
       if (objEl) {
         const ri = this._engine.getRenderInfo?.();
-        objEl.textContent = ri ? `Objetos: ${ri.pickables} (${ri.drawCalls} draw calls)` : '';
+        /* [235ª] Pedido: o rodapé mostra os objetos CARREGADOS na cena e o TOTAL de objetos do mapa (antes: "Objetos: 17 de 1" — desenhados no
+           quadro × itens clicáveis, que incluíam paredes/portas e não batiam com o mapa). Recalculado no máximo 2× por segundo. */
+        const agora = performance.now();
+        if (!this._rodape || agora - this._rodape.t > 500) {
+          const objs = (this._map && this._map.objects) || [], ids = new Set();
+          (this._engine.pickables || []).forEach((p) => { const r = p && (p.ref || (p.userData && p.userData.pick && p.userData.pick.ref)); if (r && r.id != null) ids.add(r.id); });
+          (this._engine._pickMeshes || []).forEach((m) => { const r = m && m.userData && m.userData.pick && m.userData.pick.ref; if (r && r.id != null) ids.add(r.id); });
+          let carregados = 0; objs.forEach((o) => { if (ids.has(o.id)) carregados++; });
+          this._rodape = { t: agora, carregados, total: objs.length };
+        }
+        const rf = this._rodape;
+        const txtObj = ri ? `Objetos: ${rf.carregados} carregados na cena de ${rf.total} no mapa` + (ri.desenhados != null ? `\nPeças desenhadas agora: ${ri.desenhados}` : '') + `\nDraw calls: ${ri.drawCalls}` + this._txtLuzes(ri) + this._txtChunk() + this._txtAdaptativa() : '';   /* [238ª] uma informação por linha (lista à direita) · [241ª] luzes, sombras e setores do frustum */
+        if (objEl.textContent !== txtObj) objEl.textContent = txtObj;
+        objEl.title = 'Carregados na cena: objetos do mapa que estão montados no 3D agora (camadas/andar visíveis e carregamento por distância). Total no mapa: todos os objetos do mapa. Peças desenhadas agora: malhas que passaram pelos cortes de distância/visão neste quadro. Luzes: cada luz acesa encarece cada pixel dos materiais iluminados; cada luz com sombra desenha a cena de novo (1 passada; luz pontual = 6) — as chamadas de desenho da sombra estão dentro do total de draw calls. Setores no frustum: blocos do corte por setor/chunk dentro da visão da câmera. Scripts: scripts rodando agora (só os do setor carregado).';
       }
       // O "fps" do HUD reflete o RENDER de verdade (respeitando o limite
       // configurado), não a frequência do requestAnimationFrame em si — senão
       // o número mostrado continuaria em ~60fps mesmo com um limite mais
       // baixo ligado (física/input continuam rodando a cada rAF, só o
       // desenho é que é pulado).
+      /* [239ª] faces, vértices e arestas desenhados */
+      const geoEl = this._container?.querySelector('#v3d-geom');
+      if (geoEl) { const gi = this._engine.getRenderInfo?.()?.geometria, fmt = (n) => Number(n || 0).toLocaleString('pt-BR'); const tx = gi ? `Faces: ${fmt(gi.f)}\nVértices: ${fmt(gi.v)}\nArestas: ${gi.aprox ? '≈' : ''}${fmt(gi.a)}` : ''; if (geoEl.textContent !== tx) geoEl.textContent = tx; }
       const fpsEl = this._container?.querySelector('#v3d-fps');
       if (fpsEl) fpsEl.textContent = desdeUltimoRender > 0 ? Math.round(1000 / desdeUltimoRender) + ' fps' : '';
       this._lastRenderT = t;
@@ -12998,6 +13668,36 @@ const View3D = {
    *  — que só faz trabalho de verdade pra entidades que realmente têm
    *  `components` com algum Script ativo (guard barato, ver
    *  `Components.tickEntity`). */
+  /** [241ª] Linhas do rodapé logo abaixo das draw calls: luzes acesas (custo por pixel), sombras (passadas extras de desenho), setores do
+   *  corte por setor/chunk dentro do frustum e scripts rodando (só os do setor carregado). */
+  /** [244ª] "Nas informações (F8) deve aparecer a quantidade de objetos/draw calls/outras informações do chunk atual em que o personagem está." */
+  _txtChunk() {
+    const E = this._engine, ag = performance.now(); if (this._txtC && ag - this._txtC.t < 400) return this._txtC.s; let t = '';
+    try {
+      const i = E && E.infoChunkAtual && E.infoChunkAtual(); if (!i) return '';
+      if (i.vazio) t = '\nChunk atual [' + i.k + ']: sem objetos';
+      else t = '\nChunk atual [' + i.k + ']: ' + i.objetos + ' objetos (' + i.estruturas + ' estruturas · ' + i.detalhes + ' detalhes) + ' + i.nos + ' paredes/portas/cabos · desenhados ' + (i.desenhados + i.nosVis) + ' · ~' + i.dc + ' chamadas · ' + (i.modo === 2 ? 'ativo' : i.modo === 1 ? 'distante' : 'fora') + (i.inteiro ? ' (inteiro no frustum)' : '');
+      const f = E._frustumEstat, est = E._chamadasEstimadas, cs = E._corteBlocosInfo;
+      if (cs) t += '\nNo frustum: ' + cs.dentro + ' de ' + cs.blocos + ' blocos · ' + cs.ativos + ' ativos' + (f ? ' · testes individuais ' + f.testes + ' (aprovados sem teste: ' + f.semTeste + ')' : '');
+      /* [346ª] "a informação 'Chamadas dos objetos: ~736 de 200 (limite)' [...] No teste que fiz, deixei o limite de chamadas de desenho em 200." —
+         com "A distância de renderização manda" (299ª, padrão ligado) os limites ficam SUSPENSOS dentro da distância (tudo nela é desenhado), e a
+         linha dizia "de 200 (limite)" como se valesse. Agora diz quando o limite está suspenso e por quê. */
+      if (E._config && E._config.limiteChamadasAtivo && est != null) { const lim = E._config.limiteChamadas || 600, susp = E._distObrigatoria299 && E._distObrigatoria299() > 0;
+        t += '\nChamadas dos objetos: ~' + est + (susp ? ' — limite de ' + lim + ' SUSPENSO: "A distância de renderização manda" está ligada (tudo dentro de ' + Math.round(E._distObrigatoria299()) + ' m é desenhado)' : ' de ' + lim + ' (limite)'); }
+      if (E._arvoreAtivaN != null) t += '\nÁrvore do quadro (grupo dinâmico): ' + E._arvoreAtivaN + ' de ' + E._group.children.length + ' nós';
+      const ss = window.SceneStreamer && SceneStreamer.info(E); if (ss && ss.usar && ss.raio != null) t += '\nCarregamento até ' + Math.round(ss.raio) + ' m · na fila ' + ss.fila + (ss.descarregados ? ' · descarregados ' + ss.descarregados : '');
+    } catch (e) { /* ignora */ }
+    this._txtC = { t: ag, s: t }; return t;
+  },
+  _txtLuzes(ri) {
+    let t = ''; const L = ri && ri.luzes;
+    if (L) t += `\nLuzes: ${L.acesas} acesa${L.acesas === 1 ? '' : 's'}` + (L.sombra ? ` · sombra: ${L.sombra} luz${L.sombra > 1 ? 'es' : ''}, +${L.passadas} passada${L.passadas > 1 ? 's' : ''} (${String(L.sombrasPorSeg).replace('.', ',')}×/s, ${L.callsUltimaSombra} draw calls)` : ' · sem sombra');
+    const cs = this._engine && this._engine._config && this._engine._config.objetoRenderModo === 'chunk' && this._engine._corteBlocosInfo;
+    if (cs) t += `\nSetores no frustum: ${cs.dentro} de ${cs.blocos}`;
+    const D = window.Desempenho; if (D && D.estat && D.estat.scriptsTotal) t += `\nScripts: ${D.estat.scripts} rodando de ${D.estat.scriptsTotal}`;
+    return t;
+  },
+
   _updateScriptLifecycle(dt) {
     if (!this._map || !window.Components) return;
     const ctx = { map: this._map, view3d: this };
@@ -13051,6 +13751,7 @@ const View3D = {
     const cam = this._camera;
     this._posAntesDoCarro = { x: cam.x, y: cam.y, z: cam.z, yaw: cam.yaw, pitch: cam.pitch };
     this._carroControlado = entity;
+    if (this._engine) this._engine._mirarIgnorar = entity;   /* [252ª] sem contorno de destaque no carro em que se está */
     if (entity._velocidade === undefined) entity._velocidade = 0;
     if (entity.angulo === undefined) entity.angulo = 0;
     Utils.toast?.('🚗 Dirigindo — W/S acelera/freia, A/D vira, "E" sai', { duration: 2200 });
@@ -13083,6 +13784,7 @@ const View3D = {
     const entity = this._carroControlado;
     if (!entity) return;
     this._carroControlado = null;
+    if (this._engine && this._engine._mirarIgnorar === entity) this._engine._mirarIgnorar = null;   /* [252ª] */
     window.AudioFX?.tocarSomMotorCarro?.(false, 0);
     const OFFSET_LATERAL = 2; // metros — pedido verbatim ("ex.: 2m à esquerda")
     const angulo = entity.angulo || 0;
@@ -13464,9 +14166,36 @@ const View3D = {
    *  escopo: pintura é um ajuste estético iterativo, o próprio usuário pinta
    *  de volta se quiser desfazer; desfazer/refazer aqui cobre a parte mais
    *  "destrutiva/trabalhosa" (colocação, principalmente em volume). */
+  /** [220ª] Escava/aterra a célula do subsolo na mira (ferramentas ⛏️/🟫 do painel de blocos). */
+  _subsoloClique(modo) {
+    const eng = this._engine; if (!eng?._ready || !window.Subsolo || !this._map) return;
+    if (eng.mapData && eng.mapData !== this._map && this._map.subsolo && eng.mapData.subsolo !== this._map.subsolo) eng.mapData.subsolo = this._map.subsolo;
+    const a = Subsolo.alvo(eng, this._camera, modo);
+    if (!a) { Utils.toast(modo === 'escavar' ? 'Mire no chão ou na terra de uma escavação (até 14 m).' : modo === 'rampa' ? 'Mire no fundo (piso de terra) de uma escavação.' : 'Mire numa face de terra da escavação para devolver o bloco.', { type: 'warn', duration: 1800 }); return; }
+    /* [221ª] rampa: mesma direção da rampa que já existe = retira; outra direção = gira. Escavar mirando a rampa = retira a cunha. */
+    if (modo === 'rampa' || a.rampa) {
+      const antes = Subsolo.rampaDir(this._map, a.i, a.j, a.k), depois = a.rampa ? null : (antes === a.dir ? null : a.dir);
+      const e = { subsolo: 'rampa', i: a.i, j: a.j, k: a.k, antes: antes === undefined ? null : antes, depois };
+      if (this._subsoloAplicar('rampa', Object.assign({}, e, { dir: depois }), false)) { (this._tijoloUndoStack = this._tijoloUndoStack || []).push(e); this._tijoloRedoStack = []; this._renderTijoloPanel?.(); }
+      return;
+    }
+    if (this._subsoloAplicar(modo, a, true)) { (this._tijoloUndoStack = this._tijoloUndoStack || []).push({ subsolo: modo, i: a.i, j: a.j, k: a.k }); this._tijoloRedoStack = []; }
+  },
+  _subsoloAplicar(modo, c, avisar) {
+    const ok = modo === 'rampa' ? Subsolo.rampa(this._map, c.i, c.j, c.k, c.dir == null ? null : c.dir) : modo === 'escavar' ? Subsolo.escavarCel(this._map, c.i, c.j, c.k) : Subsolo.aterrarCel(this._map, c.i, c.j, c.k);
+    if (!ok) return false;
+    const eng = this._engine; if (eng.mapData && eng.mapData !== this._map) eng.mapData.subsolo = this._map.subsolo;
+    eng.rebuildSubsolo?.(eng.mapData || this._map);
+    DB.saveMap(this._map);
+    if (window.MapView) MapView._redrawDirty = true;
+    if (avisar && modo === 'escavar' && c.j === -1 && !this._subsoloAvisado) { this._subsoloAvisado = true; Utils.toast('⛏️ Escavando — continue clicando nas paredes/fundo para cavar mais; 🟫 Aterrar devolve a terra.', { duration: 2600 }); }
+    return true;
+  },
   _tijoloUndo() {
     const entry = (this._tijoloUndoStack || []).pop();
     if (!entry) { Utils.toast('Nada para desfazer', { type: 'warn' }); return; }
+    if (entry.subsolo === 'rampa') { this._subsoloAplicar('rampa', Object.assign({}, entry, { dir: entry.antes }), false); (this._tijoloRedoStack = this._tijoloRedoStack || []).push(entry); this._renderTijoloPanel(); return; }   /* [221ª] */
+    if (entry.subsolo) { this._subsoloAplicar(entry.subsolo === 'escavar' ? 'aterrar' : 'escavar', entry, false); (this._tijoloRedoStack = this._tijoloRedoStack || []).push(entry); this._renderTijoloPanel(); return; }   /* [220ª] */
     entry.tijolos.forEach((t) => Tijolos.remove(this._map, t.id));
     this._tijoloRedoStack = this._tijoloRedoStack || [];
     this._tijoloRedoStack.push(entry);
@@ -13477,6 +14206,8 @@ const View3D = {
   _tijoloRedo() {
     const entry = (this._tijoloRedoStack || []).pop();
     if (!entry) { Utils.toast('Nada para refazer', { type: 'warn' }); return; }
+    if (entry.subsolo === 'rampa') { this._subsoloAplicar('rampa', Object.assign({}, entry, { dir: entry.depois }), false); (this._tijoloUndoStack = this._tijoloUndoStack || []).push(entry); this._renderTijoloPanel(); return; }   /* [221ª] */
+    if (entry.subsolo) { this._subsoloAplicar(entry.subsolo, entry, false); (this._tijoloUndoStack = this._tijoloUndoStack || []).push(entry); this._renderTijoloPanel(); return; }   /* [220ª] */
     if (!this._map.tijolos) this._map.tijolos = [];
     entry.tijolos.forEach((t) => this._map.tijolos.push(t)); // MESMO objeto de volta (preserva cor/faces/textura)
     this._tijoloUndoStack = this._tijoloUndoStack || [];
@@ -13648,7 +14379,7 @@ const View3D = {
     if (!cm) { Utils.toast('Nada pra converter (nenhuma face visível sobrou).', { type: 'warn' }); return; }
     document.exitPointerLock?.();
     const novo = Mapping.addObject(this._map, cm.origin.x, cm.origin.z, null, {
-      layerId: this._layerIdParaNovosItens(),
+      layerId: this._layerIdParaNovosItens(), malha317: 'Tijolos fundidos', nome: Mapping._nextObjectName(this._map, 'Tijolos fundidos'),   /* [317ª] */
       elevacao: cm.origin.y,
       forma: 'retangulo',
       customMesh: { vertices: cm.vertices, edges: cm.edges, faces: cm.faces },
@@ -13745,6 +14476,10 @@ const View3D = {
   },
 
   _update(delta) {
+    // [155ª rodada] câmera sob controle do simulador de PC (imersão na tela / animação de cabo): o jogador não anda nem olha em volta
+    if (window.PCImersao && PCImersao.ativa) return;
+    if (window.GrapplingHookEngine && window.GrapplingHookEngine.viagem && window.GrapplingHookEngine.emViagem(this, delta)) return;
+    if (window.Foco3D && window.Foco3D.controla(delta)) return;   // [233ª] câmera focada num objeto (celular, piano…)   // [232ª] gancho: a tração conduz a câmera (teclado/física suspensos)
     // NOVO (08/09/2026): checa a cada quadro se o Modelador acabou de
     // ficar ativo/inativo e liga/desliga o popup "tela cheia" opcional
     // (ver _syncModeladorFullscreen abaixo) — feito ANTES do guard
@@ -13888,7 +14623,8 @@ const View3D = {
     // _resolveCollision/pedido do usuário sobre altura de hit-test das
     // paredes) — 1 quadro de atraso é imperceptível (~16ms).
     const feetYAtual = cam.y - this.EYE_HEIGHT;
-    const resolved = this._resolveCollision(nx, nz, feetYAtual);
+    /* [328ª] colidir e deslizar (js/colisao-deslizante.js): o deslocamento é recortado pelos planos de contato antes de mover — sem o vai e vem */
+    const resolved = this._moverDeslizando ? this._moverDeslizando(cam.x, cam.z, nx, nz, feetYAtual) : this._resolveCollision(nx, nz, feetYAtual);
     cam.x = resolved.x; cam.z = resolved.z;
 
     // Pular só faz sentido com gravidade ligada (senão "pular" não teria
@@ -13951,9 +14687,18 @@ const View3D = {
       }
       if (!this._grounded) {
         const GRAVITY = -16;
+        const yAntes = cam.y;
         this._vel.y += GRAVITY * delta;
         cam.y += this._vel.y * delta;
-        const GROUND_Y = this._surfaceHeightAt(cam.x, cam.z, cam.y - this.EYE_HEIGHT) + this.EYE_HEIGHT;
+        let GROUND_Y = this._surfaceHeightAt(cam.x, cam.z, cam.y - this.EYE_HEIGHT) + this.EYE_HEIGHT;
+        /* [279ª] "ao ligar a gravidade numa altura relativamente alta, a colisão com os objetos não funciona, passa direto — deve ter um
+           teste de linha entre a altura do quadro atual e a do seguinte": caindo rápido, os pés atravessavam o topo de uma laje/objeto num
+           único quadro (a busca só via superfícies até 1 degrau acima da posição NOVA). Agora, descendo, também vale a superfície mais alta
+           que estava ABAIXO dos pés no quadro anterior: se a linha da queda (de yAntes até cam.y) passou por ela, o personagem pousa nela. */
+        if (this._vel.y < 0) {
+          const G2 = this._surfaceHeightAt(cam.x, cam.z, yAntes - this.EYE_HEIGHT - this.STEP_MAX - 1e-4) + this.EYE_HEIGHT;
+          if (G2 > GROUND_Y && G2 <= yAntes + 1e-6 && cam.y <= G2) GROUND_Y = G2;
+        }
         if (cam.y <= GROUND_Y) { cam.y = GROUND_Y; this._vel.y = 0; this._grounded = true; }
       }
     } else {

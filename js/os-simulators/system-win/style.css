@@ -1,0 +1,7 @@
+/* Vitral OS — [155ª rodada] janelas claras, barra escura embaixo, papel de parede azul em vitral */
+#desk{background:linear-gradient(135deg,#0b3d7a 0%,#1565c0 40%,#2a8bd8 70%,#0b3d7a 100%)}
+#desk:before{content:"";position:absolute;inset:0;background:conic-gradient(from 210deg at 62% 48%,rgba(255,255,255,.18) 0 25%,transparent 25% 50%,rgba(255,255,255,.08) 50% 75%,transparent 75%);pointer-events:none}
+#barra{bottom:0;height:44px;background:rgba(20,26,38,.88);backdrop-filter:blur(8px)}
+#iniciar{font-weight:600}
+#menu{left:6px;bottom:50px;background:rgba(32,38,52,.96);color:#fff}
+.jan{border-radius:6px} .jan.foco .jan-cab{background:#dbe6f6}

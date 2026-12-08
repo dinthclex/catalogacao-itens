@@ -18,6 +18,14 @@
     clearTimeout(S.saveTimer);
     S.saveTimer = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify({ on: S.on, inicio: S.inicio, n: S.n, ev: S.ev })); } catch (e) { /* cheio/bloqueado: segue em memória */ } }, 400);
   };
+  const mapaOn = () => { try { return localStorage.getItem(KEY + '.mapa') === '1'; } catch (_) { return false; } };
+  /** [312ª] o mapa em uso: o do 3D aberto, senão o do 2D, senão o mapa atual salvo */
+  async function mapaEmUso() {
+    const V = window.View3D; if (V && V._engine && V._map) return V._map;
+    const M = window.MapView; if (M && M._map) return M._map;
+    if (window.DB && DB.getOrCreateSingleMap) return await DB.getOrCreateSingleMap();
+    return null;
+  }
   const cut = (s, n) => { s = String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n) + '…' : s; };
 
   // ---- descrição de um elemento alvo -------------------------------------------------------------------------------------------------
@@ -68,6 +76,7 @@
     S.ev.push(e);
     if (S.ev.length > MAX) S.ev.splice(0, S.ev.length - MAX);
     atualizarPilula(); salvar();
+    return e;
   }
   const naPilula = (t) => !!(S.pill && t && t.nodeType === 1 && S.pill.contains(t));
   const mods = (e) => { const m = []; if (e.ctrlKey) m.push('Ctrl'); if (e.altKey) m.push('Alt'); if (e.shiftKey) m.push('Shift'); if (e.metaKey) m.push('Meta'); return m.length ? m.join('+') : undefined; };
@@ -81,7 +90,8 @@
     const opt = { capture: true, passive: true };
     const clique = (nome) => (e) => {
       if (!S.on || naPilula(e.target)) return;
-      reg(nome, { botao: e.button, alvo: descrever(e.target), x: Math.round(e.clientX), y: Math.round(e.clientY), mods: mods(e) });
+      const r = reg(nome, { botao: e.button, alvo: descrever(e.target), x: Math.round(e.clientX), y: Math.round(e.clientY), mods: mods(e), estado: estado354(e) });
+      medirResposta354(r);
     };
     window.addEventListener('click', clique('clique'), opt);
     window.addEventListener('dblclick', clique('duplo-clique'), opt);
@@ -96,7 +106,8 @@
       const especial = e.ctrlKey || e.altKey || e.metaKey || e.key.length > 1;   // Enter, Escape, Setas, F-keys, Delete...
       if (campoTexto(e.target) && !especial) return;      // digitação normal em campo: só o "change" interessa
       if (e.key === 'Shift' || e.key === 'Control' || e.key === 'Alt' || e.key === 'Meta') return;
-      reg('tecla', { tecla: e.key, codigo: e.code, mods: mods(e), em: campoTexto(e.target) ? descrever(e.target) : (e.target && e.target.tagName ? e.target.tagName.toLowerCase() : undefined) });
+      const r = reg('tecla', { tecla: e.key, codigo: e.code, mods: mods(e), em: campoTexto(e.target) ? descrever(e.target) : (e.target && e.target.tagName ? e.target.tagName.toLowerCase() : undefined), estado: campoTexto(e.target) ? undefined : estado354(e) });
+      medirResposta354(r);
     }, opt);
     window.addEventListener('wheel', (e) => {
       if (!S.on || naPilula(e.target)) return;
@@ -127,6 +138,68 @@
     window.addEventListener('keydown', (e) => { if (e.ctrlKey && e.altKey && (e.key === 'r' || e.key === 'R')) { e.preventDefault(); API.toggle(); } });
     window.addEventListener('beforeunload', () => { if (S.on) { reg('descarregar-pagina', {}); try { localStorage.setItem(KEY, JSON.stringify({ on: S.on, inicio: S.inicio, n: S.n, ev: S.ev })); } catch (e) { /* ignora */ } } });
   }
+
+  // ---- [354ª] detalhes que faltavam nos arquivos ------------------------------------------------------------------------------------
+  /* Pedido (verbatim): "Sobre os arquivos de passos [...], identifique detalhes que não apareceram nos arquivos conforme os relatos feitos e
+     que seriam úteis se estivessem ali." Nos 6 arquivos enviados havia só o que foi clicado/teclado. Faltava, e agora vai junto:
+       • estado — em cada clique e tecla: tela (2D/3D), modo (Desenho/Navegação, Edição), ferramenta, o que está selecionado, modo especial
+         ligado que segura os cliques do 2D, ponteiro travado, ferramenta do rodapé do 3D, o que está NA MIRA (tipo, id, distância) e as ações
+         do E para ele, viagem do gancho em curso; (relatos: "E não funciona", "a porta de cima pega o clique", "parou de selecionar", gancho)
+       • respostaMs — quanto o app levou para desenhar o quadro seguinte ao clique/tecla (relato: "demora uns 12 s para responder");
+       • travada — cada tarefa da página que segurou a tela por ≥ 200 ms, com o passo em que aconteceu;
+       • quadro-lento — no 3D, quadros de ≥ 700 ms (relato: ciclos de 5 fps e 1 fps);
+       • memoria — a cada 60 s: memória do JS, nós da página e ouvintes nos painéis abertos (relato: "fica muito lento depois de algum tempo");
+       • diagnostico-db — leituras pesadas do banco (todos os mapas, um mapa inteiro) com o tempo gasto;
+       • diagnostico-gancho / diagnostico-tecla-e / diagnostico-duplo-clique-3d — por que o gancho não saiu, o que o E e o duplo clique fizeram. */
+  const cutId = (x) => (x == null ? undefined : String(x).slice(0, 40));
+  function estado354(ev) {
+    const o = {};
+    try {
+      const V = window.View3D, M = window.MapView, no3D = !!(V && V._running && V._container && V._container.isConnected);
+      o.tela = no3D ? '3D' : (M && M._renderer && M._renderer.canvas && M._renderer.canvas.isConnected ? '2D' : (document.body.className.match(/view-[a-z0-9-]+/g) || []).join(' '));
+      if (no3D) {
+        o.modo3D = V._modelarObjetosHabilitado ? 'Edição' : 'Navegação'; o.ponteiroTravado = !!document.pointerLockElement;
+        if (V._buildTool) o.ferramenta3D = cutId(V._buildTool.tipo || V._buildTool.id || V._buildTool);
+        if (window.Interacao && Interacao.mira) { const m = Interacao.mira(V, 60), pk = m && m.malha && m.malha.userData && m.malha.userData.pick; if (m) o.mira = { tipo: pk ? pk.type : (m.obj ? 'object' : '?'), id: cutId(pk && pk.ref ? pk.ref.id : (m.obj && m.obj.id)), dist: +(+m.dist || 0).toFixed(2), parte: cutId(m.parte), movel: !!m.movel }; }
+        if (window.Interacao && Interacao.resolverTodos && ev && ev.code === 'KeyE') o.acoesE = Interacao.resolverTodos(V).map((r) => r.id + ': ' + r.rotulo).slice(0, 5);
+        const G = window.GrapplingHookEngine; if (G && (G.viagem || G.ultimoMotivo354)) o.gancho = { emViagem: !!G.viagem, ultimoMotivo: G.ultimoMotivo354 || undefined };
+        const R = V._engine && V._engine.renderer; if (R && R.info) o.render = { chamadas: R.info.render.calls, triangulos: R.info.render.triangles, programas: (R.info.programs || []).length, geometrias: R.info.memory.geometries, texturas: R.info.memory.textures };
+      } else if (M && M._renderer) {
+        const R = M._renderer; o.modo2D = M._navMode ? 'Navegação' : 'Desenho'; o.ferramenta = M._ptool || undefined; o.zoom = R.view && R.view.zoom ? +(+R.view.zoom).toFixed(3) : undefined;
+        const sel = { objeto: cutId(R.selectedObjectId || M._selectedObjectId), parede: cutId(R.selectedWallId), porta: cutId(R.selectedDoorId), janela: cutId(R.selectedWindowId), texto: cutId(R.selectedTextId), varios: (M._toolSelection && M._toolSelection.size) || undefined };
+        Object.keys(sel).forEach((k) => { if (sel[k] == null) delete sel[k]; }); if (Object.keys(sel).length) o.selecao = sel;
+        if (window.Correcoes354a) { const lig = Correcoes354a.modosLigados(M).map((x) => x[0]); if (lig.length) o.modosQueSeguramOClique = lig; }
+        if (M._hoverId || R.hoverObjectId) o.destaque = cutId(M._hoverId || R.hoverObjectId);
+      }
+      const pj = document.querySelectorAll('.map2d-props-panel:not([style*="display: none"])').length; if (pj) o.paineisAbertos = pj;
+    } catch (e) { o.erro = String((e && e.message) || e).slice(0, 120); }
+    return o;
+  }
+  function medirResposta354(r) {
+    if (!r) return; const t0 = performance.now();
+    requestAnimationFrame(() => setTimeout(() => { r.respostaMs = Math.round(performance.now() - t0); if (r.respostaMs > 300) salvar(); }, 0));
+  }
+  try {
+    new PerformanceObserver((l) => l.getEntries().forEach((e) => { if (!S.on || e.duration < 200) return; reg('travada', { duracaoMs: Math.round(e.duration), duranteOPasso: S.n - 1, tela: (estado354(null) || {}).tela }); })).observe({ type: 'longtask' });
+  } catch (e) { /* navegador sem longtask */ }
+  (function quadros() {
+    let ult = performance.now(), avisos = 0, tA = 0;
+    const f = (t) => { const dt = t - ult; ult = t; const V = window.View3D; if (S.on && dt >= 700 && V && V._running && !document.hidden) { const ag = performance.now(); if (ag - tA > 3000) avisos = 0; if (avisos < 5) { avisos++; tA = ag; const E = V._engine, ss = E && E._ss; reg('quadro-lento', { ms: Math.round(dt), filaMontagem: ss && ss.fila ? ss.fila.length : undefined, chamadas: E && E.renderer && E.renderer.info ? E.renderer.info.render.calls : undefined }); } } requestAnimationFrame(f); };
+    requestAnimationFrame(f);
+  })();
+  setInterval(() => {
+    if (!S.on) return; const o = {};
+    try { const pm = performance.memory; if (pm) o.heapMB = Math.round(pm.usedJSHeapSize / 1048576); } catch (e) { /* ignora */ }
+    o.nosDaPagina = document.getElementsByTagName('*').length;
+    const ult = S._mem354; if (ult && Math.abs((o.heapMB || 0) - (ult.heapMB || 0)) < 8 && Math.abs(o.nosDaPagina - ult.nosDaPagina) < 300 && Date.now() - ult.t < 300000) return;
+    S._mem354 = Object.assign({ t: Date.now() }, o); reg('memoria', o);
+  }, 60000);
+  function vigiarDB() {
+    const DB = window.DB; if (!DB || DB._grav354) return !!(DB && DB._grav354); DB._grav354 = true;
+    ['getAllMaps', 'getMap'].forEach((fn) => { const f0 = DB[fn]; if (typeof f0 !== 'function') return; DB[fn] = async function () { const t0 = performance.now(); try { return await f0.apply(this, arguments); } finally { const ms = performance.now() - t0; if (S.on && ms > 300) { let pilha = ''; try { pilha = String(new Error().stack || '').split('\n').slice(2, 6).map((l) => l.trim().replace(/^at /, '').replace(/\(?(https?|file):\/\/[^)]*\/(js\/[^):]+)(:\d+):\d+\)?/, '$2$3')).join(' ← '); } catch (e) { /* ignora */ } reg('diagnostico-db', { funcao: 'DB.' + fn, ms: Math.round(ms), chamadoPor: pilha.slice(0, 240) }); } } }; });
+    return true;
+  }
+  if (!vigiarDB()) { const iv = setInterval(() => { if (vigiarDB()) clearInterval(iv); }, 1000); setTimeout(() => clearInterval(iv), 60000); }
 
   // ---- pílula de controle -----------------------------------------------------------------------------------------------------------
   function criarPilula() {
@@ -173,26 +246,43 @@
     ativo() { return S.on; },
     pilulaVisivel() { return pilulaOn(); },
     pilula(v) { try { localStorage.setItem(KEY + '.pill', v ? '1' : '0'); } catch (_) { /* ignora */ } aplicarPilula(); },
+    /** [312ª] pedido verbatim: "na seção '⏺ Gravador de passos', deve ter a opção para poder incluir o mapa utilizado junto (embutido) no JSON para a análise." */
+    incluirMapa(v) { if (v === undefined) return mapaOn(); try { localStorage.setItem(KEY + '.mapa', v ? '1' : '0'); } catch (_) { /* ignora */ } document.querySelectorAll('input[id$="-mapa"]').forEach((c) => { if (/steps(2d|3d)?-mapa$/.test(c.id)) c.checked = !!v; }); },
     /** HTML da seção "⏺ Gravador de passos" (mesmo bloco em Configurações do app, 2D e 3D); `idp` = prefixo dos ids. Ligar com `wireControls(raiz, idp)`. */
     controlsHtml(idp) {
-      return '<p style="font-size:12.5px; color:var(--text-dim)">Grava, na ordem, cada botão, campo, tecla e tela que você usa (com hora), para baixar um arquivo JSON e enviar para análise de problemas. Desligado por padrão. Nada sai do aparelho; senhas nunca são gravadas e textos longos são cortados. Atalho: Ctrl+Alt+R. Para problemas no painel de propriedades do 3D, ligue ANTES de abri-lo.</p>' +
+      return '<p style="font-size:12.5px; color:var(--text-dim)">Grava, na ordem, cada botão, campo, tecla e tela que você usa (com hora), para baixar um arquivo JSON e enviar para análise de problemas. Desligado por padrão. Nada sai do aparelho; senhas nunca são gravadas e textos longos são cortados. Atalho: Ctrl+Alt+R. Para problemas no painel de propriedades do 3D, ligue ANTES de abri-lo. <b>Abertura do app:</b> recarregue a página com a gravação ligada — o passo "abertura-do-app" guarda os tempos da abertura (scripts, tarefas longas, leituras do banco, memória) para análise de lentidão.</p>' +
         '<label class="radio-opt"><input type="checkbox" id="' + idp + '-pilula"' + (pilulaOn() ? ' checked' : '') + '><span><span class="t">Mostrar a pílula do gravador (canto inferior esquerdo)</span><br><span class="d">Desmarcado (padrão): a pílula fica escondida; a gravação continua podendo ser ligada pelos botões abaixo ou por Ctrl+Alt+R.</span></span></label>' +
+        '<label class="radio-opt"><input type="checkbox" id="' + idp + '-mapa"' + (mapaOn() ? ' checked' : '') + '><span><span class="t">Incluir o mapa em uso, embutido no JSON</span><br><span class="d">[312ª] Junta ao arquivo o mapa aberto (o do 3D, senão o do 2D, senão o mapa atual), no mesmo formato de “Exportar mapa” — dá para reproduzir o problema com o mesmo mapa. Fotos de ambiente não vão (o arquivo ficaria enorme).</span></span></label>' +
         '<div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:8px"><button type="button" class="btn secondary sm" id="' + idp + '-toggle">⏺ Gravar</button><button type="button" class="btn secondary sm" id="' + idp + '-baixar">💾 Baixar JSON</button><button type="button" class="btn secondary sm" id="' + idp + '-limpar">🗑 Limpar</button><span id="' + idp + '-info" style="font-size:11.5px; color:var(--text-dim)"></span></div>';
     },
     wireControls(raiz, idp) {
       if (!raiz) return;
       const q = (x) => raiz.querySelector('#' + idp + '-' + x);
-      const att = () => { const bt = q('toggle'), inf = q('info'); if (bt) bt.textContent = S.on ? '⏸ Pausar' : '⏺ Gravar'; if (inf) inf.textContent = (S.on ? 'Gravando — ' : 'Parado — ') + S.ev.length + ' passos'; };
+      /* [336ª] "O texto 'Gravando — x passos' [...] deve ficar com a bolinha vermelha intermitente também indicando que está gravando." — e o
+         número acompanha ao vivo enquanto a seção está aberta */
+      if (!document.getElementById('sr336-css')) { const st = document.createElement('style'); st.id = 'sr336-css'; st.textContent = '.sr336-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#6b7280;margin-right:6px;vertical-align:middle}.sr336-dot.on{background:#ef4444;animation:sr336 1.2s infinite}@keyframes sr336{50%{opacity:.25}}'; document.head.appendChild(st); }
+      const att = () => { const bt = q('toggle'), inf = q('info'); if (bt) bt.textContent = S.on ? '⏸ Pausar' : '⏺ Gravar'; if (inf) { const h = '<span class="sr336-dot' + (S.on ? ' on' : '') + '"></span>' + (S.on ? 'Gravando — ' : 'Parado — ') + S.ev.length + ' passos'; if (inf._h336 !== h) { inf.innerHTML = h; inf._h336 = h; } } };
+      { const iv = setInterval(() => { const inf = q('info'); if (!inf || !inf.isConnected) { clearInterval(iv); return; } att(); }, 500); }
       const pc = q('pilula'); if (pc) pc.onchange = () => API.pilula(pc.checked);
+      const mc = q('mapa'); if (mc) mc.onchange = () => API.incluirMapa(mc.checked);   /* [312ª] */
       const bt = q('toggle'); if (bt) bt.onclick = () => { API.toggle(); att(); };
       const bx = q('baixar'); if (bx) bx.onclick = () => API.exportar();
       const lm = q('limpar'); if (lm) lm.onclick = () => { if (confirm('Apagar os ' + S.ev.length + ' passos gravados?')) { API.clear(); att(); } };
       att();
     },
-    exportar() {
+    async exportar(opc) {
       flushWheel();
       const fim = new Date();
       const dados = { app: 'catalogacao-itens', formato: 'step-events/1', gravacao: Object.assign({ inicio: S.inicio, exportadoEm: fim.toISOString(), totalPassos: S.ev.length }, contexto()), passos: S.ev };
+      /* [312ª] mapa embutido (opcional): { versao, exportadoEm, maps: [mapa] } — o mesmo formato que o app importa */
+      const comMapa = opc && opc.mapa != null ? !!opc.mapa : mapaOn();
+      if (comMapa) {
+        try {
+          const m = await mapaEmUso();
+          if (m) { const copia = JSON.parse(JSON.stringify(m)); dados.mapaEmbutido = { versao: 1, exportadoEm: fim.toISOString(), origem: m === (window.View3D && View3D._map) ? 'Ver em 3D' : (m === (window.MapView && MapView._map) ? 'Mapa 2D' : 'mapa atual'), maps: [copia] }; dados.gravacao.mapa = { id: copia.id, nome: copia.nome, objetos: (copia.objects || []).length, paredes: (copia.walls || []).length }; }
+          else dados.gravacao.mapa = { erro: 'nenhum mapa aberto ou salvo' };
+        } catch (e) { dados.gravacao.mapa = { erro: String((e && e.message) || e) }; }
+      }
       const p2 = (n) => String(n).padStart(2, '0');
       const nome = 'passos-' + fim.getFullYear() + p2(fim.getMonth() + 1) + p2(fim.getDate()) + '-' + p2(fim.getHours()) + p2(fim.getMinutes()) + p2(fim.getSeconds()) + '.json';
       if (window.Utils && Utils.downloadJSON) Utils.downloadJSON(dados, nome);
@@ -206,7 +296,48 @@
     const salvo = lsGet();
     if (salvo && Array.isArray(salvo.ev)) { S.ev = salvo.ev.slice(-MAX); S.n = salvo.n || S.ev.length; S.inicio = salvo.inicio || null; S.t0 = S.inicio ? Date.parse(S.inicio) : Date.now(); }
     ligar(); criarPilula();
-    if (salvo && salvo.on && pilulaOn()) { S.on = true; reg('pagina-carregada', contexto()); atualizarPilula(); }
+    /* [336ª] a gravação continua depois de recarregar mesmo com a pílula escondida (antes só continuava com a pílula à mostra) */
+    if (salvo && salvo.on) { S.on = true; reg('pagina-carregada', contexto()); atualizarPilula(); perfilAbertura(); }
+  }
+  /* [336ª] "Verifique se grava também o boot do app para eu poder passar para você para análise." — antes só ficava o passo
+     "pagina-carregada" (sem tempos). Agora, gravando, cada abertura da página gera o passo "abertura-do-app" com: tempos da navegação
+     (HTML recebido, DOM interativo, DOMContentLoaded, load), quando a página ficou ociosa, as tarefas longas (> 50 ms) da thread principal,
+     os scripts (quantos, KB e os mais lentos para chegar), as leituras/gravações do IndexedDB na abertura (por função: vezes, ms e KB),
+     memória do JS e quantos mapas estão carregados por inteiro × só a lista. Tudo medido no próprio navegador; nada sai do aparelho. */
+  const _lt336 = [];
+  try { new PerformanceObserver((l) => l.getEntries().forEach((e) => { if (_lt336.length < 400) _lt336.push([Math.round(e.startTime), Math.round(e.duration)]); })).observe({ type: 'longtask', buffered: true }); } catch (e) { /* navegador sem longtask */ }
+  function perfilAbertura() {
+    const t0 = performance.now(); let ultimoLongo = 0;
+    const pronto = () => {
+      const fimLt = _lt336.length ? _lt336[_lt336.length - 1][0] + _lt336[_lt336.length - 1][1] : 0;
+      if (performance.now() - t0 < 20000 && (document.readyState !== 'complete' || performance.now() - Math.max(fimLt, ultimoLongo) < 2500)) { ultimoLongo = Math.max(ultimoLongo, fimLt); return setTimeout(pronto, 700); }
+      try { reg('abertura-do-app', medirAbertura()); } catch (e) { reg('abertura-do-app', { erro: String((e && e.message) || e) }); }
+    };
+    setTimeout(pronto, 1500);
+  }
+  function medirAbertura() {
+    const r = (x) => Math.round(x), nav = (performance.getEntriesByType('navigation') || [])[0] || {};
+    const scripts = (performance.getEntriesByType('resource') || []).filter((e) => e.initiatorType === 'script' || /\.js(\?|$)/.test(e.name));
+    const kb = (b) => Math.round((b || 0) / 1024);
+    const lt = _lt336.slice().sort((a, b) => b[1] - a[1]);
+    const out = {
+      navegacao: { htmlRecebidoMs: r(nav.responseEnd || 0), domInterativoMs: r(nav.domInteractive || 0), domContentLoadedMs: r(nav.domContentLoadedEventEnd || 0), loadMs: r(nav.loadEventEnd || 0), tipo: nav.type || '' },
+      ociosoEmMs: r(Math.max(nav.loadEventEnd || 0, _lt336.reduce((m, x) => Math.max(m, x[0] + x[1]), 0))),   /* fim do load ou da última tarefa longa */
+      tarefasLongas: { quantidade: _lt336.length, totalMs: _lt336.reduce((s, x) => s + x[1], 0), maiores: lt.slice(0, 15).map((x) => ({ inicioMs: x[0], duracaoMs: x[1] })) },
+      scripts: { quantidade: scripts.length, kbTransferidos: kb(scripts.reduce((s, e) => s + (e.transferSize || e.encodedBodySize || 0), 0)), terminouUltimoMs: r(scripts.reduce((m, e) => Math.max(m, e.responseEnd || 0), 0)),
+        maisLentos: scripts.slice().sort((a, b) => b.duration - a.duration).slice(0, 10).map((e) => ({ arquivo: e.name.split('/').slice(-2).join('/'), ms: r(e.duration), kb: kb(e.encodedBodySize) })) },
+      marcas: (performance.getEntriesByType('mark') || []).slice(0, 40).map((m) => m.name + ' @' + r(m.startTime)),
+    };
+    try {
+      const D = window.DBMonitor, ev = D && D._teste && D._teste.eventos ? D._teste.eventos : null;
+      if (ev) {
+        const fn = {}; ev.forEach((e) => { const k = (e.modo === 'escrita' ? '✎ ' : '') + String(e.rotulo || e.stores || '?').replace(/\(.*$/, '').trim(); const f = fn[k] || (fn[k] = { vezes: 0, ms: 0, kb: 0 }); f.vezes++; f.ms += e.fim - e.ini; f.kb += (e.bytes || 0) / 1024; });
+        out.indexedDB = { transacoes: ev.length, totais: D.totais(), porFuncao: Object.keys(fn).map((k) => ({ funcao: k, vezes: fn[k].vezes, ms: r(fn[k].ms), kb: r(fn[k].kb) })).sort((a, b) => b.ms - a.ms).slice(0, 15) };
+      }
+    } catch (e) { /* ignora */ }
+    try { const pm = performance.memory; if (pm) out.memoriaJsMB = { usada: r(pm.usedJSHeapSize / 1048576), total: r(pm.totalJSHeapSize / 1048576) }; } catch (e) { /* ignora */ }
+    try { const psm = window.PSM; if (psm && psm.activeState) { let cheios = 0, resumos = 0; psm.activeState.forEach((m) => { if (m && m.__parcial335) resumos++; else cheios++; }); out.mapas = { carregadosPorInteiro: cheios, soNaLista: resumos }; } } catch (e) { /* ignora */ }
+    return out;
   }
   if (document.body) iniciar(); else document.addEventListener('DOMContentLoaded', iniciar);
 })();

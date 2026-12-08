@@ -2054,6 +2054,13 @@ class SelectionCollection {
     return this.each((o) => { o.opacidade = Utils.clamp(valor, 0, 1); });
   }
 
+  /** [212ª] Material de PAREDE (prompt 15: "mudar o material de uma parede para vidro curvo"): 'vidro' | 'concreto' | 'drywall' |
+   *  'tijolo' | 'padrao'. Campo direto `parede.material` (lido por engine3d.js addWallBox) — mesmo rastreio/rollback das outras escritas. */
+  material(nome) { return this.each((o) => { o.material = nome || 'padrao'; }); }
+
+  /** [212ª] Curvatura de parede: flecha do arco em metros (0 = reta). Ex.: Select('#Pele de vidro N').material('vidro').curvar(1.5). */
+  curvar(flecha) { return this.each((o) => { o.curva = Utils.clamp(+flecha || 0, -20, 20); }); }
+
   /** Ocultar/Mostrar — campo direto `entity.visibility` (true = visível,
    *  `false` = oculto — invertido de propósito, pedido explícito de uma
    *  rodada anterior). Objeto "invisível" assim continua 100% presente na

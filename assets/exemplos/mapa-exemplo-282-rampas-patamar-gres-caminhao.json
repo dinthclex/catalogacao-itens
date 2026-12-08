@@ -1,0 +1,427 @@
+{
+ "versao": 1,
+ "exportadoEm": "2026-10-24T01:00:50.696Z",
+ "maps": [
+  {
+   "id": "58218865-64aa-4771-96f8-691c62a285b7",
+   "nome": "Exemplo 282 — rampas em L e U com granilite, escada curva lisa, patamar, canteiro com marantas, parede de pedra grês, caminhão de lixo, tijolos e globos",
+   "modo": "manual",
+   "walls": [
+    {
+     "id": "wall_ftsolgl",
+     "x1": -2,
+     "y1": 15,
+     "x2": 8,
+     "y2": 15,
+     "height": 2.4,
+     "espessura": 0.2,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Parede de pedra grês",
+     "material": "gres",
+     "gres": {
+      "limo": true,
+      "limoAlt": 0.6,
+      "limoInt": 0.6,
+      "tom": "natural",
+      "acabamento": "rustico"
+     }
+    }
+   ],
+   "points": [],
+   "trilha": [],
+   "objects": [
+    {
+     "id": "obj_rqpn3yk",
+     "x": 0,
+     "y": 0,
+     "tipo": "rampa",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-24T01:00:50.693Z",
+     "nome": "Rampa.001",
+     "modelo": "elevada_vigas",
+     "largura": 1.6,
+     "profundidade": 12,
+     "altura": 0.96,
+     "rampa": {
+      "piso": "granilite"
+     },
+     "classes": [
+      "rampa"
+     ],
+     "layerId": "layer_ymadv4v",
+     "forma": "retangulo",
+     "cor": "#9c9d98"
+    },
+    {
+     "id": "obj_mnmlt1s",
+     "x": 6,
+     "y": 2,
+     "tipo": "rampa",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-24T01:00:50.694Z",
+     "nome": "Rampa.002",
+     "modelo": "elevada_vigas",
+     "largura": 6,
+     "profundidade": 8,
+     "altura": 0.8,
+     "rampa": {
+      "formato": "L-direita",
+      "lance": 1.5,
+      "piso": "granilite"
+     },
+     "classes": [
+      "rampa"
+     ],
+     "layerId": "layer_ymadv4v",
+     "forma": "retangulo",
+     "cor": "#9c9d98"
+    },
+    {
+     "id": "obj_aeqanfl",
+     "x": 14,
+     "y": 2,
+     "tipo": "rampa",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-24T01:00:50.695Z",
+     "nome": "Rampa.003",
+     "modelo": "elevada_vigas",
+     "largura": 3.3,
+     "profundidade": 9,
+     "altura": 0.96,
+     "rampa": {
+      "formato": "U-esquerda",
+      "lance": 1.5,
+      "compPat": 1.5,
+      "gap": 0.3,
+      "piso": "granilite"
+     },
+     "classes": [
+      "rampa"
+     ],
+     "layerId": "layer_ymadv4v",
+     "forma": "retangulo",
+     "cor": "#9c9d98"
+    },
+    {
+     "id": "obj_mtx0s91",
+     "x": 20,
+     "y": 0,
+     "tipo": "escada",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-24T01:00:50.695Z",
+     "nome": "Escada.001",
+     "largura": 1.3,
+     "profundidade": 3,
+     "altura": 2,
+     "escadaCurva": "direita",
+     "escadaBaixo": "intradorso",
+     "classes": [
+      "escada"
+     ],
+     "layerId": "layer_ymadv4v",
+     "forma": "retangulo",
+     "cor": "#8a92a3",
+     "escadaDegraus": 11,
+     "alturaEscada": 2
+    },
+    {
+     "id": "obj_ttu6f70",
+     "x": 24,
+     "y": 0,
+     "tipo": "patamar",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-24T01:00:50.695Z",
+     "nome": "Patamar.001",
+     "modelo": "rampa",
+     "classes": [
+      "patamar"
+     ],
+     "layerId": "layer_ymadv4v",
+     "forma": "retangulo",
+     "largura": 1.5,
+     "profundidade": 1.5,
+     "altura": 0.8,
+     "cor": "#9c9d98"
+    },
+    {
+     "id": "obj_htuaf2q",
+     "x": 27,
+     "y": 0,
+     "tipo": "patamar",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-24T01:00:50.695Z",
+     "nome": "Patamar.002",
+     "modelo": "largo",
+     "classes": [
+      "patamar"
+     ],
+     "layerId": "layer_ymadv4v",
+     "forma": "retangulo",
+     "largura": 2.7,
+     "profundidade": 1.3,
+     "altura": 1.44,
+     "cor": "#9c9d98"
+    },
+    {
+     "id": "obj_utuj4qb",
+     "x": 0,
+     "y": 12,
+     "tipo": "canteiro",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-24T01:00:50.695Z",
+     "nome": "Canteiro.001",
+     "modelo": "alto_folhagens",
+     "canteiro": {
+      "tipoArbusto": "maranta",
+      "densidade": 90
+     },
+     "classes": [
+      "canteiro"
+     ],
+     "layerId": "layer_ymadv4v",
+     "forma": "retangulo",
+     "largura": 2.4,
+     "profundidade": 1.2,
+     "altura": 0.96,
+     "cor": "#b9a48e"
+    },
+    {
+     "id": "obj_gt73lsu",
+     "x": 4,
+     "y": 12,
+     "tipo": "canteiro",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-24T01:00:50.695Z",
+     "nome": "Canteiro.002",
+     "modelo": "baixo_arvore",
+     "canteiro": {
+      "densidade": 50
+     },
+     "classes": [
+      "canteiro"
+     ],
+     "layerId": "layer_ymadv4v",
+     "forma": "retangulo",
+     "largura": 1.8,
+     "profundidade": 0.9,
+     "altura": 0.42,
+     "cor": "#b9a48e"
+    },
+    {
+     "id": "obj_da4falx",
+     "x": 14,
+     "y": 14,
+     "tipo": "caminhao-lixo",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-24T01:00:50.696Z",
+     "nome": "Caminhao-lixo.001",
+     "coleta": {
+      "ativo": false,
+      "carga": 40
+     },
+     "abertos": {
+      "portaEsq": true
+     },
+     "classes": [
+      "caminhao-lixo"
+     ],
+     "layerId": "layer_ymadv4v",
+     "forma": "retangulo",
+     "largura": 9.6,
+     "profundidade": 2.6,
+     "altura": 3.6,
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_gykeqtb",
+     "x": 22,
+     "y": 12,
+     "tipo": "pilar",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-24T01:00:50.696Z",
+     "nome": "Pilar.001",
+     "largura": 0.3,
+     "profundidade": 0.3,
+     "altura": 2.8,
+     "revestimento": {
+      "tipo": "tijolo",
+      "esp": 0.02,
+      "denteada": true,
+      "saliencia": 0.06
+     },
+     "classes": [
+      "pilar"
+     ],
+     "layerId": "layer_ymadv4v",
+     "forma": "retangulo",
+     "cor": "#9aa4b2"
+    },
+    {
+     "id": "obj_6p51833",
+     "x": 23.17,
+     "y": 12,
+     "tipo": "parede-tijolo",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-24T01:00:50.696Z",
+     "nome": "Parede-tijolo.001",
+     "modelo": "meia_vez",
+     "largura": 2,
+     "altura": 1.5,
+     "profundidade": 0.09,
+     "tijolo280": {
+      "esq": "denteada",
+      "dir": "amarrada",
+      "faseDir": 1,
+      "render": "textura"
+     },
+     "classes": [
+      "parede-tijolo"
+     ],
+     "layerId": "layer_ymadv4v",
+     "forma": "retangulo",
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_iv49dr9",
+     "x": 23.17,
+     "y": 13.2,
+     "tipo": "parede-tijolo",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-24T01:00:50.696Z",
+     "nome": "Parede-tijolo.002",
+     "modelo": "meia_vez",
+     "largura": 2,
+     "altura": 1.5,
+     "profundidade": 0.09,
+     "tijolo280": {
+      "esq": "denteada",
+      "dir": "denteada",
+      "argDente": false
+     },
+     "classes": [
+      "parede-tijolo"
+     ],
+     "layerId": "layer_ymadv4v",
+     "forma": "retangulo",
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_t0n3zc9",
+     "x": 27,
+     "y": 12,
+     "tipo": "globo-terrestre",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-24T01:00:50.696Z",
+     "nome": "Globo-terrestre.001",
+     "ligado": true,
+     "elevacao": 0,
+     "classes": [
+      "globo-terrestre"
+     ],
+     "layerId": "layer_ymadv4v",
+     "forma": "retangulo",
+     "largura": 0.34,
+     "profundidade": 0.34,
+     "altura": 0.47,
+     "cor": "#8a92a3",
+     "semY0": true
+    },
+    {
+     "id": "obj_xk50jf3",
+     "x": 27.4,
+     "y": 12,
+     "tipo": "globo-terrestre",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-24T01:00:50.696Z",
+     "nome": "Globo-terrestre.002",
+     "modelo": "globinho",
+     "largura": 0.115,
+     "profundidade": 0.115,
+     "altura": 0.157,
+     "ligado": false,
+     "elevacao": 0,
+     "giros282": {
+      "esfera": 2.1
+     },
+     "classes": [
+      "globo-terrestre"
+     ],
+     "layerId": "layer_ymadv4v",
+     "forma": "retangulo",
+     "cor": "#8a92a3",
+     "semY0": true
+    },
+    {
+     "id": "obj_09aj4as",
+     "x": 28.3,
+     "y": 12,
+     "tipo": "planetario",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-24T01:00:50.696Z",
+     "nome": "Planetario.001",
+     "ligado": false,
+     "elevacao": 0,
+     "giros282": {
+      "planeta0": 1.2,
+      "planeta1": 2.5,
+      "planeta2": 4,
+      "lua": 1,
+      "planeta3": 5.1,
+      "planeta4": 0.6,
+      "planeta5": 3.3,
+      "planeta6": 2.2,
+      "planeta7": 0.4
+     },
+     "classes": [
+      "planetario"
+     ],
+     "layerId": "layer_ymadv4v",
+     "forma": "retangulo",
+     "largura": 0.74,
+     "profundidade": 0.74,
+     "altura": 0.32,
+     "cor": "#8a92a3",
+     "semY0": true
+    }
+   ],
+   "textos": [],
+   "portas": [],
+   "janelas": [],
+   "layers": [
+    {
+     "id": "layer_ymadv4v",
+     "nome": "Camada 1",
+     "visivel": true,
+     "bloqueada": false,
+     "opacidade": 255,
+     "criadoEm": "2026-10-24T01:00:50.692Z"
+    }
+   ],
+   "bounds": {
+    "minX": -4,
+    "minY": -4,
+    "maxX": 28.3,
+    "maxY": 15
+   },
+   "parentId": null,
+   "criadoEm": "2026-10-24T01:00:50.692Z"
+  }
+ ]
+}

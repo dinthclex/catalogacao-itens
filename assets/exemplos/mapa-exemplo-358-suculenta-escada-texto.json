@@ -1,0 +1,81 @@
+{
+ "versao": 1,
+ "exportadoEm": "2026-12-02T20:00:00.000Z",
+ "maps": [
+  {
+   "id": "map_exemplo_358c",
+   "nome": "Exemplo 358ª — suculenta, escada (intradorso até o degrau de cima) e texto (gizmo caixa)",
+   "modo": "manual",
+   "points": [],
+   "trilha": [],
+   "objects": [
+    {
+     "layerId": "layer_base357d",
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "id": "su",
+     "tipo": "planta",
+     "modelo": "suculenta",
+     "x": 0,
+     "y": 0,
+     "largura": 0.12,
+     "profundidade": 0.12,
+     "altura": 0.12,
+     "nome": "Suculenta de mesa"
+    },
+    {
+     "layerId": "layer_base357d",
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "id": "es",
+     "tipo": "escada",
+     "x": 3,
+     "y": 0,
+     "largura": 1,
+     "profundidade": 3,
+     "altura": 1.6,
+     "escadaBaixo": "intradorso",
+     "escadaIntradorsoTopo": true,
+     "escadaIntradorsoQuina": true,
+     "nome": "Escada com intradorso até as quinas"
+    },
+    {
+     "layerId": "layer_base357d",
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "id": "tx",
+     "tipo": "texto3d",
+     "x": -2,
+     "y": -2,
+     "largura": 3,
+     "profundidade": 0.6,
+     "altura": 0.06,
+     "nome": "Texto (gizmo: só a caixa)",
+     "texto3d": {
+      "texto": "Arraste as alças: o texto se reacomoda na caixa sem esticar as letras",
+      "alignH": "left",
+      "size": 0.25,
+      "boxWidth": 2.4,
+      "modoGizmo358": "caixa"
+     }
+    }
+   ],
+   "textos": [],
+   "portas": [],
+   "janelas": [],
+   "walls": [],
+   "layers": [
+    {
+     "id": "layer_base357d",
+     "nome": "Camada 1",
+     "visivel": true,
+     "bloqueada": false
+    }
+   ]
+  }
+ ],
+ "_leiaMe358c": "Selecione o texto e arraste as alças do gizmo (modo \"Só a caixa\"); no painel, \"↔ Esticar as letras\" e \"↺ Desesticar\". A escada mostra o intradorso liso até as duas quinas."
+}

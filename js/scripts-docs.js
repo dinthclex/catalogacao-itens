@@ -24,7 +24,129 @@
   // ==========================================================================
   // 1) SEÇÕES
   // ==========================================================================
+  /* [253ª] API de scripts do app (window.app, estilo bpy do Blender — js/core/AppRuntimeAPI.js) + Console de scripts (js/console-scripts.js).
+   * Seções com `codigo` ganham um bloco de exemplo logo abaixo da lista. */
+  const SECOES_APP = [
+    { id: 'app-api', icone: '📜', nome: 'API de scripts "app" (estilo bpy do Blender) e o Console de scripts',
+      itens: [
+        'Tudo no app é scriptável por um único objeto global, <code>app</code> (também <code>bpy</code> dentro do Console): o mapa e a cena (<code>app.data</code>), o que está selecionado e a câmera (<code>app.context</code>), operadores que criam/apagam/duplicam (<code>app.ops</code>), os botões e campos da interface (<code>app.ui</code>) e as animações. <code>app.help()</code> lista tudo.',
+        'Onde escrever: botão <b>📜</b> no cabeçalho do Mapa 2D, <b>📜 Console</b> no Ver em 3D (também na aba Ferramentas do "+"), Configurações 2D › 🎬 Scripts, ou <code>app.ui.console()</code>. Ctrl+Enter executa. Em "💡 Exemplos…" o primeiro é o equivalente ao script Python do Blender (cubo, esfera, material vermelho, print).',
+        'Os titles dão o caminho: pare o mouse sobre um botão ou campo — a linha 📜 mostra o comando exato (<code>app.ui.buttons["v3d-scripts"].click()</code>, <code>app.data.objects["Mesa 1"].largura = 1.2</code>).',
+        'Eixos como no Blender: <code>location = [x, y, z]</code> em metros, z PARA CIMA (x = x do mapa, y = −y do mapa, z = altura da base). Diferença: a origem de um objeto é a BASE (um cubo em z = 0 fica apoiado no chão). <code>rotation_euler</code> em radianos (XYZ). Em JavaScript, tuplas do Python viram <code>[colchetes]</code> e argumentos nomeados viram <code>{ objeto }</code>.',
+        'Gravação e redesenho em lote: o que um script muda vai para a memória do mapa aberto; o 2D redesenha e o 3D refaz só os objetos tocados (muitas mudanças = 1 quadro); o mapa é gravado ~0,6 s depois da última mudança; o script inteiro vira <b>1 passo do Desfazer</b> (Ctrl+Z).',
+      ],
+      codigo: [
+        '// O exemplo do Blender, em JavaScript:',
+        'app.ops.mesh.primitive_cube_add({ size: 2.0, location: [0, 0, 0] });',
+        'const cube = app.context.active_object;',
+        'cube.name = "MeuCuboCustomizado";',
+        'cube.location.x = 4.0;',
+        'cube.rotation_euler = [0.5, 0.7, 0.0];',
+        'cube.scale = [1.5, 0.8, 2.0];',
+        'app.ops.mesh.primitive_uv_sphere_add({ radius: 1.5, location: [-4, 2, 0] });',
+        'app.context.active_object.name = "MinhaEsferaMagica";',
+        'const material = app.data.materials.new("MaterialVermelhoVibrante");',
+        'material.node_tree.nodes.get("Principled BSDF").inputs["Base Color"].default_value = [0.9, 0.1, 0.1, 1.0];',
+        'material.roughness = 0.2;              // atalho de inputs["Roughness"].default_value',
+        'cube.data.materials.append(material);  // ou cube.setMaterial(material)',
+        'print("Script executado com sucesso: Objetos criados e modificados!");',
+      ].join('\n') },
+    { id: 'app-data', icone: '🗂️', nome: 'app.data — objetos, paredes, materiais e mapas',
+      itens: [
+        '<code>app.data.objects</code>: TODOS os objetos do mapa aberto, por nome ou id (<code>app.data.objects["Mesa 1"]</code>, <code>.get(nome)</code>), iterável (<code>for (const o of app.data.objects)</code>, <code>.filter</code>, <code>.map</code>, <code>.length</code>, <code>.keys()</code>, <code>.por_tipo("mesa")</code>). Por nome também acha paredes, portas e janelas (como o <code>bpy.data.objects</code>). <code>.new(nome, tipo)</code> cria, <code>.remove(obj)</code> apaga.',
+        '<code>app.data.walls</code>, <code>app.data.portas</code>, <code>app.data.janelas</code>, <code>app.data.textos</code>: as outras coleções, com a mesma interface.',
+        '<code>app.data.materials.new(nome)</code> cria um material do mapa: <code>color</code>/<code>cor</code> (<code>"#rrggbb"</code>, nome CSS ou <code>[r, g, b, a]</code> de 0 a 1), <code>metalness</code>/<code>metallic</code>, <code>roughness</code>, <code>alpha</code>; ou pelo caminho do Blender <code>node_tree.nodes.get("Principled BSDF").inputs["Base Color"].default_value</code>. <code>obj.setMaterial(mat)</code> aplica; mudar o material depois atualiza todos os objetos que o usam. <code>app.data.materials.get(nome)</code>, <code>.remove(mat)</code>.',
+        '<code>app.data.maps</code>: <code>app.data.maps.current</code>, <code>await app.data.maps.list()</code>, <code>await app.data.maps.open("Nome", { modo: "3D" })</code>.',
+      ],
+      codigo: [
+        'for (const o of app.data.objects) if (o.tipo === "cadeira") o.cor = "#2e7dd7";',
+        'const aco = app.data.materials.new("AluminioEscovado");',
+        'aco.metalness = 1.0; aco.roughness = 0.2; aco.color = [0.8, 0.82, 0.85, 1];',
+        'app.data.objects["Mesa 1"].setMaterial(aco);',
+        'print(app.data.objects.length, app.data.objects.keys().slice(0, 5));',
+      ].join('\n') },
+    { id: 'app-context', icone: '🎯', nome: 'app.context — objeto ativo, selecionados, cena e câmera',
+      itens: [
+        '<code>app.context.active_object</code>: o último objeto clicado no Mapa 2D ou no Ver em 3D (raio da mira), aberto no painel de propriedades ou criado por script. Pode ser atribuído.',
+        '<code>app.context.selected_objects</code>: a seleção do 2D + os marcados por script (<code>obj.select_set(true)</code>, <code>app.ops.object.select_all({ action: "SELECT" })</code>).',
+        '<code>app.context.scene</code>: <code>name</code>, <code>objects</code>, <code>frame_current</code>, <code>frame_set(n)</code> (aplica os quadros-chave nesse quadro). <code>app.context.mode</code>: "2D" ou "3D".',
+        '<code>app.context.camera</code> (Ver em 3D aberto): <code>location</code>, <code>yaw</code>, <code>pitch</code>, <code>olhar_para([x, y, z])</code> / <code>look_at(obj)</code>.',
+      ],
+      codigo: [
+        'const o = app.context.active_object;',
+        'if (o) { print("ativo:", o.name, o.location); app.context.camera.olhar_para(o); }',
+      ].join('\n') },
+    { id: 'app-ops', icone: '🧰', nome: 'app.ops — criar, apagar, duplicar, selecionar',
+      itens: [
+        '<code>app.ops.mesh.primitive_cube_add({ size, location, rotation, scale })</code>, <code>primitive_uv_sphere_add({ radius, segments, ring_count })</code>, <code>primitive_ico_sphere_add</code>, <code>primitive_cylinder_add({ radius, depth, vertices })</code>, <code>primitive_cone_add</code>, <code>primitive_plane_add({ size })</code>, <code>primitive_circle_add</code>, <code>primitive_torus_add</code>, <code>primitive_grid_add</code> — as mesmas malhas de "Criar ▸ Malha"/Modelador; o novo objeto vira o ativo e é devolvido.',
+        '<code>app.ops.object.add(tipo, { modelo, location, rotation, scale, dimensions, cor, name, ...campos })</code>: QUALQUER tipo do catálogo (ObjDet, infraestrutura, elétrica…). <code>app.ops.object.tipos("cadeira")</code> lista os tipos, <code>app.ops.object.modelos("mesa")</code> os modelos. Com <code>location: [x, y]</code> (sem z) o objeto mantém a altura de instalação do catálogo.',
+        '<code>app.ops.object.delete(obj | [objs])</code> (sem argumento: os selecionados), <code>app.ops.object.duplicate(obj, { location | offset })</code>, <code>app.ops.object.select_all({ action: "SELECT" | "DESELECT" | "TOGGLE" })</code>.',
+        '<code>app.ops.wall.add({ de: [x, y], para: [x, y], altura, espessura })</code>, <code>app.ops.door.add({ parede, posicao })</code>, <code>app.ops.window.add({ parede, posicao, largura })</code>, <code>app.ops.text.add({ texto, location })</code>.',
+      ],
+      codigo: [
+        'const m = app.ops.object.add("mesa", { location: [2, -1, 0], rotation: [0, 0, Math.PI / 2] });',
+        'const copia = app.ops.object.duplicate(m, { offset: [0, -1.2, 0] });',
+        'app.ops.object.delete(copia);',
+      ].join('\n') },
+    { id: 'app-objeto', icone: '🧊', nome: 'Objeto (proxy): propriedades, material, ações',
+      itens: [
+        '<code>name</code>, <code>location</code>, <code>rotation_euler</code> (ou <code>rotation</code>), <code>scale</code>, <code>dimensions</code>: vetores com <code>.x/.y/.z</code>, <code>.set(x, y, z)</code> e atribuição de lista (<code>obj.scale = [1.5, 0.8, 2]</code>). Também <code>cor</code>/<code>color</code>, <code>visible</code>, <code>modelo</code>, <code>camada</code>, <code>parent</code>/<code>children</code>.',
+        '<code>obj.setProperty(campo, valor)</code> / <code>obj.getProperty(campo)</code>: QUALQUER campo do painel do objeto, inclusive caminhos com ponto (<code>"arranha.andares"</code>); atribuição direta também funciona (<code>obj.largura = 1.2</code>). <code>obj.props()</code> lista os campos.',
+        'Ações conforme o tipo: <code>abrir(parte)</code>/<code>fechar()</code>/<code>alternar()</code> (gavetas, portas de armário, portas do mapa), <code>ligar()</code>/<code>desligar()</code> (elétrica), <code>trip()</code> e <code>circuits[i].trip()</code> (quadros/disjuntores). <code>obj.acoes()</code> diz o que aquele objeto aceita.',
+        '<code>obj.delete()</code>, <code>obj.duplicate()</code>, <code>obj.select_set(true)</code>, <code>obj.hide_set(true)</code>.',
+      ],
+      codigo: [
+        'const qd = app.data.objects["QD-01"];',
+        'if (qd) { print(qd.acoes()); qd.circuits[0].trip(); }',
+        'app.data.objects["PC 01"]?.setProperty("ipAddress", "192.168.1.100");',
+      ].join('\n') },
+    { id: 'app-animacao', icone: '🎞️', nome: 'Animações: animate (tween) e keyframe_insert (quadros-chave) — adicionar e remover',
+      itens: [
+        '<code>obj.animate(caminho, alvo, ms, { easing, vaiVolta, repetir, atraso, aoTerminar })</code>: interpola qualquer caminho numérico (<code>"location"</code>, <code>"location.z"</code>, <code>"rotation_euler.z"</code>, <code>"scale"</code>, <code>"cor"</code>, campos do objeto). Easings: linear, suave, entrada, saida, elastico, quicar, EASE_IN_OUT… Devolve <code>{ stop(), then() }</code> (pode ser aguardado com <code>await</code>). Roda no laço próprio da API (requestAnimationFrame), sem Tween.js; os quadros intermediários não são gravados, só o valor final.',
+        '<code>obj.keyframe_insert(caminho, quadro)</code> grava um quadro-chave do valor atual (24 qps). A ação fica no mapa (<code>animacaoScript</code>) e toca em laço, inclusive ao reabrir o mapa. <code>obj.keyframe_delete(caminho, quadro)</code> apaga.',
+        'Remover: <code>obj.stop_animations()</code> para os tweens daquele objeto; <code>obj.animation.stop()</code>/<code>.play()</code> pausa/toca a ação; <code>obj.animation_data_clear()</code> remove TUDO (tweens + quadros-chave). <code>app.parar()</code> (ou ⏹ no Console) para todas as animações e temporizadores dos scripts.',
+      ],
+      codigo: [
+        'const c = app.ops.mesh.primitive_cube_add({ size: 1, location: [0, 4, 0] });',
+        "c.animate('rotation_euler.z', Math.PI * 2, 3000, { easing: 'linear', repetir: true });",
+        "c.location = [0, 4, 0]; c.keyframe_insert('location', 1);",
+        "c.location = [0, 4, 2]; c.keyframe_insert('location', 48);",
+        'depois(6000, () => c.animation_data_clear());   // remove tudo depois de 6 s',
+      ].join('\n') },
+    { id: 'app-eventos', icone: '🖱️', nome: 'Eventos: on / off',
+      itens: [
+        '<code>obj.on(evento, (dados, obj) => { ... })</code> devolve a função que remove; <code>obj.off(evento[, fn])</code>, <code>obj.once(...)</code>, <code>obj.emit(evento, dados)</code>, <code>obj.eventos</code>.',
+        'Eventos: <code>click</code> e <code>dblclick</code> (2D e 3D — <code>dados.origem</code>), <code>select</code>, <code>change</code>/<code>mudou</code>, <code>mouseenter</code>/<code>mouseleave</code>, <code>tecla</code>/<code>teclasolta</code>, <code>quadro</code> (dt em segundos), <code>aproximar</code>/<code>afastar</code> ({ raio }, 3D) e nomes próprios. São de execução (não vão para o arquivo); scripts que ficam no mapa: <code>obj.add_script(código)</code> (Componentes) ou <code>app.scripts.salvar(nome, código)</code>.',
+      ],
+      codigo: [
+        "const porta = app.data.objects['PortaCortaFogo_1'];",
+        "porta?.on('click', (ev, p) => { p.alternar(); print('porta', ev.origem); });",
+        "// depois: porta.off('click')",
+      ].join('\n') },
+    { id: 'app-ui', icone: '🔘', nome: 'app.ui — botões e campos da interface',
+      itens: [
+        '<code>app.ui.buttons["id"]</code>: o MESMO caminho mostrado na linha 📜 do title. <code>.click()</code>, <code>.value</code> (lê/escreve; dispara input/change), <code>.checked</code>, <code>.title</code>, <code>.text</code>, <code>.visible</code>, <code>.caminho</code>. Sem id, a chave é um seletor CSS único (<code>app.ui.buttons["button[data-acao=\\"x\\"]"]</code>).',
+        '<code>app.ui.find("texto")</code> acha um controle pelo texto/title; <code>app.ui.list("filtro")</code> lista os controles com id; <code>app.ui.get(\'app.data.objects["Mesa 1"].largura\')</code> avalia um caminho copiado de um title; <code>app.ui.toast("mensagem")</code>; <code>app.ui.console()</code> abre/fecha o Console de scripts.',
+      ],
+      codigo: [
+        'app.ui.buttons["map-scripts"].click();          // abre a janela 🎬 Scripts do 2D',
+        'print(app.ui.buttons["map-scripts"].title);',
+        'app.ui.find("Camadas")?.click();',
+      ].join('\n') },
+    { id: 'app-erros', icone: '🛡️', nome: 'Erros e segurança (ScriptSandboxEngine)',
+      itens: [
+        'Erro de sintaxe, erro em tempo de execução, Promise rejeitada sem <code>catch</code> e erro dentro de eventos, animações e temporizadores aparecem em vermelho no Console de scripts, com a linha do script (clique para ir até ela). O app não quebra e continua respondendo.',
+        'Laços longos são interrompidos depois de 3 s ("Tempo máximo de execução esgotado"). <code>await</code> funciona direto no script; <code>depois(ms, fn)</code>, <code>aCada(ms, fn)</code>, <code>esperar(ms)</code>, <code>setTimeout</code>, <code>setInterval</code> e <code>requestAnimationFrame</code> são rastreados (⏹ Parar cancela).',
+        'Não é uma barreira de segurança: o script é do próprio usuário e pode usar tudo do app (como no Blender). A proteção é contra travar ou quebrar o app sem querer.',
+      ] },
+    { id: 'app-office', icone: '📝', nome: 'app.office — ponto de extensão da suíte de escritório',
+      itens: [
+        '<code>app.office</code> existe sempre (objeto). A suíte de escritório (documento, planilha, editor de conteúdo de placas/murais) acrescenta aqui o que expõe por script quando carrega. Para quem estende: <code>window.app && app.office ? Object.assign(app.office, { ... }) : (window.AppOfficePendente = { ... })</code> — o que ficar em <code>AppOfficePendente</code> é incorporado quando a API carregar.',
+      ] },
+  ];
+
   const SECOES = [
+    ...SECOES_APP,
     { id: 'visao-geral', icone: '🎬', nome: 'O que é o painel "Scripts"',
       itens: [
         'Scripts são GLOBAIS (não vivem dentro de um mapa específico) — a lista aparece igual em qualquer mapa aberto. Cada script tem: nome, código (JavaScript), uma "entrada para seletores" (opcional), um <code>&lt;select&gt;</code> de "método" (roda ao Executar) e o checkbox "Manter alterações ao desexecutar/excluir".',
@@ -69,6 +191,16 @@
         'Os Nomes são únicos em toda a cena (mesmo entre coleções diferentes — parede, objeto, porta... — ver <code>Mapping._allSceneNames</code>), então <code>Object(nome)</code> nunca é ambíguo.',
         'Por baixo dos panos, <code>Object(nome)</code> é um atalho pro dicionário global <code>SceneObjects</code> (mesma ideia do <code>bpy.data.objects</code> do Blender, mas SEM o rastreamento/rollback do <code>Object()</code> acima — use estes quando só precisa LER/LISTAR, não escrever): <code>SceneObjects.all(map)</code> devolve TODOS os objetos nomeados da cena, como <code>{ kind, nome, ref, colecao }</code> (<code>kind</code> é <code>\'objeto\'</code>/<code>\'parede\'</code>/<code>\'porta\'</code>/<code>\'janela\'</code>/<code>\'texto\'</code>/<code>\'medida2d\'</code>/<code>\'traco2d\'</code>); <code>SceneObjects.names(map)</code> só os Nomes; <code>SceneObjects.byName(map, nome)</code> uma entrada específica (com <code>colecao</code>); <code>SceneObjects.get(map, nome)</code> só a referência <code>ref</code> de verdade (o mesmo que <code>Object(nome)</code> devolve, mas sem o Proxy/rollback). Dentro de um script, <code>map</code> é implícito — use o mapa atual do próprio ambiente de execução (o mesmo que <code>Select()</code> já usa).',
       ] },
+    /* [216ª] API única: todo objeto do app scriptável */
+    { id: 'cena-api', icone: '🌐', nome: '"Cena" — TODO objeto do app por script (propriedades, eventos, animação, scripts)',
+      itens: [
+        '<code>Cena.objeto(nomeOuId)</code> acha QUALQUER entidade do mapa (objetos, paredes, portas, janelas, textos, medidas, traços, fotos, pins, camadas — qualquer coleção com <code>id</code>). <code>Cena.todos(\'porta\')</code>, <code>Cena.porTipo(\'pilar\')</code> e <code>Cena.criar(tipo, x, y, props)</code> completam a busca/criação.',
+        'Propriedades: leitura/escrita direta (<code>p.altura = 3</code>), por caminho (<code>p.set(\'modular.andares\', 12)</code>, <code>p.get(\'modular.andares\')</code>), em lote (<code>p.set({x: 1, y: 2})</code>) e <code>p.props()</code> lista todas. <code>p.camada = \'Nome\'</code> troca a camada. O 2D, os painéis abertos e o 3D atualizam sozinhos; a gravação é automática.',
+        'Eventos (de execução, não vão pro arquivo): <code>p.on(ev, fn)</code> devolve a função que remove; <code>p.off(ev[, fn])</code>, <code>p.once</code>, <code>p.emitir(ev, dados)</code>. Eventos: <code>click</code>, <code>dblclick</code>, <code>contextmenu</code> (3D), <code>mouseenter</code>/<code>mouseleave</code> (2D: cursor; 3D: mira no centro da tela — <code>dados.origem</code> diz qual), <code>tecla</code>/<code>teclasolta</code>, <code>quadro</code> (recebe dt em segundos), <code>aproximar</code>/<code>afastar</code> (<code>{raio}</code>, 3D), <code>mudou</code> — e qualquer nome próprio.',
+        'Animação: <code>p.animar({x: 5, altura: 3}, 800, {easing: \'suave\', vaiVolta: true, repetir: 2})</code> — interpola qualquer propriedade numérica; devolve <code>{parar()}</code> e pode ser aguardada com <code>await</code>.',
+        'Scripts e gatilhos (Componentes, SALVOS com o mapa): <code>p.adicionarScript(codigo)</code>, <code>p.removerScript(id)</code>, <code>p.ativarScript(id, false)</code>, <code>p.scripts()</code>, <code>p.adicionarGatilho(\'click\', scriptId, \'Metodo\')</code>, <code>p.removerGatilho(\'click\')</code>.',
+        'Interface: <code>UI.clicar(seletor)</code>, <code>UI.valor(seletor[, v])</code>, <code>UI.marcar(seletor, true)</code> — qualquer botão/campo do app. Passe o mouse sobre um controle: o título mostra a linha 📜 com o comando exato (desligável em Configurações 2D → 🎬 Scripts).',
+      ] },
     { id: 'atribuicao-metodo-vs-direta', icone: '🖊️', nome: 'Duas formas de mudar um objeto: por método (<code>()</code>) ou por atribuição direta (<code>=</code>)',
       itens: [
         'MÉTODO (<code>.algo()</code>) — chamado numa <code>SelectionCollection</code> (<code>Select(...).hide()</code>) ou no resultado de <code>Object(nome)</code> (<code>Object(nome).algo()</code>, quando esse método também existir num objeto único — ver lista completa na seção anterior). Cada método já sabe QUAL propriedade mexer e às vezes faz mais que uma escrita simples (ex.: <code>.opacity()</code> cria uma regra sintética em vez de escrever um campo solto; <code>.animate()</code> usa o motor de tween; <code>.scale()</code> multiplica 3 campos de uma vez). Prefira método quando um existir pro que você quer fazer.',
@@ -106,6 +238,14 @@
         'Pensados especialmente pra scripts que iniciam algo por FORA do sistema de tweens/regras do app (ex.: um <code>requestAnimationFrame</code> cru, escrito à mão, sem Tween.js) — sem <code>AoExecutarScript()</code>/<code>AoDesexecutarScript()</code>, não haveria NENHUM jeito de "desligar" esse tipo de laço a partir do botão, só manualmente pelo console do navegador.',
         'As 4 funções vivem no MESMO escopo de nível superior do script — uma variável declarada fora delas (ex.: <code>let raf = null;</code>) é compartilhada entre todas, o que permite uma "lembrar" o que a outra iniciou.',
         'Como toda função declarada no código aparece no <code>&lt;select&gt;</code> de "método" (mesmo estas 4, que já rodam sozinhas), cole a linha de comentário <code>// @ocultarMetodo</code> IMEDIATAMENTE ACIMA de uma função pra escondê-la só da LISTA do <code>&lt;select&gt;</code> — a função continua existindo e podendo ser chamada normalmente. Precisa ser uma linha SOZINHA, com exatamente esse texto (sem nada mais na mesma linha) — mencionar "@ocultarMetodo" dentro de uma frase maior (como esta) não conta, de propósito, pra nunca esconder uma função por engano. Repita a linha acima de cada função que quiser esconder.',
+      ] },
+    /* [361ª] "Deve ter alguma função para evitar a ação padrão (como o event.preventDefault() do JvaScript), por exemplo das portas." */
+    { id: 'evitar-padrao', icone: '✋', nome: 'Evitar a ação padrão: <code>Scripting.evitarAcaoPadrao()</code> (o <code>preventDefault()</code> dos objetos)',
+      itens: [
+        'No componente <b>EventTrigger</b> do objeto (porta, janela, parede ou objeto), escolha o gatilho <b>"Ao interagir (tecla E)"</b> e ligue a ação à função do seu Script. No Ver em 3D, o E passa a rodar o seu script ANTES da ação padrão daquele alvo (abrir/fechar a porta, ligar o aparelho, sentar…).',
+        'Dentro da função, <code>Scripting.evitarAcaoPadrao()</code> (ou <code>Scripting.preventDefault()</code>) cancela a ação padrão — como o <code>event.preventDefault()</code> do navegador: a porta não abre, mas todo o resto do seu script roda.',
+        'O evento em andamento também chega em <code>ctx.evento</code> (<code>ctx.evento.preventDefault()</code>, <code>ctx.evento.defaultPrevented</code>, <code>ctx.evento.tecla</code>). Nos outros gatilhos (Ao Clicar, Ao Clicar Duas Vezes, Ao Aproximar…) a mesma função vale; <code>SceneEventBus.emit(...)</code> devolve <code>true</code> quando algum script evitou a ação padrão.',
+        'Exemplo — porta que só abre com a chave: <code>let temChave = false;<br>function Interagir() { if (!temChave) { Scripting.evitarAcaoPadrao(); Utils.toast(\'🔒 Trancada — falta a chave\'); } }</code>',
       ] },
     { id: 'persistir', icone: '📌', nome: '"Manter alterações ao desexecutar/excluir" (checkbox)',
       itens: [
@@ -160,16 +300,17 @@
       let extra = '';
       if (s.id === 'select-parser') extra = ''; // continua na próxima seção (tabela)
       if (s.id === 'select-sintaxe') extra = tabelaSintaxe + _codigo(EXEMPLO_CODIGO);
+      if (s.codigo) extra += _codigo(s.codigo);   /* [253ª] */
       return `<h4 id="sd-g-${s.id}" style="margin:16px 0 8px">${s.icone} ${_esc(s.nome)}</h4>${s.itens.length ? _lista(s.itens) : ''}${extra}`;
     }).join('');
     return `<div class="modal-sheet" style="max-width:820px; max-height:88vh; overflow:auto">
       <div class="handle"></div>
       <div style="position:sticky; top:-16px; z-index:2; background:var(--bg-elev); margin:-16px -16px 0; padding:16px 16px 8px; display:flex; align-items:center; justify-content:space-between; gap:8px">
-        <h3 style="margin:0">🎬 Scripts — guia do parser e da API</h3>
+        <h3 style="margin:0">🎬 Scripts — guia da API app, do parser e dos Scripts</h3>
         <button type="button" class="icon-btn sm" id="sd-close-top" title="Fechar" style="flex:none">✕</button>
       </div>
       <div style="line-height:1.5; font-size:13px">
-        <p style="color:var(--text-dim); margin:6px 0">Como o painel "🎬 Scripts" funciona: o motor de seleção (<code>Select()</code>, equivalente ao <code>querySelectorAll()</code> do DOM, adaptado ao app), a API de cada seleção, <code>Object(nome)</code>, os ganchos de ciclo de vida e o rollback automático.</p>
+        <p style="color:var(--text-dim); margin:6px 0">A API de scripts <code>app</code> (Console de scripts 📜: cena, objetos, materiais, animações, botões) e como o painel "🎬 Scripts" funciona: o motor de seleção (<code>Select()</code>, equivalente ao <code>querySelectorAll()</code> do DOM, adaptado ao app), a API de cada seleção, <code>Object(nome)</code>, os ganchos de ciclo de vida e o rollback automático.</p>
         <div style="margin:6px 0 2px">${chips}</div>
         ${secoesHtml}
       </div>
@@ -177,7 +318,8 @@
     </div>`;
   }
 
-  function abrir() {
+  /** [253ª] abrir(secao) — com o id de uma seção (ex.: 'app-api'), já rola até ela */
+  function abrir(secao) {
     document.getElementById('sd-modal')?.remove();
     const modal = document.createElement('div');
     modal.id = 'sd-modal'; modal.className = 'modal-backdrop'; modal.style.zIndex = '10002';
@@ -188,10 +330,11 @@
     modal.querySelector('#sd-close').onclick = fechar;
     modal.addEventListener('pointerdown', (e) => { if (e.target === modal) fechar(); });
     modal.querySelectorAll('[data-sd-go]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); modal.querySelector('#' + a.dataset.sdGo)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
+    if (typeof secao === 'string' && secao) setTimeout(() => modal.querySelector('#sd-g-' + secao)?.scrollIntoView({ block: 'start' }), 30);
     return modal;
   }
 
-  const API = { SECOES, SINTAXE_SELETOR, abrir, html };
+  const API = { SECOES, SECOES_APP, SINTAXE_SELETOR, abrir, html };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else raiz.ScriptsDocs = API;
 })(typeof window !== 'undefined' ? window : globalThis);

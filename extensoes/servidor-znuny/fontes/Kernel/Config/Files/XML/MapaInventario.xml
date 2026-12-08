@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Kernel/Config/Files/XML/MapaInventario.xml - [343ª rodada do catalogacao-itens] registro do módulo "Mapa e inventário de rede" no Znuny 6.5.
+     Pedido: "já faça uma versão para ser colocada dentro do servidor, podendo funcionar junto com o Znuny." Não testado num Znuny real. -->
+<otrs_config version="2.0" init="Application">
+    <Setting Name="Frontend::Module###AgentMapaInventario" Required="0" Valid="1">
+        <Description Translatable="1">Frontend module registration for the agent interface.</Description>
+        <Navigation>Frontend::Agent::ModuleRegistration</Navigation>
+        <Value>
+            <Item ValueType="FrontendRegistration">
+                <Hash>
+                    <Item Key="GroupRo">
+                        <Array>
+                        </Array>
+                    </Item>
+                    <Item Key="Group">
+                        <Array>
+                        </Array>
+                    </Item>
+                    <Item Key="Description" Translatable="1">Mapa dos prédios e inventário de rede.</Item>
+                    <Item Key="Title" Translatable="1">Mapa</Item>
+                    <Item Key="NavBarName">Mapa</Item>
+                </Hash>
+            </Item>
+        </Value>
+    </Setting>
+    <Setting Name="Frontend::Navigation###AgentMapaInventario###002-MapaInventario" Required="0" Valid="1">
+        <Description Translatable="1">Main menu item registration.</Description>
+        <Navigation>Frontend::Agent::ModuleRegistration::MainMenu</Navigation>
+        <Value>
+            <Array>
+                <DefaultItem ValueType="FrontendNavigation">
+                    <Hash>
+                    </Hash>
+                </DefaultItem>
+                <Item>
+                    <Hash>
+                        <Item Key="Group">
+                            <Array>
+                            </Array>
+                        </Item>
+                        <Item Key="GroupRo">
+                            <Array>
+                            </Array>
+                        </Item>
+                        <Item Key="Description" Translatable="1">Mapa dos prédios e inventário de rede.</Item>
+                        <Item Key="Name" Translatable="1">Mapa</Item>
+                        <Item Key="Link">Action=AgentMapaInventario</Item>
+                        <Item Key="LinkOption"></Item>
+                        <Item Key="NavBar">Mapa</Item>
+                        <Item Key="Type">Menu</Item>
+                        <Item Key="Block">ItemArea</Item>
+                        <Item Key="AccessKey"></Item>
+                        <Item Key="Prio">8700</Item>
+                    </Hash>
+                </Item>
+            </Array>
+        </Value>
+    </Setting>
+    <Setting Name="Loader::Agent::CommonJS###200-MapaInventario" Required="0" Valid="1">
+        <Description Translatable="1">List of JS files to always be loaded for the agent interface.</Description>
+        <Navigation>Frontend::Base::Loader</Navigation>
+        <Value>
+            <Array>
+                <Item>Core.Agent.MapaInventario.js</Item>
+            </Array>
+        </Value>
+    </Setting>
+    <Setting Name="Loader::Agent::CommonCSS###200-MapaInventario" Required="0" Valid="1">
+        <Description Translatable="1">List of CSS files to always be loaded for the agent interface.</Description>
+        <Navigation>Frontend::Base::Loader</Navigation>
+        <Value>
+            <Array>
+                <Item>Core.Agent.MapaInventario.css</Item>
+            </Array>
+        </Value>
+    </Setting>
+    <Setting Name="MapaInventario::GruposEscrita" Required="0" Valid="1">
+        <Description Translatable="1">Grupos cujos atendentes (com permissão rw) podem gravar o inventário e o mapa. Os demais só leem.</Description>
+        <Navigation>Core::MapaInventario</Navigation>
+        <Value>
+            <Array>
+                <Item>users</Item>
+            </Array>
+        </Value>
+    </Setting>
+    <Setting Name="MapaInventario::TamanhoMaximoMB" Required="0" Valid="1">
+        <Description Translatable="1">Tamanho máximo, em MB, de cada gravação (inventário ou mapa importado).</Description>
+        <Navigation>Core::MapaInventario</Navigation>
+        <Value>
+            <Item ValueType="String" ValueRegex="^[0-9]{1,3}$">30</Item>
+        </Value>
+    </Setting>
+</otrs_config>

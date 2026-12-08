@@ -1,0 +1,692 @@
+{
+ "versao": 1,
+ "exportadoEm": "2026-10-28T11:36:48.769Z",
+ "maps": [
+  {
+   "id": "map_bancada_hardware_crt_antenas",
+   "nome": "(297ª rodada) Bancada de hardware: testador de fonte, case de HD, memórias, gabinete aberto, TV e monitor de tubo com antenas, escadas",
+   "criadoEm": "2026-10-28T11:36:41.518Z",
+   "walls": [],
+   "portas": [],
+   "janelas": [],
+   "medidas2d": [],
+   "camadasNos": [],
+   "layers": [
+    {
+     "id": "lay_lab",
+     "nome": "Laboratório (PCs e monitor de tubo)",
+     "visivel": true,
+     "opacidade": 255
+    },
+    {
+     "id": "lay_banc",
+     "nome": "Bancada de testes",
+     "visivel": true,
+     "opacidade": 255
+    },
+    {
+     "id": "lay_mem",
+     "nome": "Memórias (SIMM a DDR5)",
+     "visivel": true,
+     "opacidade": 255
+    },
+    {
+     "id": "lay_tv",
+     "nome": "TVs de tubo e antenas",
+     "visivel": true,
+     "opacidade": 255
+    },
+    {
+     "id": "lay_esc",
+     "nome": "Escadas",
+     "visivel": true,
+     "opacidade": 255
+    }
+   ],
+   "cameras": [
+    {
+     "id": "camera_bancada297",
+     "x": -1.6,
+     "y": 0.4,
+     "piso": 0,
+     "layerId": "lay_banc",
+     "nome": "Câmera da bancada (para o 📸 Render)",
+     "dirAngulo": 0,
+     "altura": 1.45,
+     "rotPerp": 0.45,
+     "roll": 0,
+     "camProps": null,
+     "components": [],
+     "historico": [],
+     "vanishCam": null,
+     "fotoId": null,
+     "criadoEm": "2026-10-28T11:36:41.518Z"
+    }
+   ],
+   "objects": [
+    {
+     "id": "obj_mesa_lab",
+     "tipo": "mesa",
+     "x": -3,
+     "y": -2,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-28T11:36:41.518Z",
+     "nome": "Bancada do laboratório",
+     "layerId": "lay_lab",
+     "classes": [
+      "mesa"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0,
+     "largura": 1.6,
+     "profundidade": 0.8,
+     "altura": 0.74,
+     "itemIds": []
+    },
+    {
+     "id": "obj_pc_lab1",
+     "tipo": "pc_laboratorio",
+     "x": -3.45,
+     "y": -2,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-28T11:36:41.518Z",
+     "nome": "PC de laboratório (frente removível)",
+     "layerId": "lay_lab",
+     "classes": [
+      "pc_laboratorio"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0.74,
+     "largura": 0.18,
+     "profundidade": 0.39,
+     "altura": 0.37,
+     "itemIds": []
+    },
+    {
+     "id": "obj_pc_lab2",
+     "tipo": "pc_laboratorio",
+     "x": -2.95,
+     "y": -2,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-28T11:36:41.518Z",
+     "nome": "PC de laboratório sem a tampa direita",
+     "layerId": "lay_lab",
+     "classes": [
+      "pc_laboratorio"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0.74,
+     "largura": 0.18,
+     "profundidade": 0.39,
+     "altura": 0.37,
+     "pc": {
+      "tampaDirAberta": true
+     },
+     "itemIds": []
+    },
+    {
+     "id": "obj_tampa_pc2",
+     "tipo": "pc-tampa-lateral",
+     "x": -2.75,
+     "y": -1.25,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-28T11:36:41.518Z",
+     "nome": "Tampa lateral direita (solta)",
+     "layerId": "lay_lab",
+     "classes": [
+      "pc-tampa-lateral"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0,
+     "modelo": "chapa",
+     "gabinete": "gab_lab_galvanizado",
+     "lado": "dir",
+     "itemIds": [],
+     "largura": 0.45,
+     "profundidade": 0.46,
+     "altura": 0.01
+    },
+    {
+     "id": "obj_monitor_crt",
+     "tipo": "monitor-crt",
+     "x": -2.45,
+     "y": -2.05,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-28T11:36:41.518Z",
+     "nome": "Monitor de tubo (VGA do PC mais próximo)",
+     "layerId": "lay_lab",
+     "classes": [
+      "monitor-crt"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0.74,
+     "ligado": true,
+     "entradaPc": "auto",
+     "itemIds": [],
+     "largura": 0.36,
+     "profundidade": 0.39,
+     "altura": 0.37
+    },
+    {
+     "id": "obj_mesa_banc",
+     "tipo": "mesa",
+     "x": -1.2,
+     "y": -2,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-28T11:36:41.518Z",
+     "nome": "Bancada de testes",
+     "layerId": "lay_banc",
+     "classes": [
+      "mesa"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0,
+     "largura": 1.2,
+     "profundidade": 0.7,
+     "altura": 0.74,
+     "itemIds": []
+    },
+    {
+     "id": "obj_testador",
+     "tipo": "testador-fonte-atx",
+     "x": -1.55,
+     "y": -2.1,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-28T11:36:41.518Z",
+     "nome": "Testador de fonte ATX (24 + 8 pinos)",
+     "layerId": "lay_banc",
+     "classes": [
+      "testador-fonte-atx"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0.74,
+     "testador": {
+      "fonte": "obj_psu_avulsa",
+      "ligado": true
+     },
+     "itemIds": [],
+     "largura": 0.15,
+     "profundidade": 0.064,
+     "altura": 0.023
+    },
+    {
+     "id": "obj_psu_avulsa",
+     "tipo": "pc_peca_psu",
+     "x": -1.55,
+     "y": -1.82,
+     "piso": 0,
+     "angulo": 3.141592653589793,
+     "criadoEm": "2026-10-28T11:36:41.518Z",
+     "nome": "Fonte ATX avulsa (ligada no testador)",
+     "layerId": "lay_banc",
+     "classes": [
+      "pc_peca_psu"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0.74,
+     "semY0": true,
+     "peca": {
+      "familia": "psu",
+      "id": "psu_350_generica"
+     },
+     "itemIds": []
+    },
+    {
+     "id": "obj_case_hd",
+     "tipo": "case-hd-externo",
+     "x": -1.15,
+     "y": -2.15,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-28T11:36:41.518Z",
+     "nome": "Case de HD (sem o painel)",
+     "layerId": "lay_banc",
+     "classes": [
+      "case-hd-externo"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0.74,
+     "caseHd": {
+      "painel": false,
+      "disco": null
+     },
+     "itemIds": [],
+     "largura": 0.125,
+     "profundidade": 0.19,
+     "altura": 0.035
+    },
+    {
+     "id": "obj_case_painel",
+     "tipo": "case-hd-painel",
+     "x": -0.95,
+     "y": -1.85,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-28T11:36:41.518Z",
+     "nome": "Painel do case com o HD encaixado",
+     "layerId": "lay_banc",
+     "classes": [
+      "case-hd-painel"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0.74,
+     "painelHd": {
+      "disco": "hdd_1t_7200"
+     },
+     "itemIds": [],
+     "largura": 0.125,
+     "profundidade": 0.2,
+     "altura": 0.034
+    },
+    {
+     "id": "obj_case_sup",
+     "tipo": "suporte-case-hd",
+     "x": -0.75,
+     "y": -2.15,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-28T11:36:41.518Z",
+     "nome": "Suporte do case (em pé)",
+     "layerId": "lay_banc",
+     "classes": [
+      "suporte-case-hd"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0.74,
+     "itemIds": [],
+     "largura": 0.065,
+     "profundidade": 0.11,
+     "altura": 0.034
+    },
+    {
+     "id": "obj_mesa_mem",
+     "tipo": "mesa",
+     "x": -1.2,
+     "y": -0.6,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-28T11:36:41.518Z",
+     "nome": "Mesa das memórias",
+     "layerId": "lay_mem",
+     "classes": [
+      "mesa"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0,
+     "largura": 1.4,
+     "profundidade": 0.5,
+     "altura": 0.74,
+     "itemIds": []
+    },
+    {
+     "id": "obj_ram_simm30_1mb",
+     "tipo": "pc_peca_ram",
+     "x": -1.75,
+     "y": -0.6,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-28T11:36:41.518Z",
+     "nome": "Memória simm30 1mb",
+     "layerId": "lay_mem",
+     "classes": [
+      "pc_peca_ram"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0.74,
+     "semY0": true,
+     "peca": {
+      "familia": "ram",
+      "id": "simm30_1mb"
+     },
+     "itemIds": []
+    },
+    {
+     "id": "obj_ram_simm72_32mb",
+     "tipo": "pc_peca_ram",
+     "x": -1.595,
+     "y": -0.6,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-28T11:36:41.518Z",
+     "nome": "Memória simm72 32mb",
+     "layerId": "lay_mem",
+     "classes": [
+      "pc_peca_ram"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0.74,
+     "semY0": true,
+     "peca": {
+      "familia": "ram",
+      "id": "simm72_32mb"
+     },
+     "itemIds": []
+    },
+    {
+     "id": "obj_ram_sdram_256_133",
+     "tipo": "pc_peca_ram",
+     "x": -1.44,
+     "y": -0.6,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-28T11:36:41.518Z",
+     "nome": "Memória sdram 256 133",
+     "layerId": "lay_mem",
+     "classes": [
+      "pc_peca_ram"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0.74,
+     "semY0": true,
+     "peca": {
+      "familia": "ram",
+      "id": "sdram_256_133"
+     },
+     "itemIds": []
+    },
+    {
+     "id": "obj_ram_ddr_1_400",
+     "tipo": "pc_peca_ram",
+     "x": -1.2850000000000001,
+     "y": -0.6,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-28T11:36:41.518Z",
+     "nome": "Memória ddr 1 400",
+     "layerId": "lay_mem",
+     "classes": [
+      "pc_peca_ram"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0.74,
+     "semY0": true,
+     "peca": {
+      "familia": "ram",
+      "id": "ddr_1_400"
+     },
+     "itemIds": []
+    },
+    {
+     "id": "obj_ram_ddr2_2_800",
+     "tipo": "pc_peca_ram",
+     "x": -1.13,
+     "y": -0.6,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-28T11:36:41.518Z",
+     "nome": "Memória ddr2 2 800",
+     "layerId": "lay_mem",
+     "classes": [
+      "pc_peca_ram"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0.74,
+     "semY0": true,
+     "peca": {
+      "familia": "ram",
+      "id": "ddr2_2_800"
+     },
+     "itemIds": []
+    },
+    {
+     "id": "obj_ram_ddr3_4_1600_1f",
+     "tipo": "pc_peca_ram",
+     "x": -0.975,
+     "y": -0.6,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-28T11:36:41.518Z",
+     "nome": "Memória ddr3 4 1600 1f",
+     "layerId": "lay_mem",
+     "classes": [
+      "pc_peca_ram"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0.74,
+     "semY0": true,
+     "peca": {
+      "familia": "ram",
+      "id": "ddr3_4_1600_1f"
+     },
+     "itemIds": []
+    },
+    {
+     "id": "obj_ram_ddr4_32_3200_2f",
+     "tipo": "pc_peca_ram",
+     "x": -0.8200000000000001,
+     "y": -0.6,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-28T11:36:41.518Z",
+     "nome": "Memória ddr4 32 3200 2f",
+     "layerId": "lay_mem",
+     "classes": [
+      "pc_peca_ram"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0.74,
+     "semY0": true,
+     "peca": {
+      "familia": "ram",
+      "id": "ddr4_32_3200_2f"
+     },
+     "itemIds": []
+    },
+    {
+     "id": "obj_ram_ddr5_16_5600",
+     "tipo": "pc_peca_ram",
+     "x": -0.665,
+     "y": -0.6,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-28T11:36:41.518Z",
+     "nome": "Memória ddr5 16 5600",
+     "layerId": "lay_mem",
+     "classes": [
+      "pc_peca_ram"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0.74,
+     "semY0": true,
+     "peca": {
+      "familia": "ram",
+      "id": "ddr5_16_5600"
+     },
+     "itemIds": []
+    },
+    {
+     "id": "obj_rack_tv",
+     "tipo": "mesa",
+     "x": 1.4,
+     "y": -2,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-28T11:36:41.518Z",
+     "nome": "Rack da TV",
+     "layerId": "lay_tv",
+     "classes": [
+      "mesa"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0,
+     "largura": 0.9,
+     "profundidade": 0.5,
+     "altura": 0.5,
+     "itemIds": []
+    },
+    {
+     "id": "obj_tv_int",
+     "tipo": "tv-crt",
+     "x": 1.4,
+     "y": -2.05,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-28T11:36:41.518Z",
+     "nome": "TV de tubo com antena interna (canal 4)",
+     "layerId": "lay_tv",
+     "classes": [
+      "tv-crt"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0.5,
+     "ligado": true,
+     "antenaTipo": "interna",
+     "canalNum": 4,
+     "volume": 8,
+     "itemIds": [],
+     "largura": 0.37,
+     "profundidade": 0.36,
+     "altura": 0.34
+    },
+    {
+     "id": "obj_tv_ext",
+     "tipo": "tv-crt",
+     "x": 2.7,
+     "y": -2,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-28T11:36:41.518Z",
+     "nome": "TV de tubo aberta, na antena externa (canal 7)",
+     "layerId": "lay_tv",
+     "classes": [
+      "tv-crt"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0,
+     "ligado": true,
+     "antenaTipo": "externa",
+     "canalNum": 7,
+     "tampaTrasFora": true,
+     "volume": 6,
+     "itemIds": [],
+     "largura": 0.37,
+     "profundidade": 0.36,
+     "altura": 0.34
+    },
+    {
+     "id": "obj_antena_ext",
+     "tipo": "antena-tv-externa",
+     "x": 3.8,
+     "y": -3,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-28T11:36:41.518Z",
+     "nome": "Antena externa de TV (Yagi no mastro)",
+     "layerId": "lay_tv",
+     "classes": [
+      "antena-tv-externa"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0,
+     "itemIds": [],
+     "largura": 1.6,
+     "profundidade": 0.62,
+     "altura": 2.65
+    },
+    {
+     "id": "obj_incendio",
+     "tipo": "escada-incendio",
+     "x": 1.5,
+     "y": 2.6,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-28T11:36:41.518Z",
+     "nome": "Escada de incêndio (E na escada de descida: baixa animando)",
+     "layerId": "lay_esc",
+     "classes": [
+      "escada-incendio"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0,
+     "itemIds": [],
+     "largura": 4.5,
+     "profundidade": 1.1,
+     "altura": 17
+    },
+    {
+     "id": "obj_escada",
+     "tipo": "escada",
+     "x": -2.2,
+     "y": 2.6,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-28T11:36:41.518Z",
+     "nome": "Escada com bocel e piso texturizado",
+     "layerId": "lay_esc",
+     "classes": [
+      "escada"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0,
+     "largura": 1.2,
+     "profundidade": 3,
+     "altura": 2,
+     "alturaEscada": 2,
+     "escadaDegraus": 11,
+     "escadaModelo": "padrao",
+     "escadaBaixo": "intradorso",
+     "escadaEspessura": 0.12,
+     "escadaEspessuraModo": "vertical",
+     "escadaBocel": true,
+     "escadaAcab": {
+      "cima": "lajota394",
+      "lados": "lavado",
+      "baixo": "concretoLiso",
+      "bocel": "ceramica41"
+     },
+     "itemIds": []
+    }
+   ],
+   "atualizadoEm": "2026-10-28T11:36:46.686Z",
+   "alturaPiso": 2.8,
+   "textos": [],
+   "tracos2d": [],
+   "parentId": null,
+   "cabos": [],
+   "itens": [],
+   "fotos": [
+    {
+     "id": "camera_bancada297",
+     "x": -1.6,
+     "y": 0.4,
+     "piso": 0,
+     "nome": "Câmera da bancada (para o 📸 Render)",
+     "layerId": "lay_banc",
+     "dirAngulo": 0,
+     "altura": 1.45,
+     "rotPerp": 0.45,
+     "roll": 0,
+     "dataUrl": null,
+     "thumbDataUrl": null,
+     "vanishCam": null,
+     "camProps": null,
+     "components": [],
+     "historico": [],
+     "fotoId": null,
+     "__cameraObjeto": true
+    }
+   ],
+   "bounds": {
+    "minX": -4,
+    "minY": -4,
+    "maxX": 4,
+    "maxY": 4
+   },
+   "pcCabos": [],
+   "chamados": {
+    "lista": [],
+    "pontos": 0,
+    "auto": false,
+    "intervaloH": 8,
+    "n": 0
+   }
+  }
+ ]
+}

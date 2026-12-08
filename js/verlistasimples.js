@@ -77,6 +77,11 @@ const VerListaSimples = {
             Organizar lista por setor / local (agrupa e ordena antes de montar, em vez da ordem de cadastro)
           </label>
         </div>
+        <!-- [352ª] "Deve ser possível selecionar os mapas de quais os patrimônios devem ficar na lista. Atualmente, acaba pegando de todos os mapas, sem poder selecioná-los um a um." -->
+        <div id="lb-mapas352" style="display:none; background:var(--bg-elev-2); border:1px solid var(--border); border-radius:10px; padding:8px 10px; margin-bottom:10px">
+          <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-bottom:4px"><b style="font-size:12px; flex:1">🗺️ Mapas na lista</b><button type="button" class="btn secondary sm" data-lbm="todos">Marcar todos</button><button type="button" class="btn secondary sm" data-lbm="nenhum">Desmarcar todos</button></div>
+          <div id="lb-mapas352-l" style="display:flex; flex-wrap:wrap; gap:4px 12px; max-height:120px; overflow:auto; font-size:12.5px"></div>
+        </div>
         <input type="text" id="lb-filter" placeholder="Filtrar por patrimônio, tipo, descrição ou setor…" style="width:100%; margin-bottom:8px">
         <div id="lb-dup-warn" style="display:none; font-size:11.5px; color:#e6c8ff; background:rgba(199,125,255,.15); border:1px solid #c77dff; border-radius:6px; padding:4px 8px; margin-bottom:8px"></div>
         <pre id="lb-list" style="max-height:40vh; overflow:auto; background:var(--bg-elev-2); border:1px solid var(--border); border-radius:10px; padding:10px; font-size:12px; line-height:1.6; white-space:pre-wrap; margin:0; font-family:monospace"></pre>
@@ -93,12 +98,30 @@ const VerListaSimples = {
     const camposBox = modal.querySelector('#lb-campos');
 
     const dupWarnEl = modal.querySelector('#lb-dup-warn');
+    /* [352ª] escolha dos mapas (um a um): só aparece com a lista de mapas (botão 👁️ do cabeçalho) */
+    const mapas = Array.isArray(opts.mapas) ? opts.mapas : null, SEM = '__sem_mapa__';
+    const chaveMapa = (it) => (it.ambienteId && mapas && mapas.some((m) => m.id === it.ambienteId) ? it.ambienteId : SEM);
+    const selM = new Set(VerListaSimples._mapas352 && mapas ? [...VerListaSimples._mapas352].filter((id) => id === SEM || mapas.some((m) => m.id === id)) : []);
+    if (mapas && !selM.size) { mapas.forEach((m) => selM.add(m.id)); selM.add(SEM); }
+    const base = () => (mapas ? list.filter((it) => selM.has(chaveMapa(it))) : list);
+    if (mapas) {
+      const box = modal.querySelector('#lb-mapas352'), L = modal.querySelector('#lb-mapas352-l'); box.style.display = '';
+      const cont = new Map(); list.forEach((it) => { const k = chaveMapa(it); cont.set(k, (cont.get(k) || 0) + 1); });
+      const linhas = mapas.filter((m) => cont.get(m.id)).map((m) => [m.id, (window.Mapping && Mapping.displayName ? Mapping.displayName(m) : m.nome) || 'Mapa sem nome', cont.get(m.id)]);
+      if (cont.get(SEM)) linhas.push([SEM, '(sem mapa)', cont.get(SEM)]);
+      const desenhar = () => { L.innerHTML = linhas.map(([id, nome, n]) => `<label style="display:flex;gap:4px;align-items:center"><input type="checkbox" data-lbmid="${Utils.escapeHtml(id)}"${selM.has(id) ? ' checked' : ''}> ${Utils.escapeHtml(nome)} <span style="color:var(--text-dim)">(${n})</span></label>`).join('') || '<span style="color:var(--text-dim)">Nenhum patrimônio em mapa.</span>';
+        L.querySelectorAll('[data-lbmid]').forEach((c) => { c.onchange = () => { if (c.checked) selM.add(c.dataset.lbmid); else selM.delete(c.dataset.lbmid); VerListaSimples._mapas352 = new Set(selM); renderPreview(modal.querySelector('#lb-filter').value); }; }); };
+      box.querySelectorAll('[data-lbm]').forEach((b) => { b.onclick = () => { selM.clear(); if (b.dataset.lbm === 'todos') linhas.forEach(([id]) => selM.add(id)); VerListaSimples._mapas352 = new Set(selM); desenhar(); renderPreview(modal.querySelector('#lb-filter').value); }; });
+      desenhar();
+    }
+    const h3 = modal.querySelector('h3');
     const renderPreview = (filtro) => {
-      const q = (filtro || '').trim().toLowerCase();
-      const filtered = q ? list.filter((it) => `${it.patrimonio} ${it.tipo} ${it.descricao} ${it.setor}`.toLowerCase().includes(q)) : list;
+      const q = (filtro || '').trim().toLowerCase(), list0 = base();
+      if (h3 && mapas) h3.textContent = '👁️ ' + (opts.titulo || 'Ver lista') + ' (' + list0.length + ' de ' + list.length + ' patrimônio(s))';
+      const filtered = q ? list0.filter((it) => `${it.patrimonio} ${it.tipo} ${it.descricao} ${it.setor}`.toLowerCase().includes(q)) : list0;
       pre.textContent = filtered.length
         ? Utils.itemsToSimpleTxt(filtered, { campos, organizarPorSetor })
-        : (list.length ? 'Nada encontrado com esse filtro.' : 'Nenhum item salvo ainda nesta lista local.');
+        : (list0.length ? 'Nada encontrado com esse filtro.' : (list.length ? 'Nenhum patrimônio nos mapas marcados.' : 'Nenhum item salvo ainda nesta lista local.'));
       // Ver comentário grande acima (setup do `dupSet`) — resumo à parte,
       // sem misturar com o texto puro do `<pre>`/.txt.
       const nDup = new Set(filtered.filter((it) => it.patrimonio && dupSet.has(it.patrimonio.trim())).map((it) => it.patrimonio.trim())).size;
@@ -163,7 +186,7 @@ const VerListaSimples = {
     };
 
     modal.querySelector('#lb-download').onclick = () => {
-      Utils.downloadBlob(new Blob([Utils.itemsToSimpleTxt(list, { campos, organizarPorSetor })], { type: 'text/plain;charset=utf-8' }), `lista-simples-${new Date().toISOString().replace(/[:.]/g, '-')}.txt`);
+      Utils.downloadBlob(new Blob([Utils.itemsToSimpleTxt(base(), { campos, organizarPorSetor })], { type: 'text/plain;charset=utf-8' }), `lista-simples-${new Date().toISOString().replace(/[:.]/g, '-')}.txt`);
     };
   },
 };

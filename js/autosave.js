@@ -61,6 +61,8 @@ const AutoSave = {
       isUpdate,
       enviadoEm: DB.nowISO(),
       item: this._stripHeavyFields(item, await DB.getSetting('servidorIncluirImagens', false)),
+      /* [323ª] celular/outro PC (não o próprio servidor): o item vai para a pasta deste aparelho no servidor (storage/aparelhos/<nome>__<id>/itens/), separado */
+      aparelho: (window.ServidorApp && ServidorApp.remoto && ServidorApp.aparelho) || undefined,
     };
 
     try {

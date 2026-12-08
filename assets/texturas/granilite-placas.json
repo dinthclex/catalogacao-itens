@@ -1,0 +1,30 @@
+{
+ "formato": "texturas287",
+ "versao": 1,
+ "exportadoEm": "2026-10-25T12:00:00.000Z",
+ "texturas": [
+  {
+   "id": "tx_srv_granilite287",
+   "nome": "Granilite em placas (pasta do servidor)",
+   "v": 1,
+   "tam": 0.4,
+   "res": 512,
+   "base": "#c9c3b6",
+   "aplicacao": "objeto",
+   "camadas": [
+    { "tipo": "ruido", "on": true, "opac": 0.55, "modo": "normal", "cor1": "#5f5c58", "cor2": "#f2efe9", "semente": 7 },
+    { "tipo": "celulas", "on": true, "opac": 0.25, "modo": "multiplicar", "cor1": "#6f6a62", "cor2": "#ffffff", "escala": 24, "semente": 3 }
+   ],
+   "sistema": {
+    "on": true, "seq": "125C 125C 250E 250E",
+    "pecas": [ { "l": "C", "cor": "#d6d0c3", "comp": 125 }, { "l": "E", "cor": "#8f8a82", "comp": 250 } ],
+    "larg": 203, "colunas": 0, "dir": "longo", "adaptar": false, "contarDaBorda": true, "meiaJunta": false,
+    "junta": 4, "corJunta": "#2f2d2a",
+    "borda": { "cima": 16.5, "baixo": 16.5, "esq": 16.5, "dir": 16.5, "cor": "" },
+    "bordaAlinhada": true, "acabamento": 0.6, "amostra": { "w": 4, "d": 8.5 }
+   },
+   "relevo": { "on": false },
+   "vidro": { "rugosidade": 0.35 }
+  }
+ ]
+}

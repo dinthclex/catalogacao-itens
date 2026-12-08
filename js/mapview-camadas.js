@@ -453,12 +453,15 @@
   // [01/10/2026] NOVO — "Todos os 7 botões de ação da janela camadas, a reordenança das camadas (origem e destino) e as alterações de quaisquer um de seus campos (Nome, Visível,Bloqueada,Opacidade) em cada camada devem entrar no histórico e ficarem sujeitas ao ctrl+z/ctrl+y." Causa raiz: só o botão "excluir" chamava `History.push`; add/dup/merge/up/down, o arrastar-pra-reordenar, o olho da linha e o OK das Propriedades mutavam `this._map` e só gravavam. Solução: helpers genéricos de ANTES/DEPOIS (mesmos campos do snapshot da exclusão) + camada ativa. Desfazer/refazer aplicam o snapshot direto em `this._map` (se o ambiente está aberto — sem depender da gravação debounced no banco) ou no banco (se o usuário já saiu do ambiente).
   _CAMADAS_SNAP_CAMPOS: ['walls', 'points', 'trilha', 'objects', 'textos', 'portas', 'janelas', 'layers', 'bounds'],
   _camadasSnapshot() {
+    /* [341ª] "ao ir editando e modificando, depois de alguns minutos a memória RAM, vai enchendo de 1,5G para 4G [...] fui copiando a aba L e colando algumas vezes": cada passo de camadas guardava duas cópias inteiras das paredes, objetos, portas, janelas e camadas (12–19 MB por colagem no IF-mapa, sem limite de passos). Agora o instantâneo é compacto: os elementos que não mudaram são a mesma cópia em todos os passos (js/historico-compacto.js). */
+    if (window.MapaSnap341) return MapaSnap341.instantaneo(this._map, this._CAMADAS_SNAP_CAMPOS);
     return JSON.parse(JSON.stringify(Object.fromEntries(this._CAMADAS_SNAP_CAMPOS.map((c) => [c, this._map[c]]))));
   },
   async _camadasAplicarSnapshot(mapId, snap, activeId) {
     const clone = JSON.parse(JSON.stringify(snap));
+    const limpar = (alvo) => this._CAMADAS_SNAP_CAMPOS.forEach((c) => { if (!(c in clone)) delete alvo[c]; });   /* [229ª] campo que não existia no instantâneo (ex.: camadasOrdem) volta a não existir */
     if (this._map?.id === mapId) {
-      Object.assign(this._map, clone);
+      Object.assign(this._map, clone); limpar(this._map);
       this._activeLayerId = activeId;
       this._renderer?.setMapData(this._map);
       this._renderLayersPanel();
@@ -466,7 +469,7 @@
     } else {
       const m = await DB.getMap(mapId);
       if (!m) return;
-      Object.assign(m, clone);
+      Object.assign(m, clone); limpar(m);
       await DB.saveMap(m);
     }
   },
@@ -477,7 +480,7 @@
     const mapId = this._map.id;
     const depoisSnap = this._camadasSnapshot();
     const depoisActive = this._activeLayerId;
-    if (JSON.stringify(antes.snap) === JSON.stringify(depoisSnap) && antes.active === depoisActive) return; // nada mudou de verdade
+    if ((window.MapaSnap341 ? MapaSnap341.iguais(antes.snap, depoisSnap) : JSON.stringify(antes.snap) === JSON.stringify(depoisSnap)) && antes.active === depoisActive) return; // nada mudou de verdade — [341ª] por referência, sem serializar o mapa duas vezes
     History.push({
       label,
       undo: () => this._camadasAplicarSnapshot(mapId, antes.snap, antes.active),
@@ -486,11 +489,144 @@
   },
   _camadasAntes() { return { snap: this._camadasSnapshot(), active: this._activeLayerId }; },
 
+  /* ---------- [224ª] CAMADAS SUBDIVIDIDAS ----------
+   * Pedido: "o retângulo de uma única camada pode se tornar um grupo de várias camadas que compartilham essa área (ex.: dividida em 4).
+   * O botão do olho fica espremido no canto direito e, ao clicar em uma subdivisão, oculta ou exibe ela (sem olho para cada
+   * subdivisão). Nas configurações da camada, pode-se definir a disposição das subdivisões: em linha, ou tabela de dimensões escolhidas
+   * a depender do número de subdivisões. A altura da camada permanece a mesma." + "O cadeado deve ficar ao lado do olho."
+   * Modelo: cada subdivisão é uma CAMADA de verdade (elementos continuam com layerId próprio, z-order, bloqueio, opacidade…); as do mesmo
+   * grupo têm `grupoCamada` igual e ficam sempre consecutivas na lista; a disposição fica em `grupoLayout` = {modo:'linha'|'tabela', cols}
+   * (copiada em todas). Na janela: clique numa subdivisão = oculta/exibe; botão direito = torna-a a camada ativa (onde nasce o que for
+   * criado); duplo clique = propriedades; o olho do grupo oculta/exibe todas; o cadeado (se houver) fica ao lado do olho. */
+  _camadasNormalizarGrupos() {
+    const L = this._map && this._map.layers; if (!Array.isArray(L)) return false;
+    const vistos = new Set(), nova = [];
+    L.forEach((l) => {
+      if (!l.grupoCamada) { nova.push(l); return; }
+      if (vistos.has(l.grupoCamada)) return;
+      vistos.add(l.grupoCamada);
+      L.filter((x) => x.grupoCamada === l.grupoCamada).forEach((x) => nova.push(x));
+    });
+    const mudou = nova.some((l, i) => l !== L[i]);
+    // grupo de 1 só deixa de ser grupo
+    const cont = {}; nova.forEach((l) => { if (l.grupoCamada) cont[l.grupoCamada] = (cont[l.grupoCamada] || 0) + 1; });
+    let solto = false; nova.forEach((l) => { if (l.grupoCamada && cont[l.grupoCamada] < 2) { delete l.grupoCamada; delete l.grupoLayout; solto = true; } });
+    if (mudou) { L.length = 0; nova.forEach((l) => L.push(l)); }
+    return mudou || solto;
+  },
+  _camadasLinhas(layers) {
+    const out = []; let g = null;
+    layers.forEach((l) => {
+      if (l.grupoCamada && g && g[0].grupoCamada === l.grupoCamada) { g.push(l); return; }
+      g = [l]; out.push(g);
+    });
+    return out;
+  },
+  _camadasCadeado(bloq) {
+    return bloq ? '<span class="map-layer-lock" title="Camada bloqueada — seus elementos ficam visíveis, mas não podem ser selecionados, movidos, apagados nem editados (no 2D nem no 3D). Desbloqueie em ⚙️ Propriedades.">🔒</span>' : '';
+  },
+  _camadasLinhaSimples(l) {
+    return `
+          <div class="map-layer-row ${l.id === this._activeLayerId ? 'active' : ''}" data-id="${l.id}" title="${Utils.escapeHtml(l.nome)} — clique para selecionar, clique e arraste para reordenar">
+            <span class="map-layer-name-label">${Utils.escapeHtml(l.nome)}</span>
+            ${this._camadasCadeado(l.bloqueada)}
+            <button type="button" class="icon-btn sm map-layer-vis" data-act="vis" title="${l.visivel === false ? 'Camada oculta — clique pra mostrar' : 'Camada visível — clique pra ocultar'}">${l.visivel === false ? '🚫' : '👁️'}</button>
+          </div>`;
+  },
+  _camadasGrade(n, lay) {
+    if (!lay || lay.modo !== 'tabela') return { cols: n, rows: 1 };
+    const cols = Math.max(1, Math.min(n, Math.round(+lay.cols) || Math.ceil(Math.sqrt(n))));
+    return { cols, rows: Math.ceil(n / cols) };
+  },
+  _camadasLinhaGrupoNova(g) {
+    const lay = g[0].grupoLayout || { modo: 'linha' }, { cols, rows } = this._camadasGrade(g.length, lay);
+    const ativo = g.some((l) => l.id === this._activeLayerId), algumVis = g.some((l) => l.visivel !== false), bloq = g.some((l) => l.bloqueada);
+    return `
+          <div class="map-layer-row map-layer-grupo ${ativo ? 'active' : ''}" data-id="${g[0].id}" data-grupo="${Utils.escapeHtml(g[0].grupoCamada)}" title="Grupo de ${g.length} camadas — clique numa subdivisão para ocultar/exibir; botão direito para torná-la a camada ativa; duplo clique para as propriedades; arraste para reordenar o grupo">
+            <div class="map-layer-subs" style="grid-template-columns:repeat(${cols},minmax(0,1fr));grid-template-rows:repeat(${rows},minmax(0,1fr))">
+              ${g.map((l) => `<div class="map-layer-sub ${l.visivel === false ? 'oculta' : ''} ${l.id === this._activeLayerId ? 'ativa' : ''}" data-sub="${l.id}" title="${Utils.escapeHtml(l.nome)} — ${l.visivel === false ? 'oculta (clique para exibir)' : 'visível (clique para ocultar)'}${l.id === this._activeLayerId ? ' · camada ativa' : ' · botão direito: tornar ativa'}${l.bloqueada ? ' · bloqueada' : ''}">${l.bloqueada ? '🔒' : ''}${Utils.escapeHtml(l.nome)}</div>`).join('')}
+            </div>
+            ${this._camadasCadeado(bloq)}
+            <button type="button" class="icon-btn sm map-layer-vis" data-act="vis" title="${algumVis ? 'Ocultar todas as subdivisões' : 'Exibir todas as subdivisões'}">${algumVis ? '👁️' : '🚫'}</button>
+          </div>`;
+  },
+  _camadasWireGrupo(row) {
+    const gid = row.dataset.grupo, membros = () => (this._map.layers || []).filter((l) => l.grupoCamada === gid);
+    const aplicar = (rotulo, fn) => { const antesH = this._camadasAntes(); fn(); this._camadasHistPush(rotulo, antesH); this._renderer?.setMapData(this._map); this._saveMap(); this._renderLayersPanel(); };
+    row.querySelector('[data-act="vis"]').onclick = this._camadasGuard((e) => {
+      e.stopPropagation();
+      const ms = membros(), mostrar = !ms.some((l) => l.visivel !== false);
+      aplicar(`Grupo de camadas ${mostrar ? 'exibido' : 'ocultado'}`, () => ms.forEach((l) => Mapping.setLayerVisible(this._map, l.id, mostrar)));
+    }, 'alternar visibilidade do grupo');
+    row.querySelectorAll('.map-layer-sub').forEach((c) => {
+      const id = c.dataset.sub;
+      c.addEventListener('click', this._camadasGuard((e) => {
+        e.stopPropagation();
+        if (this._layerRowDragMoved) { this._layerRowDragMoved = false; return; }
+        const l = this._map.layers.find((x) => x.id === id); if (!l) return;
+        aplicar(`Camada "${l.nome}" ${l.visivel === false ? 'exibida' : 'ocultada'}`, () => Mapping.setLayerVisible(this._map, id, l.visivel === false));
+      }, 'alternar subdivisão'));
+      c.addEventListener('contextmenu', this._camadasGuard((e) => { e.preventDefault(); e.stopPropagation(); this._activeLayerId = id; this._saveMap(); this._renderLayersPanel(); }, 'ativar subdivisão'));
+      c.addEventListener('dblclick', this._camadasGuard((e) => { e.stopPropagation(); this._activeLayerId = id; this._renderLayersPanel(); this._openLayerPropertiesPanel(id); }, 'propriedades da subdivisão'));
+    });
+  },
+  /** [225ª] "Cada subdivisão representa uma camada com nome próprio. Deve ser possível fundir/desfundir camadas para que fiquem neste
+   *  formato." — 🔗 funde o retângulo da camada ativa (camada ou grupo) com o retângulo logo abaixo num grupo só; ✂️ desfaz o grupo. */
+  _camadasLinhaDe(id) { const L = this._map.layers || [], l = L.find((x) => x.id === id); if (!l) return []; return l.grupoCamada ? L.filter((x) => x.grupoCamada === l.grupoCamada) : [l]; },
+  _camadasPodeFundirSel() {
+    if (!this._map || !this._activeLayerId) return false;
+    const L = this._map.layers || [], ms = this._camadasLinhaDe(this._activeLayerId); if (!ms.length) return false;
+    return L.indexOf(ms[ms.length - 1]) < L.length - 1;
+  },
+  _camadasFundirAbaixo() {
+    if (!this._camadasPodeFundirSel()) return;
+    const L = this._map.layers, a = this._camadasLinhaDe(this._activeLayerId), prox = L[L.indexOf(a[a.length - 1]) + 1], b = this._camadasLinhaDe(prox.id);
+    if (a.length + b.length > 16) { Utils.toast('Um retângulo comporta até 16 subdivisões.', { type: 'warn' }); return; }
+    const antesH = this._camadasAntes();
+    const gid = a[0].grupoCamada || b[0].grupoCamada || Utils.uid('lgrp'), lay = a[0].grupoLayout || b[0].grupoLayout || { modo: 'linha', cols: Math.ceil(Math.sqrt(a.length + b.length)) };
+    a.concat(b).forEach((x) => { x.grupoCamada = gid; x.grupoLayout = Object.assign({}, lay); });
+    this._camadasHistPush(`Camadas fundidas (${a.length + b.length} no mesmo retângulo)`, antesH);
+    this._saveMap(); this._renderLayersPanel();
+  },
+  _camadasDesfundir() {
+    const ms = this._camadasLinhaDe(this._activeLayerId); if (ms.length < 2 || !ms[0].grupoCamada) return;
+    const antesH = this._camadasAntes();
+    ms.forEach((x) => { delete x.grupoCamada; delete x.grupoLayout; });
+    this._camadasHistPush(`Camadas desfundidas (${ms.length} linhas)`, antesH);
+    this._saveMap(); this._renderLayersPanel();
+  },
+
+  /** Aplica nº de subdivisões + disposição ao grupo da camada `layerId` (1 = volta a ser uma camada simples).
+   *  Ao reduzir, os elementos das subdivisões removidas passam para a 1ª do grupo (nada é apagado). */
+  _camadasAplicarSubdivisoes(layerId, n, modo, cols) {
+    const L = this._map.layers || [], l = L.find((x) => x.id === layerId); if (!l) return;
+    n = Math.max(1, Math.min(16, Math.round(+n) || 1));
+    const gid = l.grupoCamada || Utils.uid('lgrp');
+    let ms = l.grupoCamada ? L.filter((x) => x.grupoCamada === gid) : [l];
+    const base = String(ms[0].nome || 'Camada').replace(/ · \d+$/, '');
+    while (ms.length < n) {
+      const ult = ms[ms.length - 1], i = L.indexOf(ult);
+      const nl = { id: Utils.uid('layer'), nome: `${base} · ${ms.length + 1}`, visivel: true, bloqueada: !!ult.bloqueada, opacidade: ult.opacidade ?? 255, criadoEm: DB.nowISO() };
+      L.splice(i + 1, 0, nl); ms.push(nl);
+    }
+    if (ms.length > n) {
+      const destino = ms[0].id, sai = new Set(ms.slice(n).map((x) => x.id));
+      ['walls', 'points', 'objects', 'textos', 'portas', 'janelas', 'medidas2d', 'tracos2d', 'itens'].forEach((c) => (this._map[c] || []).forEach((el) => { if (el && sai.has(el.layerId)) el.layerId = destino; }));
+      for (let i = L.length - 1; i >= 0; i--) if (sai.has(L[i].id)) L.splice(i, 1);
+      if (sai.has(this._activeLayerId)) this._activeLayerId = destino;
+      ms = ms.slice(0, n);
+    }
+    if (n === 1) { delete ms[0].grupoCamada; delete ms[0].grupoLayout; return; }
+    const lay = { modo: modo === 'tabela' ? 'tabela' : 'linha', cols: Math.max(1, Math.min(n, Math.round(+cols) || Math.ceil(Math.sqrt(n)))) };
+    ms.forEach((x) => { x.grupoCamada = gid; x.grupoLayout = { ...lay }; });
+  },
+
   _renderLayersPanel(...args) { return this._camadasGuard(() => this._renderLayersPanelImpl(...args), 'desenhar a lista de camadas')(); },
 
   _renderLayersPanelImpl() {
     const panel = this._layersPanelEl;
     if (!panel || !this._map) return;
+    if (this._camadasNormalizarGrupos()) { try { this._saveMap(); } catch (e) { /* ignora */ } }
     const layers = this._map.layers || [];
     const idx = layers.findIndex((l) => l.id === this._activeLayerId);
     const isTopmost = idx <= 0;
@@ -518,20 +654,17 @@
       <div class="map-panel-clip">
         <div class="map-panel-head" id="map-layers-head"><b>🗂️ Camadas</b><button type="button" class="icon-btn sm map-panel-close" id="map-layers-close" title="Fechar">✕</button></div>
         <div class="map-layers-list" id="map-layers-list">
-          ${layers.map((l) => `
-          <div class="map-layer-row ${l.id === this._activeLayerId ? 'active' : ''}" data-id="${l.id}" title="${Utils.escapeHtml(l.nome)} — clique para selecionar, clique e arraste para reordenar">
-            <span class="map-layer-name-label">${l.bloqueada ? '<span class="map-layer-lock" title="Camada bloqueada — seus elementos ficam visíveis, mas não podem ser selecionados, movidos nem editados no mapa. Desbloqueie em ⚙️ Propriedades.">🔒</span> ' : ''}${Utils.escapeHtml(l.nome)}</span>
-            <button type="button" class="icon-btn sm map-layer-vis" data-act="vis" title="${l.visivel === false ? 'Camada oculta — clique pra mostrar' : 'Camada visível — clique pra ocultar'}">${l.visivel === false ? '🚫' : '👁️'}</button>
-          </div>
-          `).join('')}
+          ${this._camadasLinhas(layers).map((g) => g.length === 1 && !g[0].grupoCamada ? this._camadasLinhaSimples(g[0]) : this._camadasLinhaGrupoNova(g)).join('')}
         </div>
         <div class="map-layers-toolbar">
           <button type="button" class="map-layers-tbtn" data-act="add" title="Adicionar nova camada">➕</button>
           <button type="button" class="map-layers-tbtn" data-act="del" ${layers.length <= 1 ? 'disabled' : ''} title="${layers.length <= 1 ? 'Precisa sobrar ao menos 1 camada' : 'Remover camada selecionada — exclui tudo que estiver nela (dá pra desfazer com Ctrl+Z)'}">🗑️</button>
           <button type="button" class="map-layers-tbtn" data-act="dup" ${semSelecao ? 'disabled' : ''} title="Duplicar camada selecionada">⧉</button>
           <button type="button" class="map-layers-tbtn" data-act="merge" ${isBottommost ? 'disabled' : ''} title="${isBottommost ? 'Não há camada abaixo pra mesclar' : 'Mesclar com a camada de baixo'}">⬇⧉</button>
-          <button type="button" class="map-layers-tbtn" data-act="up" ${isTopmost ? 'disabled' : ''} title="Mover a camada selecionada para cima">↑</button>
-          <button type="button" class="map-layers-tbtn" data-act="down" ${isBottommost ? 'disabled' : ''} title="Mover a camada selecionada para baixo">↓</button>
+          <button type="button" class="map-layers-tbtn" data-act="fundirCamadas" ${this._camadasPodeFundirSel() ? '' : 'disabled'} title="Fundir com a camada de baixo NUM SÓ retângulo: as duas viram subdivisões lado a lado da mesma linha (cada uma continua sendo uma camada com nome e conteúdo próprios — nada é mesclado)">🔗</button>
+          <button type="button" class="map-layers-tbtn" data-act="desfundirCamadas" ${(this._map.layers || []).some((x) => x.id === this._activeLayerId && x.grupoCamada) ? '' : 'disabled'} title="Desfundir: as subdivisões do retângulo da camada ativa voltam a ser camadas separadas, uma por linha (o conteúdo de cada uma não muda)">✂️</button>
+          <button type="button" class="map-layers-tbtn" data-act="up" ${isTopmost ? 'disabled' : ''} title="Para cima: sobe a camada selecionada uma posição na lista (só organização da lista — não muda o que é desenhado por cima)">↑</button>
+          <button type="button" class="map-layers-tbtn" data-act="down" ${isBottommost ? 'disabled' : ''} title="Para baixo: desce a camada selecionada uma posição na lista (só organização da lista — não muda o que é desenhado por cima)">↓</button>
           <button type="button" class="map-layers-tbtn" data-act="props" ${semSelecao ? 'disabled' : ''} title="Propriedades da camada selecionada">⚙️</button>
         </div>
       </div>
@@ -541,6 +674,7 @@
     panel.querySelector('#map-layers-close').onclick = () => this._closeLayersPanel();
     panel.querySelectorAll('.map-layer-row').forEach((row) => {
       const id = row.dataset.id;
+      if (row.classList.contains('map-layer-grupo')) { this._camadasWireGrupo(row); this._wireLayerRowDrag(row, id); return; }   // [224ª]
       row.querySelector('[data-act="vis"]').onclick = this._camadasGuard((e) => {
         e.stopPropagation();
         const l = this._map.layers.find((l) => l.id === id);
@@ -558,6 +692,8 @@
     });
     this._flipLayerRows(prevRects);
     const tbtn = (act) => panel.querySelector(`.map-layers-tbtn[data-act="${act}"]`);
+    tbtn('fundirCamadas').onclick = this._camadasGuard(() => this._camadasFundirAbaixo(), 'fundir camadas');   /* [225ª] */
+    tbtn('desfundirCamadas').onclick = this._camadasGuard(() => this._camadasDesfundir(), 'desfundir camadas');
     tbtn('add').onclick = this._camadasGuard(() => {
       const antesH = this._camadasAntes(); // [01/10/2026] histórico (Ctrl+Z/Y)
       const l = Mapping.addLayer(this._map, undefined, this._activeLayerId);   // [01/10/2026] NOVO — nasce em cima da camada ativa (ver Mapping.addLayer)
@@ -782,6 +918,7 @@
       Mapping.setLayerOpacity(this._map, layerId, v);
       this._renderer?.setMapData(this._map);
     }, 'ajustar opacidade da camada');
+    { const d = backdrop.querySelector('#layerprops-disp'), w = backdrop.querySelector('#layerprops-cols-wrap'); if (d && w) d.onchange = () => { w.style.display = d.value === 'tabela' ? 'inline-flex' : 'none'; }; }   // [224ª]
     rangeEl.oninput = (e) => applyOpacidade(e.target.value);
     numEl.oninput = (e) => applyOpacidade(e.target.value);
 
@@ -799,6 +936,13 @@
         if ((lf.visivel !== false) !== orig.visivel) mud.push('visível');
         if (!!lf.bloqueada !== orig.bloqueada) mud.push('bloqueada');
         if ((lf.opacidade ?? 255) !== orig.opacidade) mud.push('opacidade');
+        /* [224ª] subdivisões / disposição */
+        const subsEl = backdrop.querySelector('#layerprops-subs'), dispEl = backdrop.querySelector('#layerprops-disp'), colsEl = backdrop.querySelector('#layerprops-cols');
+        if (subsEl) {
+          const ms0 = lf.grupoCamada ? this._map.layers.filter((x) => x.grupoCamada === lf.grupoCamada) : [lf], lay0 = lf.grupoLayout || {};
+          const n1 = Math.max(1, Math.min(16, parseInt(subsEl.value, 10) || 1)), m1 = dispEl.value, c1 = parseInt(colsEl.value, 10) || 1;
+          if (n1 !== ms0.length || (n1 > 1 && (m1 !== (lay0.modo || 'linha') || (m1 === 'tabela' && c1 !== lay0.cols)))) { this._camadasAplicarSubdivisoes(layerId, n1, m1, c1); mud.push('subdivisões'); this._renderer?.setMapData(this._map); this._renderLayersPanel(); }
+        }
         if (mud.length) this._camadasHistPush(`Camada "${orig.nome}": ${mud.join(', ')} alterado(s)`, antesH);
       }
       this._closeLayerPropertiesModal();
@@ -856,6 +1000,14 @@
           <input type="range" id="layerprops-opacidade" title="Arraste para ajustar a opacidade (0 a 255)" min="0" max="255" step="1" value="${l.opacidade ?? 255}" style="flex:1">
           <input type="number" id="layerprops-opacidade-num" title="Valor exato da opacidade (0 a 255); acompanha a barra ao lado. Enter = OK" min="0" max="255" step="1" value="${l.opacidade ?? 255}" style="width:4.4em">
         </label>
+        <!-- [235ª] "Na janela de propriedades da camada, deve aparecer a quantidade de objetos que tem nela." -->
+        ${(() => { const M = this._map || {}, conta = [['objects', 'objeto'], ['walls', 'parede'], ['portas', 'porta'], ['janelas', 'janela'], ['textos', 'texto'], ['medidas2d', 'medida'], ['tracos2d', 'traço'], ['points', 'ponto'], ['itens', 'patrimônio']].map(([k, nome]) => [nome, (M[k] || []).filter((e) => e && e.layerId === l.id).length]).filter((x) => x[1]); const tot = conta.reduce((s, x) => s + x[1], 0); return `
+        <div class="map-panel-field" id="layerprops-qtd" title="Quantos elementos estão nesta camada (objetos, paredes, portas, janelas, textos, medidas…)"><span>Objetos nela</span><b>${tot}</b><small style="opacity:.7;margin-left:6px">${conta.map((x) => x[1] + ' ' + x[0] + (x[1] > 1 ? (x[0].endsWith('l') ? 'is' : 's') : '')).join(' · ') || 'camada vazia'}</small></div>`; })()}
+        <!-- [224ª] subdivisões: o retângulo da camada vira um grupo de camadas que dividem a mesma linha (altura igual) -->
+        ${(() => { const ms = l.grupoCamada ? (this._map.layers || []).filter((x) => x.grupoCamada === l.grupoCamada) : [l], n = ms.length, lay = l.grupoLayout || { modo: 'linha', cols: Math.ceil(Math.sqrt(n)) }; return `
+        <label class="map-panel-field" title="Em quantas camadas este retângulo da lista se divide (1 = camada simples). Cada subdivisão é uma camada própria: clique nela para ocultar/exibir, botão direito para torná-la a camada ativa. Ao reduzir, o conteúdo das subdivisões retiradas passa para a primeira (nada é apagado)."><span>Subdivisões</span><input type="number" id="layerprops-subs" min="1" max="16" step="1" value="${n}" style="width:4.4em"></label>
+        <label class="map-panel-field" title="Como as subdivisões se arrumam dentro da linha da camada (a altura da linha não muda)."><span>Disposição</span><select id="layerprops-disp"><option value="linha" ${lay.modo !== 'tabela' ? 'selected' : ''}>Em linha</option><option value="tabela" ${lay.modo === 'tabela' ? 'selected' : ''}>Tabela</option></select>
+          <span id="layerprops-cols-wrap" style="display:${lay.modo === 'tabela' ? 'inline-flex' : 'none'};align-items:center;gap:4px;flex:0 0 auto" title="Colunas da tabela (as linhas saem do nº de subdivisões)">colunas <input type="number" id="layerprops-cols" min="1" max="16" step="1" value="${lay.cols || Math.ceil(Math.sqrt(n))}" style="width:3.6em"></span></label>`; })()}
         <div class="map-panel-actions" style="display:flex; gap:8px; justify-content:flex-end; margin-top:14px;">
           <button type="button" class="btn secondary sm" id="layerprops-cancelar" title="Descarta o que foi alterado aqui e fecha (nada vai para o histórico)">Cancelar</button>
           <button type="button" class="btn sm" id="layerprops-ok" title="Confirma as alterações e fecha — entram no histórico (Ctrl+Z desfaz)">OK</button>

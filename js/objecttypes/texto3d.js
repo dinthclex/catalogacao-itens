@@ -24,7 +24,7 @@
       const mb = memo(pre + 'b|' + JSON.stringify(base), () => window.ModelerMesh.textoMesh(base));
       if (ex === 1 && ez === 1) return mb;
       return memo(pre + 's|' + ex.toFixed(5) + '|' + ez.toFixed(5) + '|' + JSON.stringify(base), () => {
-        const m = Object.assign({}, mb);
+        const m = Object.assign({}, mb); delete m._p2d340;   /* [340ª] o contorno em cache é da malha sem escala */
         m.vertices = mb.vertices.map((v) => [v[0] * ex, v[1], v[2] * ez]);
         if (mb.outlines) m.outlines = mb.outlines.map((fs) => fs.map((c) => c.map((q) => [q[0] * ex, q[1] * ez])));
         return m;
@@ -125,6 +125,19 @@
     /** Desenho 2D: contornos das letras (vistos de cima). `ctx` já está no centro/rotação do objeto (convenção de _drawFormaShape). Devolve o ponto do selo. */
     draw2D(renderer, ctx, obj, selected) {
       const z = renderer.view.zoom, m = T.mesh(obj), cor = obj.cor || '#e6e9ee';
+      const wpx = Math.max(6, (obj.largura || 0.5) * z), dpx = Math.max(6, (obj.profundidade || 0.3) * z);
+      /* [340ª] gargalo achado com o IF-mapa (12 textos 3D = 17 ms por quadro na vista inteira): os contornos das letras (milhares de pontos)
+         eram refeitos ponto a ponto em todo quadro. Agora o contorno vira um Path2D em METROS, feito uma vez por malha e desenhado com a escala
+         do zoom; texto minúsculo na tela (< 5 px de altura) vira uma faixa da cor dele e, pequeno (< 28 px), sai sem o contorno de 1 px. */
+      const hpx340 = Math.min(wpx, dpx);
+      if (hpx340 < 5 && !selected) { ctx.fillStyle = cor; ctx.globalAlpha *= 0.7; ctx.fillRect(-wpx / 2, -dpx / 2, wpx, dpx); ctx.globalAlpha /= 0.7; }
+      else if (typeof Path2D !== 'undefined') {
+        if (!m._p2d340) { const pth = new Path2D(); (m.outlines || []).forEach((formas) => formas.forEach((c) => { c.forEach((q, i) => { if (i) pth.lineTo(q[0], -q[1]); else pth.moveTo(q[0], -q[1]); }); pth.closePath(); })); m._p2d340 = pth; }
+        ctx.save(); ctx.scale(z, z);
+        ctx.fillStyle = cor; ctx.fill(m._p2d340, 'evenodd');
+        if (hpx340 >= 28 || selected) { ctx.lineWidth = 1 / z; ctx.strokeStyle = selected ? '#ffd166' : (obj.corContorno || 'rgba(0,0,0,.55)'); ctx.stroke(m._p2d340); }
+        ctx.restore();
+      } else {
       ctx.beginPath();
       (m.outlines || []).forEach((formas) => formas.forEach((c) => {
         c.forEach((q, i) => { const X = q[0] * z, Y = -q[1] * z; if (i) ctx.lineTo(X, Y); else ctx.moveTo(X, Y); });
@@ -132,7 +145,7 @@
       }));
       ctx.fillStyle = cor; ctx.fill('evenodd');
       ctx.lineWidth = 1; ctx.strokeStyle = selected ? '#ffd166' : (obj.corContorno || 'rgba(0,0,0,.55)'); ctx.stroke();
-      const wpx = Math.max(6, (obj.largura || 0.5) * z), dpx = Math.max(6, (obj.profundidade || 0.3) * z);
+      }
       if (selected) {
         const bb = T.bbox2D(obj); let x0 = bb.x0, x1 = bb.x1, y0 = bb.y0, y1 = bb.y1;
         if (x0 > x1) { x0 = -wpx / 2 / z; x1 = wpx / 2 / z; y0 = -dpx / 2 / z; y1 = dpx / 2 / z; }

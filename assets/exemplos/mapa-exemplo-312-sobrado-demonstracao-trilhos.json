@@ -1,0 +1,1669 @@
+{
+ "versao": 1,
+ "exportadoEm": "2026-10-31T15:31:58.034Z",
+ "maps": [
+  {
+   "id": "map312_sobrado",
+   "nome": "(312ª rodada) Sobrado de 3 andares — mobília nas lajes, trajetos com curvas e tomadas com saída",
+   "modo": "manual",
+   "walls": [
+    {
+     "id": "wall_7qio6o9",
+     "x1": 0,
+     "y1": 0,
+     "x2": 8,
+     "y2": 0,
+     "height": 3,
+     "espessura": 0.2,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Parede.001",
+     "layerId": "layer_p0mlb9z"
+    },
+    {
+     "id": "wall_dpbcz32",
+     "x1": 8,
+     "y1": 0,
+     "x2": 8,
+     "y2": 6,
+     "height": 3,
+     "espessura": 0.2,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Parede.002",
+     "layerId": "layer_p0mlb9z"
+    },
+    {
+     "id": "wall_t9h3vr1",
+     "x1": 8,
+     "y1": 6,
+     "x2": 0,
+     "y2": 6,
+     "height": 3,
+     "espessura": 0.2,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Parede.003",
+     "layerId": "layer_p0mlb9z"
+    },
+    {
+     "id": "wall_rwvuzqa",
+     "x1": 0,
+     "y1": 6,
+     "x2": 0,
+     "y2": 0,
+     "height": 3,
+     "espessura": 0.2,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Parede.004",
+     "layerId": "layer_p0mlb9z"
+    },
+    {
+     "id": "wall_wfjsh7z",
+     "x1": 4,
+     "y1": 0,
+     "x2": 4,
+     "y2": 6,
+     "height": 3,
+     "espessura": 0.12,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Parede.005",
+     "layerId": "layer_p0mlb9z"
+    },
+    {
+     "id": "wall_44gfqpw",
+     "x1": 0,
+     "y1": 0,
+     "x2": 8,
+     "y2": 0,
+     "height": 3,
+     "espessura": 0.2,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 1,
+     "nome": "Parede.006",
+     "layerId": "layer_p0mlb9z"
+    },
+    {
+     "id": "wall_ncsqrwo",
+     "x1": 8,
+     "y1": 0,
+     "x2": 8,
+     "y2": 6,
+     "height": 3,
+     "espessura": 0.2,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 1,
+     "nome": "Parede.007",
+     "layerId": "layer_p0mlb9z"
+    },
+    {
+     "id": "wall_3r0loz2",
+     "x1": 8,
+     "y1": 6,
+     "x2": 0,
+     "y2": 6,
+     "height": 3,
+     "espessura": 0.2,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 1,
+     "nome": "Parede.008",
+     "layerId": "layer_p0mlb9z"
+    },
+    {
+     "id": "wall_8kdmd8e",
+     "x1": 0,
+     "y1": 6,
+     "x2": 0,
+     "y2": 0,
+     "height": 3,
+     "espessura": 0.2,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 1,
+     "nome": "Parede.009",
+     "layerId": "layer_p0mlb9z"
+    },
+    {
+     "id": "wall_tueh73i",
+     "x1": 4,
+     "y1": 0,
+     "x2": 4,
+     "y2": 6,
+     "height": 3,
+     "espessura": 0.12,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 1,
+     "nome": "Parede.010",
+     "layerId": "layer_p0mlb9z"
+    },
+    {
+     "id": "wall_43th9jw",
+     "x1": 0,
+     "y1": 0,
+     "x2": 8,
+     "y2": 0,
+     "height": 3,
+     "espessura": 0.2,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 2,
+     "nome": "Parede.011",
+     "layerId": "layer_p0mlb9z"
+    },
+    {
+     "id": "wall_nx3wu7m",
+     "x1": 8,
+     "y1": 0,
+     "x2": 8,
+     "y2": 6,
+     "height": 3,
+     "espessura": 0.2,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 2,
+     "nome": "Parede.012",
+     "layerId": "layer_p0mlb9z"
+    },
+    {
+     "id": "wall_ikwpnkf",
+     "x1": 8,
+     "y1": 6,
+     "x2": 0,
+     "y2": 6,
+     "height": 3,
+     "espessura": 0.2,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 2,
+     "nome": "Parede.013",
+     "layerId": "layer_p0mlb9z"
+    },
+    {
+     "id": "wall_6uzxrih",
+     "x1": 0,
+     "y1": 6,
+     "x2": 0,
+     "y2": 0,
+     "height": 3,
+     "espessura": 0.2,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 2,
+     "nome": "Parede.014",
+     "layerId": "layer_p0mlb9z"
+    },
+    {
+     "id": "wall_dy77lh0",
+     "x1": 4,
+     "y1": 0,
+     "x2": 4,
+     "y2": 6,
+     "height": 3,
+     "espessura": 0.12,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 2,
+     "nome": "Parede.015",
+     "layerId": "layer_p0mlb9z"
+    }
+   ],
+   "points": [],
+   "trilha": [],
+   "objects": [
+    {
+     "id": "obj_ad6ax3y",
+     "x": 7,
+     "y": 2.6,
+     "tipo": "escada",
+     "piso": 0,
+     "angulo": 3.141592653589793,
+     "criadoEm": "2026-10-31T15:31:46.735Z",
+     "nome": "Escada 1º lance",
+     "layerId": "layer_p0mlb9z",
+     "largura": 1.3,
+     "profundidade": 3,
+     "altura": 2,
+     "alturaEscada": 3,
+     "escadaDegraus": 17,
+     "escadaModelo": "padrao",
+     "ligaAndares": {
+      "de": 0,
+      "para": 1
+     },
+     "classes": [
+      "escada"
+     ],
+     "forma": "retangulo",
+     "cor": "#8a92a3",
+     "itemIds": []
+    },
+    {
+     "id": "obj_s9qwusu",
+     "x": 2,
+     "y": 3,
+     "tipo": "mesa",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-31T15:31:46.735Z",
+     "nome": "Mesa da sala",
+     "layerId": "layer_p0mlb9z",
+     "classes": [
+      "mesa"
+     ],
+     "forma": "retangulo",
+     "largura": 1.2,
+     "profundidade": 0.6,
+     "altura": 0.74,
+     "cor": "#8a6a4a",
+     "itemIds": []
+    },
+    {
+     "id": "obj_xxuz27s",
+     "x": 2,
+     "y": 3.8,
+     "tipo": "cadeira",
+     "piso": 0,
+     "angulo": 3.141592653589793,
+     "criadoEm": "2026-10-31T15:31:46.735Z",
+     "nome": "Cadeira.001",
+     "layerId": "layer_p0mlb9z",
+     "classes": [
+      "cadeira"
+     ],
+     "forma": "retangulo",
+     "largura": 0.7,
+     "profundidade": 0.7,
+     "altura": 1.23,
+     "cor": "#5a5f6b",
+     "itemIds": []
+    },
+    {
+     "id": "obj_39et2n7",
+     "x": 0.5,
+     "y": 0.5,
+     "tipo": "geladeira",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-31T15:31:46.735Z",
+     "nome": "Geladeira.001",
+     "layerId": "layer_p0mlb9z",
+     "classes": [
+      "geladeira"
+     ],
+     "forma": "retangulo",
+     "largura": 0.621,
+     "profundidade": 0.755,
+     "altura": 1.76,
+     "cor": "#d7dee6",
+     "itemIds": []
+    },
+    {
+     "id": "obj_3hh9xdr",
+     "x": 1.5,
+     "y": 0.5,
+     "tipo": "fogao",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-31T15:31:46.735Z",
+     "nome": "Fogao.001",
+     "layerId": "layer_p0mlb9z",
+     "classes": [
+      "fogao"
+     ],
+     "forma": "retangulo",
+     "largura": 0.5,
+     "profundidade": 0.6,
+     "altura": 0.86,
+     "cor": "#f8fafc",
+     "itemIds": []
+    },
+    {
+     "id": "obj_r80ld33",
+     "x": 2,
+     "y": 3,
+     "tipo": "luminaria",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-31T15:31:46.735Z",
+     "nome": "Luminaria.001",
+     "layerId": "layer_p0mlb9z",
+     "elevacao": 2.7,
+     "classes": [
+      "luminaria"
+     ],
+     "forma": "retangulo",
+     "largura": 1.245,
+     "profundidade": 0.145,
+     "altura": 0.055,
+     "cor": "#f2f3f5",
+     "semY0": true,
+     "itemIds": []
+    },
+    {
+     "id": "obj_0pppgk4",
+     "x": 7,
+     "y": 2.6,
+     "tipo": "escada",
+     "piso": 1,
+     "angulo": 3.141592653589793,
+     "criadoEm": "2026-10-31T15:31:46.735Z",
+     "nome": "Escada 2º lance",
+     "layerId": "layer_p0mlb9z",
+     "largura": 1.3,
+     "profundidade": 3,
+     "altura": 2,
+     "alturaEscada": 3,
+     "escadaDegraus": 17,
+     "escadaModelo": "padrao",
+     "ligaAndares": {
+      "de": 1,
+      "para": 2
+     },
+     "classes": [
+      "escada"
+     ],
+     "forma": "retangulo",
+     "cor": "#8a92a3",
+     "itemIds": []
+    },
+    {
+     "id": "obj_lkkphzi",
+     "x": 4,
+     "y": 3,
+     "tipo": "piso",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-31T15:31:46.736Z",
+     "nome": "Laje do andar 1",
+     "layerId": "layer_p0mlb9z",
+     "lajeDoAndar": 1,
+     "elevacao": 2.88,
+     "largura": 8,
+     "profundidade": 6,
+     "altura": 0.12,
+     "cor": "#b0b0b0",
+     "forma": "retangulo",
+     "semY0": true,
+     "pisoPoligono": {
+      "contorno": [
+       [
+        -4,
+        -3
+       ],
+       [
+        4,
+        -3
+       ],
+       [
+        4,
+        3
+       ],
+       [
+        -4,
+        3
+       ]
+      ],
+      "furos": [
+       [
+        [
+         2.4,
+         -3
+        ],
+        [
+         3.6,
+         -3
+        ],
+        [
+         3.6,
+         1.8
+        ],
+        [
+         2.4,
+         1.8
+        ]
+       ]
+      ]
+     },
+     "classes": [
+      "piso"
+     ],
+     "itemIds": []
+    },
+    {
+     "id": "obj_74jgkgc",
+     "x": 2,
+     "y": 3,
+     "tipo": "mesa",
+     "piso": 1,
+     "angulo": 0,
+     "criadoEm": "2026-10-31T15:31:46.736Z",
+     "nome": "Escrivaninha",
+     "layerId": "layer_p0mlb9z",
+     "classes": [
+      "mesa"
+     ],
+     "forma": "retangulo",
+     "largura": 1.2,
+     "profundidade": 0.6,
+     "altura": 0.74,
+     "cor": "#8a6a4a",
+     "itemIds": []
+    },
+    {
+     "id": "obj_g8lybu8",
+     "x": 2,
+     "y": 3.8,
+     "tipo": "cadeira",
+     "piso": 1,
+     "angulo": 3.141592653589793,
+     "criadoEm": "2026-10-31T15:31:46.736Z",
+     "nome": "Cadeira.002",
+     "layerId": "layer_p0mlb9z",
+     "classes": [
+      "cadeira"
+     ],
+     "forma": "retangulo",
+     "largura": 0.7,
+     "profundidade": 0.7,
+     "altura": 1.23,
+     "cor": "#5a5f6b",
+     "itemIds": []
+    },
+    {
+     "id": "obj_4spvba3",
+     "x": 2,
+     "y": 1.2,
+     "tipo": "cama",
+     "piso": 1,
+     "angulo": 0,
+     "criadoEm": "2026-10-31T15:31:46.736Z",
+     "nome": "Cama.001",
+     "layerId": "layer_p0mlb9z",
+     "largura": 0.94,
+     "profundidade": 1.96,
+     "classes": [
+      "cama"
+     ],
+     "forma": "retangulo",
+     "altura": 0.95,
+     "cor": "#8a92a3",
+     "itemIds": []
+    },
+    {
+     "id": "obj_r6vq3va",
+     "x": 0.5,
+     "y": 5.4,
+     "tipo": "armario",
+     "piso": 1,
+     "angulo": 0,
+     "criadoEm": "2026-10-31T15:31:46.736Z",
+     "nome": "Armario.001",
+     "layerId": "layer_p0mlb9z",
+     "classes": [
+      "armario"
+     ],
+     "forma": "retangulo",
+     "largura": 0.9,
+     "profundidade": 0.4,
+     "altura": 2.007,
+     "cor": "#7c8494",
+     "itemIds": []
+    },
+    {
+     "id": "obj_wugmbva",
+     "x": 2,
+     "y": 3,
+     "tipo": "pc_monitor",
+     "piso": 1,
+     "angulo": 0,
+     "criadoEm": "2026-10-31T15:31:46.736Z",
+     "nome": "Pc_monitor.001",
+     "layerId": "layer_p0mlb9z",
+     "classes": [
+      "pc_monitor"
+     ],
+     "forma": "retangulo",
+     "largura": 0.55,
+     "profundidade": 0.2,
+     "altura": 0.46,
+     "cor": "#16181c",
+     "elevacao": 0.74,
+     "semY0": true,
+     "_elevAuto": true,
+     "components": [
+      {
+       "id": "comp_ebcdgu3",
+       "type": "Script",
+       "enabled": true,
+       "code": "/**\n * MONITOR — DUPLO CLIQUE (Ver em 3D › Modo Navegação) abre a janelinha flutuante com \"🖥️ Acessar o PC\" e os botões de energia.\n * Funções (chame de outros Scripts): janela(), acessar(), ligar(), desligar(), estaLigado(), computador() → id do PC no cabo de vídeo, temImagem()\n */\nfunction Start() {}\nfunction Update() {}\nvar _debounceAte = 0;\nfunction aoClicarDuasVezes() { var agora = Date.now(); if (agora < _debounceAte) return; _debounceAte = agora + 300; janela(); }\nfunction janela() { PCImersao.janelaMonitor(window.View3D, obj.id); }\nfunction acessar() { var pc = computador(); if (pc) PCImersao.entrar(window.View3D, pc, obj.id); }\nfunction estaLigado() { return PCSim.dadosMonitor(obj).ligado; }\nfunction ligar() { if (!estaLigado()) PCSim.alternarEnergia(obj.id); }\nfunction desligar() { if (estaLigado()) PCSim.alternarEnergia(obj.id); }\nfunction computador() { var f = PCSim.videoDoMonitor(map, obj)[0]; return f ? f.pc.id : null; }\nfunction temImagem() { var st = PCSim.estadoDe(map, obj); return !!(st && st.sinal); }\n"
+      },
+      {
+       "id": "comp_2kvzzrj",
+       "type": "EventTrigger",
+       "enabled": true,
+       "events": [
+        {
+         "event": "onDoubleClick",
+         "actions": [
+          {
+           "targetComponentId": "comp_ebcdgu3",
+           "method": "aoClicarDuasVezes",
+           "args": []
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "itemIds": []
+    },
+    {
+     "id": "obj_spoh388",
+     "x": 2,
+     "y": 3,
+     "tipo": "luminaria",
+     "piso": 1,
+     "angulo": 0,
+     "criadoEm": "2026-10-31T15:31:46.736Z",
+     "nome": "Luminaria.002",
+     "layerId": "layer_p0mlb9z",
+     "elevacao": 2.7,
+     "classes": [
+      "luminaria"
+     ],
+     "forma": "retangulo",
+     "largura": 1.245,
+     "profundidade": 0.145,
+     "altura": 0.055,
+     "cor": "#f2f3f5",
+     "semY0": true,
+     "itemIds": []
+    },
+    {
+     "id": "obj_pyxkxek",
+     "x": 4,
+     "y": 3,
+     "tipo": "piso",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-31T15:31:46.737Z",
+     "nome": "Laje do andar 2",
+     "layerId": "layer_p0mlb9z",
+     "lajeDoAndar": 2,
+     "elevacao": 5.88,
+     "largura": 8,
+     "profundidade": 6,
+     "altura": 0.12,
+     "cor": "#b0b0b0",
+     "forma": "retangulo",
+     "semY0": true,
+     "pisoPoligono": {
+      "contorno": [
+       [
+        -4,
+        -3
+       ],
+       [
+        4,
+        -3
+       ],
+       [
+        4,
+        3
+       ],
+       [
+        -4,
+        3
+       ]
+      ],
+      "furos": [
+       [
+        [
+         2.4,
+         -3
+        ],
+        [
+         3.6,
+         -3
+        ],
+        [
+         3.6,
+         1.8
+        ],
+        [
+         2.4,
+         1.8
+        ]
+       ]
+      ]
+     },
+     "classes": [
+      "piso"
+     ],
+     "itemIds": []
+    },
+    {
+     "id": "obj_o9zh7cc",
+     "x": 2,
+     "y": 3,
+     "tipo": "mesa",
+     "piso": 2,
+     "angulo": 0,
+     "criadoEm": "2026-10-31T15:31:46.737Z",
+     "nome": "Mesa do terraço",
+     "layerId": "layer_p0mlb9z",
+     "classes": [
+      "mesa"
+     ],
+     "forma": "retangulo",
+     "largura": 1.2,
+     "profundidade": 0.6,
+     "altura": 0.74,
+     "cor": "#8a6a4a",
+     "itemIds": []
+    },
+    {
+     "id": "obj_i490kku",
+     "x": 2,
+     "y": 3.8,
+     "tipo": "cadeira",
+     "piso": 2,
+     "angulo": 3.141592653589793,
+     "criadoEm": "2026-10-31T15:31:46.737Z",
+     "nome": "Cadeira.003",
+     "layerId": "layer_p0mlb9z",
+     "classes": [
+      "cadeira"
+     ],
+     "forma": "retangulo",
+     "largura": 0.7,
+     "profundidade": 0.7,
+     "altura": 1.23,
+     "cor": "#5a5f6b",
+     "itemIds": []
+    },
+    {
+     "id": "obj_gekyuui",
+     "x": 0.5,
+     "y": 0.5,
+     "tipo": "planta",
+     "piso": 2,
+     "angulo": 0,
+     "criadoEm": "2026-10-31T15:31:46.737Z",
+     "nome": "Planta.001",
+     "layerId": "layer_p0mlb9z",
+     "classes": [
+      "planta"
+     ],
+     "forma": "retangulo",
+     "largura": 0.45,
+     "profundidade": 0.45,
+     "altura": 1.2,
+     "cor": "#3f7d43",
+     "itemIds": []
+    },
+    {
+     "id": "obj_92j7n3v",
+     "x": 3.5,
+     "y": 5.5,
+     "tipo": "planta",
+     "piso": 2,
+     "angulo": 0,
+     "criadoEm": "2026-10-31T15:31:46.737Z",
+     "nome": "Planta.002",
+     "layerId": "layer_p0mlb9z",
+     "classes": [
+      "planta"
+     ],
+     "forma": "retangulo",
+     "largura": 0.45,
+     "profundidade": 0.45,
+     "altura": 1.2,
+     "cor": "#3f7d43",
+     "itemIds": []
+    },
+    {
+     "id": "obj_vdehr5n",
+     "x": 2,
+     "y": 4.6,
+     "tipo": "tapete",
+     "piso": 2,
+     "angulo": 0,
+     "criadoEm": "2026-10-31T15:31:46.737Z",
+     "nome": "Tapete.001",
+     "layerId": "layer_p0mlb9z",
+     "elevacao": 0,
+     "classes": [
+      "tapete"
+     ],
+     "forma": "retangulo",
+     "largura": 2,
+     "profundidade": 1.4,
+     "altura": 0.012,
+     "cor": "#8a92a3",
+     "semY0": true,
+     "itemIds": []
+    },
+    {
+     "id": "obj_6ouu6vt",
+     "x": 2,
+     "y": 3,
+     "tipo": "luminaria",
+     "piso": 2,
+     "angulo": 0,
+     "criadoEm": "2026-10-31T15:31:46.737Z",
+     "nome": "Luminaria.003",
+     "layerId": "layer_p0mlb9z",
+     "elevacao": 2.7,
+     "classes": [
+      "luminaria"
+     ],
+     "forma": "retangulo",
+     "largura": 1.245,
+     "profundidade": 0.145,
+     "altura": 0.055,
+     "cor": "#f2f3f5",
+     "semY0": true,
+     "itemIds": []
+    }
+   ],
+   "textos": [],
+   "portas": [
+    {
+     "id": "porta_hr3jnc9",
+     "parentWallId": "wall_7qio6o9",
+     "posAoLongoDaParede": 2,
+     "anguloExtra": 0,
+     "piso": 0,
+     "elevacaoBase": 0,
+     "x": 0,
+     "y": 0,
+     "angulo": 0,
+     "alturaPeitoril": 0,
+     "largura": 1,
+     "altura": 2.1,
+     "tipo": "padrao",
+     "abertura": "direita",
+     "aberta": true,
+     "comManeneta": true,
+     "nome": "Entrada",
+     "colorRGB": null,
+     "layerId": "layer_p0mlb9z",
+     "criadoEm": "2026-10-31T15:31:46.734Z",
+     "components": [
+      {
+       "id": "comp_elksp7d",
+       "type": "Script",
+       "enabled": true,
+       "code": "/**\n * Start é chamada antes do primeiro quadro (uma vez, ao iniciar o objeto).\n */\nfunction Start() {\n  // Garante um estado inicial coerente (porta fechada, sem animação em\n  // curso) mesmo se `anguloAbertura` nunca tiver sido definido antes.\n  if (obj.anguloAbertura === undefined) obj.anguloAbertura = obj.aberta ? 90 : 0;\n}\n\n/**\n * Update é chamada uma vez por quadro (a cada frame).\n */\nfunction Update() {\n  // Nada por quadro neste exemplo — a animação suave da folha (e da\n  // maçaneta, quando a porta tiver `comManeneta:true`) já é feita pelo\n  // motor 3D sozinho (Engine3D._updateDoorAnimations), só olhando o\n  // VALOR de obj.anguloAbertura definido abaixo em aoClicarDuasVezes().\n}\n\n// Debounce: evita que um duplo clique durante a animação em curso dispare\n// uma 2ª troca antes da 1ª terminar visualmente. A duração VARIA (ver\n// abaixo), então o debounce é recalculado a cada chamada.\nvar _debounceAte = 0;\n\n// A velocidade com que se dá os 2 cliques do duplo clique influencia a\n// velocidade com que a porta abre/fecha — `view3d._ultimoIntervaloDuploCliqueMs`\n// (disponível pra todo Script) é o intervalo real (ms) entre os 2 cliques\n// do duplo clique mais recente.\nfunction _calcularVelocidadeGrausPorSeg() {\n  var intervaloMs = (typeof view3d !== 'undefined' && view3d && typeof view3d._ultimoIntervaloDuploCliqueMs === 'number')\n    ? view3d._ultimoIntervaloDuploCliqueMs\n    : 300;\n  var MS_MIN = 100, MS_MAX = 600;\n  var t = (Math.max(MS_MIN, Math.min(MS_MAX, intervaloMs)) - MS_MIN) / (MS_MAX - MS_MIN);\n  var DEG_PER_SEC_RAPIDO = 90 / 0.25;\n  var DEG_PER_SEC_LENTO = 90 / 0.8;\n  return DEG_PER_SEC_RAPIDO + (DEG_PER_SEC_LENTO - DEG_PER_SEC_RAPIDO) * t;\n}\n\n/**\n * Chamada pelo Gatilho de Evento \"Ao Clicar Duas Vezes\" (onDoubleClick) —\n * alterna a porta entre aberta (90°) e fechada (0°), na velocidade\n * calculada acima.\n */\nfunction aoClicarDuasVezes() {\n  var agora = Date.now();\n  if (agora < _debounceAte) return;\n  var velocidade = _calcularVelocidadeGrausPorSeg();\n  obj._velocidadeGrausPorSeg = velocidade;\n  _debounceAte = agora + Math.round((90 / velocidade) * 1000) + 50;\n  var estaAberta = (obj.anguloAbertura || 0) > 45;\n  obj.anguloAbertura = estaAberta ? 0 : 90;\n}\n"
+      },
+      {
+       "id": "comp_k03weja",
+       "type": "EventTrigger",
+       "enabled": true,
+       "events": [
+        {
+         "event": "onDoubleClick",
+         "actions": [
+          {
+           "targetComponentId": "comp_elksp7d",
+           "method": "aoClicarDuasVezes",
+           "args": []
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "anguloAbertura": 90
+    },
+    {
+     "id": "porta_e7x52ij",
+     "parentWallId": "wall_wfjsh7z",
+     "posAoLongoDaParede": 1.2,
+     "anguloExtra": 0,
+     "piso": 0,
+     "elevacaoBase": 0,
+     "x": 0,
+     "y": 0,
+     "angulo": 0,
+     "alturaPeitoril": 0,
+     "largura": 0.9,
+     "altura": 2.1,
+     "tipo": "padrao",
+     "abertura": "direita",
+     "aberta": true,
+     "comManeneta": true,
+     "nome": "Porta 1",
+     "colorRGB": null,
+     "layerId": "layer_p0mlb9z",
+     "criadoEm": "2026-10-31T15:31:46.735Z",
+     "components": [
+      {
+       "id": "comp_uygin6m",
+       "type": "Script",
+       "enabled": true,
+       "code": "/**\n * Start é chamada antes do primeiro quadro (uma vez, ao iniciar o objeto).\n */\nfunction Start() {\n  // Garante um estado inicial coerente (porta fechada, sem animação em\n  // curso) mesmo se `anguloAbertura` nunca tiver sido definido antes.\n  if (obj.anguloAbertura === undefined) obj.anguloAbertura = obj.aberta ? 90 : 0;\n}\n\n/**\n * Update é chamada uma vez por quadro (a cada frame).\n */\nfunction Update() {\n  // Nada por quadro neste exemplo — a animação suave da folha (e da\n  // maçaneta, quando a porta tiver `comManeneta:true`) já é feita pelo\n  // motor 3D sozinho (Engine3D._updateDoorAnimations), só olhando o\n  // VALOR de obj.anguloAbertura definido abaixo em aoClicarDuasVezes().\n}\n\n// Debounce: evita que um duplo clique durante a animação em curso dispare\n// uma 2ª troca antes da 1ª terminar visualmente. A duração VARIA (ver\n// abaixo), então o debounce é recalculado a cada chamada.\nvar _debounceAte = 0;\n\n// A velocidade com que se dá os 2 cliques do duplo clique influencia a\n// velocidade com que a porta abre/fecha — `view3d._ultimoIntervaloDuploCliqueMs`\n// (disponível pra todo Script) é o intervalo real (ms) entre os 2 cliques\n// do duplo clique mais recente.\nfunction _calcularVelocidadeGrausPorSeg() {\n  var intervaloMs = (typeof view3d !== 'undefined' && view3d && typeof view3d._ultimoIntervaloDuploCliqueMs === 'number')\n    ? view3d._ultimoIntervaloDuploCliqueMs\n    : 300;\n  var MS_MIN = 100, MS_MAX = 600;\n  var t = (Math.max(MS_MIN, Math.min(MS_MAX, intervaloMs)) - MS_MIN) / (MS_MAX - MS_MIN);\n  var DEG_PER_SEC_RAPIDO = 90 / 0.25;\n  var DEG_PER_SEC_LENTO = 90 / 0.8;\n  return DEG_PER_SEC_RAPIDO + (DEG_PER_SEC_LENTO - DEG_PER_SEC_RAPIDO) * t;\n}\n\n/**\n * Chamada pelo Gatilho de Evento \"Ao Clicar Duas Vezes\" (onDoubleClick) —\n * alterna a porta entre aberta (90°) e fechada (0°), na velocidade\n * calculada acima.\n */\nfunction aoClicarDuasVezes() {\n  var agora = Date.now();\n  if (agora < _debounceAte) return;\n  var velocidade = _calcularVelocidadeGrausPorSeg();\n  obj._velocidadeGrausPorSeg = velocidade;\n  _debounceAte = agora + Math.round((90 / velocidade) * 1000) + 50;\n  var estaAberta = (obj.anguloAbertura || 0) > 45;\n  obj.anguloAbertura = estaAberta ? 0 : 90;\n}\n"
+      },
+      {
+       "id": "comp_b7w16tn",
+       "type": "EventTrigger",
+       "enabled": true,
+       "events": [
+        {
+         "event": "onDoubleClick",
+         "actions": [
+          {
+           "targetComponentId": "comp_uygin6m",
+           "method": "aoClicarDuasVezes",
+           "args": []
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "anguloAbertura": 90
+    },
+    {
+     "id": "porta_lxlppu1",
+     "parentWallId": "wall_tueh73i",
+     "posAoLongoDaParede": 1.2,
+     "anguloExtra": 0,
+     "piso": 0,
+     "elevacaoBase": 0,
+     "x": 0,
+     "y": 0,
+     "angulo": 0,
+     "alturaPeitoril": 0,
+     "largura": 0.9,
+     "altura": 2.1,
+     "tipo": "padrao",
+     "abertura": "direita",
+     "aberta": true,
+     "comManeneta": true,
+     "nome": "Porta 2",
+     "colorRGB": null,
+     "layerId": "layer_p0mlb9z",
+     "criadoEm": "2026-10-31T15:31:46.735Z",
+     "components": [
+      {
+       "id": "comp_7qukp98",
+       "type": "Script",
+       "enabled": true,
+       "code": "/**\n * Start é chamada antes do primeiro quadro (uma vez, ao iniciar o objeto).\n */\nfunction Start() {\n  // Garante um estado inicial coerente (porta fechada, sem animação em\n  // curso) mesmo se `anguloAbertura` nunca tiver sido definido antes.\n  if (obj.anguloAbertura === undefined) obj.anguloAbertura = obj.aberta ? 90 : 0;\n}\n\n/**\n * Update é chamada uma vez por quadro (a cada frame).\n */\nfunction Update() {\n  // Nada por quadro neste exemplo — a animação suave da folha (e da\n  // maçaneta, quando a porta tiver `comManeneta:true`) já é feita pelo\n  // motor 3D sozinho (Engine3D._updateDoorAnimations), só olhando o\n  // VALOR de obj.anguloAbertura definido abaixo em aoClicarDuasVezes().\n}\n\n// Debounce: evita que um duplo clique durante a animação em curso dispare\n// uma 2ª troca antes da 1ª terminar visualmente. A duração VARIA (ver\n// abaixo), então o debounce é recalculado a cada chamada.\nvar _debounceAte = 0;\n\n// A velocidade com que se dá os 2 cliques do duplo clique influencia a\n// velocidade com que a porta abre/fecha — `view3d._ultimoIntervaloDuploCliqueMs`\n// (disponível pra todo Script) é o intervalo real (ms) entre os 2 cliques\n// do duplo clique mais recente.\nfunction _calcularVelocidadeGrausPorSeg() {\n  var intervaloMs = (typeof view3d !== 'undefined' && view3d && typeof view3d._ultimoIntervaloDuploCliqueMs === 'number')\n    ? view3d._ultimoIntervaloDuploCliqueMs\n    : 300;\n  var MS_MIN = 100, MS_MAX = 600;\n  var t = (Math.max(MS_MIN, Math.min(MS_MAX, intervaloMs)) - MS_MIN) / (MS_MAX - MS_MIN);\n  var DEG_PER_SEC_RAPIDO = 90 / 0.25;\n  var DEG_PER_SEC_LENTO = 90 / 0.8;\n  return DEG_PER_SEC_RAPIDO + (DEG_PER_SEC_LENTO - DEG_PER_SEC_RAPIDO) * t;\n}\n\n/**\n * Chamada pelo Gatilho de Evento \"Ao Clicar Duas Vezes\" (onDoubleClick) —\n * alterna a porta entre aberta (90°) e fechada (0°), na velocidade\n * calculada acima.\n */\nfunction aoClicarDuasVezes() {\n  var agora = Date.now();\n  if (agora < _debounceAte) return;\n  var velocidade = _calcularVelocidadeGrausPorSeg();\n  obj._velocidadeGrausPorSeg = velocidade;\n  _debounceAte = agora + Math.round((90 / velocidade) * 1000) + 50;\n  var estaAberta = (obj.anguloAbertura || 0) > 45;\n  obj.anguloAbertura = estaAberta ? 0 : 90;\n}\n"
+      },
+      {
+       "id": "comp_e1g3i0h",
+       "type": "EventTrigger",
+       "enabled": true,
+       "events": [
+        {
+         "event": "onDoubleClick",
+         "actions": [
+          {
+           "targetComponentId": "comp_7qukp98",
+           "method": "aoClicarDuasVezes",
+           "args": []
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "anguloAbertura": 90
+    },
+    {
+     "id": "porta_lcrnm28",
+     "parentWallId": "wall_dy77lh0",
+     "posAoLongoDaParede": 1.2,
+     "anguloExtra": 0,
+     "piso": 0,
+     "elevacaoBase": 0,
+     "x": 0,
+     "y": 0,
+     "angulo": 0,
+     "alturaPeitoril": 0,
+     "largura": 0.9,
+     "altura": 2.1,
+     "tipo": "padrao",
+     "abertura": "direita",
+     "aberta": true,
+     "comManeneta": true,
+     "nome": "Porta 3",
+     "colorRGB": null,
+     "layerId": "layer_p0mlb9z",
+     "criadoEm": "2026-10-31T15:31:46.737Z",
+     "components": [
+      {
+       "id": "comp_orpag8q",
+       "type": "Script",
+       "enabled": true,
+       "code": "/**\n * Start é chamada antes do primeiro quadro (uma vez, ao iniciar o objeto).\n */\nfunction Start() {\n  // Garante um estado inicial coerente (porta fechada, sem animação em\n  // curso) mesmo se `anguloAbertura` nunca tiver sido definido antes.\n  if (obj.anguloAbertura === undefined) obj.anguloAbertura = obj.aberta ? 90 : 0;\n}\n\n/**\n * Update é chamada uma vez por quadro (a cada frame).\n */\nfunction Update() {\n  // Nada por quadro neste exemplo — a animação suave da folha (e da\n  // maçaneta, quando a porta tiver `comManeneta:true`) já é feita pelo\n  // motor 3D sozinho (Engine3D._updateDoorAnimations), só olhando o\n  // VALOR de obj.anguloAbertura definido abaixo em aoClicarDuasVezes().\n}\n\n// Debounce: evita que um duplo clique durante a animação em curso dispare\n// uma 2ª troca antes da 1ª terminar visualmente. A duração VARIA (ver\n// abaixo), então o debounce é recalculado a cada chamada.\nvar _debounceAte = 0;\n\n// A velocidade com que se dá os 2 cliques do duplo clique influencia a\n// velocidade com que a porta abre/fecha — `view3d._ultimoIntervaloDuploCliqueMs`\n// (disponível pra todo Script) é o intervalo real (ms) entre os 2 cliques\n// do duplo clique mais recente.\nfunction _calcularVelocidadeGrausPorSeg() {\n  var intervaloMs = (typeof view3d !== 'undefined' && view3d && typeof view3d._ultimoIntervaloDuploCliqueMs === 'number')\n    ? view3d._ultimoIntervaloDuploCliqueMs\n    : 300;\n  var MS_MIN = 100, MS_MAX = 600;\n  var t = (Math.max(MS_MIN, Math.min(MS_MAX, intervaloMs)) - MS_MIN) / (MS_MAX - MS_MIN);\n  var DEG_PER_SEC_RAPIDO = 90 / 0.25;\n  var DEG_PER_SEC_LENTO = 90 / 0.8;\n  return DEG_PER_SEC_RAPIDO + (DEG_PER_SEC_LENTO - DEG_PER_SEC_RAPIDO) * t;\n}\n\n/**\n * Chamada pelo Gatilho de Evento \"Ao Clicar Duas Vezes\" (onDoubleClick) —\n * alterna a porta entre aberta (90°) e fechada (0°), na velocidade\n * calculada acima.\n */\nfunction aoClicarDuasVezes() {\n  var agora = Date.now();\n  if (agora < _debounceAte) return;\n  var velocidade = _calcularVelocidadeGrausPorSeg();\n  obj._velocidadeGrausPorSeg = velocidade;\n  _debounceAte = agora + Math.round((90 / velocidade) * 1000) + 50;\n  var estaAberta = (obj.anguloAbertura || 0) > 45;\n  obj.anguloAbertura = estaAberta ? 0 : 90;\n}\n"
+      },
+      {
+       "id": "comp_syl8eqf",
+       "type": "EventTrigger",
+       "enabled": true,
+       "events": [
+        {
+         "event": "onDoubleClick",
+         "actions": [
+          {
+           "targetComponentId": "comp_orpag8q",
+           "method": "aoClicarDuasVezes",
+           "args": []
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "anguloAbertura": 90
+    }
+   ],
+   "janelas": [
+    {
+     "id": "janela_eu25wpq",
+     "parentWallId": "wall_7qio6o9",
+     "posAoLongoDaParede": 6,
+     "anguloExtra": 0,
+     "piso": 0,
+     "elevacaoBase": 0,
+     "x": 0,
+     "y": 0,
+     "angulo": 0,
+     "alturaPeitoril": 1,
+     "largura": 1.4,
+     "altura": 1.1,
+     "tipo": "padrao",
+     "grade": false,
+     "bandeira": false,
+     "aberta": false,
+     "nome": "Janela.001",
+     "colorRGB": null,
+     "layerId": "layer_p0mlb9z",
+     "criadoEm": "2026-10-31T15:31:46.735Z"
+    },
+    {
+     "id": "janela_5w3y6gl",
+     "parentWallId": "wall_t9h3vr1",
+     "posAoLongoDaParede": 2,
+     "anguloExtra": 0,
+     "piso": 0,
+     "elevacaoBase": 0,
+     "x": 0,
+     "y": 0,
+     "angulo": 0,
+     "alturaPeitoril": 1,
+     "largura": 1.4,
+     "altura": 1.1,
+     "tipo": "padrao",
+     "grade": false,
+     "bandeira": false,
+     "aberta": false,
+     "nome": "Janela.002",
+     "colorRGB": null,
+     "layerId": "layer_p0mlb9z",
+     "criadoEm": "2026-10-31T15:31:46.735Z"
+    },
+    {
+     "id": "janela_1h9z6n9",
+     "parentWallId": "wall_dpbcz32",
+     "posAoLongoDaParede": 3,
+     "anguloExtra": 0,
+     "piso": 0,
+     "elevacaoBase": 0,
+     "x": 0,
+     "y": 0,
+     "angulo": 0,
+     "alturaPeitoril": 1,
+     "largura": 1.4,
+     "altura": 1.1,
+     "tipo": "padrao",
+     "grade": false,
+     "bandeira": false,
+     "aberta": false,
+     "nome": "Janela.003",
+     "colorRGB": null,
+     "layerId": "layer_p0mlb9z",
+     "criadoEm": "2026-10-31T15:31:46.735Z"
+    },
+    {
+     "id": "janela_od0n6cq",
+     "parentWallId": "wall_44gfqpw",
+     "posAoLongoDaParede": 6,
+     "anguloExtra": 0,
+     "piso": 0,
+     "elevacaoBase": 0,
+     "x": 0,
+     "y": 0,
+     "angulo": 0,
+     "alturaPeitoril": 1,
+     "largura": 1.4,
+     "altura": 1.1,
+     "tipo": "padrao",
+     "grade": false,
+     "bandeira": false,
+     "aberta": false,
+     "nome": "Janela.004",
+     "colorRGB": null,
+     "layerId": "layer_p0mlb9z",
+     "criadoEm": "2026-10-31T15:31:46.735Z"
+    },
+    {
+     "id": "janela_ey31w21",
+     "parentWallId": "wall_3r0loz2",
+     "posAoLongoDaParede": 2,
+     "anguloExtra": 0,
+     "piso": 0,
+     "elevacaoBase": 0,
+     "x": 0,
+     "y": 0,
+     "angulo": 0,
+     "alturaPeitoril": 1,
+     "largura": 1.4,
+     "altura": 1.1,
+     "tipo": "padrao",
+     "grade": false,
+     "bandeira": false,
+     "aberta": false,
+     "nome": "Janela.005",
+     "colorRGB": null,
+     "layerId": "layer_p0mlb9z",
+     "criadoEm": "2026-10-31T15:31:46.735Z"
+    },
+    {
+     "id": "janela_nlwq3o4",
+     "parentWallId": "wall_ncsqrwo",
+     "posAoLongoDaParede": 3,
+     "anguloExtra": 0,
+     "piso": 0,
+     "elevacaoBase": 0,
+     "x": 0,
+     "y": 0,
+     "angulo": 0,
+     "alturaPeitoril": 1,
+     "largura": 1.4,
+     "altura": 1.1,
+     "tipo": "padrao",
+     "grade": false,
+     "bandeira": false,
+     "aberta": false,
+     "nome": "Janela.006",
+     "colorRGB": null,
+     "layerId": "layer_p0mlb9z",
+     "criadoEm": "2026-10-31T15:31:46.735Z"
+    },
+    {
+     "id": "janela_hs1pasx",
+     "parentWallId": "wall_43th9jw",
+     "posAoLongoDaParede": 6,
+     "anguloExtra": 0,
+     "piso": 0,
+     "elevacaoBase": 0,
+     "x": 0,
+     "y": 0,
+     "angulo": 0,
+     "alturaPeitoril": 1,
+     "largura": 1.4,
+     "altura": 1.1,
+     "tipo": "padrao",
+     "grade": false,
+     "bandeira": false,
+     "aberta": false,
+     "nome": "Janela.007",
+     "colorRGB": null,
+     "layerId": "layer_p0mlb9z",
+     "criadoEm": "2026-10-31T15:31:46.737Z"
+    },
+    {
+     "id": "janela_tislyeh",
+     "parentWallId": "wall_ikwpnkf",
+     "posAoLongoDaParede": 2,
+     "anguloExtra": 0,
+     "piso": 0,
+     "elevacaoBase": 0,
+     "x": 0,
+     "y": 0,
+     "angulo": 0,
+     "alturaPeitoril": 1,
+     "largura": 1.4,
+     "altura": 1.1,
+     "tipo": "padrao",
+     "grade": false,
+     "bandeira": false,
+     "aberta": false,
+     "nome": "Janela.008",
+     "colorRGB": null,
+     "layerId": "layer_p0mlb9z",
+     "criadoEm": "2026-10-31T15:31:46.737Z"
+    },
+    {
+     "id": "janela_7a1lhs4",
+     "parentWallId": "wall_nx3wu7m",
+     "posAoLongoDaParede": 3,
+     "anguloExtra": 0,
+     "piso": 0,
+     "elevacaoBase": 0,
+     "x": 0,
+     "y": 0,
+     "angulo": 0,
+     "alturaPeitoril": 1,
+     "largura": 1.4,
+     "altura": 1.1,
+     "tipo": "padrao",
+     "grade": false,
+     "bandeira": false,
+     "aberta": false,
+     "nome": "Janela.009",
+     "colorRGB": null,
+     "layerId": "layer_p0mlb9z",
+     "criadoEm": "2026-10-31T15:31:46.737Z"
+    }
+   ],
+   "layers": [
+    {
+     "id": "layer_p0mlb9z",
+     "nome": "Camada 1",
+     "visivel": true,
+     "bloqueada": false,
+     "opacidade": 255,
+     "criadoEm": "2026-10-31T15:31:46.734Z"
+    }
+   ],
+   "bounds": {
+    "minX": -4,
+    "minY": -4,
+    "maxX": 8,
+    "maxY": 6
+   },
+   "parentId": null,
+   "criadoEm": "2026-10-31T15:31:51.833Z",
+   "alturaPiso": 2.8,
+   "cameras": [],
+   "medidas2d": [],
+   "tracos2d": [],
+   "cabos": [],
+   "atualizadoEm": "2026-10-31T15:31:51.833Z",
+   "itens": [],
+   "fotos": [],
+   "pcCabos": [],
+   "seguranca": {
+    "alarme": {
+     "estado": "DISARMED",
+     "desde": 1793460712493,
+     "senha": "1234",
+     "atrasoSaida": 10
+    },
+    "usuarios": [
+     {
+      "id": "u1",
+      "nome": "Ana Souza (TI)",
+      "cracha": "000123",
+      "digital": true,
+      "permitido": "todas",
+      "ativo": true
+     },
+     {
+      "id": "u2",
+      "nome": "Bruno Lima (Portaria)",
+      "cracha": "000245",
+      "digital": true,
+      "permitido": "todas",
+      "ativo": true
+     },
+     {
+      "id": "u3",
+      "nome": "Visitante temporário",
+      "cracha": "900001",
+      "digital": false,
+      "permitido": [],
+      "ativo": true
+     }
+    ],
+    "eventos": [],
+    "acessos": []
+   },
+   "eletrica": {
+    "ativo": false,
+    "modo": "virtual",
+    "ligacoes": [],
+    "circuitos": [],
+    "comodos": [
+     {
+      "id": "cmd_dx6qoli",
+      "rotulo": "Cômodo 1",
+      "pontos": [
+       [
+        0,
+        0
+       ],
+       [
+        4,
+        0
+       ],
+       [
+        4,
+        6
+       ],
+       [
+        0,
+        6
+       ]
+      ],
+      "origem": "paredes",
+      "isCustomPerimeter": false,
+      "piso": 0
+     },
+     {
+      "id": "cmd_xponzuo",
+      "rotulo": "Cômodo 2",
+      "pontos": [
+       [
+        4,
+        0
+       ],
+       [
+        8,
+        0
+       ],
+       [
+        8,
+        6
+       ],
+       [
+        4,
+        6
+       ]
+      ],
+      "origem": "paredes",
+      "isCustomPerimeter": false,
+      "piso": 0
+     },
+     {
+      "id": "cmd_3d4yz6e",
+      "rotulo": "Cômodo 3",
+      "pontos": [
+       [
+        0,
+        0
+       ],
+       [
+        4,
+        0
+       ],
+       [
+        4,
+        6
+       ],
+       [
+        0,
+        6
+       ]
+      ],
+      "origem": "paredes",
+      "isCustomPerimeter": false,
+      "piso": 1
+     },
+     {
+      "id": "cmd_1suuc1h",
+      "rotulo": "Cômodo 4",
+      "pontos": [
+       [
+        4,
+        0
+       ],
+       [
+        8,
+        0
+       ],
+       [
+        8,
+        6
+       ],
+       [
+        4,
+        6
+       ]
+      ],
+      "origem": "paredes",
+      "isCustomPerimeter": false,
+      "piso": 1
+     },
+     {
+      "id": "cmd_raniflk",
+      "rotulo": "Cômodo 5",
+      "pontos": [
+       [
+        0,
+        0
+       ],
+       [
+        4,
+        0
+       ],
+       [
+        4,
+        6
+       ],
+       [
+        0,
+        6
+       ]
+      ],
+      "origem": "paredes",
+      "isCustomPerimeter": false,
+      "piso": 2
+     },
+     {
+      "id": "cmd_wbrtio4",
+      "rotulo": "Cômodo 6",
+      "pontos": [
+       [
+        4,
+        0
+       ],
+       [
+        8,
+        0
+       ],
+       [
+        8,
+        6
+       ],
+       [
+        4,
+        6
+       ]
+      ],
+      "origem": "paredes",
+      "isCustomPerimeter": false,
+      "piso": 2
+     }
+    ],
+    "_paredesSig": "[[0,0,8,0,0],[8,0,8,6,0],[8,6,0,6,0],[0,6,0,0,0],[4,0,4,6,0],[0,0,8,0,1],[8,0,8,6,1],[8,6,0,6,1],[0,6,0,0,1],[4,0,4,6,1],[0,0,8,0,2],[8,0,8,6,2],[8,6,0,6,2],[0,6,0,0,2],[4,0,4,6,2]]"
+   },
+   "banheiro": {
+    "vazamentos": [],
+    "simularUso": true,
+    "usosPorHora": 6
+   },
+   "etiquetas": [],
+   "ambiente": {
+    "insetos": {
+     "ativo": true,
+     "ancoras": []
+    }
+   },
+   "energia": {
+    "concessionaria": true,
+    "ups": {},
+    "reativo": {
+     "kWhExcedente": 0,
+     "reais": 0,
+     "horasAbaixo": 0
+    },
+    "bipe": true
+   },
+   "orcamento": {
+    "verba": 500000,
+    "precos": {},
+    "desperdicio": {
+     "kWh": 0,
+     "reais": 0
+    },
+    "serie": [
+     {
+      "r": "31 de 12h",
+      "opex": 0,
+      "capex": 33602
+     }
+    ],
+    "bonus": 0,
+    "multasSla": 0,
+    "terceiros": 0,
+    "expediente": [
+     7,
+     19
+    ],
+    "_ultSerie": "304:12"
+   },
+   "chamados": {
+    "lista": [],
+    "pontos": 0,
+    "auto": false,
+    "intervaloH": 8,
+    "n": 0
+   },
+   "cinema": {
+    "seed": 2026,
+    "modo": {
+     "exterior": true,
+     "entre": true,
+     "interior": true,
+     "escadas": true,
+     "passarelas": true
+    },
+    "velocidade": 1,
+    "alturaMax": 60,
+    "trajetos": [
+     {
+      "id": "tr_des_312a",
+      "nome": "Volta no quarteirão — só nos cantos",
+      "seed": null,
+      "desenhado": true,
+      "modo": {},
+      "suave": "cantos",
+      "raio": 4,
+      "pts": [
+       {
+        "x": -10,
+        "y": 12,
+        "z": -10,
+        "k": "abertura"
+       },
+       {
+        "x": 18,
+        "y": 8,
+        "z": -10,
+        "k": "ext"
+       },
+       {
+        "x": 18,
+        "y": 6,
+        "z": 16,
+        "k": "fachada"
+       },
+       {
+        "x": -10,
+        "y": 6,
+        "z": 16,
+        "k": "ext"
+       },
+       {
+        "x": -10,
+        "y": 14,
+        "z": -10,
+        "k": "final"
+       }
+      ],
+      "criado": "2026-10-31T15:31:56.109Z",
+      "ver": 1,
+      "sig": "21:15:i4dpyj",
+      "stats": {
+       "vaos": 0,
+       "rasantes": 0,
+       "portas": 0,
+       "comodos": 0,
+       "escadas": 0,
+       "passarelas": 0,
+       "riscos": 0,
+       "comprimento": 105,
+       "duracao": 9
+      }
+     },
+     {
+      "id": "tr_des_312b",
+      "nome": "Rasante na frente — bem macia",
+      "seed": null,
+      "desenhado": true,
+      "modo": {},
+      "suave": "aproximada",
+      "raio": 3,
+      "pts": [
+       {
+        "x": -8,
+        "y": 3,
+        "z": -6,
+        "k": "rasante"
+       },
+       {
+        "x": 0,
+        "y": 2,
+        "z": -3,
+        "k": "rasante"
+       },
+       {
+        "x": 8,
+        "y": 2.5,
+        "z": -6,
+        "k": "rasante"
+       },
+       {
+        "x": 14,
+        "y": 5,
+        "z": -2,
+        "k": "ext"
+       },
+       {
+        "x": 12,
+        "y": 9,
+        "z": 8,
+        "k": "final"
+       }
+      ],
+      "criado": "2026-10-31T15:31:56.109Z",
+      "ver": 1,
+      "sig": "21:15:i4dpyj",
+      "stats": {
+       "vaos": 0,
+       "rasantes": 0,
+       "portas": 0,
+       "comodos": 0,
+       "escadas": 0,
+       "passarelas": 0,
+       "riscos": 0,
+       "comprimento": 34,
+       "duracao": 4
+      }
+     }
+    ],
+    "filme": {
+     "nome": "(312ª rodada) Sobrado de 3 andares — mobília nas lajes, trajetos com curvas e tomadas com saída",
+     "aspecto": "16:9",
+     "fadeFinal": true,
+     "tomadas": [
+      {
+       "id": "tkvz1cfo",
+       "nome": "Volta (cantos)",
+       "tipo": "trajeto",
+       "dur": 14,
+       "trans": "fade",
+       "transDur": 1.2,
+       "saida": "fade",
+       "saidaDur": 1,
+       "fov": 60,
+       "tremor": 0,
+       "easing": "suave",
+       "texto": "Sobrado de 3 andares",
+       "sub": "trajeto desenhado — só nos cantos",
+       "textoPos": "centro",
+       "trajetoId": "tr_des_312a",
+       "s0": 0,
+       "s1": 1,
+       "inicio": 0,
+       "trilha": "V1"
+      },
+      {
+       "id": "tkenguua",
+       "nome": "Rasante (macia)",
+       "tipo": "trajeto",
+       "dur": 9,
+       "trans": "fade",
+       "transDur": 0.8,
+       "saida": "fadeBranco",
+       "saidaDur": 0.8,
+       "fov": 60,
+       "tremor": 0,
+       "easing": "suave",
+       "texto": "",
+       "sub": "",
+       "textoPos": "baixo",
+       "trajetoId": "tr_des_312b",
+       "s0": 0,
+       "s1": 1,
+       "inicio": 14,
+       "trilha": "V1"
+      },
+      {
+       "id": "tksqsdjm",
+       "nome": "Órbita final",
+       "tipo": "orbita",
+       "dur": 7,
+       "trans": "fadeBranco",
+       "transDur": 0.8,
+       "saida": "fade",
+       "saidaDur": 1.5,
+       "fov": 60,
+       "tremor": 0,
+       "easing": "suave",
+       "texto": "",
+       "sub": "",
+       "textoPos": "baixo",
+       "alvo": {
+        "x": 4,
+        "y": 3,
+        "z": 3
+       },
+       "raio": 16,
+       "altura": 12,
+       "a0": 0,
+       "giro": 1.5707963267948966,
+       "inicio": 23,
+       "trilha": "V1"
+      }
+     ],
+     "trilhas": [
+      {
+       "id": "V1",
+       "nome": "V1",
+       "tipo": "video"
+      },
+      {
+       "id": "T1",
+       "nome": "T1",
+       "tipo": "texto"
+      }
+     ],
+     "cenas": [],
+     "fps": 30,
+     "versao": 2
+    },
+    "atual": "tr_des_312a",
+    "mostrarTrilho": true
+   }
+  }
+ ]
+}

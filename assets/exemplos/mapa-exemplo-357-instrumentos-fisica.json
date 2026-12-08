@@ -1,0 +1,206 @@
+{
+ "versao": 1,
+ "exportadoEm": "2026-12-02T18:00:00.000Z",
+ "_leiaMe357c": "Gerador (quadrada 1 kHz) ligado no CH1 dos osciloscópios por um cabo BNC; CH2 na saída CA da fonte; medidor de demonstração na CC da fonte (12 V, escala 30 V); multímetro na CA. Painel de cada um: 🔬 Modo estudo.",
+ "maps": [
+  {
+   "id": "map_exemplo_357c",
+   "nome": "Exemplo 357ª — instrumentos de física ligados",
+   "modo": "manual",
+   "points": [],
+   "trilha": [],
+   "objects": [
+    {
+     "id": "fg",
+     "tipo": "gerador-funcoes-357",
+     "modelo": "fg401",
+     "x": 0,
+     "y": 0.1,
+     "largura": 0.261,
+     "profundidade": 0.291,
+     "altura": 0.086,
+     "fg357": {
+      "forma": "quadrada",
+      "f": 1000,
+      "vpp": 4
+     },
+     "elevacao": 0.888,
+     "layerId": "layer_base357c",
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo"
+    },
+    {
+     "id": "os",
+     "tipo": "osciloscopio-357",
+     "modelo": "digital",
+     "x": 0.45,
+     "y": 0.1,
+     "largura": 0.326,
+     "profundidade": 0.124,
+     "altura": 0.158,
+     "liga1_357": {
+      "obj": "fg",
+      "saida": "main"
+     },
+     "liga2_357": {
+      "obj": "fo",
+      "saida": "ca"
+     },
+     "os357": {
+      "v1": 1,
+      "v2": 5,
+      "td": 0.00025
+     },
+     "elevacao": 0.888,
+     "layerId": "layer_base357c",
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo"
+    },
+    {
+     "id": "oa",
+     "tipo": "osciloscopio-357",
+     "modelo": "analogico",
+     "x": 1.0,
+     "y": 0.1,
+     "largura": 0.31,
+     "profundidade": 0.38,
+     "altura": 0.14,
+     "liga1_357": {
+      "obj": "fg",
+      "saida": "main"
+     },
+     "os357": {
+      "v1": 1,
+      "td": 0.00025
+     },
+     "elevacao": 0.888,
+     "layerId": "layer_base357c",
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo"
+    },
+    {
+     "id": "fo",
+     "tipo": "fonte-lab-357",
+     "modelo": "didatica",
+     "x": 1.5,
+     "y": 0.1,
+     "largura": 0.25,
+     "profundidade": 0.22,
+     "altura": 0.12,
+     "elevacao": 0.888,
+     "layerId": "layer_base357c",
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo"
+    },
+    {
+     "id": "md",
+     "tipo": "medidor-demo-357",
+     "modelo": "grande",
+     "x": 2.0,
+     "y": 0.1,
+     "largura": 0.3,
+     "profundidade": 0.14,
+     "altura": 0.3,
+     "liga1_357": {
+      "obj": "fo",
+      "saida": "cc"
+     },
+     "esc357": "v30",
+     "elevacao": 0.888,
+     "layerId": "layer_base357c",
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo"
+    },
+    {
+     "id": "mm",
+     "tipo": "multimetro-357",
+     "modelo": "portatil",
+     "x": 2.4,
+     "y": 0.1,
+     "largura": 0.09,
+     "profundidade": 0.18,
+     "altura": 0.045,
+     "liga1_357": {
+      "obj": "fo",
+      "saida": "ca"
+     },
+     "mm357": "vac",
+     "elevacao": 0.888,
+     "layerId": "layer_base357c",
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo"
+    },
+    {
+     "id": "cb",
+     "tipo": "cabo-lab-357",
+     "modelo": "bnc_banana",
+     "x": 0.2,
+     "y": 0.4,
+     "largura": 0.7,
+     "profundidade": 0.2,
+     "altura": 0.012,
+     "a357": {
+      "obj": "fg",
+      "borne": "main"
+     },
+     "b357": {
+      "obj": "os",
+      "borne": "ch1"
+     },
+     "elevacao": 0.888,
+     "layerId": "layer_base357c",
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo"
+    },
+    {
+     "id": "cb2",
+     "tipo": "cabo-lab-357",
+     "modelo": "banana_jacare",
+     "x": 1.5,
+     "y": 0.5,
+     "largura": 0.6,
+     "profundidade": 0.2,
+     "altura": 0.01,
+     "elevacao": 0.888,
+     "layerId": "layer_base357c",
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo"
+    },
+    {
+     "id": "mesa",
+     "tipo": "mesa-laboratorio-357",
+     "modelo": "lab",
+     "x": 1.2,
+     "y": 0.15,
+     "angulo": 0,
+     "layerId": "layer_base357c",
+     "piso": 0,
+     "largura": 3.831,
+     "profundidade": 0.715,
+     "altura": 0.888,
+     "forma": "retangulo"
+    }
+   ],
+   "textos": [],
+   "portas": [],
+   "janelas": [],
+   "walls": [],
+   "layers": [
+    {
+     "id": "layer_base357c",
+     "nome": "Camada 1",
+     "visivel": true,
+     "bloqueada": false
+    }
+   ]
+  }
+ ]
+}

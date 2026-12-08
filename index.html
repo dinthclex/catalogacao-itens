@@ -36,6 +36,14 @@
      instante e reaparece normal, sem nenhum efeito colateral pra quem usa
      o modo BSP (o padrao, sem cache -> sem classe -> comportamento
      IDENTICO a antes, nenhum atraso a mais). -->
+<!-- [303ª] js/previa-exportacao.js: 1º script — só age dentro da pré-visualização do "📦 Exportar versão do app › 🔬 Detalhada"
+     (?previaExportacao=1): dados isolados (memória e bancos "__previa") e a seleção de funcionalidades da prévia. Pedido verbatim: "deve
+     haver a versão simples (que é a atual) e a versão detalhada (em que se pode ativar/desativar todos os botões de todas as telas do app
+     e poder ter uma pré-visualização de como vai ficar o app com o que foi marcado [...])". -->
+<script>try{performance.setResourceTimingBufferSize(5000)}catch(e){}</script>   <!-- [336ª] o gravador de passos mede a abertura do app (todos os scripts, não só os 250 primeiros) -->
+<script src="js/segundo-plano.js"></script>   <!-- [349ª] sistemas em segundo plano: lista e desligar (precisa ser o 1º script: embrulha setInterval e requestAnimationFrame) -->
+<script src="js/audio-compartilhado-354.js"></script>   <!-- [354ª] um AudioContext para o app inteiro (o 1º clique abria até 21 contextos de som — travada no Windows) -->
+<script src="js/previa-exportacao.js"></script>
 <script>(function(){
   try {
     // [24/09/2026] MUDADO -- pedido verbatim: "O padrao de fabrica do app
@@ -112,6 +120,7 @@
      rodape) -- ver App.init()/BSPLayout.mount(document.getElementById('app'))
      em js/app.js, chamado ANTES do 1o navigate(). -->
 <div id="app"></div>
+<script src="js/abertura-rapida.js"></script>   <!-- [347ª] "Ao abrir o app, a estrutura do app deve ser colocada na tela e os outros arquivos devem ser carregados em segundo plano." — retrato da estrutura (Shadow DOM) na hora + carga em segundo plano -->
 
 <!-- NOVO (09/09/2026), pedido verbatim: "Coloque o antigo método de
      apresentação das coisas sem o BSP splitter screen / dockable [...]
@@ -315,6 +324,17 @@
      `type="module"`, que dependeria de import/fetch e quebraria em
      file://), bem no início, antes de qualquer script que possa querer
      usar `TWEEN`. -->
+<script src="js/console-app.js"></script>   <!-- [223ª] ⌨️ tela Console (comandos JS no app, espelho do console) — cedo para capturar os logs do carregamento -->
+<!-- [301ª] NOVO — pedido verbatim: "O que ainda não é modular no app torne modular primeiro, de modo que continue a funcionar em 'file:///'."
+     funcionalidades-ativas.js: lista das funcionalidades desta cópia (null = app completo; a versão exportada grava a seleção aqui).
+     modulos-app.js: mapa funcionalidade → arquivos e ModulosApp.tem(id), usado pelo núcleo antes de tocar no Mapa/3D e pelo exportador. -->
+<script src="js/funcionalidades-ativas.js"></script>
+<script src="js/padroes-app.js"></script>   <!-- [352ª] padrões do app gravados por 📌 Definir padrões (Configurações do app, 2D, 3D) -->
+<script src="js/padroes-352.js"></script>   <!-- [352ª] botão 📌 Definir padrões: grava (servidor local) ou baixa js/padroes-app.js -->
+<script src="js/modulos-app.js"></script>
+<!-- [303ª] js/personalizar-botoes.js: botões escondidos da versão exportada (window.BOTOES_OCULTOS) e o "🎯 escolher botões" da
+     pré-visualização do exportador › 🔬 Detalhada. -->
+<script src="js/personalizar-botoes.js"></script>
 <script src="js/lib/tweenengine.js"></script>
 <script src="js/audio.js"></script>
 <!-- NOVO (13/09/2026) — RELÓGIO DE TEMPO REAL DO MUNDO (`window.RelogioMundo`),
@@ -328,7 +348,15 @@
 <script src="js/relogio-mundo.js"></script>
 <!-- [01/10/2026] js/dbmonitor.js -- monitor de leituras/escritas do IndexedDB (gráfico/janela/miniatura). Carregado ANTES de js/db.js (db.js chama `window.DBMonitor?.` a cada transação); não depende de nenhum outro arquivo. -->
 <script src="js/dbmonitor.js"></script>
+<!-- [217ª] js/persistence-state.js -- PersistenceStateManager (estado em RAM, debounce, blocos regionais sujos, gravação de segurança). ANTES de js/db.js, que cria a instância. -->
+<script src="js/persistence-state.js"></script>
+<!-- [235ª] cães de guarda do IndexedDB (conexão/versão, prazo das transações, corrupção, cota, contingência) — ANTES de js/db.js, que cria a instância -->
+<script src="js/core/ResilientIndexedDBWatchdog.js"></script>
 <script src="js/db.js"></script>
+<script src="js/mapas-carga-sob-demanda.js"></script>   <!-- [335ª] mapas carregados só quando abertos (lista de nomes; descarregar; limite; segundo plano) -->
+<script src="js/core/PontosRestauracao.js"></script>   <!-- [236ª] pontos de restauração dos mapas + trava contra gravação destrutiva -->
+<!-- [184ª] ícone animado de gravação no banco, à direita dos cabeçalhos das telas (substitui o selo "Salvo — IndexedDB" do canto). -->
+<script src="js/saveindicator.js"></script>
 <!-- NOVO (13/09/2026), pedido verbatim: "Implemente um pipeline de
      carregamento de modelo (ex. GLTFLoader do three.js) e um novo campo no
      perfil tipo modeloArquivo: 'monitor.glb', com fallback pra geometria
@@ -340,17 +368,9 @@
      carregar sob demanda (igual engine3d.js), então não precisa vir depois
      dele no HTML. -->
 <script src="js/model3dloader.js"></script>
-<!-- [16/09/2026 UTC] NOVO — pedido verbatim: "Implemente o ObjMeshSource
-     para .glb como você mencionou." Ver comentário grande no topo de
-     js/glbmeshsource.js pra explicação completa — malha `.glb` ESTÁTICA/
-     embutida no próprio projeto (ex. assets/modelos/luminaria.glb.js),
-     diferente de js/model3dloader.js logo acima (que é só pra .glb
-     IMPORTADO PELO USUÁRIO em tempo de execução). Carregado DEPOIS de
-     js/model3dloader.js (reaproveita `Model3DLoader.parseArrayBuffer`) e
-     ANTES de js/objectassets.js (mesmo motivo de js/objmeshsource.js logo
-     abaixo — `ObjectAssets.registerModel`/`def.malhaGlb` precisa deste
-     módulo já existir). -->
-<script src="js/glbmeshsource.js"></script>
+<!-- [343ª] js/glbmeshsource.js saiu daqui: nenhum tipo do catálogo usa mais malha .glb embutida (luminária, poste e relógio pediam
+     assets/modelos/<tipo>.glb.js, que não existe — 404); eles usam a malha estática .malha.js, como os demais. O .glb IMPORTADO pelo usuário
+     continua em js/model3dloader.js, logo acima. -->
 <!-- [15/09/2026 UTC] NOVO — pedido verbatim: "A malha do objeto (o '.obj'
      dele) deve ficar em um arquivo separado e ser endereçado em
      '<nome-do-modelo>.config.js', mas deve continuar funcionando com o
@@ -409,10 +429,16 @@
 <script src="js/geo.js"></script>
 <script src="js/perf.js"></script>
 <script src="js/history.js"></script>
+<script src="js/historico-compacto.js"></script>   <!-- [341ª] instantâneos compactos do mapa para o histórico (elementos iguais compartilhados) -->
 <script src="js/avatar.js"></script>
 <script src="js/barcode.js"></script>
 <script src="js/libloader.js"></script>
 <script src="js/mapping.js"></script>
+<script src="js/vaos-paredes-sobrepostas.js"></script>   <!-- [341ª] vão de porta/janela também nas paredes sobrepostas -->
+<!-- [303ª] js/mapa-entrada.js: entrada do 🗺️ Mapa e a janela "🗺️ Mapas", compartilhadas pela Planta baixa e pelas Fotos sem a
+     Planta — pedido verbatim: "a parte de seleção de mapa ficou sem o estilo e botões que tem." -->
+<script src="js/mapa-entrada.js"></script>
+<script src="js/pedir-texto-352.js"></script>   <!-- [352ª] caixa de nome que recolhe o teclado do celular no OK (novo mapa, renomear) -->
 <!-- NOVO (07/09/2026), pedido verbatim: "Assim como no Blender, há um
      dicionário para todos os objetos em cena (bpy.data.objects[...]),
      implemente algo semelhante no app." — window.SceneObjects (ver comentário
@@ -439,6 +465,7 @@
      ScriptComponent agora guarda sua "folha de código" (`code`) direto,
      sempre editável, nunca uma classe opaca por trás. -->
 <script src="js/components.js"></script>
+<script src="js/script-sandbox.js"></script>   <!-- [214ª] ScriptSandboxEngine + SDK ScriptableEntity -->
 <!-- [26/09/2026] NOVO — Módulo de Automação e Scripts GLOBAIS
      (`window.AutomationManager`), pedido verbatim: "criar um Módulo de
      Automação e Scripts extremamente robusto e intuitivo [...] painel
@@ -450,6 +477,8 @@
      `SceneObjects.all`) e js/lib/tweenengine.js (usa `TWEEN` — já carregado
      bem no início, ver topo deste arquivo) — todos já carregados aqui. -->
 <script src="js/automation.js"></script>
+<script src="js/cena-api.js"></script>   <!-- [216ª] API de script para todo objeto (Cena/UI) -->
+<script src="js/titulo-script.js"></script>   <!-- [216ª] títulos personalizados com linha de script -->
 <!-- NOVO (12/09/2026), pedido verbatim: "esta padronização é para que ao
      criar novos objetos, eles possam seguir os mesmos modelos [...] deve
      ter uma folha de histórico: 'Histórico deste objeto'." —
@@ -533,7 +562,14 @@
      topo do próprio arquivo. Carregado ANTES de js/mapview.js. -->
 <script src="js/cards/map-dynamic-cards.js"></script>
 <script src="js/organizeview.js"></script>
+<script src="js/organizar-352.js"></script>   <!-- [352ª] Organizar: cabeçalho enxuto + gaveta lateral, Grade por padrão, arrastar/pinça no celular com cadeado -->
 <script src="js/ambientephotos.js"></script>
+<script src="js/ambientephotos-extras.js"></script>   <!-- [284ª] Mapa → Fotos: nome do mapa, Texto e Desenho (lápis e formas) nas fotos, destaque verde da miniatura (duplo clique) -->
+<!-- [304ª] js/foto-json.js: foto do ambiente COM as informações em .json (⬇️ .json, 📁 Adicionar foto aceita .json, 📋/📥 no Organizar) -->
+<script src="js/foto-json.js"></script>
+<script src="js/arrastar-rolagem.js"></script>   <!-- [284ª] clicar e arrastar (mouse) para rolar as linhas de botões com sobra, no app inteiro -->
+<script src="js/bordas-rolagem.js"></script>   <!-- [327ª] degradê esbranquiçado nas bordas de qualquer barra/menu de botões que rola (horizontal e vertical), genérico -->
+<script src="js/titulo-mapa.js"></script>   <!-- [285ª] nome do mapa ativo no cabeçalho da Visualização 3D -->
 <!-- "Receitas" dos modelos 3D dos objetos padrão (rodada 51 — pedido do
      usuário: "coloque em um arquivo separado do restante do código as
      'receitas' para montar os modelos 3D dos objetos") — extraído de
@@ -554,16 +590,8 @@
 <script src="js/wifi-signal-avancado.js"></script>
 <script src="js/rede-passiva.js"></script>
 <script src="js/rede-equip.js"></script>
-<!-- [28/09/2026 UTC] NOVO -- 🖥️ Simulador de Montagem e Manutenção de Hardware (PC/Notebook/Workstation/Servidor).
-     hardware-catalog.js (dados/matriz de compatibilidade) precisa carregar ANTES de hardware-sim.js (motor de
-     simulação, lê window.HardwareCatalog). Ver comentário completo no topo dos dois arquivos. -->
-<script src="js/hardware-catalog.js"></script>
-<script src="js/hardware-sim.js"></script>
-<!-- [28/09/2026 UTC] NOVO -- motor de "Exploded View Assembly" do gabinete (raycaster/animação de
-     trilho/estado montada-desmontada por peça, window.HardwareExploded) -- decoupled de
-     hardware-sim.js/hardware-catalog.js de propósito (não depende de nenhum dos dois), ver
-     comentário completo no topo de js/hardware-exploded.js. -->
-<script src="js/hardware-exploded.js"></script>
+<!-- [152ª rodada] O antigo "Simulador de Montagem e Manutenção de Hardware" (hardware-catalog.js, hardware-sim.js, hardware-exploded.js,
+     objecttypes/hardware-gabinete.js, hardware-docs.js) foi refeito do zero em js/pc/ (carregado depois do sistema elétrico, mais abaixo). -->
 <!-- [19/09/2026 UTC] NOVO (RODADA 171) -- classes de lógica (sem Three.js) pros novos objetos No-break/UPS, Storage (NAS/SAN/Disk Shelf) e Unidades de Disco (HD/SSD): StorageDevice.insertDrive/removeDrive, UPSDevice.calculateLoad. Ver comentário completo no topo de js/rede-storage-energia.js. -->
 <script src="js/rede-storage-energia.js"></script>
 <!-- [19/09/2026 UTC] NOVO (RODADA 178) -- PatchCord dinâmico (sem Three.js na lógica, testável em Node): classe PatchCord (estados idle/ghost/connected), Plug_A/Plug_B com exitVector de ancoragem, curva de Bézier cúbica com barriga de gravidade e restrição anti-clipping contra a porta do rack (constrainCableCurvature). AINDA NÃO conectado a nenhuma tela do app (arquitetura pronta, integração com o cabeamento existente é trabalho futuro) -- ver comentário completo no topo de js/patch-cord.js. -->
@@ -574,13 +602,8 @@
      (dados/funções puras) — nada roda sozinho até algum gerador de prédio
      ou o próprio app chamar uma das funções. -->
 <script src="js/geradores-salas.js"></script>
-<!-- NOVO (01/09/2026) — item GRANDE #9: js/maptxt.js (novo formato de
-     arquivo de texto pro mapa — ver comentário grande no topo do próprio
-     arquivo). Precisa vir DEPOIS de mapping.js e engine3d-profiles.js (usa
-     Mapping.resolveDoorWindowPos/recalcBounds e window.OBJECT3D_PROFILES
-     pra montar a legenda/símbolos), e ANTES de settings.js (que chama
-     MapTxt.exportarMapa/parseTexto na tela de Exportar/Importar). -->
-<script src="js/maptxt.js"></script>
+<!-- [171ª rodada, 06/10/2026] js/maptxt.js (formato antigo de mapa em texto) REMOVIDO — substituído por
+     js/core/TextMapComum.js + TextDataBridge.js + ASCIIMapParser.js (ver o bloco [161ª+] mais abaixo). -->
 <!-- NOVO (07/09/2026), pedido verbatim: "blocos de construção... tijolos
      autofundíveis" — window.Tijolos (modelo de dados, snap/âncora e
      geometria mesclada com face culling — ver comentário grande no topo
@@ -604,7 +627,11 @@
      runtime (`CameraPin.buildFotosArray`/`create`/`get`/`save`/
      `attachPhoto`/`detachPhoto`/`delete`). -->
 <script src="js/objecttypes/camera.js"></script>
+<!-- [227ª] textura "Tijolo laminado cerâmico maciço com junta frisada" (data URL, funciona em file:///) -->
+<script src="js/texturas/tijolo-laminado-tex.js"></script>
 <script src="js/engine3d.js"></script>
+<script src="js/silhueta.js"></script>   <!-- [285ª] destaque por silhueta pontilhada (pós-processamento na GPU, cores por estado) e escolha composer × renderer -->
+<script src="js/scene-streamer.js"></script>   <!-- [214ª] cenário 3D montado em lotes (mais perto primeiro) -->
 <!-- [20/09/2026 UTC] js/engine3d-rede-mesh.js -- extraído de engine3d.js
      (pedido verbatim: "deixe apenas o core do projeto quanto ao motor 3D").
      Cobre toda a malha 3D de Rack/infraestrutura de rede (switch, patch
@@ -631,11 +658,6 @@
      topo do próprio arquivo. Carregado depois de engine3d-rede-mesh.js
      (usa Engine3D.prototype._buildRackMesh, definido lá). -->
 <script src="js/objecttypes/rack.js"></script>
-<!-- [28/09/2026 UTC] js/objecttypes/hardware-gabinete.js -- "Exploded View Assembly" do gabinete
-     'pc_gabinete' (motor em js/hardware-exploded.js, carregado bem mais acima -- ver comentário
-     grande no topo do próprio arquivo). MESMO padrão do rack.js acima (Engine3D.prototype patch +
-     Object3D.register): carregado depois de engine3d.js/engine3d-rede-mesh.js. -->
-<script src="js/objecttypes/hardware-gabinete.js"></script>
 <!-- js/objecttypes/eletrocalha.js, eletroduto.js, canaleta.js, leito.js: peças únicas de tamanho fixo (builder genérico); rede-equip.js: família "rede". Carregados depois de engine3d-rede-mesh.js. -->
 <script src="js/objecttypes/eletrocalha.js"></script>
 <script src="js/objecttypes/eletroduto.js"></script>
@@ -654,6 +676,7 @@
 <script src="js/objecttypes/luminaria.js"></script>
 <script src="js/objecttypes/poste.js"></script>
 <script src="js/objecttypes/escada.js"></script>
+<script src="js/objecttypes/escada-acabamentos.js"></script>   <!-- [297ª] escada: texturas do Piso (em cima, lados, embaixo, bocel) e guias visuais no 3D -->
 <!-- [20/09/2026 UTC] NOVO -- comandos de canvas 2D do mostrador do relógio,
      RELOCADO de `assets/js/mostrador-canvas.js` pra cá (pedido verbatim:
      "Em 'outputs/assets/' deve ficar apenas 'exemplos/' e 'modelos/' [...]
@@ -756,7 +779,6 @@
 <script src="js/objecttypes/robo.js"></script>
 <script src="js/objecttypes/pia.js"></script>
 <script src="js/objecttypes/cafeteira.js"></script>
-<script src="js/objecttypes/vaso-sanitario.js"></script>
 <script src="js/objecttypes/mictorio.js"></script>
 <script src="js/objecttypes/elevador-cabine.js"></script>
 <script src="js/objecttypes/elevador-botao-chamada.js"></script>
@@ -785,6 +807,7 @@
      3D). -->
 <script src="js/modeler/modeler-font.js"></script>
 <script src="js/modeler/modeler-mesh.js"></script>
+<script src="js/texto-simbolos-354.js"></script>   <!-- [354ª] símbolos no Texto (✓ ✔ ✅ 🙈 🙉 🙊 👋 ✋ 🖐 🤚) com poucos polígonos -->
 <script src="js/modeler/modeler-gizmo.js"></script>
 <script src="js/modeler/modeler-render.js"></script>
 <script src="js/modeler/modeler-input.js"></script>
@@ -793,8 +816,413 @@
 <script src="js/texto3d-cruz.js"></script>
 <script src="js/polybool2d.js"></script>
 <script src="js/objecttypes/piso-custom.js"></script>
+<script src="js/objetos/pisos-referencia.js"></script><!-- [263ª] texturas novas de piso (cesteiro 21 cm, manta vinílica, granilite) -->
+<script src="js/pisos-industriais-359.js"></script>   <!-- [359ª] pisos industriais (texturas) e tetos: tipos novos + ação do tempo -->
+<script src="js/pisos-texturas-354.js"></script>   <!-- [354ª] lote E: ajuste da textura do Piso (deslocar, escala, girar, inclinar, contínuo entre pisos), desenho de referência e Inverter, materiais da lajota 30/60 e a Cor de preenchimento no 3D -->
+<script src="js/objetos/revestimento-carpete.js"></script><!-- [278ª] carpete no pilar e na viga -->
 <script src="js/objecttypes/teto-custom.js"></script>
 <script src="js/objecttypes/telha-custom.js"></script>
+<!-- [94ª] Guarda-Corpo/Corrimão: gerador AutomatedRailing + tipo CustomRailing -->
+<script src="js/objecttypes/automated-railing.js"></script>
+<script src="js/objecttypes/railing-models.js"></script>
+<script src="js/objecttypes/custom-railing.js"></script>
+<script src="js/railing-draw.js"></script>
+<!-- [306ª] js/railing-postes.js -- postes do Corrimão um a um: automático/manual, altura de cada poste, ⤓ snap na vertical, excluir/adicionar no 2D, destaques no Ver em 3D -->
+<script src="js/railing-postes.js"></script>
+<!-- [04/10/2026, 147ª rodada] NOVO -- CableTraySystem: Eletrocalhas, Perfilados e Canaletas (peças avulsas + rota automática
+     ponto a ponto com curvas/emendas/suportes). Núcleo geométrico puro (ct-kernel), catálogo de mercado (ct-catalog), construtores
+     das peças (ct-pieces), rota + suportes por raycaster (ct-route, classe InfrastructureRoute), registro no app (ct-types) e
+     desenho da rota no 2D/3D (ct-draw). Precisam vir DEPOIS de mapping.js, icons.js, engine3d-profiles.js, objcategorias.js e
+     object-type-registry.js; mapview.js/view3d.js só os chamam em runtime (window.CableTrayDraw?.…). -->
+<script src="js/cabletray/ct-kernel.js"></script>
+<script src="js/cabletray/ct-catalog.js"></script>
+<script src="js/cabletray/ct-pieces.js"></script>
+<script src="js/cabletray/ct-route.js"></script>
+<script src="js/cabletray/ct-tubos.js"></script>   <!-- [149ª rodada] eletrodutos e tubulações hidráulicas -->
+<script src="js/cabletray/ct-types.js"></script>
+<script src="js/eletrica/el-nucleo.js"></script>   <!-- [151ª rodada] sistema elétrico: grafo, proteção, cômodos, NBR 5410 -->
+<script src="js/eletrica/el-app.js"></script>
+<script src="js/eletrica/el-ui.js"></script>
+<!-- [153ª rodada] dispositivos elétricos detalhados (por fora e por dentro), teclas animadas, quadro com disjuntores, scripts de duplo clique, simbologia NBR 5444 no 2D -->
+<script src="js/eletrica/el-dispositivos.js"></script>
+<script src="js/eletrica/el-destaque.js"></script>   <!-- [214ª] highlightCircuit (BFS do caminho do circuito) -->
+<!-- [152ª rodada] Simulador de PC refeito do zero (pedido: "Você pode excluir tudo e refazer do zero" + prompts 1_pc/5_pc/6_pc): catálogo de peças
+     com números de mercado, PCAssemblySimulator (energia pela tomada, checkSystemFunctionality, boot), 3D (SnapPoints, cabos que deitam na mesa,
+     ventoinhas/LEDs, telas) e interface (bancada, conexões, 2D). Depois do sistema elétrico: a carga dos aparelhos entra nas tomadas. -->
+<!-- [155ª rodada] rede lógica (NetworkManager: grafo físico de cabos/patch panel/switch, DHCP, ping), terminal, impressoras (PrinterEngine,
+     servidor de impressão) e firmware do visor das impressoras. Carregam ANTES do simulador de PC, que os usa. -->
+<script src="js/core/NetworkManager.js"></script>
+<script src="js/core/TerminalEngine.js"></script>
+<script src="js/core/PrinterEngine.js"></script>
+<script src="js/core/PrintServerManager.js"></script>
+<script src="js/os-simulators/system-printer/script.js"></script>
+<script src="js/pc/pc-catalogo.js"></script>
+<script src="js/pc/pc-sistema.js"></script>
+<script src="js/pc/pc-gabinete-preto.js"></script><!-- [263ª] gabinete de casa preto das fotos -->
+<script src="js/pc/pc-gabinete-galvanizado.js"></script><!-- [296ª] minitorre de laboratório (chassi galvanizado) + detalhes de chapa de todos os gabinetes -->
+<script src="js/pc/pc-dsub-formas.js"></script>   <!-- [300ª] D-sub (VGA, DB-25, RS-232) com os cantos arredondados, macho e fêmea -->
+<script src="js/pc/pc-plugues-detalhados.js"></script><!-- [296ª] plugues VGA, DVI, PS/2 e USB-B com formato de verdade -->
+<script src="js/pc/pc-3d.js"></script>
+<script src="js/otimizacao-hibrida-350.js"></script>   <!-- [350ª] otimização híbrida: caixa impostora/malha reduzida longe, detalhado perto, lotes por sala (InstancedMesh), controle de LOD -->
+<script src="lib/meshopt_simplifier.global.js"></script>   <!-- [351ª] meshoptimizer (o simplificador do SimplifyModifier do three.js r187), sem módulo -->
+<script src="js/lod-objetos-351.js"></script>   <!-- [351ª] nível de detalhe por tipo: os simplificados nascem leves (Leve/Médio/Silhueta/Blocos/Caixa) e detalham perto, dentro, editando ou ao clicar -->
+<script src="js/ajustes-351.js"></script>   <!-- [351ª] janelas sempre por cima, exportar no 2D, documentação primeiro -->
+<script src="js/desempenho-auto-352.js"></script>   <!-- [352ª] padrão priorizar o fps + teste de hardware na 1ª execução (guardado no IndexedDB) -->
+<script src="js/leve-353.js"></script>   <!-- [353ª] Modo leve do Ver em 3D para mapas grandes (10 m, caixas fora do anel, scripts só perto, protótipos) + 🎥 Medir -->
+<script src="js/correcoes-354a.js"></script>   <!-- [354ª] lote A: E nas portas/janelas com Script, duplo clique com o alvo da mira, seleção do 2D destravável -->
+<script src="js/correcoes-354b.js"></script>   <!-- [354ª] lote B: foco ao soltar, janela Deslocar seleção, Texto (clique justo, quebra de linha), A|B no cabeçalho, objetos sobrepostos (Alt+roda), arraste do selecionado -->
+<script src="js/texto-gizmo-358.js"></script>   <!-- [358ª] Texto: o gizmo estica as letras ou só define a caixa da quebra de linha; Desesticar -->
+<script src="js/fotos-editar-354.js"></script>   <!-- [354ª] Fotos: Editar medida/traço/texto, Mover e Editar orb -->
+<script src="js/bancos-indexeddb-354.js"></script>   <!-- [354ª] lote C: janela 🗄️ Bancos do app (IndexedDB), reimportar mapas excluídos, lista de mapas viva com contagem, Última consulta do mapa -->
+<script src="js/desempenho-rapido-354.js"></script>   <!-- [354ª] lote D: janela ⚡ Desempenho rápida no Ver em 3D (cartões do Customizado + seções recolhíveis) -->
+<script src="js/pc/pc-placa-mae-detalhada.js"></script>   <!-- [340ª] placa-mãe detalhada (serigrafia, conectores internos, SATA, M.2, bateria, Wi-Fi), ventoinhas com pás curvas e o que é isto na mira -->
+<script src="js/pc/pc-conexoes-sata.js"></script>   <!-- [299ª] "Detalhe mais os encaixes e sistemática dos cabos": receptáculo e plugue SATA de verdade -->
+<script src="js/pc/pc-pecas-detalhe.js"></script>   <!-- [192ª] peças de PC por marca: RAM, SSD, HD com discos, GPU, fonte, placas PCIe -->
+<script src="js/pc/pc-memorias-detalhadas.js"></script>   <!-- [297ª] pentes de memória detalhados (SIMM 30/72, SDRAM, DDR a DDR5): contorno, contatos, chips, face única/dupla -->
+<script src="js/pc/pc-perifericos.js"></script>
+<script src="js/pc/pc-impressora.js"></script>
+<script src="js/pc/pc-ui.js"></script>
+<script src="js/pc/mini-pc-357.js"></script>   <!-- [357ª] mini PC Tiny (3D, portas) e a fonte externa -->
+<!-- [155ª rodada] janela flutuante do monitor, "Acessar o PC" (sistemas simulados em js/os-simulators/), ponte PCOS e ligação cinemática de cabos -->
+<script src="js/pc/pc-imersao.js"></script>
+<script src="js/pc/pc-optico.js"></script><!-- [273ª] unidade de CD/DVD como peça: gaveta motorizada, mecanismo por dentro, discos e unidade no sistema -->
+<!-- [156ª rodada] sistemas simulados montados NA PÁGINA (Shadow DOM) — antes eram <iframe>s, que no file:/// ficavam isolados do app (tela preta) -->
+<script src="js/os-simulators/os-comum.js"></script>
+<script src="js/os-simulators/system-win/script.js"></script>
+<script src="js/os-simulators/system-unix/script.js"></script>
+<script src="js/os-simulators/system-mac/script.js"></script>
+<!-- [161ª+] módulos novos (rodadas 161 em diante) -->
+<script src="js/core/InfraUI.js"></script>   <!-- [161ª rodada] prompts 12, 13, 14 e 17: tempo e clima, bandeira com vento, etiquetas autoadesivas, insetos -->
+<script src="js/core/TimeManager.js"></script>
+<script src="js/core/WeatherEnvironmentSystem.js"></script>
+<script src="js/core/EnvironmentTimeSystem.js"></script>
+<script src="js/shaders/FlagShader.js"></script>
+<script src="js/objecttypes/bandeira.js"></script>
+<script src="js/core/LabelManager.js"></script>
+<script src="js/core/InsectSwarmSystem.js"></script>
+<script src="js/core/InfraRede.js"></script>   <!-- [162ª rodada] prompts 15, 16, 9 e 10: rede de proteção, CFTV, alarme, controle de acesso, cancela e LPR -->
+<script src="js/objecttypes/seguranca.js"></script>
+<script src="js/core/CameraEngine.js"></script>
+<script src="js/core/SecurityManager.js"></script>
+<script src="js/core/GateManager.js"></script>
+<script src="js/os-simulators/system-cftv/gate-control.js"></script>
+<script src="js/os-simulators/system-cftv/script.js"></script>
+<script src="js/core/HVACSystem.js"></script>   <!-- [163ª] infraestrutura predial: HVAC, energia/no-break/FP, DNS-NAS-firewall, orçamento, chamados -->
+<script src="js/core/PowerContinuity.js"></script>
+<script src="js/core/NetServices.js"></script>
+<script src="js/core/BudgetManager.js"></script>
+<script src="js/core/TroubleshootingEngine.js"></script>
+<script src="js/data/BandeirasPaises.js"></script>   <!-- [165ª] bandeiras dos 197 países (desenho vetorial + SVG do Wikimedia Commons sob demanda) -->
+<script src="js/os-simulators/os-css.js"></script>   <!-- [166ª] PC: estilos dos sistemas embutidos, sessões vivas/boot com escolha do sistema e programas novos (arquivos, documentos, planilhas, navegador) -->
+<script src="js/pc/pc-sessao.js"></script>
+<script src="js/pc/tela-pc-350.js"></script>   <!-- [350ª] tela "PC": computador simulado sem gabinete (todos os programas, IP próprio na rede do mapa), no 2D, no 3D e no Workspace -->
+<script src="js/os-simulators/os-apps.js"></script>
+<script src="js/os-simulators/os-anotador.js"></script>   <!-- [312ª] 🗒️ Anotador: o bloco de notas dos sistemas simulados (menus Arquivo/Editar/Formatar/Exibir/Ajuda com atalhos) -->
+<script src="js/core/AudioSynthesizer.js"></script>   <!-- [168ª] som unificado: síntese procedural (Web Audio) e áudio espacial (THREE.PositionalAudio) -->
+<script src="js/core/AudioManager.js"></script>
+<script src="js/core/AmbienteMusical.js"></script>   <!-- [227ª] música de fundo gerada na hora + sons 3D do lugar (opções no painel 🔊 Som) -->
+<!-- [222ª] Ruidário: motor de som robusto (AudioKit, ideias do Tone.js/howler.js), gerador estilo Bfxr (Sfxr), documentação e estúdio — pasta vendor/ruidario/ também funciona sozinha -->
+<script src="vendor/ruidario/sfxr.js"></script>
+<script src="vendor/ruidario/audiokit.js"></script>
+<script src="vendor/ruidario/ruidario-docs.js"></script>
+<script src="vendor/ruidario/ruidario-ui.js"></script>
+<script src="js/core/FriendlyCompanionNPC.js"></script>   <!-- [169ª] mascote assistente (Ovelha e Urso de pelúcia) -->
+<script src="js/mascote-superficies-ia.js"></script>   <!-- [345ª] mascotes andam nas superfícies de verdade (pisos, lajes, degraus, objetos baixos; gravidade; não atravessam móveis altos) + comportamento por mascote -->
+<script src="js/mascote-banheiro-357.js"></script>   <!-- [357ª] mascotes vão ao banheiro (porta, jornal do catálogo, vaso, descarga, pia) + objeto Jornal -->
+<script src="js/mascote-358.js"></script>   <!-- [358ª] mascote sem órbita perto do alvo e com vigia de progresso (não fica girando/marchando no lugar) -->
+<script src="js/core/LargeMapSystem.js"></script>   <!-- [170ª] mapas extensos (quadtree, origem flutuante, memória, hibernação, blocos no IndexedDB) -->
+<script src="js/core/TextMapComum.js"></script>   <!-- [171ª] mapas em texto: base comum (catálogo, compostos, cabos, aplicar no IndexedDB, janela de importação) -->
+<script src="js/mapa-txt-correspondencia.js"></script>   <!-- [315ª] janela de correspondência mapa em texto ↔ planta 2D/3D -->
+<script src="js/core/TextDataBridge.js"></script>   <!-- [171ª] mapa em texto com tags (META/ROOM/WALL/DOOR/WINDOW/OBJ/NODE/WIRE) -->
+<script src="js/core/ASCIIMapParser.js"></script>   <!-- [171ª] planta desenhada em ASCII (grade, box-drawing, porta, jjj, g, legenda) -->
+<script src="js/objecttypes/projetor.js"></script>   <!-- [172ª] projetor multimídia (mesa ou teto, corpo invertido no suporte) -->
+<script src="js/objecttypes/projetor-controle-350.js"></script>   <!-- [350ª] projetor funcionando (imagem na parede/tela, menu, entradas) e controle remoto detalhado -->
+<script src="js/objecttypes/tela-projecao-350.js"></script>   <!-- [350ª] tela de projeção retrátil de parede (estojo, tela, barra; E abaixa/recolhe) -->
+<script src="js/core/NavegacaoAndares.js"></script>   <!-- [172ª] grafo de navegação entre andares (escadas = arestas verticais) -->
+<script src="js/core/CommercialClockSystem.js"></script>   <!-- [173ª] relógios comerciais: analógicos (tic-tac/contínuo), LED 7 segmentos, relógio de ponto -->
+<script src="js/objecttypes/porta-metal.js"></script>   <!-- [174ª] portas de metal amarelas (2 folhas; folha 81,2 + 34 cm), com bandeira -->
+<script src="js/objecttypes/portas-reais.js"></script>   <!-- [220ª] portas medidas (azul com visor retangular / oval) e painéis-porta de divisória (giro, correr, passagem) -->
+<script src="js/objetos/od-portas-modelos.js"></script>   <!-- [253ª] modelos de porta: veneziana baixa, amarela com 3 trancas e placa em cima, com fixadores em L e pegador (logo depois de portas-reais.js: porta-opcionais/porta-mola embrulham a construção) -->
+<script src="js/objetos/od-esquadrias-aluminio.js"></script>   <!-- [265ª] Porta 4 (alumínio com vidro e bandeira), Porta 5 (amarela 2 folhas com X), esquadria com bandeira maxim-ar -->
+<script src="js/objetos/portas-novas-354.js"></script>   <!-- [354ª] Portas 20 a 24: alumínio 2 folhas desiguais, 2 folhas antipânico com barra móvel (241,5 cm), como a Porta 6 no estilo da 4, grade de marco fino, grade com parte fixa e chumbadores -->
+<script src="js/objetos/portas-novas-359.js"></script>   <!-- [359ª] Portas 26 (metal escura 100,2 × 208), 27 (veneziana 2 folhas 181) e 28 (chapa frisada 2 folhas 120) -->
+<script src="js/objecttypes/janelas-maximar.js"></script>   <!-- [228ª] janelas maxim-ar de alumínio preto com manivela (1 e 2 janelas) -->
+<script src="js/janelas-folhas-moveis.js"></script>   <!-- [333ª] janelas: folhas que abrem e fecham, bandeira, grade, cor, molduras e tipos novos -->
+<script src="js/janelas-359.js"></script>   <!-- [359ª] janelas: veneziana de alumínio, vidro canelado, vidro liso fosco e folhas empilhadas na vertical -->
+<script src="js/janela-bandeiras-360.js"></script>   <!-- [360ª] janela de várias bandeiras com ar-condicionado de janela e mãos-francesas -->
+<script src="js/texturas-360.js"></script>   <!-- [360ª] texturas roladas (cabelo de anjo, travertino, projetada), tinta, clarear/escurecer, ação do tempo, ajuste nas 6 faces -->
+<script src="js/janelas-bascula-mecanismo.js"></script>   <!-- [335ª] mecanismo de báscula, basculante alta com lado escolhido, modo estudo -->
+<script src="js/janelas-partes.js"></script>   <!-- [348ª] janelas com partes de tamanhos e tipos próprios (janela 10 e janela 6), alumínio frisado, papel, contorno de madeira -->
+<script src="js/objecttypes/porta-opcionais.js"></script>   <!-- [223ª] postigo e bandeira opcionais nas portas comuns -->
+<script src="js/objecttypes/porta-mola.js"></script>   <!-- [229ª] braço de mola aérea (fecha a porta sozinha) e calço de porta, em todas as portas de giro -->
+<script src="js/objecttypes/banco-praca.js"></script>   <!-- [174ª] banco de praça (tábuas verdes, pés de concreto) -->
+<script src="js/objetos/od-vaso-detalhado.js"></script>   <!-- [223ª] vaso sanitário detalhado (assento/tampa reais, partes internas, caixa, descarga) -->
+<script src="js/core/BathroomSanitarySystem.js"></script>   <!-- [175ª] banheiros: peças sanitárias, ralos/vazamentos, consumíveis, NBR, ASCII -->
+<script src="js/core/UndergroundSewageSystem.js"></script>   <!-- [176ª] esgoto subterrâneo: declividade, conexões, caixas, fossa, clash, grafo, subsolo -->
+<script src="js/core/CustomMirrorSystem.js"></script>   <!-- [177ª] espelhos com reflexo plano (Reflector próprio), culling, contorno, ASCII esp -->
+<script src="js/core/MaterialLibrary.js"></script>   <!-- [180ª] alumínio PBR (anodizado/escovado) com IBL gerado do céu e cache por perfil -->
+<!-- [186ª+] objetos do catálogo refeitos com detalhe e variedade (campo "Modelo"); a base comum vem primeiro -->
+<script src="js/objetos/ObjetosDetalhados.js"></script>
+<script src="js/objetos/od-escritorio.js"></script>
+<script src="js/objetos/od-gabinetes-detalhe-350.js"></script>   <!-- [350ª] os 4 modelos do Gabinete/CPU com chassi, placa-mãe, conectores, fonte, cabos, ventoinhas e tampa que abre -->
+<script src="js/objetos/od-mobiliario.js"></script>
+<script src="js/objetos/od-mobiliario-real.js"></script>   <!-- [218ª] mobiliário medido pelo usuário: mesas 1–6, armários metálicos 1–3, armários de madeira 1–4, banco regulável -->
+<script src="js/objetos/od-mobiliario-real2.js"></script>   <!-- [220ª] mesas 13–15, cadeiras pretas, quadro de moldura de madeira, armário pequeno -->
+<script src="js/objetos/od-mobiliario-real3.js"></script>   <!-- [228ª] mesas 16–19, cadeira giratória azul e de auditório, púlpitos, cortina -->
+<script src="js/objetos/od-mobiliario-real4.js"></script>   <!-- [252ª] cadeira empilhável, cadeira universitária, mesas 20–23 -->
+<script src="js/objetos/od-mobiliario-real5.js"></script>   <!-- [253ª] cadeira de concha de fibra, mesa 24 (escrivaninha de duas colunas) -->
+<script src="js/objetos/od-murais-placas.js"></script>   <!-- [253ª] mural, placa suspensa e quadro de sinalização (conteúdo editável) -->
+<script src="js/objetos/od-cobogo-tesoura.js"></script>   <!-- [253ª] cobogó (bloco único e parede de cobogó) e tesoura de telhado -->
+<script src="js/objetos/od-parede-revestimento.js"></script>   <!-- [266ª] carpete na parede, barra com o detalhe entre as cores e subida em diagonal -->
+<script src="js/objetos/od-instalacoes-predio.js"></script>   <!-- [253ª] DG de telefonia, placa de ligação (cantoneira) e caixa de hidrante -->
+<script src="js/objetos/od-rampa-canteiro.js"></script>   <!-- [255ª] rampa de acesso (vigas, pilares, corrimão) e canteiro de pedra grês (terra, grama, árvore) -->
+<script src="js/objetos/estrutura-itens.js"></script>   <!-- [282ª] listas de pilares, vigas e recortes no painel (mesma sistemática dos volumes do pilar/viga) -->
+<script src="js/objetos/rampa-canteiro.js"></script>   <!-- [282ª] rampa em L/U, comprimento, granilite, peças individuais, recortes; canteiro em caixa simples, densidade e marantas -->
+<script src="js/objetos/patamar.js"></script>   <!-- [282ª] objeto Patamar individual (laje, pilares um a um, piso, guarda-corpo) -->
+<script src="js/objetos/rodape-objeto.js"></script>   <!-- [328ª] rodapé como objeto à parte, com as texturas de piso; a janela da Parede cria os rodapés ao longo dela -->
+<script src="js/objetos/parede-gres.js"></script>   <!-- [282ª] material de parede pedra grês (blocos, juntas, tom, limo) -->
+<script src="js/objetos/od-banheiro-pecas.js"></script>   <!-- [253ª] lixeira com pedal (tampa/pedal animados, saco), barras de apoio com curvas e modelos, mictório coletivo acionável com ralo e joelhos de verdade -->
+<script src="js/objetos/od-banheiro-cabines.js"></script>   <!-- [339ª] cabine sanitária / box de chuveiro, banco de vestiário, placa do banheiro -->
+<script src="js/objetos/od-rede-passarinheiro.js"></script>   <!-- [253ª] rede anti-pássaros (ganchos colocados no 3D) e passarinheiro (fechamento de beiral por formato de telha) -->
+<script src="js/objetos/od-casco-facetado.js"></script>   <!-- [253ª] nervuras rentes a cascos facetados (cúpula de fechamento, cobertura translúcida; normal e Low poly) -->
+<script src="js/objetos/od-reentrancias-solido.js"></script>   <!-- [253ª] sólido do pilar/viga por recorte: pilar redondo com reentrâncias e abertura alinhada, cantos em qualquer seção, cauda de andorinha, contornos inclinados -->
+<script src="js/objetos/od-pilar-viga-itens.js"></script>   <!-- [255ª] volumes, aberturas e projeções individuais do pilar/viga: âncoras (snap), conversão dos dados antigos, listas do painel -->
+<script src="js/objetos/od-copa-clima.js"></script>
+<script src="js/objetos/od-mobiliario-real6.js"></script>   <!-- [264ª] mesas 25/26 com tomadas, banco de madeira, cadeira longarina, pia de inox de canto -->
+<script src="js/objetos/od-mobiliario-real7.js"></script>   <!-- [271ª] mesas 27 (redonda), 28 (metal e compensado), 29 (hexagonal) e números nas mesas genéricas -->
+<script src="js/objetos/od-mobiliario-352.js"></script>   <!-- [352ª] Mesa 37 (sozinha, conjuntos de 2 e 4 com calha e divisória em T), Mesa 38 redonda, Armários de madeira 5 e 6, pilhas (13 modelos) -->
+<script src="js/objetos/od-vitrine-exposicao.js"></script>   <!-- [265ª] vitrine de exposição (museu) -->
+<script src="js/objetos/od-caixa-chaves.js"></script>   <!-- [274ª] caixa de chaves (maior e menor), chaves editáveis -->
+<script src="js/objetos/mao-itens.js"></script>   <!-- [278ª] chaves e tampas de passa-fios como objetos do catálogo (pegar com E, encaixar, deixar no cenário) -->
+<script src="js/objetos/od-utilidades-casa.js"></script>   <!-- [280ª] base: categorias novas, líquidos (window.Liquido) -->
+<script src="js/objetos/od-cozinha-loucas.js"></script>   <!-- [280ª] talheres, copos, canecas, xícaras, pires, pratos, bule, panelas -->
+<script src="js/objetos/od-casa-mobilia.js"></script>   <!-- [280ª] casa: armário aéreo, espelheira, camas, roupeiros com roupas, escrivaninha, saboneteira, vassoura, pá, rodo, toalhas -->
+<script src="js/objetos/objetos-354.js"></script>   <!-- [354ª] lote G: armários (1 porta e lado, aéreo 3 portas, fundo alto), Mesa 37 montar/desmontar, Mesa 39, Grade, periféricos ligados ao PC sem cabo (selos no 2D, cabos em linhas leves) -->
+<script src="js/objetos/mesa37-358.js"></script>   <!-- [358ª] Mesa 37: divisória que se pega e leva, tábua e calha no catálogo, ghost do tamanho do modelo, Selecionar na Apresentação -->
+<script src="js/objetos/natal-354.js"></script>   <!-- [354ª] lote G: árvore de natal (artificiais e natural, enfeites), pisca-pisca (formatos, efeitos, cor única, enrolar na árvore), Y global da Medida -->
+<script src="js/objetos/primeiros-socorros-355.js"></script>   <!-- [355ª] caixa de primeiros socorros / de medicamentos com itens -->
+<script src="js/objetos/lab-moveis-357.js"></script>   <!-- [357ª] móveis do laboratório (armário azul, armário de correr, pia, carrinhos, Escada de Jacó, mesa) e estantes configuráveis -->
+<script src="js/objetos/estudo-lab-357.js"></script>   <!-- [357ª] janela do modo estudo dos objetos de física -->
+<script src="js/objetos/lab-fisica-357.js"></script>   <!-- [357ª] instrumentos de física funcionais (gerador, osciloscópios, medidores, fonte, cabos) -->
+<script src="js/objetos/estudos-lab-c1-357.js"></script>   <!-- [357ª] modo estudo do gerador, osciloscópio, medidores, fonte e cabos -->
+<script src="js/objetos/lab-eletro-357.js"></script>   <!-- [357ª] bobinas, núcleos, transformador montável e placa de circuitos (funcionais, com modo estudo) -->
+<script src="js/objetos/lab-mecanica-357.js"></script>   <!-- [357ª] dínamo à manivela, placa de lâmpadas, Wimshurst, Van de Graaff e pêndulo (funcionais, com modo estudo) -->
+<script src="js/esgoto-sistema-354.js"></script>   <!-- [354ª] lote G: 🧩 Sistema de esgoto — submodo de montagem de ponta a ponta (etapas, peças do catálogo, ghosts, Montar o sistema) -->
+<script src="js/busca-coordenadas-354.js"></script>   <!-- [354ª] lote H: busca de coordenadas tolerante (parênteses, unidades, 2D/3D), Absoluto | Relativo (@, x+…, +n) com o destino no card -->
+<script src="js/objetos/od-alimentos.js"></script>   <!-- [280ª] alimentos: frutas, pães, leite, pacotes com rótulos, doces -->
+<script src="js/objetos/od-objetos-casa-midia-urbano.js"></script>   <!-- [314ª] objetos novos: adaptadores de tomada e de vídeo, cadeado, garrafa, filtros de água, fitas, CD/DVD/BD, K7/VHS, aparelho cassete, legumes, mercearia, caixa de cabo, bueiro, gradil, fruteira, escorredor, caneta que escreve -->
+<script src="js/objetos/od-cinematografo.js"></script>   <!-- [314ª] cinematógrafo funcional (Lumière, câmera, projetor 35 mm), rolos de filme, projeção na parede, rolos do Diretor e modo estudo -->
+<script src="js/objetos/od-grua-torre.js"></script>   <!-- [314ª] grua de torre (martelo, flat-top, luffing, automontante) com escada interna escalável -->
+<script src="js/objetos/od-xadrez.js"></script>   <!-- [314ª] xadrez funcional: peças Staunton, regras da FIDE, partida contra pessoa ou computador -->
+<script src="js/objetos/radio-estudo-3em1.js"></script>   <!-- [314ª] rádio de mesa AM/FM, micro system 3 em 1 (fita + CD), boombox e o modo estudo do rádio -->
+<script src="js/objetos/radio-midias-cd-fita.js"></script>   <!-- [323ª] estudo do rádio: CD/DVD/BD e fita em 2D e 3D -->
+<script src="js/objetos/radio-som-real.js"></script>   <!-- [323ª] rádio do cenário com estações de verdade e chiado de sintonia -->
+<script src="js/objetos/placa-fabricacao-estudo.js"></script>   <!-- [323ª] estudo: como se faz uma placa de circuito (2D e 3D) -->
+<script src="js/objetos/od-veiculos-novos.js"></script>   <!-- [314ª] veículos novos (sedã de motor traseiro, furgoneta, caminhonete, van executiva, moto, trator, barco, canoa, transatlântico) e limpador de para-brisa -->
+<script src="js/objetos/od-veiculos-portamalas-farois.js"></script>   <!-- [315ª] porta-malas que abre em todos os carros, faróis controláveis e destruição nos veículos novos -->
+<script src="js/objetos/od-logistica-futebol.js"></script>   <!-- [315ª] paletes, paleteiras, empilhadeiras (dirigíveis), bola de futebol (chutar) e estádio/campo de futebol -->
+<script src="js/objetos/od-monumentos-render.js"></script>   <!-- [316ª] Coliseu, Torre de Pisa e recursos do renderizador (LOD com dithering, POM, texturas por distância, redes com mipmaps de cobertura, voo de câmera) -->
+<script src="js/relevo-estruturas.js"></script>   <!-- [326ª] relevo (normal + POM) nas texturas de paredes, pisos, vigas e pilares -->
+<script src="js/objetos/superficies-andaveis.js"></script>   <!-- [317ª] superfícies andáveis em vários níveis dos objetos grandes (Torre de Pisa, Coliseu, estádio) -->
+<script src="js/streaming-geometrico.js"></script>   <!-- [318ª] geometria virtual estilo Nanite: pedaços (octree), níveis por agrupamento de vértices, erro em pixels, culling por pedaço, streaming e descarte, pontilhado -->
+<script src="js/colisao-global.js"></script>   <!-- [318ª] colisão global (chão e lateral) com BVH de triângulos própria; raio do gancho na malha -->
+<script src="js/colisao-deslizante.js"></script>   <!-- [328ª] colidir e deslizar: o deslocamento é recortado pelos planos de contato antes de mover (sem o vai e vem na parede) -->
+<script src="js/objetos/estudo-base.js"></script>   <!-- [320ª] base dos modos estudo novos (janela, 2D, 3D com o mesmo modelo do cenário, voz) e o animador de peças (fábricas, farol) -->
+<script src="js/estudo-exportar.js"></script>   <!-- [348ª] exportar o modo estudo como página web independente (.html único ou pasta .zip) -->
+<script src="js/objetos/od-livro-papel.js"></script>   <!-- [320ª] livro folheável (capa dura, brochura, pergaminho, papiro) com volume das pilhas, fábrica de papel e celulose, fábrica de livros -->
+<script src="js/objetos/estudo-papel-livro.js"></script>   <!-- [320ª] modo estudo: do tronco à folha, da folha ao livro -->
+<script src="js/objetos/estudo-armarios.js"></script>   <!-- [339ª] modo estudo do armário (história, construção, armários de metal) -->
+<script src="js/objetos/od-biblia.js"></script>   <!-- [320ª] Bíblia: texto completo (Almeida Recebida), paginada em duas colunas, folheável, narração em foco e modo estudo -->
+<script src="js/objetos/od-farol.js"></script>   <!-- [320ª] Farol: estilos (Faros, clássico, moderno, no mar), eras da lanterna, portas, escada em caracol, corda e modo estudo -->
+<script src="js/objetos/od-brinquedos-mecanicos.js"></script>   <!-- [326ª] caixinha de música, caixa surpresa (jack-in-the-box), animatrônico e palhaço de circo, com modos estudo e dossiês -->
+<script src="js/objetos/algoritmos-graficos.js"></script>   <!-- [321ª] CoreAlgoritmosGraficos: Bresenham (artigo de 1965), De Casteljau/Bézier, história e sons (Web Audio) -->
+<script src="js/objetos/od-plotter-calcomp.js"></script>   <!-- [321ª] plotter de tambor Calcomp 565 (passos de Bresenham, ponta da caneta, papel e tinta) -->
+<script src="js/objetos/od-ibm-pc.js"></script>   <!-- [321ª] IBM PC 5150 (monitor 5151, Model F, 5152, disquete) com PC DOS e BASIC simulados -->
+<script src="js/objetos/estudo-algoritmos.js"></script>   <!-- [321ª] modo estudo de Bresenham, Bézier, plotter e IBM PC -->
+<script src="js/objetos/ibm-pc-dos-estudo.js"></script>   <!-- [324ª] IBM PC 5150: tela como os PCs simulados e todos os comandos do PC DOS (estudo com tela MDA de época) -->
+<script src="js/objetos/veiculos-rodas.js"></script>   <!-- [316ª] rodas que giram sem patinar, Ackermann, suspensão por roda, inclinação da moto e ofuscamento do farol alto -->
+<script src="js/objetos/veiculos-estudo-direcao.js"></script>   <!-- [317ª] modo estudo dos veículos: geometria de Ackermann interativa (planta e mecanismo 3D), inclinação da moto, faróis alto × baixo -->
+<script src="js/objetos/od-vestuario.js"></script>   <!-- [280ª] vestuário: roupas estendidas/dobradas e calçados (par) -->
+<script src="js/objetos/od-jardinagem.js"></script>   <!-- [280ª] jardinagem: torneira, mangueira, pazinhas, regador, pulverizador, aspersores -->
+<script src="js/objetos/od-lajota-concreto.js"></script>   <!-- [274ª] lajota de concreto 51 × 51 (repetir e assar) -->
+<script src="js/objetos/piso-industrial-meio-fio-359.js"></script>   <!-- [359ª] objetos novos: piso industrial e meio-fio -->
+<script src="js/objetos/tambor-frontal.js"></script>   <!-- [262ª] tambor de verdade (gabinete oco, vidro convexo, água, roupas) das máquinas frontais -->
+<script src="js/objetos/od-eletrodomesticos.js"></script>   <!-- [260ª] eletrodomésticos: máquina de lavar (programas, timer mecânico), fogão/cooktop, cafeteiras, liquidificador, chaleira, torradeira, air fryer, lava-louças, secadora, coifa -->
+<script src="js/objetos/od-eletro-casa.js"></script>   <!-- [280ª] geladeira oca (guardar/retirar alimentos), despensa, cafeteira que faz café (jarra com pegador), aspirador, enceradeira -->
+<script src="js/objetos/od-eletrica-papelaria-saude.js"></script>   <!-- [280ª] elétrica (extensão, filtro de linha, lâmpada incandescente, soquete), papelaria, farmácia e banheiro -->
+<script src="js/objetos/od-ferramentas.js"></script>   <!-- [280ª] ferramentas: alicates articulados, martelos, pá, enxada, pé de cabra, nível, maletas, chaves, furadeira, fixadores -->
+<script src="js/objetos/od-rural-outros.js"></script>   <!-- [280ª] outros: óculos, fones, vidro (cor/idade/quebra com semente), madeira, porteira, cercados, fósforos, latas, alarme, cerca elétrica, portão automático -->
+<script src="js/objetos/od-acesso-campainha.js"></script>   <!-- [335ª] teclado de controle de acesso (fechadura digital) e campainha -->
+<script src="js/eletronica/circuito-core.js"></script>   <!-- [280ª] núcleo de circuito (protoboard, netlist, simulador MNA) -->
+<script src="js/eletronica/protoboard-modo.js"></script>   <!-- [280ª] modo protoboard: protoboard, esquemático, PCB, PCB 3D -->
+<script src="js/objetos/od-eletronica.js"></script>   <!-- [280ª] eletrônica: protoboard 3D funcional, componentes, fonte, multímetro, trafos, placas, motores, relé -->
+<script src="js/objetos/od-caminhao-lixo.js"></script>   <!-- [280ª] caminhão de lixo com itinerário editável, empresa e coleta; contêiner 1000 L -->
+<script src="js/objetos/od-tijolos-denteada.js"></script>   <!-- [280ª] parede de tijolos com junta denteada/quina amarrada; junta denteada no pilar revestido de tijolo -->
+<script src="js/pc/pc-conectores.js"></script>   <!-- [280ª] conectores detalhados do PC (USB, HDMI, DP, VGA, DVI, serial, paralela, PS/2, P2, RJ45, C14) -->
+<script src="js/os-simulators/app-office-core/office-extras.js"></script>   <!-- [280ª] documento e planilha: localizar/substituir, Aa, símbolos, contagem; fórmulas com destaque e autocompletar (ghost) -->
+<script src="js/objetos/fx-particulas.js"></script>   <!-- [281ª] partículas (THREE.Points) + água dos aspersores -->
+<script src="js/objetos/fogo-fosforo.js"></script>   <!-- [293ª] fósforo (risca, queima, apaga) e fogo no botijão (apaga ao fechar o registro) -->
+<script src="js/objetos/od-porta-enrolar-crt-lombada.js"></script>   <!-- [293ª] porta de enrolar de loja, monitor e TV de tubo (CRT), lombada -->
+<script src="js/objetos/tv-monitor-crt-funcionais.js"></script>   <!-- [297ª] "TV/Monitor CRT: chiado, tubo e interior, funcional, antena interna/externa" -->
+<script src="js/objetos/crt-sistemas-tv.js"></script>   <!-- [314ª] padrões de vídeo no tubo (linhas, varredura, NTSC/PAL/PAL-M/SECAM, 50/60 Hz) e o 🔬 modo estudo -->
+<script src="js/objetos/tv-tela-crt-gpu.js"></script>   <!-- [323ª] tela da TV/monitor de tubo simulada na placa de vídeo -->
+<script src="js/objetos/mini3d-estudo.js"></script>   <!-- [323ª] palco 3D leve dos modos estudo -->
+<script src="js/objetos/crt-estudo-extras.js"></script>   <!-- [323ª] estudo da TV: tela e tríades 2D/3D, rede elétrica 2D/3D -->
+<script src="js/objetos/tv-canal-educativo.js"></script>   <!-- [322ª] 📺 Canal Saber (canal 9 da TV): modo estudo dos objetos narrado como documentário, com comerciais -->
+<script src="js/objetos/tv-assistir.js"></script>   <!-- [323ª] modo assistir TV (sofá, perspectiva, de perto) -->
+<script src="js/objetos/ver-por-dentro.js"></script>   <!-- [323ª] olhar dentro dos objetos com a gravidade desligada -->
+<script src="js/pc/pc-extras.js"></script>   <!-- [281ª] antena Wi-Fi como objeto (mão, cenário, rosquear) -->
+<script src="js/objetos/od-bancada-hardware.js"></script>   <!-- [296ª] testador de fonte, case de HD externo, fonte 12 V, parafuso 6-32 -->
+<script src="js/pc/pc-gabinete-pecas-removiveis.js"></script>   <!-- [297ª] tampas laterais (as duas) e painel da frente oco como peças: tirar, deixar no cenário, recolocar -->
+<script src="js/objetos/piso-forma.js"></script>   <!-- [281ª] piso: textura de baixo + forma de concreto 60 × 318 cm com ação do tempo -->
+<script src="js/objetos/materiais.js"></script>   <!-- [284ª] material do objeto × material padrão; concreto e concreto lavado (triplanar) em qualquer objeto, piso e teto -->
+<script src="js/eletronica/fabricacao.js"></script>   <!-- [281ª] fabricação: fresadora CNC + estação de solda/teste/reparo (pipeline, tween, fabricação rápida, partículas) -->
+<script src="js/objetos/inventario.js"></script>   <!-- [281ª] inventário (mochila): InventoryManager, inspeção 3D, documentação, guardar/usar -->
+<script src="js/objetos/portas-chaves.js"></script>   <!-- [281ª] portas e portões: chave única, trancar/destrancar -->
+<script src="js/objetos/od-casa.js"></script>   <!-- [281ª] objetos novos: mochila, globo, planetário, limpeza, tapetes, potes, margarina, cortadores, muro, portão, telas, pneus -->
+<script src="js/objetos/cabo-ajustavel-ferramentas.js"></script>   <!-- [296ª] cabo ajustável (comprimento, diâmetro, material, cor, ponta, empunhadura): vassoura, rodo, pá de lixo, pazinha de jardim -->
+<script src="js/objetos/biblioteca-materiais.js"></script>   <!-- [296ª] biblioteca de materiais (37, por família), amostras, cores rápidas, aplicar em, escala, copiar/colar, todos do tipo -->
+<script src="js/objetos/jardim-vivo.js"></script>   <!-- [296ª] jardinagem viva: vasos, sementes, tesoura; plantar, regar, crescer, podar (níveis desligada → completa) -->
+<script src="js/objetos/quadro-escrita.js"></script>   <!-- [281ª] escrever no quadro branco com pincel e apagador -->
+<script src="js/objetos/od-estrutura-concreto.js"></script>   <!-- [223ª] viga-calha, abóbada de berço, viga-parapeito -->
+<script src="js/peitoril-359.js"></script>   <!-- [359ª] peitoril: destaque da parte em edição, corte numa janelinha, recorte das pontas e quina arredondada -->
+<script src="js/objetos/calha-cocho.js"></script>   <!-- [283ª] calha-cocho de concreto (V, trapézio, U, meia-cana) sob as nervuras das abóbadas -->
+<script src="js/objetos/rufo-pingadeira.js"></script>   <!-- [284ª] rufo e pingadeira de alumínio (muro, platibanda, encosto, cumeeira, beiral; contorno, recortes, prolongamento nas pontas) -->
+<script src="js/objetos/od-piso-patamares.js"></script>   <!-- [264ª] piso em patamares (arquibancada de madeira) -->
+<script src="js/objetos/od-cobertura-translucida.js"></script>   <!-- [252ª] cobertura translúcida: telha de fibra de vidro, domus corrugado, policarbonato alveolar -->
+<script src="js/objetos/od-iluminacao.js"></script>   <!-- [189ª] luminárias e lâmpadas -->
+<script src="js/objetos/od-infra-diversos.js"></script>   <!-- [190ª] pilar, viga, servidor, eletrocalha…, poste, vaga, cancela, elevador, robôs -->
+<script src="js/objetos/od-reentrancias.js"></script>   <!-- [235ª] reentrâncias por lado (pilar/viga) e abertura para viga no pilar -->
+<script src="js/objetos/od-postes.js"></script>   <!-- [191ª] postes clássicos/ornamentados, vidros removíveis/quebrados -->
+<script src="js/objetos/od-veiculos.js"></script>   <!-- [193ª] carros dirigíveis (motor sob o capô, danos e fogo) -->
+<script src="js/objetos/od-carro-sistema.js"></script>   <!-- [251ª] entrar/sair com E, dinâmica, suspensão por roda, luzes, câmeras, explosão -->
+<script src="js/objetos/od-oficina.js"></script>   <!-- [251ª] oficina mecânica e lava-jato com robôs -->
+<script src="js/objetos/od-elementos-cena.js"></script>   <!-- [252ª] luzes, vazio, armadura, lattice e alto-falante (aba Criar do 3D) -->
+<script src="js/objetos/od-cidade.js"></script>   <!-- [194ª] categoria Objetos da cidade (posto, cones, bombeiros, polícia, hospital) -->
+<script src="js/objetos/od-predio.js"></script>   <!-- [195ª] prédio comercial espelhado configurável (até 120 andares, interior por andar, elevador, LOD) -->
+<script src="js/objetos/od-vias.js"></script>   <!-- [196ª] ruas, avenidas, cruzamentos, semáforos animados, ponto de ônibus, hidrante, árvores -->
+<script src="js/objetos/od-destruicao.js"></script>   <!-- [197ª] DestructionEngine: pilares com vida, colapso com Tween.js e poeira, entulho, estados de dano -->
+<script src="js/objetos/od-tracado.js"></script>   <!-- [230ª] traçado livre: Bézier com snap de arco (Shift), perfil vertical, sobe sobre vias/objetos, pilares -->
+<script src="js/objetos/od-ferrovia.js"></script>   <!-- [198ª] ferrovia (CatmullRom), trens com carros e portas, estações com anúncios, sinais de bloco -->
+<script src="js/objetos/od-transito.js"></script>   <!-- [199ª] trânsito: carros autônomos e pedestres lendo os semáforos (controlador por cruzamento) -->
+<script src="js/objetos/od-estradas.js"></script>   <!-- [230ª] estradas em traçado livre: viadutos, túneis, pilares e tráfego seguindo as faixas -->
+<script src="js/objetos/vias-materiais.js"></script>   <!-- [281ª] rua sem calçada, calçada em traçado livre com meio-fio e vias multi-material -->
+<script src="js/objetos/od-esgoto-urbano.js"></script>   <!-- [200ª] rede de esgoto urbano gerada pelas ruas (manilhas 1 %, PVs, ramais, Manning) + ETE -->
+<script src="js/objetos/od-servicos.js"></script>   <!-- [201ª] empresa de serviços urbanos: robôs de manutenção com fila de chamados, calçadas e bateria -->
+<script src="js/objetos/od-forro-robos.js"></script>   <!-- [220ª] forro modular removível (InstancedMesh), robôs operários, embutidos de teto -->
+<script src="js/objetos/od-terreno.js"></script>   <!-- [202ª] terreno com relevo (heightmap), splatting na GPU e túneis nas vias -->
+<script src="js/objetos/od-garagem.js"></script>   <!-- [204ª] garagem dos prédios: carros visitantes pela rampa, cancelas articuladas -->
+<script src="js/objetos/od-passagem-nivel.js"></script>   <!-- [205ª] passagem de nível (cancelas, lanternas, sineta) e choque carro × trem -->
+<script src="js/objetos/od-cidade-ascii.js"></script>   <!-- [206ª] cidade por texto (mapa ASCII em quadras) + prédios residenciais e galpões industriais -->
+<script src="js/objetos/od-fisica.js"></script>   <!-- [207ª] física leve: objetos soltos, suspensão, entulho; chave isPhysicsEnabled -->
+<script src="js/objetos/od-transporte.js"></script>   <!-- [209ª] TransitControlSystem parte 1: áudio dos trens, sinalização em bloco, VilaTrilhos Engenharia -->
+<script src="js/objetos/od-onibus.js"></script>   <!-- [210ª] BusTransitLine: ônibus padron/super padron/articulado com linha, rota, pontos, embarque, horário e letreiro de LED -->
+<script src="js/objetos/od-instalacoes.js"></script>   <!-- [212ª] duto de ar, difusor, tubo de água, busway, leito de dados, reservatório -->
+<script src="js/objetos/od-edificio-modular.js"></script>   <!-- [212ª] ModularBuildingEngine: prédios como agrupamento de peças individuais, grafos, elevadores, paredes curvas -->
+<script src="js/core/SpyGlassesDebug.js"></script>   <!-- [212ª] óculos espião do Modo Debug: armação, raio-X, neon por ramal, rótulos -->
+<script src="js/objetos/od-predial-equip.js"></script>   <!-- [213ª] máquina de tração, quadro de comando, limitador, teclado de destino, rampa de garagem, balcão de recepção, placa de saída -->
+<script src="js/objetos/od-identidade.js"></script>   <!-- [214ª] identidade corporativa (letreiros com nome + slogan) -->
+<script src="js/objetos/od-arranha-ceu.js"></script>   <!-- [213ª] arranha-céu de peças: roteador de escadas (StairRouter), subsolos, térreo, andares-tipo, cobertura -->
+<script src="js/objetos/od-predio-runtime.js"></script>   <!-- [213ª] otimização dentro do prédio (corte/stream por andar), teclados dos elevadores, casa de máquinas, recepcionista, subsolos, 2D por andar -->
+<script src="js/objetos/od-humanoide.js"></script>   <!-- [230ª] robô humanoide articulado (juntas + AnimationMixer) -->
+<script src="js/objetos/od-departamentos.js"></script>   <!-- [230ª] UrbanDepartmentHubSystem: delegacia com robôs de patrulha, ativação das empresas -->
+<script src="js/core/RigOssos.js"></script>   <!-- [256ª] ossos de verdade (THREE.Bone/Skeleton) com pele rígida: robôs articulados em poucas chamadas de desenho -->
+<script src="js/objetos/od-robos-patrulha.js"></script>   <!-- [256ª] robôs policiais humanoides e drones patrulheiros: rotinas, IA, central de chamados, visão pelo robô -->
+<script src="js/objetos/od-trens-objetos.js"></script>   <!-- [256ª] trens na listagem dos objetos: composição, carro motor e vagão separados -->
+<script src="js/objetos/od-escadas-metal.js"></script>   <!-- [256ª] escadas de metal: alumínio portátil (carregar/subir), marinheiro (NR-35) e de incêndio estilo EUA -->
+<script src="js/objetos/od-operadora.js"></script>   <!-- [230ª] operadora e construtora ferroviária: obra por projeto ASCII, painel da malha -->
+<script src="js/objetos/asfalto-hifi.js"></script>   <!-- [247ª] asfalto realista barato (PBR compartilhado, molhado na chuva) -->
+<script src="js/objetos/od-tuneladora.js"></script>   <!-- [247ª] tuneladora (tatuzão) -->
+<script src="js/objetos/od-construtora-viaria.js"></script>   <!-- [247ª] construtora de estradas e trilhos (planta de planejamento, máquinas) -->
+<script src="js/objetos/od-passageiro-taxi.js"></script>   <!-- [258ª] dirigir ônibus e máquinas; passageiro de ônibus; táxi com rota até o destino; carteira -->
+<script src="js/objetos/od-mundo-procedural.js"></script>   <!-- [259ª] mundo procedural: o mundo vai sendo criado conforme se avança (opcional) -->
+<script src="js/objetos/od-predios-estilo.js"></script>   <!-- [269ª] prédios por país (França, EUA, Brasil) e quadras no estilo do país -->
+<script src="js/objetos/od-jornalismo.js"></script>   <!-- [260ª] emissoras como empresas de jornalismo: acontecimentos, unidades móveis, repórter e cinegrafista, AO VIVO -->
+<script src="js/objetos/od-robos-programas.js"></script>   <!-- [260ª] programas dos robôs (limpar com trajeto, cadeiras caídas, arrumar, PCs) + app Robôs no PC/celular -->
+<script src="js/objetos/od-marginais-viarias.js"></script>   <!-- [247ª] sinalização, postes, guard-rails, ligações e passagens de nível -->
+<script src="js/objetos/od-estacionamento.js"></script>   <!-- [247ª] prédio de estacionamento -->
+<script src="js/objetos/od-residencial.js"></script>   <!-- [247ª] prédio residencial -->
+<script src="js/objetos/kit-rede-real.js"></script>   <!-- [262ª] rack/patch panel/switch de verdade (objetos do mapa) nos edifícios do kit -->
+<script src="js/objetos/od-lavanderia.js"></script>   <!-- [247ª] lavanderia comercial -->
+<script src="js/objetos/od-lan-house.js"></script>   <!-- [261ª] lan house (16 PCs, recepção com controle de tempo, consoles) -->
+<script src="js/tracado-cabecalho.js"></script>   <!-- [247ª] cabeçalho do 2D para estradas/ferrovias: bloco/livre, reto/curvo, snap 15°, planejamento/construída -->
+<script src="js/objetos/od-estruturas.js"></script>   <!-- [233ª] partes sólidas de objetos grandes (colisão lateral, piso, pouso do gancho) -->
+<script src="js/objetos/od-usinas.js"></script>   <!-- [231ª] usinas (hidrelétrica, eólica, solar, heliotérmica, gás, carvão, nuclear, biomassa, geotérmica, maremotriz) -->
+<script src="js/objetos/od-transmissao.js"></script>   <!-- [231ª] torres de alta tensão e subestações -->
+<script src="js/objetos/od-rede-eletrica.js"></script>   <!-- [231ª] GlobalPowerGridEngine: grafo, balanço de carga, apagão, postes, destaque do caminho -->
+<script src="js/objetos/od-transformador-poste.js"></script>   <!-- [262ª] transformador de poste (chaves fusíveis, elo, óleo, raio de atendimento) -->
+<script src="js/objetos/od-setores.js"></script>   <!-- [231ª] SpatialOcclusionVolumeEngine: setores volumétricos de renderização, detecção automática, oclusão de fachada -->
+<script src="js/objetos/od-megatorre.js"></script>   <!-- [231ª] arranha-céu de 1.000 andares: fachada opaca, interior de um andar por vez, elevador -->
+<script src="js/objetos/od-usinas-interior.js"></script>   <!-- [232ª] interiores das usinas (casa de força, sala de controle, banheiros…) sob demanda e turbinas funcionais -->
+<script src="js/gancho.js"></script>   <!-- [232ª] gancho: Ctrl + 2 cliques (3D com Mirar e 2D) -->
+<script src="js/core/SearchEngineInterpreter.js"></script>   <!-- [233ª] buscador local: PLN (tokens, Levenshtein, confiança), regras do app, comandos, diagnósticos, dados ao vivo -->
+<script src="js/core/TelecomManager.js"></script>   <!-- [233ª] telecomunicações: ERBs, emissoras (BroadcastManager), linhas fixas, central, chamadas, secretárias -->
+<script src="js/core/Foco3D.js"></script>   <!-- [233ª] foco da câmera num objeto (celular, piano) com tween e Esc -->
+<script src="js/core/ChunkCulling.js"></script>   <!-- [236ª] corte por blocos das malhas mescladas dos interiores -->
+<script src="js/core/InteriorCulling.js"></script>   <!-- [234ª] distância de renderização dentro dos prédios (zonas do interior) -->
+<script src="js/objetos/od-telecom.js"></script>   <!-- [233ª] objetos de telecom: torres, emissoras, centrais, telefones, secretárias, celulares, rádios, TVs -->
+<script src="js/os-simulators/system-phone/phone-os.js"></script>   <!-- [233ª] SO do celular (ícones, loja, navegador, telefone) -->
+<script src="js/os-simulators/system-telephony/central-ui.js"></script>   <!-- [233ª] painel de controle da central telefônica -->
+<script src="js/objetos/od-piano.js"></script>   <!-- [233ª] pianos (cauda, armário, digital…) com 88 teclas sintetizadas e mecânica visível -->
+<script src="js/objetos/od-teatro.js"></script>
+<script src="js/objetos/od-paixao-cristo.js"></script>   <!-- [235ª] A Paixão de Cristo (8 atos) no repertório do teatro -->   <!-- [233ª] ópera (Garnier) e teatro (Colón): arquitetura, palco, luzes, acústica, programação -->
+<script src="js/core/RelayComputerEngine.js"></script>   <!-- [234ª] emulador lógico do computador a relé (portas de relé, clock, fita) -->
+<script src="js/objetos/od-computador-rele.js"></script>   <!-- [234ª] computadores a relé (Z3, Mark I, Model V, FACOM 128, didático) -->
+<script src="js/os-simulators/system-relay-pc/relay-pc-ui.js"></script>   <!-- [234ª] painel do operador (fita perfurada, chaves, lâmpadas, memória) -->
+<script src="js/core/LibraryCatalog.js"></script>   <!-- [234ª] acervo de livros com texto real (IndexedDB) -->
+<script src="js/core/MuseumGuideAI.js"></script>   <!-- [234ª] robô guia: fila de tarefas, grafo interno, balões de fala -->
+<script src="js/objetos/od-museu.js"></script>   <!-- [234ª] museu de tecnologia (orgânico Bézier, clássico, contemporâneo) -->
+<script src="js/objetos/od-biblioteca.js"></script>   <!-- [234ª] biblioteca (clássica, rotunda, moderna): estantes, livros, robô bibliotecário -->
+<script src="js/objetos/od-vidros.js"></script>   <!-- [235ª] vidros de fachada e portas de vidro com colisão configurável -->
+<script src="js/objetos/od-civico.js"></script>   <!-- [237ª] kit comum: escolas, torres do relógio, igrejas e cemitérios -->
+<script src="js/objetos/od-torres-relogio.js"></script>   <!-- [237ª] torres do relógio (5 tipos) -->
+<script src="js/objetos/od-escolas.js"></script>   <!-- [237ª] escolas (5 tipos) -->
+<script src="js/objetos/od-igrejas.js"></script>   <!-- [237ª] igrejas (7 tipos) -->
+<script src="js/objetos/od-cemiterios.js"></script>   <!-- [237ª] cemitérios (5 tipos) -->
+<script src="js/objetos/od-arranha-ceu-compacto.js"></script>   <!-- [238ª] arranha-céu como objeto único (interior por andar/setor) -->
+<script src="js/core/DebugSetores.js"></script>   <!-- [238ª] debug: setores/chunks como caixas -->
+<script src="js/cotas-2d.js"></script>   <!-- [239ª] setas de largura/profundidade -->
+<script src="js/minimapa-3d.js"></script>   <!-- [239ª] minimapa 2D no 3D -->
+<script src="js/voltar-celular.js"></script>   <!-- [239ª] botão voltar do celular -->
+<script src="js/objetos/od-pilar-projecoes.js"></script>   <!-- [239ª] projeções do pilar -->
+<script src="js/objetos/od-viga-extras.js"></script>   <!-- [252ª] projeções e abertura na viga -->
+<script src="js/objetos/od-revestimento.js"></script>   <!-- [239ª] lajotas/azulejos no concreto -->
+<script src="js/objetos/od-predio-configuravel.js"></script>   <!-- [239ª] prédio configurável e montador por descrição -->
+<script src="js/objetos/od-perseguicao.js"></script>   <!-- [239ª] perseguição policial -->
+<script src="js/assador.js"></script>   <!-- [240ª] assar/desassar peças (bake/unbake) -->
+<script src="js/assar-automatico.js"></script>   <!-- [341ª] assar automático (padrão ligado) -->
+<script src="js/assado-vivo-359.js"></script>   <!-- [359ª] peça refeita/animada sai do assado na hora (sem duplicata nem objeto parado) -->
+<script src="js/origem-objetos.js"></script>   <!-- [259ª] origem de posição dos objetos (Configurações 2D e ⌖ Origem nas propriedades) -->
+<script src="js/desempenho-setores.js"></script>   <!-- [241ª] lógica só no setor carregado, grade de clique, luzes/sombras no rodapé -->
+<script src="js/residencia-chunks.js"></script>   <!-- [242ª] chunks ativos + HLOD das portas/janelas distantes -->
+<script src="js/painel-quadro.js"></script>   <!-- [242ª] painel do quadro (tempos, chamadas, acumulados) e orçamento de lógica por quadro -->
+<script src="js/janelas-livres.js"></script>   <!-- [243ª] janelas soltas entre as divisões do Workspace -->
+<script src="js/importar-arrastando.js"></script>   <!-- [243ª] arrastar arquivos para a janela abre o painel de importação -->
+<script src="js/doc-otimizacao.js"></script>   <!-- [243ª] documentação da otimização do 3D (botão nas Configurações 3D) -->
+<script src="js/titulos-opcoes-seletores.js"></script>   <!-- [300ª] "Todos as opções dos seletores devem ter titles explicativos" -->
+<script src="js/config3d-relacoes-corte.js"></script>   <!-- [300ª] opções que atuam junto com a distância/Fim e as que dependem de outras -->
+<script src="js/config-dependencias.js"></script>   <!-- [324ª] opções dependentes esmaecidas e desabilitadas (Configurações 2D/3D) -->
+<script src="js/config-resolucao-desenho.js"></script>   <!-- [324ª] desenho intuitivo da resolução de renderização (monitor com pixels) -->
+<script src="js/selo-resolucao-3d.js"></script>   <!-- [341ª] selo da resolução atual do 3D -->
+<script src="js/simulador-corte-3d.js"></script>   <!-- [300ª] janela com o desenho do que cada opção de corte faz -->
+<script src="js/lil-gui-compat.js"></script>   <!-- [244ª] painel de propriedades no estilo lil-gui (window.lil.GUI) -->
+<script src="js/outliner.js"></script>   <!-- [244ª] Outliner da cena (setores, chunks, estruturas/detalhes, olho e cursor) -->
+<script src="js/setores-debug.js"></script>   <!-- [245ª] setores no debug do 3D + editor de faces das caixas -->
+<script src="js/debug-visao-corte.js"></script>   <!-- [249ª] corte visto de fora: frustum, blocos e setores numa janela do debug -->
+<script src="js/debug-barra.js"></script>
+<script src="js/debug-visao-corte-2d.js"></script>   <!-- [252ª] corte visto de fora no mapa 2D -->   <!-- [252ª] barra de debug na lateral esquerda do Ver em 3D -->
+<script src="js/reproducao-3d.js"></script>   <!-- [311ª] um reprodutor por vez no 3D (selo "Tocando agora") e janelas arrastáveis sem pulo (Tour, Diretor, Construção) -->
+<script src="js/filme-construcao.js"></script>   <!-- [246ª] filme da construção (capítulos/takes, câmera fixa/personagem, passeio) -->
+<script src="js/construcao-mapa-pronto.js"></script>   <!-- [310ª] filme da construção de um mapa pronto: construções, fases de obra, grafo de apoio, capítulos e finalização (botão 🏗️ em Ferramentas) -->
+<script src="js/demonstracoes.js"></script>   <!-- [312ª] 🎬 Demonstração: lista de demonstrações (roteiro, mapas de demonstração em assets/demos, exemplos, meus mapas, .json), ficar ou voltar ao mapa de antes -->
+<script src="js/cinema-tour.js"></script>   <!-- [261ª] tour "espaçonave" pelo mapa + modo Diretor (tomadas, linha do tempo, gravação WebM) -->
+<script src="js/cinema-diretor-timeline.js"></script>   <!-- [309ª] Diretor: linha do tempo com trilhas (canais), cenas, miniaturas dos quadros, cursor só na régua, encaixe e desfazer -->
+<script src="js/cinema-render-video.js"></script>   <!-- [309ª] renderização do filme quadro a quadro em alta qualidade (MP4 H.264 / WebM VP9-VP8 / sequência PNG) -->
+<script src="js/animacao-filme.js"></script>   <!-- [311ª] câmeras do cenário nas tomadas e animação de objetos/câmeras (keyframes, trilho, carrossel) no filme do Diretor -->
+<script src="js/trilho-editor.js"></script>   <!-- [311ª] editor de trilhos no 2D e no 3D (trajeto do tour, trilhos de animação) -->
+<script src="js/objetos/od-campus-if.js"></script>   <!-- [240ª] gerador do campus IF-UFRGS (Campus do Vale) --><!-- /[161ª+] -->
+<script src="js/cabletray/ct-draw.js"></script>
+<script src="js/map2d-depth-renderer.js"></script>
 <script src="js/piso-custom-edit.js"></script>
 <script src="js/modeler/modeler-core.js"></script>
 <script src="js/email.js"></script>
@@ -809,6 +1237,7 @@
      execução — a ordem de carregamento não importa pra isso, é lookup
      tardio, mas mantém os módulos "irmãos" agrupados por clareza). -->
 <script src="js/serverprefs.js"></script>
+<script src="js/servidor-app.js"></script>   <!-- [322ª] app rodando por servidor: info da rede, mapas e fotos guardados na pasta storage/ (só o que mudou), restaurar da pasta -->
 <script src="js/p2p.js"></script>
 <script src="js/localbackup.js"></script>
 <script src="js/storagestatus.js"></script>
@@ -823,8 +1252,94 @@
 <script src="lib/codemirror/lib/codemirror.js"></script>
 <script src="lib/codemirror/mode/javascript/javascript.js"></script>
 <script src="js/mapview.js"></script>
+<script src="js/core/PainelHistorico.js"></script>   <!-- [235ª] Ctrl+Z/Ctrl+Y das janelas de propriedades -->
 <!-- [01/10/2026] js/mapview-camadas.js -- extraído de mapview.js (pedido verbatim: "Os códigos da janela 'Camadas' devem ser modulares e independentes o máximo possível do restante dos códigos do app." / "todo o app deve funcionar em 'file:///'"). Script comum (sem módulos ES). Carregado IMEDIATAMENTE depois de js/mapview.js. -->
 <script src="js/mapview-camadas.js"></script>
+<script src="js/mapa2d-utilidades.js"></script>   <!-- [255ª] mapa 2D: duplicados (cabeçalho), nomes dos objetos na grade, ΔX/ΔY no rodapé -->
+<script src="js/mapa2d-sem-salto.js"></script>   <!-- [348ª] o desenho do 2D não salta quando o rodapé da grade muda de altura -->
+<script src="js/preservar-2d.js"></script>   <!-- [350ª] galeria e Camadas intactas ao voltar do 3D; vista do 2D gravada para o recarregar -->
+<script src="js/janelas-modo-2d.js"></script>   <!-- [348ª] janelas que voltam ao entrar no Modo Desenho do 2D (configurável) -->
+<script src="js/celular-348.js"></script>   <!-- [348ª] celular: 3D sem botões amontoados, ℹ️ (F8), modo e Ver em 3D à vista, pinça no Modo Desenho com trava, layout Simples do 2D -->
+<script src="js/cabecalho-estavel-357.js"></script>   <!-- [357ª] cabeçalho 2D/3D: botões aparecem já nas posições finais -->
+<script src="js/cabecalho-imediato-359.js"></script>   <!-- [359ª] cabeçalho 2D/3D: botões de cara nas posições finais (moldes) + opção em ⚙️2D/⚙️3D -->
+<script src="js/campos-cor-359.js"></script>   <!-- [359ª] campos de cor: ↺ De fábrica, ⧉ Copiar e 📋 Colar -->
+<script src="js/mapa2d-reedicao-segura.js"></script>   <!-- [294ª] objeto em reedição (gizmo) nunca sai do mapa gravado; abrir a janela de outro elemento conclui a reedição -->
+<script src="js/mapa2d-desempenho.js"></script>   <!-- [260ª] 2D com milhares de objetos: quadro em cache no movimento, grade espacial, orçamento por prioridade -->
+<script src="js/barras-editor-2d.js"></script>   <!-- [335ª] editor do cabeçalho e do rodapé do mapa 2D -->
+<script src="js/mapa2d-geometria-gigante.js"></script>   <!-- [329ª] retângulos gigantes do 2D recortados na tela (zoom perto de 6400% sem travar: perna da viga-parapeito, ghosts) -->
+<script src="js/empilhar-ao-mover.js"></script>   <!-- [324ª] empilhar ao mover: opção global (todos / só os tipos marcados / desativado) -->
+<script src="js/mover-junto-sem-empilhar.js"></script>   <!-- [347ª] Mover tudo junto sem empilhar (durante e logo depois) -->
+<script src="js/porta-cor-unica.js"></script>   <!-- [347ª] porta: um campo só de cor da folha + De fábrica -->
+<script src="js/teclas-presas.js"></script>   <!-- [347ª] nenhuma tecla presa no 3D (iframe, foco, Esc) -->
+<script src="js/bandejas-3d.js"></script>   <!-- [347ª] bandejas de botões do 3D (cabeçalho ↔ Ferramentas, ordem, seção) -->
+<script src="js/segurar-arrastar.js"></script>   <!-- [347ª] segurar um botão e arrastá-lo como cartão entre o cabeçalho do 3D e as Ferramentas -->
+<script src="js/planta-3d.js"></script>   <!-- [347ª] botão Planta (vista de cima com corte) no 3D -->
+<script src="js/mostrar-tipos-3d.js"></script>   <!-- [348ª] 👁️ Mostrar: exibir/ocultar tipos de peças no 3D, como na extensão -->
+<script src="js/marcas-3d.js"></script>   <!-- [349ª] marcas de tamanho fixo na tela presas a pontos do cenário (destaque de dispositivo, raio dos andares) -->
+<script src="js/planta-janela-3d.js"></script>   <!-- [349ª] janela de controles da Planta: andares (Config. 2D ou raio vertical), giro, zoom, renderização especial, Mostrar -->
+<script src="js/transicao-cena.js"></script>   <!-- [347ª] remontar a cena sem tranco: juntar pedidos, quadro congelado que esmaece, shaders compilados em segundo plano -->
+<script src="js/medidas-profundidade.js"></script>   <!-- [347ª] medidas escondidas pela profundidade da GPU -->
+<script src="js/exportar-mapa-inteiro.js"></script>   <!-- [347ª] exportar o mapa inteiro (abas/pastas/camadas/seleção) para Blender e CAD -->
+
+<script src="js/camadas-trava.js"></script>   <!-- [224ª] camada bloqueada não aceita nenhuma alteração (guarda na gravação + painéis travados) -->
+<!-- [227ª] Camadas: árvore (abas/grupos/pasta), grade com mesclas e janela do grupo — lógica separada do DOM -->
+<script src="js/camadas/GridMatrixParser.js"></script>
+<script src="js/camadas/LayerTree.js"></script>
+<script src="js/camadas/GroupLayerSettings.js"></script>
+<script src="js/camadas/LayerPanelManager.js"></script>
+<script src="js/camadas/camadas-estrutura.js"></script>   <!-- [284ª] foco/copiar-colar de camada, pasta e aba; bloquear a aba/pasta inteira; mover tudo junto -->
+<script src="js/mover-tudo-junto.js"></script>   <!-- [313ª] "Mover tudo junto": faixa de aviso no 2D/3D, seleção imediata e painel para mover no 3D -->
+<script src="js/ao-abrir-painel.js"></script>   <!-- [332ª] acréscimos das janelas de propriedades na hora em que a janela aparece -->
+<script src="js/edicao-3d-selecao.js"></script>   <!-- [329ª] Ver em 3D: submodo 🎯 Selecionar pela mira + copiar/colar/recortar/excluir (barra e Ctrl+C/V/X/Del); botão Copiar no topo das janelas de propriedades -->
+<script src="js/destaque-nao-verificado.js"></script>   <!-- [330ª] caixa 🚩 Não verificado nas propriedades (destaque vermelho no 2D) -->
+<script src="js/portas-duas-folhas.js"></script>   <!-- [330ª] duplo clique na folha certa das portas de 2 folhas -->
+<script src="js/parede-faces-ab-grade.js"></script>   <!-- [330ª] face A e face B da parede na grade (e no ghost) -->
+<script src="js/paredes-359.js"></script>   <!-- [359ª] parede: topo inclinado, aberturas (como no Pilar) e face A/B no 3D -->
+<script src="js/parede-360.js"></script>   <!-- [360ª] paredes: união só explícita, faces individuais, 4 pontos -->
+<script src="js/portas-marco-cor.js"></script>   <!-- [331ª] marco das portas (medidas, tom, posição da folha) e peças soltas das aberturas -->
+<script src="js/porta-abertura-angulo.js"></script>   <!-- [334ª] porta: ângulo máximo, abertura deslizante e script de abrir/fechar -->
+<script src="js/portas-macaneta-grade.js"></script>   <!-- [334ª] portas: maçaneta (tipos/sem/furo do trinco), acabamento de madeira com cor, Porta 19 de grade -->
+<script src="js/portas-furos-reais.js"></script>   <!-- [341ª] furos de verdade na folha (sem maçaneta / sem trinco) -->
+<script src="js/portas-marco-folha-vao.js"></script>   <!-- [335ª] portas: trocar/ligar marco, folha e folga, vão = marco, mais detalhe no 2D -->
+<script src="js/portas-aparencia-sem-refazer-parede.js"></script>   <!-- [341ª] mudar a aparência da porta sem refazer a parede -->
+<script src="js/portas-planta-2d-do-3d.js"></script>   <!-- [341ª] desenho 2D das portas tirado do próprio 3D -->
+<script src="js/portas-janelas-354.js"></script>   <!-- [354ª] lote F: Unir à parede sempre à mão (e escolhendo a parede), porta/janela solta quando a parede some, marco em U das portas, marco das janelas -->
+<script src="js/ocultos-colisao.js"></script>   <!-- [331ª] ocultos: só invisíveis ou invisíveis e sem colisão -->
+<script src="js/workspace-mapa-3d.js"></script>   <!-- [332ª] Workspace: o Ver em 3D acompanha a troca de mapa -->
+<script src="js/personagem-sincronia-2d-3d.js"></script>   <!-- [333ª] personagem: 2D → 3D e 3D → 2D (controles no cabeçalho do 2D) -->
+<script src="js/historico-adicoes-3d.js"></script>   <!-- [334ª] adições no Ver em 3D entram no histórico (Ctrl+Z / Ctrl+Y) -->
+<script src="js/parede-dividir.js"></script>   <!-- [332ª] vértice no meio da parede: articulação ou divisão -->
+<script src="js/parede-medida-ao-arrastar.js"></script>   <!-- [334ª] medida da parede enquanto se arrasta um vértice -->
+<script src="js/camadas-arrastar-rolar.js"></script>   <!-- [329ª] janela Camadas: botão ✋/↕️ — arrastar reposiciona as camadas ou rola a lista -->
+<script src="js/apoio-laje-3d.js"></script>   <!-- [314ª] alinhamento automático ao piso no 3D (Box3 + TWEEN, modo todos/lista) -->
+<script src="js/altura-y.js"></script>   <!-- [286ª] mapa 2D: PageUp/PageDown sobem/descem a seleção (eixo Y do 3D); "↕ Altura (Y)" no Mover tudo junto da aba/pasta -->
+<script src="js/colar-imediato.js"></script>   <!-- [286ª] colar um valor num campo das propriedades aplica na hora -->
+<script src="js/ui-ajustes.js"></script>   <!-- [286ª] ajustes de interface (janela da porta sem espaços vazios) -->
+<script src="js/agrupar.js"></script>   <!-- [286ª] agrupar/desagrupar objetos (Ctrl+G / Ctrl+Shift+G, botões na barra de seleção) -->
+<script src="js/editor-texturas.js"></script>   <!-- [286ª] editor de texturas procedurais (ruído, Perlin, padrões, cores, vidro, sombras) e aplicação triplanar em qualquer objeto -->
+<script src="js/bandeja-lateral.js"></script>   <!-- [287ª] bandeja lateral direita do 2D: à frente, rolagem com degradê, cabe na parte visível -->
+<script src="js/camadas-selecao.js"></script>   <!-- [287ª] Camadas: selecionar todos os objetos da aba/pasta/camada (☑, Ctrl+A) -->
+<script src="js/grupos-3d.js"></script>   <!-- [287ª] Grupos no 3D: destaque roxo de todos os membros, cartão do grupo (Alt + clique = só o objeto); 2D: campos do membro esmaecidos --> 
+<script src="js/clipboard-abas.js"></script>   <!-- [288ª] copiar e colar entre abas/navegadores pela área de transferência (pacote JSON + localStorage) -->
+<script src="js/clipboard-estrutura-abas.js"></script>   <!-- [324ª] copiar/colar entre abas do navegador: camada, pasta, aba (com tudo dentro) e cópias grandes (imagens) -->
+<script src="js/personagem-recarga.js"></script>   <!-- [288ª] personagem volta para onde estava depois de recarregar (estado por mapa guardado ao parar e ao sair do 3D) -->
+<script src="js/medida-extras.js"></script>   <!-- [288ª] Medida: imagens no hover (embutidas ou vínculo com Mapa → Fotos) e descrição visível com posição/caixa -->
+<script src="js/rotulos3d.js"></script>   <!-- [289ª] medidas do 3D desenhadas na cena (sprites com canvas), não mais HTML/CSS -->
+<script src="js/piso-recortes.js"></script>   <!-- [289ª] Piso: lista dos recortes na janela de propriedades (destacar, excluir, novo) -->
+<script src="js/bezier-editor.js"></script>   <!-- [289ª] Janela "Curva Bézier" (pontos de controle) da Cúpula de fechamento e das Coberturas em arco -->
+<script src="js/piso-regioes.js"></script>   <!-- [290ª] Piso: regiões com outra textura e contorno de concreto em volta dos pilares (2D e 3D) -->
+<script src="js/piso-volumes.js"></script>   <!-- [291ª] Piso: volumes de recorte (cilindro, esfera, cone, pirâmide, caixa) com orientação e ghost -->
+<script src="js/desempenho.js"></script>   <!-- [292ª] aquecedor de shaders/texturas em segundo plano (sem travar ao voltar a andar), medidas distantes ocultas/simplificadas, neblina no limite da cena -->
+<script src="js/oclusao-cena.js"></script>   <!-- [293ª] corte por oclusão das paredes: o que está atrás de uma parede não é desenhado -->
+<script src="js/shaders-cenario.js"></script>   <!-- [293ª] shaders do cenário: completos / simples (Lambert) / mínimos (matcap, sem luzes) -->
+<script src="js/parede-pontas.js"></script>   <!-- [284ª] parede: arrastar as pontas no 2D e seção Posição (X, Z, pontas, andar, Y global/local) na janela -->
+<script src="js/parede-vinculos.js"></script>   <!-- [288ª] parede: desconectar/reconectar pontas, unir vértices com confirmação, ponta ligada à aresta, atrações no cabeçalho, hover com preenchimento e contorno -->
+<script src="js/parede-uniao.js"></script>   <!-- [326ª] paredes: pontas no mesmo x/z só se unem na mesma camada/andar/altura (ou por escolha), pergunta ao unir, desunir/unir no cabeçalho -->
+<script src="js/parede-vertices.js"></script>   <!-- [326ª] paredes: botão ◉ Vértices no cabeçalho do 2D (bolinhas e área de clique das pontas) -->
+<script src="js/parede-faces.js"></script>   <!-- [326ª] parede: material e cor próprios na face B (3D por face) -->
+<script src="js/parede-pintura-357.js"></script>   <!-- [357ª] parede: a cor como pintura por cima da textura ou só a cor -->
+<script src="js/perpendicular.js"></script>   <!-- [285ª] Trena/Traço guia: perpendicular com prolongamentos, modos "último cruzado"/"mais próximo", limite e símbolo de ângulo reto -->
+<script src="js/otimizador-fps.js"></script>   <!-- [227ª] cartão de otimização progressiva quando o FPS fica baixo (2D e 3D) -->
 <!-- [20/09/2026 UTC] js/mapview-rede-2d.js -- extraído de mapview.js
      (pedido verbatim: "deixe apenas o core do projeto quanto ao Mapa").
      Cobre os cabos entre portas do editor 2D: desenho (Map2DRenderer,
@@ -840,11 +1355,42 @@
 <script src="js/trena3d-icons.js"></script>
 <script src="js/trena3d.js"></script>
 <script src="js/view3d.js"></script>
+<script src="js/building-baking.js"></script>   <!-- [215ª] BuildingBakingManager: fusão de geometria (MergedMesh + InstancedMesh) dos prédios de peças, BVH, desmembramento no Modo Edição -->
+<script src="js/subsolo.js"></script>   <!-- [220ª] construção subterrânea: escavar/aterrar células de terra abaixo do chão -->
+<script src="js/divisorias.js"></script>   <!-- [220ª] divisórias corporativas modulares (eucatex, vidro, compensado, PVC) -->
+<script src="js/divisoria-desenho-2d.js"></script>   <!-- [341ª] desenho 2D da divisória com balcão -->
 <script src="js/view3d-rede.js"></script>
+<script src="js/interacao.js"></script>   <!-- [222ª] interação geral (E): gavetas/portas que abrem e guardam objetos, bancada com tomadas, cadeiras (levantar/sentar) -->
+<script src="js/mira-precisa-partes.js"></script>   <!-- [335ª] mira precisa: regra para partes interagíveis próximas, contorno da peça mirada, tomadas da Mesa 3 -->
+<script src="js/sessao-gravador.js"></script>   <!-- [222ª] 🎥 captura de sessão do 3D (posições, FPS, estados + mapa) e reprodução -->
+<script src="js/atualizacao-incremental-3d.js"></script>   <!-- [296ª] refazer só o objeto que mudou (o que está fora da vista espera) -->
+<script src="js/render-realista.js"></script>   <!-- [296ª] render super-realista progressivo (path tracing em blocos, janela com pan/zoom, neblina opcional) -->
+<script src="js/camadas-3d.js"></script>   <!-- [222ª] 🗂️ janela Camadas dentro do "Ver em 3D" (estado próprio) -->
+<script src="js/hud-3d.js"></script>   <!-- [236ª] informações do rodapé do 3D controláveis (F8) -->
+<script src="js/interagir-objeto.js"></script>   <!-- [224ª] botão "Interagir" (Apresentação / Acessar modelos › Ver em 3D): objeto no Ver em 3D com personagem, num mapa de ensaio fora do banco -->
+<script src="js/fusao-objetos.js"></script>   <!-- [225ª] fundir/desfundir objetos numa malha só (1 draw call por material) -->
+<script src="js/sem-texturas.js"></script>   <!-- [227ª] opção de desligar as texturas dos objetos (só cor média) -->
+<script src="js/lowpoly.js"></script>   <!-- [228ª] versão low poly de todos os objetos (Configurações 3D › Modelos 3D) -->
 <script src="js/rede-docs.js"></script>
+<script src="js/railing-docs.js"></script>
 <script src="js/ap-docs.js"></script>
 <script src="js/scripts-docs.js"></script>
-<script src="js/hardware-docs.js"></script>
+<!-- [253ª] API de scripts do app (window.app, estilo bpy do Blender): executor protegido (estende o ScriptSandboxEngine de js/script-sandbox.js),
+     a API (usa Cena/TituloScript/Mapping/MapView/View3D, por isso depois deles) e a janela "Console de scripts". -->
+<script src="js/core/ScriptSandboxEngine.js"></script>
+<script src="js/core/AppRuntimeAPI.js"></script>
+<script src="js/console-scripts.js"></script>
+<!-- [253ª] suíte de escritório: núcleo, motor de textura (folha em canvas → CanvasTexture), processador de texto, planilha, editor de conteúdo
+     de murais/placas/folhas e a integração (PCs simulados, impressão, biblioteca no mapa, app.office). Depois de os-apps.js e da API de scripts. -->
+<script src="js/os-simulators/app-office-core/OfficeCore.js"></script>
+<script src="js/os-simulators/app-office-core/OfficeTextureEngine.js"></script>
+<script src="js/os-simulators/app-doc-writer/DocWriter.js"></script>
+<script src="js/os-simulators/app-sheet-calc/SheetCalc.js"></script>
+<script src="js/os-simulators/app-sheet-calc/planilha-funcoes-350.js"></script>   <!-- [350ª] ~95 funções novas na Planilha e a ajuda ao digitar (como no Google Planilhas) -->
+<script src="js/os-simulators/app-office-core/EditorConteudo.js"></script>
+<script src="js/os-simulators/app-office-core/OfficeSuite.js"></script>
+<script src="js/os-simulators/app-office-core/arquivos-dialogo-350.js"></script>   <!-- [350ª] janela Abrir/Salvar como do SO (pastas, Área de trabalho, extensões, ícones, Excluir) e o disco do app -->
+<script src="js/os-simulators/app-office-core/escritorio-apps-350.js"></script>   <!-- [350ª] Documento, Planilha, Desenho, Imagem e Anotador como programas separados; Desenho nos PCs simulados -->
 <!-- NOVO (08/09/2026), pedido verbatim: "Será o 'Info'." — módulo novo
      (window.InfoBar) que mostra título + botões 👁️/⚙️ dentro de uma divisão
      do Workspace, reaproveitando os mesmos handlers do cabeçalho global (ver
@@ -864,7 +1410,109 @@
      core.js (usa Engine3D e Modeler3D) e antes de app.js (que referencia
      Modelos3DView direto no literal de views, ver app.js — precisa já
      existir como global nesse ponto). -->
+<script src="js/objdocs-dados.js"></script>   <!-- [208ª] textos da documentação dos objetos -->
+<script src="js/objdocs.js"></script>   <!-- [208ª] janela de documentação + renderizações no estúdio 3D -->
+<script src="js/botao-documentacao.js"></script>   <!-- [314ª] botão 📖 Documentação em toda janela de propriedades (2D e cartões do 3D) -->
+<script src="js/exportar-objeto.js"></script>   <!-- [322ª] 📤 Exportar objeto: .json do app (reconhecido na importação), .glb/.gltf, .obj+.mtl, .stl, .ply, .dae -->
+<script src="js/doc-app-dados.js"></script>   <!-- [267ª] documentação do app: áreas, dicas de uso e prompt de IA -->
+<!-- [347ª] js/doc-app-inventario.js (inventário gerado dos botões e opções, 1,5 MB, só dados) saiu da fila de abertura: carrega em segundo plano depois que o app abre — ver js/abertura-rapida.js. -->
+<script src="js/doc-app.js"></script>   <!-- [267ª] documentação do app (Configurações 2D) e modo apresentação -->
+<script src="js/pdf-352.js"></script>   <!-- [352ª] PDF (jsPDF): documentação em PDF, programa 📕 PDF do Escritório e app 📕 PDF dos PCs -->
+<script src="js/doc-app-dicas.js"></script>   <!-- [348ª] Documentação: destaque do índice ao rolar, índice de largura fixa e ⭐ Dicas personalizadas -->
+<script src="js/doc-app-lista-personalizada.js"></script>   <!-- [338ª] lista personalizada da documentação (escolher na tela, apresentar, copiar, baixar) -->
+<script src="js/metro/metro-dados.js"></script>   <!-- [268ª] simulador de metrô: estilos (NY, Paris, SP, Rio, Londres, Moscou, Tóquio), métodos de obra, tarifas, história -->
+<script src="js/metro/metro-rede.js"></script>   <!-- [268ª] malha: traçado, níveis das estações, layout, rotas, gerador da cidade -->
+<script src="js/metro/metro-sim.js"></script>   <!-- [268ª] operação: trens, sinalização (bloco/CBTC), passageiros, tarifas, obras -->
+<script src="js/metro/metro-3d-pecas.js"></script>   <!-- [268ª] peças 3D: estações, túneis, vias, entradas, composições -->
+<script src="js/metro/metro-3d.js"></script>   <!-- [268ª] metrô no Ver em 3D: streaming, física, catracas, embarque, anúncios -->
+<script src="js/metro/metro-mapa.js"></script>   <!-- [268ª] mapa da malha e editor da empresa; malha na planta 2D -->
+<script src="js/objetos/od-empresa-metro.js"></script>   <!-- [268ª] empresa do metrô (SUBTERRA): sede com CCO, gerar cidade metropolitana -->
 <script src="js/modelos3d.js"></script>
+<script src="js/galeria-modelos.js"></script>   <!-- [220ª] "Acessar modelos" em galeria: objetos e variações renderizados num cenário à parte -->
+<script src="js/familias-objetos-350.js"></script>   <!-- [350ª] famílias do catálogo (gabinete = pc, monitor, teclado, mouse): sinônimos na busca, numeração e Variações entre tipos -->
+<script src="js/galeria-selecionar-objeto.js"></script>   <!-- [334ª] Galeria: Selecionar este objeto -->
+<script src="js/galeria-pecas-pausa.js"></script>   <!-- [329ª] Acessar modelos: portas numeradas, peças Porta/Janela na Apresentação/Interagir, Usar no mapa e mapa de trás parado -->
+<script src="js/objetos-render-2d.js"></script>   <!-- [252ª] janela Objetos do 2D: ícones em render 3D (folha guardada) + prévia do selecionado -->
+<script src="js/selecao-tipo-com-previa.js"></script>   <!-- [333ª] Tipo/Modelo: lista com o render de cada opção ao passar o cursor -->
+<script src="js/numeracao-armarios-janelas.js"></script>   <!-- [334ª] armários e janelas numerados -->
+<script src="js/armario-metalico-opcoes.js"></script>   <!-- [335ª] armários metálicos: furos, parafusos, diagonais por vão e reforços -->
+<script src="js/objeto-cor-material-clareza.js"></script>   <!-- [335ª] cor/material/textura: o que vale onde, textura no 3D, cor de fábrica -->
+<script src="js/opcoes-por-modelo.js"></script>   <!-- [335ª] cada opção da porta/janela vale só para os modelos certos -->
+<script src="js/vista-2d-exportada.js"></script>   <!-- [336ª] mapa exportado com o zoom e a câmera do 2D -->
+<script src="js/lista-objetos-modelos.js"></script>   <!-- [336ª] lista dinâmica de objetos e quantidade de modelos -->
+<script src="js/portas-copias-soltas.js"></script>   <!-- [336ª] portas/janelas: pose guardada e cópias soltas em cima das originais -->
+<script src="js/vidros-renderizacao.js"></script>   <!-- [336ª] ver através do vidro: oclusão, ordem dos transparentes e estudo -->
+<script src="js/config3d-dependencias.js"></script>   <!-- [336ª] Configurações 3D: opção dependente fica esmaecida e desativada -->
+<script src="js/modo-so-visualizacao.js"></script>   <!-- [337ª] modo só visualização do Ver em 3D e lista de otimizações (app e mapa) -->
+<script src="js/otimizacoes-milhares-objetos.js"></script>   <!-- [340ª] ajustes para mapas com milhares de objetos (ritmo da lógica, mira, detalhe do 2D, assar o que falta) -->
+<script src="js/busca-geral.js"></script>   <!-- [340ª] busca geral nos mapas: objetos por nome, tipo, IP, MAC, peças e qualquer texto; salas, prédios, pastas e camadas; voo até o achado -->
+<script src="js/editor-edificio-if.js"></script>   <!-- [337ª] editor de prédio no padrão do IF-mapa (pastas, camadas, salas mobiliadas, prévia 2D/3D) -->
+<script src="js/editor-edificio-modelos-if.js"></script>   <!-- [339ª] modelos das abas escadas e rampa do IF-mapa (editor de prédios) -->
+<script src="js/editor-edificio-escadas-banheiros.js"></script>   <!-- [339ª] escadas, rampas, banheiros e água/esgoto do editor de prédios -->
+<script src="js/editor-edificio-eletrica.js"></script>   <!-- [341ª] elétrica por andar no editor de prédios -->
+<script src="extensoes/extensao-znuny/js/mapa-simples-exportar.js"></script>   <!-- [342ª] mapa simples (só caixas) para o visualizador leve e a extensão do Znuny: navegável (detalhe perto) e lowpoly extremo -->
+<script src="js/extensoes-nomes-354.js"></script>   <!-- [354ª] lote H: nomes dos prédios e das salas no mapa clicável das extensões -->
+<script src="js/compilador-cena-354.js"></script>   <!-- [354ª] lote I: compilador de cena (fusão, instâncias, PVS por raios, sombra/matrizes congeladas) -->
+<script src="js/fotos-botoes-355.js"></script>   <!-- [355ª] Fotos: botões numa linha (só ícone ou rolar) -->
+<script src="js/config-atreladas-355.js"></script>   <!-- [355ª] Configurações: lista das opções que mudaram junto -->
+<script src="js/mapa-simples-janela.js"></script>   <!-- [342ª] janela 🧊 Mapa simples (botão na janela Camadas): quanto ficou, baixar e ver as duas versões -->
+<script src="js/voo-teclado-3d.js"></script>   <!-- [343ª] voo pelo teclado com a gravidade desligada, como no Voar do visualizador leve (opção nas Configurações 3D, padrão desligado) -->
+<script src="js/porta-grade-junto.js"></script>   <!-- [343ª] porta de grade junto de uma porta que já existe, do lado escolhido ("Porta.035 ... para o lado sul") -->
+<script src="js/nomes-unicos.js"></script>   <!-- [346ª] nomes únicos como no Blender (sufixo pelo nome-base) e aviso com 'Renomear' para mapas antigos com nomes repetidos -->
+<script src="js/parede-nome-inverter.js"></script>   <!-- [346ª] parede: campo Nome na janela de propriedades e ⇆ Inverter a parede (face A ↔ face B, seta da grade vira junto) -->
+<script src="js/lista-ordenavel.js"></script>   <!-- [346ª] lista ordenável (arrastar e soltar) -->
+<script src="js/hud-metricas.js"></script>   <!-- [346ª] HUD de performance configurável + faixa de informações do 3D -->
+<script src="js/adaptativo-prioridades.js"></script>   <!-- [346ª] campos adaptativos com prioridade, rodízio e novos campos -->
+<script src="js/blocos-natureza.js"></script>   <!-- [346ª] blocos: Escavar/Aterrar no rodapé, acima do chão, materiais e natureza -->
+<script src="js/subsolo-359.js"></script>   <!-- [359ª] escavar com o material saindo, tampa da areia, chão abaixo de zero na escavação, enterrados fora do desenho -->
+<script src="js/ver-tudo-3d.js"></script>   <!-- [346ª] botão Ver tudo no cabeçalho do 3D -->
+<script src="js/janelas-objeto.js"></script>   <!-- [346ª] Especificações/Histórico em janelas, ficha do dispositivo -->
+<script src="js/malha-contagem-350.js"></script>   <!-- [350ª] faces, arestas, vértices e triângulos de cada objeto (ficha e apresentação da galeria) -->
+<script src="js/busca-inteligente.js"></script>   <!-- [346ª] busca inteligente de rede (IP/MAC/máscara) -->
+<script src="js/mira-vaos-porta-janela.js"></script>   <!-- [344ª] mira: o vão da porta/janela não é parede (paredes assadas) e a porta é testada pela malha de verdade -->
+<script src="js/portas-359.js"></script>   <!-- [359ª] portas: ghost do tipo, posição entre as faces, trancas da Porta 16, prendedor de piso, abrir/fechar embutido -->
+<script src="js/ghost-abertura-3d-359.js"></script>   <!-- [359ª] Modo Edição: ghost da porta/janela de verdade na parede apontada -->
+<script src="js/mapa2d-360.js"></script>   <!-- [360ª] mapa 2D: sobrepostos (teclado, botões, lista), atalhos, setas nos campos, gizmo dos deltas, escavações/blocos no 2D, faces A/B de todas, A|B e ⇆, Trena, Fotos -->
+<script src="js/objetos/estrutura-360.js"></script>   <!-- [360ª] patamar, escada, peitoril em graus, viga encostar, tesoura 1 água, telhado avulso -->
+<script src="js/objetos/casa-360.js"></script>   <!-- [360ª] colchão, roupeiro (abrir/fechar, cabides, roupas, tipos), fruteiras, geladeira expositora, chuveiros -->
+<script src="js/objetos/rua-360.js"></script>   <!-- [360ª] placas de trânsito (haste, semipórtico, pórtico) e grama em rolo/placas -->
+<script src="js/objetos/adaptadores-360.js"></script>   <!-- [360ª] adaptadores (informática, elétrica, hidráulica) funcionais -->
+<script src="js/objetos/telefonia-360.js"></script>   <!-- [360ª] PABX com mais ramais, telefones IP e o painel de cada telefone (DTMF) -->
+<script src="js/objetos/aeronaves-360.js"></script>   <!-- [360ª] aeronaves -->
+<script src="js/objetos/aeronaves-estudo-360.js"></script>   <!-- [360ª] modo estudo das aeronaves -->
+<script src="js/noticias-360.js"></script>   <!-- [360ª] Diário do Catálogo: notícias -->
+<script src="js/copiar-terreno-360.js"></script>   <!-- [360ª] copiar/colar com terreno + barra da ferramenta no 3D -->
+<script src="js/shell-ocultar-361.js"></script>   <!-- [361ª] ocultar cabeçalho/rodapé (borda e botão ⇕) -->
+<script src="js/notificacoes-361.js"></script>   <!-- [361ª] histórico de notificações -->
+<script src="js/scripts-padrao-361.js"></script>   <!-- [361ª] Scripting.evitarAcaoPadrao e gatilho Ao interagir (E) -->
+<script src="js/hit-formato-361.js"></script>   <!-- [361ª] hit test conforme o formato -->
+<script src="js/mapa2d-361.js"></script>   <!-- [361ª] medidas nas réguas, grade alto contraste, rodapé, mover selecionados -->
+<script src="js/camadas-estilo-361.js"></script>   <!-- [361ª] estilo das camadas e controle das escavações -->
+<script src="js/painel-estavel-361.js"></script>   <!-- [361ª lote B] janelas de propriedades sem pular a rolagem -->
+<script src="js/colar-aberturas-361.js"></script>   <!-- [361ª lote B] colar com portas e janelas (Ctrl+Shift+V) -->
+<script src="js/parede-perfil-361.js"></script>   <!-- [361ª lote C] parede: editor do perfil (vértices, aberturas, janela à parte, orbs no 3D, linhas guia) -->
+<script src="js/parede-361.js"></script>   <!-- [361ª lote C] parede: faces uma a uma, A|B no 3D, nomes no unir/soltar, linhas guia opcionais, alinhar -->
+<script src="js/parede-fusao-361.js"></script>   <!-- [361ª lote C] fusão e desfusão de paredes -->
+<script src="js/janelas-361.js"></script>   <!-- [361ª lote D] janelas: vidro em todas, folha fixa/que abre, veneziana 13, grade, editor da janela 16 -->
+<script src="js/macanetas-361.js"></script>   <!-- [361ª lote D] maçanetas: tipos, por lado e folha, rosetas, objeto Maçaneta, marcos sem z-fighting -->
+<script src="js/mapa2d-zoom-361.js"></script>   <!-- [361ª lote E] 2D no zoom máximo: tracejado recortado na tela + quadro lento no gravador -->
+<script src="js/estrutura-telhado-361.js"></script>   <!-- [361ª lote E] madeiras do telhado, estrutura da cobertura, Telha, Telhado, orbs da cumeeira, tijolos como textura -->
+<script src="js/objetos/madeiras-361.js"></script>   <!-- [361ª, lote F] madeiras: 24 espécies na biblioteca, árvores, peças e modo estudo -->
+<script src="js/objetos/objetos-361f.js"></script>   <!-- [361ª, lote F] prendedor, bandeja, forma, centrífuga, autoclave, cortina ao vento, motor trifásico, redução, eixo, hélice -->
+<script src="js/objetos/fauna-361.js"></script>   <!-- [361ª, lote G] fauna e flora: animais filhote/adulto com vida própria, aves, insetos, aranhas e teias, flores -->
+<script src="js/objetos/colmeia-formigueiro-361.js"></script>   <!-- [361ª, lote G] colmeia com o mundo por dentro, formigueiro com túneis, robôs abelha e formiga assumíveis -->
+<script src="js/ocultos-processamento.js"></script>   <!-- [344ª] camadas ocultas: conferência do que sai do processamento + colisão lateral da parede oculta (só invisível) e mira (sem colisão) -->
+<script src="js/janelas-ferramentas-3d.js"></script>   <!-- [344ª] apoio das ferramentas novas do Ver em 3D: botões em ➕ › Ferramentas e janelas flutuantes -->
+<script src="extensoes/extensao-znuny/js/inventario-rede.js"></script>   <!-- [344ª] a lista de campos do dispositivo (a mesma da extensão), para o painel 🧾 Campos dos dispositivos -->
+<script src="js/modo-simples-3d.js"></script>   <!-- [344ª] 🧊 Modo simples no Ver em 3D (caixas, níveis, automático até 30 fps, Planta, Dispositivos) e 🧾 Campos dos dispositivos -->
+<script src="js/dispositivos-3d.js"></script>   <!-- [349ª] 🖧 Dispositivos do próprio Ver em 3D: lista flutuante, ir até, destaque e ficha (mesmos dados do Modo simples) -->
+<script src="js/mapa-como-esta.js"></script>   <!-- [347ª] mapa "como está" (peças do 3D) para a extensão e o Modo simples -->
+<script src="js/mapas-servidor-348.js"></script>   <!-- [348ª] Mapa simples: escolher .json/.js e gravar direto na extensão; mapas do navegador e do servidor com selo e cópia -->
+<script src="js/construtor-extensoes.js"></script>   <!-- [349ª] 🧩 Construtor de extensões: um botão gera os mapas e a configuração das extensões a partir do mapa aberto; nomes, passos, salas, especificação, institutos, botões e prévia -->
+<script src="js/exportar-cena-3d.js"></script>   <!-- [344ª] 📦 Exportar cenário 3D (.glb ou .obj + .mtl): tudo, só o visível ou só uma aba -->
+<script src="js/painel-depuracao.js"></script>   <!-- [344ª] 🐞 Painel de depuração (janela: quadro, mira, contagens, salas, controles por prédio) e o objeto 3D painel-depuracao -->
+<script src="js/chuva-torrencial.js"></script>   <!-- [336ª] chuva torrencial na GPU (cortinas, respingos, abrigo por mapa de alturas) -->
+<script src="js/chuva-3d.js"></script>   <!-- [345ª] chuva de temporal em 3D de verdade: gotas presas ao mundo também na altura, respingos onde e quando a gota cai, mesmo relógio, sem cortinas -->
 <script src="js/search.js"></script>
 <script src="js/verlistasimples.js"></script>
 <script src="js/exportdeps.js"></script>
@@ -876,6 +1524,7 @@
      `RECEIVE_NODE_BUNDLE` no lugar do texto que tinha embutido antes). -->
 <script src="js/serverbundles/receive-php-bundle.js"></script>
 <script src="js/serverbundles/receive-node-bundle.js"></script>
+<script src="js/core/ArchiveCodec.js"></script>   <!-- [235ª] compactados do backup (.zip/.7z/.rar/.tar/.gz/.xz) e classificação mapa × outro conteúdo -->
 <script src="js/settings.js"></script>
 <!-- [26/09/2026] NOVO -- personagem (posição/apontamento de câmera) guardado junto com cada mapa (exportar/importar/trocar de mapa). -->
 <script src="js/personagem-mapa.js"></script>
@@ -890,17 +1539,29 @@
      ClassicMode.restoreFromSettings() no boot e liga o botão 🔀 do
      cabeçalho). -->
 <script src="js/classicmode.js"></script>
+<script src="js/workspace-troca-layout.js"></script>   <!-- [324ª] Clássico ⇄ Workspace: telas da esquerda/direita por modo, manter a ativa, voltar à esquerda/direita/última em foco -->
+<script src="js/tela-espera.js"></script>   <!-- [285ª] tela de espera cinematográfica (diretor de câmera com takes em órbita, troca de mapas com fade, protetor de tela após tempo parado) -->
 <!-- NOVO (09/09/2026), pedido verbatim: "Fiz atualizações no app vanishCam
      que agora podem servir-nos aqui [...] deve abrir a tela do vanishCam
      dentro do app 'catalogacao-itens' com código local." — versão nova do
-     vanishCam (pasta `vanishcam/`, copiada de '..\..\vanishCam\outputs',
+     vanishCam (pasta `vendor/vanishcam/`, copiada de '..\..\vanishCam\outputs',
      ver js/mapview.js _openVanishCamScreen) já vem com uma API própria de
-     integração (js/embed-api.js, ver vanishcam/README-embed.md) — só esta
+     integração (js/embed-api.js, ver vendor/vanishcam/README-embed.md) — só esta
      1 linha é necessária aqui; vanishCamMount() busca/injeta o resto
-     (HTML/CSS/demais .js) sozinho, direto da pasta vanishcam/, na hora em
+     (HTML/CSS/demais .js) sozinho, direto da pasta vendor/vanishcam/, na hora em
      que é chamado (nunca na carga da página) — atualizar o vanishCam
      continua sendo só substituir os arquivos dessa pasta, sem tocar aqui. -->
-<script src="vanishcam/js/embed-api.js"></script>
+<script src="vendor/vanishcam/js/embed-api.js"></script>
+<script src="js/vanishcam-foto.js"></script>   <!-- [302ª] tela do VanishCam aberta por uma foto do mapa (saiu do mapview.js; módulo vanishcam) -->
+<!-- [301ª] NOVO — pedido verbatim: "Implemente, no app, a capacidade de poder exportar uma versão do app, usando os próprios arquivos, de forma comprimida." — janela 📦 Exportar versão do app (Configurações), ver js/exportar-app.js -->
+<script src="js/arquivos-app.js"></script>   <!-- [313ª] ler os próprios arquivos do app: direto no servidor (lista em memória) ou pela pasta do app já escolhida (file:///) -->
+<script src="js/exportar-app.js"></script>
+<!-- [302ª] NOVO — pedido verbatim: "Deve ser possível apenas exportar o 3D ('Ver em 3D'), apenas a 'Planta baixa' (2D), apenas o 'Ruidário', apenas o 'vanishCam', sem ter um que 'sempre vai junto'. Ao importar .json, o app deverá implementar o que conseguir ler naquela versão reduzida em que se encontra."
+     telas-modulos.js: rodapé e telas conforme os módulos (Mapa→Fotos sem a Planta baixa, Ruidário e VanishCam em telas próprias);
+     importar-modulos.js: importação de .json que aplica só o que a versão consegue ler. -->
+<script src="js/telas-modulos.js"></script>
+<script src="js/importar-modulos.js"></script>
+<script src="js/menu-ajuda.js"></script>   <!-- [301ª] menu ❓ do cabeçalho (antes dentro do mapview.js) — núcleo, funciona sem a Planta baixa -->
 <script src="js/app.js"></script>
 </body>
 </html>

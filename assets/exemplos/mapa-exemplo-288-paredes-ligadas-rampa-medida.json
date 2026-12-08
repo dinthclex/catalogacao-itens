@@ -1,0 +1,164 @@
+{
+ "versao": 1,
+ "exportadoEm": "2026-10-25T17:22:44.760Z",
+ "maps": [
+  {
+   "id": "7abfcdd5-f8ff-4814-bf1f-a9d9d8e17a6b",
+   "nome": "Exemplo 288 — paredes ligadas (vértice, aresta, ponta desconectada), rampa com pilares por referência, medida com descrição e imagem",
+   "modo": "manual",
+   "walls": [
+    {
+     "id": "wall_7zyrwtx",
+     "x1": -4,
+     "y1": 0,
+     "x2": 0,
+     "y2": 0,
+     "height": 2.6,
+     "espessura": 0.15,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Parede de baixo"
+    },
+    {
+     "id": "wall_c4cj946",
+     "x1": 0,
+     "y1": 0,
+     "x2": 0,
+     "y2": 3,
+     "height": 2.6,
+     "espessura": 0.15,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Parede da direita"
+    },
+    {
+     "id": "wall_j8djrae",
+     "x1": -2,
+     "y1": 0,
+     "x2": -2,
+     "y2": 2.2,
+     "height": 2.6,
+     "espessura": 0.12,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Parede em T (presa na aresta)",
+     "ligaAresta288": {
+      "0": {
+       "wallId": "wall_7zyrwtx",
+       "t": 0.5
+      }
+     }
+    },
+    {
+     "id": "wall_z9um8m5",
+     "x1": -4,
+     "y1": 0,
+     "x2": -4,
+     "y2": 2,
+     "height": 2.6,
+     "espessura": 0.15,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Parede desconectada",
+     "desligada288": [
+      true,
+      false
+     ]
+    }
+   ],
+   "points": [],
+   "trilha": [],
+   "objects": [
+    {
+     "id": "obj_17hycxf",
+     "x": 6,
+     "y": 0,
+     "tipo": "rampa",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-25T17:22:44.757Z",
+     "nome": "Rampa 288",
+     "rampa": {
+      "pontas": "intacta",
+      "vigasL": [],
+      "vigasT": [],
+      "pilaresL": [
+       {
+        "id": "pl288",
+        "nome": "Pilar por referência",
+        "t": 0,
+        "b": 1,
+        "d": 0.3,
+        "x": 0.1,
+        "refX": "dir",
+        "ancX": "dir",
+        "u": 0.5,
+        "refU": "fim",
+        "ancU": "fim"
+       }
+      ]
+     },
+     "classes": [
+      "rampa"
+     ],
+     "layerId": "layer_hs8vno4",
+     "forma": "retangulo",
+     "largura": 1.6,
+     "profundidade": 12,
+     "altura": 0.96,
+     "cor": "#9c9d98"
+    }
+   ],
+   "textos": [],
+   "portas": [],
+   "janelas": [],
+   "layers": [
+    {
+     "id": "layer_hs8vno4",
+     "nome": "Camada 1",
+     "visivel": true,
+     "bloqueada": false,
+     "opacidade": 255,
+     "criadoEm": "2026-10-25T17:22:44.755Z"
+    }
+   ],
+   "bounds": {
+    "minX": -4,
+    "minY": -4,
+    "maxX": 6,
+    "maxY": 4
+   },
+   "parentId": null,
+   "criadoEm": "2026-10-25T17:22:44.755Z",
+   "medidas2d": [
+    {
+     "id": "md288ex",
+     "nome": "Vão da janela",
+     "x1": -3.6,
+     "y1": 3.2,
+     "x2": -2.4,
+     "y2": 3.2,
+     "modo": "grade",
+     "passo": 0.0005,
+     "imagens288": [
+      {
+       "tipo": "embutida",
+       "src": "data:image/png;base64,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",
+       "nome": "croqui-do-vao.png"
+      }
+     ],
+     "hoverImagens288": true,
+     "descricao288": "Vão da janela\nmedido com trena a laser",
+     "descVisivel288": true,
+     "descPos288": "acima",
+     "descCaixa288": "caixa",
+     "descFonte288": 12
+    }
+   ]
+  }
+ ]
+}

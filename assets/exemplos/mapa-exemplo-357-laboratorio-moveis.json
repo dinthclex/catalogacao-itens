@@ -1,0 +1,172 @@
+{
+ "versao": 1,
+ "exportadoEm": "2026-12-02T15:00:00.000Z",
+ "_leiaMe357b": "Armário azul, armário de correr, pia, carrinho com tomadas, Escada de Jacó (E no interruptor vermelho), mesa de laboratório, carrinho de ferramentas e o armário de MDF do catálogo com 4 estantes de vidro configuradas.",
+ "maps": [
+  {
+   "id": "map_exemplo_357b",
+   "nome": "Exemplo 357ª — móveis do laboratório de física",
+   "modo": "manual",
+   "points": [],
+   "trilha": [],
+   "objects": [
+    {
+     "id": "o1",
+     "tipo": "armario-azul-357",
+     "modelo": "lab",
+     "x": 0.4,
+     "y": 0.3,
+     "angulo": 0,
+     "layerId": "layer_base357b",
+     "piso": 0,
+     "largura": 0.5,
+     "profundidade": 0.447,
+     "altura": 1.817,
+     "forma": "retangulo"
+    },
+    {
+     "id": "o2",
+     "tipo": "armario-vitrine-357",
+     "modelo": "lab",
+     "x": 2.0,
+     "y": 0.3,
+     "angulo": 0,
+     "layerId": "layer_base357b",
+     "piso": 0,
+     "largura": 1.505,
+     "profundidade": 0.401,
+     "altura": 2.194,
+     "forma": "retangulo"
+    },
+    {
+     "id": "o3",
+     "tipo": "pia-gabinete-357",
+     "modelo": "lab",
+     "x": 4.2,
+     "y": 0.35,
+     "angulo": 0,
+     "layerId": "layer_base357b",
+     "piso": 0,
+     "largura": 1.205,
+     "profundidade": 0.572,
+     "altura": 0.77,
+     "forma": "retangulo"
+    },
+    {
+     "id": "o4",
+     "tipo": "carrinho-auxiliar-357",
+     "modelo": "laboratorio",
+     "x": 6.2,
+     "y": 0.45,
+     "angulo": 0,
+     "layerId": "layer_base357b",
+     "piso": 0,
+     "largura": 1.001,
+     "profundidade": 0.602,
+     "altura": 0.9,
+     "forma": "retangulo"
+    },
+    {
+     "id": "o5",
+     "tipo": "escada-jaco-357",
+     "modelo": "vitrine",
+     "x": 7.6,
+     "y": 0.25,
+     "angulo": 0,
+     "layerId": "layer_base357b",
+     "piso": 0,
+     "largura": 0.427,
+     "profundidade": 0.233,
+     "altura": 1.1,
+     "forma": "retangulo"
+    },
+    {
+     "id": "o6",
+     "tipo": "mesa-laboratorio-357",
+     "modelo": "lab",
+     "x": 2.3,
+     "y": 3.6,
+     "angulo": 3.14159,
+     "layerId": "layer_base357b",
+     "piso": 0,
+     "largura": 3.831,
+     "profundidade": 0.715,
+     "altura": 0.888,
+     "forma": "retangulo"
+    },
+    {
+     "id": "o7",
+     "tipo": "carrinho-auxiliar-357",
+     "modelo": "ferramentas",
+     "x": 5.6,
+     "y": 2.6,
+     "angulo": 0,
+     "layerId": "layer_base357b",
+     "piso": 0,
+     "largura": 0.7,
+     "profundidade": 0.45,
+     "altura": 0.95,
+     "forma": "retangulo"
+    },
+    {
+     "id": "o8",
+     "tipo": "armario",
+     "modelo": "mdf_2p",
+     "x": 8.6,
+     "y": 0.3,
+     "angulo": 0,
+     "layerId": "layer_base357b",
+     "piso": 0,
+     "largura": 0.8,
+     "profundidade": 0.45,
+     "altura": 1.6,
+     "forma": "retangulo",
+     "estantes357": {
+      "y": [
+       25,
+       55,
+       85,
+       115
+      ],
+      "mat": "vidro"
+     }
+    }
+   ],
+   "textos": [],
+   "portas": [],
+   "janelas": [],
+   "layers": [
+    {
+     "id": "layer_base357b",
+     "nome": "Camada 1",
+     "visivel": true,
+     "bloqueada": false
+    }
+   ],
+   "walls": [
+    {
+     "id": "w1",
+     "x1": -0.2,
+     "y1": 0,
+     "x2": 9.4,
+     "y2": 0,
+     "espessura": 0.15,
+     "height": 2.8,
+     "layerId": "layer_base357b",
+     "piso": 0
+    },
+    {
+     "id": "w2",
+     "x1": -0.2,
+     "y1": 4.1,
+     "x2": 9.4,
+     "y2": 4.1,
+     "espessura": 0.15,
+     "height": 2.8,
+     "layerId": "layer_base357b",
+     "piso": 0
+    }
+   ]
+  }
+ ]
+}

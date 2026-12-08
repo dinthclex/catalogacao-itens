@@ -1,0 +1,165 @@
+{
+ "id": "map_ex361c",
+ "nome": "Exemplo 361 — paredes: perfil e fusão",
+ "modo": "manual",
+ "walls": [
+  {
+   "id": "a1",
+   "nome": "Parede.001",
+   "x1": 0,
+   "y1": 0,
+   "x2": 1,
+   "y2": 0,
+   "height": 2.6,
+   "espessura": 0.15,
+   "layerId": "layer_ex361c",
+   "piso": 0
+  },
+  {
+   "id": "a2",
+   "nome": "Parede.002",
+   "x1": 1,
+   "y1": 0,
+   "x2": 2,
+   "y2": 0,
+   "height": 2.0,
+   "espessura": 0.15,
+   "layerId": "layer_ex361c",
+   "piso": 0
+  },
+  {
+   "id": "a3",
+   "nome": "Parede.003",
+   "x1": 2,
+   "y1": 0,
+   "x2": 3,
+   "y2": 0,
+   "height": 2.6,
+   "espessura": 0.15,
+   "layerId": "layer_ex361c",
+   "piso": 0
+  },
+  {
+   "id": "b1",
+   "nome": "Parede.004",
+   "x1": 0,
+   "y1": 4,
+   "x2": 1,
+   "y2": 4,
+   "height": 2.6,
+   "espessura": 0.15,
+   "layerId": "layer_ex361c",
+   "piso": 0
+  },
+  {
+   "id": "b2",
+   "nome": "Parede.005",
+   "x1": 1,
+   "y1": 4,
+   "x2": 2,
+   "y2": 4,
+   "height": 1.5,
+   "espessura": 0.15,
+   "layerId": "layer_ex361c",
+   "piso": 0,
+   "elevacaoBase": 0.5
+  },
+  {
+   "id": "b3",
+   "nome": "Parede.006",
+   "x1": 2,
+   "y1": 4,
+   "x2": 3,
+   "y2": 4,
+   "height": 2.6,
+   "espessura": 0.15,
+   "layerId": "layer_ex361c",
+   "piso": 0
+  },
+  {
+   "id": "c1",
+   "nome": "Parede.007",
+   "x1": 0,
+   "y1": 8,
+   "x2": 3,
+   "y2": 8,
+   "height": 1.3,
+   "espessura": 0.15,
+   "layerId": "layer_ex361c",
+   "piso": 0
+  },
+  {
+   "id": "c2",
+   "nome": "Parede.008",
+   "x1": 1,
+   "y1": 8,
+   "x2": 3,
+   "y2": 8,
+   "height": 1.3,
+   "espessura": 0.15,
+   "layerId": "layer_ex361c",
+   "piso": 0,
+   "elevacaoBase": 1.3
+  },
+  {
+   "id": "p1",
+   "nome": "Parede.009",
+   "x1": 6,
+   "y1": 0,
+   "x2": 10,
+   "y2": 0,
+   "height": 2.6,
+   "espessura": 0.15,
+   "layerId": "layer_ex361c",
+   "piso": 0,
+   "alturaFim359": 1.6,
+   "baseFim360": -0.3,
+   "aberturas359": [
+    {
+     "t": 1.2,
+     "y": 1.2,
+     "l": 0.4,
+     "h": 0.3
+    }
+   ],
+   "material": "concreto",
+   "faceB326": {
+    "ativo": true,
+    "material": "tijolo",
+    "cor": ""
+   }
+  }
+ ],
+ "portas": [],
+ "janelas": [],
+ "objects": [],
+ "textos": [
+  {
+   "id": "t1",
+   "x": 0,
+   "y": -1,
+   "content": "Selecione as 3 paredes de cada linha e clique em ⧉ Fundir paredes (Modo Desenho). Uma parede com aberturas: ⧈ Desfundir.",
+   "layerId": "layer_ex361c",
+   "piso": 0
+  },
+  {
+   "id": "t2",
+   "x": 6,
+   "y": -1,
+   "content": "Parede.009: abra as propriedades — arraste os vértices do perfil (Shift: 15°), tecla K destaca o desenho.",
+   "layerId": "layer_ex361c",
+   "piso": 0
+  }
+ ],
+ "points": [],
+ "trilha": [],
+ "layers": [
+  {
+   "id": "layer_ex361c",
+   "nome": "Camada 1",
+   "visivel": true,
+   "bloqueada": false,
+   "opacidade": 255
+  }
+ ]
+}

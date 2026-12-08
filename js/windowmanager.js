@@ -224,7 +224,34 @@ const WindowManager = {
     el.style.zIndex = String(this._focusZ);
     w.active = true;
     this._topWindow = w;
+    /* [236ª] Pedido: "às vezes algumas janelas não abrem mais (ex.: depois de trocar Workspace ↔ layout clássico); mesmo clicando no botão, a
+       janela tem que aparecer e ficar mais à frente de todas". Além do z-index, garante que a janela focada esteja VISÍVEL: se ficou fora da
+       tela (posição guardada de uma área maior, como uma divisão do Workspace) ela volta para dentro da janela do navegador. */
+    try { this.garantirNaTela(el); } catch (e) { /* ignora */ }
     return this._focusZ;
+  },
+
+  /** [236ª] Traz para dentro da tela uma janela fixa/absoluta que ficou fora dela (pelo menos 80 × 40 px visíveis). */
+  garantirNaTela(el) {
+    if (!el || !el.isConnected || !el.getBoundingClientRect) return false;
+    const cs = getComputedStyle(el); if (cs.display === 'none' || (cs.position !== 'fixed' && cs.position !== 'absolute')) return false;
+    /* [238ª] Só janelas com posição GUARDADA/ARRASTADA (left/top inline) são trazidas de volta. Painéis que deslizam (fechados com
+       transform: translateX(100%) — o "+" lateral do 3D, a barra "Criar/Ferramentas" do Modelador) e peças posicionadas pelo CSS (rótulos
+       da bússola) ficavam "fora da tela" de propósito e eram centralizados: era a janela preta solta ao entrar no 3D e o menu do "+" no
+       meio da tela. */
+    const il = el.style.left, it = el.style.top;
+    if ((!il || il === 'auto') && (!it || it === 'auto')) return false;
+    if (cs.transform && cs.transform !== 'none' && !/^matrix\(1, 0, 0, 1, 0, 0\)$/.test(cs.transform)) return false;
+    if (el.closest && el.closest('.view3d-wrap') && !el.closest('[data-panel-type], .card, .modal, [role="dialog"]')) return false;
+    const r = el.getBoundingClientRect(), W = window.innerWidth, H = window.innerHeight; if (!r.width && !r.height) return false;
+    const fora = r.right < 80 || r.left > W - 80 || r.bottom < 40 || r.top > H - 40;
+    if (!fora) return false;
+    const pai = el.offsetParent ? el.offsetParent.getBoundingClientRect() : { left: 0, top: 0 };
+    /* [325ª] "Ao colocar a janela para fora na tela ela deve voltar só o necessário para aparecer o cabeçalho para o clique e arraste." — antes
+       ela ia para o meio da tela; agora anda só até sobrarem 80 px dela na horizontal e o cabeçalho (40 px) inteiro à vista */
+    const x = Math.min(Math.max(r.left, 80 - r.width), W - 80), y = Math.min(Math.max(r.top, 0), H - 40);
+    el.style.left = (x - pai.left) + 'px'; el.style.top = (y - pai.top) + 'px'; el.style.right = 'auto'; el.style.bottom = 'auto';
+    return true;
   },
 
   /** [15/09/2026 UTC] NOVO — pedido verbatim: "Ao 'fechar' a janela, ela

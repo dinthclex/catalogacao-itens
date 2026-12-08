@@ -1,0 +1,484 @@
+{
+ "versao": 1,
+ "exportadoEm": "2026-10-15T15:33:13.308Z",
+ "maps": [
+  {
+   "modo": "manual",
+   "walls": [],
+   "points": [],
+   "trilha": [],
+   "objects": [
+    {
+     "id": "ex249t-serra",
+     "x": 0,
+     "y": -260,
+     "tipo": "terreno",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-15T15:32:59.049Z",
+     "nome": "Serra",
+     "forma": "retangulo",
+     "layerId": "ex249-tracado-tuneis-l1",
+     "modelo": "serra",
+     "largura": 300,
+     "profundidade": 160,
+     "altura": 40,
+     "terreno": {
+      "modelo": "serra",
+      "altura": 40,
+      "semente": 7
+     },
+     "classes": [
+      "terreno"
+     ],
+     "itemIds": []
+    },
+    {
+     "id": "ex249t-est",
+     "x": 60,
+     "y": -260,
+     "tipo": "estrada",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-15T15:32:59.051Z",
+     "nome": "Estrada da Serra (túnel)",
+     "forma": "retangulo",
+     "layerId": "ex249-tracado-tuneis-l1",
+     "modelo": "rua",
+     "largura": 20,
+     "profundidade": 300,
+     "altura": 1,
+     "tracado": {
+      "pts": [
+       [
+        0,
+        145,
+        0
+       ],
+       [
+        0,
+        -145,
+        0
+       ]
+      ],
+      "fechado": false,
+      "auto": true,
+      "pilares": true
+     },
+     "classes": [
+      "estrada"
+     ],
+     "itemIds": [],
+     "marginais": {
+      "ativo": true,
+      "auto": true,
+      "em": 1792078382287,
+      "estado": {
+       "cont": {
+        "postes": 5,
+        "placas": 2,
+        "defensaM": 0,
+        "balizadores": 0,
+        "pmv": 0
+       },
+       "energia": null,
+       "rede": null,
+       "cruzamentos": []
+      }
+     }
+    },
+    {
+     "id": "ex249t-fer",
+     "x": -40,
+     "y": -260,
+     "tipo": "ferrovia",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-15T15:32:59.052Z",
+     "nome": "Linha da Serra (túnel)",
+     "forma": "retangulo",
+     "layerId": "ex249-tracado-tuneis-l1",
+     "modelo": "livre",
+     "largura": 12,
+     "profundidade": 300,
+     "altura": 1,
+     "tracado": {
+      "pts": [
+       [
+        0,
+        145,
+        0
+       ],
+       [
+        0,
+        -145,
+        0
+       ]
+      ],
+      "fechado": false,
+      "auto": true,
+      "pilares": true
+     },
+     "classes": [
+      "ferrovia"
+     ],
+     "itemIds": [],
+     "marginais": {
+      "ativo": true,
+      "auto": true,
+      "em": 1792078382287,
+      "estado": {
+       "cont": {
+        "sinais": 1,
+        "km": 1,
+        "placas": 0
+       },
+       "energia": null,
+       "rede": null,
+       "cruzamentos": []
+      }
+     }
+    },
+    {
+     "id": "ex249t-viad",
+     "x": -20,
+     "y": 40,
+     "tipo": "estrada",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-15T15:32:59.052Z",
+     "nome": "Avenida em curva com viaduto (greide)",
+     "forma": "retangulo",
+     "layerId": "ex249-tracado-tuneis-l1",
+     "modelo": "avenida",
+     "largura": 24,
+     "profundidade": 260,
+     "altura": 1,
+     "tracado": {
+      "pts": [
+       [
+        -150,
+        20,
+        0
+       ],
+       [
+        -80,
+        20,
+        0,
+        0
+       ],
+       [
+        -30,
+        -10,
+        7.5,
+        1
+       ],
+       [
+        30,
+        -10,
+        7.5,
+        0
+       ],
+       [
+        80,
+        30,
+        0,
+        1
+       ],
+       [
+        140,
+        30,
+        0
+       ]
+      ],
+      "fechado": false,
+      "auto": true,
+      "pilares": true
+     },
+     "classes": [
+      "estrada"
+     ],
+     "itemIds": [],
+     "marginais": {
+      "ativo": true,
+      "auto": true,
+      "em": 1792078382287,
+      "estado": {
+       "cont": {
+        "postes": 13,
+        "placas": 9,
+        "defensaM": 111.32961114605602,
+        "balizadores": 0,
+        "pmv": 2
+       },
+       "energia": null,
+       "rede": null,
+       "cruzamentos": []
+      }
+     }
+    },
+    {
+     "id": "ex249t-ferc",
+     "x": -20,
+     "y": 40,
+     "tipo": "ferrovia",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-15T15:32:59.052Z",
+     "nome": "Ferrovia em curva passando sob o viaduto",
+     "forma": "retangulo",
+     "layerId": "ex249-tracado-tuneis-l1",
+     "modelo": "livre",
+     "largura": 12,
+     "profundidade": 260,
+     "altura": 1,
+     "tracado": {
+      "pts": [
+       [
+        -30,
+        120,
+        0
+       ],
+       [
+        -30,
+        60,
+        0
+       ],
+       [
+        10,
+        0,
+        0,
+        1
+       ],
+       [
+        10,
+        -60,
+        0
+       ]
+      ],
+      "fechado": false,
+      "auto": true,
+      "pilares": true
+     },
+     "classes": [
+      "ferrovia"
+     ],
+     "itemIds": [],
+     "marginais": {
+      "ativo": true,
+      "auto": true,
+      "em": 1792078382287,
+      "estado": {
+       "cont": {
+        "sinais": 1,
+        "km": 1,
+        "placas": 0
+       },
+       "energia": null,
+       "rede": null,
+       "cruzamentos": []
+      }
+     }
+    },
+    {
+     "id": "ex249t-mont",
+     "x": 420,
+     "y": -260,
+     "tipo": "terreno",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-15T15:32:59.052Z",
+     "nome": "Montanha",
+     "forma": "retangulo",
+     "layerId": "ex249-tracado-tuneis-l1",
+     "modelo": "montanha",
+     "largura": 260,
+     "profundidade": 260,
+     "altura": 60,
+     "terreno": {
+      "modelo": "montanha",
+      "altura": 60,
+      "semente": 7
+     },
+     "classes": [
+      "terreno"
+     ],
+     "itemIds": []
+    },
+    {
+     "id": "ex249t-est2",
+     "x": 420,
+     "y": -260,
+     "tipo": "estrada",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-15T15:32:59.052Z",
+     "nome": "Rodovia atravessando a montanha",
+     "forma": "retangulo",
+     "layerId": "ex249-tracado-tuneis-l1",
+     "modelo": "rodovia",
+     "largura": 20,
+     "profundidade": 300,
+     "altura": 1,
+     "tracado": {
+      "pts": [
+       [
+        -150,
+        0,
+        0
+       ],
+       [
+        150,
+        0,
+        0
+       ]
+      ],
+      "fechado": false,
+      "auto": true,
+      "pilares": true
+     },
+     "classes": [
+      "estrada"
+     ],
+     "itemIds": [],
+     "marginais": {
+      "ativo": true,
+      "auto": true,
+      "em": 1792078382287,
+      "estado": {
+       "cont": {
+        "postes": 2,
+        "placas": 2,
+        "defensaM": 0,
+        "balizadores": 6,
+        "pmv": 0
+       },
+       "energia": null,
+       "rede": null,
+       "cruzamentos": []
+      }
+     }
+    }
+   ],
+   "textos": [],
+   "portas": [],
+   "janelas": [],
+   "layers": [
+    {
+     "id": "ex249-tracado-tuneis-l1",
+     "nome": "Camada 1",
+     "visivel": true,
+     "opacidade": 255
+    }
+   ],
+   "criadoEm": "2026-10-15T15:32:59.046Z",
+   "id": "ex249-tracado-tuneis",
+   "nome": "Exemplo 249 — Estradas e ferrovias de traçado livre: curvas, greide, viaduto e túneis recortados no relevo",
+   "atualizadoEm": "2026-10-15T15:33:13.308Z",
+   "bounds": {
+    "minX": -40,
+    "minY": -260,
+    "maxX": 420,
+    "maxY": 40
+   },
+   "alturaPiso": 2.8,
+   "cameras": [],
+   "medidas2d": [],
+   "tracos2d": [],
+   "parentId": null,
+   "cabos": [],
+   "itens": [],
+   "fotos": [],
+   "banheiro": {
+    "vazamentos": [],
+    "simularUso": true,
+    "usosPorHora": 6
+   },
+   "energia": {
+    "concessionaria": true,
+    "ups": {},
+    "reativo": {
+     "kWhExcedente": 0,
+     "reais": 0,
+     "horasAbaixo": 0
+    },
+    "bipe": true
+   },
+   "orcamento": {
+    "verba": 500000,
+    "precos": {},
+    "desperdicio": {
+     "kWh": 0,
+     "reais": 0
+    },
+    "serie": [
+     {
+      "r": "15 de 12h",
+      "opex": 0,
+      "capex": 0
+     }
+    ],
+    "bonus": 0,
+    "multasSla": 0,
+    "terceiros": 0,
+    "expediente": [
+     7,
+     19
+    ],
+    "_ultSerie": "288:12"
+   },
+   "pcCabos": [],
+   "redesProtecao": [],
+   "chamados": {
+    "lista": [],
+    "pontos": 0,
+    "auto": false,
+    "intervaloH": 8,
+    "n": 0
+   },
+   "seguranca": {
+    "alarme": {
+     "estado": "DISARMED",
+     "desde": 1792078379396,
+     "senha": "1234",
+     "atrasoSaida": 10
+    },
+    "usuarios": [
+     {
+      "id": "u1",
+      "nome": "Ana Souza (TI)",
+      "cracha": "000123",
+      "digital": true,
+      "permitido": "todas",
+      "ativo": true
+     },
+     {
+      "id": "u2",
+      "nome": "Bruno Lima (Portaria)",
+      "cracha": "000245",
+      "digital": true,
+      "permitido": "todas",
+      "ativo": true
+     },
+     {
+      "id": "u3",
+      "nome": "Visitante temporário",
+      "cracha": "900001",
+      "digital": false,
+      "permitido": [],
+      "ativo": true
+     }
+    ],
+    "eventos": [],
+    "acessos": []
+   },
+   "etiquetas": [],
+   "ambiente": {
+    "insetos": {
+     "ativo": true,
+     "ancoras": []
+    }
+   }
+  }
+ ]
+}

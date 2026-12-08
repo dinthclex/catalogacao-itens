@@ -510,6 +510,11 @@ const BSPLayout = {
         wrap.className = 'bsp-botoes-shell';
         BSPLayout._getBotoesDefs().forEach((d) => wrap.appendChild(BSPLayout._buildBotoesBtn(d)));
         container.appendChild(wrap);
+        /* [223ª] aviso quando não há nenhuma divisão 'Telas' para os botões agirem */
+        const aviso = document.createElement('div'); aviso.className = 'bsp-botoes-aviso'; aviso.hidden = true;
+        aviso.innerHTML = '⚠️ Nenhuma divisão está com a tela <b>🖥️ Telas</b> — os botões só mostram a tela escolhida nela. Escolha "🖥️ Telas" no menu de uma divisão.';
+        container.appendChild(aviso);
+        setTimeout(() => BSPLayout._atualizarAvisoBotoes(true), 300);
         return { _isBotoesPanel: true };
       },
       // Só HTML/CSS estático com listeners próprios (sem instância
@@ -558,7 +563,15 @@ const BSPLayout = {
             // selecionava essa chave, ver `_BOTOES_DEFS` acima); removido
             // o botão, `key` nunca mais vale 'workspace' aqui — guard
             // ficou inatingível, removido junto.
-            const editorType = BSPLayout._MAP_BOTOES_TO_EDITOR[key];
+            let editorType = BSPLayout._MAP_BOTOES_TO_EDITOR[key];
+            if (editorType && !BSPLayout.EDITOR_TYPES[editorType]) editorType = null;   // [302ª] tipo de um módulo ausente (ex.: 'mapa2d' sem a Planta baixa): usa a tela do App (ex.: Mapa → Fotos)
+            /* [223ª] telas do app sem tipo próprio de divisão (Configurações, Unificar, Acessar modelos…) montam a view do App direto,
+               exatamente como no layout Clássico (#view) — ver BSPLayout._rotearParaTelas */
+            if (!editorType && window.App && App.views && App.views[key] && key !== 'workspace') {
+              const v = App.views[key];
+              BSPLayout.EDITOR_TYPES['__app_' + key] = BSPLayout.EDITOR_TYPES['__app_' + key] || { label: key, _interno: true, async mount(c) { await v.mount(c); return v; }, unmount(i) { try { (i || v).unmount?.(); } catch (e) { /* ignora */ } } };
+              editorType = '__app_' + key;
+            }
             const def = editorType && BSPLayout.EDITOR_TYPES[editorType];
             if (!def) { this._container.innerHTML = '<div class="bsp-empty">⚠️ Tela desconhecida.</div>'; return; }
             this._innerType = editorType;
@@ -566,12 +579,14 @@ const BSPLayout = {
           },
         };
         BSPLayout._telasInstances.add(inst);
+        BSPLayout._atualizarAvisoBotoes();
         await inst._render();
         return inst;
       },
       unmount(instance) {
         if (!instance) return;
         BSPLayout._telasInstances.delete(instance);
+        setTimeout(() => BSPLayout._atualizarAvisoBotoes(), 0);
         if (instance._innerType) {
           const def = BSPLayout.EDITOR_TYPES[instance._innerType];
           try { def?.unmount?.(instance._innerInstance); } catch (e) { console.warn('[Workspace] Telas: falha ao desmontar ao fechar painel:', e); }
@@ -626,7 +641,17 @@ const BSPLayout = {
   // ter carregado ainda em algum caminho de boot bem cedo, daí o `?.`
   // (nesse caso cai no conjunto padrão, igual a nunca ter escolhido nada).
   _getBotoesDefs() {
-    return (window.ClassicMode?.isModoMapeamento?.()) ? this._BOTOES_DEFS_MAPEAMENTO : this._BOTOES_DEFS_PADRAO;
+    return this._semTelasDaPlanta((window.ClassicMode?.isModoMapeamento?.()) ? this._BOTOES_DEFS_MAPEAMENTO : this._BOTOES_DEFS_PADRAO);
+  },
+  /** [301ª] NOVO — pedido verbatim: "Se a 'Planta baixa' não for selecionada, então, o app fica só com o modo de
+   *  operação 'Conferência de patrimônios' [...] o 2D e 3D também ficariam de fora." — tira Mapa/3D/Caixa dos botões
+   *  numa versão do app sem a Planta baixa (ver js/modulos-app.js). */
+  _semTelasDaPlanta(defs) {
+    // [302ª] MUDADO — numa versão recortada os botões vêm dos módulos dela (js/telas-modulos.js, mesmo rodapé do
+    // modo Clássico); no app completo, as listas de sempre.
+    if (!window.ModulosApp || !window.ModulosApp.recortado || !window.TelasModulos) return defs;
+    const modo = window.ClassicMode?.readCachedOpMode?.();
+    return TelasModulos.rodape(modo === 'ferramentas' ? 'ferramentas' : (defs === this._BOTOES_DEFS_MAPEAMENTO ? 'mapeamento' : 'conferencia'));
   },
   /** Cria 1 botão do painel 'Botões' a partir de uma def (`_BOTOES_DEFS_*`
    *  acima) — `data-slot` fica marcado nele (mesma ideia de
@@ -647,6 +672,9 @@ const BSPLayout = {
     if (BSPLayout._botoesSelectedView === d.key) btn.classList.add('active');
     btn.onclick = () => {
       BSPLayout._botoesSelectedView = d.key;
+      if (!BSPLayout._telasInstances.size) BSPLayout._atualizarAvisoBotoes(true, true);
+      /* [223ª] com 'Telas' aberta, o botão navega como no layout Clássico (pilha de voltar, título) — ver _rotearParaTelas */
+      else if (window.App && App.views && App.views[d.key] && !document.body.classList.contains('classic-mode-active')) { App.navigate(d.key); return; }
       BSPLayout._notifyTelasInstances();
       document.querySelectorAll('.bsp-botoes-btn').forEach((b) => b.classList.toggle('active', b.dataset.view === d.key));
     };
@@ -666,7 +694,7 @@ const BSPLayout = {
    *  nem precisa ser tocada — a próxima vez que for montada já nasce
    *  certa, via `_getBotoesDefs()`. */
   updateBotoesForMode(modoMapeamento) {
-    const defs = modoMapeamento ? this._BOTOES_DEFS_MAPEAMENTO : this._BOTOES_DEFS_PADRAO;
+    const defs = this._semTelasDaPlanta(modoMapeamento ? this._BOTOES_DEFS_MAPEAMENTO : this._BOTOES_DEFS_PADRAO); // [301ª]
     const walk = (node) => {
       if (!node) return;
       if (node.type === 'leaf') {
@@ -703,6 +731,38 @@ const BSPLayout = {
   // `_notifyTelasInstances()` sempre que qualquer painel 'Botões' for
   // clicado, mesmo que estejam em divisões/layouts diferentes.
   _telasInstances: new Set(),
+  /** [223ª] "A tela 'Telas' deve funcionar exatamente como o 'layout clássico' e opera em conjunto com a tela 'Botões' [...] ao clicar-se
+   *  no botão 'Foto' [...] e, depois, em 'Vincular a um lugar no mapa', acaba por não abrir a 'Planta baixa' ali para dar continuidade ao
+   *  processo." CAUSA: no Workspace, `App.navigate(view)` montava a tela no #view do layout Clássico (estacionado/escondido), então
+   *  qualquer fluxo que navega sozinho (Foto → Vincular → Mapa, Fechar da Caixa, App.back…) acontecia fora da vista. Agora, fora do
+   *  layout Clássico e com pelo menos uma divisão 'Telas' viva, `App.navigate` passa por aqui: a escolha vira a tela das divisões
+   *  'Telas' (mesma pilha de voltar, mesmo título, botões marcados) e só depois o fluxo continua (ex.: MapView.enterPhotoPlacementMode). */
+  async _rotearParaTelas(view, opts = {}) {
+    if (document.body.classList.contains('classic-mode-active') || !this._telasInstances.size) return false;
+    if (!window.App || !App.views || !App.views[view] || view === 'workspace') return false;
+    if (App.currentView !== view && !opts.isBack) App._navStack.push(App.currentView);
+    App.currentView = view;
+    try { const t = document.getElementById('view-title'); if (t) t.textContent = App.titles[view] || 'Catalogação de Itens'; } catch (e) { /* ignora */ }
+    document.body.classList.toggle('view-mapa', view === 'mapa');
+    this._botoesSelectedView = view;
+    document.querySelectorAll('.bsp-botoes-btn').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
+    await Promise.all([...this._telasInstances].map((i) => Promise.resolve(i._render && i._render()).catch((e) => console.warn('[Workspace] Telas:', e))));
+    return true;
+  },
+  /** [223ª] "se nas divisões de tela tiver uma dela com a tela 'Botões' e nenhuma outra tela esteja com a tela 'Telas', deve ser exibido
+   *  uma notificação sobre isto." — aviso fixo dentro de cada divisão 'Botões' + um toast (no máximo 1 a cada 20 s). */
+  _atualizarAvisoBotoes(podeToast, forcar) {
+    const semTelas = !this._telasInstances.size;
+    const avisos = document.querySelectorAll('.bsp-botoes-aviso');
+    avisos.forEach((a) => { a.hidden = !semTelas; });
+    if (semTelas && avisos.length && podeToast && !document.body.classList.contains('classic-mode-active')) {
+      const agora = Date.now();
+      if (forcar || !this._ultimoAvisoBotoes || agora - this._ultimoAvisoBotoes > 20000) {
+        this._ultimoAvisoBotoes = agora;
+        try { Utils.toast('🔘 Há uma divisão "Botões", mas nenhuma divisão com "🖥️ Telas" — escolha "Telas" em uma divisão para os botões mostrarem a tela.', { type: 'warn', duration: 6000 }); } catch (e) { /* ignora */ }
+      }
+    }
+  },
   _notifyTelasInstances() {
     this._telasInstances.forEach((inst) => {
       try { inst._render?.(); } catch (e) { console.warn('[Workspace] falha ao atualizar painel Telas:', e); }
@@ -1152,8 +1212,11 @@ const BSPLayout = {
     // cabeçalho antigo ao trocar PRA FORA de 'info', ou nunca apareceriam
     // ao trocar PRA 'info' num painel que já existia com outro tipo.
     const headerEl = bodyEl?.closest?.('.bsp-leaf')?.querySelector('.bsp-leaf-header');
-    if (headerEl) this._syncInfoHeaderControlsInHeader(info.node, headerEl);
+    /* [225ª] "ao fechar todas as divisões [...] inclusive a tela 'Info' e, depois, reabrindo, os botões 🔀, ⚙️, ⚙️, o botão de Layout e o
+       texto desaparecem" — CAUSA: o cabeçalho recebia os controles ANTES de montar o editor novo, e a desmontagem do editor antigo (dentro
+       de _mountLeafEditor) devolvia os controles para o estacionamento (a folha já era a "dona"). Agora monta primeiro e sincroniza depois. */
     if (bodyEl) await this._mountLeafEditor(info.node, bodyEl);
+    if (headerEl) { const sel = headerEl.querySelector('.bsp-leaf-select'); if (sel && sel.value !== (info.node.editorType || '')) sel.value = info.node.editorType || ''; this._syncInfoHeaderControlsInHeader(info.node, headerEl); if (info.node.editorType === 'info') { try { this._renderInfoBarControls(); } catch (e) { /* ignora */ } } }
   },
 
   async _mountLeafEditor(node, bodyEl) {
@@ -1164,7 +1227,12 @@ const BSPLayout = {
       return;
     }
     const def = this.EDITOR_TYPES[node.editorType];
-    if (!def) { bodyEl.innerHTML = '<div class="bsp-empty">Tipo de editor desconhecido</div>'; return; }
+    if (!def) {
+      // [301ª] tela de um módulo que não está nesta versão do app (ex.: Mapa numa versão sem a Planta baixa)
+      const mod = BSPLayout._MODULO_DO_TIPO[node.editorType], info = mod && window.ModulosApp && window.ModulosApp.info(mod);
+      bodyEl.innerHTML = info ? `<div class="bsp-empty">${info.icone} Esta tela é de "${Utils.escapeHtml(info.rotulo)}", que não faz parte desta versão do app.<br>Escolha outro editor no cabeçalho ▴</div>` : '<div class="bsp-empty">Tipo de editor desconhecido</div>';
+      return;
+    }
     try {
       node._instance = await def.mount(bodyEl);
       node._editorTypeMounted = node.editorType;
@@ -1242,6 +1310,7 @@ const BSPLayout = {
     const optVazio = document.createElement('option'); optVazio.value = ''; optVazio.textContent = '— vazio —';
     select.appendChild(optVazio);
     Object.entries(this.EDITOR_TYPES).forEach(([key, def]) => {
+      if (def && def._interno) return;   /* [223ª] tipos montados só pela tela 'Telas' */
       const opt = document.createElement('option'); opt.value = key; opt.textContent = def.label;
       if (node.editorType === key) opt.selected = true;
       select.appendChild(opt);
@@ -2027,5 +2096,23 @@ const BSPLayout = {
     setTimeout(() => document.addEventListener('click', onDocClick), 0);
   },
 };
+
+/** [301ª] NOVO — tipos de divisão que pertencem à Planta baixa. Pedido verbatim: "Se a 'Planta baixa' não for
+ *  selecionada, então, o app fica só com o modo de operação 'Conferência de patrimônios' [...] o 2D e 3D também
+ *  ficariam de fora." — numa versão exportada sem ela (ver js/modulos-app.js), esses tipos saem do dropdown das
+ *  divisões; um layout salvo que ainda tenha um deles mostra um aviso no lugar (ver _mountLeaf). */
+BSPLayout._TIPOS_DA_PLANTA = ['mapa2d', 'caixa', 'plantabaixa', 'ver3d', 'foto', 'organizar'];
+/** [302ª] MUDADO — cada tipo de divisão pertence a um módulo (pedido verbatim: "Deve ser possível apenas exportar o 3D
+ *  ('Ver em 3D'), apenas a 'Planta baixa' (2D), apenas o 'Ruidário', apenas o 'vanishCam', sem ter um que 'sempre vai
+ *  junto'."); o tipo sai do dropdown quando o módulo não está na versão. 'capturar' (Foto) fica com a Conferência OU
+ *  com as Fotos do ambiente. */
+BSPLayout._MODULO_DO_TIPO = { tabela: 'conferencia', flashcards: 'conferencia', buscar: 'conferencia', capturar: 'conferencia',
+  mapa2d: 'planta', plantabaixa: 'planta', caixa: 'fotos', foto: 'fotos', organizar: 'organizar', ver3d: 'ver3d' };
+if (window.ModulosApp) {
+  Object.entries(BSPLayout._MODULO_DO_TIPO).forEach(([tipo, mod]) => {
+    const fica = window.ModulosApp.tem(mod) || (tipo === 'capturar' && window.ModulosApp.tem('fotos'));
+    if (!fica) delete BSPLayout.EDITOR_TYPES[tipo];
+  });
+}
 
 window.BSPLayout = BSPLayout;

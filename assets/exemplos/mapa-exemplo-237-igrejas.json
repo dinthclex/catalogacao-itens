@@ -1,0 +1,174 @@
+{
+ "versao": 1,
+ "exportadoEm": "2026-10-13T10:30:10.542Z",
+ "maps": [
+  {
+   "id": "ex237-igrejas",
+   "nome": "Exemplo 237 — Igrejas (românica, gótica, barroca, bizantina, modernista, evangélica, capela rural)",
+   "modo": "manual",
+   "walls": [],
+   "points": [],
+   "trilha": [],
+   "objects": [
+    {
+     "id": "obj_03rieuv",
+     "x": 0,
+     "y": 0,
+     "tipo": "igreja-romanica",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-13T10:30:10.541Z",
+     "nome": "Igreja-romanica.001",
+     "_naoEmpilhar": true,
+     "classes": [
+      "igreja-romanica"
+     ],
+     "layerId": "ex237-igrejas-l1",
+     "forma": "retangulo",
+     "largura": 30,
+     "profundidade": 44,
+     "altura": 26,
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_nt95ely",
+     "x": 60,
+     "y": 0,
+     "tipo": "igreja-gotica",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-13T10:30:10.541Z",
+     "nome": "Igreja-gotica.001",
+     "_naoEmpilhar": true,
+     "classes": [
+      "igreja-gotica"
+     ],
+     "layerId": "ex237-igrejas-l1",
+     "forma": "retangulo",
+     "largura": 42,
+     "profundidade": 66,
+     "altura": 44,
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_s3dn1pb",
+     "x": 120,
+     "y": 0,
+     "tipo": "igreja-barroca",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-13T10:30:10.541Z",
+     "nome": "Igreja-barroca.001",
+     "_naoEmpilhar": true,
+     "classes": [
+      "igreja-barroca"
+     ],
+     "layerId": "ex237-igrejas-l1",
+     "forma": "retangulo",
+     "largura": 22,
+     "profundidade": 42,
+     "altura": 22,
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_99ldgks",
+     "x": 0,
+     "y": 80,
+     "tipo": "igreja-bizantina",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-13T10:30:10.541Z",
+     "nome": "Igreja-bizantina.001",
+     "_naoEmpilhar": true,
+     "classes": [
+      "igreja-bizantina"
+     ],
+     "layerId": "ex237-igrejas-l1",
+     "forma": "retangulo",
+     "largura": 26,
+     "profundidade": 30,
+     "altura": 24,
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_epvvqgs",
+     "x": 60,
+     "y": 80,
+     "tipo": "igreja-moderna",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-13T10:30:10.542Z",
+     "nome": "Igreja-moderna.001",
+     "_naoEmpilhar": true,
+     "classes": [
+      "igreja-moderna"
+     ],
+     "layerId": "ex237-igrejas-l1",
+     "forma": "retangulo",
+     "largura": 30,
+     "profundidade": 36,
+     "altura": 24,
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_5tk2bdl",
+     "x": 120,
+     "y": 80,
+     "tipo": "templo-evangelico",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-13T10:30:10.542Z",
+     "nome": "Templo-evangelico.001",
+     "_naoEmpilhar": true,
+     "classes": [
+      "templo-evangelico"
+     ],
+     "layerId": "ex237-igrejas-l1",
+     "forma": "retangulo",
+     "largura": 26,
+     "profundidade": 38,
+     "altura": 18,
+     "cor": "#8a92a3"
+    },
+    {
+     "id": "obj_ginbus8",
+     "x": 170,
+     "y": 80,
+     "tipo": "capela-rural",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-13T10:30:10.542Z",
+     "nome": "Capela-rural.001",
+     "_naoEmpilhar": true,
+     "classes": [
+      "capela-rural"
+     ],
+     "layerId": "ex237-igrejas-l1",
+     "forma": "retangulo",
+     "largura": 11,
+     "profundidade": 20,
+     "altura": 12,
+     "cor": "#8a92a3"
+    }
+   ],
+   "textos": [],
+   "portas": [],
+   "janelas": [],
+   "layers": [
+    {
+     "id": "ex237-igrejas-l1",
+     "nome": "Cidade",
+     "visivel": true
+    }
+   ],
+   "bounds": {
+    "minX": -4,
+    "minY": -4,
+    "maxX": 170,
+    "maxY": 80
+   },
+   "parentId": null,
+   "criadoEm": "2026-10-13T10:30:10.541Z"
+  }
+ ]
+}

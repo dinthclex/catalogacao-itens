@@ -1,0 +1,603 @@
+{
+ "versao": 1,
+ "exportadoEm": "2026-10-29T01:39:56.469Z",
+ "maps": [
+  {
+   "id": "map_pc_sata_testador_distancia",
+   "nome": "(299ª rodada) PC aberto com cabos SATA encaixados, testador com os cabos da fonte na mesa, case de HD e distância de renderização",
+   "criadoEm": "2026-10-29T01:39:49.206Z",
+   "walls": [],
+   "portas": [],
+   "janelas": [],
+   "medidas2d": [],
+   "camadasNos": [],
+   "layers": [
+    {
+     "id": "lay_lab",
+     "nome": "PC aberto (cabos SATA, gaiola, espelho)",
+     "visivel": true,
+     "opacidade": 255
+    },
+    {
+     "id": "lay_banc",
+     "nome": "Bancada (testador, case de HD)",
+     "visivel": true,
+     "opacidade": 255
+    },
+    {
+     "id": "lay_dist",
+     "nome": "Objetos de 10 a 140 m (distância de renderização)",
+     "visivel": true,
+     "opacidade": 255
+    }
+   ],
+   "cameras": [
+    {
+     "id": "camera_pc299",
+     "x": -2.75,
+     "y": -1.3,
+     "piso": 0,
+     "layerId": "lay_lab",
+     "nome": "Câmera do PC aberto (para o 📸 Render)",
+     "dirAngulo": 3.141592653589793,
+     "altura": 1.1,
+     "rotPerp": 0.35,
+     "roll": 0,
+     "camProps": null,
+     "components": [],
+     "historico": [],
+     "vanishCam": null,
+     "fotoId": null,
+     "criadoEm": "2026-10-29T01:39:49.206Z"
+    }
+   ],
+   "objects": [
+    {
+     "id": "obj_mesa_lab",
+     "tipo": "mesa",
+     "x": -3,
+     "y": -2,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-29T01:39:49.206Z",
+     "nome": "Bancada do laboratório",
+     "layerId": "lay_lab",
+     "classes": [
+      "mesa"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0,
+     "largura": 1.6,
+     "profundidade": 0.8,
+     "altura": 0.74,
+     "itemIds": []
+    },
+    {
+     "id": "obj_pc_aberto",
+     "tipo": "pc_laboratorio",
+     "x": -2.95,
+     "y": -2,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-29T01:39:49.206Z",
+     "nome": "PC sem as duas tampas (cabos SATA de dados e energia encaixados no HD e no DVD)",
+     "layerId": "lay_lab",
+     "classes": [
+      "pc_laboratorio"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0.74,
+     "largura": 0.18,
+     "profundidade": 0.39,
+     "altura": 0.37,
+     "pc": {
+      "tampaAberta": true,
+      "tampaDirAberta": true
+     },
+     "itemIds": []
+    },
+    {
+     "id": "obj_pc_fechado",
+     "tipo": "pc_laboratorio",
+     "x": -3.45,
+     "y": -2,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-29T01:39:49.206Z",
+     "nome": "PC fechado (espelho com serigrafia, entrada C14, PS/2)",
+     "layerId": "lay_lab",
+     "classes": [
+      "pc_laboratorio"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0.74,
+     "largura": 0.18,
+     "profundidade": 0.39,
+     "altura": 0.37,
+     "itemIds": []
+    },
+    {
+     "id": "obj_tampa_dir",
+     "tipo": "pc-tampa-lateral",
+     "x": -2.55,
+     "y": -1.25,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-29T01:39:49.206Z",
+     "nome": "Tampa direita (solta, nervuras deitadas)",
+     "layerId": "lay_lab",
+     "classes": [
+      "pc-tampa-lateral"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0,
+     "modelo": "chapa",
+     "gabinete": "gab_lab_galvanizado",
+     "lado": "dir",
+     "itemIds": [],
+     "largura": 0.45,
+     "profundidade": 0.46,
+     "altura": 0.01
+    },
+    {
+     "id": "obj_mesa_banc",
+     "tipo": "mesa",
+     "x": -0.9,
+     "y": -2,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-29T01:39:49.206Z",
+     "nome": "Bancada de testes",
+     "layerId": "lay_banc",
+     "classes": [
+      "mesa"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0,
+     "largura": 1.4,
+     "profundidade": 0.8,
+     "altura": 0.74,
+     "itemIds": []
+    },
+    {
+     "id": "obj_testador",
+     "tipo": "testador-fonte-atx",
+     "x": -0.6,
+     "y": -2.2,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-29T01:39:49.206Z",
+     "nome": "Testador de fonte ATX (cabos da fonte deitados na mesa)",
+     "layerId": "lay_banc",
+     "classes": [
+      "testador-fonte-atx"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0.74,
+     "testador": {
+      "fonte": "obj_psu_avulsa",
+      "ligado": true
+     },
+     "itemIds": [],
+     "largura": 0.15,
+     "profundidade": 0.064,
+     "altura": 0.023
+    },
+    {
+     "id": "obj_psu_avulsa",
+     "tipo": "pc_peca_psu",
+     "x": -1.2,
+     "y": -1.85,
+     "piso": 0,
+     "angulo": 1.5707963267948966,
+     "criadoEm": "2026-10-29T01:39:49.206Z",
+     "nome": "Fonte ATX avulsa",
+     "layerId": "lay_banc",
+     "classes": [
+      "pc_peca_psu"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0.74,
+     "semY0": true,
+     "peca": {
+      "familia": "psu",
+      "id": "psu_350_generica"
+     },
+     "itemIds": []
+    },
+    {
+     "id": "obj_case_hd",
+     "tipo": "case-hd-externo",
+     "x": -0.45,
+     "y": -1.8,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-29T01:39:49.206Z",
+     "nome": "Case de HD com o painel e SEM disco (encaixe o HD: segure-o e mire no case)",
+     "layerId": "lay_banc",
+     "classes": [
+      "case-hd-externo"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0.74,
+     "caseHd": {
+      "painel": true,
+      "disco": null
+     },
+     "itemIds": [],
+     "largura": 0.125,
+     "profundidade": 0.19,
+     "altura": 0.035
+    },
+    {
+     "id": "obj_hd_solto",
+     "tipo": "pc_peca_hd",
+     "x": -0.8,
+     "y": -1.75,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-29T01:39:49.206Z",
+     "nome": "HD 3,5\" solto (pegue e encaixe no case ou no painel)",
+     "layerId": "lay_banc",
+     "classes": [
+      "pc_peca_hd"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0.74,
+     "semY0": true,
+     "peca": {
+      "familia": "sata",
+      "id": "hdd_1t_7200"
+     },
+     "itemIds": []
+    },
+    {
+     "id": "obj_case_painel",
+     "tipo": "case-hd-painel",
+     "x": -1.35,
+     "y": -2.25,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-29T01:39:49.206Z",
+     "nome": "Painel de case solto, sem disco",
+     "layerId": "lay_banc",
+     "classes": [
+      "case-hd-painel"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0.74,
+     "painelHd": {
+      "disco": null
+     },
+     "itemIds": [],
+     "largura": 0.125,
+     "profundidade": 0.2,
+     "altura": 0.034
+    },
+    {
+     "id": "obj_dist_0",
+     "tipo": "mesa",
+     "x": -3,
+     "y": 8,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-29T01:39:49.206Z",
+     "nome": "Objeto a 10 m (aparece até a distância de renderização)",
+     "layerId": "lay_dist",
+     "classes": [
+      "mesa"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0,
+     "itemIds": [],
+     "largura": 1.2,
+     "profundidade": 0.6,
+     "altura": 0.74
+    },
+    {
+     "id": "obj_dist_1",
+     "tipo": "cadeira",
+     "x": -1,
+     "y": 18,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-29T01:39:49.206Z",
+     "nome": "Objeto a 20 m (aparece até a distância de renderização)",
+     "layerId": "lay_dist",
+     "classes": [
+      "cadeira"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0,
+     "itemIds": [],
+     "largura": 0.7,
+     "profundidade": 0.7,
+     "altura": 1.23
+    },
+    {
+     "id": "obj_dist_2",
+     "tipo": "mesa",
+     "x": -3,
+     "y": 28,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-29T01:39:49.206Z",
+     "nome": "Objeto a 30 m (aparece até a distância de renderização)",
+     "layerId": "lay_dist",
+     "classes": [
+      "mesa"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0,
+     "itemIds": [],
+     "largura": 1.2,
+     "profundidade": 0.6,
+     "altura": 0.74
+    },
+    {
+     "id": "obj_dist_3",
+     "tipo": "cadeira",
+     "x": -1,
+     "y": 38,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-29T01:39:49.206Z",
+     "nome": "Objeto a 40 m (aparece até a distância de renderização)",
+     "layerId": "lay_dist",
+     "classes": [
+      "cadeira"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0,
+     "itemIds": [],
+     "largura": 0.7,
+     "profundidade": 0.7,
+     "altura": 1.23
+    },
+    {
+     "id": "obj_dist_4",
+     "tipo": "mesa",
+     "x": -3,
+     "y": 48,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-29T01:39:49.206Z",
+     "nome": "Objeto a 50 m (aparece até a distância de renderização)",
+     "layerId": "lay_dist",
+     "classes": [
+      "mesa"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0,
+     "itemIds": [],
+     "largura": 1.2,
+     "profundidade": 0.6,
+     "altura": 0.74
+    },
+    {
+     "id": "obj_dist_5",
+     "tipo": "cadeira",
+     "x": -1,
+     "y": 58,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-29T01:39:49.206Z",
+     "nome": "Objeto a 60 m (aparece até a distância de renderização)",
+     "layerId": "lay_dist",
+     "classes": [
+      "cadeira"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0,
+     "itemIds": [],
+     "largura": 0.7,
+     "profundidade": 0.7,
+     "altura": 1.23
+    },
+    {
+     "id": "obj_dist_6",
+     "tipo": "mesa",
+     "x": -3,
+     "y": 68,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-29T01:39:49.206Z",
+     "nome": "Objeto a 70 m (aparece até a distância de renderização)",
+     "layerId": "lay_dist",
+     "classes": [
+      "mesa"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0,
+     "itemIds": [],
+     "largura": 1.2,
+     "profundidade": 0.6,
+     "altura": 0.74
+    },
+    {
+     "id": "obj_dist_7",
+     "tipo": "cadeira",
+     "x": -1,
+     "y": 78,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-29T01:39:49.206Z",
+     "nome": "Objeto a 80 m (aparece até a distância de renderização)",
+     "layerId": "lay_dist",
+     "classes": [
+      "cadeira"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0,
+     "itemIds": [],
+     "largura": 0.7,
+     "profundidade": 0.7,
+     "altura": 1.23
+    },
+    {
+     "id": "obj_dist_8",
+     "tipo": "mesa",
+     "x": -3,
+     "y": 88,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-29T01:39:49.206Z",
+     "nome": "Objeto a 90 m (aparece até a distância de renderização)",
+     "layerId": "lay_dist",
+     "classes": [
+      "mesa"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0,
+     "itemIds": [],
+     "largura": 1.2,
+     "profundidade": 0.6,
+     "altura": 0.74
+    },
+    {
+     "id": "obj_dist_9",
+     "tipo": "cadeira",
+     "x": -1,
+     "y": 98,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-29T01:39:49.206Z",
+     "nome": "Objeto a 100 m (aparece até a distância de renderização)",
+     "layerId": "lay_dist",
+     "classes": [
+      "cadeira"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0,
+     "itemIds": [],
+     "largura": 0.7,
+     "profundidade": 0.7,
+     "altura": 1.23
+    },
+    {
+     "id": "obj_dist_10",
+     "tipo": "mesa",
+     "x": -3,
+     "y": 108,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-29T01:39:49.206Z",
+     "nome": "Objeto a 110 m (aparece até a distância de renderização)",
+     "layerId": "lay_dist",
+     "classes": [
+      "mesa"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0,
+     "itemIds": [],
+     "largura": 1.2,
+     "profundidade": 0.6,
+     "altura": 0.74
+    },
+    {
+     "id": "obj_dist_11",
+     "tipo": "cadeira",
+     "x": -1,
+     "y": 118,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-29T01:39:49.206Z",
+     "nome": "Objeto a 120 m (aparece até a distância de renderização)",
+     "layerId": "lay_dist",
+     "classes": [
+      "cadeira"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0,
+     "itemIds": [],
+     "largura": 0.7,
+     "profundidade": 0.7,
+     "altura": 1.23
+    },
+    {
+     "id": "obj_dist_12",
+     "tipo": "mesa",
+     "x": -3,
+     "y": 128,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-29T01:39:49.206Z",
+     "nome": "Objeto a 130 m (aparece até a distância de renderização)",
+     "layerId": "lay_dist",
+     "classes": [
+      "mesa"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0,
+     "itemIds": [],
+     "largura": 1.2,
+     "profundidade": 0.6,
+     "altura": 0.74
+    },
+    {
+     "id": "obj_dist_13",
+     "tipo": "cadeira",
+     "x": -1,
+     "y": 138,
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-29T01:39:49.206Z",
+     "nome": "Objeto a 140 m (aparece até a distância de renderização)",
+     "layerId": "lay_dist",
+     "classes": [
+      "cadeira"
+     ],
+     "forma": "retangulo",
+     "elevacao": 0,
+     "itemIds": [],
+     "largura": 0.7,
+     "profundidade": 0.7,
+     "altura": 1.23
+    }
+   ],
+   "atualizadoEm": "2026-10-29T01:39:54.386Z",
+   "alturaPiso": 2.8,
+   "textos": [],
+   "tracos2d": [],
+   "parentId": null,
+   "cabos": [],
+   "itens": [],
+   "fotos": [
+    {
+     "id": "camera_pc299",
+     "x": -2.75,
+     "y": -1.3,
+     "piso": 0,
+     "nome": "Câmera do PC aberto (para o 📸 Render)",
+     "layerId": "lay_lab",
+     "dirAngulo": 3.141592653589793,
+     "altura": 1.1,
+     "rotPerp": 0.35,
+     "roll": 0,
+     "dataUrl": null,
+     "thumbDataUrl": null,
+     "vanishCam": null,
+     "camProps": null,
+     "components": [],
+     "historico": [],
+     "fotoId": null,
+     "__cameraObjeto": true
+    }
+   ],
+   "bounds": {
+    "minX": -4,
+    "minY": -4,
+    "maxX": 4,
+    "maxY": 138
+   },
+   "pcCabos": [],
+   "chamados": {
+    "lista": [],
+    "pontos": 0,
+    "auto": false,
+    "intervaloH": 8,
+    "n": 0
+   }
+  }
+ ]
+}

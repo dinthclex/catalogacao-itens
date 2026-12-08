@@ -82,6 +82,8 @@ window.MapPanelCards.objectPickerPanel = () => `
             <option value="porCategoria">Por categoria</option>
             <option value="livre">Livre (arraste para reordenar)</option>
           </select>
+          <!-- [322ª] "Deve haver um botão para importar objetos em 'Mapa'->'Planta baixa'->janela 'Ferramentas'->'Objetos'." -->
+          <button type="button" class="btn secondary sm" id="map-obj-picker-importar" style="white-space:nowrap" title="📥 Importar objeto — um modelo 3D (.obj + .mtl) ou o .json de um objeto exportado pelo app. Por servidor, grava direto na pasta do app.">📥 Importar</button>
         </div>
         <!-- [21/09/2026] NOVO -- pedido verbatim: "No mapa 2D, na janela 'Ferramentas', em
              'Objetos', deve ter um campo para buscar o nome de um objeto." Filtra a grade abaixo

@@ -46,14 +46,21 @@ class Engine3DRedeMeshMixin {
     const THREE = this.THREE;
     const rack = window.RackModular.fromObjeto(obj);
     const K = 0.001;
-    const mk = (cor) => (wireframe
+    /* [352ª] "Sobre o rack, deve ser possível alterar a cor (o padrão é preto), mantendo o aspecto metálico." — antes: Lambert fosco e a armadura
+     *  sempre preta (só as chapas seguiam a cor). Agora: chapa e armadura seguem a cor (obj.cor; padrão preto 0x1c1e22), a armadura um pouco mais
+     *  escura, em material PBR metálico (aço com pintura eletrostática: metalness 0,55, roughness 0,4). */
+    const mCor352 = /^#?([0-9a-f]{6})$/i.exec(String(obj.cor || '')), cObj352 = mCor352 ? parseInt(mCor352[1], 16) : null;
+    const corChapa352 = (cObj352 == null || cObj352 === 0x2b2f36) ? 0x1c1e22 : cObj352;   /* a cor de catálogo antiga (cinza 0x2b2f36) conta como "sem cor" → preto */
+    const escurece352 = (c, k) => { const r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255; return (Math.round(r * k) << 16) | (Math.round(g * k) << 8) | Math.round(b * k); };
+    const mk = (cor, fosco) => (wireframe
       ? new THREE.MeshBasicMaterial({ color: colWireframe, wireframe: true })
-      : new THREE.MeshLambertMaterial({ color: cor }));
+      : fosco ? new THREE.MeshLambertMaterial({ color: cor }) : new THREE.MeshStandardMaterial({ color: cor, metalness: 0.55, roughness: 0.4 }));
     const materiais = {
-      estrutura: mk(0x1e2126), chapa: mk(perfil.color), trilho: mk(0x9aa0a8), rodizio: mk(0x111111),
+      estrutura: mk(escurece352(corChapa352, 0.8)), chapa: mk(corChapa352), trilho: mk(0x9aa0a8), rodizio: mk(0x111111, true),
       furo: new THREE.MeshBasicMaterial({ color: wireframe ? colWireframe : 0x050505, wireframe: !!wireframe }),
     };
-    const view = new window.RackModularView3D(THREE, rack, { mmParaUnidade: K, materiais, criarMaterial: mk });
+    const recor352 = (c) => (c === 0x2b2f36 ? corChapa352 : c === 0x1e2126 ? escurece352(corChapa352, 0.8) : c);   /* [352ª] peças com a cor de fábrica (chapa/armadura) seguem a cor do rack */
+    const view = new window.RackModularView3D(THREE, rack, { mmParaUnidade: K, materiais, criarMaterial: (c) => mk(recor352(c)) });
     const g = view.grupo;
     const rotY = objAnguloToRotY(obj.angulo);
     g.position.set(obj.x, baseY, obj.y);
@@ -76,7 +83,7 @@ class Engine3DRedeMeshMixin {
     // ---- Portas articuladas (vidro na frente; chapa com grelha atras) ----
     if (!this._rackRuntime) this._rackRuntime = new Map();
     const rt = { obj, rotY, doors: {} };
-    const matPeca = { moldura: mk(0xb7bcc4), chapa: mk(perfil.color), furo: mk(0x0a0a0a), fechadura: mk(0xc9a227) };
+    const matPeca = { moldura: mk(0xb7bcc4), chapa: mk(corChapa352),   /* [352ª] cor do rack também nas portas */ furo: mk(0x0a0a0a), fechadura: mk(0xc9a227) };
     ['frente', 'traseira'].forEach((lado) => {
       const spec = rack.portas && rack.portas[lado];
       if (!spec) return;
@@ -187,7 +194,7 @@ class Engine3DRedeMeshMixin {
     // escolhida no painel de propriedades) passada pro `opt` da view -- usada por `_serigrafia()` pra
     // trocar o rótulo "Cat6" gravado na chapa do patch panel pelo valor REAL escolhido pelo usuário (ver
     // comentário lá; antes disso, esse rótulo ficava sempre travado no valor fixo do catálogo).
-    const view = new RE.RedeEquipView3D(THREE, spec, { ligado: obj.rede.ligado !== false, parafusos: !!obj.rackId, fibra: obj.rede.fibra || 'SMF', baias: obj.rede.baias || null, categoria: obj.rede.categoria, apAtivo: RE.ehAP(obj.tipo) && obj.rede.ligado !== false && !!(this.mapData && RE.cabosDoObjeto(this.mapData, obj.id).length) });   // [19/09/2026 UTC] NOVO (RODADA 174) -- `baias` p/ colorir as gavetas do Storage
+    const view = new RE.RedeEquipView3D(THREE, spec, { ligado: obj.rede.ligado !== false, parafusos: !!obj.rackId, fibra: obj.rede.fibra || 'SMF', baias: obj.rede.baias || null, categoria: obj.rede.categoria, semTampa: obj.rede.tampa === 'retirada', apAtivo: RE.ehAP(obj.tipo) && obj.rede.ligado !== false && !!(this.mapData && RE.cabosDoObjeto(this.mapData, obj.id).length) });   // [19/09/2026 UTC] NOVO (RODADA 174) -- `baias` p/ colorir as gavetas do Storage
     const zOff = this._redeZOffMm(obj, spec);
     const rotY = objAnguloToRotY(obj.angulo);
     const root = new THREE.Group();
@@ -208,6 +215,13 @@ class Engine3DRedeMeshMixin {
       if (wireframe && m.isMesh && !m.isInstancedMesh && m.name !== 'serigrafia') m.material = new THREE.MeshBasicMaterial({ color: colWireframe, wireframe: true });
       if (m.isMesh && !m.isInstancedMesh && m.name !== 'serigrafia') this._pickMeshes.push(m);
     });
+    // [158ª] tomada de rede (espelho/caixa de piso) com eletroduto aparente colocado: corre atrás/acima do espelho até o teto (ou desce ao piso)
+    if (spec.familia === 'tomada' && obj.rede.eletroduto && window.EletricaDisp && EletricaDisp.ELETRODUTOS[obj.rede.eletroduto]) {
+      const def = EletricaDisp.ELETRODUTOS[obj.rede.eletroduto], alt = (this.mapData && this.mapData.alturaPiso) || 2.8, base = (obj.piso || 0) * alt - baseY, baixo = obj.rede.sentido === 'baixo';
+      const mkE = (cor, ex) => (wireframe ? new THREE.MeshBasicMaterial({ color: colWireframe, wireframe: true }) : new THREE.MeshLambertMaterial(Object.assign({ color: cor }, ex || {})));
+      const tubo = EletricaDisp.eletrodutoReto(THREE, mkE, def, baixo ? 0 : h, baixo ? base + 0.002 : base + alt - 0.004, lz - d / 2 + def.r + 0.002);
+      root.add(tubo); tubo.traverse((m) => { if (m.isMesh) { m.userData.semTinta = true; m.userData.pick = objPick; m.userData.redeObj = obj; this._pickMeshes.push(m); } });
+    }
     this._group.add(root);
     if (!this._redeRuntime) this._redeRuntime = new Map();
     this._redeRuntime.set(obj.id, { obj, view, root });
@@ -217,7 +231,8 @@ class Engine3DRedeMeshMixin {
 
   _redeAtualizarUm(rt) {
     const RE = window.RedeEquip; if (!RE || !rt || !RE.ehSwitch(rt.obj.tipo)) return;
-    const arr = RE.estadosDasPortas(this.mapData, rt.obj), est = {};
+    const agE = performance.now(); if (!rt._estadoCache || agE - rt._tEst > 500) { rt._estadoCache = RE.estadosDasPortas(this.mapData, rt.obj); rt._tEst = agE; }   /* [242ª] estado das portas 2×/s; o pisca dos LEDs continua a cada passo */
+    const arr = rt._estadoCache, est = {};
     arr.forEach((v, i) => { est[i + 1] = v; });
     rt.view.atualizarLeds(est, this._redeT || 0, rt.obj.rede ? rt.obj.rede.ligado !== false : true);
   }
@@ -231,8 +246,11 @@ class Engine3DRedeMeshMixin {
     this._redeAcc = (this._redeAcc || 0) + Math.max(0, dt || 0);
     if (this._redeAcc < 0.05) return;
     this._redeAcc = 0;
+    const Dsp = window.Desempenho;
     for (const [id, rt] of rts) {
       if (!rt.root.parent) { rts.delete(id); continue; }   // objeto reconstruido/removido
+      if (Dsp && Dsp.ativo && !Dsp.ativo(rt.obj) && rt._ledFeito) continue;   /* [242ª] switch fora dos chunks ativos: LEDs congelados */
+      rt._ledFeito = true;
       this._redeAtualizarUm(rt);
     }
   }
@@ -251,7 +269,7 @@ class Engine3DRedeMeshMixin {
     // revertido para o cálculo manual (o único que se mostrou estável em uso real) e ESTE TRECHO
     // NÃO DEVE SER MEXIDO DE NOVO sem autorização explícita do usuário, mesmo que o bug do patch
     // cord "enviesado" continue sem correção.
-    const K = 0.001, baseY = (obj.piso || 0) * (this.mapData?.alturaPiso || 2.8) + (obj.elevacao || 0);
+    const K = 0.001, baseY = (obj.piso || 0) * (this.mapData?.alturaPiso || 2.8) + (obj.elevacao || 0) + (this._liftLaje ? this._liftLaje(obj) : 0);   // [312ª]
     const rotY = objAnguloToRotY(obj.angulo), cos = Math.cos(rotY), sin = Math.sin(rotY);
     const lx = p.x * K, ly = p.y * K, lz = (spec.profundidade / 2 + this._redeZOffMm(obj, spec)) * K;
     return { x: obj.x + lx * cos + lz * sin, y: baseY + ly, z: obj.y - lx * sin + lz * cos, nx: sin, nz: cos, rotY };
@@ -262,7 +280,7 @@ class Engine3DRedeMeshMixin {
   _redePontoMundo(obj, xmm, ymm, zmm) {
     const RE = window.RedeEquip, spec = RE && RE.especificar(obj.tipo);
     if (!spec) return null;
-    const K = 0.001, baseY = (obj.piso || 0) * (this.mapData?.alturaPiso || 2.8) + (obj.elevacao || 0);
+    const K = 0.001, baseY = (obj.piso || 0) * (this.mapData?.alturaPiso || 2.8) + (obj.elevacao || 0) + (this._liftLaje ? this._liftLaje(obj) : 0);   // [312ª]
     const rotY = objAnguloToRotY(obj.angulo), cos = Math.cos(rotY), sin = Math.sin(rotY);
     const lx = xmm * K, lz = (spec.profundidade / 2 + this._redeZOffMm(obj, spec) + (zmm || 0)) * K;
     return { x: obj.x + lx * cos + lz * sin, y: baseY + ymm * K, z: obj.y - lx * sin + lz * cos };
@@ -400,6 +418,7 @@ class Engine3DRedeMeshMixin {
       } else {
       const zonas = this._redeZonasGuia(A, pa, B, pb, a, b, c.de.lado, c.para.lado).concat(extras);
       ctrl = RP.rotaCabo(pa, { x: a.nx, y: 0, z: a.nz }, pb, { x: b.nx, y: 0, z: b.nz }, { zonas });
+      if (!extras.length) ctrl = this._caboDesviarMoveis(ctrl);   // [159ª] não atravessa mesas: contorna pela lateral
       }
     } else {
       ctrl = [pa, pb];
@@ -774,11 +793,11 @@ class Engine3DRedeMeshMixin {
         new THREE.Vector3(pontoRuptura.x, pontoRuptura.y, pontoRuptura.z), meio, new THREE.Vector3(alvo.x, alvo.y, alvo.z),
       ], false, 'centripetal');
       const fio = new THREE.Mesh(this._buildTuboEstavel(curva, 10, raio, 5), new THREE.MeshLambertMaterial({ color: info.corHex }));
-      fio.userData.caboId = cabo.id; fio.userData.pino = info.pino; fio.userData.par = info.nome;
+      fio.userData.caboId = cabo.id; fio.userData.pino = info.pino; fio.userData.par = info.nome; fio.userData.detalheFino = true;   /* [242ª] detalhe fino: só bem perto (residência por chunk) */
       g.add(fio);
       if (info.listrado) {
         const listra = new THREE.Mesh(this._buildTuboEstavel(curva, 10, raio * 0.4, 4), new THREE.MeshBasicMaterial({ color: 0xf4f6f8 }));
-        listra.userData.caboId = cabo.id;
+        listra.userData.caboId = cabo.id; listra.userData.detalheFino = true;
         g.add(listra);
       }
     });
@@ -802,7 +821,22 @@ class Engine3DRedeMeshMixin {
     const aPiso = this.mapData?.alturaPiso || 2.8;
     // 1) rotas (amostradas)
     const rotas = [], meta = new Map();
+    /* [238ª] Prédios de peças: os patch cords (tubo + plugues + 8 fios de cada ponta) dos andares que NÃO estão montados (construção sob
+       demanda do CullingPredial — câmera fora do prédio ou longe do andar) não são construídos. Antes o arranha-céu de exemplo criava 5.333
+       malhas de cabo (cada fio com material próprio) ao abrir o 3D, mesmo vendo o prédio de fora, e elas ficavam na cena só escondidas.
+       Quando um andar é montado (ou desmontado), os cabos são refeitos (agendarCabos). */
+    const CPred = window.CullingPredial; let adiadosPredial = 0;
+    const SVol = window.SpatialOcclusionVolumeEngine;
+    const foraDaCenaPredial = (c) => {
+      /* [240ª] setor de renderização: cabo com as DUAS pontas em objetos de setor não montados (câmera fora do setor) não é construído */
+      if (SVol && SVol.bloqueado) { const a0 = objs.get(c.de && c.de.obj), b0 = objs.get(c.para && c.para.obj); if ((!a0 || SVol.bloqueado(this, a0)) && (!b0 || SVol.bloqueado(this, b0)) && (a0 || b0)) return true; }
+      if (!CPred || !CPred.adiado) return false;
+      const a = objs.get(c.de && c.de.obj), b = objs.get(c.para && c.para.obj), pa = a && a.edificioId, pb = b && b.edificioId;
+      if (!pa && !pb) return false;
+      return (!a || !pa || CPred.adiado(this, a)) && (!b || !pb || CPred.adiado(this, b));
+    };
     cabos.forEach((c) => {
+      if (foraDaCenaPredial(c)) { adiadosPredial++; return; }
       // [19/09/2026 UTC] NOVO (RODADA 200) -- try/catch por-cabo tambem AQUI (nao só na etapa "3) malhas",
       // ver comentário da RODADA 174 logo abaixo): uma excecao dentro de `_caboRota`/`_redeZonasGuia` (ex.:
       // o bug real desta mesma rodada, uma zona com coordenada NaN por causa de `p.nx` inexistente)
@@ -822,6 +856,7 @@ class Engine3DRedeMeshMixin {
       meta.set(c.id, { c, a, b, pa, pb, dMm, A, B }); // A/B (RODADA 200) -- objetos das pontas, p/ crimpagem traseira
       } catch (e) { console.error('rebuildCabos: falha ao calcular a rota do cabo ' + c.id + ' -- pulado, os demais continuam.', e); }
     });
+    this._cabosAdiados = adiadosPredial;
     // 2) bunching por abracadeiras
     let feixes = [], finais = rotas;
     if (RP && rotas.length > 1) {
@@ -1069,7 +1104,72 @@ class Engine3DRedeMeshMixin {
         if (Math.hypot(px, py, pz) <= T && (!best || t < best.dist)) best = { caboId: id, dist: t };
       }
     }
+    // [159ª] pedido: "ao apontar o cursor do mouse para um cabo, aparece um balão [...] independente de objetos a frente. Atualize para que
+    // apareça só quando o raio bater no cabo." — o cabo achado pela proximidade só vale se NADA opaco estiver na frente dele (parede, mesa,
+    // rack, equipamento, outro objeto): raycast real contra a cena até a distância do cabo (ignorando os próprios cabos e vidros/fantasmas).
+    if (best && this._caboOcluido(origin, d, best.dist)) return null;
     return best;
+  }
+  /** [159ª] Pedido: "No posicionamento dos cabos, eles não devem entrar na superfície da mesa, mas sim costear a lateral." Cada ponto da
+   *  rota (densificada a cada 5 cm) que cair DENTRO do volume de uma mesa/bancada (caixa orientada do objeto) é empurrado para a face lateral
+   *  mais próxima, por fora — o cabo contorna a mesa rente à lateral em vez de atravessar o tampo. Só para cabos sem nós manuais. */
+  _caboDesviarMoveis(ctrl) {
+    if (!Array.isArray(ctrl) || ctrl.length < 2 || ctrl.some((q) => q && q.reto)) return ctrl;
+    const mov = (this.pickables || []).filter((p) => p && p.type === 'object' && p.obb && p.ref && /mesa|bancada|escrivaninha|balcao|balcão|aparador/i.test(String(p.ref.tipo || '')));
+    if (!mov.length) return ctrl;
+    const off = 0.02, pts = [];
+    for (let i = 0; i < ctrl.length - 1; i++) {
+      const a = ctrl[i], b = ctrl[i + 1], L = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z), n = Math.max(1, Math.ceil(L / 0.05));
+      for (let k = 0; k < n; k++) { const t = k / n; pts.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: a.z + (b.z - a.z) * t }); }
+    }
+    pts.push(Object.assign({}, ctrl[ctrl.length - 1]));
+    let mexeu = false;
+    pts.forEach((q, idx) => {
+      q._st = 'livre';
+      mov.forEach((m) => {
+        const h = m.obb.half, r = m.obb.rotY || 0, c = Math.cos(r), s = Math.sin(r), dx = q.x - m.pos.x, dz = q.z - m.pos.z;
+        const lx = dx * c - dz * s, lz = dx * s + dz * c, ly = q.y - m.pos.y;   // mesma convenção de rotY dos pickables (x' = x cos − z sen)
+        if (Math.abs(lx) >= h.x + off || Math.abs(lz) >= h.z + off || ly <= -h.y - 0.01) return;
+        if (ly >= h.y + 0.004) { q._st = 'cima'; return; }   // sobre o tampo
+        if (ly < h.y - 0.06) return;                          // debaixo do tampo (entre os pés): livre
+        if (idx === 0 || idx === pts.length - 1) return;      // as pontas ficam nas portas
+        let nx = lx, nz = lz, face; if (h.x + off - Math.abs(lx) < h.z + off - Math.abs(lz)) { nx = Math.sign(lx || 1) * (h.x + off); face = nx > 0 ? 'x+' : 'x-'; } else { nz = Math.sign(lz || 1) * (h.z + off); face = nz > 0 ? 'z+' : 'z-'; }
+        q.x = m.pos.x + nx * c + nz * s; q.z = m.pos.z - nx * s + nz * c; q._st = 'lado'; q._face = face; q._m = m; mexeu = true;
+      });
+    });
+    if (!mexeu) return ctrl;
+    // sair de cima do tampo para a lateral (ou o contrário): primeiro na HORIZONTAL até passar da borda, depois desce/sobe rente à lateral
+    const out = [];
+    pts.forEach((q, i) => {
+      const ant = pts[i - 1];
+      if (ant && ant._st === 'cima' && q._st === 'lado') out.push({ x: q.x, y: ant.y, z: q.z });
+      if (ant && ant._st === 'lado' && q._st === 'cima') out.push({ x: ant.x, y: q.y, z: ant.z });
+      if (ant && ant._st === 'lado' && q._st === 'lado' && ant._m === q._m && ant._face !== q._face && ant._face[0] !== q._face[0]) {   // troca de face: passa pela QUINA (por fora)
+        const m = q._m, h = m.obb.half, r = m.obb.rotY || 0, c = Math.cos(r), s2 = Math.sin(r), fx = (ant._face[0] === 'x' ? ant._face : q._face)[1] === '+' ? 1 : -1, fz = (ant._face[0] === 'z' ? ant._face : q._face)[1] === '+' ? 1 : -1;
+        const nx = fx * (h.x + off), nz = fz * (h.z + off); out.push({ x: m.pos.x + nx * c + nz * s2, y: (ant.y + q.y) / 2, z: m.pos.z - nx * s2 + nz * c });
+      }
+      out.push({ x: q.x, y: q.y, z: q.z });
+    });
+    return out;
+  }
+  /** [159ª] Há malha opaca entre a câmera e o ponto do cabo (distância `dist` ao longo do raio)? */
+  _caboOcluido(origin, d, dist) {
+    const THREE = this.THREE; if (!THREE || !this._group) return false;
+    const rc = this._rcOclusao || (this._rcOclusao = new THREE.Raycaster());
+    rc.set(new THREE.Vector3(origin.x, origin.y, origin.z), new THREE.Vector3(d.x, d.y, d.z)); rc.near = 0.05; rc.far = Math.max(0.06, dist - 0.02);
+    const cabosG = this._cabosGroup;
+    const alvos = [];
+    this._group.children.forEach((n) => { if (n === cabosG || n.visible === false) return; alvos.push(n); });
+    const hits = rc.intersectObjects(alvos, true);
+    for (const h of hits) {
+      const m = h.object; if (!m.isMesh || m.visible === false) continue;
+      let p = m, oculto = false; while (p) { if (p.visible === false) { oculto = true; break; } p = p.parent; } if (oculto) continue;
+      if (m.userData && (m.userData.caboId || m.userData.fantasma)) continue;
+      const mat = Array.isArray(m.material) ? m.material[0] : m.material;
+      if (mat && ((mat.transparent && mat.opacity < 0.5) || mat.depthTest === false || mat.wireframe)) continue;   // vidro, overlays e ajudantes não tapam
+      return true;
+    }
+    return false;
   }
 
   // ==========================================================================

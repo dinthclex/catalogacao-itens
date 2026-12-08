@@ -1,0 +1,265 @@
+{
+ "versao": 1,
+ "exportadoEm": "2026-12-06T15:00:00.000Z",
+ "_leiaMe360c": "[360ª, lote C] Janela de várias bandeiras com ar-condicionado (lado de fora = face da frente, com as mãos-francesas); Porta 25 sem e com veneziana; porta de madeira com marco de alumínio. Paredes: rolada, travertino, projetada, pedra grês pintada de azul e rolada com ação do tempo. Pisos: lajota 51, lajota 51 escurecida, pintada de vermelho (85 %) e com ação do tempo; pilar pintado (brilhante).",
+ "maps": [
+  {
+   "id": "map_exemplo_360c",
+   "nome": "Exemplo 360 C — portas, janela de bandeiras, texturas e tinta",
+   "modo": "manual",
+   "points": [],
+   "trilha": [],
+   "textos": [],
+   "janelas": [
+    {
+     "id": "ex360c_jb",
+     "tipo": "bandeiras_ac360",
+     "largura": 1.975,
+     "altura": 0.89,
+     "alturaPeitoril": 0.3,
+     "parentWallId": "ex360c_w1",
+     "posAoLongoDaParede": 2,
+     "anguloExtra": 0,
+     "layerId": "layer_ex360c",
+     "piso": 0
+    }
+   ],
+   "portas": [
+    {
+     "id": "ex360c_p25",
+     "tipo": "veneziana_aluminio_1f",
+     "largura": 0.863,
+     "altura": 2.73,
+     "parentWallId": "ex360c_w1",
+     "posAoLongoDaParede": 5,
+     "portaModelo": {
+      "veneziana": false
+     },
+     "layerId": "layer_ex360c",
+     "piso": 0
+    },
+    {
+     "id": "ex360c_p25b",
+     "tipo": "veneziana_aluminio_1f",
+     "largura": 0.863,
+     "altura": 2.73,
+     "parentWallId": "ex360c_w1",
+     "posAoLongoDaParede": 6.5,
+     "layerId": "layer_ex360c",
+     "piso": 0
+    },
+    {
+     "id": "ex360c_pm",
+     "tipo": "madeira",
+     "largura": 0.82,
+     "altura": 2.1,
+     "parentWallId": "ex360c_w1",
+     "posAoLongoDaParede": 9,
+     "marco331": {
+      "aluminio": true,
+      "ativo": true
+     },
+     "layerId": "layer_ex360c",
+     "piso": 0
+    }
+   ],
+   "objects": [
+    {
+     "id": "ex360c_pa",
+     "tipo": "piso",
+     "x": 2,
+     "y": 10,
+     "largura": 3,
+     "profundidade": 3,
+     "altura": 0.05,
+     "elevacao": 0,
+     "angulo": 0,
+     "layerId": "layer_ex360c",
+     "piso": 0,
+     "forma": "retangulo",
+     "padrao": "lajota51"
+    },
+    {
+     "id": "ex360c_pb",
+     "tipo": "piso",
+     "x": 5.2,
+     "y": 10,
+     "largura": 3,
+     "profundidade": 3,
+     "altura": 0.05,
+     "elevacao": 0,
+     "angulo": 0,
+     "layerId": "layer_ex360c",
+     "piso": 0,
+     "forma": "retangulo",
+     "padrao": "lajota51escura"
+    },
+    {
+     "id": "ex360c_pc",
+     "tipo": "piso",
+     "x": 8.4,
+     "y": 10,
+     "largura": 3,
+     "profundidade": 3,
+     "altura": 0.05,
+     "elevacao": 0,
+     "angulo": 0,
+     "layerId": "layer_ex360c",
+     "piso": 0,
+     "forma": "retangulo",
+     "padrao": "lajota51",
+     "tex360": {
+      "tinta": {
+       "on": true,
+       "cor": "#b03030",
+       "cob": 85
+      }
+     }
+    },
+    {
+     "id": "ex360c_pd",
+     "tipo": "piso",
+     "x": 11.6,
+     "y": 10,
+     "largura": 3,
+     "profundidade": 3,
+     "altura": 0.05,
+     "elevacao": 0,
+     "angulo": 0,
+     "layerId": "layer_ex360c",
+     "piso": 0,
+     "forma": "retangulo",
+     "padrao": "lajota51",
+     "tex360": {
+      "tempo": 80
+     }
+    },
+    {
+     "id": "ex360c_pl",
+     "tipo": "pilar",
+     "x": 14,
+     "y": 3,
+     "largura": 0.4,
+     "profundidade": 0.4,
+     "altura": 2.6,
+     "elevacao": 0,
+     "angulo": 0,
+     "layerId": "layer_ex360c",
+     "piso": 0,
+     "forma": "retangulo",
+     "tex360": {
+      "tinta": {
+       "on": true,
+       "cor": "#2f8f5a",
+       "acab": "brilhante"
+      },
+      "tempo": 40
+     }
+    }
+   ],
+   "layers": [
+    {
+     "id": "layer_ex360c",
+     "nome": "Camada 1",
+     "visivel": true,
+     "bloqueada": false,
+     "opacidade": 255
+    }
+   ],
+   "walls": [
+    {
+     "id": "ex360c_w1",
+     "x1": 0,
+     "y1": 0,
+     "x2": 14,
+     "y2": 0,
+     "height": 2.8,
+     "espessura": 0.15,
+     "layerId": "layer_ex360c",
+     "piso": 0,
+     "nome": "Parede com janela de bandeiras e portas"
+    },
+    {
+     "id": "ex360c_r1",
+     "x1": 0,
+     "y1": 6,
+     "x2": 3,
+     "y2": 6,
+     "height": 2.8,
+     "espessura": 0.15,
+     "layerId": "layer_ex360c",
+     "piso": 0,
+     "material": "rolada",
+     "nome": "Textura rolada"
+    },
+    {
+     "id": "ex360c_r2",
+     "x1": 3.2,
+     "y1": 6,
+     "x2": 6.2,
+     "y2": 6,
+     "height": 2.8,
+     "espessura": 0.15,
+     "layerId": "layer_ex360c",
+     "piso": 0,
+     "material": "travertino",
+     "nome": "Travertino"
+    },
+    {
+     "id": "ex360c_r3",
+     "x1": 6.4,
+     "y1": 6,
+     "x2": 9.4,
+     "y2": 6,
+     "height": 2.8,
+     "espessura": 0.15,
+     "layerId": "layer_ex360c",
+     "piso": 0,
+     "material": "projetada",
+     "nome": "Projetada"
+    },
+    {
+     "id": "ex360c_r4",
+     "x1": 9.6,
+     "y1": 6,
+     "x2": 12.6,
+     "y2": 6,
+     "height": 2.8,
+     "espessura": 0.15,
+     "layerId": "layer_ex360c",
+     "piso": 0,
+     "material": "gres",
+     "tinta360": {
+      "on": true,
+      "cor": "#3b82c4",
+      "cob": 100,
+      "acab": "acetinado"
+     },
+     "nome": "Pedra grês pintada (relevo continua)"
+    },
+    {
+     "id": "ex360c_r5",
+     "x1": 12.8,
+     "y1": 6,
+     "x2": 15.8,
+     "y2": 6,
+     "height": 2.8,
+     "espessura": 0.15,
+     "layerId": "layer_ex360c",
+     "piso": 0,
+     "material": "rolada",
+     "texFaces360": {
+      "A": {
+       "tempo": 80,
+       "tom": -15,
+       "escala": 1.5
+      }
+     },
+     "nome": "Rolada com ação do tempo"
+    }
+   ],
+   "uniaoExplicita360": true,
+   "alturaPiso": 2.8
+  }
+ ]
+}

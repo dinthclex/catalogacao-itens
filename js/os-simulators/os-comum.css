@@ -1,0 +1,43 @@
+/* js/os-simulators/os-comum.css — [155ª rodada, 05/10/2026; 156ª: escopo no #raiz do Shadow DOM (antes html/body do iframe)] Base visual dos 3 sistemas simulados (Vitral OS, Raiz OS, Pomar OS).
+   Cada sistema troca o visual em system-<so>/style.css (papel de parede, barra, cores das janelas). Nada de marcas reais. */
+*{box-sizing:border-box}
+#raiz{position:absolute;left:0;top:0;margin:0;overflow:hidden;background:#000;font:14px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#1d2330;user-select:none}
+#desk{position:absolute;inset:0;background:#2b4a72}
+#icones{position:absolute;inset:0}
+.ico{position:absolute;width:84px;padding:6px 2px;border-radius:6px;text-align:center;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.8);cursor:default;font-size:12px;line-height:1.2}
+.ico b{display:block;font-size:34px;font-weight:normal;margin-bottom:3px;text-shadow:none}
+.ico:hover{background:rgba(255,255,255,.14)} .ico.sel{background:rgba(120,170,255,.35)}
+#barra{position:absolute;left:0;right:0;display:flex;align-items:center;gap:4px;padding:0 6px;z-index:5000;color:#fff}
+#barra button{background:transparent;border:0;color:inherit;font:inherit;padding:4px 10px;border-radius:5px;cursor:pointer;max-width:170px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#barra button:hover,#barra button.ativo{background:rgba(255,255,255,.16)}
+#barra .tray{margin-left:auto;display:flex;gap:10px;align-items:center;font-size:13px}
+#barra .tray span{cursor:default}
+#menu{position:absolute;z-index:6000;width:320px;max-height:70%;overflow:auto;border-radius:10px;padding:10px;display:none;box-shadow:0 12px 40px rgba(0,0,0,.45)}
+#menu.aberto{display:block}
+#menu .item{display:flex;gap:10px;align-items:center;padding:7px 9px;border-radius:6px;cursor:pointer}
+#menu .item:hover{background:rgba(127,127,127,.18)} #menu .item b{font-weight:normal;font-size:20px;width:26px;text-align:center}
+#menu hr{border:0;border-top:1px solid rgba(127,127,127,.3);margin:8px 0}
+.jan{position:absolute;display:flex;flex-direction:column;min-width:260px;min-height:150px;background:#f4f6f9;border-radius:8px;box-shadow:0 14px 40px rgba(0,0,0,.45);overflow:hidden;z-index:100}
+.jan.min{display:none}
+.jan-cab{display:flex;align-items:center;gap:6px;height:34px;padding:0 6px 0 10px;background:#e3e7ee;cursor:default;flex:none}
+.jan-cab .tt{flex:1;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jan-cab button{width:30px;height:24px;border:0;background:transparent;border-radius:4px;cursor:pointer;font-size:13px;color:inherit}
+.jan-cab button:hover{background:rgba(0,0,0,.1)} .jan-cab button.x:hover{background:#e81123;color:#fff}
+.jan-corpo{flex:1;overflow:auto;padding:10px;user-select:text}
+.jan.max{left:0!important;top:0!important;width:100%!important;height:100%!important;border-radius:0}
+.btn{display:inline-block;padding:5px 11px;border-radius:6px;border:1px solid #b9c2d0;background:#fff;color:#1d2330;font:inherit;font-size:13px;cursor:pointer}
+.btn:hover{background:#eef2f8} .btn.p{background:#2563eb;border-color:#2563eb;color:#fff} .btn:disabled{opacity:.5;cursor:default}
+input[type=text],textarea,select{font:inherit;font-size:13px;padding:5px 7px;border:1px solid #b9c2d0;border-radius:6px;background:#fff;color:#1d2330}
+textarea{width:100%;resize:none}
+table{border-collapse:collapse;width:100%;font-size:13px} td,th{text-align:left;padding:4px 6px;border-bottom:1px solid #dde3ec}
+.lin{display:flex;gap:6px;align-items:center;margin:4px 0;flex-wrap:wrap}
+.mut{color:#6b7484;font-size:12px} .ok{color:#15803d} .err{color:#b91c1c} .warn{color:#b45309}
+.card{border:1px solid #dde3ec;border-radius:8px;padding:8px 10px;margin:6px 0;background:#fff}
+.term{background:#0c0c0c;color:#d4d4d4;font:13px Consolas,"DejaVu Sans Mono",monospace;height:100%;padding:8px;overflow:auto;white-space:pre-wrap;word-break:break-all;user-select:text}
+.term input{background:transparent;border:0;outline:0;color:inherit;font:inherit;padding:0;width:60%}
+.barra-prog{height:8px;background:#dde3ec;border-radius:4px;overflow:hidden} .barra-prog i{display:block;height:100%;width:0;background:#2563eb;transition:width .2s}
+#semmouse{position:absolute;inset:0;z-index:9000;display:none;align-items:flex-end;justify-content:center;cursor:none;padding-bottom:70px}
+#semmouse span,#aviso span{background:rgba(0,0,0,.78);color:#fff;padding:8px 14px;border-radius:8px;font-size:13px}
+#aviso{position:absolute;left:50%;top:40%;transform:translateX(-50%);z-index:9100;display:none}
+.grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
+.lamp{display:inline-block;width:10px;height:10px;border-radius:50%;background:#9ca3af;margin-right:5px} .lamp.on{background:#facc15;box-shadow:0 0 6px #facc15}

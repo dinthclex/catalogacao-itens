@@ -1,0 +1,1370 @@
+{
+ "versao": 1,
+ "exportadoEm": "2026-10-05T11:06:05.891Z",
+ "maps": [
+  {
+   "id": "33fe839c-1693-4fbb-a4a4-f33c5f559227",
+   "nome": "Exemplo — PC, periféricos, rede e impressora (simulador)",
+   "modo": "manual",
+   "walls": [
+    {
+     "id": "wall_8njia5x",
+     "x1": 0,
+     "y1": 0,
+     "x2": 7,
+     "y2": 0,
+     "height": 2.8,
+     "espessura": 0.12,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Parede.001"
+    },
+    {
+     "id": "wall_eunb36g",
+     "x1": 7,
+     "y1": 0,
+     "x2": 7,
+     "y2": 5,
+     "height": 2.8,
+     "espessura": 0.12,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Parede.002"
+    },
+    {
+     "id": "wall_tuupn60",
+     "x1": 7,
+     "y1": 5,
+     "x2": 0,
+     "y2": 5,
+     "height": 2.8,
+     "espessura": 0.12,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Parede.003"
+    },
+    {
+     "id": "wall_omidnhf",
+     "x1": 0,
+     "y1": 5,
+     "x2": 0,
+     "y2": 0,
+     "height": 2.8,
+     "espessura": 0.12,
+     "colorRGB": null,
+     "tipo": "padrao",
+     "piso": 0,
+     "nome": "Parede.004"
+    }
+   ],
+   "points": [],
+   "trilha": [],
+   "objects": [
+    {
+     "id": "obj_j5nrhhs",
+     "x": 0.08,
+     "y": 2.6,
+     "tipo": "quadro-distribuicao",
+     "piso": 0,
+     "angulo": 1.5707963267948966,
+     "criadoEm": "2026-10-05T11:05:52.988Z",
+     "nome": "QD-1 (monofásico 127 V)",
+     "eletrica": {
+      "geralA": 40,
+      "sistema": "mono",
+      "fn": 127,
+      "ff": 220
+     },
+     "classes": [
+      "quadro-distribuicao"
+     ],
+     "layerId": "layer_ow4mam7",
+     "forma": "retangulo",
+     "largura": 0.4,
+     "profundidade": 0.4,
+     "altura": 0.5,
+     "cor": "#8a92a3",
+     "components": [
+      {
+       "id": "comp_ghcm6iz",
+       "type": "Script",
+       "enabled": true,
+       "code": "/**\n * QUADRO DE DISTRIBUIÇÃO — DUPLO CLIQUE (Modo Navegação) abre/fecha a porta (como a Porta). Clique (Modo Edição) abre o painel de disjuntores.\n * Funções: abrirPorta(), fecharPorta(), circuitos() → [{ id, nome, disjuntorA, ligado, desarmado }],\n *   desligarCircuito(nomeOuId), ligarCircuito(nomeOuId) (religar = rearmar), desligarGeral(), ligarGeral(), painel().\n */\nfunction Start() {}\nfunction Update() {}\nvar _debounceAte = 0;\nfunction aoClicarDuasVezes() {\n  var agora = Date.now(); if (agora < _debounceAte) return; _debounceAte = agora + 300;\n  EletricaDisp.abrir(obj.id, !(obj.placa && obj.placa.aberto));\n}\nfunction abrirPorta() { EletricaDisp.abrir(obj.id, true); }\nfunction fecharPorta() { EletricaDisp.abrir(obj.id, false); }\nfunction circuitos() { return (Eletrica.dados().circuitos || []).filter(function (c) { return c.quadroId === obj.id; }); }\nfunction _c(x) { return circuitos().find(function (c) { return c.id === x || c.nome === x; }); }\nfunction desligarCircuito(x) { var c = _c(x); if (c) Eletrica.alternarCircuito(c.id, false); }\nfunction ligarCircuito(x) { var c = _c(x); if (c) Eletrica.alternarCircuito(c.id, true); }\nfunction desligarGeral() { Eletrica.alternarGeral(obj.id, false); }\nfunction ligarGeral() { Eletrica.alternarGeral(obj.id, true); }\nfunction painel() { if (Eletrica.UI) Eletrica.UI.abrirPainel(obj.id); }\n"
+      },
+      {
+       "id": "comp_1uxp8a8",
+       "type": "EventTrigger",
+       "enabled": true,
+       "events": [
+        {
+         "event": "onDoubleClick",
+         "actions": [
+          {
+           "targetComponentId": "comp_ghcm6iz",
+           "method": "aoClicarDuasVezes",
+           "args": []
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "obj_ldx7lc4",
+     "x": 0.08,
+     "y": 4.3,
+     "tipo": "interruptor",
+     "piso": 0,
+     "angulo": 1.5707963267948966,
+     "criadoEm": "2026-10-05T11:05:52.989Z",
+     "nome": "Interruptor da sala",
+     "classes": [
+      "interruptor"
+     ],
+     "layerId": "layer_ow4mam7",
+     "forma": "retangulo",
+     "largura": 0.083,
+     "profundidade": 0.03,
+     "altura": 0.12,
+     "cor": "#f3f3f0",
+     "components": [
+      {
+       "id": "comp_aidl258",
+       "type": "Script",
+       "enabled": true,
+       "code": "/**\n * INTERRUPTOR — DUPLO CLIQUE (Ver em 3D › Modo Navegação) liga/desliga; a tecla anima. Estado: obj.eletrica.ligado (true = fechado).\n * Funções (chame de outros Scripts):\n *   ligar(), desligar(), alternar(), estaLigado()\n *   lampadas()                 → ids das lâmpadas que este interruptor comanda (fio virtual)\n *   comandar(idLampada)        → cria o fio virtual interruptor → lâmpada (devolve { ok, motivo })\n *   deixarDeComandar(idLampada)\n *   energizado()               → há energia chegando pelo circuito?  circuito() → { nome, disjuntorA, ligado, desarmado }\n *   abrir() / fechar()         → vista \"por dentro\" (placa puxada, bornes, emendas com conector de alavanca, eletroduto)\n */\nfunction Start() {}\nfunction Update() {}\nvar _debounceAte = 0;\n/** Gatilho \"Ao Clicar Duas Vezes\". */\nfunction aoClicarDuasVezes() {\n  var agora = Date.now(); if (agora < _debounceAte) return; _debounceAte = agora + 300;\n  alternar();\n}\nfunction alternar() { return Eletrica.alternarInterruptor(obj.id); }\nfunction ligar() { if (!estaLigado()) Eletrica.alternarInterruptor(obj.id); }\nfunction desligar() { if (estaLigado()) Eletrica.alternarInterruptor(obj.id); }\nfunction estaLigado() { return Eletrica.eDe(obj).ligado !== false; }\nfunction lampadas() { return (Eletrica.dados().ligacoes || []).filter(function (l) { return l.de === obj.id; }).map(function (l) { return l.para; }); }\nfunction comandar(idLampada) { return Eletrica.ligar(obj.id, idLampada); }\nfunction deixarDeComandar(idLampada) { return EletricaDisp.desligarFio(obj.id, idLampada); }\nfunction energizado() { var st = Eletrica.estado; return !!(st && st.res && st.res.alimentados.has(obj.id)); }\nfunction circuito() { var id = Eletrica.eDe(obj).circuitoId; return (Eletrica.dados().circuitos || []).find(function (c) { return c.id === id; }) || null; }\nfunction abrir() { EletricaDisp.abrir(obj.id, true); }\nfunction fechar() { EletricaDisp.abrir(obj.id, false); }\nfunction tirarTampa() { return EletricaDisp.tampa(obj.id, false); }   // [158ª]\nfunction colocarTampa() { return EletricaDisp.tampa(obj.id, true); }\n"
+      },
+      {
+       "id": "comp_d7dweay",
+       "type": "EventTrigger",
+       "enabled": true,
+       "events": [
+        {
+         "event": "onDoubleClick",
+         "actions": [
+          {
+           "targetComponentId": "comp_aidl258",
+           "method": "aoClicarDuasVezes",
+           "args": []
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "eletrica": {
+      "circuitoId": "c_npwvje"
+     }
+    },
+    {
+     "id": "obj_3icvwvl",
+     "x": 2.2,
+     "y": 2,
+     "tipo": "luminaria",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-05T11:05:52.989Z",
+     "nome": "Luminária 1",
+     "classes": [
+      "luminaria"
+     ],
+     "layerId": "layer_ow4mam7",
+     "elevacao": 3,
+     "forma": "retangulo",
+     "largura": 1.2,
+     "profundidade": 0.16,
+     "altura": 0.09,
+     "cor": "#f2f3f5",
+     "semY0": true
+    },
+    {
+     "id": "obj_967e9v1",
+     "x": 5,
+     "y": 2,
+     "tipo": "luminaria",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-05T11:05:52.989Z",
+     "nome": "Luminária 2",
+     "classes": [
+      "luminaria"
+     ],
+     "layerId": "layer_ow4mam7",
+     "elevacao": 3,
+     "forma": "retangulo",
+     "largura": 1.2,
+     "profundidade": 0.16,
+     "altura": 0.09,
+     "cor": "#f2f3f5",
+     "semY0": true
+    },
+    {
+     "id": "obj_inw1oze",
+     "x": 1.35,
+     "y": 0.08,
+     "tipo": "tomada-dupla",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-05T11:05:52.989Z",
+     "nome": "Tomada PC (2 módulos)",
+     "classes": [
+      "tomada-dupla"
+     ],
+     "layerId": "layer_ow4mam7",
+     "forma": "retangulo",
+     "largura": 0.083,
+     "profundidade": 0.03,
+     "altura": 0.12,
+     "cor": "#f3f3f0",
+     "components": [
+      {
+       "id": "comp_bdlh8hj",
+       "type": "Script",
+       "enabled": true,
+       "code": "/**\n * TOMADA — DUPLO CLIQUE (Modo Navegação) liga/desliga o aparelho genérico desta tomada (obj.eletrica.aparelhoLigado).\n * Funções: ligarAparelho(), desligarAparelho(), energizada(), cargaW() (aparelho + PCs/monitores plugados),\n *   plugados() → [{ objeto, porta }] cabos de força ligados aqui, conectarAoQuadro(idQuadro) (fio virtual), abrir()/fechar().\n */\nfunction Start() {}\nfunction Update() {}\nvar _debounceAte = 0;\nfunction aoClicarDuasVezes() {\n  var agora = Date.now(); if (agora < _debounceAte) return; _debounceAte = agora + 300;\n  var on = Eletrica.alternarAparelho(obj.id);\n  if (typeof Utils !== \"undefined\" && Utils.toast) Utils.toast((obj.nome || \"Tomada\") + (on ? \": aparelho ligado\" : \": aparelho desligado\") + (energizada() ? \"\" : \" (sem energia)\"), { duration: 1500 });\n}\nfunction ligarAparelho() { if (!Eletrica.eDe(obj).aparelhoLigado) Eletrica.alternarAparelho(obj.id); }\nfunction desligarAparelho() { if (Eletrica.eDe(obj).aparelhoLigado) Eletrica.alternarAparelho(obj.id); }\nfunction energizada() { return window.PCSim ? PCSim.tomadaEnergizada(map, obj.id) : true; }\nfunction cargaW() { var e = Eletrica.eDe(obj); return (e.aparelhoLigado ? (+e.potencia || 0) : 0) + (window.PCSim ? PCSim.cargaNaTomada(map, obj.id) : 0); }\nfunction plugados() { return window.PCSim ? PCSim.cabos(map).filter(function (c) { return c.tipo === \"ac\" && (c.a.obj === obj.id || c.b.obj === obj.id); }).map(function (c) { var o = c.a.obj === obj.id ? c.b : c.a; return { objeto: o.obj, porta: o.porta }; }) : []; }\nfunction conectarAoQuadro(idQuadro) { return Eletrica.ligar(idQuadro, obj.id); }\nfunction abrir() { EletricaDisp.abrir(obj.id, true); }\nfunction fechar() { EletricaDisp.abrir(obj.id, false); }\nfunction tirarTampa() { return EletricaDisp.tampa(obj.id, false); }   // [158ª]\nfunction colocarTampa() { return EletricaDisp.tampa(obj.id, true); }\n"
+      },
+      {
+       "id": "comp_i6tlfsa",
+       "type": "EventTrigger",
+       "enabled": true,
+       "events": [
+        {
+         "event": "onDoubleClick",
+         "actions": [
+          {
+           "targetComponentId": "comp_bdlh8hj",
+           "method": "aoClicarDuasVezes",
+           "args": []
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "eletrica": {
+      "circuitoId": "c_m0cr4r"
+     }
+    },
+    {
+     "id": "obj_w2qccgj",
+     "x": 5.9,
+     "y": 0.08,
+     "tipo": "tomada-dupla",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-05T11:05:52.989Z",
+     "nome": "Tomada notebook/impressora",
+     "classes": [
+      "tomada-dupla"
+     ],
+     "layerId": "layer_ow4mam7",
+     "forma": "retangulo",
+     "largura": 0.083,
+     "profundidade": 0.03,
+     "altura": 0.12,
+     "cor": "#f3f3f0",
+     "components": [
+      {
+       "id": "comp_0nvtse0",
+       "type": "Script",
+       "enabled": true,
+       "code": "/**\n * TOMADA — DUPLO CLIQUE (Modo Navegação) liga/desliga o aparelho genérico desta tomada (obj.eletrica.aparelhoLigado).\n * Funções: ligarAparelho(), desligarAparelho(), energizada(), cargaW() (aparelho + PCs/monitores plugados),\n *   plugados() → [{ objeto, porta }] cabos de força ligados aqui, conectarAoQuadro(idQuadro) (fio virtual), abrir()/fechar().\n */\nfunction Start() {}\nfunction Update() {}\nvar _debounceAte = 0;\nfunction aoClicarDuasVezes() {\n  var agora = Date.now(); if (agora < _debounceAte) return; _debounceAte = agora + 300;\n  var on = Eletrica.alternarAparelho(obj.id);\n  if (typeof Utils !== \"undefined\" && Utils.toast) Utils.toast((obj.nome || \"Tomada\") + (on ? \": aparelho ligado\" : \": aparelho desligado\") + (energizada() ? \"\" : \" (sem energia)\"), { duration: 1500 });\n}\nfunction ligarAparelho() { if (!Eletrica.eDe(obj).aparelhoLigado) Eletrica.alternarAparelho(obj.id); }\nfunction desligarAparelho() { if (Eletrica.eDe(obj).aparelhoLigado) Eletrica.alternarAparelho(obj.id); }\nfunction energizada() { return window.PCSim ? PCSim.tomadaEnergizada(map, obj.id) : true; }\nfunction cargaW() { var e = Eletrica.eDe(obj); return (e.aparelhoLigado ? (+e.potencia || 0) : 0) + (window.PCSim ? PCSim.cargaNaTomada(map, obj.id) : 0); }\nfunction plugados() { return window.PCSim ? PCSim.cabos(map).filter(function (c) { return c.tipo === \"ac\" && (c.a.obj === obj.id || c.b.obj === obj.id); }).map(function (c) { var o = c.a.obj === obj.id ? c.b : c.a; return { objeto: o.obj, porta: o.porta }; }) : []; }\nfunction conectarAoQuadro(idQuadro) { return Eletrica.ligar(idQuadro, obj.id); }\nfunction abrir() { EletricaDisp.abrir(obj.id, true); }\nfunction fechar() { EletricaDisp.abrir(obj.id, false); }\nfunction tirarTampa() { return EletricaDisp.tampa(obj.id, false); }   // [158ª]\nfunction colocarTampa() { return EletricaDisp.tampa(obj.id, true); }\n"
+      },
+      {
+       "id": "comp_uu0ml9p",
+       "type": "EventTrigger",
+       "enabled": true,
+       "events": [
+        {
+         "event": "onDoubleClick",
+         "actions": [
+          {
+           "targetComponentId": "comp_0nvtse0",
+           "method": "aoClicarDuasVezes",
+           "args": []
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "eletrica": {
+      "circuitoId": "c_m0cr4r"
+     }
+    },
+    {
+     "id": "obj_hyoelc5",
+     "x": 2,
+     "y": 0.4,
+     "tipo": "mesa",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-05T11:05:52.989Z",
+     "nome": "Mesa do PC",
+     "classes": [
+      "mesa"
+     ],
+     "layerId": "layer_ow4mam7",
+     "forma": "retangulo",
+     "largura": 1.2,
+     "profundidade": 0.6,
+     "altura": 0.74,
+     "cor": "#8a6a4a"
+    },
+    {
+     "id": "obj_yc97xm7",
+     "x": 5,
+     "y": 0.4,
+     "tipo": "mesa",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-05T11:05:52.990Z",
+     "nome": "Mesa da impressora",
+     "classes": [
+      "mesa"
+     ],
+     "layerId": "layer_ow4mam7",
+     "forma": "retangulo",
+     "largura": 1.2,
+     "profundidade": 0.6,
+     "altura": 0.74,
+     "cor": "#8a6a4a"
+    },
+    {
+     "id": "obj_2rsv02g",
+     "x": 1,
+     "y": 0.35,
+     "tipo": "pc_gabinete",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-05T11:05:52.990Z",
+     "nome": "PC do escritório",
+     "classes": [
+      "pc_gabinete"
+     ],
+     "layerId": "layer_ow4mam7",
+     "forma": "retangulo",
+     "largura": 0.215,
+     "profundidade": 0.44,
+     "altura": 0.47,
+     "cor": "#1d1f23",
+     "components": [
+      {
+       "id": "comp_gbh7ncr",
+       "type": "Script",
+       "enabled": true,
+       "code": "/**\n * PC (GABINETE) — DUPLO CLIQUE (Modo Navegação) aperta o botão POWER (liga/desliga).\n * Funções (chame de outros Scripts): ligar(), desligar(), alternar(), reiniciar(), fase(), checar() → checkSystemFunctionality, acessar()\n */\nfunction Start() {}\nfunction Update() {}\nvar _debounceAte = 0;\nfunction aoClicarDuasVezes() { var agora = Date.now(); if (agora < _debounceAte) return; _debounceAte = agora + 300; alternar(); }\nfunction alternar() { var on = PCSim.alternarEnergia(obj.id); var st = PCSim.checkSystemFunctionality(map, obj); if (typeof Utils !== \"undefined\" && Utils.toast) Utils.toast((obj.nome || \"PC\") + (on ? (st.hasPower ? \": ligando…\" : \": sem energia — \" + (st.motivos[0] || \"\")) : \": desligado\"), { duration: 1600 }); return on; }\nfunction ligar() { if (!(obj.pc && obj.pc.ligado)) alternar(); }\nfunction desligar() { if (obj.pc && obj.pc.ligado) alternar(); }\nfunction reiniciar() { PCSim.reiniciar(obj.id); }\nfunction fase() { return (PCSim.rt[obj.id] || {}).fase || \"desligado\"; }\nfunction checar() { return PCSim.checkSystemFunctionality(map, obj); }\nfunction acessar() { PCImersao.entrar(window.View3D, obj.id); }\n"
+      },
+      {
+       "id": "comp_nmi3ysx",
+       "type": "EventTrigger",
+       "enabled": true,
+       "events": [
+        {
+         "event": "onDoubleClick",
+         "actions": [
+          {
+           "targetComponentId": "comp_gbh7ncr",
+           "method": "aoClicarDuasVezes",
+           "args": []
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "pc": {
+      "ligado": true,
+      "impressoras": [
+       {
+        "id": "obj_vcqn65o",
+        "nome": "Arauto Laser Pro MFP 41 (rede)",
+        "tipo": "rede",
+        "ip": "192.168.1.250",
+        "padrao": true
+       }
+      ]
+     }
+    },
+    {
+     "id": "obj_igzn3xn",
+     "x": 1.85,
+     "y": 0.3,
+     "tipo": "pc_monitor",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-05T11:05:52.990Z",
+     "nome": "Monitor 23,8\"",
+     "pc": {
+      "modelo": "mon_238_fhd"
+     },
+     "classes": [
+      "pc_monitor"
+     ],
+     "layerId": "layer_ow4mam7",
+     "forma": "retangulo",
+     "largura": 0.55,
+     "profundidade": 0.2,
+     "altura": 0.46,
+     "cor": "#16181c",
+     "elevacao": 0.74,
+     "semY0": true,
+     "_elevAuto": true,
+     "components": [
+      {
+       "id": "comp_prw690o",
+       "type": "Script",
+       "enabled": true,
+       "code": "/**\n * MONITOR — DUPLO CLIQUE (Ver em 3D › Modo Navegação) abre a janelinha flutuante com \"🖥️ Acessar o PC\" e os botões de energia.\n * Funções (chame de outros Scripts): janela(), acessar(), ligar(), desligar(), estaLigado(), computador() → id do PC no cabo de vídeo, temImagem()\n */\nfunction Start() {}\nfunction Update() {}\nvar _debounceAte = 0;\nfunction aoClicarDuasVezes() { var agora = Date.now(); if (agora < _debounceAte) return; _debounceAte = agora + 300; janela(); }\nfunction janela() { PCImersao.janelaMonitor(window.View3D, obj.id); }\nfunction acessar() { var pc = computador(); if (pc) PCImersao.entrar(window.View3D, pc, obj.id); }\nfunction estaLigado() { return PCSim.dadosMonitor(obj).ligado; }\nfunction ligar() { if (!estaLigado()) PCSim.alternarEnergia(obj.id); }\nfunction desligar() { if (estaLigado()) PCSim.alternarEnergia(obj.id); }\nfunction computador() { var f = PCSim.videoDoMonitor(map, obj)[0]; return f ? f.pc.id : null; }\nfunction temImagem() { var st = PCSim.estadoDe(map, obj); return !!(st && st.sinal); }\n"
+      },
+      {
+       "id": "comp_am52vwc",
+       "type": "EventTrigger",
+       "enabled": true,
+       "events": [
+        {
+         "event": "onDoubleClick",
+         "actions": [
+          {
+           "targetComponentId": "comp_prw690o",
+           "method": "aoClicarDuasVezes",
+           "args": []
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "obj_j7jgxp3",
+     "x": 1.85,
+     "y": 0.52,
+     "tipo": "pc_teclado",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-05T11:05:52.990Z",
+     "nome": "Teclado",
+     "classes": [
+      "pc_teclado"
+     ],
+     "layerId": "layer_ow4mam7",
+     "forma": "retangulo",
+     "largura": 0.44,
+     "profundidade": 0.14,
+     "altura": 0.03,
+     "cor": "#111317",
+     "elevacao": 0.74,
+     "semY0": true,
+     "_elevAuto": true
+    },
+    {
+     "id": "obj_qi04zsh",
+     "x": 2.2,
+     "y": 0.53,
+     "tipo": "pc_mouse",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-05T11:05:52.990Z",
+     "nome": "Mouse",
+     "classes": [
+      "pc_mouse"
+     ],
+     "layerId": "layer_ow4mam7",
+     "forma": "retangulo",
+     "largura": 0.062,
+     "profundidade": 0.112,
+     "altura": 0.025,
+     "cor": "#1a1c20",
+     "elevacao": 0.74,
+     "semY0": true,
+     "_elevAuto": true
+    },
+    {
+     "id": "obj_8oif0il",
+     "x": 2.37,
+     "y": 0.3,
+     "tipo": "pc_caixa_som",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-05T11:05:52.990Z",
+     "nome": "Caixas de som",
+     "classes": [
+      "pc_caixa_som"
+     ],
+     "layerId": "layer_ow4mam7",
+     "forma": "retangulo",
+     "largura": 0.39,
+     "profundidade": 0.1,
+     "altura": 0.15,
+     "cor": "#1c1e22",
+     "elevacao": 0.74,
+     "semY0": true,
+     "_elevAuto": true
+    },
+    {
+     "id": "obj_5kg9xpo",
+     "x": 0.986,
+     "y": 0.572,
+     "tipo": "pc_pendrive",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-05T11:05:52.990Z",
+     "nome": "Pendrive 64 GB",
+     "pc": {
+      "gb": 64,
+      "arquivos": {
+       "leia-me.txt": "Arquivo do pendrive.\nCopie para o C: pelo app Computador."
+      },
+      "plugadoEm": {
+       "obj": "obj_2rsv02g",
+       "porta": "fusb2"
+      },
+      "antes": {
+       "x": 2.45,
+       "y": 0.55,
+       "elevacao": 0.74
+      }
+     },
+     "classes": [
+      "pc_pendrive"
+     ],
+     "layerId": "layer_ow4mam7",
+     "forma": "retangulo",
+     "largura": 0.02,
+     "profundidade": 0.06,
+     "altura": 0.01,
+     "cor": "#c0392b",
+     "elevacao": 0.44999999999999996,
+     "semY0": true,
+     "_elevAuto": true
+    },
+    {
+     "id": "obj_f7veqe0",
+     "x": 4.55,
+     "y": 0.42,
+     "tipo": "notebook",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-05T11:05:52.990Z",
+     "nome": "Notebook",
+     "classes": [
+      "notebook"
+     ],
+     "layerId": "layer_ow4mam7",
+     "forma": "retangulo",
+     "largura": 0.36,
+     "profundidade": 0.25,
+     "altura": 0.24,
+     "cor": "#3a3e44",
+     "elevacao": 0.74,
+     "semY0": true,
+     "_elevAuto": true,
+     "components": [
+      {
+       "id": "comp_urqhx81",
+       "type": "Script",
+       "enabled": true,
+       "code": "/**\n * NOTEBOOK — DUPLO CLIQUE (Modo Navegação) abre a janelinha flutuante (\"🖥️ Acessar o PC\", ⏻).\n * Funções (chame de outros Scripts): janela(), acessar(), ligar(), desligar(), estaLigado(), fase()\n */\nfunction Start() {}\nfunction Update() {}\nvar _debounceAte = 0;\nfunction aoClicarDuasVezes() { var agora = Date.now(); if (agora < _debounceAte) return; _debounceAte = agora + 300; janela(); }\nfunction janela() { PCImersao.janelaMonitor(window.View3D, obj.id); }\nfunction acessar() { PCImersao.entrar(window.View3D, obj.id, obj.id); }\nfunction estaLigado() { return !!(obj.pc && obj.pc.ligado); }\nfunction ligar() { if (!estaLigado()) PCSim.alternarEnergia(obj.id); }\nfunction desligar() { if (estaLigado()) PCSim.alternarEnergia(obj.id); }\nfunction fase() { return (PCSim.rt[obj.id] || {}).fase || \"desligado\"; }\n"
+      },
+      {
+       "id": "comp_a6zsuf9",
+       "type": "EventTrigger",
+       "enabled": true,
+       "events": [
+        {
+         "event": "onDoubleClick",
+         "actions": [
+          {
+           "targetComponentId": "comp_urqhx81",
+           "method": "aoClicarDuasVezes",
+           "args": []
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "pc": {
+      "ligado": true,
+      "impressoras": [
+       {
+        "id": "fila_c1cguk",
+        "nome": "\\\\SERVIDOR\\Escritorio",
+        "tipo": "fila",
+        "padrao": true
+       }
+      ]
+     }
+    },
+    {
+     "id": "obj_vcqn65o",
+     "x": 5.55,
+     "y": 0.38,
+     "tipo": "impressora_mfp_a4",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-05T11:05:52.990Z",
+     "nome": "Arauto Laser Pro MFP 41 (rede)",
+     "impressora": {
+      "ligado": true,
+      "conexao": "rede",
+      "ip": "192.168.1.250",
+      "mascara": "255.255.255.0",
+      "gateway": "192.168.1.1",
+      "papel": 210,
+      "toner": 85,
+      "fila": [],
+      "atolada": null,
+      "contador": 0,
+      "chanceAtolamento": 0,
+      "compartilhada": false,
+      "modelo": "imp_arauto_lp41"
+     },
+     "classes": [
+      "impressora_mfp_a4"
+     ],
+     "layerId": "layer_ow4mam7",
+     "forma": "retangulo",
+     "largura": 0.42,
+     "profundidade": 0.39,
+     "altura": 0.323,
+     "cor": "#eceded",
+     "elevacao": 0.74,
+     "semY0": true,
+     "_elevAuto": true,
+     "components": [
+      {
+       "id": "comp_6oc28zt",
+       "type": "Script",
+       "enabled": true,
+       "code": "/**\n * IMPRESSORA — DUPLO CLIQUE (Modo Navegação) abre a janelinha flutuante com \"🖨️ Acessar a impressora\" (painel de toque), ⏻ e o painel completo.\n * Funções (chame de outros Scripts): janela(), acessar(), painel(), ligar(), desligar(), status(), imprimir(titulo, texto), paginaDeTeste(), reporPapel(), removerAtolamento()\n */\nfunction Start() {}\nfunction Update() {}\nvar _debounceAte = 0;\nfunction aoClicarDuasVezes() { var agora = Date.now(); if (agora < _debounceAte) return; _debounceAte = agora + 300; janela(); }\nfunction janela() { PCImersao.janelaMonitor(window.View3D, obj.id); }\nfunction acessar() { PCImersao.entrarImpressora(window.View3D, obj.id); }\nfunction painel() { PrinterUI.abrirPainel(obj.id); }\nfunction ligar() { if (!PrinterEngine.dados(obj).ligado) PrinterEngine.alternarEnergia(obj.id); }\nfunction desligar() { if (PrinterEngine.dados(obj).ligado) PrinterEngine.alternarEnergia(obj.id); }\nfunction status() { return PrinterEngine.status(obj); }\nfunction imprimir(titulo, texto) { return PrinterEngine.enfileirar(obj.id, { titulo: titulo || \"Script\", texto: texto || \"\", origemNome: \"script\" }); }\nfunction paginaDeTeste() { return PrinterEngine.paginaDeTeste(obj.id); }\nfunction reporPapel() { PrinterEngine.reporPapel(obj.id); }\nfunction removerAtolamento() { PrinterEngine.removerAtolamento(obj.id); }\n"
+      },
+      {
+       "id": "comp_dz4nr4d",
+       "type": "EventTrigger",
+       "enabled": true,
+       "events": [
+        {
+         "event": "onDoubleClick",
+         "actions": [
+          {
+           "targetComponentId": "comp_6oc28zt",
+           "method": "aoClicarDuasVezes",
+           "args": []
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "obj_if64c3j",
+     "x": 6.6,
+     "y": 4.55,
+     "tipo": "rack",
+     "piso": 0,
+     "angulo": 3.141592653589793,
+     "criadoEm": "2026-10-05T11:05:52.990Z",
+     "nome": "Rack de rede",
+     "classes": [
+      "rack"
+     ],
+     "layerId": "layer_ow4mam7",
+     "forma": "retangulo",
+     "largura": 0.6,
+     "profundidade": 0.6,
+     "altura": 0.6234000000000001,
+     "cor": "#2b2f36",
+     "rackUs": 12,
+     "rackProfundidade": 600,
+     "rackAcessorios": [],
+     "rackCableEntry": "top",
+     "rackCableExitAlignment": "center",
+     "rackTampaEstado": {
+      "topo": "com_abertura",
+      "base": "fechada"
+     },
+     "components": [
+      {
+       "id": "comp_8lvtqld",
+       "type": "Script",
+       "enabled": true,
+       "code": "/**\n * Rack: abre/fecha a PORTA acertada pelo duplo clique. O motor 3D anima\n * sozinho (Engine3D._updateRackDoorAnimations) olhando os campos abaixo:\n *   obj.anguloAbertura          -> porta da frente (vidro), 0..110 graus\n *   obj.anguloAberturaTraseira  -> porta de trás (quando houver)\n */\nfunction Start() {\n  if (obj.anguloAbertura === undefined) obj.anguloAbertura = 0;\n  if (obj.anguloAberturaTraseira === undefined) obj.anguloAberturaTraseira = 0;\n}\n\nfunction Update() {\n  // Nada por quadro — a animação suave é feita pelo motor 3D.\n}\n\nvar ABERTURA_GRAUS = 110;\nvar _debounceAte = 0;\n\n// A velocidade dos 2 cliques do duplo clique influencia a velocidade da porta.\nfunction _calcularVelocidadeGrausPorSeg() {\n  var intervaloMs = (typeof view3d !== 'undefined' && view3d && typeof view3d._ultimoIntervaloDuploCliqueMs === 'number')\n    ? view3d._ultimoIntervaloDuploCliqueMs\n    : 300;\n  var MS_MIN = 100, MS_MAX = 600;\n  var t = (Math.max(MS_MIN, Math.min(MS_MAX, intervaloMs)) - MS_MIN) / (MS_MAX - MS_MIN);\n  var RAPIDO = 90 / 0.25, LENTO = 90 / 0.8;\n  return RAPIDO + (LENTO - RAPIDO) * t;\n}\n\n/** Gatilho \"Ao Clicar Duas Vezes\" (só dispara com a mira numa PORTA do rack). */\nfunction aoClicarDuasVezes() {\n  var agora = Date.now();\n  if (agora < _debounceAte) return;\n  var velocidade = _calcularVelocidadeGrausPorSeg();\n  obj._velocidadeGrausPorSeg = velocidade;\n  _debounceAte = agora + Math.round((ABERTURA_GRAUS / velocidade) * 1000) + 50;\n  var campo = obj._rackPortaAcertada === 'traseira' ? 'anguloAberturaTraseira' : 'anguloAbertura';\n  var estaAberta = (obj[campo] || 0) > 45;\n  obj[campo] = estaAberta ? 0 : ABERTURA_GRAUS;\n}\n"
+      },
+      {
+       "id": "comp_cbq6zo4",
+       "type": "EventTrigger",
+       "enabled": true,
+       "events": [
+        {
+         "event": "onDoubleClick",
+         "actions": [
+          {
+           "targetComponentId": "comp_8lvtqld",
+           "method": "aoClicarDuasVezes",
+           "args": []
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "elevacao": 1.2
+    },
+    {
+     "id": "obj_hoi0t4n",
+     "x": 6.6,
+     "y": 4.55,
+     "tipo": "patchpanel24",
+     "piso": 0,
+     "angulo": 3.141592653589793,
+     "criadoEm": "2026-10-05T11:05:52.993Z",
+     "nome": "Patch panel 24p",
+     "elevacao": 1.25,
+     "classes": [
+      "patchpanel24"
+     ],
+     "layerId": "layer_ow4mam7",
+     "forma": "retangulo",
+     "largura": 0.48260000000000003,
+     "profundidade": 0.14,
+     "altura": 0.04445,
+     "cor": "#1f2225",
+     "rede": {
+      "ligado": false,
+      "hostname": "",
+      "portas": {},
+      "categoria": "cat6",
+      "blindagem": "U/UTP"
+     },
+     "components": [
+      {
+       "id": "comp_6genisq",
+       "type": "Script",
+       "enabled": true,
+       "code": "/**\n * PATCH PANEL — passivo (sem energia/LED). Duplo clique mostra quantas portas\n * estão cabeadas. Rótulos de porta: obj.rede.portas[n].rotulo (aparecem no painel).\n * Funções úteis: rotularPorta(n, texto), conectarPorta(n, outroId, outraPorta, tipoCabo),\n *   desconectarPorta(n), resumoPortas().\n */\nfunction Start() {\n  RedeEquip.garantirRede(obj);\n}\n\nfunction Update() {\n}\n\nvar _debounceAte = 0;\n\n/** Gatilho \"Ao Clicar Duas Vezes\": informa o uso do patch panel. */\nfunction aoClicarDuasVezes() {\n  var agora = Date.now();\n  if (agora < _debounceAte) return;\n  _debounceAte = agora + 600;\n  var s = RedeEquip.especificar(obj.tipo), usadas = RedeEquip.cabosDoObjeto(map, obj.id).length;\n  if (typeof Utils !== \"undefined\" && Utils.toast) Utils.toast((obj.nome || \"Patch panel\") + \": \" + usadas + \"/\" + s.nPortas + \" portas cabeadas\", { duration: 2200 });\n}\n\nfunction rotularPorta(n, texto) { var r = RedeEquip.garantirRede(obj); r.portas[n] = r.portas[n] || {}; r.portas[n].rotulo = String(texto || \"\"); RedeEquip.notificarMudanca(map, {}); }\nfunction conectarPorta(n, outroId, outraPorta, tipoCabo) { return RedeEquip.conectar(map, obj, n, outroId, outraPorta, { tipo: tipoCabo }); }\nfunction desconectarPorta(n) { return RedeEquip.desconectarPorta(map, obj.id, n); }\nfunction resumoPortas() {\n  var s = RedeEquip.especificar(obj.tipo), out = [];\n  for (var n = 1; n <= s.nPortas; n++) out.push({ porta: n, rotulo: (obj.rede.portas[n] || {}).rotulo || \"\", cabo: !!RedeEquip.caboDaPorta(map, obj.id, n) });\n  return out;\n}\n"
+      },
+      {
+       "id": "comp_qd4z5z6",
+       "type": "EventTrigger",
+       "enabled": true,
+       "events": [
+        {
+         "event": "onDoubleClick",
+         "actions": [
+          {
+           "targetComponentId": "comp_6genisq",
+           "method": "aoClicarDuasVezes",
+           "args": []
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "rackId": "obj_if64c3j",
+     "rackU": 1,
+     "semY0": true
+    },
+    {
+     "id": "obj_d6w149u",
+     "x": 6.6,
+     "y": 4.55,
+     "tipo": "switch24",
+     "piso": 0,
+     "angulo": 3.141592653589793,
+     "criadoEm": "2026-10-05T11:05:52.995Z",
+     "nome": "Switch 24p",
+     "elevacao": 1.2944499999999999,
+     "classes": [
+      "switch24"
+     ],
+     "layerId": "layer_ow4mam7",
+     "forma": "retangulo",
+     "largura": 0.48260000000000003,
+     "profundidade": 0.25,
+     "altura": 0.04445,
+     "cor": "#363c44",
+     "rede": {
+      "ligado": true,
+      "hostname": "",
+      "portas": {}
+     },
+     "components": [
+      {
+       "id": "comp_fql7pg7",
+       "type": "Script",
+       "enabled": true,
+       "code": "/**\n * SWITCH — o funcionamento é feito por este Script (como o da Porta).\n * Interação: DUPLO CLIQUE (Modo Navegação) liga/desliga o switch. Para\n * cabear, use o painel de propriedades (Rede) ou o menu no Modo Edição.\n * Estado: obj.rede.ligado, obj.rede.hostname, obj.rede.portas[n].{rotulo,status}\n * status da porta: \"auto\" (segue o cabo) | \"active\" (pisca) | \"idle\" (fixo) | \"off\".\n * Funções úteis (chame de outros Scripts): ligar(), desligar(), alternarEnergia(),\n *   rotularPorta(n, texto), forcarStatusPorta(n, status), conectarPorta(n, outroId, outraPorta, tipoCabo),\n *   desconectarPorta(n), resumoPortas().\n */\nfunction Start() {\n  RedeEquip.garantirRede(obj);\n}\n\nfunction Update() {\n  // Nada por quadro — os LEDs (verde fixo/piscando/apagado) são animados pelo motor 3D.\n}\n\nvar _debounceAte = 0;\n\n/** Gatilho \"Ao Clicar Duas Vezes\": alterna a energia do switch. */\nfunction aoClicarDuasVezes() {\n  var agora = Date.now();\n  if (agora < _debounceAte) return;\n  _debounceAte = agora + 350;\n  alternarEnergia();\n  if (typeof Utils !== \"undefined\" && Utils.toast) Utils.toast((obj.nome || \"Switch\") + (obj.rede.ligado ? \" ligado\" : \" desligado\"), { duration: 1400 });\n}\n\nfunction ligar() { RedeEquip.garantirRede(obj).ligado = true; RedeEquip.notificarMudanca(map, {}); }\nfunction desligar() { RedeEquip.garantirRede(obj).ligado = false; RedeEquip.notificarMudanca(map, {}); }\nfunction alternarEnergia() { var r = RedeEquip.garantirRede(obj); r.ligado = !r.ligado; RedeEquip.notificarMudanca(map, {}); }\nfunction rotularPorta(n, texto) { var r = RedeEquip.garantirRede(obj); r.portas[n] = r.portas[n] || {}; r.portas[n].rotulo = String(texto || \"\"); RedeEquip.notificarMudanca(map, {}); }\nfunction forcarStatusPorta(n, status) { var r = RedeEquip.garantirRede(obj); r.portas[n] = r.portas[n] || {}; r.portas[n].status = status; RedeEquip.notificarMudanca(map, {}); }\nfunction conectarPorta(n, outroId, outraPorta, tipoCabo) { return RedeEquip.conectar(map, obj, n, outroId, outraPorta, { tipo: tipoCabo }); }\nfunction desconectarPorta(n) { return RedeEquip.desconectarPorta(map, obj.id, n); }\nfunction resumoPortas() {\n  var s = RedeEquip.especificar(obj.tipo), out = [];\n  for (var n = 1; n <= s.nPortas; n++) out.push({ porta: n, status: RedeEquip.statusEfetivo(map, obj, n), rotulo: (obj.rede.portas[n] || {}).rotulo || \"\", cabo: !!RedeEquip.caboDaPorta(map, obj.id, n) });\n  return out;\n}\n"
+      },
+      {
+       "id": "comp_fwwy3k1",
+       "type": "EventTrigger",
+       "enabled": true,
+       "events": [
+        {
+         "event": "onDoubleClick",
+         "actions": [
+          {
+           "targetComponentId": "comp_fql7pg7",
+           "method": "aoClicarDuasVezes",
+           "args": []
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "rackId": "obj_if64c3j",
+     "rackU": 2,
+     "semY0": true
+    },
+    {
+     "id": "obj_39qupx3",
+     "x": 0.7,
+     "y": 0.09,
+     "tipo": "espelho2",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-05T11:05:52.996Z",
+     "nome": "Tomada de rede PC (EP-2)",
+     "classes": [
+      "espelho2"
+     ],
+     "layerId": "layer_ow4mam7",
+     "forma": "retangulo",
+     "largura": 0.086,
+     "profundidade": 0.03,
+     "altura": 0.086,
+     "cor": "#e9ebee",
+     "rede": {
+      "ligado": false,
+      "hostname": "",
+      "portas": {},
+      "categoria": "cat6",
+      "blindagem": "U/UTP"
+     },
+     "components": [
+      {
+       "id": "comp_e43daoc",
+       "type": "Script",
+       "enabled": true,
+       "code": "/**\n * PATCH PANEL — passivo (sem energia/LED). Duplo clique mostra quantas portas\n * estão cabeadas. Rótulos de porta: obj.rede.portas[n].rotulo (aparecem no painel).\n * Funções úteis: rotularPorta(n, texto), conectarPorta(n, outroId, outraPorta, tipoCabo),\n *   desconectarPorta(n), resumoPortas().\n */\nfunction Start() {\n  RedeEquip.garantirRede(obj);\n}\n\nfunction Update() {\n}\n\nvar _debounceAte = 0;\n\n/** Gatilho \"Ao Clicar Duas Vezes\": informa o uso do patch panel. */\nfunction aoClicarDuasVezes() {\n  var agora = Date.now();\n  if (agora < _debounceAte) return;\n  _debounceAte = agora + 600;\n  var s = RedeEquip.especificar(obj.tipo), usadas = RedeEquip.cabosDoObjeto(map, obj.id).length;\n  if (typeof Utils !== \"undefined\" && Utils.toast) Utils.toast((obj.nome || \"Patch panel\") + \": \" + usadas + \"/\" + s.nPortas + \" portas cabeadas\", { duration: 2200 });\n}\n\nfunction rotularPorta(n, texto) { var r = RedeEquip.garantirRede(obj); r.portas[n] = r.portas[n] || {}; r.portas[n].rotulo = String(texto || \"\"); RedeEquip.notificarMudanca(map, {}); }\nfunction conectarPorta(n, outroId, outraPorta, tipoCabo) { return RedeEquip.conectar(map, obj, n, outroId, outraPorta, { tipo: tipoCabo }); }\nfunction desconectarPorta(n) { return RedeEquip.desconectarPorta(map, obj.id, n); }\nfunction resumoPortas() {\n  var s = RedeEquip.especificar(obj.tipo), out = [];\n  for (var n = 1; n <= s.nPortas; n++) out.push({ porta: n, rotulo: (obj.rede.portas[n] || {}).rotulo || \"\", cabo: !!RedeEquip.caboDaPorta(map, obj.id, n) });\n  return out;\n}\n"
+      },
+      {
+       "id": "comp_iiwn833",
+       "type": "EventTrigger",
+       "enabled": true,
+       "events": [
+        {
+         "event": "onDoubleClick",
+         "actions": [
+          {
+           "targetComponentId": "comp_e43daoc",
+           "method": "aoClicarDuasVezes",
+           "args": []
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "elevacao": 0.257
+    },
+    {
+     "id": "obj_k1hpb2a",
+     "x": 6.35,
+     "y": 0.09,
+     "tipo": "espelho2",
+     "piso": 0,
+     "angulo": 0,
+     "criadoEm": "2026-10-05T11:05:52.996Z",
+     "nome": "Tomada de rede impressora/notebook (EP-2)",
+     "classes": [
+      "espelho2"
+     ],
+     "layerId": "layer_ow4mam7",
+     "forma": "retangulo",
+     "largura": 0.086,
+     "profundidade": 0.03,
+     "altura": 0.086,
+     "cor": "#e9ebee",
+     "rede": {
+      "ligado": false,
+      "hostname": "",
+      "portas": {},
+      "categoria": "cat6",
+      "blindagem": "U/UTP"
+     },
+     "components": [
+      {
+       "id": "comp_53kf5ol",
+       "type": "Script",
+       "enabled": true,
+       "code": "/**\n * PATCH PANEL — passivo (sem energia/LED). Duplo clique mostra quantas portas\n * estão cabeadas. Rótulos de porta: obj.rede.portas[n].rotulo (aparecem no painel).\n * Funções úteis: rotularPorta(n, texto), conectarPorta(n, outroId, outraPorta, tipoCabo),\n *   desconectarPorta(n), resumoPortas().\n */\nfunction Start() {\n  RedeEquip.garantirRede(obj);\n}\n\nfunction Update() {\n}\n\nvar _debounceAte = 0;\n\n/** Gatilho \"Ao Clicar Duas Vezes\": informa o uso do patch panel. */\nfunction aoClicarDuasVezes() {\n  var agora = Date.now();\n  if (agora < _debounceAte) return;\n  _debounceAte = agora + 600;\n  var s = RedeEquip.especificar(obj.tipo), usadas = RedeEquip.cabosDoObjeto(map, obj.id).length;\n  if (typeof Utils !== \"undefined\" && Utils.toast) Utils.toast((obj.nome || \"Patch panel\") + \": \" + usadas + \"/\" + s.nPortas + \" portas cabeadas\", { duration: 2200 });\n}\n\nfunction rotularPorta(n, texto) { var r = RedeEquip.garantirRede(obj); r.portas[n] = r.portas[n] || {}; r.portas[n].rotulo = String(texto || \"\"); RedeEquip.notificarMudanca(map, {}); }\nfunction conectarPorta(n, outroId, outraPorta, tipoCabo) { return RedeEquip.conectar(map, obj, n, outroId, outraPorta, { tipo: tipoCabo }); }\nfunction desconectarPorta(n) { return RedeEquip.desconectarPorta(map, obj.id, n); }\nfunction resumoPortas() {\n  var s = RedeEquip.especificar(obj.tipo), out = [];\n  for (var n = 1; n <= s.nPortas; n++) out.push({ porta: n, rotulo: (obj.rede.portas[n] || {}).rotulo || \"\", cabo: !!RedeEquip.caboDaPorta(map, obj.id, n) });\n  return out;\n}\n"
+      },
+      {
+       "id": "comp_afffclw",
+       "type": "EventTrigger",
+       "enabled": true,
+       "events": [
+        {
+         "event": "onDoubleClick",
+         "actions": [
+          {
+           "targetComponentId": "comp_53kf5ol",
+           "method": "aoClicarDuasVezes",
+           "args": []
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "elevacao": 0.257
+    }
+   ],
+   "textos": [],
+   "portas": [],
+   "janelas": [],
+   "layers": [
+    {
+     "id": "layer_ow4mam7",
+     "nome": "Camada 1",
+     "visivel": true,
+     "bloqueada": false,
+     "opacidade": 255,
+     "criadoEm": "2026-10-05T11:05:45.133Z"
+    }
+   ],
+   "bounds": {
+    "minX": -4,
+    "minY": -4,
+    "maxX": 7,
+    "maxY": 5
+   },
+   "parentId": null,
+   "criadoEm": "2026-10-05T11:05:45.133Z",
+   "atualizadoEm": "2026-10-05T11:06:05.323Z",
+   "alturaPiso": 2.8,
+   "cameras": [],
+   "medidas2d": [],
+   "tracos2d": [],
+   "cabos": [
+    {
+     "id": "cabo_g9l0xs8992lp",
+     "tipo": "cat6",
+     "cor": "#2f6fdb",
+     "rotulo": "PT-01",
+     "labelID": "PT-01",
+     "length": 0,
+     "de": {
+      "obj": "obj_39qupx3",
+      "porta": 1,
+      "lado": "tras"
+     },
+     "para": {
+      "obj": "obj_hoi0t4n",
+      "porta": 1,
+      "lado": "tras"
+     },
+     "avisos": [],
+     "conector": "RJ45",
+     "categoria": "cat6",
+     "blindagem": "U/UTP",
+     "padrao568A": "B",
+     "padrao568B": "B",
+     "linkType": "straight"
+    },
+    {
+     "id": "cabo_si436jb292lp",
+     "tipo": "cat6",
+     "cor": "#2f6fdb",
+     "rotulo": "PT-02",
+     "labelID": "PT-02",
+     "length": 0,
+     "de": {
+      "obj": "obj_k1hpb2a",
+      "porta": 1,
+      "lado": "tras"
+     },
+     "para": {
+      "obj": "obj_hoi0t4n",
+      "porta": 2,
+      "lado": "tras"
+     },
+     "avisos": [],
+     "conector": "RJ45",
+     "categoria": "cat6",
+     "blindagem": "U/UTP",
+     "padrao568A": "B",
+     "padrao568B": "B",
+     "linkType": "straight"
+    },
+    {
+     "id": "cabo_ptz9zmf792lp",
+     "tipo": "cat6",
+     "cor": "#2f6fdb",
+     "rotulo": "PT-03",
+     "labelID": "PT-03",
+     "length": 0,
+     "de": {
+      "obj": "obj_k1hpb2a",
+      "porta": 2,
+      "lado": "tras"
+     },
+     "para": {
+      "obj": "obj_hoi0t4n",
+      "porta": 3,
+      "lado": "tras"
+     },
+     "avisos": [],
+     "conector": "RJ45",
+     "categoria": "cat6",
+     "blindagem": "U/UTP",
+     "padrao568A": "B",
+     "padrao568B": "B",
+     "linkType": "straight"
+    },
+    {
+     "id": "cabo_3ogrpjpn92lp",
+     "tipo": "cat6",
+     "cor": "#2f6fdb",
+     "rotulo": "",
+     "labelID": "",
+     "length": 0,
+     "de": {
+      "obj": "obj_hoi0t4n",
+      "porta": 1,
+      "lado": "frente"
+     },
+     "para": {
+      "obj": "obj_d6w149u",
+      "porta": 1,
+      "lado": "frente"
+     },
+     "avisos": [],
+     "conector": "RJ45",
+     "categoria": "cat6",
+     "blindagem": "U/UTP",
+     "padrao568A": "B",
+     "padrao568B": "B",
+     "linkType": "straight"
+    },
+    {
+     "id": "cabo_g7lnn2vm92lp",
+     "tipo": "cat6",
+     "cor": "#2f6fdb",
+     "rotulo": "",
+     "labelID": "",
+     "length": 0,
+     "de": {
+      "obj": "obj_hoi0t4n",
+      "porta": 2,
+      "lado": "frente"
+     },
+     "para": {
+      "obj": "obj_d6w149u",
+      "porta": 2,
+      "lado": "frente"
+     },
+     "avisos": [],
+     "conector": "RJ45",
+     "categoria": "cat6",
+     "blindagem": "U/UTP",
+     "padrao568A": "B",
+     "padrao568B": "B",
+     "linkType": "straight"
+    },
+    {
+     "id": "cabo_6honu8cd92lp",
+     "tipo": "cat6",
+     "cor": "#2f6fdb",
+     "rotulo": "",
+     "labelID": "",
+     "length": 0,
+     "de": {
+      "obj": "obj_hoi0t4n",
+      "porta": 3,
+      "lado": "frente"
+     },
+     "para": {
+      "obj": "obj_d6w149u",
+      "porta": 3,
+      "lado": "frente"
+     },
+     "avisos": [],
+     "conector": "RJ45",
+     "categoria": "cat6",
+     "blindagem": "U/UTP",
+     "padrao568A": "B",
+     "padrao568B": "B",
+     "linkType": "straight"
+    }
+   ],
+   "itens": [],
+   "fotos": [],
+   "pcCabos": [
+    {
+     "id": "cabo_9vyojwz",
+     "tipo": "ac",
+     "a": {
+      "obj": "obj_2rsv02g",
+      "porta": "ac"
+     },
+     "b": {
+      "obj": "obj_inw1oze",
+      "porta": "s1"
+     }
+    },
+    {
+     "id": "cabo_3ecr2bl",
+     "tipo": "ac",
+     "a": {
+      "obj": "obj_igzn3xn",
+      "porta": "ac"
+     },
+     "b": {
+      "obj": "obj_inw1oze",
+      "porta": "s2"
+     }
+    },
+    {
+     "id": "cabo_1hqqf8r",
+     "tipo": "hdmi",
+     "a": {
+      "obj": "obj_igzn3xn",
+      "porta": "hdmi1"
+     },
+     "b": {
+      "obj": "obj_2rsv02g",
+      "porta": "hdmi_gpu1"
+     }
+    },
+    {
+     "id": "cabo_qbttlls",
+     "tipo": "usb",
+     "a": {
+      "obj": "obj_j7jgxp3",
+      "porta": "usb"
+     },
+     "b": {
+      "obj": "obj_2rsv02g",
+      "porta": "usb1"
+     }
+    },
+    {
+     "id": "cabo_ban9ds0",
+     "tipo": "usb",
+     "a": {
+      "obj": "obj_qi04zsh",
+      "porta": "usb"
+     },
+     "b": {
+      "obj": "obj_2rsv02g",
+      "porta": "usb2"
+     }
+    },
+    {
+     "id": "cabo_qdvrbzg",
+     "tipo": "usb",
+     "a": {
+      "obj": "obj_8oif0il",
+      "porta": "usb"
+     },
+     "b": {
+      "obj": "obj_2rsv02g",
+      "porta": "usb3"
+     }
+    },
+    {
+     "id": "cabo_fpljgd1",
+     "tipo": "p2",
+     "a": {
+      "obj": "obj_8oif0il",
+      "porta": "p2"
+     },
+     "b": {
+      "obj": "obj_2rsv02g",
+      "porta": "p2_out"
+     }
+    },
+    {
+     "id": "cabo_8vcrzrz",
+     "tipo": "ac",
+     "a": {
+      "obj": "obj_f7veqe0",
+      "porta": "ac"
+     },
+     "b": {
+      "obj": "obj_w2qccgj",
+      "porta": "s1"
+     }
+    },
+    {
+     "id": "cabo_ooco4nd",
+     "tipo": "ac",
+     "a": {
+      "obj": "obj_vcqn65o",
+      "porta": "ac"
+     },
+     "b": {
+      "obj": "obj_w2qccgj",
+      "porta": "s2"
+     }
+    },
+    {
+     "id": "cabo_rl1j0vd",
+     "tipo": "rj45",
+     "a": {
+      "obj": "obj_2rsv02g",
+      "porta": "rj45"
+     },
+     "b": {
+      "obj": "obj_39qupx3",
+      "porta": "p1"
+     }
+    },
+    {
+     "id": "cabo_hoqe2r0",
+     "tipo": "rj45",
+     "a": {
+      "obj": "obj_vcqn65o",
+      "porta": "rj45"
+     },
+     "b": {
+      "obj": "obj_k1hpb2a",
+      "porta": "p1"
+     }
+    },
+    {
+     "id": "cabo_tat264s",
+     "tipo": "rj45",
+     "a": {
+      "obj": "obj_f7veqe0",
+      "porta": "rj451"
+     },
+     "b": {
+      "obj": "obj_k1hpb2a",
+      "porta": "p2"
+     }
+    },
+    {
+     "id": "cabo_evm8rol",
+     "tipo": "usb",
+     "direto": true,
+     "a": {
+      "obj": "obj_5kg9xpo",
+      "porta": "usb"
+     },
+     "b": {
+      "obj": "obj_2rsv02g",
+      "porta": "fusb2"
+     }
+    }
+   ],
+   "impressao": {
+    "filas": [
+     {
+      "id": "fila_c1cguk",
+      "nome": "Escritorio",
+      "impressoras": [
+       "obj_vcqn65o"
+      ]
+     }
+    ],
+    "retidos": []
+   },
+   "eletrica": {
+    "ativo": true,
+    "modo": "virtual",
+    "ligacoes": [
+     {
+      "id": "lig_51xi71k",
+      "de": "obj_ldx7lc4",
+      "para": "obj_3icvwvl"
+     },
+     {
+      "id": "lig_mp4o1yq",
+      "de": "obj_ldx7lc4",
+      "para": "obj_967e9v1"
+     }
+    ],
+    "circuitos": [
+     {
+      "id": "c_m0cr4r",
+      "quadroId": "obj_j5nrhhs",
+      "nome": "Tomadas 1",
+      "tipo": "tug",
+      "esquema": "mono",
+      "disjuntorA": 20,
+      "ligado": true,
+      "desarmado": false,
+      "rotas": [],
+      "fase": "R"
+     },
+     {
+      "id": "c_npwvje",
+      "quadroId": "obj_j5nrhhs",
+      "nome": "Iluminação 2",
+      "tipo": "iluminacao",
+      "esquema": "mono",
+      "disjuntorA": 10,
+      "ligado": true,
+      "desarmado": false,
+      "rotas": [],
+      "fase": "R"
+     }
+    ],
+    "comodos": [
+     {
+      "id": "cmd_rn8agrf",
+      "rotulo": "Escritório",
+      "pontos": [
+       [
+        0,
+        0
+       ],
+       [
+        7,
+        0
+       ],
+       [
+        7,
+        5
+       ],
+       [
+        0,
+        5
+       ]
+      ],
+      "origem": "paredes",
+      "isCustomPerimeter": false,
+      "piso": 0
+     }
+    ]
+   },
+   "redeLan": {
+    "rede": "192.168.1.0",
+    "mascara": "255.255.255.0",
+    "gateway": "192.168.1.1",
+    "dhcp": "10.0.0.1",
+    "dns": "10.0.0.1",
+    "faixa": [
+     100,
+     199
+    ],
+    "leases": {
+     "02:22:37:63:9A:36": "192.168.1.100",
+     "02:7C:71:06:54:4C": "192.168.1.101"
+    }
+   }
+  }
+ ]
+}
