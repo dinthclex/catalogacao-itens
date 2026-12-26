@@ -32,7 +32,7 @@
       P.caixa(0.006, 0.006, 0.003, 0, 0.118, 0.012, ativo(o) ? K.led(0x22c55e) : K.plastico(0x3a1010, 0.5));     /* LED */
       /* tampa basculante (gira no eixo de cima, para cima) */
       P.sub(0, 0.128, 0.013, { movel: { chave: 'tampa', tipo: 'porta', eixo: 'x', angulo: -100 * Math.PI / 180, rotulos: ['abrir a tampa do teclado', 'fechar a tampa do teclado'], dur: 0.35 }, parte: 'acesso-tampa' }, (Q) => {
-        Q.caixa(0.08, 0.11, 0.008, 0, -0.055, 0.004, K.plastico(0x2b2d30, 0.5));
+        const tp = K.plastico(0x2b2d30, 0.5); Q.caixa(0.08, 0.11, 0.002, 0, -0.055, 0.0085, tp); [-1, 1].forEach((k) => { Q.caixa(0.002, 0.11, 0.009, k * 0.039, -0.055, 0.003, tp); Q.caixa(0.076, 0.002, 0.009, 0, k < 0 ? -0.109 : -0.001, 0.003, tp); });   /* [378ª] tampa oca (as teclas atravessavam a tampa maciça) */
       });
       return;
     }

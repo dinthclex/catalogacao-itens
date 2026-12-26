@@ -16,6 +16,7 @@
  */
 (function () {
   'use strict';
+  const SEM_MAPA375 = { id: 'sem-mapa', objects: [], walls: [], cabos: [], pcCabos: [] };
   const S = () => window.PCSim, RE = () => window.RedeEquip;
   const LAN_PADRAO = { rede: '192.168.1.0', mascara: '255.255.255.0', gateway: '192.168.1.1', dhcp: '10.0.0.1', dns: '10.0.0.1', faixa: [100, 199] };
   const ip2n = (ip) => String(ip || '').split('.').reduce((a, x) => (a << 8) + (+x & 255), 0) >>> 0;
@@ -24,12 +25,16 @@
   const VEL_LAN = { '1G': 1000, '2.5G': 2500, '5G': 5000, '10G': 10000 };
   const VEL_CABO = { cat5e: 2500, cat6: 10000, cat6a: 10000, cat5: 100 };   // limites a 100 m (Cat6 só faz 10G até ~55 m — tratado no cálculo)
 
+  /** [378ª] mapa gravado = algo pode ter mudado na rede ou na energia: o grafo guardado passa a valer só 2 s */
+  function ganchoGravar() { const D = window.DB; if (!D || !D.saveMap || D.saveMap._nm378) return; const f = D.saveMap; D.saveMap = function () { if (NM._memo) NM._memo.velho = true; return f.apply(this, arguments); }; Object.assign(D.saveMap, f, { _nm378: true }); }
+
   const NM = {
     LIMITE_M: 100, LAN_PADRAO, ip2n, ipValido, mesmaRede,
     lan(map) { map.redeLan = Object.assign({}, LAN_PADRAO, map.redeLan || {}); if (!map.redeLan.leases) map.redeLan.leases = {}; return map.redeLan; },
 
     /** Interfaces de rede de um computador/impressora: [{ id, porta (id da porta física) | null (Wi-Fi), nome, mbps, wifi }]. */
     interfaces(map, o) {
+      if (o.tipo === 'smartphone') return [{ id: 'wlan0', porta: null, nome: 'Wi-Fi', mbps: 1200, wifi: true }];   /* [376ª] celulares entram na rede do cenário */
       const cl = S().classeDe(o.tipo), out = [];
       if (cl === 'impressora') { const pt = S().portas(o).find((q) => q.tipo === 'rj45'); if (pt) out.push({ id: 'eth0', porta: pt.id, nome: 'Ethernet', mbps: 100 }); if (window.PrinterEngine && PrinterEngine.familia(o).wifi) out.push({ id: 'wlan0', porta: null, nome: 'Wi-Fi', mbps: 150, wifi: true }); return out; }
       if (cl === 'notebook') { out.push({ id: 'eth0', porta: 'rj451', nome: 'Ethernet', mbps: 1000 }); out.push({ id: 'wlan0', porta: null, nome: 'Wi-Fi', mbps: 1200, wifi: true }); return out; }
@@ -43,27 +48,37 @@
     },
     /** O aparelho está ligado e a pilha de rede funciona? (computador na área de trabalho; impressora ligada e pronta para a rede) */
     ativo(map, o) {
+      if (o.tipo === 'smartphone') return !!(window.Rede376 && Rede376.conexao(map, o));   /* [376ª] ligado a um Access Point */
       const cl = S().classeDe(o.tipo);
       if (cl === 'impressora') return !!(window.PrinterEngine && PrinterEngine.redeAtiva(o));
       if (cl === 'infra') return !!(window.InfraRede && InfraRede.ativo(map, o));   // [162ª] com energia (PoE/tomada) e ligado
       const r = S().rt[o.id]; return !!(r && r.fase === 'desktop');
     },
-    hosts(map) { return (map.objects || []).filter((o) => { const cl = S().classeDe(o.tipo); return cl === 'desktop' || cl === 'notebook' || cl === 'impressora' || cl === 'infra'; }); },   // [162ª] + 'infra'
+    hosts(map) { map = map || SEM_MAPA375; const c = this._ctx(map); return c.hosts || (c.hosts = (map.objects || []).filter((o) => { const cl = S().classeDe(o.tipo); return cl === 'desktop' || cl === 'notebook' || cl === 'impressora' || cl === 'infra' || o.tipo === 'smartphone'; })); },   // [162ª] + 'infra'; [378ª] guardada com o grafo (quem recebe a lista não a modifica)
 
     /** [213ª] MEMO por tarefa síncrona. Medido no arranha-céu (≈ 300 computadores/câmeras/switches): cada ping refazia o grafo inteiro e
      *  `tabela()` refazia o grafo + BFS para CADA host — o mosaico do CFTV (alcanca() por quadro do monitor) levava ~58 s por chamada.
      *  Agora o grafo e os estados ficam guardados até o fim da tarefa atual (microtarefa) e são refeitos se o nº de objetos/cabos mudar. */
     _memo: null,
     _ctx(map) {
+      map = map || SEM_MAPA375;   /* [375ª J] sem nenhum mapa aberto (tela "PC" logo ao abrir o app) `map` vinha nulo e o sistema parava na metade da montagem */
       const sig = (map.objects || []).length + ':' + (map.cabos || []).length + ':' + (map.pcCabos || []).length;
       /* [242ª] guardado por até 2 s (antes: só até o fim da tarefa — cada quadro do 3D refazia o grafo da rede do mapa inteiro para os LEDs
          e monitores do CFTV: 150 ms por quadro no campus). Cabo ou objeto novo/apagado muda a assinatura e refaz na hora. */
       const ag = performance.now();
-      if (!this._memo || this._memo.map !== map || this._memo.sig !== sig || (!this._memo.tarefa && ag - this._memo.t > 2000)) { const m = { map, sig, adj: null, est: new Map(), t: ag, tarefa: true }; this._memo = m; Promise.resolve().then(() => { m.tarefa = false; }); }
+      if (!this._memo || this._memo.map !== map || this._memo.sig !== sig || (!this._memo.tarefa && ag - this._memo.t > 2000 && this._venceu(this._memo, ag))) { const m = { map, sig, adj: null, est: new Map(), t: ag, tarefa: true, fases: this._fases() }; this._memo = m; ganchoGravar(); Promise.resolve().then(() => { m.tarefa = false; }); }
       return this._memo;
     },
     /** Grafo físico (memorizado na tarefa atual — ver _ctx). */
-    grafo(map) { const c = this._ctx(map); return c.adj || (c.adj = this._grafoReal(map)); },
+    grafo(map) { const c = this._ctx(map); if (c.adj) return c.adj; const t = performance.now(); c.adj = this._grafoReal(map); c.custo = (c.custo || 0) + performance.now() - t; return c.adj; },
+    /** [378ª] Depois de 2 s o grafo é refeito na hora se algo mudou (mapa gravado ou computador que ligou/desligou); sem mudança nenhuma ele vale 25× o
+     *  tempo que levou para ser feito (até 20 s). Causa medida: na torre de 13 andares o grafo leva 0,4 s e era refeito a cada 2 s, o tempo todo. */
+    _venceu(m, ag) {
+      if (ag - m.t > Math.max(2000, Math.min(20000, (m.custo || 0) * 25)) || m.velho) return true;
+      if (ag - (m.tFase || 0) < 500) return false; m.tFase = ag; const f = this._fases(); if (m.fases == null) { m.fases = f; return false; } return f !== m.fases;
+    },
+    _fases() { const rt = (S() && S().rt) || {}; let s = ''; for (const id in rt) s += rt[id] && rt[id].fase ? id + rt[id].fase : ''; return s; },
+    invalidar() { this._memo = null; },
     /** Grafo físico: Map(no → [{ para, comp (m), mbps, cabo }]). */
     _grafoReal(map) {
       const adj = new Map(), liga = (a, b, comp, mbps, cabo) => { [[a, b], [b, a]].forEach(([x, y]) => { if (!adj.has(x)) adj.set(x, []); adj.get(x).push({ para: y, comp: comp || 0, mbps: mbps || 1e9, cabo: cabo || null }); }); };
@@ -94,10 +109,11 @@
       // computadores/impressoras: porta física ↔ núcleo (com a placa ativa); Wi-Fi ↔ AP ligado mais próximo (≤ 25 m, mesmo andar)
       const aps = objs.filter((o) => RE() && RE().ehAP && RE().ehAP(o.tipo) && RE().garantirRede(o).ligado !== false);
       this.hosts(map).forEach((o) => {
+        if (o.tipo === 'smartphone') { const c = window.Rede376 && Rede376.conexao(map, o); if (c) liga(o.id + '#', c.ap.id + '#', c.d, c.mbps, { wifi: true }); return; }   /* [376ª] só o AP escolhido no aparelho, enquanto o sinal alcança */
         const ifs = this.interfaces(map, o), pts = S().portas(o);
         ifs.forEach((f) => {
           if (f.porta) { const pt = pts.find((q) => q.id === f.porta); if (pt && pt.ativa !== false) liga(o.id + '#', o.id + ':' + f.porta, 0, f.mbps); }
-          else { const ap = aps.filter((a) => (a.piso || 0) === (o.piso || 0)).map((a) => ({ a, d: Math.hypot(a.x - o.x, a.y - o.y) })).filter((x) => x.d <= 25).sort((x, y) => x.d - y.d)[0]; if (ap) liga(o.id + '#', ap.a.id + '#', ap.d, Math.min(f.mbps, ap.d < 8 ? 1200 : ap.d < 16 ? 600 : 150), { wifi: true }); }
+          else { const ap = aps.filter((a) => (window.Mapping && Mapping.mesmoAndar ? Mapping.mesmoAndar(a, o) : (a.piso || 0) === (o.piso || 0))).map((a) => ({ a, d: Math.hypot(a.x - o.x, a.y - o.y) })).filter((x) => x.d <= 25).sort((x, y) => x.d - y.d)[0]; if (ap) liga(o.id + '#', ap.a.id + '#', ap.d, Math.min(f.mbps, ap.d < 8 ? 1200 : ap.d < 16 ? 600 : 150), { wifi: true }); }
         });
       });
       return adj;
@@ -133,7 +149,9 @@
     },
     /** Estado de rede de um aparelho (o que o ipconfig/ifconfig mostra). */
     estado(map, o) {
-      map = map || S().mapaAtivo(); if (!o) return this._estadoReal(map, o); const c = this._ctx(map);   /* [213ª] memo por tarefa */
+      map = map || S().mapaAtivo() || SEM_MAPA375; if (!o) return this._estadoReal(map, o);
+      const cf375 = o.pc && o.pc.rede; if (cf375 && cf375.desativada) return Object.assign({}, S().redeDe(o), { link: false, uplink: false, ativo: false, ip: '', wifi: false, interfaces: [], canalM: 0, mbps: 0, perda: 0, via: null, status: 'Rede desativada neste computador' });   /* [375ª J] botão da bandeja */
+      const c = this._ctx(map);   /* [213ª] memo por tarefa */
       if (!c.est.has(o.id)) c.est.set(o.id, this._estadoReal(map, o)); return c.est.get(o.id);
     },
     _estadoReal(map, o) {
@@ -145,6 +163,7 @@
       vis.forEach((inf, no) => {
         if (!/#$/.test(no) || no === o.id + '#') return; const cx = this._ctx(map); if (!cx.porId) cx.porId = new Map((map.objects || []).map((x) => [x.id, x])); const eq = cx.porId.get(no.slice(0, -1)); if (!eq || !RE() || !RE().ehEquipRede(eq.tipo)) return;
         if (!canal || inf.saltos < canal.saltos || (inf.saltos === canal.saltos && inf.comp < canal.comp)) canal = Object.assign({ eq }, inf);
+        if (RE().ehAP && RE().ehAP(eq.tipo)) return;   /* [376ª] o AP dá o sinal; a saída para a rede vem do switch ligado a ele pelo cabo */
         if (eq.rede && eq.rede.uplink === false) return; if (!uplink || inf.comp < uplink.comp) uplink = Object.assign({ eq }, inf);
       });
       const ifs = this.interfaces(map, o), wifi = canal && this._viaWifi(vis, canal);
@@ -156,6 +175,7 @@
       const out = { link: linkOk, ativo, canalM: Math.round(compCanal * 10) / 10, mbps, perda, uplink: !!(linkOk && uplink), via: canal ? (canal.eq.nome || canal.eq.tipo) : null, wifi: !!wifi, interfaces: ifs, hostname: cfg.hostname, mac: cfg.mac, modo: cfg.modo || 'estatico', dhcpServidor: null };
       if ((cfg.modo || 'estatico') === 'dhcp') {
         if (out.uplink) { const ip = this._lease(map, cfg.mac); Object.assign(out, { ip, mascara: lan.mascara, gateway: lan.gateway, dns: lan.dns, dhcpServidor: lan.dhcp, status: 'Conectado via DHCP' }); }
+        else if (wifi && linkOk) Object.assign(out, { ip: this._lease(map, cfg.mac), mascara: lan.mascara, gateway: lan.gateway, dns: lan.dns, dhcpServidor: window.Rede376 ? Rede376.ipAP(map, canal.eq) : lan.dhcp, status: 'Conectado ao Wi-Fi, sem internet (o Access Point está sem cabo de rede)' });   /* [376ª] */
         else { const h = ip2n(cfg.mac.replace(/:/g, '').slice(-4).padStart(8, '0')) & 0xfeff; Object.assign(out, { ip: '169.254.' + ((h >> 8) % 254 + 1) + '.' + ((h & 255) % 254 + 1), mascara: '255.255.0.0', gateway: '', dns: '', status: linkOk ? 'Sem conectividade (DHCP não respondeu)' : 'Cabo de rede desconectado' }); }
       } else Object.assign(out, { ip: cfg.ip, mascara: cfg.mascara, gateway: cfg.gateway, dns: cfg.dns, status: !linkOk ? 'Cabo de rede desconectado' : !ipValido(cfg.ip) ? 'IP estático inválido' : 'Conectado (IP estático)' });
       if (!linkOk) out.mbps = 0;
@@ -170,6 +190,7 @@
     /** [213ª] Host (≠ o) com o IP `ip`: primeiro os de IP estático igual (configuração, sem BFS); depois os de DHCP. */
     _porIp(map, o, ip) {
       const cfgDe = (h) => { const cl = S().classeDe(h.tipo); try { return (cl === 'impressora' ? (window.PrinterEngine ? PrinterEngine.rede(h) : {}) : cl === 'infra' ? InfraRede.rede(h) : S().redeDe(h)) || {}; } catch (e) { return {}; } };
+      const ap = window.Rede376 && Rede376.apPorIp(map, ip); if (ap) return ap;   /* [376ª] Access Points respondem no próprio IP */
       const hs = this.hosts(map).filter((h) => h.id !== o.id), dhcp = [];
       for (const h of hs) { const c = cfgDe(h); if ((c.modo || 'estatico') === 'dhcp') { dhcp.push(h); continue; } if (c.ip === ip) { const e = this.estado(map, h); if (e.ip === ip) return { o: h, e }; } }
       for (const h of dhcp) { const e = this.estado(map, h); if (e.ip === ip) return { o: h, e }; }
@@ -201,8 +222,8 @@
       return r;
     },
     /** O computador `o` alcança o aparelho `alvo` (ex.: impressora de rede)? */
-    alcanca(map, o, alvo) { const ip = this.estado(map, alvo).ip; const r = this.ping(map, o, ip); return r.ok && (r.perda || 0) < 100; },
+    alcanca(map, o, alvo) { const ip = alvo.tipo === 'access_point' && window.Rede376 ? Rede376.ipAP(map, alvo) : this.estado(map, alvo).ip; const r = this.ping(map, o, ip); return r.ok && (r.perda || 0) < 100; },
     velTexto(mbps) { return !mbps ? 'desconectado' : mbps >= 1000 ? (mbps / 1000).toString().replace('.', ',') + ' Gbps' : mbps + ' Mbps'; },
   };
-  window.NetworkManager = NM;
+  NM.SEM_MAPA375 = SEM_MAPA375; window.NetworkManager = NM;
 })();

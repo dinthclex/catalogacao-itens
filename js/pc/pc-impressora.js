@@ -256,9 +256,11 @@
     render(soEstado) {
       const el = document.getElementById('imp-painel'); if (!el) return; const o = S().obj(this._id); if (!o) return this.fechar();
       const d = PE().dados(o), f = PE().familia(o), r = PE().rt[o.id] || {}, map = S().mapaAtivo(), net = window.NetworkManager ? NetworkManager.estado(map, o) : {};
+      /* [378ª] o cabo USB aparece mesmo com a conexão em "rede" (os dois funcionam ao mesmo tempo), e o aviso de duas impressoras com o mesmo IP */
+      const cUsb = S().cabosDe(map, o.id).find((k) => k.tipo === 'usb'), pUsb = cUsb && S().obj(cUsb.a.obj === o.id ? cUsb.b.obj : cUsb.a.obj, map), igual = d.conexao !== 'usb' && (map.objects || []).find((q) => q.id !== o.id && PE().ehImpressora(q) && PE().dados(q).conexao !== 'usb' && PE().dados(q).ip === d.ip);
       const ledCor = { verde: '#1db954', laranja: '#ff9800', vermelho: '#ff2a2a', off: '#444' }[PE().led(o)];
       const estado = `<div class="pcb-msg"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${ledCor};margin-right:6px"></span><b>${esc(PE().status(o))}</b> · ${esc(f.consumivel)} ${Math.round(d.toner)} % · papel ${d.papel}/${f.bandeja} · ${d.contador} páginas</div>
-        <div class="pcb-msg">${d.conexao === 'usb' ? 'Conexão USB' : 'Rede (IP estático) ' + esc(d.ip) + ' · ' + (net.link ? '🟢 link ' + (net.canalM ? net.canalM + ' m' : '') : '⚫ sem link (cabo/switch)')} · energia: ${PE().energizada(map, o) ? '🟢' : '⚫ ' + esc((S().fonteDeEnergia(map, o) || {}).motivo || '')}</div>`;
+        <div class="pcb-msg">${pUsb ? '🟢 USB em ' + esc(pUsb.nome || 'computador') + ' · ' : ''}${d.conexao === 'usb' ? (pUsb ? '' : '⚫ cabo USB solto') : 'Rede (IP estático) ' + esc(d.ip) + ' · ' + (net.link ? '🟢 link ' + (net.canalM ? net.canalM + ' m' : '') : '⚫ sem link (cabo/switch)')} · energia: ${PE().energizada(map, o) ? '🟢' : '⚫ ' + esc((S().fonteDeEnergia(map, o) || {}).motivo || '')}</div>`;
       if (soEstado && el.querySelector('#imp-estado')) { el.querySelector('#imp-estado').innerHTML = estado; const fl = el.querySelector('#imp-fila'); if (fl) fl.innerHTML = this._filaHtml(o); return; }
       const filas = PrintServerManager.dados(map).filas;
       el.innerHTML = `<div class="pcb-cab">🖨️ ${esc(o.nome || f.rotulo)}<span style="flex:1"></span><button type="button" class="btn sm secondary" id="imp-x">✕</button></div><div class="pcb-corpo">
@@ -271,6 +273,7 @@
         <div class="pcb-sec">Conexão</div>
         <label class="pcb-slot"><span>Tipo</span><select id="imp-con">${[['rede', 'Rede cabeada (RJ45)'], ['wifi', 'Wi-Fi'], ['usb', 'USB direto no computador']].filter(([v]) => v !== 'rede' || f.rj45).filter(([v]) => v !== 'wifi' || f.wifi).map(([v, t]) => `<option value="${v}"${v === d.conexao ? ' selected' : ''}>${t}</option>`).join('')}</select><i></i></label>
         <label class="pcb-slot" title="Impressora de rede usa IP ESTÁTICO (prática de mercado: sem DHCP para não mudar de endereço e sumir das filas)."><span>IP estático</span><input id="imp-ip" value="${esc(d.ip)}" style="min-width:0"><i></i></label>
+        ${igual ? `<div class="pcb-msg" style="color:#f59e0b">⚠️ O mesmo IP está em "${esc(igual.nome || PE().familia(igual).rotulo)}": os computadores só acham uma das duas. <button type="button" class="btn sm secondary" id="imp-iplivre">Usar ${esc(PE().ipLivre378())}</button></div>` : ''}
         <label class="pcb-slot"><span>Máscara</span><input id="imp-msk" value="${esc(d.mascara)}" style="min-width:0"><i></i></label>
         <label class="pcb-slot"><span>Gateway</span><input id="imp-gw" value="${esc(d.gateway)}" style="min-width:0"><i></i></label>
         <label class="pcb-slot" title="Chance de a folha atolar nos roletes a cada página (0 = nunca)."><span>Atolamento</span><select id="imp-jam">${[0, 0.01, 0.03, 0.1, 0.3].map((v) => `<option value="${v}"${+d.chanceAtolamento === v ? ' selected' : ''}>${v ? Math.round(v * 100) + ' % por página' : 'nunca'}</option>`).join('')}</select><i></i></label>
@@ -289,6 +292,7 @@
       if (q('#imp-mod')) q('#imp-mod').onchange = (e) => PrinterUI.trocarModelo(id, e.target.value);
       q('#imp-con').onchange = (e) => { PE().gravar(id, { conexao: e.target.value }); this.render(); };
       [['#imp-ip', 'ip'], ['#imp-msk', 'mascara'], ['#imp-gw', 'gateway']].forEach(([s, k]) => { q(s).onchange = (e) => { const v = e.target.value.trim(); if (!window.NetworkManager || NetworkManager.ipValido(v)) PE().gravar(id, { [k]: v }); else if (window.Utils) Utils.toast('Endereço inválido.', { type: 'error' }); }; });
+      if (q('#imp-iplivre')) q('#imp-iplivre').onclick = () => { PE().gravar(id, { ip: PE().ipLivre378() }); this.render(); };
       q('#imp-jam').onchange = (e) => PE().gravar(id, { chanceAtolamento: +e.target.value });
       q('#imp-fsel').onchange = (e) => { let fid = e.target.value; if (!fid) return; if (fid === '__nova') { const nome = prompt('Nome da fila compartilhada no servidor:', 'Fila-' + (filas.length + 1)); if (!nome) return; fid = PrintServerManager.criarFila(map, nome, []).id; } const fl = PrintServerManager.dados(map).filas.find((x) => x.id === fid); if (fl && fl.impressoras.indexOf(id) < 0) fl.impressoras.push(id); S().salvar(map); this.render(); };
       el.querySelectorAll('[data-imp-canc]').forEach((b) => { b.onclick = () => { PE().cancelar(id, b.getAttribute('data-imp-canc')); this.render(); }; });

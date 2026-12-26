@@ -66,7 +66,7 @@
     const face = K.wf ? K.plastico() : (() => { const C = c.engine._odMats, k = 'letreiroFace_' + tx.uuid; if (!C.has(k)) { const m = new T.MeshStandardMaterial({ map: tx, emissiveMap: modelo === 'parede_recepcao' ? null : tx, emissive: modelo === 'parede_recepcao' ? 0x000000 : 0xffffff, emissiveIntensity: modelo === 'parede_recepcao' ? 0 : 0.85, roughness: 0.4, metalness: 0.05 }); m.userData.odCompartilhado = true; C.set(k, m); } return C.get(k); })();
     const corpo = K.pintado(modelo === 'parede_recepcao' ? 0xe5e7eb : 0x1f2937);
     P.caixa(W, H, D, 0, H / 2, 0, corpo, { tinta: true });
-    P.plano(W - 0.04, H - 0.04, 0, H / 2, D / 2 + 0.002, face);
+    P.sub(0, H / 2, D / 2 + 0.002, { parte: 'f378:face' }, (Q) => Q.plano(W - 0.04, H - 0.04, 0, 0, 0, face));
     if (modelo === 'fachada_luminoso') { [-1, 1].forEach((k) => P.caixa(0.08, 1.2, 0.08, k * W * 0.35, -0.6, -D / 2 + 0.05, K.metal(0x6b7280, 0.5))); P.caixa(W, 0.05, 0.05, 0, -0.03, D / 2 + 0.03, K.emissor(parseInt(id.cor.slice(1), 16) || 0x1e3a8a, 1.0)); }   /* mãos-francesas e filete de LED na cor da marca */
     if (modelo === 'testeira') P.caixa(W + 0.1, 0.06, D + 0.4, 0, H + 0.03, 0.15, K.metal(0x9ca3af, 0.4));   /* chapéu da marquise */
   }

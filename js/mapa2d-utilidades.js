@@ -356,7 +356,7 @@
     const u = M._displayUnit;
     if (u === 'pixels') return M._formatLength ? M._formatLength(m) : Math.round(m) + 'px';
     if (u === 'polegadas') { const k = Math.ceil(-Math.log10(passo * 39.3701) - 1e-9); return (m * 39.3701).toFixed(Math.max(2, Math.min(6, k))) + 'pol'; }   /* passo em polegadas não é exato: casas pela ordem de grandeza */
-    if (Math.abs(m) < 1) return (m * 100).toFixed(this.casas(passo * 100)) + 'cm';
+    if ((Math.abs(m) < 1 && u !== 'metros') || u === 'centimetros') return (m * 100).toFixed(this.casas(passo * 100)) + 'cm';   /* [366ª] só cm / só m */
     return m.toFixed(this.casas(passo)) + 'm';
   };
   window.Mapa2DRodapeDelta = RD;

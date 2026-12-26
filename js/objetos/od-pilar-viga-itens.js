@@ -208,7 +208,10 @@
       const t = s.ab ? 'Encostar ' + (lado === 'ini' ? P.depois : P.antes).replace(/ de$/, '') + ' da abertura “' + s.ab.nome + '” (rente a ela; acompanha a abertura)' : 'Encostar na extremidade ' + (lado === 'ini' ? P.iniDe : P.fimDe) + ' (' + (lado === 'ini' ? P.ini : P.fim) + ' — acompanha ' + (tipo === 'pilar' ? 'a altura do pilar' : 'o comprimento da viga') + ')';
       return '<button type="button" class="btn secondary sm pvi-snap' + (on ? ' pvi-snap-on' : '') + '" data-snap="' + lado + '" data-ref="' + esc(s.ref) + '" title="' + esc(t) + (on ? ' — ativo' : '') + '" style="padding:2px 4px;min-width:0;line-height:0' + (on ? ';outline:2px solid #facc15;outline-offset:0' : '') + '">' + icone(dirSeta, !!s.ab) + '</button>';
     };
-    return tipo === 'pilar' ? b('fim', sn.fim) + b('ini', sn.ini) : b('ini', sn.ini) + b('fim', sn.fim);
+    /* [363ª D] "além dos botões que tem para encostar nas extremidades, deve ter um botão para posicionar bem no meio" */
+    const onM = it.anc && it.anc.ref === 'meio' && zero(it.anc);
+    const meio = '<button type="button" class="btn secondary sm pvi-snap' + (onM ? ' pvi-snap-on' : '') + '" data-snap="meio" data-ref="meio" title="Centralizar: bem no meio ' + (tipo === 'pilar' ? 'da altura do pilar' : 'do comprimento da viga') + (onM ? ' — ativo' : '') + '" style="padding:2px 4px;min-width:0;line-height:0' + (onM ? ';outline:2px solid #facc15;outline-offset:0' : '') + '"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" style="display:block"><path d="M8 1.5v13" stroke="currentColor" stroke-width="1.2" stroke-dasharray="2 1.6"/><rect x="4" y="5" width="8" height="6" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>';
+    return tipo === 'pilar' ? b('fim', sn.fim) + meio + b('ini', sn.ini) : b('ini', sn.ini) + meio + b('fim', sn.fim);
   }
 
   // ─────────────────────────── linhas do painel ───────────────────────────
@@ -307,7 +310,13 @@
     };
     host.addEventListener('click', (e) => {
       const t = e.target, add = t.closest && t.closest('[data-pvi-add="' + k + '"]');
-      if (add) { mexer((lista, o) => { const tipo = tipoDe(o); lista.push(k === 'vol' ? novoVolume(tipo, lista) : k === 'ab' ? novaAbertura(tipo, lista) : novaProjecao(tipo, lista)); if (k === 'pp') return null; }, true); return; }
+      if (add) {
+        let novoId = null;
+        mexer((lista, o) => { const tipo = tipoDe(o); const n = k === 'vol' ? novoVolume(tipo, lista) : k === 'ab' ? novaAbertura(tipo, lista) : novaProjecao(tipo, lista); novoId = n && n.id; lista.push(n); if (k === 'pp') return null; }, true);
+        /* [363ª D] destaque temporário na seção que acabou de entrar */
+        if (window.Destaque363 && novoId) Destaque363.marcar(() => (opc.raiz ? opc.raiz() : document).querySelector('.pvi-item[data-pvi="' + k + '"][data-id="' + novoId + '"]'));
+        return;
+      }
       const ln = linhaDe(t); if (!ln) return; const id = ln.dataset.id;
       if (t.closest('.pvi-del')) {
         if (k === 'ab') { const o = opc.vivo(), solto = soltarDeAbertura(o, id); mexer((lista) => { const i = lista.findIndex((x) => x.id === id); if (i >= 0) lista.splice(i, 1); return solto; }, true); return; }

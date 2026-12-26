@@ -35,10 +35,15 @@
     if (dMax <= eps) return [a, b];
     const e = rdp(pts.slice(0, iMax + 1), eps), f = rdp(pts.slice(iMax), eps); return e.slice(0, -1).concat(f);
   }
+  /* [378ª] peça grande (mais de 30 cm) não perde a silhueta: o contorno simplificado fica a no máximo 5 % do tamanho dela do contorno certo, mesmo que sobrem mais pontos que o limite.
+     CAUSA: o limite era só de quantidade. A cisterna de 5.000 L (parede reta até 1,2 m e cúpula) tem casca de dois lados, os 6 pontos não bastavam e ela virava um cone, com os
+     reforços e a tampa soltos no ar em volta. */
+  const desvioMax = (t) => (t > 0.3 ? t * 0.05 : Infinity);
+  const lados = (r, n) => (r > 0.6 ? Math.max(n, 10) : n);   /* [378ª] tanque, silo e reservatório: 10 lados. Com 6, a face plana entra 13 % do raio e o que fica encostado nela flutua */
   function simplificar(pts, n) {
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; pts.forEach((p) => { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); });
-    let eps = Math.max(x1 - x0, y1 - y0) * 0.002, r = rdp(pts, eps);
-    for (let k = 0; k < 24 && r.length > n; k++) { eps *= 1.6; r = rdp(pts, eps); }
+    const T = Math.max(x1 - x0, y1 - y0), mx = desvioMax(T); let eps = T * 0.002, r = rdp(pts, eps);
+    for (let k = 0; k < 24 && r.length > n && eps * 1.6 <= mx; k++) { eps *= 1.6; r = rdp(pts, eps); }
     return r;
   }
   /* [236ª] Cantos vivos (giro maior que 50°) nunca são removidos: no perfil fechado de uma casca fina (desce por fora, cruza a espessura no
@@ -62,8 +67,8 @@
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; pts.forEach((p) => { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); });
     const junta = (eps) => { let r = []; trechos.forEach((t, k) => { const s2 = rdp(t, eps); r = k ? r.concat(s2.slice(1)) : s2; }); return r; };
     const alvo = Math.max(n, cs.length + 2);
-    let eps = Math.max(x1 - x0, y1 - y0) * 0.002, r = junta(eps);
-    for (let k = 0; k < 24 && r.length > alvo; k++) { eps *= 1.6; r = junta(eps); }
+    const T = Math.max(x1 - x0, y1 - y0), mx = desvioMax(T); let eps = T * 0.002, r = junta(eps);
+    for (let k = 0; k < 24 && r.length > alvo && eps * 1.6 <= mx; k++) { eps *= 1.6; r = junta(eps); }
     return r;
   }
   function instalar(T) {
@@ -71,24 +76,25 @@
     LP.instalado = true;
     const L = LP.LIM, conta = () => { LP.stats.geometrias++; };
     const trocar = (nome, fabrica) => { const O = T[nome]; if (!O) return; const C = fabrica(O); try { Object.defineProperty(C, 'name', { value: O.name }); } catch (e) { /* ignora */ } C._original = O; T[nome] = C; };
-    trocar('CylinderGeometry', (O) => class extends O { constructor(rt, rb, h, rs, hs, open, ts, tl) { if (LP.ativo) { rs = min(rs, L.radial, 32); hs = 1; conta(); } super(rt, rb, h, rs, hs, open, ts, tl); } });
+    trocar('CylinderGeometry', (O) => class extends O { constructor(rt, rb, h, rs, hs, open, ts, tl) { if (LP.ativo) { rs = min(rs, lados(Math.max(rt == null ? 1 : rt, rb == null ? 1 : rb), L.radial), 32); hs = 1; conta(); } super(rt, rb, h, rs, hs, open, ts, tl); } });
     trocar('ConeGeometry', (O) => class extends O { constructor(r, h, rs, hs, open, ts, tl) { if (LP.ativo) { rs = min(rs, L.radial, 32); hs = 1; conta(); } super(r, h, rs, hs, open, ts, tl); } });
     trocar('SphereGeometry', (O) => class extends O { constructor(r, w, h, ps, pl, ts, tl) { if (LP.ativo) { w = min(w, L.esferaW, 32); h = min(h, L.esferaH, 16); conta(); } super(r, w, h, ps, pl, ts, tl); } });
     trocar('TorusGeometry', (O) => class extends O { constructor(r, t, rs, ts, arc) { if (LP.ativo) { rs = min(rs, L.torusR, 12); ts = min(ts, L.torusT, 48); conta(); } super(r, t, rs, ts, arc); } });
     trocar('TorusKnotGeometry', (O) => class extends O { constructor(r, t, ts, rs, p, q) { if (LP.ativo) { ts = min(ts, 24, 64); rs = min(rs, L.torusR, 8); conta(); } super(r, t, ts, rs, p, q); } });
     trocar('CircleGeometry', (O) => class extends O { constructor(r, s, ts, tl) { if (LP.ativo) { s = min(s, L.circulo, 32); conta(); } super(r, s, ts, tl); } });
     trocar('RingGeometry', (O) => class extends O { constructor(ir, or, ts, ps, a, b) { if (LP.ativo) { ts = min(ts, L.circulo, 32); ps = 1; conta(); } super(ir, or, ts, ps, a, b); } });
-    trocar('LatheGeometry', (O) => class extends O { constructor(pts, seg, ps, pl) { if (LP.ativo) { seg = min(seg, L.lathe, 12); pts = reduzirPerfil(pts, L.perfil); conta(); } super(pts, seg, ps, pl); } });
+    trocar('LatheGeometry', (O) => class extends O { constructor(pts, seg, ps, pl) { if (LP.ativo) { let rm = 0; if (Array.isArray(pts)) for (const p of pts) if (p && p.x > rm) rm = p.x; seg = min(seg, lados(rm, L.lathe), 12); pts = reduzirPerfil(pts, L.perfil); conta(); } super(pts, seg, ps, pl); } });
     trocar('TubeGeometry', (O) => class extends O { constructor(path, tub, r, rad, closed) { if (LP.ativo) { tub = min(tub, L.tuboT, 64); rad = min(rad, L.tuboR, 8); conta(); } super(path, tub, r, rad, closed); } });
     trocar('CapsuleGeometry', (O) => class extends O { constructor(r, len, cs, rs) { if (LP.ativo) { cs = min(cs, L.capsula, 4); rs = min(rs, L.radial, 8); conta(); } super(r, len, cs, rs); } });
     trocar('ExtrudeGeometry', (O) => class extends O { constructor(shapes, o) { if (LP.ativo && shapes) { o = Object.assign({}, o || {}); o.curveSegments = min(o.curveSegments, L.curva, 12); o.bevelSegments = min(o.bevelSegments, 1, 3); if (o.steps > 1 && !o.extrudePath) o.steps = 1; conta(); } super(shapes, o); } });
     trocar('ShapeGeometry', (O) => class extends O { constructor(shapes, cs) { if (LP.ativo && shapes) { cs = min(cs, L.curva, 12); conta(); } super(shapes, cs); } });
   }
   /** Depois de montar a cena: facetado + peças minúsculas ocultas (ou o contrário, ao desligar). */
-  function aplicarNaCena(eng) {
+  function nosDe(eng, obj) { const g = eng && eng._group, id = obj && obj.id; if (!g || id == null) return []; return g.children.filter((n) => { const u = n.userData || {}; return u.odObjId === id || (u.pick && u.pick.ref && u.pick.ref.id === id); }); }   /* [378ª] */
+  function aplicarNaCena(eng, soEstes) {
     const g = eng && eng._group; if (!g || !eng.THREE) return;
-    const mats = new Set();
-    g.traverse((m) => {
+    const mats = new Set(), percorrer = (fn) => { if (soEstes) soEstes.forEach((n) => n.traverse(fn)); else g.traverse(fn); };
+    percorrer((m) => {
       if (!m.isMesh) return;
       const arr = Array.isArray(m.material) ? m.material : [m.material];
       arr.forEach((mt) => { if (mt && 'flatShading' in mt && !mt.isShaderMaterial) mats.add(mt); });
@@ -118,7 +124,10 @@
         E.prototype[nome] = function () {
           if (window.THREE) instalar(window.THREE);
           const r = f0.apply(this, arguments);
-          const depois = () => { try { aplicarNaCena(this); } catch (e) { /* ignora */ } };
+          /* [378ª] "tornar fluido (sem travadinhas)" — CAUSA MEDIDA: a cada peça refeita (rebuildObjectIncremental) a cena INTEIRA era percorrida
+             aqui (4,3 s de CPU em 20 s ao mudar de prédio num mapa de 7 mil peças), mesmo com o Low Poly desligado. Agora: desligado e nunca
+             ligado nesta cena → nada a fazer; ligado → só os nós da peça que mudou. A cena toda só ao montar (setScene) ou ao ligar/desligar. */
+          const obj = arguments[0], depois = () => { try { if (nome === 'setScene') { if (LP.ativo || this._lpUsado378) aplicarNaCena(this); this._lpUsado378 = !!LP.ativo; } else if (LP.ativo) { aplicarNaCena(this, nosDe(this, obj)); this._lpUsado378 = true; } } catch (e) { /* ignora */ } };
           if (r && typeof r.then === 'function') r.then(depois, () => {}); else depois();
           return r;
         };

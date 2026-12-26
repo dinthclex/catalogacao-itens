@@ -105,9 +105,9 @@
       P.caixa(0.24, 0.004, 0.2, 0, 0.002, 0.03, pl, { rx: 0.05 }); [-1, 1].forEach((k) => P.caixa(0.004, 0.04, 0.2, k * 0.118, 0.02, 0.03, pl)); P.caixa(0.24, 0.05, 0.005, 0, 0.025, -0.07, pl);
       /* cabo curto: inclinado 0,15 rad, nasce na parede de trás (z = −0,07) */
       const cz = -0.07 - L / 2 * Math.cos(0.15), cy = 0.035 + L / 2 * Math.sin(0.15) - 0.01, mc = cb.mat === 'plastico' && !cb.cor ? pl : matCabo(K, cb, cor);
-      P.caixa(dm * 1.07, dm * 0.9, L, 0, cy, cz, mc, { r: Math.min(0.008, dm * 0.3), rx: -0.15 });
-      if (cb.grip) P.caixa(dm * 1.07 + 0.003, dm * 0.9 + 0.003, L * 0.6, 0, cy + L * 0.2 * Math.sin(0.15), cz - L * 0.2 * Math.cos(0.15), K.borracha(0x1f2937), { r: Math.min(0.008, dm * 0.3), rx: -0.15 });
-      if (cb.ponta === 'furo' || cb.ponta === 'gancho') P.toro(dm * 0.22, dm * 0.07, 0, cy + (L / 2 - dm * 0.5) * Math.sin(0.15) + dm * 0.46, cz - (L / 2 - dm * 0.5) * Math.cos(0.15), K.plastico(0x0b0b0b, 0.8), { rx: Math.PI / 2 - 0.15, seg: 14, segT: 5 });
+      P.caixa(dm * 1.07, dm * 0.9, L, 0, cy, cz, mc, { r: Math.min(0.008, dm * 0.3), rx: 0.15 });   /* [378ª] a ponta sobe (o sinal estava trocado: a peça descia e o furo ficava no ar) */
+      if (cb.grip) P.caixa(dm * 1.07 + 0.003, dm * 0.9 + 0.003, L * 0.6, 0, cy + L * 0.2 * Math.sin(0.15), cz - L * 0.2 * Math.cos(0.15), K.borracha(0x1f2937), { r: Math.min(0.008, dm * 0.3), rx: 0.15 });
+      if (cb.ponta === 'furo' || cb.ponta === 'gancho') P.toro(dm * 0.22, dm * 0.07, 0, cy + (L / 2 - dm * 0.5) * Math.sin(0.15) + dm * 0.46, cz - (L / 2 - dm * 0.5) * Math.cos(0.15), K.plastico(0x0b0b0b, 0.8), { rx: Math.PI / 2 + 0.15, seg: 14, segT: 5 });
     }
   }
 

@@ -63,7 +63,9 @@
   function ver3d() {
     const V = window.View3D, c = V && V._container; const ativo = !!(c && c.isConnected && c.querySelector('#v3d-hotbar'));
     document.body.classList.toggle('cel348-3d', ativo && celular());
-    if (!ativo || !celular()) { document.querySelectorAll('.cel348-bt').forEach((b) => { if (!b.closest('.view3d-wrap') || !ativo) b.remove(); }); return; }
+    /* [374ª D] CORRIGIDO — "voltei para a representação de PC [...] o botão 'I' (que serve para servir como o F8 do PC) continuar aparecendo": com o
+       3D aberto e a tela deixando de ser de celular, os botões ℹ️ e 🧰 de dentro do 3D ficavam (a condição só os tirava fora do 3D) */
+    if (!ativo || !celular()) { document.querySelectorAll('.cel348-bt').forEach((b) => b.remove()); const hb0 = c && c.querySelector('#v3d-hotbar.cel348-aberta'); if (hb0) hb0.classList.remove('cel348-aberta'); return; }
     const wrap = c.querySelector('.view3d-wrap') || c, hb = c.querySelector('#v3d-hotbar');
     if (!wrap.querySelector('.cel348-ferr')) {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'cel348-bt cel348-ferr'; b.textContent = '🧰'; b.title = 'Ferramentas do rodapé (toque para abrir/recolher)';
@@ -91,10 +93,10 @@
        no último mesmo, pois pode ser muito extenso" */
     const cfg2 = row.querySelector('#map-config') || document.getElementById('map-config'), sinc = row.querySelector('#tbm-sinc333') || document.getElementById('tbm-sinc333');
     if (!nav || !nome) return;
-    const quer = [volta, nav, cfg2, v3, sinc, nome].filter(Boolean), fs = [...row.children];
-    if (quer.every((b, i) => fs[i] === b)) { if (nome.title !== nome.textContent.trim()) nome.title = nome.textContent.trim(); return; }
-    quer.slice().reverse().forEach((b) => row.insertBefore(b, row.firstChild));
-    nome.title = nome.textContent.trim();
+    /* [368ª] a ordem é uma regra só (js/cabecalho-estavel-357.js): a gravada pela pessoa, senão a de fábrica — sem disputa com outros módulos */
+    void volta; void cfg2; void sinc; void v3;
+    try { if (window.CabecalhoEstavel357 && CabecalhoEstavel357.ordenar) CabecalhoEstavel357.ordenar(row); } catch (e) { /* ignora */ }
+    if (nome.title !== nome.textContent.trim()) nome.title = nome.textContent.trim();
   }
 
   /* ── 4: pinça no Modo Desenho ── */

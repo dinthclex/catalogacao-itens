@@ -56,7 +56,8 @@
     for (let y = 0; y < yC; y += 4) { const a = lado(y), b = lado(y + 4); [[1, 0], [0, 1]].forEach(([ex, ez]) => { [-1, 1].forEach((s) => { const p0 = ez ? [-a, y, s * a] : [s * a, y, -a], p1 = ez ? [b, y + 4, s * b] : [s * b, y + 4, b]; P.tubo([p0, p1], 0.07, aco, { seg: 4 }); P.tubo([[ez ? a : s * a, y, ez ? s * a : a], [ez ? -b : s * b, y + 4, ez ? s * b : -b]], 0.07, aco, { seg: 4 }); }); }); }
     const xMax = Math.max(...M.fases.map((f) => Math.abs(f[0]))) + 1.2;
     P.caixa(xMax * 2, 0.5, 1.6, 0, yC, 0, aco); P.tubo([[-xMax, yC, 0], [-topo, yC + 3, 0], [topo, yC + 3, 0], [xMax, yC, 0]], 0.1, aco, { seg: 4 });
-    M.pr.forEach(([x, y]) => { P.tubo([[x * 0.4, y - 4, 0], [x, y, 0]], 0.1, aco, { seg: 4 }); P.caixa(1.2, 0.3, 0.6, x, y, 0, aco); });
+    M.pr.forEach(([x, y]) => { const s = Math.sign(x) || 1, t7 = topo * 0.75; [-1, 1].forEach((k) => P.tubo([[s * t7, y - 4, k * t7], [x, y, 0]], 0.1, aco, { seg: 4 })); P.tubo([[s * t7, y - 0.2, 0], [x, y, 0]], 0.08, aco, { seg: 4 }); P.caixa(1.2, 0.3, 0.6, x, y, 0, aco); });   /* [378ª] as mísulas dos para-raios saem das pernas da torre (começavam 1,7 m ao lado delas) */
+    P.caixa(topo * 2, 0.16, topo * 2, 0, yC, 0, aco); [-1, 1].forEach((s) => { P.caixa(topo * 1.5, 0.14, 0.14, 0, H - 0.2, s * topo * 0.72, aco); P.caixa(0.14, 0.14, topo * 1.5, s * topo * 0.72, H - 0.2, 0, aco); });
     M.fases.forEach(([x, y]) => { P.cil(0.16, 0.16, yC - y, x, (yC + y) / 2, 0, iso, { seg: 8 }); for (let k = 0; k < 8; k++) P.cil(0.36, 0.36, 0.08, x, y + 0.3 + k * (yC - y - 0.6) / 8, 0, iso, { seg: 10 }); });
     [-1, 1].forEach((sx) => [-1, 1].forEach((sz) => P.caixa(1.4, 0.8, 1.4, sx * base, 0.4, sz * base, K.pintado(0x9ca3af))));
   }
@@ -64,7 +65,7 @@
     const { K } = c, aco = K.metal(0x8c939b, 0.45), iso = K.pintado(0x9fb7c9), H = M.H, base = 4;
     [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([sx, sz]) => P.tubo([[sx * base, 0, sz * base], [sx * 1.2, H - 2, sz * 1.2]], 0.15, aco, { seg: 5 }));
     for (let y = 0; y < H - 2; y += 4) { const a = base + (1.2 - base) * y / (H - 2), b = base + (1.2 - base) * (y + 4) / (H - 2); [-1, 1].forEach((s) => { P.tubo([[-a, y, s * a], [b, y + 4, s * b]], 0.06, aco, { seg: 4 }); P.tubo([[s * a, y, -a], [s * b, y + 4, b]], 0.06, aco, { seg: 4 }); }); }
-    [24, 29, 34].forEach((y) => { P.caixa(13.6, 0.4, 1.2, 0, y + 3.2, 0, aco); });
+    [24, 29, 34].forEach((y) => { P.caixa(13.6, 0.4, 1.2, 0, y + 3.2, 0, aco); const l = 2 * (base + (1.2 - base) * Math.min(1, (y + 3.2) / (H - 2))); P.caixa(l, 0.16, l + 0.1, 0, y + 3.2, 0, aco); });   /* [378ª] quadro que apoia cada cruzeta nas 4 pernas */
     M.fases.forEach(([x, y]) => { P.cil(0.14, 0.14, 3.2, x, y + 1.6, 0, iso, { seg: 8 }); for (let k = 0; k < 6; k++) P.cil(0.3, 0.3, 0.07, x, y + 0.3 + k * 0.45, 0, iso, { seg: 10 }); });
     P.tubo([[0, H - 2, 0], [0, H, 0]], 0.12, aco, { seg: 4 });
   }
@@ -72,7 +73,7 @@
     const { K } = c, aco = K.metal(0x8c939b, 0.45), iso = K.pintado(0x9fb7c9), cabo = K.metal(0x52525b, 0.5), H = M.H, yC = M.fases[0][1] + 4.5;
     [-1, 1].forEach((s) => { P.tubo([[0, 0.5, 0], [s * 10, yC, 0]], 0.35, aco, { seg: 6 }); trelica(P, K, s * 0.6, s * 10, 1, yC, 0, aco, 3); });
     P.caixa(26, 0.6, 1.4, 0, yC, 0, aco); M.pr.forEach(([x, y]) => P.tubo([[x * 1.4, yC, 0], [x, y, 0]], 0.1, aco, { seg: 4 }));
-    [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([sx, sz]) => { P.tubo([[sx * 10, yC, 0], [sx * 18, 0.2, sz * 16]], 0.03, cabo, { seg: 4 }); P.caixa(1, 0.4, 1, sx * 18, 0.2, sz * 16, K.pintado(0x9ca3af)); });
+    [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([sx, sz]) => { P.tubo([[sx * 10, yC, 0], [sx * 18, 0.2, sz * 16]], 0.03, cabo, { cabo: 1, seg: 4 }); P.caixa(1, 0.4, 1, sx * 18, 0.2, sz * 16, K.pintado(0x9ca3af)); });
     M.fases.forEach(([x, y]) => { P.cil(0.16, 0.16, yC - y, x, (yC + y) / 2, 0, iso, { seg: 8 }); for (let k = 0; k < 8; k++) P.cil(0.36, 0.36, 0.08, x, y + 0.3 + k * (yC - y - 0.6) / 8, 0, iso, { seg: 10 }); });
     P.caixa(1.6, 0.6, 1.6, 0, 0.3, 0, K.pintado(0x9ca3af));
   }
@@ -109,18 +110,21 @@
     for (let i = 0; i < nBays; i++) {
       const x = -W / 2 + (i + 0.5) * bw, zT = -D * 0.05;
       /* transformador: tanque, radiadores, buchas e conservador */
-      P.caixa(bw * 0.4, 4.2, 4, x, 2.5, zT, tanque); for (let r = 0; r < 4; r++) P.caixa(0.25, 3.2, 3.2, x - bw * 0.2 - 0.6, 2.1, zT - 1.2 + r * 0.8, tanque);
+      P.caixa(bw * 0.4, 4.2, 4, x, 2.5, zT, tanque);
+      /* [378ª] base de concreto sob o tanque (pairava 30 cm acima da brita); radiadores: aletas separadas e coletores ligados ao tanque (eram quatro chapas sobrepostas, com faces no mesmo plano, soltas ao lado dele) */
+      P.caixa(bw * 0.4 + 2.4, 0.4, 5, x - 0.5, 0.25, zT, K.pintado(0x9a9d95)); for (let r = 0; r < 7; r++) P.caixa(1.0, 3.2, 0.12, x - bw * 0.2 - 0.75, 2.2, zT - 1.5 + r * 0.5, tanque); [0.9, 3.4].forEach((y) => { P.caixa(0.16, 0.16, 3.3, x - bw * 0.2 - 0.75, y, zT, tanque); [-1, 1].forEach((s) => P.caixa(0.8, 0.14, 0.14, x - bw * 0.2 - 0.36, y, zT + s * 1.25, tanque)); });
       [-1.2, 0, 1.2].forEach((dx) => { P.cil(0.18, 0.3, 2.8, x + dx, 6, zT - 0.8, por, { seg: 8 }); P.cil(0.1, 0.18, 1.8, x + dx, 5.4, zT + 1.2, por, { seg: 8 }); });
-      P.cilDeitado(0.6, 3, 'x', x + bw * 0.1, 5.4, zT + 1.6, tanque, { seg: 10 });
+      P.cilDeitado(0.6, 3, 'x', x + bw * 0.1, 5.4, zT + 1.6, tanque, { seg: 10 }); [-1, 1].forEach((s) => P.caixa(0.14, 0.5, 0.6, x + bw * 0.1 + s, 4.8, zT + 1.6, tanque));
       /* disjuntores e seccionadoras do vão de entrada */
-      [-1.6, 0, 1.6].forEach((dx) => { P.cil(0.25, 0.3, 3.4, x + dx, 1.9, -D / 2 + 14, disj, { seg: 8 }); P.cil(0.1, 0.1, 2.4, x + dx, 4.8, -D / 2 + 14, por, { seg: 6 }); P.caixa(0.1, 0.1, 2.6, x + dx, 6.2, -D / 2 + 11, aco); P.cil(0.12, 0.2, 2.2, x + dx, 2.4, -D / 2 + 9, por, { seg: 8 }); });
+      [-1.6, 0, 1.6].forEach((dx) => { P.cil(0.25, 0.3, 3.55, x + dx, 1.825, -D / 2 + 14, disj, { seg: 8 }); P.cil(0.1, 0.1, 2.4, x + dx, 4.8, -D / 2 + 14, por, { seg: 6 }); P.caixa(0.1, 0.1, 5.2, x + dx, 6.0, -D / 2 + 11.5, aco); P.cil(0.12, 0.2, 2.2, x + dx, 2.4, -D / 2 + 9, por, { seg: 8 }); P.cil(0.1, 0.1, 2.5, x + dx, 4.75, -D / 2 + 9, aco, { seg: 6 }); });
+      P.caixa(4.0, 1.3, 0.5, x, 0.65, -D / 2 + 9, K.pintado(0x8b8f94));   /* [378ª] base das 3 seccionadoras e hastes até o barramento (as colunas de porcelana flutuavam) */
       /* TCs / TPs e para-raios do lado de baixa */
-      [-1.6, 0, 1.6].forEach((dx) => { P.cil(0.3, 0.3, 2.6, x + dx, 1.6, D * 0.22, por, { seg: 8 }); P.cil(0.15, 0.15, 2.2, x + dx, 1.4, D * 0.3, K.pintado(0xa78bfa), { seg: 6 }); });
+      [-1.6, 0, 1.6].forEach((dx) => { P.cil(0.3, 0.3, 2.6, x + dx, 1.6, D * 0.22, por, { seg: 8 }); P.cil(0.15, 0.15, 2.2, x + dx, 1.4, D * 0.3, K.pintado(0xa78bfa), { seg: 6 }); }); [0.22, 0.3].forEach((f) => P.caixa(4.2, 0.3, 0.8, x, 0.2, D * f, K.pintado(0x8b8f94)));   /* [378ª] bases dos TCs e para-raios */
     }
     /* pórticos e barramentos */
     const [ex, ez, eh] = entradaSub(obj);
     [-W / 2 + 3, W / 2 - 3].forEach((dx) => { P.caixa(1.0, eh, 1.0, ex + dx, eh / 2, ez, aco); P.caixa(1.0, 10, 1.0, ex + dx, 5, D * 0.12, aco); });
-    P.caixa(W - 6, 0.8, 0.8, ex, eh, ez, aco); [-1, 0, 1].forEach((k) => P.tubo([[-W / 2 + 3, 9.6 + k * 0.01, D * 0.12 + k * 1.6], [W / 2 - 3, 9.6, D * 0.12 + k * 1.6]], 0.08, aco, { seg: 4 }));
+    P.caixa(W - 6, 0.8, 0.8, ex, eh, ez, aco); [-1, 0, 1].forEach((k) => P.tubo([[-W / 2 + 3, 9.6 + k * 0.01, D * 0.12 + k * 1.6], [W / 2 - 3, 9.6, D * 0.12 + k * 1.6]], 0.08, aco, { seg: 4 })); for (let i = 0; i <= 4; i++) P.caixa(0.3, 0.3, 3.6, (-W / 2 + 3.2) + (W - 6.4) * i / 4, 9.38, D * 0.12, aco);   /* [378ª] braços que seguram os três barramentos no pórtico (dois deles ficavam soltos) */
     [-8, 0, 8].forEach((dx) => P.cil(0.15, 0.15, 2.6, ex + dx, eh - 1.7, ez, por, { seg: 6 }));
     /* casa de comando e cerca */
     P.caixa(14, 4, 8, W / 2 - 10, 2, D / 2 - 7, K.pintado(0xe5e7eb)); P.caixa(14.4, 0.3, 8.4, W / 2 - 10, 4.15, D / 2 - 7, K.pintado(0x6b7280));

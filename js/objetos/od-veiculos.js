@@ -63,12 +63,15 @@
   const retPts = (x0, x1, y0, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
   /** Amortecedores (coilover: mola helicoidal em anéis + corpo do amortecedor + copo superior) por dentro de cada roda. */
   function amortecedores(B, c, G, W, soFrente) {
-    const K = c.K, mola = K.pintado(0xb91c1c), corpo = K.metal(0x2f3338, 0.4), haste = K.cromo(), alt = Math.min(0.42, G.hb - G.rr - 0.05);
+    const K = c.K, mola = K.pintado(0xb91c1c), corpo = K.metal(0x2f3338, 0.4), haste = K.cromo();
     (soFrente ? [G.xf] : [G.xf, G.xr]).forEach((x) => [-1, 1].forEach((k) => {
-      const z = k * (W / 2 - 0.36), y0 = G.rr + 0.04;
+      const z = k * (W / 2 - 0.36), y0 = G.rr + 0.04, alt = Math.min(0.42, (x === G.xf ? Math.min(G.hf, G.hb) : G.hb) - G.rr - 0.1); if (alt < 0.12) return;   /* [378ª] na frente o limite é o capô (as molas atravessavam o capô do esportivo e do besouro) */
       B.cil(0.026, 0.026, alt * 0.55, x, y0 + alt * 0.275, z, corpo, { seg: 8 }); B.cil(0.011, 0.011, alt * 0.5, x, y0 + alt * 0.72, z, haste, { seg: 6 });
-      for (let i = 0; i < 4; i++) B.toro(0.055, 0.009, x, y0 + alt * (0.3 + i * 0.17), z, mola, { rx: Math.PI / 2 + 0.12, segT: 4, seg: 10 });
+      /* [378ª] mola de verdade (hélice de 3,5 voltas, do prato de baixo ao de cima): eram quatro anéis soltos em volta da haste */
+      const V3 = c.T.Vector3, np = 28, V = []; for (let i = 0; i <= np; i++) { const a = i / 8 * TAU; V.push(new V3(Math.cos(a) * 0.052, alt * (0.2 + 0.8 * i / np), Math.sin(a) * 0.052)); } B.add(new c.T.TubeGeometry(new c.T.CatmullRomCurve3(V), np, 0.009, 4, false), mola, x, y0, z);
       B.cil(0.07, 0.06, 0.03, x, y0 + alt, z, corpo, { seg: 10 }); B.cil(0.06, 0.06, 0.012, x, y0 + alt * 0.2, z, corpo, { seg: 10 });
+      /* [378ª] "partes voando": o amortecedor não encostava em nada — em cima, a torre soldada na lateral; embaixo, a manga até o eixo da roda */
+      B.caixa(0.16, 0.02, 0.33, x, y0 + alt + 0.018, z + k * 0.155, corpo); B.caixa(0.05, 0.09, 0.05, x, y0 - 0.03, z, corpo);
     }));
   }
   /** Interior do carro (sub 'interior_veiculo'): bancos com abas, cabeceiras e cintos, banco traseiro com encosto, painel com quadro de
@@ -129,7 +132,7 @@
       I.toro(0.18, 0.02, xV, yV, zV, preto, { ry: Math.PI / 2, rx: 0.4, seg: 24 });
       [0, 2.2, -2.2].forEach((a) => I.caixa(0.012, 0.16, 0.03, xV, yV + Math.cos(a) * 0.08, zV + Math.sin(a) * 0.08, preto, { rx: -a, rz: 0.4 }));
       I.caixa(0.05, 0.07, 0.07, xV, yV, zV, plast, { rz: 0.4, r: 0.02 }); I.cil(0.025, 0.03, 0.3, xV + 0.13, yV - 0.06, zV, plast, { rz: 1.15, seg: 8 });
-      [-0.09, 0, 0.09].forEach((dz, i) => I.caixa(0.03, 0.08, i === 2 ? 0.08 : 0.05, G.xw - 0.12, G.yb + 0.16, zV + dz + 0.02, metal, { rz: -0.4 }));
+      [-0.09, 0, 0.09].forEach((dz, i) => I.caixa(0.03, 0.08, i === 2 ? 0.08 : 0.05, G.xw - 0.12, G.yb + 0.16, zV + dz + 0.02, metal, { rz: -0.4 })); [-0.09, 0, 0.09].forEach((dz) => I.caixa(0.01, 0.13, 0.012, G.xw - 0.1, G.yb + 0.085, zV + dz + 0.02, metal, { rz: 0.25, semArred: true }));   /* pedais, com as hastes */
       /* forro do teto, retrovisor interno, luz de cortesia */
       if (xRF - xRR > 0.35) I.caixa(xRF - xRR - 0.1, 0.014, W * 0.66, (xRF + xRR) / 2, G.hR - 0.045, 0, claro);
       I.caixa(0.03, 0.06, 0.22, xRF - 0.1, G.hR - 0.12, 0, plast, { r: 0.015 }); I.cil(0.008, 0.008, 0.06, xRF - 0.09, G.hR - 0.07, 0, plast, { seg: 6 });
@@ -139,6 +142,17 @@
         const xm = (G.xb + -G.L / 2) / 2; I.caixa(1.9, 0.08, 0.58, xm, G.yb + 0.55, 0.1, K.plastico(0xf1f5f9, 0.5), { r: 0.03 }); I.caixa(1.85, 0.05, 0.55, xm, G.yb + 0.62, 0.1, K.tecido(0xf97316), { r: 0.02 });
         [-0.8, 0.8].forEach((dx) => [-0.2, 0.4].forEach((dz) => I.cil(0.015, 0.015, 0.45, xm + dx, G.yb + 0.3, dz, metal, { seg: 6 })));
         I.caixa(1.6, 1.2, 0.35, xm, G.yb + 0.75, -W / 2 + 0.25, K.plastico(0xe5e7eb, 0.4), { r: 0.02 }); I.cil(0.08, 0.08, 0.9, xm + 0.9, G.yb + 0.55, -W / 2 + 0.45, K.pintado(0x16a34a), { seg: 10 });
+        /* [363ª G] "Na parte de trás, dentro do veículo, deve ter um espaço para colocar a maca e o paciente." — baú revestido (antes, aberto,
+           via-se o avesso da carroceria): paredes laterais e divisória da cabine com janela de comunicação, banco do socorrista do lado
+           oposto ao armário, trilho de fixação da maca no piso e luz de teto. A maca fica no trilho; o espaço livre é o do paciente. */
+        const xa = -G.L / 2 + 0.06, xd = G.xb - 0.06, yf = G.yb + 0.07, yt = G.hR - 0.052, rev = K.plastico(0xf3f4f6, 0.6), zW = W / 2 - 0.06;
+        [-1, 1].forEach((k) => I.caixa(xd - xa, yt - yf, 0.015, (xa + xd) / 2, (yf + yt) / 2, k * zW, rev));
+        const hj = 0.35, yj = yt - 0.45; I.caixa(0.03, yj - hj / 2 - yf, 2 * zW - 0.02, xd, (yf + yj - hj / 2) / 2, 0, rev); I.caixa(0.03, yt - (yj + hj / 2), 2 * zW - 0.02, xd, (yt + yj + hj / 2) / 2, 0, rev);
+        [-1, 1].forEach((k) => I.caixa(0.03, hj, zW - 0.32, xd, yj, k * (zW + 0.3) / 2 + k * 0.0, rev));   /* laterais da janela (vão de 60 cm) */
+        I.caixa(0.008, hj, 0.6, xd, yj, 0, K.vidro(0xcfe3f0, 0.3));
+        I.caixa(1.3, 0.06, 0.42, xm + 0.1, G.yb + 0.48, zW - 0.22, K.tecido(0x1e3a8a), { r: 0.02 }); I.caixa(1.3, 0.45, 0.06, xm + 0.1, G.yb + 0.75, zW - 0.04, K.tecido(0x1e3a8a), { r: 0.02 });   /* banco e encosto do socorrista */
+        [-0.55, 0.55].forEach((dx) => I.caixa(0.04, G.yb + 0.45 - yf, 0.38, xm + 0.1 + dx, (yf + G.yb + 0.45) / 2, zW - 0.22, metal));
+        I.caixa(2.0, 0.012, 0.06, xm, yf + 0.006, 0.1, metal); I.caixa(0.5, 0.012, 0.2, xm, yt - 0.006, 0, K.emissor(0xffffff, 0.8));
       }
     });
   }
@@ -217,8 +231,10 @@
     if (mt.turbo) P.torno([[0.0, -0.04], [0.06, -0.035], [0.065, 0.02], [0.03, 0.05], [0, 0.05]], xc - larg * 0.4, yb + al * 0.6, bl * 0.25, K.metal(0x9ca3af, 0.3), { seg: 16, rz: Math.PI / 2 });   /* turbina */
     P.caixa(0.17, 0.18, 0.25, xc - 0.04, yb + 0.09, G.W * 0.3, K.plastico(0x111111, 0.6), { r: 0.01 });                               /* bateria */
     [[-0.05, 0xb91c1c], [0.05, 0x111111]].forEach(([dz, cor]) => P.cil(0.015, 0.015, 0.02, xc - 0.07, yb + 0.19, G.W * 0.3 + dz, K.plastico(cor)));
-    P.caixa(0.05, hBay * 0.85, G.W * 0.72, m.motorTraseiro ? xc - larg * 0.7 : xc + larg * 0.85, yb + hBay * 0.45, 0, K.pintado(0x2b2d31));   /* radiador */
-    P.cil(0.05, 0.05, 0.12, xc + 0.08, yb + al + 0.06, G.W * 0.32, K.vidro(0xf2f2ee, 0.75), { seg: 12 });                              /* reservatório de arrefecimento */
+    P.caixa(0.05, hBay * 0.875 + 0.04, G.W * 0.72, m.motorTraseiro ? xc - larg * 0.7 : xc + larg * 0.85, yb + hBay * 0.4375 - 0.02, 0, K.pintado(0x2b2d31));   /* radiador (apoiado no assoalho) */
+    /* [378ª] "partes voando": filtro de ar, fusíveis e reservatórios flutuavam no cofre — ficam em duas bandejas presas às laterais */
+    { const yB = yb + al - 0.021, zE = G.W / 2 - 0.05, zI = G.W * 0.27, chapa = K.metal(0x33373d, 0.5); [-1, 1].forEach((k) => P.caixa(0.36, 0.012, zE - zI, xc - 0.02, yB, k * (zE + zI) / 2, chapa)); P.caixa(0.08, 0.11, 0.05, xc - larg * 0.1, yB + 0.06, -G.W * 0.28, chapa); }
+    P.cil(0.05, 0.05, 0.12, xc + 0.08, yb + al + 0.045, G.W * 0.32, K.vidro(0xf2f2ee, 0.75), { seg: 12 });                              /* reservatório de arrefecimento */
     P.cil(0.03, 0.03, 0.07, xc - 0.12, yb + al + 0.02, G.W * 0.36, K.plastico(0xf5d77a, 0.5), { seg: 10 });                             /* fluido de freio */
     P.caixa(0.14, 0.07, 0.12, xc - 0.02, yb + al + 0.02, -G.W * 0.38, K.plastico(0x1c1c1e), { r: 0.01 });                              /* caixa de fusíveis */
     P.cilDeitado(0.05, 0.08, 'x', xc - larg * 0.45, yb + al * 0.7, -bl * 0.35, K.metal(0x9aa0a6), { seg: 14 });                        /* alternador */
@@ -227,6 +243,16 @@
   }
 
   // ─────────────────────────── roda ───────────────────────────
+  function eixosRodas(P, c, G, m, W, wpn) {
+    const K = c.K; if (K.wf) return; const zc = W / 2 - (raioPneu(m.pneu) > 0.37 ? 0.15 : 0.12) - wpn / 2 + 0.01, ac = K.metal(0x3f4247, 0.5), cf = K.borracha(0x111111), tr = m.motorTraseiro || /traseira/.test(m.tracao || '') ? G.xr : G.xf;
+      [G.xf, G.xr].forEach((x) => { const y = G.rr, mot = x === tr || !!m.eletrico, dif = mot && x === G.xr && !m.motorTraseiro && !m.eletrico;
+        /* tração dianteira/motor traseiro: os semieixos saem da caixa de câmbio colada ao motor (z ≈ 25 cm); tração traseira: do diferencial;
+           elétrico: de cada motor elétrico (z ≈ 16 cm) */
+        const z0 = dif ? 0.13 : m.eletrico ? 0.16 : 0.25;
+        if (dif) P.caixa(0.22, 0.2, 0.26, x, y, 0, K.metal(0x5b5f66, 0.5), { r: 0.04 });
+        if (mot) [-1, 1].forEach((k) => { P.cilDeitado(0.016, zc - z0, 'z', x, y, k * (z0 + (zc - z0) / 2), ac, { seg: 8 }); [z0 + 0.04, zc - 0.05].forEach((zz) => P.cil(0.03, 0.03, 0.07, x, y, k * zz, cf, { rx: Math.PI / 2, seg: 10 })); });
+        else P.cilDeitado(0.028, 2 * zc, 'z', x, y, 0, ac, { seg: 10 }); });
+  }
   function roda(Q, c, G, m, est, lado, murcha) {
     const { K } = c, R = G.rr, raro = (+((/R(\d+)/i.exec(m.pneu || '') || [])[1]) || 15) * 0.0254 / 2, wp = cl((+((/(\d+)\//.exec(m.pneu || '') || [])[1]) || 185) / 1000, 0.15, 0.3);
     const yS = murcha ? 0.88 : 1;
@@ -237,6 +263,7 @@
     for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; Q.caixa(raro * 0.9, 0.035, 0.02, Math.cos(a) * raro * 0.48, Math.sin(a) * raro * 0.48, lado * (wp * 0.4), aro, { rz: a }); }   /* raios */
     Q.cil(0.045, 0.05, 0.03, 0, 0, lado * (wp * 0.42), aro, { rx: Math.PI / 2, seg: 16 });
     Q.cil(raro * 0.78, raro * 0.78, 0.012, 0, 0, -lado * 0.02, K.metal(0x8b8f95, 0.45), { rx: Math.PI / 2, seg: 24 });   /* disco de freio */
+    Q.cil(0.034, 0.034, wp * 0.85, 0, 0, -lado * wp * 0.03, K.metal(0x3f4247, 0.5), { rx: Math.PI / 2, seg: 8 });   /* [378ª] cubo: o disco pairava dentro do aro, sem ligação com o eixo */
   }
 
   // ─────────────────────────── [251ª] luzes com material próprio por carro, setas, ré e portas móveis ───────────────────────────
@@ -252,10 +279,10 @@
     const { T, K } = c, L = G.L, W = G.W, lz = luzesDe(c, T), q = est.queimado;
     [-1, 1].forEach((k) => {
       const mat = q ? preto : (k < 0 ? lz.setaE : lz.setaD);
-      B.caixa(0.05, 0.045, W * 0.09, L / 2 - 0.07, G.hf - 0.17, k * W * 0.43, mat, { r: 0.01 });                     /* seta dianteira */
-      const yT = G.yTras != null ? G.yTras : G.hb - 0.32, xT = G.xTras != null ? G.xTras : -L / 2 + 0.005;   /* [258ª] caminhão: na travessa traseira do chassi */
+      B.caixa(0.05, 0.045, W * 0.09, G.xSeta != null ? G.xSeta : L / 2 - 0.016, G.hf - 0.17, k * W * (G.xSeta != null ? 0.385 : m.bicudo ? 0.33 : 0.43), mat, { r: 0.01 });                     /* seta dianteira — [378ª] na face da frente (ficava enterrada na chapa e a luz não se via) */
+      const yT = G.yTras != null ? G.yTras : G.hb - 0.32, xT = G.xTrasF ? G.xTrasF(yT) : G.xTras != null ? G.xTras : -L / 2 - 0.008;   /* [258ª] caminhão: na travessa traseira do chassi */
       B.caixa(0.03, 0.06, W * 0.1, xT, yT, k * W * 0.41, mat, { r: 0.01 });                                         /* seta traseira */
-      B.caixa(0.03, 0.04, W * 0.12, xT, yT - 0.08, k * W * 0.24, q ? preto : lz.re, { r: 0.01 });                   /* luz de ré */
+      B.caixa(0.03, 0.04, W * 0.12, G.xTrasF ? G.xTrasF(yT - 0.08) : xT, yT - 0.08, k * W * 0.24, q ? preto : lz.re, { r: 0.01 });                   /* luz de ré */
       B.caixa(0.02, 0.04, 0.06, G.xw - 0.02, G.hb - 0.02, k * (W / 2 + 0.03), mat, { r: 0.008 });                    /* repetidor lateral */
     });
     if (m.estilo === 'caminhao') return;
@@ -314,10 +341,14 @@
         B.caixa(0.04, G.hb - G.hf, W * 0.8, G.xw, (G.hb + G.hf) / 2, 0, tinta, { tinta: true });                                  /* torpedo (capô → para-brisa) */
       }
       if (carga || bic) B.caixa(L / 2 - xCab0 - 0.3, 0.05, W - 0.12, (L / 2 + xCab0) / 2 - 0.1, G.yb + 0.03 + (bic ? G.rr * 0.6 : 0.2), 0, preto);   /* assoalho só da cabine */
-      else B.caixa(L - 0.35, 0.05, W - 0.08, 0, G.yb + 0.03, 0, preto);                                                         /* assoalho */
+      else { /* [363ª G] "As rodas devem ter eixos e não devem ficar encostando na lateral nem da parte de cima, nem da parte de baixo do veículo." — o
+         assoalho (chapa preta de 5 cm) ia de uma lateral à outra em todo o comprimento e ATRAVESSAVA os pneus na altura do cubo; agora ele
+         para 2 cm antes da face interna dos pneus. */
+      const zPi = W / 2 - (raioPneu(m.pneu) > 0.37 ? 0.15 : 0.12) - cl((+((/(\d+)\//.exec(m.pneu || '') || [])[1]) || 185) / 1000, 0.15, 0.3) / 2 - 0.02;
+      B.caixa(L - 0.35, 0.05, Math.min(W - 0.08, 2 * zPi), 0, G.yb + 0.03, 0, preto); }                                                         /* assoalho */
       /* frente: grade, para-choque, faróis, placa */
       const dPara = est.nivel >= 1 ? r() * 0.12 : 0, xF = L / 2 - 0.035 - (est.nivel >= 2 ? 0.08 : 0), wFr = bic ? W * 0.74 + 0.03 : W - 0.06, yFr0 = bic ? G.rr + 0.2 : G.yb + 0.1;
-      const hFr = G.hf - yFr0 - (bic ? 0.02 : 0.1); B.caixa(0.07, hFr, wFr, xF, yFr0 + hFr / 2, 0, tinta, { tinta: true });
+      const hFr = G.hf - yFr0 - 0.018; B.caixa(0.07, hFr, wFr,   /* [378ª] até o capô (parava 10 cm antes: sobrava uma fresta para o motor na altura dos faróis) */ xF, yFr0 + hFr / 2, 0, tinta, { tinta: true });
       if (cam && !bic) B.caixa(0.13, 0.13, W - 0.06, L / 2 - 0.08, G.hf - 0.065, 0, tinta, { tinta: true, r: 0.03 });   /* [258ª] fecha o topo da frente da cabine (sem capô) */
       if (!kombi) B.caixa(0.01, (G.hf - G.yb) * (bic ? 0.5 : 0.32), bic ? W * 0.6 : W * 0.5, xF + 0.036, G.yb + (G.hf - G.yb) * (bic ? 0.62 : 0.55), 0, K.textura('gradeCarro', (g, w, h) => g.drawImage(grade(T).image, 0, 0, w, h), 128, 64));
       if (bic) [-1, 1].forEach((k) => B.caixa(0.03, (G.hf - G.yb) * 0.5, 0.04, xF + 0.04, G.yb + (G.hf - G.yb) * 0.62, k * W * 0.3, cromo));   /* moldura cromada da grade */
@@ -328,7 +359,7 @@
         const quebrado = est.nivel >= 2 || (est.nivel === 1 && i === 0), fm = quebrado || est.queimado ? K.plastico(0x2a2c30, 0.3) : farolM;
         if (kombi) { B.cil(0.085, 0.085, 0.05, L / 2 - 0.02, G.hf - 0.16, k * W * 0.34, fm, { rz: Math.PI / 2, seg: 18 }); B.toro(0.088, 0.012, L / 2 - 0.0, G.hf - 0.16, k * W * 0.34, cromo, { ry: Math.PI / 2, seg: 18 }); }   /* faróis redondos */
         else if (bic) { const xh = G.xf + 0.12, yh = G.rr + 0.38, zh = k * (W / 2 - 0.15); B.cil(0.12, 0.1, 0.16, xh, yh, zh, cromo, { rz: Math.PI / 2, seg: 16 }); B.cil(0.105, 0.105, 0.01, xh + 0.085, yh, zh, fm, { rz: Math.PI / 2, seg: 16 }); B.cil(0.02, 0.02, 0.2, xh, yh - 0.15, zh, cromo, { seg: 6 }); }   /* faróis sobre os para-lamas, com haste até o para-lama */
-        else B.caixa(0.06, 0.085, W * 0.2, L / 2 - 0.08, cam ? G.yb + 0.42 : G.hf - 0.09, k * W * 0.33, fm, { r: 0.02 });   /* faróis ([251ª] material próprio: acende à noite / tecla L) */
+        else B.caixa(0.06, 0.085, W * 0.2, L / 2 - 0.016, cam ? G.yb + 0.42 : G.hf - 0.09, k * W * 0.33, fm, { r: 0.02 });   /* faróis ([251ª] material próprio: acende à noite / tecla L) */
       });
       /* traseira: lanternas (luz de freio), placa, escapamento */
       const freio = new T.MeshStandardMaterial({ color: 0xb91c1c, emissive: 0xff1a1a, emissiveIntensity: est.nivel >= 3 ? 0 : 0.6, roughness: 0.3 }); c.freio = freio;
@@ -340,7 +371,7 @@
         [yCh + 0.4, G.hR - 0.3].forEach((y) => B.caixa(0.1, 0.04, 0.04, xe + 0.06, y, ze, preto));
       } else {
         const hTr = G.hb - G.yb - 0.14; B.caixa(0.06, hTr, W - 0.06, -L / 2 + 0.035, G.yb + 0.12 + hTr / 2, 0, tinta, { tinta: true });   /* [258ª] painel traseiro até a cintura (antes parava 20 cm abaixo e sobrava uma fresta para dentro do carro) */
-        [-1, 1].forEach((k) => B.caixa(0.04, 0.1, W * 0.2, -L / 2 + 0.01, G.hb - 0.2, k * W * 0.36, est.queimado ? preto : freio, { r: 0.015 }));
+        [-1, 1].forEach((k) => B.caixa(0.05, 0.1, W * 0.2, -L / 2 - 0.006, G.hb - 0.2, k * W * 0.36, est.queimado ? preto : freio, { r: 0.015 }));   /* [378ª] por fora da tampa traseira (ela cobria metade da lanterna) */
         B.caixa(0.12, 0.14, W - 0.02, -L / 2 + 0.05, G.yb + 0.12, 0, kombi ? cromo : preto, { r: 0.03 });
         B.caixa(0.012, 0.13, 0.4, -L / 2 - 0.012, G.yb + 0.3, 0, K.textura('placaTras_' + (m.placa || 'BRA2E19'), (g, w, h) => g.drawImage(placaTex(T, m.placa || 'BRA2E19').image, 0, 0, w, h), 256, 84));
         B.cilDeitado(0.03, 0.18, 'x', -L / 2 + 0.05, G.yb + 0.04, -W * 0.3, cromo, { seg: 10 });
@@ -355,15 +386,15 @@
       else if (kombi) {   /* [258ª] tampa do motor na traseira (vertical) e entradas de ar laterais */
         const ab = est.capo ? -1.2 : 0, ht = G.hb - G.yb - 0.45;
         B.sub(-L / 2 - 0.005, G.yb + 0.3 + ht, 0, { parte: 'capo', rz: ab }, (Hd) => { Hd.caixa(0.02, ht, W * 0.5, 0, -ht / 2, 0, tinta, { r: 0.008, tinta: true }); Hd.caixa(0.02, 0.025, 0.14, -0.012, -ht * 0.55, 0, cromo, { r: 0.006 }); });
-        [-1, 1].forEach((k) => { for (let i = 0; i < 5; i++) B.caixa(0.32, 0.012, 0.006, -L / 2 + 0.55, G.hb + 0.06 + i * 0.035, k * (W / 2 + 0.002), preto); });
+        [-1, 1].forEach((k) => { for (let i = 0; i < 5; i++) B.caixa(0.32, 0.012, 0.012, -L / 2 + 0.55, G.hb + 0.06 + i * 0.035, k * (W * 0.475 + 0.004), preto); });   /* [378ª] na chapa da estufa (ficavam 4 cm afastadas) */
       } else if (!m.motorTraseiro) {
-        const x0 = G.xw - 0.02, x1 = L / 2 - 0.12, y0 = bic ? G.hf + 0.012 : G.hb - 0.01, y1 = bic ? G.hf - 0.02 : G.hf + 0.005, comp = Math.hypot(x1 - x0, y1 - y0), inc = Math.atan2(y0 - y1, x1 - x0);
+        const x0 = G.xw - 0.02, x1 = L / 2 - (bic ? 0.12 : 0.03), y0 = bic ? G.hf + 0.012 : G.hb - 0.01, y1 = bic ? G.hf - 0.02 : G.hf + 0.005, comp = Math.hypot(x1 - x0, y1 - y0), inc = Math.atan2(y0 - y1, x1 - x0);
         const ab = est.capo ? 1.05 : est.nivel >= 2 ? 0.18 : 0, wC = bic ? W * 0.74 + 0.04 : W - 0.07;
         B.sub(x0, y0, 0, { parte: 'capo', rz: ab }, (Hd) => { Hd.caixa(comp, 0.022, wC, Math.cos(inc) * comp / 2, -Math.sin(inc) * comp / 2, 0, tinta, { rz: -inc + (est.nivel >= 2 ? 0.05 : 0), r: 0.01, tinta: true, sy: est.nivel >= 2 ? 1.6 : 1 }); if (bic) Hd.caixa(comp * 0.9, 0.03, 0.025, comp / 2, 0.012, 0, cromo); });
       } else {
         const x0 = G.xrb + 0.05, x1 = -L / 2 + 0.1, ab = est.capo ? -1.0 : 0;
         B.sub(x0, G.hb - 0.02, 0, { parte: 'capo', rz: ab }, (Hd) => { Hd.caixa(x0 - x1, 0.022, W - 0.08, -(x0 - x1) / 2, -0.03, 0, tinta, { rz: 0.06, r: 0.01, tinta: true }); for (let i = 0; i < 6; i++) Hd.caixa(0.012, 0.006, W * 0.5, -0.1 - i * 0.04, -0.015, 0, preto); });
-        B.caixa(G.xf - G.xw + 0.2, 0.02, W - 0.07, (G.xw + L / 2) / 2, G.hf + 0.01, 0, tinta, { rz: -Math.atan2(G.hb - G.hf, L / 2 - G.xw) * 0.6, tinta: true });   /* tampa dianteira (porta-malas) */
+        { const xa = G.xw - 0.02, xb = L / 2 - 0.03, ya = G.hb - 0.01, yb2 = G.hf + 0.005; B.caixa(Math.hypot(xb - xa, ya - yb2), 0.02, W - 0.07, (xa + xb) / 2, (ya + yb2) / 2, 0, tinta, { rz: -Math.atan2(ya - yb2, xb - xa), tinta: true }); }   /* tampa dianteira (porta-malas) — [378ª] do para-brisa ao para-choque (cobria só a metade) */
       }
       if (m.estilo === 'sedan') B.caixa(G.xrb + L / 2 - 0.1, 0.02, W - 0.07, (G.xrb - L / 2) / 2 + 0.05, G.hb - 0.015, 0, tinta, { tinta: true });   /* tampa do porta-malas */
       /* caçamba da picape */
@@ -378,7 +409,12 @@
       const jan = cam ? null : janelaPorta(G, (y) => G.xw + (G.xrf - G.xw) * cl((y - G.hb) / Math.max(0.05, hR - G.hb), 0, 1), G.hb, kombi ? () => hJ : null);
       if (jan) { const zVid = kombi || vanJ ? wE / 2 + 0.006 : W * (m.estilo === 'van' ? 0.43 : 0.42); c._jp = { jan, zVid, vidro: vidMat, vidroSolto: true }; estufa.holes.push(caminho(T, jan)); }
       if (m.estilo === 'van' && !vanJ) {
-        if (vidMat) B.extrudar((() => { const s = new T.Shape(); s.moveTo(G.xw, G.hb); s.lineTo(G.xrf, hR); s.lineTo(G.xb, hR); s.lineTo(G.xb, G.hb); s.closePath(); if (jan) s.holes.push(caminho(T, jan)); return s; })(), W * 0.86, 0, 0, 0, vidMat, { solta: true });
+        /* [365ª] "mesmo abrindo a porta, parece ter uma outra placa; ao abrir a porta, deve ficar livre até o banco": a cabine do furgão era um
+           BLOCO de vidro maciço (perfil da cabine extrudado em 86 % da largura, só com o vão da janela recortado) — aberta a porta, ficava uma
+           "placa" de vidro atravessando a cabine na altura do rosto. Agora: para-brisa fino + 2 laterais finas de chapa (com o vão da janela
+           da porta) — a cabine fica oca e o vão da porta dá direto nos bancos. */
+        if (vidMat) { const lw = Math.hypot(G.xrf - G.xw, hR - G.hb); B.caixa(lw, 0.008, W * 0.86, (G.xw + G.xrf) / 2, (G.hb + hR) / 2, 0, vidMat, { rz: Math.atan2(hR - G.hb, G.xrf - G.xw), solta: true, semArred: true }); }
+        [-1, 1].forEach((k) => B.extrudar((() => { const s = new T.Shape(); s.moveTo(G.xw - 0.03, G.hb); s.lineTo(G.xrf - 0.02, hR); s.lineTo(G.xb, hR); s.lineTo(G.xb, G.hb); s.closePath(); if (jan) s.holes.push(caminho(T, jan)); return s; })(), 0.012, 0, 0, k * (W * 0.43 + 0.012), tinta, { tinta: true }));
         B.caixa(G.xb + L / 2 - 0.04, hR - G.hb, W - 0.03, (G.xb - L / 2) / 2 + 0.02, G.hb + (hR - G.hb) / 2, 0, tinta, { r: 0.04, tinta: true });   /* baú do furgão */
       } else if (vidMat) B.extrudar(estufa, wE, 0, 0, 0, vidMat, { solta: true });
       if (vidroTrinc && est.nivel < 3 && !kombi) {   /* para-brisa trincado (amassado / muito danificado) */
@@ -423,7 +459,9 @@
       else if (m.pintura) {   /* [194ª] viaturas: faixas, letreiro nas laterais e sinalizador giratório no teto */
         const P_ = { policia: ['#1e3a8a', '#ffffff', 'POLÍCIA'], ambulancia: ['#dc2626', '#ffffff', 'AMBULÂNCIA'], bombeiros: ['#ffffff', '#b91c1c', 'BOMBEIROS'] }[m.pintura] || ['#111', '#fff', ''];
         const desenhaP = (g, w, h) => { g.fillStyle = P_[0]; g.fillRect(0, h * 0.35, w, h * 0.3); g.fillStyle = P_[1]; g.font = 'bold ' + (h * 0.26 | 0) + 'px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(P_[2], w / 2, h / 2 + 2); };
-        const yD = cam ? G.yb + 0.9 : (G.yb + G.hb) / 2 + 0.05, lD = cam ? L * 0.9 : L * 0.82, hD = cam ? 0.9 : (G.hb - G.yb) * 0.75;
+        /* [363ª G] a faixa adesiva descia até 35 cm do chão e cobria a metade de cima das rodas (o adesivo é um plano reto, sem o recorte das
+           caixas de roda — na ambulância as rodas pareciam "encostadas" na lateral). Agora começa acima do arco das rodas. */
+        const yA = 2 * G.rr + 0.075, yD = cam ? G.yb + 0.9 : (Math.max(G.yb + 0.1, yA) + G.hb) / 2 + 0.03, lD = cam ? L * 0.9 : L * 0.82, hD = cam ? 0.9 : Math.max(0.3, G.hb + 0.06 - Math.max(G.yb + 0.1, yA));
         decalLateral(B, c, G, W, 'decal_' + m.pintura, desenhaP, -lD / 2, lD / 2, yD, hD, cam);   /* [258ª] o pedaço da porta vai com a porta */
         const sR = new T.MeshStandardMaterial({ color: 0x7f1d1d, emissive: 0xff1a1a, emissiveIntensity: 0.3 }), sB = new T.MeshStandardMaterial({ color: m.pintura === 'policia' ? 0x1e3a8a : 0x7f1d1d, emissive: m.pintura === 'policia' ? 0x2563eb : 0xff3b3b, emissiveIntensity: 0.3 });
         const xs = cam ? G.xrf - 0.3 : (G.xrf + G.xrr) / 2 + 0.1, ys = hR + 0.05;
@@ -436,7 +474,7 @@
           [[xa, -1], [xa, 1], [xt, -1], [xt, 1]].forEach(([x, k], i) => B.caixa(0.14, 0.08, 0.2, x, yT, k * (W / 2 - 0.16), (i % 2 === 0) ? sR : sB, { r: 0.02 }));
           [-1, 1].forEach((k) => [0.3, 0.7].forEach((f, i) => B.caixa(0.18, 0.06, 0.02, xt + (xa - xt) * f, (m.estilo === 'van' ? hR - 0.2 : H - 0.7), k * (W / 2 - 0.008), (i + (k > 0 ? 1 : 0)) % 2 ? sB : sR, { r: 0.01 })));
         }
-        c.sirene = [sR, sB];
+        c.sirene = [sR, sB]; c.sirenePos = [xs, ys + 0.12];   /* [363ª G] posição da barra de luzes (luzes reais do giroflex) */
       }
       if (m.estilo !== 'van' && !kombi) [-1, 1].forEach((k) => {
         B.tubo([[G.xw, G.hb, k * zP], [G.xrf, hR, k * zP * 0.97]], 0.035, tinta, { seg: 6 });                                  /* coluna A */
@@ -483,6 +521,9 @@
     });
     /* rodas: dianteiras num pivô (esterço); [258ª] caminhões: rodas traseiras duplas e 3º eixo (tandem) */
     const wpn = cl((+((/(\d+)\//.exec(m.pneu || '') || [])[1]) || 185) / 1000, 0.15, 0.3);
+    /* [363ª G] "As rodas devem ter eixos" — semieixos (homocinéticas) do diferencial até o cubo de cada roda, com coifas, e o diferencial no
+       meio do eixo de tração; no eixo sem tração, um eixo de torção (travessa). Ficam fora da "carroceria" (não inclinam com ela). */
+    if (!cam) eixosRodas(P, c, G, m, W, wpn);
     [[G.xf, 1], [G.xr, 0]].concat(m.tandem ? [[G.xr - 1.32, 0]] : []).forEach(([x, fr]) => [-1, 1].forEach((k) => {
       const z = k * (W / 2 - (raioPneu(m.pneu) > 0.37 ? 0.15 : 0.12)), murcha = est.nivel >= 3 && fr && k < 0, y = G.rr * (murcha ? 0.88 : 1);
       if (fr) P.sub(x, y, z, { parte: 'pivo' }, (Q) => Q.sub(0, 0, 0, { parte: 'roda' }, (R) => roda(R, c, G, m, est, k, murcha)));
@@ -534,8 +575,8 @@
     });
     B.sub((G.xrf + G.xrr) / 2 - 0.2, hR + 0.04, W * 0.1, { parte: 'parabolica-tv' }, (Q) => {             /* parabólica de satélite */
       Q.caixa(0.5, 0.08, 0.5, 0, 0.04, 0, K.pintado(0x374151));
-      Q.cil(0.6, 0.12, 0.16, 0.12, 0.42, 0, br, { rz: -1.05, seg: 20 });
-      Q.cil(0.015, 0.015, 0.7, 0.42, 0.55, 0, met, { rz: 0.55, seg: 6 });
+      Q.cil(0.05, 0.07, 0.54, 0.03, 0.34, 0, met, { seg: 10 }); Q.cil(0.6, 0.12, 0.16, 0.12, 0.66, 0, br, { rz: -1.05, seg: 20 });
+      Q.tubo([[0.46, 0.2, 0], [0.55, 0.92, 0]], 0.015, met, { seg: 6 }); Q.cil(0.05, 0.035, 0.1, 0.52, 0.89, 0, met, { rz: -1.05, seg: 10 });   /* [378ª] poste, braço e alimentador no foco (o braço ficava solto na frente do prato) */
     });
     B.caixa(0.36, 0.06, W * 0.7, xm + 0.9, hR + 0.03, 0, K.metal(0x9ca3af));                                   /* bagageiro de cases */
     B.caixa(0.5, 0.26, 0.4, xm + 1.2, hR + 0.19, W * 0.18, K.plastico(0x111827, 0.5), { r: 0.02 });             /* case da câmera */
@@ -637,7 +678,7 @@
       const xe = -L / 2 + 0.2; [-1, 1].forEach((k) => B.cil(0.018, 0.018, yT + ry + 0.12 - (yCh - 0.1), xe, (yT + ry + 0.12 + yCh - 0.1) / 2, k * 0.2, aco, { seg: 6 }));   /* escada traseira */
       for (let y = yCh; y < yT + ry; y += 0.3) B.cilDeitado(0.014, 0.4, 'z', xe, y, 0, aco, { seg: 6 });
       const xPw = cT - lT * 0.43; B.caixa(xPw - xe + 0.02, 0.04, 0.45, (xPw + xe) / 2, yT + ry + 0.12, 0, aco);   /* escada → passarela */
-      if (xa0 - (-L / 2 + 0.3) > 1.1) B.caixa(Math.min(1.2, xa0 - (-L / 2 + 0.3) - 0.2), 0.4, 0.45, (xa0 + (-L / 2 + 0.3)) / 2, yCh - 0.05, W / 2 - 0.3, K.metal(0x9aa0a6, 0.4));   /* armário das válvulas */
+      if (xa0 - (-L / 2 + 0.3) > 1.1) B.caixa(Math.min(1.2, xa0 - (-L / 2 + 0.3) - 0.2), 0.4, 0.45, (xa0 + (-L / 2 + 0.3)) / 2, yCh - 0.05, W / 2 - 0.3, K.metal(0x9aa0a6, 0.4)); if (xa0 - (-L / 2 + 0.3) > 1.1) [-0.35, 0.35].forEach((dx) => B.caixa(0.06, 0.06, 0.3, (xa0 + (-L / 2 + 0.3)) / 2 + dx, yCh - 0.02, W / 2 - 0.3 - 0.36, chassi));   /* armário das válvulas — [378ª] travessas até a longarina */
       const plac = K.textura('placa_risco', (g, w, h) => { g.fillStyle = '#f97316'; g.fillRect(0, 0, w, h); g.strokeStyle = '#111'; g.lineWidth = 5; g.strokeRect(3, 3, w - 6, h - 6); g.beginPath(); g.moveTo(0, h / 2); g.lineTo(w, h / 2); g.stroke(); g.fillStyle = '#111'; g.font = 'bold 40px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('30', w / 2, h * 0.27); g.fillText('1202', w / 2, h * 0.75); }, 128, 96);
       [-1, 1].forEach((k) => B.caixa(0.36, 0.27, 0.01, cT - lT * 0.3, yT, k * (rz + 0.006), plac));
       B.caixa(0.01, 0.3, 0.4, xe - 0.025, yCh + 0.45, 0, plac);   /* placa de risco na escada traseira */
@@ -658,7 +699,7 @@
     const { L, rr, yb, hb, hf, xw, xrb, xf, xr } = G, Ra = rr + 0.05, s = new T.Shape(), f = m.forma || {};
     const bico = f.bico != null ? f.bico : 0.28, cauda = f.cauda != null ? f.cauda : 0.2;
     s.moveTo(-L / 2 + 0.18, yb);
-    [xr, xf].forEach((x) => { s.lineTo(x - Ra, yb); s.lineTo(x - Ra, Math.max(yb, rr * 0.92)); s.absarc(x, rr, Ra, Math.PI, 0, true); s.lineTo(x + Ra, yb); });
+    [xr, xf].forEach((x) => { s.lineTo(x - Ra, yb); s.lineTo(x - Ra, Math.max(yb, rr * 0.92)); s.absellipse(x, rr, Ra, Math.max(0.05, Math.min(Ra, (x === xf ? hf : hb) - 0.05 - rr)), Math.PI, 0, true); s.lineTo(x + Ra, yb); });   /* [378ª] o arco da roda não passa do capô (perfil se cruzava nos carros baixos) */
     s.lineTo(L / 2 - 0.22, yb);
     s.bezierCurveTo(L / 2 - 0.02, yb, L / 2 + 0.02, yb + 0.12, L / 2, yb + bico);                          /* queixo arredondado */
     s.bezierCurveTo(L / 2 - 0.01, hf - 0.08, L / 2 - 0.08, hf, L / 2 - 0.24, hf + 0.01);                     /* bico */
@@ -706,7 +747,8 @@
       const g = new T.ExtrudeGeometry(pf, { depth: prof, bevelEnabled: true, bevelThickness: bvT, bevelSize: bvS, bevelSegments: 5, curveSegments: 16 }); g.translate(0, 0, -prof / 2);
       B.add(g, tinta, 0, 0, 0, { tinta: true });                                                                                   /* carroceria inteira */
       /* estufa: vidros curvos + teto pintado + colunas */
-      const E = linhaEstufa(G, m), sh = new T.Shape(); sh.moveTo(E.pts[0][0], E.pts[0][1]); E.pts.slice(1).forEach(([x, y]) => sh.lineTo(x, y)); sh.lineTo(E.pts[0][0], E.pts[0][1]);
+      const E = linhaEstufa(G, m), sh = new T.Shape(); if ((m.forma || {}).estufa === 'fastback') G.xDeck = E.xBase - 0.02;   /* [378ª] a tampa do porta-malas começa onde o vidro traseiro termina */
+      sh.moveTo(E.pts[0][0], E.pts[0][1]); E.pts.slice(1).forEach(([x, y]) => sh.lineTo(x, y)); sh.lineTo(E.pts[0][0], E.pts[0][1]);
       /* [257ª] janela da porta dianteira recortada da estufa: o vidro vai com a porta */
       const pA = E.pts.slice(0, 9), bordaA = (y) => { for (let i = 0; i < pA.length - 1; i++) { const [xa, ya] = pA[i], [xb2, yb2] = pA[i + 1]; if (y <= yb2 || i === pA.length - 2) { const t = cl((y - ya) / Math.max(1e-4, yb2 - ya), 0, 1); return xa + (xb2 - xa) * t; } } return pA[0][0]; };
       const tetoE = (x) => { let y = -1e9; for (let i = 0; i < E.pts.length - 1; i++) { const [xa, ya] = E.pts[i], [xc, yc] = E.pts[i + 1]; if (x >= Math.min(xa, xc) && x <= Math.max(xa, xc)) y = Math.max(y, ya + (yc - ya) * (Math.abs(xc - xa) < 1e-6 ? 0 : (x - xa) / (xc - xa))); } return y; };
@@ -723,18 +765,24 @@
         B.caixa(0.09, 0.07, 0.17, G.xw - 0.1, G.hb + 0.08, k * (W / 2 + 0.07), m.tetoPreto ? preto : tinta, { r: 0.03, tinta: !m.tetoPreto });   /* retrovisor */
       });
       /* frente: faróis em filete de LED, grade (exceto elétrico), para-choque e placa */
-      const xF = L / 2 - 0.05;
-      [-1, 1].forEach((k) => { B.caixa(0.05, 0.035, W * 0.26, xF - 0.06, G.hf - 0.07, k * W * 0.3, est.nivel >= 2 || est.queimado ? K.plastico(0x2a2c30, 0.3) : lz.farol, { r: 0.015, ry: k * 0.18 }); });
-      if (!m.eletrico) B.caixa(0.04, (G.hf - G.yb) * 0.28, W * 0.46, xF, G.yb + (G.hf - G.yb) * 0.42, 0, K.textura('gradeCarro', (gg, w, h) => gg.drawImage(grade(T).image, 0, 0, w, h), 128, 64), { r: 0.02 });
-      else B.caixa(0.02, 0.012, W * 0.6, xF + 0.01, G.hf - 0.12, 0, lz.farol, { r: 0.004 });                                       /* barra de LED do elétrico */
-      B.caixa(0.012, 0.13, 0.4, L / 2 + 0.02, G.yb + 0.17, 0, K.textura('placaFrente_' + (m.placa || 'BRA2E19'), (gg, w, h) => gg.drawImage(placaTex(T, m.placa || 'BRA2E19').image, 0, 0, w, h), 256, 84));
+      /* [378ª] "faces invisíveis": faróis, grade e setas eram postos a 5–11 cm para DENTRO da carroceria maciça e não apareciam. xFr(y) dá o x da
+         superfície da frente (perfil + bisel) em cada altura. */
+      const ptsF = pf.getPoints(24).filter((q) => q.x > G.xf + G.rr), xFr = (y) => { let b = -1e9; for (let i = 0; i < ptsF.length - 1; i++) { const a = ptsF[i], d = ptsF[i + 1]; if ((a.y - y) * (d.y - y) <= 0 && Math.abs(d.y - a.y) > 1e-6) b = Math.max(b, a.x + (d.x - a.x) * (y - a.y) / (d.y - a.y)); } return b > -1e8 ? b + bvS : L / 2; };
+      const ptsT = pf.getPoints(24).filter((q) => q.x < G.xr - G.rr), xTr = (y) => { let b = 1e9; for (let i = 0; i < ptsT.length - 1; i++) { const a = ptsT[i], d = ptsT[i + 1]; if ((a.y - y) * (d.y - y) <= 0 && Math.abs(d.y - a.y) > 1e-6) b = Math.min(b, a.x + (d.x - a.x) * (y - a.y) / (d.y - a.y)); } return b < 1e8 ? b - bvS : -L / 2; };
+      G.xSeta = xFr(G.hf - 0.17) - 0.02; const sal = /sedan/.test(m.base || m.estilo) || (m.forma || {}).estufa === 'fastback' || m.motorTraseiro || m.motorCentral ? 0 : 0.013; G.xTrasF = (y) => xTr(y) + 0.004 - sal * 1.6;   /* sal: por fora da tampa traseira dos hatches */
+      [[G.xf, G.hf], [G.xr, G.hb]].forEach(([x, h]) => { if (2 * G.rr + 0.03 > h) [-1, 1].forEach((k) => B.toro(G.rr + 0.055, 0.045, x, G.rr, k * (W / 2 - 0.135), tinta, { arco: Math.PI, sz: 2.9, segT: 8, seg: 20, tinta: true })); });   /* [378ª] para-lama abaulado sobre o pneu que passa da altura do capô */
+      [-1, 1].forEach((k) => { B.caixa(0.05, 0.035, W * 0.26, xFr(G.hf - 0.07) - 0.018, G.hf - 0.07, k * W * 0.3, est.nivel >= 2 || est.queimado ? K.plastico(0x2a2c30, 0.3) : lz.farol, { r: 0.015, ry: k * 0.12 }); });
+      if (!m.eletrico) B.caixa(0.04, (G.hf - G.yb) * 0.28, W * 0.46, xFr(G.yb + (G.hf - G.yb) * 0.42) - 0.014, G.yb + (G.hf - G.yb) * 0.42, 0, K.textura('gradeCarro', (gg, w, h) => gg.drawImage(grade(T).image, 0, 0, w, h), 128, 64), { r: 0.02 });
+      else B.caixa(0.02, 0.012, W * 0.6, xFr(G.hf - 0.12) - 0.006, G.hf - 0.12, 0, lz.farol, { r: 0.004 });                                       /* barra de LED do elétrico */
+      B.caixa(0.03, 0.13, 0.4, Math.max(xFr(G.yb + 0.13), xFr(G.yb + 0.21)) - 0.006, G.yb + 0.17, 0, K.textura('placaFrente_' + (m.placa || 'BRA2E19'), (gg, w, h) => gg.drawImage(placaTex(T, m.placa || 'BRA2E19').image, 0, 0, w, h), 256, 84));
       /* traseira: lanterna em barra contínua (luz de freio), placa, difusor */
       const freio = new T.MeshStandardMaterial({ color: 0x9f1239, emissive: 0xff1a1a, emissiveIntensity: est.nivel >= 3 ? 0 : 0.6, roughness: 0.3 }); c.freio = freio;
-      B.caixa(0.03, 0.045, W * 0.86, -L / 2 + 0.01, G.hb - 0.2, 0, est.queimado ? preto : freio, { r: 0.012 });
-      B.caixa(0.012, 0.13, 0.4, -L / 2 - 0.02, G.yb + 0.32, 0, K.textura('placaTras_' + (m.placa || 'BRA2E19'), (gg, w, h) => gg.drawImage(placaTex(T, m.placa || 'BRA2E19').image, 0, 0, w, h), 256, 84));
+      B.caixa(0.05, 0.045, W * 0.82, xTr(G.hb - 0.2) + 0.004 - sal, G.hb - 0.2, 0, est.queimado ? preto : freio, { r: 0.012 });
+      B.caixa(0.03, 0.13, 0.4, Math.min(xTr(G.yb + 0.28), xTr(G.yb + 0.36)) - 0.006 - sal, G.yb + 0.32, 0, K.textura('placaTras_' + (m.placa || 'BRA2E19'), (gg, w, h) => gg.drawImage(placaTex(T, m.placa || 'BRA2E19').image, 0, 0, w, h), 256, 84));
       B.caixa(0.1, 0.06, W * 0.6, -L / 2 + 0.06, G.yb + 0.06, 0, preto, { r: 0.02 });
       if (!m.eletrico) [-1, 1].forEach((k) => B.cilDeitado(0.035, 0.1, 'x', -L / 2 + 0.03, G.yb + 0.07, k * W * 0.3, cromo, { seg: 12 }));
-      B.caixa(L - 0.6, 0.04, W - 0.22, 0, G.yb + 0.03, 0, preto);                                                                    /* assoalho */
+      { const zPi = W / 2 - (raioPneu(m.pneu) > 0.37 ? 0.15 : 0.12) - cl((+((/(\d+)\//.exec(m.pneu || '') || [])[1]) || 185) / 1000, 0.15, 0.3) / 2 - 0.02;   /* [363ª G] assoalho não atravessa os pneus */
+        B.caixa(L - 0.6, 0.04, Math.min(W - 0.22, 2 * zPi), 0, G.yb + 0.03, 0, preto); }                                                                    /* assoalho */
       sinalizacaoEportas(B, c, G, m, est, tinta, preto, c._jp || {});
       /* motor (ou bateria e motor elétrico) */
       const xMotor = m.motorCentral ? G.xr + 0.3 : (G.xf + G.xw) / 2 + 0.05;   /* [258ª] superesportivo: motor central-traseiro */
@@ -751,6 +799,7 @@
       interiorCarro(B, c, G, m, est, preto, { xTras: xCab0, xrf: E.xTopoF - 0.05, xrr: E.xFimTeto + 0.15 });
       amortecedores(B, c, G, W);
     });
+    eixosRodas(P, c, G, m, W, cl((+((/(\d+)\//.exec(m.pneu || '') || [])[1]) || 185) / 1000, 0.15, 0.3));   /* [363ª G] semieixos e eixo */
     [[G.xf, 1], [G.xr, 0]].forEach(([x, fr]) => [-1, 1].forEach((k) => {
       const z = k * (W / 2 - 0.13), murcha = est.nivel >= 3 && fr && k < 0, y = G.rr * (murcha ? 0.88 : 1);
       if (fr) P.sub(x, y, z, { parte: 'pivo' }, (Q) => Q.sub(0, 0, 0, { parte: 'roda' }, (R) => roda(R, c, G, m, est, k, murcha)));
@@ -769,7 +818,7 @@
   }
   function depois(g, c) {
     const eng = c.engine, T = c.T, est = c.est, G = c.G; if (!G) return;
-    g.userData.veiculo = { obj: c.obj, G, m: c.m, freio: c.freio, sirene: c.sirene || null, taxi: c.taxiLuz || null, rodas: [], pivos: [], corpo: null, fx: [], luz: null, fase: 0, portas: [], luzes: c.luzes || null, base: [] };
+    g.userData.veiculo = { obj: c.obj, G, m: c.m, freio: c.freio, sirene: c.sirene || null, sirenePos: c.sirenePos || null, _grupo: g, taxi: c.taxiLuz || null, rodas: [], pivos: [], corpo: null, fx: [], luz: null, fase: 0, portas: [], luzes: c.luzes || null, base: [] };
     const V = g.userData.veiculo;
     g.traverse((x) => { const p = x.userData && x.userData.parte; if (p === 'roda') V.rodas.push(x); else if (p === 'pivo') V.pivos.push(x); else if (p === 'carroceria') V.corpo = x; else if (p === 'interior_veiculo') V.interior = x; else if (p === 'porta') V.portas.push({ g: x, k: x.position.z < 0 ? -1 : 1 }); });   /* [257ª] interior: some longe da câmera */
     [...V.pivos, ...V.rodas.filter((r) => !(r.parent && r.parent.userData && r.parent.userData.parte === 'pivo'))].forEach((x) => V.base.push({ g: x, y: x.position.y }));   /* [251ª] suspensão por roda */
@@ -788,7 +837,7 @@
   // ─────────────────────────── por quadro: posição, rodas, carroceria, efeitos, fogo ───────────────────────────
   function quadro(dt, view, eng) {
     if (!eng || !eng._odVeiculos || !eng._odVeiculos.size) return;
-    dt = Math.min(dt || 0.016, 0.05);
+    dt = Math.min(dt || 0.016, 0.1);   /* [378ª] real até 10 quadros por segundo (o limite de 0,05 s deixava tudo em câmera lenta abaixo de 20) */
     const alt = (view && view._map && view._map.alturaPiso) || 2.8;
     sirMaisPerto.d = 1e9; sirMaisPerto.tipo = null;
     eng._odVeiculos.forEach((g) => {
@@ -825,7 +874,13 @@
       if (V.sirene) {   /* [194ª] sinalizador; [258ª] padrão de estrobo (duas piscadas rápidas por lado) e sirene audível */
         const on = !!(o.veiculo && o.veiculo.sirene) && estadoDe(o).nivel < 3, t = performance.now() / 1000, ciclo = (t * 1.6) % 1, fase = ciclo < 0.5 ? 0 : 1, pis = ((ciclo % 0.5) / 0.5 < 0.18 || ((ciclo % 0.5) / 0.5 > 0.28 && (ciclo % 0.5) / 0.5 < 0.46));
         V.sirene[0].emissiveIntensity = on ? (fase === 0 && pis ? 4 : 0.15) : 0.3; V.sirene[1].emissiveIntensity = on ? (fase === 1 && pis ? 4 : 0.15) : 0.3;
-        if (on && view && view._camera && V.m.pintura) { const d = Math.hypot(view._camera.x - o.x, view._camera.z - o.y); if (d < sirMaisPerto.d) { sirMaisPerto.d = d; sirMaisPerto.tipo = V.m.pintura; } }
+        /* [363ª G] "luzes na parte de cima da cabine [...] que ficam alternando e ligadas de verdade" — antes só o material brilhava; agora o
+           giroflex tem 2 luzes pontuais (vermelha e azul/vermelha) que iluminam de fato o chão e as paredes em volta, alternando no mesmo
+           estrobo. São criadas na 1ª vez que o sinalizador liga (uma recompilação de shaders só nessa hora) e ficam apagadas quando desliga. */
+        if (on && !V._giro && V.sirenePos && V._grupo && view && view._engine && view._engine.THREE) { const T3 = view._engine.THREE;
+          V._giro = [new T3.PointLight(0xff2020, 0, 14, 2), new T3.PointLight(V.m.pintura === 'policia' ? 0x2563eb : 0xff3030, 0, 14, 2)]; V._giro.forEach((l, i) => { l.position.set(V.sirenePos[0], V.sirenePos[1], (i ? 1 : -1) * 0.35); l.castShadow = false; V._grupo.add(l); }); }
+        if (V._giro) { V._giro[0].intensity = on && fase === 0 && pis ? 6 : 0; V._giro[1].intensity = on && fase === 1 && pis ? 6 : 0; }
+        if (on && view && view._camera && V.m.pintura && !(o.veiculo && o.veiculo.sireneMuda)) { const d = Math.hypot(view._camera.x - o.x, view._camera.z - o.y); if (d < sirMaisPerto.d) { sirMaisPerto.d = d; sirMaisPerto.tipo = V.m.pintura; } }
       }
       if (V.taxi) V.taxi.emissiveIntensity = o._taxiOcupado ? 0.03 : 0.9;   /* [258ª] luminoso aceso = livre */
       const ve = o.veiculo; if (!window.CarroSistema && ve && ve.fogoDesde && !ve.queimado && Date.now() - ve.fogoDesde > 60000 && !V._carbonizando) { V._carbonizando = true; setTimeout(() => gravar(o, { queimado: true, fogoDesde: null }), 0); }   /* [251ª] com o sistema: fogo → explosão (od-carro-sistema.js) */
@@ -876,7 +931,7 @@
     pts.push([x + cs * L * 0.5, z + sn * L * 0.5, 0.5], [x - cs * L * 0.5, z - sn * L * 0.5, -0.5]);
     if (window.ODPassagem && ODPassagem.colisaoTrem && ODPassagem.colisaoTrem({ x, z, ang, L, W })) return { tipo: 'objeto', ref: { tipo: 'trem', nome: 'trem' }, frente: true };   /* [205ª] lateral de um trem */
     for (const w of (map && map.walls) || []) {
-      if ((w.piso || 0) !== (o.piso || 0) || w.oculta || w.visibility === false) continue;
+      if (!(window.Mapping && Mapping.noAndarDe ? Mapping.noAndarDe(w, o) : (w.piso || 0) === (o.piso || 0)) || w.oculta || w.visibility === false) continue;
       const ex = w.x2 - w.x1, ez = w.y2 - w.y1, l2 = ex * ex + ez * ez; if (!l2) continue; const meia = (w.espessura || 0.12) / 2 + 0.03;
       for (const [px, pz, fx] of pts) { const t = cl(((px - w.x1) * ex + (pz - w.y1) * ez) / l2, 0, 1), dx = px - (w.x1 + ex * t), dz = pz - (w.y1 + ez * t); if (dx * dx + dz * dz < meia * meia) return { tipo: 'parede', frente: fx >= 0 }; }
     }
@@ -965,6 +1020,7 @@
       + '<div style="font-size:11px;opacity:.8;line-height:1.45">' + fmt(m.cv) + ' cv · 0–100 km/h em ' + fmt(m.t100, 1) + ' s · máx. ' + fmt(m.vmax) + ' km/h · ' + fmt(m.massa) + ' kg<br>Entre-eixos ' + fmt(m.wb, 3) + ' m · pneus ' + (m.pneu || '') + '<br>Motor ' + (mt.desc || '') + (m.motorTraseiro ? ' (traseiro)' : '') + '</div>'
       + '<label class="map-panel-field"><span>Dano: <b id="obj-car-dano-v">' + Math.round(e.dano) + '%</b> — ' + NIVEL[e.nivel] + '</span><input type="range" id="obj-car-dano" min="0" max="100" step="5" value="' + Math.round(e.dano) + '"></label>'
       + '<label class="map-panel-field" style="flex-direction:row;gap:6px;align-items:center"><input type="checkbox" id="obj-car-capo"' + (e.capo ? ' checked' : '') + ' style="width:auto"> <span>' + (m.motorTraseiro ? 'Tampa do motor aberta' : 'Capô aberto (ver o motor)') + '</span></label>'
+      + (m.sirene ? '<label class="map-panel-field" style="flex-direction:row;gap:6px;align-items:center"><input type="checkbox" id="obj-car-sirsom"' + (obj.veiculo && obj.veiculo.sireneMuda ? '' : ' checked') + ' style="width:auto"> <span>🔊 Som da sirene (com o giroflex ligado)</span></label>' : '')
       + (m.sirene ? '<label class="map-panel-field" style="flex-direction:row;gap:6px;align-items:center"><input type="checkbox" id="obj-car-sirene"' + (obj.veiculo && obj.veiculo.sirene ? ' checked' : '') + ' style="width:auto"> <span>Sinalizador ' + (m.pintura === 'policia' || m.pintura === 'ambulancia' || m.pintura === 'bombeiros' ? 'e sirene ligados' : 'giratório ligado') + '</span></label>' : '')
       + '<div style="display:flex;gap:6px;margin-top:4px"><button type="button" class="btn" id="obj-car-reparar">🔧 Reparar</button><button type="button" class="btn" id="obj-car-fogo">🔥 Pôr fogo</button></div>'
       + '<label class="map-panel-field" style="flex-direction:row;gap:6px;align-items:center"><input type="checkbox" id="obj-car-fisica"' + (!window.PerformanceConfigManager || PerformanceConfigManager.flags.isPhysicsEnabled !== false ? ' checked' : '') + ' style="width:auto"> <span>Física ligada (todo o cenário: suspensão, batidas entre carros, objetos soltos, entulho)</span></label>'
@@ -975,6 +1031,7 @@
     const r = panel.querySelector('#obj-car-dano'), lv = panel.querySelector('#obj-car-dano-v');
     if (r) { r.addEventListener('input', () => { if (lv) lv.textContent = r.value + '%'; }); r.addEventListener('change', () => { const d = +r.value; gravar(obj, { dano: d, fogoDesde: d >= 100 ? Date.now() : null, queimado: false }); }); }
     const sr = panel.querySelector('#obj-car-sirene'); if (sr) sr.addEventListener('change', () => gravar(obj, { sirene: sr.checked }, { refazer: false }));   /* [194ª] */
+    const sm = panel.querySelector('#obj-car-sirsom'); if (sm) sm.addEventListener('change', () => gravar(obj, { sireneMuda: !sm.checked }, { refazer: false }));   /* [363ª G] som da sirene separado do giroflex */
     const cp = panel.querySelector('#obj-car-capo'); if (cp) cp.addEventListener('change', () => gravar(obj, { capoAberto: cp.checked }));
     const rp = panel.querySelector('#obj-car-reparar'); if (rp) rp.addEventListener('click', () => gravar(obj, { dano: 0, fogoDesde: null, queimado: false }));
     const fz = panel.querySelector('#obj-car-fisica'); if (fz && window.PerformanceConfigManager) fz.addEventListener('change', () => PerformanceConfigManager.set({ isPhysicsEnabled: fz.checked }));   /* [207ª] */

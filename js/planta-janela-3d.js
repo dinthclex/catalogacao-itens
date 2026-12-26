@@ -88,6 +88,9 @@
     else { const n = S.niveis[S.sel], alt = n.altura > 0.6 ? Math.min(+o.corteAlt || 2.2, n.altura - 0.3) : (+o.corteAlt || 2.2); p.definir({ corte: n.base + Math.max(0.3, alt), base: n.base, hMin: 0.5, hMax, y: n.base + hAntes }); }
     render();
   }
+  /* [378ª] "Todos" mostra o prédio inteiro, com telhado: a vista sobe para cima dele. CAUSA de aparecer uma laje do meio num prédio alto: a câmera continuava
+     a uns 20 m do chão, dentro do prédio */
+  function porCima() { const p = P(), e = p && p.estado(), V = V3(), c = V && V._camera, u = S.niveis[S.niveis.length - 1]; if (!e || !c || !u) return; const y = u.base + u.altura + 20; if (c.y < y - 12) { p.definir({ y }); render(); } }
   /* ── renderização especial ── */
   let renderAplicado = false, ultRd = 0;
   function render() {
@@ -195,7 +198,7 @@
     J.el.style.left = 'auto'; J.el.style.right = '14px'; J.el.style.top = '92px'; J.el.style.transform = 'none'; J.el.style.maxHeight = 'calc(100vh - 150px)'; J.rod.remove();
     J.corpo.addEventListener('click', (ev) => {
       const b = ev.target.closest('button'); if (!b) return; const a = b.dataset.a, e = P().estado(); if (!e) return;
-      if (b.dataset.andar != null) { S.sel = +b.dataset.andar; aplicarAndar(); desenhar(); return; }
+      if (b.dataset.andar != null) { S.sel = +b.dataset.andar; aplicarAndar(); if (S.sel < 0) porCima(); desenhar(); return; }
       if (a === 'raio') { S.pegando = !S.pegando; desenhar(); }
       else if (a === 'norte') { P().definir({ yaw: Math.PI }); angulo(); }
       else if (a === 'snap') { Promise.resolve(gravarOpc({ snap: !opc().snap })).then(desenhar); }
@@ -233,5 +236,5 @@
   });
   setInterval(() => { if (P() && P().ativa) { render(); altura(); if (opc().fonte === 'raio') marcaRaio(); } else if (renderAplicado) render(); }, 700);
   (function reg(n) { const F = window.Ferr344; if (F && F.botao) { F.botao({ id: 'planta-controles', html: '🗺️ Planta', titulo: '🗺️ Planta: vista de cima do Ver em 3D (liga/desliga), com a janela de controles — andar à mostra, raio dos andares, giro, zoom, renderização, Dispositivos e Mostrar', aoClicar: () => { if (!P()) return; P().alternar(); } }); return; } if (n < 200) setTimeout(() => reg(n + 1), 200); })(0);
-  window.PlantaJanela349 = { abrir, irPara, recalcular, batidas, niveis: () => S.niveis.slice(), andar: () => S.sel, escolher: (i) => { S.sel = i; aplicarAndar(); desenhar(); }, _S: S };
+  window.PlantaJanela349 = { abrir, irPara, recalcular, batidas, niveis: () => S.niveis.slice(), andar: () => S.sel, escolher: (i) => { S.sel = i; aplicarAndar(); if (i < 0) porCima(); desenhar(); }, _S: S };
 })();

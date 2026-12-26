@@ -58,14 +58,17 @@
       cabine(P, C, -0.9, 2.45, 0, 1.5, 1.7, 1.9); P.caixa(0.5, 0.6, 1.9, 3.9, 1.3, 0, C.amarelo);
       [[3.9, 1.05], [-2.2, 1.05], [-3.5, 1.05]].forEach(([x, z]) => [-1, 1].forEach((s) => roda(P, C, x, 0.65, s * z, 0.65, 0.5)));
       P.toro(0.75, 0.07, 0.9, 1.05, 0, C.escuro, { rx: Math.PI / 2 });
-      P.sub(0.9, 0.5, 0, { parte: 'lamina', ry: 0.45 }, (L) => { L.caixa(0.22, 0.62, 3.7, 0, 0, 0, C.aco); L.caixa(0.08, 0.1, 3.7, 0.14, -0.3, 0, C.escuro); });
+      /* [378ª] "partes voando": o círculo e a lâmina não encostavam no chassi — barra de tração em V até o eixo da frente, 2 cilindros de levantar e os braços da lâmina */
+      [-1, 1].forEach((s) => { P.tubo([[3.7, 1.15, 0], [1.4, 1.05, s * 0.55]], 0.07, C.amarelo); P.tubo([[0.9, 1.6, s * 0.36], [0.9, 1.08, s * 0.74]], 0.05, C.aco); P.cil(0.075, 0.075, 0.3, 0.9, 1.52, s * 0.42, C.escuro, { rx: s * 0.6, seg: 10 }); });
+      P.sub(0.9, 0.5, 0, { parte: 'lamina', ry: 0.45 }, (L) => { [-0.6, 0.6].forEach((z) => L.caixa(0.14, 0.42, 0.14, -0.02, 0.4, z, C.escuro)); L.caixa(0.22, 0.62, 3.7, 0, 0, 0, C.aco); L.caixa(0.08, 0.1, 3.7, 0.14, -0.3, 0, C.escuro); });
     },
     /** Caminhão basculante (~8 m): cabine, chassi, 3 eixos e caçamba (sub 'cacamba', bascula pelo pivô traseiro) com terra. */
     basculante(P, K) {
       const C = cores(K); P.caixa(7.4, 0.35, 1.0, -0.4, 0.95, 0, C.escuro); P.caixa(1.9, 2.1, 2.45, 2.85, 1.85, 0, C.laranja); P.caixa(0.06, 0.95, 2.1, 3.81, 2.25, 0, C.vidro); P.caixa(0.5, 0.9, 2.45, 3.75, 1.1, 0, C.preto);
       P.cil(0.08, 0.08, 0.2, 2.6, 3.0, 0, C.giro, { seg: 8 });
       [[2.9], [-1.4], [-2.75]].forEach(([x]) => [-1, 1].forEach((s) => roda(P, C, x, 0.55, s * 1.05, 0.55, 0.5)));
-      P.sub(-3.3, 1.3, 0, { parte: 'cacamba' }, (Q) => { Q.caixa(5.0, 0.15, 2.45, 2.5, 0, 0, C.amarelo); [-1, 1].forEach((s) => Q.caixa(5.0, 1.2, 0.1, 2.5, 0.6, s * 1.2, C.amarelo)); Q.caixa(0.12, 1.4, 2.45, 5.0, 0.7, 0, C.amarelo); Q.caixa(0.1, 1.2, 2.4, 0.02, 0.6, 0, C.amarelo); Q.caixa(4.6, 0.6, 2.2, 2.5, 1.0, 0, C.terra, { r: 0 }); });
+      P.sub(-3.3, 1.3, 0, { parte: 'cacamba' }, (Q) => { Q.caixa(5.0, 0.15, 2.45, 2.5, 0, 0, C.amarelo); [-1, 1].forEach((s) => Q.caixa(5.0, 1.2, 0.1, 2.5, 0.6, s * 1.2, C.amarelo)); Q.caixa(0.12, 1.4, 2.45, 5.0, 0.7, 0, C.amarelo); Q.caixa(0.1, 1.2, 2.4, 0.02, 0.6, 0, C.amarelo); Q.caixa(4.86, 1.15, 2.3, 2.5, 0.65, 0, C.terra, { r: 0 }); });
+      P.caixa(4.8, 0.13, 0.8, -0.8, 1.175, 0, C.escuro);   /* [378ª] sobrechassi: a caçamba pairava 10 cm acima das longarinas (e a terra, no meio dela) */
     },
     /** Rolo compactador (~6 m): tambor liso dianteiro (sub 'tambor', gira), pneus traseiros e cabine com capota. */
     rolo(P, K) {
@@ -78,11 +81,11 @@
     /** Vibroacabadora de asfalto (~6,5 m): esteiras, silo dianteiro com massa, roscas distribuidoras e mesa vibratória traseira. */
     vibroacabadora(P, K) {
       const C = cores(K); [-1.05, 1.05].forEach((z) => esteira(P, C, 3.0, 0.45, z, 0.6)); P.caixa(3.2, 1.2, 2.5, -0.1, 1.2, 0, C.amarelo);
-      P.caixa(1.6, 0.12, 2.6, 2.4, 0.95, 0, C.amarelo); [-1, 1].forEach((s) => P.caixa(1.6, 0.9, 0.1, 2.4, 1.4, s * 1.45, C.amarelo, { rx: s * 0.35 })); P.caixa(0.1, 0.8, 2.6, 3.2, 1.35, 0, C.amarelo); P.caixa(1.4, 0.4, 2.3, 2.4, 1.15, 0, C.asfalto);
+      P.caixa(1.75, 0.12, 2.6, 2.33, 0.95, 0, C.amarelo); [-1, 1].forEach((s) => P.caixa(1.6, 0.9, 0.1, 2.4, 1.4, s * 1.45, C.amarelo, { rx: s * 0.35 })); P.caixa(0.1, 0.8, 2.6, 3.2, 1.35, 0, C.amarelo); P.caixa(1.4, 0.4, 2.3, 2.4, 1.15, 0, C.asfalto);
       P.cilDeitado(0.24, 3.6, 'z', -1.75, 0.35, 0, C.aco, { seg: 10 }); P.caixa(0.9, 0.55, 3.8, -2.35, 0.32, 0, C.escuro); P.caixa(0.6, 0.12, 3.9, -2.75, 0.64, 0, C.amarelo);
       P.caixa(1.2, 0.08, 2.4, -1.4, 1.85, 0, C.escuro); P.caixa(0.6, 0.9, 0.5, -1.2, 2.3, -0.5, C.preto); P.caixa(0.6, 0.9, 0.5, -1.2, 2.3, 0.5, C.preto);
       [-2.0, -0.4].forEach((x) => [-1, 1].forEach((s) => P.caixa(0.07, 1.3, 0.07, x, 2.5, s * 1.1, C.preto))); P.caixa(2.0, 0.1, 2.5, -1.2, 3.18, 0, C.amarelo); P.cil(0.07, 0.07, 0.18, -1.2, 3.32, 0, C.giro, { seg: 8 });
-      P.cilDeitado(0.1, 0.9, 'x', 0.8, 2.2, -0.9, C.preto, { rz: Math.PI / 2 });
+      P.cil(0.1, 0.1, 0.9, 0.8, 2.2, -0.9, C.preto, { seg: 12 });   /* escapamento em pé ([378ª] estava deitado no ar) */
     },
     /** Caminhão-guindaste (~10 m): chassi, patolas, superestrutura (sub 'giro') e lança telescópica (sub 'lanca') com moitão. */
     guindaste(P, K) {
@@ -93,7 +96,9 @@
         G.caixa(3.2, 1.1, 2.3, -0.4, 0.55, 0, C.amarelo); G.caixa(1.0, 1.0, 2.3, -2.2, 0.5, 0, C.escuro); cabine(G, C, 0.9, 1.3, 0.85, 1.0, 1.4, 0.7);
         G.sub(0.4, 1.3, -0.2, { parte: 'lanca', rz: 0.62 }, (L) => {
           L.caixa(8.0, 0.7, 0.7, 4.0, 0, 0, C.amarelo); L.caixa(7.0, 0.5, 0.5, 9.0, 0.02, 0, C.amarelo); L.caixa(5.5, 0.36, 0.36, 13.2, 0.02, 0, C.amarelo);
-          L.cil(0.03, 0.03, 6, 15.8, -3, 0, C.preto, { rz: -0.62 }); L.caixa(0.5, 0.6, 0.4, 15.8 + Math.sin(0.62) * 6 * 0, -3, 0, C.laranja);
+          /* [378ª] o cabo sai da ponta da lança e desce a prumo até o moitão (ficava 1,5 m ao lado dela) */
+          L.cilDeitado(0.2, 0.3, 'z', 15.85, -0.08, 0, C.escuro, { seg: 12 });
+          L.sub(15.95, -0.12, 0, { parte: 'cabo378', rz: -0.62 }, (Q) => { [-0.06, 0.06].forEach((z) => Q.cil(0.02, 0.02, 6, 0, -3, z, C.preto, { seg: 6 })); Q.caixa(0.5, 0.6, 0.4, 0, -6.2, 0, C.laranja); Q.toro(0.14, 0.035, 0, -6.62, 0, C.aco, { arco: Math.PI * 1.5, rz: Math.PI * 0.75, seg: 14 }); });
         });
       });
     },
@@ -104,10 +109,10 @@
       P.caixa(18, 0.55, 2.9, 0, 1.35, 0, C.amarelo); P.caixa(18.2, 0.2, 3.0, 0, 1.0, 0, C.escuro);
       [-6.2, 6.2].forEach((xb) => { P.caixa(2.6, 0.5, 2.2, xb, 0.75, 0, C.escuro); [-0.85, 0.85].forEach((xa) => [-0.8, 0.8].forEach((z) => P.cilDeitado(0.45, 0.14, 'z', xb + xa, 0.45, z, C.aco, { seg: 14 }))); });
       [-1, 1].forEach((s) => { cabine(P, C, s * 8.0, 2.55, 0, 2.0, 1.9, 2.8); P.caixa(0.3, 0.3, 2.6, s * 9.05, 1.25, 0, C.preto); });
-      for (let k = 0; k < 4; k++) for (let j = 0; j < 6; j++) P.caixa(0.24, 0.16, 2.6, -4.6 + j * 0.42 + k * 3.0, 1.72 + (k % 2) * 0.17, 0, dorm);
-      [-0.9, -0.6, 0.6, 0.9].forEach((z) => P.caixa(12, 0.12, 0.08, 0, 1.72, z, C.aco));
-      [-1, 1].forEach((s) => P.caixa(13, 0.12, 0.12, 0, 4.2, s * 1.5, C.escuro));
-      P.sub(0, 0, 0, { parte: 'portico' }, (G) => { [-1, 1].forEach((s) => { G.caixa(0.25, 2.6, 0.25, -0.8, 3.0, s * 1.5, C.laranja); G.caixa(0.25, 2.6, 0.25, 0.8, 3.0, s * 1.5, C.laranja); }); G.caixa(1.9, 0.3, 3.2, 0, 4.4, 0, C.laranja); G.cil(0.02, 0.02, 1.4, 0, 3.6, 0, C.preto); for (let j = 0; j < 4; j++) G.caixa(0.24, 0.16, 2.6, -0.5 + j * 0.34, 2.8, 0, dorm); });
+      for (let k = 0; k < 4; k++) for (let j = 0; j < 6; j++) P.caixa(0.24, 0.16, 2.6, -4.6 + j * 0.42 + k * 3.0, 1.704, 0, dorm);   /* [378ª] no convés (metade pairava a 18 cm) */
+      [-0.9, -0.6, 0.6, 0.9].forEach((z) => P.caixa(12, 0.12, 0.08, 0, 1.844, z, C.aco));   /* trilhos em cima dos dormentes */
+      [-1, 1].forEach((s) => { P.caixa(13, 0.12, 0.12, 0, 4.2, s * 1.5, C.escuro); [-6.4, 0, 6.4].forEach((x) => { if (x) P.caixa(0.14, 2.62, 0.14, x, 2.9, s * 1.42, C.escuro); }); });   /* caminho do pórtico, com pés */
+      P.sub(0, 0, 0, { parte: 'portico' }, (G) => { [-1, 1].forEach((s) => { G.caixa(0.25, 2.6, 0.25, -0.8, 3.0, s * 1.5, C.laranja); G.caixa(0.25, 2.6, 0.25, 0.8, 3.0, s * 1.5, C.laranja); }); G.caixa(1.9, 0.3, 3.2, 0, 4.4, 0, C.laranja); G.cil(0.02, 0.02, 1.4, 0, 3.6, 0, C.preto); G.caixa(1.5, 0.06, 0.3, 0.05, 2.91, 0, C.laranja);   /* balancim */ for (let j = 0; j < 4; j++) G.caixa(0.24, 0.16, 2.6, -0.5 + j * 0.34, 2.8, 0, dorm); });
     },
     /** Veículo de catenária (~14 m, sobre trilhos): plataforma elevatória (sub 'plataforma'), bobina do fio de contato e pantógrafo. */
     catenaria(P, K) {
@@ -115,10 +120,10 @@
       P.caixa(14, 0.5, 2.8, 0, 1.3, 0, lar); P.caixa(14.2, 0.2, 2.9, 0, 0.98, 0, C.escuro);
       [-4.6, 4.6].forEach((xb) => { P.caixa(2.4, 0.5, 2.2, xb, 0.75, 0, C.escuro); [-0.8, 0.8].forEach((xa) => [-0.8, 0.8].forEach((z) => P.cilDeitado(0.45, 0.14, 'z', xb + xa, 0.45, z, C.aco, { seg: 14 }))); });
       cabine(P, C, 5.6, 2.5, 0, 2.6, 1.9, 2.7); P.caixa(2.0, 1.4, 2.6, -5.8, 2.25, 0, lar);
-      P.cilDeitado(0.85, 1.4, 'z', -2.5, 2.5, 0, C.escuro, { seg: 20 }); P.cilDeitado(0.95, 0.06, 'z', -2.5, 2.5, 0.72, C.aco, { seg: 20 }); P.cilDeitado(0.95, 0.06, 'z', -2.5, 2.5, -0.72, C.aco, { seg: 20 }); P.cilDeitado(0.7, 1.38, 'z', -2.5, 2.5, 0, K.metal(0xb87333, 0.35), { seg: 20 });
+      P.cilDeitado(0.3, 1.4, 'z', -2.5, 2.5, 0, C.escuro, { seg: 12 }); P.cilDeitado(0.95, 0.06, 'z', -2.5, 2.5, 0.72, C.aco, { seg: 20 }); P.cilDeitado(0.95, 0.06, 'z', -2.5, 2.5, -0.72, C.aco, { seg: 20 }); P.cilDeitado(0.8, 1.38, 'z', -2.5, 2.5, 0, K.metal(0xb87333, 0.35), { seg: 20 });   /* [378ª] o cobre enrolado estava escondido dentro de um cilindro maior */
       P.caixa(0.5, 0.5, 0.5, -2.5, 1.65, 0.8, C.escuro);
       P.sub(1.0, 1.55, 0, { parte: 'plataforma' }, (G) => { G.caixa(0.5, 2.4, 0.5, 0, 1.2, 0, C.escuro); G.sub(0, 2.4, 0, { parte: 'cesto' }, (Q) => { Q.caixa(3.2, 0.12, 2.0, 0, 0, 0, C.amarelo); [-1, 1].forEach((s) => Q.caixa(3.2, 0.06, 0.06, 0, 1.0, s * 1.0, C.amarelo)); [-1, 1].forEach((s) => Q.caixa(0.06, 1.0, 2.0, s * 1.6, 0.5, 0, C.amarelo)); }); });
-      P.caixa(0.1, 0.9, 0.1, 4.0, 3.1, 0, C.preto); P.caixa(0.1, 0.06, 1.6, 4.0, 3.55, 0, C.aco);
+      P.caixa(0.1, 2.02, 0.1, 4.0, 2.54, 0, C.preto); P.caixa(0.1, 0.06, 1.6, 4.0, 3.55, 0, C.aco);   /* [378ª] mastro de medir o fio, desde o convés */
     },
   };
   const NOMES = { escavadeira: 'Escavadeira hidráulica Tamanduá EX-210', motoniveladora: 'Motoniveladora Tamanduá MN-140', basculante: 'Caminhão basculante Tamanduá T-260 B', rolo: 'Rolo compactador Tatu RC-11', vibroacabadora: 'Vibroacabadora de asfalto Tatu VA-9', guindaste: 'Caminhão-guindaste Capivara G-40', autoLinha: 'Auto de linha Trilhama AL-18 (assentar trilhos)', catenaria: 'Veículo de catenária Trilhama VC-14' };   /* [258ª] marcas e modelos fictícios */
@@ -151,7 +156,7 @@
     molejo(M, dt);
     const p = M.partes; if (!p) return;
     if (p.giro && M.nome === 'escavadeira') { p.giro.rotation.y = ativo ? Math.sin(t * 0.7) * 1.1 : 0; if (p.lanca) p.lanca.rotation.z = 0.62 + (ativo ? Math.sin(t * 1.4) * 0.18 : 0); if (p.cacamba) p.cacamba.rotation.z = -0.6 + (ativo ? Math.sin(t * 1.4 + 1) * 0.5 : 0); }
-    if (p.giro && M.nome === 'guindaste') { p.giro.rotation.y = ativo ? Math.sin(t * 0.35) * 0.9 : 0; if (p.lanca) p.lanca.rotation.z = 0.62 + (ativo ? Math.sin(t * 0.5) * 0.1 : -0.45); }
+    if (p.giro && M.nome === 'guindaste') { p.giro.rotation.y = ativo ? Math.sin(t * 0.35) * 0.9 : 0; if (p.lanca) p.lanca.rotation.z = 0.62 + (ativo ? Math.sin(t * 0.5) * 0.1 : -0.45); if (p.cabo378 && p.lanca) p.cabo378.rotation.z = -p.lanca.rotation.z; }
     if (p.tambor) p.tambor.rotation.z -= (v || 0) * dt / 0.78;
     if (p.cacamba && M.nome === 'basculante') p.cacamba.rotation.z = ativo ? Math.max(0, Math.sin(t * 0.4)) * 0.75 : 0;
     if (p.portico) p.portico.position.x = ativo ? Math.sin(t * 0.6) * 4.5 : 0;
@@ -328,7 +333,7 @@
     [-1, 0, 1].forEach((k) => P.caixa(W * 0.1, 5.2, 0.05, W * 0.08 + k * W * 0.13, 2.6, -D * 0.27 + D * 0.21 + 0.03, K.pintado(0x1f2937)));
     /* usina de asfalto: silos, tambor secador e chaminé */
     [0, 1, 2].forEach((k) => { P.cil(1.6, 1.6, 7, W * 0.38, 4.5, -D * 0.34 + k * 3.6, aco, { seg: 20 }); P.cil(0.1, 1.6, 1.2, W * 0.38, 0.4, -D * 0.34 + k * 3.6, aco, { seg: 20 }); });
-    P.cilDeitado(1.2, 9, 'x', W * 0.3, 2.2, D * 0.05, K.pintado(0x334155), { seg: 18 }); P.cil(0.5, 0.6, 14, W * 0.44, 7, D * 0.05, cinza, { seg: 14 });
+    P.cilDeitado(1.2, 9, 'x', W * 0.3, 2.2, D * 0.05, K.pintado(0x334155), { seg: 18 }); [-3, 3].forEach((dx) => P.caixa(0.5, 1.5, 2.0, W * 0.3 + dx, 0.75, D * 0.05, cinza));   /* [378ª] berços do tambor */ P.cil(0.5, 0.6, 14, W * 0.44, 7, D * 0.05, cinza, { seg: 14 });
     /* pilhas de agregado (brita, areia) e tubos de concreto */
     [[W * 0.22, D * 0.3, 0x8b8680], [W * 0.36, D * 0.32, 0xcdb98a]].forEach(([x, z, cor]) => P.cil(0, 4.2, 3.2, x, 1.6, z, K.pintado(cor), { seg: 16 }));
     for (let i = 0; i < 4; i++) P.cilDeitado(0.7, 2.0, 'z', -W * 0.1 + i * 1.6, 0.7, D * 0.32, K.pintado(0xa8a29e), { seg: 16 });

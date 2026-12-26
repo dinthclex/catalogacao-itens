@@ -205,6 +205,7 @@ window.AudioFX = {
    *  cruzar o limiar de velocidade 0.1 m/s citado no pedido — variar só a
    *  frequência, com o motor já ligado, é barato/sem religar nada). */
   tocarSomMotorCarro(ligar, velocidadeAtual) {
+    if (ligar) if (window.Acess376) Acess376.cont('motor', null, { rotulo: 'motor do seu veículo', cat: 'maquinas' }); 
     this._ensureUnlockListeners();
     if (!this._ctx || this._ctx.state !== 'running') return; // sem áudio destravado ainda — ignora (o próximo quadro chama de novo, sem prejuízo perceptível; diferente de tocarSomMotor acima, sem fila de pendência aqui de propósito, já que este é chamado a cada quadro enquanto dirigindo, não uma vez só)
     const ctx = this._ctx;

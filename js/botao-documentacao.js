@@ -21,31 +21,36 @@
     document.head.appendChild(s);
   };
   function nome(tipo) { try { return (window.ObjDocs && ObjDocs.dados && (ObjDocs.dados(tipo) || {}).rotulo) || tipo; } catch (e) { return tipo; } }
-  function botao(tipo) {
+  function botao(tipo, inst) {
     css();
     const d = document.createElement('div'); d.className = 'bdoc314'; d.dataset.tipo = tipo;
     d.innerHTML = '<button type="button" class="btn secondary sm" title="Abrir a documentação de &quot;' + String(nome(tipo)).replace(/"/g, '&quot;') + '&quot;: o que é, como usar, medidas e referências, ficha técnica, renders, modelos e a apresentação">' + ROT + '</button>';
-    d.querySelector('button').addEventListener('click', (e) => { e.stopPropagation(); abrir(tipo); });
+    d.querySelector('button').addEventListener('click', (e) => { e.stopPropagation(); abrir(tipo, d._inst); });
+    d._inst = inst || null;   /* [375ª D] o elemento do mapa: a documentação abre com o modelo DELE */
     ['pointerdown', 'mousedown'].forEach((t) => d.addEventListener(t, (e) => e.stopPropagation()));
     return d;
   }
-  function abrir(tipo) {
+  function abrir(tipo, inst) {
     try { document.exitPointerLock && document.exitPointerLock(); } catch (e) { /* ignora */ }
-    if (window.ObjDocs && ObjDocs.abrir) ObjDocs.abrir(tipo);
+    if (window.ObjDocs && ObjDocs.abrir) ObjDocs.abrir(tipo, inst || null);
     else if (window.Utils && Utils.toast) Utils.toast('Documentação indisponível nesta versão do app.', { type: 'warn' });
   }
   /** põe o botão no painel (uma vez), logo depois do cabeçalho */
-  function inserir(painel, tipo) {
+  function inserir(painel, tipo, inst) {
     if (!painel || !tipo) return false;
-    if (painel.querySelector('.bdoc314, #md-doc')) { const b = painel.querySelector('.bdoc314'); if (b && b.dataset.tipo !== tipo) b.replaceWith(botao(tipo)); return true; }
+    if (painel.querySelector('.bdoc314, #md-doc')) { const b = painel.querySelector('.bdoc314'); if (b && b.dataset.tipo !== tipo) b.replaceWith(botao(tipo, inst)); else if (b) b._inst = inst || null; return true; }
     const cab = painel.querySelector('.map-panel-head, .map2d-props-head, h3, h4, .panel-head');
-    const el = botao(tipo);
+    const el = botao(tipo, inst);
     if (cab && cab.parentElement === painel) cab.insertAdjacentElement('afterend', el);
     else if (cab) cab.insertAdjacentElement('afterend', el);
     else painel.insertBefore(el, painel.firstChild);
     return true;
   }
   /** tipo do elemento selecionado no 2D */
+  function inst2D(mv) {
+    const m = mv && mv._map; if (!m) return null; const ach = (arr, id, kind) => { const r = id != null && (m[arr] || []).find((x) => x && x.id === id); return r ? { kind, ref: r } : null; };
+    return ach('objects', mv._selectedObjectId, 'object') || (mv._selectedWallId ? null : ach('portas', mv._selectedDoorId, 'porta') || ach('janelas', mv._selectedWindowId, 'janela'));
+  }
   function tipo2D(mv) {
     const m = mv && mv._map; if (!m) return null;
     const ach = (arr, id) => (id != null ? (m[arr] || []).find((x) => x && x.id === id) : null);
@@ -62,26 +67,26 @@
     const f0 = MV._openPanel;
     MV._openPanel = function () {
       const r = f0.apply(this, arguments);
-      try { const t = tipo2D(this); if (t && t !== 'itemPin') inserir(this._panelEl, t); } catch (e) { /* ignora */ }
+      try { const t = tipo2D(this); if (t && t !== 'itemPin') inserir(this._panelEl, t, inst2D(this)); } catch (e) { /* ignora */ }
       return r;
     };
     MV._openPanel._bdoc = true; return true;
   }
   function instalar3D() {
     const V = window.View3D; if (!V) return false; if (V._bdoc) return true; V._bdoc = true;
-    const emb = (nome, tipoDe) => {
+    const emb = (nome, tipoDe, instDe) => {
       const f0 = V[nome]; if (typeof f0 !== 'function') return;
       V[nome] = function () {
         const r = f0.apply(this, arguments);
-        const fazer = () => { try { const t = tipoDe.apply(this, arguments_); const card = this._container && this._container.querySelector('.flashcard3d-overlay'); if (t && card) inserir(card, t); } catch (e) { /* ignora */ } };
+        const fazer = () => { try { const t = tipoDe.apply(this, arguments_); const card = this._container && this._container.querySelector('.flashcard3d-overlay'); if (t && card) inserir(card, t, instDe ? instDe.apply(this, arguments_) : null); } catch (e) { /* ignora */ } };
         const arguments_ = arguments;
         if (r && typeof r.then === 'function') r.then(fazer, () => {}); else fazer();
         return r;
       };
     };
-    emb('_showObjectCard3D', (obj) => obj && obj.tipo);
+    emb('_showObjectCard3D', (obj) => obj && obj.tipo, (obj) => obj && { kind: 'object', ref: obj });
     emb('_showParedeCard3D', () => 'parede');
-    emb('_showAberturaCard3D', (hit) => (hit && hit.type === 'janela' ? 'janela' : 'porta'));
+    emb('_showAberturaCard3D', (hit) => (hit && hit.type === 'janela' ? 'janela' : 'porta'), function (hit) { const k = hit && hit.type === 'janela' ? 'janela' : 'porta', m = this._map, r = (hit && hit.ref) || (m && (m[k === 'janela' ? 'janelas' : 'portas'] || []).find((x) => hit && x.id === hit.id)); return r ? { kind: k, ref: r } : null; });
     return true;
   }
   function tentar() { const a = instalar2D(), b = instalar3D(); return a && b; }

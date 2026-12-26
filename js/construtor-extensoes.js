@@ -28,6 +28,17 @@
  *   A configuração fica guardada no app (construtorExt349) e vai para a extensão como config-assistente.js.
  * JavaScript global puro; funciona em file:/// (gera o .zip) e por servidor (grava direto).
  * ========================================================================================================================================== */
+/* [362ª, lote J] Pedidos (verbatim, resumidos): excluir os passos e restaurá-los ("Deve haver um botão para restaurar os passos"); 'Instituto' →
+ * 'Unidade' na janela toda; "Unidade > Edificação > Ambiente > Posto de trabalho > Categoria / Serviço"; a abordagem em dois eixos — "Árvore de
+ * Localização (Onde): Unidade > Bloco > Ambiente > Posto (opcional) e Catálogo de Serviços (O quê): Área Responsável > Categoria > Serviço / Ativo
+ * (Exemplo: TI > Hardware > Computador não liga)"; o 'Descrição' com ou sem o passo 6, podendo aparecer ou não na barra acima da prévia; mais
+ * generalista ('sistema de chamados' no lugar das citações do Znuny); interface mais simples; qualidade do mapa (texturas, sombra, efeitos)
+ * pelas Configurações 3D; "+ Unidade" mostrando o outro mapa na prévia; arrastar os passos para reordenar (como no '👁️' › ⠿).
+ * O que mudou: aba "🧭 Passos" refeita — escolha do modelo (clássico ou dois eixos), duas listas (📍 Onde e 🧾 O quê) com 🗑 excluir, ↺ voltar e
+ * "↺ Restaurar os passos", ⠿ arrastar no "O quê" (o "Onde" segue a hierarquia do mapa: unidade › edificação › ambiente › posto), o catálogo de
+ * serviços (uma linha "Área > Categoria > Serviço") e o passo final "Descrição" com a opção de mostrar na barra. Os nomes antigos de fábrica
+ * guardados no app viram os novos. A prévia recebe os mapas das outras unidades. "🎨 Qualidade do mapa" (texturas, sombras, efeitos) aqui e
+ * nas Configurações 3D (qualidadeExt362), lida pelo visualizador leve das extensões. */
 (function () {
   'use strict';
   if (window.ConstrutorExtensoes349) return;
@@ -47,37 +58,80 @@
     telefone: [['Sem linha', 'telefon rede'], ['Ramal não funciona', 'telefon rede'], ['Outro', '']],
     outro: [['Não funciona', 'manuten equip'], ['Outro', '']],
   };
+  const CATALOGO_PAD = ['TI > Hardware > Computador não liga', 'TI > Hardware > Computador lento ou travando', 'TI > Hardware > Monitor sem imagem', 'TI > Hardware > Teclado, mouse ou periférico',
+    'TI > Rede e Internet > Sem rede / sem Internet', 'TI > Rede e Internet > Wi-Fi fraco ou fora do ar', 'TI > Rede e Internet > Ponto de rede sem sinal', 'TI > Software e sistemas > Programa ou sistema com erro',
+    'TI > Software e sistemas > Instalar ou atualizar programa', 'TI > Software e sistemas > Acesso, conta ou senha', 'TI > Impressão > Não imprime', 'TI > Impressão > Papel atolado', 'TI > Impressão > Toner ou tinta',
+    'TI > Telefonia > Sem linha', 'TI > Telefonia > Ramal não funciona', 'TI > Audiovisual > Projetor ou TV sem imagem', 'TI > Audiovisual > Apoio em apresentação ou videoconferência',
+    'Manutenção predial > Elétrica > Tomada sem energia', 'Manutenção predial > Elétrica > Lâmpada queimada', 'Manutenção predial > Elétrica > Disjuntor desarmando', 'Manutenção predial > Hidráulica > Vazamento',
+    'Manutenção predial > Hidráulica > Entupimento', 'Manutenção predial > Ar-condicionado > Não gela', 'Manutenção predial > Ar-condicionado > Pingando água', 'Manutenção predial > Ar-condicionado > Barulho ou cheiro',
+    'Manutenção predial > Civil e marcenaria > Porta ou fechadura', 'Manutenção predial > Civil e marcenaria > Infiltração ou goteira', 'Manutenção predial > Civil e marcenaria > Móvel quebrado',
+    'Limpeza e conservação > Limpeza > Limpeza do ambiente', 'Limpeza e conservação > Limpeza > Coleta de lixo', 'Limpeza e conservação > Materiais > Reposição de papel, sabonete…',
+    'Segurança > Acesso > Chaves ou cartão de acesso', 'Segurança > Monitoramento > Câmera sem imagem', 'Segurança > Monitoramento > Alarme disparando'];
+  const NOMES_MODELO = { classico: { instituto: 'Unidade', predio: 'Edificação', sala: 'Ambiente', mesa: 'Posto de trabalho', espec: 'Categoria', servico: 'Serviço' }, eixos: { instituto: 'Unidade', predio: 'Bloco', sala: 'Ambiente', mesa: 'Posto', area: 'Área responsável', categoria: 'Categoria', item: 'Serviço / Ativo', servico: 'Serviço no sistema de chamados' } };
+  const NOMES_ANTIGOS = { instituto: 'Instituto', predio: 'Prédio', sala: 'Sala', mesa: 'Mesa / Equipamento', espec: 'Especificação' };   /* fábrica até a 361ª: viram os novos */
+  /* [363ª, lote J] "As pastas técnicas devem ser geradas de acordo com o sistema escolhido (Znuny, CAU ou outro). Pesquise sobre sistemas de
+   * chamados gratuitos [...] coloque como opções" — sistemas de chamados livres mais usados em empresas, prédios administrativos e
+   * universidades (ver assets/pesquisas, nota 230). Antes a pasta técnica era sempre extensoes/extensao-znuny. [id, nome, pasta, como ligar] */
+  const SISTEMAS363 = [
+    ['znuny', 'Znuny (sucessor do OTRS Community)', 'extensao-znuny', 'a extensão de navegador "Mapa e inventário de rede" entra nas telas do Znuny (painel do mapa no chamado e no item da CMDB).'],
+    ['otobo', 'OTOBO (outro sucessor do OTRS)', 'extensao-otobo', 'mesma família do Znuny (telas parecidas): use o visualizador e importe o inventário; a extensão do Znuny pode servir com ajustes de endereço.'],
+    ['glpi', 'GLPI (chamados + inventário/CMDB)', 'extensao-glpi', 'o GLPI tem inventário próprio: importe o inventario-sistema.csv e ponha o link do visualizador nas categorias ou na base de conhecimento.'],
+    ['osticket', 'osTicket', 'extensao-osticket', 'sem inventário próprio: use o visualizador como página à parte e ponha o link nos tópicos de ajuda (Help Topics).'],
+    ['zammad', 'Zammad', 'extensao-zammad', 'use o visualizador como página à parte e ponha o link num texto pronto (text module) ou na base de conhecimento.'],
+    ['rt', 'Request Tracker (RT)', 'extensao-request-tracker', 'use o visualizador como página à parte; o inventário em CSV pode ir para os ativos (Assets) do RT.'],
+    ['freescout', 'FreeScout', 'extensao-freescout', 'use o visualizador como página à parte, com o link nas respostas prontas.'],
+    ['cau', 'CAU (central de atendimento da instituição)', 'extensao-cau', 'sistema próprio da instituição: use o visualizador como página à parte e o inventário em CSV.'],
+    ['outro', 'Outro (nome abaixo)', '', 'use o visualizador como página à parte e o inventário em CSV.'],
+  ];
+  const pastaTecnica = (c) => { const s = SISTEMAS363.find((x) => x[0] === (c && c.sistema)) || SISTEMAS363[0]; return s[0] === 'outro' ? 'extensao-' + (slug((c && c.sistemaNome) || 'outro-sistema') || 'outro-sistema') : s[2]; };
+  const sistemaDe = (c) => SISTEMAS363.find((x) => x[0] === (c && c.sistema)) || SISTEMAS363[0];
+  /* [363ª, J] nível de detalhe de cada objeto no mapa gerado: '' (segue a versão), 'caixa' (uma caixa só, também no Completo) ou 'oculto' */
+  const lodDe = (o, c) => ((c && c.lodIds) || {})[o.id] || ((c && c.lodTipos) || {})[o.tipo] || '';
+  const lodCaixaIds = (m, c) => { const r = {}; (m && m.objects || []).forEach((o) => { if (lodDe(o, c) === 'caixa') r[o.id] = 1; }); return r; };
+  const USAR_PAD = { salas: true, posto: true, mesa: true, espec: true, area: true, categoria: true, servico: true, descricao: true };
   const padrao = () => ({
-    versao: 1, titulo: 'Requisitar serviços de TI pelo mapa', instituto: '',
-    passos: { campus: 'Instituição', instituto: 'Instituto', predio: 'Prédio', sala: 'Sala', mesa: 'Mesa / Equipamento', espec: 'Especificação', servico: 'Serviço' },
-    usar: { salas: true, servico: true },
+    versao: 1, titulo: 'Requisitar serviços pelo mapa', instituto: '', modelo: 'classico', catalogo: CATALOGO_PAD.slice(), ordemOque: [],
+    passos: { campus: 'Instituição', instituto: 'Unidade', predio: 'Edificação', sala: 'Ambiente', mesa: 'Posto de trabalho', espec: 'Categoria', servico: 'Serviço', area: 'Área responsável', categoria: 'Categoria', item: 'Serviço / Ativo', descricao: 'Descrição' },
+    usar: Object.assign({}, USAR_PAD),
     sala: { areaMin: 0, areaMax: 0, soComNome: false, andarInteiro: true, distPosto: 0.8, agrupar: 'distancia', prefixoPredio: 'Prédio' },
     especificacao: JSON.parse(JSON.stringify(ESPEC_PAD)), extras: [], institutos: [], googleMaps: { ativo: false, embutir: false },
-    botoes: { andares: true, voltar: true, recomecar: true, dados: true, outraPessoa: true, copiar: true, abrirServico: true },
+    botoes: { andares: true, voltar: true, recomecar: true, dados: true, outraPessoa: true, copiar: true, abrirServico: true, zoom: true },
     mapa: 'navegavel', detalhe: null, transicoes: true, salasOcultas: [], semBotao: [], grupoTipo: {}, nomesEspec: {},
     objSalas: {},   /* [358ª] o que aparece em cada sala: { '<prédio|andar|sala>' ou '*': { g: { '<grupo>': 0 }, o: { '<id>': 0|1 } } } — só da geração */
     /* só da geração (não vão para a extensão) */
     gerar: { znuny: true, requisitar: true, navegavel: true, extremo: true, completo: false, ocultarSalas: false, inventario: true },
+    /* [363ª, J] sistema de chamados (nome e conteúdo da pasta técnica) e nível de detalhe por tipo/objeto (janela 📋 LOD por objeto) — só da geração */
+    sistema: 'znuny', sistemaNome: '', lodTipos: {}, lodIds: {},
   });
   function config() {
     const p = padrao(), g = cfg().construtorExt349; if (!g || typeof g !== 'object') return p;
     const o = Object.assign(p, JSON.parse(JSON.stringify(g)));
     ['passos', 'usar', 'sala', 'googleMaps', 'botoes', 'gerar'].forEach((k) => { o[k] = Object.assign(padrao()[k], g[k] || {}); });
     o.especificacao = Object.assign(JSON.parse(JSON.stringify(ESPEC_PAD)), g.especificacao || {}); o.extras = Array.isArray(g.extras) ? o.extras : []; o.institutos = Array.isArray(g.institutos) ? o.institutos : [];
+    Object.keys(NOMES_ANTIGOS).forEach((k) => { if (o.passos[k] === NOMES_ANTIGOS[k]) o.passos[k] = padrao().passos[k]; });   /* [362ª] nomes antigos de fábrica → novos */
+    if (o.titulo === 'Requisitar serviços de TI pelo mapa') o.titulo = padrao().titulo;
+    o.modelo = g.modelo === 'eixos' ? 'eixos' : 'classico'; o.catalogo = Array.isArray(g.catalogo) && g.catalogo.length ? g.catalogo.map(String) : CATALOGO_PAD.slice(); o.ordemOque = Array.isArray(g.ordemOque) ? g.ordemOque.map(String) : [];
+    o.extras.forEach((x, i) => { if (!x.id) x.id = 'e' + i + Date.now().toString(36).slice(-3); });
     o.salasOcultas = Array.isArray(g.salasOcultas) ? g.salasOcultas : []; o.semBotao = Array.isArray(g.semBotao) ? g.semBotao : []; o.grupoTipo = g.grupoTipo && typeof g.grupoTipo === 'object' ? g.grupoTipo : {}; o.nomesEspec = g.nomesEspec && typeof g.nomesEspec === 'object' ? g.nomesEspec : {}; o.objSalas = g.objSalas && typeof g.objSalas === 'object' ? g.objSalas : {};
+    o.lodTipos = g.lodTipos && typeof g.lodTipos === 'object' ? g.lodTipos : {}; o.lodIds = g.lodIds && typeof g.lodIds === 'object' ? g.lodIds : {}; o.sistema = SISTEMAS363.some((x) => x[0] === g.sistema) ? g.sistema : 'znuny';   /* [363ª, J] */
     return o;
   }
   /* palavras para achar o serviço da página pelo título, deduzidas do texto do problema */
   function pistasDe(t) { const n = String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
     if (/rede|internet|wi-?fi|sinal|ponto/.test(n)) return 'rede'; if (/impress|papel|toner|tinta/.test(n)) return 'impress manuten equip'; if (/senha|conta|acesso|login/.test(n)) return 'acesso conta senha';
     if (/program|software|sistema|instal|atualiz/.test(n)) return 'software instala'; if (/apresenta|videoconf/.test(n)) return 'apresenta videoconfer'; if (/telefon|ramal|linha/.test(n)) return 'telefon rede'; if (/^outro/.test(n)) return ''; return 'manuten equip'; }
+  const mapasPrevia = {};
+  const qualidade = () => { const q = cfg().qualidadeExt362 || {}; return { texturas: q.texturas !== false, sombras: q.sombras !== false, efeitos: q.efeitos !== false }; };
+  const ckQ = () => { const q = qualidade(); return '<div class="linha">' + [['texturas', '🧱 Texturas (piso, tijolo, telha, grama, madeira)'], ['sombras', '🌗 Sombras (cantos e sombra dos prédios no chão)'], ['efeitos', '✨ Efeitos (luz do sol, contraste, névoa)']].map(([k, t]) => '<label class="k" style="margin:2px 10px 2px 0"><input type="checkbox" data-q="' + k + '"' + (q[k] ? ' checked' : '') + '><span>' + t + '</span></label>').join('') + '</div>'; };
   let C = null, J = null, aba = 'gerar', tGrava = null, tPrev = null, mapasApp = [], previaPronta = false, mapaPrevia = null;
   function guardar() { clearTimeout(tGrava); tGrava = setTimeout(() => { try { MapConfig.set({ construtorExt349: JSON.parse(JSON.stringify(C)) }); } catch (e) { /* ignora */ } }, 500); previa(); }
   /* o que vai para a extensão (sem as opções de geração) */
   function configDaExtensao(c, institutosIds) {
-    const o = JSON.parse(JSON.stringify(c)); delete o.gerar; delete o.objSalas; const m = mapaAberto();
+    const o = JSON.parse(JSON.stringify(c)); delete o.gerar; delete o.arvore365; delete o.objSalas; delete o.lodTipos; delete o.lodIds; delete o.sistemaNome; const m = mapaAberto();
     if (!o.instituto) o.instituto = (m && m.nome) || '';
-    o.passos = Object.assign({}, o.passos, { instituto: o.instituto });   /* [350ª] o passo 1 é o próprio nome do instituto */
+    o.passos = Object.assign({}, o.passos, { instituto: o.instituto });   /* [350ª] o passo 1 é o próprio nome da unidade */
+    o.catalogo = (o.catalogo || []).map((l) => String(l).split('>').map((t) => t.trim())).filter((x) => x.length >= 3 && x[0] && x[1] && x[2]).map((x) => [x[0], x[1], x.slice(2).join(' > ')]);
+    o.ordemOque = (o.ordemOque || []).map((k) => ((o.extras || []).some((x) => x.id === k) ? 'x_' + String(k).replace(/[^a-z0-9]/gi, '') : k));
     o.institutos = (o.institutos || []).filter((x) => x && x.nome && x.mapaApp).map((x, i) => ({ nome: x.nome, mapa: (institutosIds && institutosIds[i]) || slug(x.nome) + '-navegavel', endereco: x.endereco || '', lat: x.lat === '' ? null : x.lat, lng: x.lng === '' ? null : x.lng }));
     return o;
   }
@@ -85,24 +139,48 @@
 
   /* ── geração ── */
   async function itensDoApp() { try { return window.DB && DB.getAllItems ? await DB.getAllItems() : []; } catch (e) { return []; } }
+  /* [363ª, J] pasta técnica de outro sistema de chamados (GLPI, osTicket, Zammad…): o visualizador do mapa como página à parte (copiado da
+   * pasta do Znuny, que é a mesma página sem o script que entra nas telas do Znuny), o inventário em CSV e um LEIA-ME com o jeito de ligar
+   * o mapa a esse sistema. Aberto por file:/// o navegador não deixa ler os arquivos do visualizador: o LEIA-ME diz quais copiar. */
+  const VISUALIZADOR363 = ['visualizador.html', 'visualizador.css', 'js/guarda-dados.js', 'js/inventario-rede.js', 'js/mapa-simples-exportar.js', 'js/visualizador-leve.js', 'js/painel-mapa.js', 'mapas/exemplo-dispositivos.js'];
+  async function pastaDoSistema(c, m, pasta, por) {
+    const S = sistemaDe(c), nomeS = S[0] === 'outro' ? (c.sistemaNome || 'outro sistema') : S[1].split(' (')[0], faltam = [];
+    for (const f of VISUALIZADOR363) {
+      let t = null; try { const r = await fetch('extensoes/extensao-znuny/' + f, { cache: 'no-store' }); if (r.ok) t = await r.text(); } catch (e) { t = null; }
+      if (t) por(pasta, f, t); else faltam.push(f);
+    }
+    let disp = []; try { disp = (MS().gerar(m, { modo: 'extremo', itens: await itensDoApp(), inventario: c.gerar.inventario !== false ? (m.inventarioRede344 || []) : undefined }).dispositivos || []); } catch (e) { disp = []; }
+    const cel = (v) => { const t = String(v == null ? '' : v); return /[;"\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+    const R = (window.InventarioRede342 && InventarioRede342.ROTULO) || {};
+    const csv = '\ufeff' + [['nome', 'tipo', 'patrimonio', 'marca', 'modelo', 'serie', 'ip', 'mac', 'mascara', 'gateway', 'predio', 'rack', 'x', 'y', 'z', 'observacao']].concat(disp.map((d) => { const r = d.rede || {}; return [d.nome, R[d.tipo] || d.tipo, d.patrimonio, d.marca, d.modelo, d.serie, r.ip, r.mac, r.mascara, r.gateway, d.predio, d.ligacao && d.ligacao.rack, d.x, d.y, d.z, d.obs]; })).map((l) => l.map(cel).join(';')).join('\r\n') + '\r\n';
+    por(pasta, 'inventario-sistema.csv', csv);
+    por(pasta, 'LEIA-ME-' + (S[0] === 'outro' ? 'sistema' : S[0]) + '.txt', ['Pasta técnica do catalogacao-itens para: ' + nomeS, 'Gerada pelo 🧩 Construtor de extensões em ' + new Date().toLocaleString('pt-BR') + ', a partir do mapa "' + (m.nome || '') + '".', '',
+      'O que tem aqui:', '  mapas\\if-*.js            o mapa (versões escolhidas em 🎨 Qualidade do mapa gerado)', '  visualizador.html         o mapa 3D leve com o inventário (abre direto no navegador, sem instalar nada)', '  inventario-sistema.csv    os equipamentos (nome, tipo, patrimônio, IP, MAC…), separado por ponto e vírgula, para importar no sistema', '',
+      'Como ligar ao ' + nomeS + ':', '  ' + S[3], '  Para todos os usuários verem o mapa, copie esta pasta para um servidor da intranet e use o endereço de visualizador.html nos links.', '',
+      'A extensão de navegador que entra nas telas do chamado foi feita para o Znuny (pasta extensoes\\extensao-znuny). Para os outros sistemas',
+      'esta pasta traz o mapa como página à parte: o ' + nomeS + ' continua com as telas dele e o link leva ao mapa.',
+      faltam.length ? '\r\nATENÇÃO: o navegador não conseguiu ler estes arquivos do visualizador (com o app aberto direto do disco, file:///, ele não deixa); copie-os de\r\nextensoes\\extensao-znuny para esta pasta:\r\n' + faltam.map((f) => '  ' + f.replace(/\//g, '\\')).join('\r\n') : ''].join('\r\n') + '\r\n');
+    return faltam;
+  }
   async function gerar(c, aoProgresso) {
     const prog = (t) => { if (aoProgresso) aoProgresso(t); };
     const m = mapaAberto(); if (!m) throw new Error('abra um mapa antes'); if (!MS()) throw new Error('o gerador do mapa simples não carregou');
-    const G = c.gerar, itens = await itensDoApp(), nome = c.instituto || m.nome || 'Mapa', base = { itens, nome, salasOcultas: c.salasOcultas || [], ocultarSalas: !!G.ocultarSalas, inventario: G.inventario !== false ? (m.inventarioRede344 || []) : undefined, ocultarIds: ocultosDe(m, c) /* [358ª] */ };
+    const G = c.gerar, itens = await itensDoApp(), nome = c.instituto || m.nome || 'Mapa', base = { itens, nome, salasOcultas: c.salasOcultas || [], ocultarSalas: !!G.ocultarSalas, inventario: G.inventario !== false ? (m.inventarioRede344 || []) : undefined, ocultarIds: ocultosDe(m, c) /* [358ª] */, lodCaixaIds: lodCaixaIds(m, c) /* [363ª, J] */ };
     const arquivos = [], resumo = [];
     const por = (ext, caminho, texto) => arquivos.push({ ext, caminho, texto });
-    const modos = ['navegavel', 'extremo', 'completo'].filter((k) => G[k] || (G.requisitar && c.mapa === k) || (k === 'navegavel' && G.requisitar));
+    const modos = ['navegavel', 'extremo', 'completo'].filter((k) => G[k] || c.mapa === k /* [363ª, J] a versão escolhida em 🎨 Qualidade sempre sai */ || (k === 'navegavel' && G.requisitar));
+    const pasta = pastaTecnica(c), znuny = pasta === 'extensao-znuny';   /* [363ª, J] pasta técnica conforme o sistema de chamados */
     for (const modo of modos) {
       prog('gerando o mapa ' + modo + '…'); await new Promise((r) => setTimeout(r, 30));
       let ms = null;
-      if (modo === 'completo' && window.MapaComoEsta347 && MapaComoEsta347.gerarComoEsta) { try { const r = await MapaComoEsta347.gerarComoEsta((a, t) => prog('montando o 3D para o completo… ' + Math.round(100 * (t ? a / t : 0)) + ' %'), { nome, ocultarSalas: base.ocultarSalas, inventario: base.inventario, ocultarIds: base.ocultarIds }); ms = r && r.ms; } catch (e) { console.warn('[Construtor349] completo como está', e); } }
+      if (modo === 'completo' && window.MapaComoEsta347 && MapaComoEsta347.gerarComoEsta) { try { const r = await MapaComoEsta347.gerarComoEsta((a, t) => prog('montando o 3D para o completo… ' + Math.round(100 * (t ? a / t : 0)) + ' %'), { nome, ocultarSalas: base.ocultarSalas, inventario: base.inventario, ocultarIds: base.ocultarIds, lodCaixaIds: base.lodCaixaIds }); ms = r && r.ms; } catch (e) { console.warn('[Construtor349] completo como está', e); } }
       if (!ms) ms = MS().gerar(m, Object.assign({ modo }, base));
       const js = MS().comoJs(ms), e = ms.estatisticas || {};
       resumo.push(modo + ': ' + (ms.predios || []).length + ' prédio(s), ' + (ms.salas || []).length + ' sala(s), ' + (ms.dispositivos || []).length + ' dispositivo(s), ' + ((e.caixasPerto || 0) + (e.caixasLonge || 0)).toLocaleString('pt-BR') + ' caixas');
-      if (G.znuny && G[modo]) por('extensao-znuny', 'mapas/' + js.nome, js.texto);
+      if (G.znuny && (G[modo] || modo === c.mapa)) por(pasta, 'mapas/' + js.nome, js.texto);
       if (G.requisitar && (modo === 'navegavel' || modo === c.mapa)) por('extensao-requisitar-servicos', 'mapas/' + js.nome, js.texto);
     }
-    /* outros institutos: um mapa navegável por instituto, do mapa do app escolhido para cada um */
+    /* outras unidades: um mapa navegável por unidade, do mapa do app escolhido para cada uma */
     const ids = [];
     if (G.requisitar) for (const [i, it] of (c.institutos || []).filter((x) => x && x.nome && x.mapaApp).entries()) {
       prog('gerando o mapa de ' + it.nome + '…'); let mi = null; try { mi = it.mapaApp === m.id ? m : await DB.getMap(it.mapaApp); } catch (e) { mi = null; }
@@ -112,8 +190,9 @@
     }
     if (G.requisitar) por('extensao-requisitar-servicos', 'config-assistente.js', textoConfig(configDaExtensao(c, ids)));
     if (!arquivos.length) throw new Error('nada marcado para gerar');
+    if (G.znuny && !znuny) { prog('montando a pasta ' + pasta + '…'); await pastaDoSistema(c, m, pasta, por); }
     /* saída: servidor grava direto; file:/// baixa um .zip com as pastas */
-    if (temServidor()) {
+    if (temServidor() && (znuny || !G.znuny)) {   /* [363ª, J] o servidor só grava nas pastas extensao-znuny e extensao-requisitar-servicos: outro sistema sai no .zip */
       const feitos = [];
       for (const a of arquivos) { prog('gravando ' + a.ext + '/' + a.caminho + '…'); const r = await SV().post({ acao: 'gravar-arquivo-extensao', extensao: a.ext, caminho: a.caminho, texto: a.texto }, { prazo: 180000 }); if (!r || !r.ok) throw new Error((r && r.erro) || 'o servidor não gravou ' + a.caminho); feitos.push(r.arquivo); }
       return { modo: 'servidor', arquivos: feitos, resumo };
@@ -121,7 +200,7 @@
     prog('compactando…');
     if (!window.JSZip) await new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'lib/jszip.min.js'; s.onload = ok; s.onerror = () => ko(new Error('não carregou lib/jszip.min.js')); document.head.appendChild(s); });
     const z = new JSZip(); arquivos.forEach((a) => z.file('extensoes/' + a.ext + '/' + a.caminho, a.texto));
-    z.file('LEIA-ME-extensoes.txt', 'Arquivos gerados pelo 🧩 Construtor de extensões do catalogacao-itens em ' + new Date().toLocaleString('pt-BR') + '.\r\n\r\nComo usar: descompacte este .zip DENTRO da pasta do app (a que tem o index.html), deixando substituir os arquivos das pastas\r\nextensoes\\extensao-znuny e extensoes\\extensao-requisitar-servicos. Depois recarregue a extensão no navegador (chrome://extensions › ⟳).\r\n\r\nArquivos:\r\n' + arquivos.map((a) => '  extensoes\\' + a.ext + '\\' + a.caminho.replace(/\//g, '\\')).join('\r\n') + '\r\n\r\n' + resumo.join('\r\n') + '\r\n');
+    z.file('LEIA-ME-extensoes.txt', 'Arquivos gerados pelo 🧩 Construtor de extensões do catalogacao-itens em ' + new Date().toLocaleString('pt-BR') + '.\r\n\r\nComo usar: descompacte este .zip DENTRO da pasta do app (a que tem o index.html), deixando substituir os arquivos das pastas\r\nextensoes\\' + pasta + ' e extensoes\\extensao-requisitar-servicos. Depois recarregue a extensão no navegador (chrome://extensions › ⟳).\r\n\r\nArquivos:\r\n' + arquivos.map((a) => '  extensoes\\' + a.ext + '\\' + a.caminho.replace(/\//g, '\\')).join('\r\n') + '\r\n\r\n' + resumo.join('\r\n') + '\r\n');
     const blob = await z.generateAsync({ type: 'blob', compression: 'DEFLATE' }), a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'extensoes-geradas-' + slug(nome) + '.zip'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 3000);
     return { modo: 'zip', arquivos: arquivos.map((x) => 'extensoes/' + x.ext + '/' + x.caminho), resumo, nome: a.download };
   }
@@ -132,10 +211,13 @@
     clearTimeout(tPrev); tPrev = setTimeout(async () => {
       const fr = J && J.el.querySelector('iframe.ce349-previa'); if (!fr || !fr.contentWindow || !previaPronta) return;
       const m = mapaAberto(); if (!m || !MS()) return;
-      const chave = m.id + '|' + (m.atualizadoEm || '') + '|' + (window.ExtNomes354 ? ExtNomes354.assinatura(m.id) : '') /* [354ª] nomes trocados */ + '|' + C.mapa + '|' + !!C.gerar.ocultarSalas + '|' + (C.instituto || '') + '|' + (C.gerar.inventario !== false) + '|' + ocultosDe(m, C).join(',') /* [358ª] */;
-      if (!mapaPrevia || mapaPrevia.chave !== chave) { const modo = C.mapa === 'extremo' ? 'extremo' : 'navegavel'; mapaPrevia = { chave, ms: MS().gerar(m, { modo, itens: await itensDoApp(), nome: C.instituto || m.nome, ocultarIds: ocultosDe(m, C), ocultarSalas: !!C.gerar.ocultarSalas, inventario: C.gerar.inventario !== false ? (m.inventarioRede344 || []) : undefined }) }; novoMapa = true; }
-      const c = configDaExtensao(C); c.institutos = [];   /* na prévia vale o mapa aberto (os outros institutos entram só na geração) */
-      try { fr.contentWindow.postMessage({ rs349: 'config', config: c, mapa: novoMapa ? mapaPrevia.ms : null, servicos: SERVICOS_PREVIA, passo: 0 }, '*'); } catch (e) { /* ignora */ }
+      const chave = m.id + '|' + (m.atualizadoEm || '') + '|' + (window.ExtNomes354 ? ExtNomes354.assinatura(m.id) : '') /* [354ª] nomes trocados */ + '|' + C.mapa + '|' + !!C.gerar.ocultarSalas + '|' + (C.instituto || '') + '|' + (C.gerar.inventario !== false) + '|' + ocultosDe(m, C).join(',') /* [358ª] */ + '|' + JSON.stringify(qualidade()) + '|' + JSON.stringify([C.lodTipos, C.lodIds]) /* [363ª, J] */;
+      if (!mapaPrevia || mapaPrevia.chave !== chave) { const modo = C.mapa === 'extremo' || C.mapa === 'completo' ? C.mapa : 'navegavel'; mapaPrevia = { chave, ms: MS().gerar(m, { modo, itens: await itensDoApp(), nome: C.instituto || m.nome, ocultarIds: ocultosDe(m, C), lodCaixaIds: lodCaixaIds(m, C), ocultarSalas: !!C.gerar.ocultarSalas, inventario: C.gerar.inventario !== false ? (m.inventarioRede344 || []) : undefined }) }; novoMapa = true; }
+      /* [362ª] as outras unidades entram na prévia com os seus mapas (antes a lista ia vazia e o mapa escolhido não aparecia) */
+      const unid = (C.institutos || []).filter((x) => x && x.nome && x.mapaApp), mapas = {}, ids = [];
+      for (const it of unid) { const id = slug(it.nome) + '-navegavel'; ids.push(id); if (it.mapaApp === m.id) { mapas[id] = mapaPrevia.ms; continue; } const ch2 = it.mapaApp; if (!mapasPrevia[ch2]) { try { const mi = await DB.getMap(it.mapaApp); if (mi) mapasPrevia[ch2] = MS().gerar(mi, { modo: 'navegavel', itens: await itensDoApp(), nome: it.nome, inventario: true }); } catch (e) { /* ignora */ } } if (mapasPrevia[ch2]) mapas[id] = mapasPrevia[ch2]; }
+      const c = configDaExtensao(C, ids); c.institutos = (c.institutos || []).filter((x) => mapas[x.mapa]);
+      try { fr.contentWindow.postMessage({ rs349: 'config', config: c, mapa: novoMapa ? mapaPrevia.ms : null, mapas, servicos: SERVICOS_PREVIA, passo: 0 }, '*'); } catch (e) { /* ignora */ }
     }, 350);
   }
   window.addEventListener('message', (ev) => { const fr = J && J.el.querySelector('iframe.ce349-previa'); if (!fr || ev.source !== fr.contentWindow) return; if (ev.data && ev.data.rs349 === 'pronto') { previaPronta = true; mapaPrevia = null; previa(true); } });
@@ -152,29 +234,125 @@
       + '.ce349 .dica{font-size:12px;color:var(--text-dim,#9aa4b2);margin:2px 0 6px}.ce349 .cartao{border:1px solid var(--border,#3a4250);border-radius:8px;padding:8px;margin:6px 0}.ce349 .linha{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}'
       + '.ce349 .cRod{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 12px;border-top:1px solid var(--border,#3a4250)}.ce349 .cRod .msg{flex:1;min-width:160px;font-size:12px;color:var(--text-dim,#9aa4b2)}'
       + '.ce349 iframe.ce349-previa{flex:1;border:0;width:100%;background:#bcd3ea}.ce349 .cDirCab{padding:6px 10px;font-size:12px;color:var(--text-dim,#9aa4b2);border-bottom:1px solid var(--border,#3a4250)}.ce349 pre.log{white-space:pre-wrap;font:12px/1.45 ui-monospace,Consolas,monospace;background:var(--bg,#171a1f);border:1px solid var(--border,#3a4250);border-radius:6px;padding:8px;max-height:220px;overflow:auto}'
+      + '.ce349.ce363lod{left:auto;right:2%;top:8%;transform:none;width:min(520px,96vw);height:min(80vh,720px);z-index:10056}.ce363lod .lTipo{border-bottom:1px solid var(--border,#3a4250);padding:2px 0}.ce363lod select{width:auto!important;max-width:180px}'
       + '@media (max-width:900px){.ce349 .cMeio{flex-direction:column}.ce349 .cEsq{width:100%;max-width:none;border-right:0;border-bottom:1px solid var(--border,#3a4250);max-height:55%}}';
     document.head.appendChild(s);
   }
   const ck = (rot, caminho, dica) => { const v = caminho.split('.').reduce((o, k) => (o == null ? o : o[k]), C); return '<label class="k"><input type="checkbox" data-c="' + caminho + '"' + (v ? ' checked' : '') + '><span>' + rot + (dica ? '<br><span class="dica">' + dica + '</span>' : '') + '</span></label>'; };
   const tx = (rot, caminho, ph, tipo) => { const v = caminho.split('.').reduce((o, k) => (o == null ? o : o[k]), C); return '<label class="c"><span>' + rot + '</span><input type="' + (tipo || 'text') + '" data-c="' + caminho + '" value="' + esc(v == null ? '' : v) + '"' + (ph ? ' placeholder="' + esc(ph) + '"' : '') + (tipo === 'number' ? ' step="any"' : '') + '></label>'; };
+  /* [362ª] 🧭 Passos: modelo, duas listas (Onde fixa na ordem do mapa; O quê arrastável), excluir/voltar/restaurar, catálogo, descrição */
+  function passosOque() {
+    const U = C.usar, base = C.modelo === 'eixos' ? ['area', 'categoria', 'item'] : ['espec'];
+    const L = base.concat(['servico']).concat(C.extras.map((x) => x.id)), ord = C.ordemOque || [], pos = (k) => { const i = ord.indexOf(k); return i < 0 ? 900 + L.indexOf(k) : i; };
+    return L.sort((a, b) => pos(a) - pos(b)).map((k) => ({ k, extra: C.extras.find((x) => x.id === k) || null, ativo: k === 'item' || !!C.extras.find((x) => x.id === k) || U[k] !== false }));
+  }
+  function abaPassos(nm) {
+    const U = C.usar, P = C.passos, eix = C.modelo === 'eixos';
+    const linha = (num, rot, campo, k, fixo, dica, arrasta, extra) => { const fora = k && U[k] === false && !extra;
+      return '<div class="cartao pq362' + (fora ? ' fora' : '') + '" data-pk="' + esc(k || '') + '"' + (arrasta && !fora ? ' draggable="true"' : '') + ' style="padding:6px 8px;margin:4px 0' + (fora ? ';opacity:.45' : '') + '"><div class="linha" style="margin:0">'
+        + '<span class="pq-alca" title="' + (arrasta ? 'Arraste para mudar a ordem' : 'A ordem do Onde segue o mapa: unidade › edificação › ambiente › posto') + '" style="cursor:' + (arrasta && !fora ? 'grab' : 'not-allowed') + ';opacity:' + (arrasta ? 1 : 0.35) + ';user-select:none">⠿</span><b style="min-width:22px">' + num + '</b>'
+        + (extra ? '<input type="text" data-x="' + C.extras.indexOf(extra) + '" data-k="nome" value="' + esc(extra.nome || '') + '" placeholder="Nome do passo" style="flex:1">' : '<input type="text" data-c="' + (campo === 'instituto' ? 'instituto' : 'passos.' + campo) + '" value="' + esc((campo === 'instituto' ? C.instituto : P[campo]) || '') + '" placeholder="' + esc(rot) + '" style="flex:1"' + (fora ? ' disabled' : '') + '>')
+        + (fixo ? '<span class="dica" style="margin:0" title="Passo obrigatório">fixo</span>' : extra ? '<button type="button" class="btn secondary sm" data-a="x-tira" data-i="' + C.extras.indexOf(extra) + '" title="Excluir este passo">🗑</button>' : fora ? '<button type="button" class="btn secondary sm" data-a="p-volta" data-k="' + k + '" title="Voltar com este passo">↺</button>' : '<button type="button" class="btn secondary sm" data-a="p-tira" data-k="' + k + '" title="Excluir este passo">🗑</button>')
+        + '</div>' + (dica ? '<div class="dica" style="margin:3px 0 0 30px">' + dica + '</div>' : '')
+        + (extra ? '<div style="margin-left:30px"><input type="text" data-x="' + C.extras.indexOf(extra) + '" data-k="dica" value="' + esc(extra.dica || '') + '" placeholder="Pergunta mostrada (opcional)" style="margin-top:4px"><textarea data-x="' + C.extras.indexOf(extra) + '" data-k="opcoes" placeholder="Uma opção por linha" style="margin-top:4px;min-height:54px">' + esc((extra.opcoes || []).join('\n')) + '</textarea></div>' : '') + '</div>'; };
+    let n = 0; const N = () => ++n + ' —';
+    const onde = linha(N(), 'Unidade', 'instituto', null, true, 'o nome da unidade (vazio = o nome do mapa: ' + esc(nm) + ')')
+      + linha(N(), eix ? 'Bloco' : 'Edificação', 'predio', null, true, 'os prédios/blocos do mapa')
+      + linha(U.salas === false ? '·' : N(), 'Ambiente', 'sala', 'salas', false, U.salas === false ? 'excluído: da edificação vai direto ao andar inteiro' : 'as salas achadas pelas paredes')
+      + linha(U.posto === false ? '·' : N(), eix ? 'Posto (opcional)' : 'Posto de trabalho', 'mesa', 'posto', false, U.posto === false ? 'excluído: do ambiente vai direto ao "O quê"' : 'a mesa ou o equipamento no ambiente' + (U.mesa === false ? '' : '; com mais de um equipamento na mesa, um passo para escolher qual'))
+      + (U.posto === false ? '' : '<label class="k" style="margin:0 0 4px 30px"><input type="checkbox" data-c="usar.mesa"' + (U.mesa !== false ? ' checked' : '') + '><span>Escolher o equipamento quando a mesa tem vários (desligado: cada equipamento aparece direto)</span></label>');
+    const oque = passosOque().map((p) => { const nomes = { espec: 'Categoria (o problema, por tipo de equipamento)', area: 'Área responsável', categoria: 'Categoria', item: 'Serviço / Ativo', servico: 'Serviço (lido da página do sistema de chamados)' };
+      const dicas = { espec: 'as listas da aba 📋 Listas', area: 'TI, Manutenção predial, Limpeza…', categoria: 'Hardware, Rede, Elétrica…', item: 'o que precisa ser feito (catálogo abaixo)', servico: 'para qual serviço do sistema de chamados vai o pedido' };
+      return p.extra ? linha(N(), 'Passo a mais', '', p.k, false, 'uma lista de opções; a escolha entra na descrição', true, p.extra) : linha(p.ativo ? N() : '·', nomes[p.k], p.k, p.k === 'item' ? null : p.k, p.k === 'item', p.ativo ? dicas[p.k] : 'excluído', true); }).join('');
+    return '<h4>Modelo dos passos</h4><label class="c"><span>Modelo</span><select data-modelo="1"><option value="classico"' + (eix ? '' : ' selected') + '>Clássico: Unidade › Edificação › Ambiente › Posto de trabalho › Categoria / Serviço</option><option value="eixos"' + (eix ? ' selected' : '') + '>Dois eixos: Onde (Unidade › Bloco › Ambiente › Posto) + O quê (Área › Categoria › Serviço/Ativo)</option></select></label>'
+      + tx('Título do assistente', 'titulo') + tx('Prefixo das edificações', 'sala.prefixoPredio', 'Prédio') + '<p class="dica">O prefixo entra na frente de nomes curtos ("L" vira "Prédio L"). Vazio = sem prefixo.</p>'
+      + '<h4>📍 Onde (árvore de localização)</h4>' + onde
+      + '<h4>🧾 O quê ' + (eix ? '(catálogo de serviços)' : '') + ' — arraste ⠿ para reordenar</h4><div data-lista-oque="1">' + oque + '</div>'
+      + '<button type="button" class="btn secondary sm" data-a="x-mais" title="Acrescenta um passo com uma lista de opções (a escolha entra na descrição do pedido)">＋ Passo</button>'
+      + '<h4>🏁 Fim</h4>' + linha('✓', 'Descrição', 'descricao', 'descricao', false, U.descricao === false ? 'fora da barra: a descrição aparece no último passo' : 'o texto pronto para copiar — aparece na barra de passos acima da prévia, com ou sem o passo do serviço')
+      + '<div class="linha"><button type="button" class="btn secondary sm" data-a="p-restaura" title="Volta todos os passos excluídos, os nomes e a ordem de fábrica do modelo (os passos a mais ficam)">↺ Restaurar os passos</button></div>'
+      + (eix ? '<h4>Catálogo de serviços (O quê)</h4><p class="dica">Uma linha por serviço/ativo: <b>Área &gt; Categoria &gt; Serviço</b>. Ex.: TI &gt; Hardware &gt; Computador não liga.</p><textarea data-cat="1" style="min-height:180px">' + esc((C.catalogo || []).join('\n')) + '</textarea><div class="linha"><button type="button" class="btn secondary sm" data-a="cat-pad">Voltar ao catálogo de exemplo</button></div>' : '');
+  }
+  function ligarArrastoPassos(cp) {
+    const lista = cp.querySelector('[data-lista-oque]'); if (!lista) return; let pego = null;
+    lista.querySelectorAll('.pq362[draggable="true"]').forEach((el) => {
+      el.addEventListener('dragstart', (e) => { pego = el.dataset.pk; el.style.opacity = '.5'; try { e.dataTransfer.setData('text/plain', pego); e.dataTransfer.effectAllowed = 'move'; } catch (er) { /* ignora */ } });
+      el.addEventListener('dragend', () => { el.style.opacity = ''; pego = null; lista.querySelectorAll('.pq362').forEach((x) => { x.style.borderTop = ''; }); });
+      el.addEventListener('dragover', (e) => { if (!pego) return; e.preventDefault(); lista.querySelectorAll('.pq362').forEach((x) => { x.style.borderTop = ''; }); el.style.borderTop = '3px solid var(--accent,#6aa9ff)'; });
+      el.addEventListener('drop', (e) => { e.preventDefault(); const alvo = el.dataset.pk; if (!pego || pego === alvo) return; moverPasso(pego, alvo); });
+    });
+  }
+  function moverPasso(k, antes) { const ord = passosOque().map((p) => p.k).filter((x) => x !== k); let i = ord.indexOf(antes); if (i < 0) i = ord.length; ord.splice(i, 0, k); C.ordemOque = ord; guardar(); desenhar(); }
+  /* [363ª, J] sistema de chamados: escolhe o nome e o conteúdo da pasta técnica */
+  function sistemaHTML() {
+    const S = sistemaDe(C);
+    return '<h4>🎫 Sistema de chamados</h4><label class="c"><span>Gerar a pasta técnica para</span><select data-c="sistema">' + SISTEMAS363.map((x) => '<option value="' + x[0] + '"' + (S[0] === x[0] ? ' selected' : '') + '>' + esc(x[1]) + '</option>').join('') + '</select></label>'
+      + (S[0] === 'outro' ? tx('Nome do sistema', 'sistemaNome', 'ex.: Sistema de Chamados da Reitoria') : '')
+      + '<p class="dica">Pasta: <b>extensoes/' + esc(pastaTecnica(C)) + '</b>. ' + esc(S[3]) + (S[0] === 'znuny' ? '' : ' Leva os mapas, o visualizador (página à parte), o inventário em CSV e um LEIA-ME; sai sempre no .zip.') + '</p>';
+  }
+  /* [363ª, J] "verifique a coerência entre os botões dessa seção. Aparentemente, habilitar ou desabilitar o botão 'Extremo lowpoly' não está
+   * surtindo efeito." — as caixas "Navegável / Extremo lowpoly / Completo" só escolhiam QUAIS ARQUIVOS a mais iam para a pasta técnica; a
+   * prévia e o assistente usavam outro campo (aba 🏛️ Unidades e mapa › Versão), que ficava em "Navegável". Agora a versão é escolhida aqui
+   * (vale para a prévia, para o assistente e sai sempre nos arquivos), com o LOD geral e o botão da janela 📋 LOD por objeto. */
+  function qualidadeHTML() {
+    const V = [['navegavel', 'Navegável', 'detalhado até 20 m da câmera, leve ao longe (padrão; é o que a prévia mostrava até agora)'], ['extremo', 'Extremo lowpoly', 'só as paredes de fora, lajes e telhado; equipamentos com 1 a 4 caixas (o mais leve)'], ['completo', 'Completo', 'o mapa como ele é: cada objeto inteiro; ao gerar, com todas as peças do 3D (uma planta com todas as superfícies)']];
+    const nLod = Object.keys(C.lodTipos || {}).length + Object.keys(C.lodIds || {}).length, det = C.detalhe == null ? 5 : C.detalhe;
+    return '<h4>🎨 Qualidade do mapa gerado</h4><p class="dica">A versão escolhida vale para a prévia ao lado, para o assistente e sai sempre nos arquivos.</p>'
+      + V.map(([k, t, d]) => '<label class="k"><input type="radio" name="ce363versao" data-c="mapa" value="' + k + '"' + (C.mapa === k ? ' checked' : '') + '><span><b>' + t + '</b><br><span class="dica">' + d + '</span></span></label>').join('')
+      + ckQ()
+      + '<label class="c" title="O mesmo controle da barra ⚡ Fluidez ⇄ Detalhe 🔍 das extensões (o valor inicial dela): 0 = prédios como caixas, 10 = todos os objetos com todos os detalhes"><span>📉 Nível de detalhe (LOD) geral</span><span class="linha" style="margin:0"><input type="range" min="0" max="10" step="1" data-c="detalhe" value="' + det + '" style="flex:1"><b data-i="det">' + det + '</b></span></label>'
+      + '<div class="linha"><button type="button" class="btn secondary sm" data-a="lod-janela" title="Abre uma janela à parte com a lista dos objetos do mapa por tipo: cada tipo (ou cada objeto) segue a versão, vira uma caixa simples ou fica fora do mapa gerado">📋 LOD por objeto…</button><span class="dica">' + (nLod ? nLod + ' regra(s) definida(s)' : 'nenhuma regra: todos seguem a versão') + '</span></div>'
+      + '<h4>Versões a mais na pasta técnica</h4><div class="linha">' + ck('Navegável', 'gerar.navegavel') + ck('Extremo lowpoly', 'gerar.extremo') + ck('Completo', 'gerar.completo') + '</div><p class="dica">Além da versão escolhida acima, que sai sempre: o sistema de chamados pode trocar de versão pela barra ⚡ Fluidez ⇄ Detalhe 🔍. O completo monta o mapa inteiro no "Ver em 3D" antes (leva mais tempo).</p>';
+  }
+  /* [363ª, J] janela à parte 📋 LOD por objeto (para não poluir a janela do construtor) */
+  let lodJ = null, lodFiltro = '', lodAbertos = new Set();
+  function rotuloTipo(t) { const R = window.ObjDet && ObjDet.REG && ObjDet.REG[t], OT = window.ObjectTypes && ObjectTypes.get ? ObjectTypes.get(t) : null, P = window.OBJECT3D_PROFILES && OBJECT3D_PROFILES[t]; return String((R && R.rotulo) || (OT && (OT.label || OT.nome)) || (P && (P.label || P.nome)) || t).split(' (')[0].slice(0, 60); }
+  const SEL_LOD = (v, attr) => '<select ' + attr + '>' + [['', 'Segue a versão'], ['caixa', 'Caixa simples'], ['oculto', 'Oculto (fora do mapa)']].map(([k, t]) => '<option value="' + k + '"' + ((v || '') === k ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>';
+  function desenharLod() {
+    if (!lodJ) return; const m = mapaAberto(), por = {}, f = lodFiltro.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+    (m && m.objects || []).forEach((o) => { if (!o || !o.tipo) return; (por[o.tipo] = por[o.tipo] || []).push(o); });
+    const tipos = Object.keys(por).map((t) => ({ t, rot: rotuloTipo(t), n: por[t].length })).filter((x) => !f || (x.rot + ' ' + x.t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().includes(f)).sort((a, b) => a.rot.localeCompare(b.rot, 'pt-BR'));
+    lodJ.querySelector('.lCorpo').innerHTML = tipos.length ? tipos.map((x) => '<div class="lTipo"><div class="linha" style="margin:2px 0"><button type="button" class="btn secondary sm" data-lab="' + esc(x.t) + '" title="Mostrar os objetos deste tipo">' + (lodAbertos.has(x.t) ? '▾' : '▸') + '</button><span style="flex:1"><b>' + esc(x.rot) + '</b> <span class="dica">' + esc(x.t) + ' · ' + x.n + '</span></span>' + SEL_LOD(C.lodTipos[x.t], 'data-lt="' + esc(x.t) + '"') + '</div>'
+      + (lodAbertos.has(x.t) ? '<div style="margin:0 0 6px 30px">' + por[x.t].slice(0, 300).map((o) => '<div class="linha" style="margin:2px 0"><span style="flex:1;font-size:12px">' + esc(o.nome || o.texto3d && o.texto3d.texto || o.id) + ' <span class="dica">' + esc(o.id) + '</span></span>' + SEL_LOD(C.lodIds[o.id], 'data-lo="' + esc(o.id) + '"') + '</div>').join('') + (por[x.t].length > 300 ? '<div class="dica">… e mais ' + (por[x.t].length - 300) + '</div>' : '') + '</div>' : '') + '</div>').join('') : '<p class="dica">Nenhum objeto' + (f ? ' com esse nome' : ' no mapa aberto') + '.</p>';
+  }
+  function abrirLod() {
+    if (lodJ && lodJ.isConnected) { lodJ.remove(); lodJ = null; return; }
+    const el = document.createElement('div'); el.className = 'ce349 ce363lod'; el.setAttribute('role', 'dialog');
+    el.innerHTML = '<div class="cCab"><b>📋 LOD por objeto</b><span class="cSub">mapa gerado para as extensões</span><span style="flex:1"></span><button type="button" class="icon-btn sm" data-l="fechar" title="Fechar">✕</button></div>'
+      + '<div style="padding:8px 12px;border-bottom:1px solid var(--border,#3a4250)"><p class="dica" style="margin:0 0 6px">Cada tipo de objeto (ou cada objeto, em ▸) <b>segue a versão</b> escolhida, vira uma <b>caixa simples</b> (no Completo, em vez de todas as peças; no Navegável e no Extremo o objeto já é uma caixa) ou fica <b>oculto</b> (não entra no mapa gerado). O que vale para o objeto ganha do que vale para o tipo.</p><div class="linha" style="margin:0"><input type="text" data-l="filtro" placeholder="🔎 filtrar por nome ou tipo" value="' + esc(lodFiltro) + '" style="flex:1"><button type="button" class="btn secondary sm" data-l="zera" title="Apaga todas as regras: todos os objetos seguem a versão">Todos seguem a versão</button></div></div>'
+      + '<div class="lCorpo" style="flex:1;overflow:auto;padding:8px 12px"></div>';
+    document.body.appendChild(el); lodJ = el;
+    ['pointerdown', 'mousedown', 'wheel', 'keydown', 'keyup'].forEach((t) => el.addEventListener(t, (e) => e.stopPropagation()));
+    try { if (window.JanelaArrastavel) JanelaArrastavel.ligar(el, el.querySelector('.cCab'), {}); } catch (e) { /* ignora */ }
+    const mudouLod = () => { guardar(); mapaPrevia = null; previa(true); if (J && aba === 'gerar') desenhar(); };
+    el.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-l],[data-lab]'); if (!b) return;
+      if (b.dataset.lab) { const t = b.dataset.lab; if (lodAbertos.has(t)) lodAbertos.delete(t); else lodAbertos.add(t); desenharLod(); return; }
+      if (b.dataset.l === 'fechar') { el.remove(); lodJ = null; }
+      else if (b.dataset.l === 'zera') { if (!window.confirm('Apagar todas as regras de LOD por objeto?')) return; C.lodTipos = {}; C.lodIds = {}; mudouLod(); desenharLod(); }
+    });
+    el.addEventListener('input', (e) => { if (e.target.dataset.l === 'filtro') { lodFiltro = e.target.value; desenharLod(); } });
+    el.addEventListener('change', (e) => {
+      const i = e.target; if (i.dataset.lt != null) { if (i.value) C.lodTipos[i.dataset.lt] = i.value; else delete C.lodTipos[i.dataset.lt]; mudouLod(); }
+      else if (i.dataset.lo != null) { if (i.value) C.lodIds[i.dataset.lo] = i.value; else delete C.lodIds[i.dataset.lo]; mudouLod(); }
+    });
+    desenharLod();
+  }
   function corpo() {
     const m = mapaAberto(), nm = (m && m.nome) || '—';
-    if (aba === 'gerar') return '<h4>Um botão gera tudo</h4><p class="dica">Do mapa aberto (<b>' + esc(nm) + '</b>) saem os mapas das extensões e a configuração do assistente. ' + (temServidor() ? 'O app está aberto por um servidor: os arquivos são gravados direto nas pastas das extensões.' : 'O app está aberto por file:///: sai um .zip com as pastas, para descompactar dentro da pasta do app.') + '</p>'
+    if (aba === 'arvore') return window.ArvoreEscolhas365 ? ArvoreEscolhas365.html(C) : '<p class="dica">Editor da árvore indisponível.</p>';   /* [365ª, lote 9] editor visual da árvore de escolhas (js/construtor-arvore-365.js) */
+    if (aba === 'gerar') return '<div class="cartao" style="background:rgba(106,169,255,.08)"><b>Como usar</b><ol style="margin:4px 0 0 18px;padding:0;font-size:12.5px;line-height:1.5"><li>Em <b>🧭 Passos</b>, escolha o modelo (clássico ou dois eixos), troque os nomes e exclua o que não usar.</li><li>Confira a prévia ao lado (ela muda na hora).</li><li>Clique em <b>⚡ Gerar tudo</b>.</li></ol></div><h4>Um botão gera tudo</h4><p class="dica">Do mapa aberto (<b>' + esc(nm) + '</b>) saem os mapas das extensões e a configuração do assistente. ' + (temServidor() ? 'O app está aberto por um servidor: os arquivos são gravados direto nas pastas das extensões.' : 'O app está aberto por file:///: sai um .zip com as pastas, para descompactar dentro da pasta do app.') + '</p>'
       + '<div class="linha"><button type="button" class="btn" data-a="padrao" style="font-size:14px;padding:8px 14px">⚡ Gerar tudo (padrão)</button><button type="button" class="btn secondary" data-a="gerar">Gerar com as configurações desta janela</button></div>'
-      + '<h4>O que gerar</h4>' + ck('🗺️ Extensão "Mapa e inventário de rede para o Znuny"', 'gerar.znuny', 'mapas/if-navegavel.js, if-extremo.js e if-completo.js') + ck('🧭 Extensão "Requisitar serviços pelo mapa"', 'gerar.requisitar', 'o mapa e o config-assistente.js (nomes, passos, listas e botões)')
-      + '<h4>Versões do mapa (Znuny)</h4><div class="linha">' + ck('Navegável', 'gerar.navegavel') + ck('Extremo lowpoly', 'gerar.extremo') + ck('Completo (todos os objetos, como está no 3D)', 'gerar.completo') + '</div><p class="dica">O completo monta o mapa inteiro no "Ver em 3D" antes (leva mais tempo). Nas extensões, a barra ⚡ Fluidez ⇄ Detalhe 🔍 escolhe o quanto desenhar.</p>'
+      + '<h4>O que gerar</h4>' + ck('🗺️ Extensão "Mapa e inventário de rede para o sistema de chamados"', 'gerar.znuny', 'para o sistema de chamados (Znuny, CAU, GLPI…): mapas/if-navegavel.js, if-extremo.js e if-completo.js (pasta extensoes/extensao-znuny)') + ck('🧭 Extensão "Requisitar serviços pelo mapa"', 'gerar.requisitar', 'o mapa e o config-assistente.js (nomes, passos, listas e botões)')
+      + sistemaHTML()
+      + qualidadeHTML()
       + '<h4>Conteúdo</h4>' + ck('Incluir os dispositivos cadastrados (🖧 Dispositivos)', 'gerar.inventario', 'além dos equipamentos postos no mapa (PCs, impressoras, racks…), os cadastrados no inventário do mapa') + ck('Ocultar as salas dos prédios', 'gerar.ocultarSalas', 'o mapa sai sem as paredes de dentro e sem a lista de salas (padrão: desligado)')
       + '<pre class="log" data-i="log" style="display:none"></pre>';
     /* [350ª] "no '1 - conjunto', deve ser o que atualmente está no campo 'Nome do instituto'" · "O campo 'Passo acima (outros institutos)' parece
      * estar sem função" (só vale com 2 ou mais institutos: foi para a aba Institutos) · "Ao clicar no botão '+ Passo', em vez de aparecer o
      * número na sequência, por exemplo '7 - novo passo' [...] acabam ficando entre o 5 e o 6, em vez de ficar no final" — os passos a mais são
      * numerados (7, 8…) e vêm depois do 6 no assistente. */
-    if (aba === 'nomes') { const nOff = 6;
-      return '<h4>Nomes</h4>' + tx('Título do assistente', 'titulo') + tx('Prefixo dos prédios', 'sala.prefixoPredio', 'Prédio')
-      + '<p class="dica">O prefixo entra na frente de prédios com nome curto ("L" vira "Prédio L"). Deixe vazio para não usar.</p><h4>Os passos, na ordem</h4>' + tx('1 — conjunto (nome do instituto)', 'instituto', nm + ' (o nome do mapa)') + tx('2 — prédio', 'passos.predio') + tx('3 — sala', 'passos.sala') + tx('4 — mesa / equipamento', 'passos.mesa') + tx('5 — especificação', 'passos.espec') + tx('6 — serviço', 'passos.servico')
-      + C.extras.map((x, i) => '<div class="cartao"><div class="linha"><b style="min-width:26px">' + (nOff + i + 1) + ' —</b><input type="text" data-x="' + i + '" data-k="nome" value="' + esc(x.nome || '') + '" placeholder="Nome do passo" style="flex:1"><button type="button" class="btn secondary sm" data-a="x-sobe" data-i="' + i + '" title="Mais cedo">↑</button><button type="button" class="btn secondary sm" data-a="x-desce" data-i="' + i + '" title="Mais tarde">↓</button><button type="button" class="btn secondary sm" data-a="x-tira" data-i="' + i + '" title="Tirar o passo">🗑</button></div><input type="text" data-x="' + i + '" data-k="dica" value="' + esc(x.dica || '') + '" placeholder="Pergunta mostrada (opcional)"><textarea data-x="' + i + '" data-k="opcoes" placeholder="Uma opção por linha" style="margin-top:4px;min-height:64px">' + esc((x.opcoes || []).join('\n')) + '</textarea></div>').join('')
-      + '<button type="button" class="btn secondary sm" data-a="x-mais" title="Acrescenta o passo ' + (nOff + C.extras.length + 1) + ' (uma lista de opções; a escolha entra na descrição do pedido)">＋ Passo ' + (nOff + C.extras.length + 1) + '</button>'
-      + '<h4>Passos opcionais</h4>' + ck('Passo das salas (3)', 'usar.salas', 'desligado: do prédio vai direto ao andar inteiro') + ck('Passo do serviço (6: os serviços lidos da página)', 'usar.servico', 'desligado: o 6 vira só a descrição pronta para copiar'); }
+    if (aba === 'nomes') return abaPassos(nm);
     if (aba === 'salas') return listaSalas() + painelObjSalas() + '<h4>O que conta como sala</h4><p class="dica">As salas são achadas pelas paredes de cada andar (cômodos fechados). Os nomes vêm do cômodo nomeado no app ou de um texto 3D curto dentro dele.</p>'
       + tx('Área mínima (m²)', 'sala.areaMin', '0 = sem mínimo', 'number') + tx('Área máxima (m²)', 'sala.areaMax', '0 = sem máximo', 'number') + ck('Só as salas com nome', 'sala.soComNome', 'as que ficariam "Sala 1", "Sala 2"… não aparecem') + ck('Sem salas no andar: oferecer o andar inteiro', 'sala.andarInteiro')
       + '<h4>Mesas</h4><label class="c"><span>Agrupar os equipamentos</span><select data-c="sala.agrupar">' + [['distancia', 'Pela distância (campo abaixo)'], ['mesas', 'Pelas mesas do mapa (cada mesa é uma)']].map(([v, t]) => '<option value="' + v + '"' + ((C.sala.agrupar || 'distancia') === v ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></label>'
@@ -187,7 +365,7 @@
     if (aba === 'espec') { const T = (window.InventarioRede342 && InventarioRede342.TIPOS) || [], R = (window.InventarioRede342 && InventarioRede342.ROTULO) || {};
       const nomeL = (k) => (C.nomesEspec[k] || (GRUPOS.find((g) => g[0] === k) || [0, k])[1]);
       const chaves = GRUPOS.map((g) => g[0]).concat(Object.keys(C.especificacao).filter((k) => !GRUPOS.some((g) => g[0] === k)));
-      return '<h4>Lista da especificação</h4><p class="dica">Uma linha por problema (o que a pessoa escolhe no passo "' + esc(C.passos.espec) + '"). Cada tipo de equipamento usa uma lista.</p>'
+      return (C.modelo === 'eixos' ? '<div class="cartao" style="background:rgba(250,204,21,.08)">No modelo <b>dois eixos</b>, o "O quê" vem do <b>catálogo de serviços</b> (Área › Categoria › Serviço). Edite-o aqui em <b>🌳 Árvore</b>, arrastando, renomeando e acrescentando ramos. As listas abaixo valem no modelo clássico.<div class="linha"><button type="button" class="btn sm" data-aba="arvore">🌳 Editar a árvore do "O quê"</button></div></div>' : '<div class="linha"><button type="button" class="btn secondary sm" data-aba="arvore" title="As mesmas listas, como árvore: arrastar entre listas, renomear, acrescentar">🌳 Ver e editar como árvore</button></div>') + '<h4>Lista da especificação</h4><p class="dica">Uma linha por problema (o que a pessoa escolhe no passo "' + esc(C.passos.espec) + '"). Cada tipo de equipamento usa uma lista.</p>'
       + chaves.map((k) => { const prop = !GRUPOS.some((g) => g[0] === k), tipos = T.filter((t) => C.grupoTipo[t] === k);
         return '<div class="cartao">' + (prop ? '<div class="linha"><input type="text" data-en="' + esc(k) + '" value="' + esc(nomeL(k)) + '" style="flex:1;font-weight:700" title="Nome da lista"><button type="button" class="btn secondary sm" data-a="esp-tira" data-e="' + esc(k) + '" title="Excluir a lista">🗑</button></div>' : '<b>' + nomeL(k) + '</b>')
           + '<textarea data-e="' + esc(k) + '" style="margin-top:4px">' + esc((C.especificacao[k] || []).map((x) => x[0]).join('\n')) + '</textarea>'
@@ -195,11 +373,11 @@
       + '<div class="linha"><button type="button" class="btn secondary sm" data-a="esp-mais">＋ Especificação (lista nova)</button><button type="button" class="btn secondary sm" data-a="espec-pad">Voltar às listas de fábrica</button></div>'; }
     if (aba === 'inst') return '<h4>Mapa usado pelo assistente</h4><label class="c"><span>Versão</span><select data-c="mapa">' + [['navegavel', 'Navegável (padrão)'], ['extremo', 'Extremo lowpoly'], ['completo', 'Completo (todos os objetos)']].map(([v, t]) => '<option value="' + v + '"' + (C.mapa === v ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></label>'
       + '<label class="c"><span>Barra de detalhe (0–10)</span><input type="number" data-c="detalhe" min="0" max="10" step="1" value="' + (C.detalhe == null ? '' : C.detalhe) + '" placeholder="vazio = 5"></label><p class="dica">0 = mais fluido (prédios como caixas); 10 = todos os objetos com todos os detalhes. Na extensão a barra fica em ⚙.</p>'
-      + '<h4>Outros institutos (um passo antes)</h4><p class="dica">Com dois ou mais, o assistente começa por um passo de escolha do instituto; cada um usa um mapa guardado no app. Com a lista vazia (ou um só), esse passo não existe e vale só o mapa aberto.</p>' + tx('Nome desse passo', 'passos.campus', 'Instituição')
-      + C.institutos.map((x, i) => '<div class="cartao"><div class="linha"><input type="text" data-n="' + i + '" data-k="nome" value="' + esc(x.nome || '') + '" placeholder="Nome do instituto" style="flex:1"><button type="button" class="btn secondary sm" data-a="n-tira" data-i="' + i + '">🗑</button></div><label class="c"><span>Mapa do app</span><select data-n="' + i + '" data-k="mapaApp"><option value="">— escolha —</option>' + mapasApp.map((mm) => '<option value="' + esc(mm.id) + '"' + (x.mapaApp === mm.id ? ' selected' : '') + '>' + esc(mm.nome || mm.id) + '</option>').join('') + '</select></label><label class="c"><span>Endereço (opcional)</span><input type="text" data-n="' + i + '" data-k="endereco" value="' + esc(x.endereco || '') + '"></label><div class="linha"><label>Latitude <input type="number" step="any" data-n="' + i + '" data-k="lat" value="' + esc(x.lat == null ? '' : x.lat) + '"></label><label>Longitude <input type="number" step="any" data-n="' + i + '" data-k="lng" value="' + esc(x.lng == null ? '' : x.lng) + '"></label></div></div>').join('')
-      + '<button type="button" class="btn secondary sm" data-a="n-mais">＋ Instituto</button>'
-      + '<h4>Google Maps (opcional)</h4>' + ck('Mostrar o atalho "📍 Google Maps" em cada instituto', 'googleMaps.ativo', 'padrão: desligado — o assistente funciona só com os mapas locais, sem internet') + ck('Embutir o mapa do Google na tela dos institutos', 'googleMaps.embutir', 'precisa de internet; usa o endereço ou a latitude/longitude do 1º instituto');
-    return '<h4>Botões que aparecem</h4>' + ck('Andares (Térreo, 2º piso…)', 'botoes.andares') + ck('← Voltar', 'botoes.voltar') + ck('Recomeçar', 'botoes.recomecar') + ck('⚙ Mapa e inventário', 'botoes.dados') + ck('Campo "Abrir chamado para outro usuário"', 'botoes.outraPessoa') + ck('Copiar descrição', 'botoes.copiar') + ck('Abrir o serviço escolhido', 'botoes.abrirServico')
+      + '<h4>Unidades (um passo antes)</h4><p class="dica">Com duas ou mais, o assistente começa por um passo de escolha da unidade; cada uma usa um mapa guardado no app (aparece na prévia). Com uma só, vale o mapa dela; com a lista vazia, o mapa aberto.</p>' + tx('Nome desse passo', 'passos.campus', 'Instituição')
+      + C.institutos.map((x, i) => '<div class="cartao"><div class="linha"><input type="text" data-n="' + i + '" data-k="nome" value="' + esc(x.nome || '') + '" placeholder="Nome da unidade" style="flex:1"><button type="button" class="btn secondary sm" data-a="n-tira" data-i="' + i + '">🗑</button></div><label class="c"><span>Mapa do app</span><select data-n="' + i + '" data-k="mapaApp"><option value="">— escolha —</option>' + mapasApp.map((mm) => '<option value="' + esc(mm.id) + '"' + (x.mapaApp === mm.id ? ' selected' : '') + '>' + esc(mm.nome || mm.id) + '</option>').join('') + '</select></label><label class="c"><span>Endereço (opcional)</span><input type="text" data-n="' + i + '" data-k="endereco" value="' + esc(x.endereco || '') + '"></label><div class="linha"><label>Latitude <input type="number" step="any" data-n="' + i + '" data-k="lat" value="' + esc(x.lat == null ? '' : x.lat) + '"></label><label>Longitude <input type="number" step="any" data-n="' + i + '" data-k="lng" value="' + esc(x.lng == null ? '' : x.lng) + '"></label></div></div>').join('')
+      + '<button type="button" class="btn secondary sm" data-a="n-mais">＋ Unidade</button>'
+      + '<h4>Google Maps (opcional)</h4>' + ck('Mostrar o atalho "📍 Google Maps" em cada unidade', 'googleMaps.ativo', 'padrão: desligado — o assistente funciona só com os mapas locais, sem internet') + ck('Embutir o mapa do Google na tela das unidades', 'googleMaps.embutir', 'precisa de internet; usa o endereço ou a latitude/longitude da 1ª unidade');
+    return '<h4>Botões que aparecem</h4>' + ck('Andares (Térreo, 2º piso…)', 'botoes.andares') + ck('← Voltar', 'botoes.voltar') + ck('Recomeçar', 'botoes.recomecar') + ck('⚙ Mapa e inventário', 'botoes.dados') + ck('Campo "Abrir chamado para outro usuário"', 'botoes.outraPessoa') + ck('Copiar descrição', 'botoes.copiar') + ck('Abrir o serviço escolhido', 'botoes.abrirServico') + ck('＋ e − de zoom no mapa (e ⟲ voltar ao enquadramento)', 'botoes.zoom', 'a roda do mouse, a pinça de dois dedos e o arraste da câmera funcionam sempre; os botões ajudam no celular e em quem não usa a roda')
       + '<h4>Modo de funcionamento</h4>' + ck('Transições de câmera entre as telas', 'transicoes', 'desligado: cada tela aparece já no lugar, sem animação');
   }
   /* [350ª] "Deve ser possível ocultar salas específicas. Não somente todas ou nenhuma." — as salas achadas no mapa aberto, por prédio e
@@ -256,9 +434,11 @@
   }
   /** ids dos objetos que não entram no mapa gerado (as regras de cada sala) */
   function ocultosDe(m, c) {
-    c = c || C; if (!m || !c || !c.objSalas || !Object.keys(c.objSalas).length) return [];
-    if (!salasCache) { try { listaSalas(); } catch (e) { return []; } }
-    const por = objetosPorSala(m), out = [];
+    c = c || C; if (!m || !c) return [];
+    const out = (m.objects || []).filter((o) => lodDe(o, c) === 'oculto').map((o) => o.id);   /* [363ª, J] 📋 LOD por objeto: "Oculto" */
+    if (!c.objSalas || !Object.keys(c.objSalas).length) return out.sort();
+    if (!salasCache) { try { listaSalas(); } catch (e) { return out.sort(); } }
+    const por = objetosPorSala(m);
     Object.keys(por).forEach((k) => por[k].forEach(({ o, g }) => { if (!visivelNaSala(c, k, o, g.k)) out.push(o.id); }));
     return out.sort();
   }
@@ -302,6 +482,8 @@
     if (nomes && aba === 'salas') cp.insertBefore(nomes, cp.firstChild);   /* (não data-aba: o clique acha as abas por [data-aba]) */
     if (mesma) { internos.forEach(([c, t]) => { const e = acharEl(cp, c); if (e) e.scrollTop = t; }); cp.scrollTop = top; }
     cp.querySelectorAll('input[data-meio]').forEach((i) => { i.indeterminate = true; });
+    if (aba === 'nomes') ligarArrastoPassos(cp);
+    if (window.ArvoreEscolhas365) { if (aba === 'arvore') ArvoreEscolhas365.ligar(cp); if (aba === 'botoes') ArvoreEscolhas365.ligarLinks(cp); if (aba === 'espec') ArvoreEscolhas365.ligarListas(cp); }   /* [365ª, lote 9] */
   }
   const caminhoEl = (raiz, e) => { const c = []; while (e && e !== raiz) { c.unshift([...e.parentNode.children].indexOf(e)); e = e.parentNode; } return c; };
   const acharEl = (raiz, c) => { let e = raiz; for (const i of c) { e = e && e.children[i]; } return e || null; };
@@ -321,8 +503,8 @@
     if (!mapaAberto()) { toast('Abra um mapa antes.', 'warn'); return; }
     estilo(); C = config(); previaPronta = false; mapaPrevia = null;
     const el = document.createElement('div'); el.className = 'ce349'; el.setAttribute('role', 'dialog');
-    el.innerHTML = '<div class="cCab"><b>🧩 Construtor de extensões</b><span class="cSub">mapas e assistente das extensões de navegador, a partir do mapa aberto</span><span style="flex:1"></span><button type="button" class="icon-btn sm" data-a="fechar" title="Fechar">✕</button></div>'
-      + '<div class="cMeio"><div class="cEsq"><div class="cAbas">' + [['gerar', '⚡ Gerar'], ['nomes', '🏷️ Nomes e passos'], ['salas', '🚪 Salas'], ['espec', '📋 Especificação'], ['inst', '🏛️ Institutos e mapa'], ['botoes', '🔘 Botões e modo']].map(([k, t]) => '<button type="button" data-aba="' + k + '">' + t + '</button>').join('') + '</div><div class="cCorpo"></div></div>'
+    el.innerHTML = '<div class="cCab"><b>🧩 Construtor de extensões</b><span class="cSub">mapas e assistente para o sistema de chamados, a partir do mapa aberto</span><span style="flex:1"></span><button type="button" class="icon-btn sm" data-a="fechar" title="Fechar">✕</button></div>'
+      + '<div class="cMeio"><div class="cEsq"><div class="cAbas">' + [['gerar', '⚡ Gerar'], ['nomes', '🧭 Passos'], ['salas', '🚪 Ambientes'], ['espec', '📋 Listas'], ['arvore', '🌳 Árvore'], ['inst', '🏛️ Unidades e mapa'], ['botoes', '🔘 Botões e modo']].map(([k, t]) => '<button type="button" data-aba="' + k + '">' + t + '</button>').join('') + '</div><div class="cCorpo"></div></div>'
       + '<div class="cDir"><div class="cDirCab">👁️ Prévia do assistente "Requisitar serviços" com o mapa aberto — muda na hora; os serviços mostrados aqui são de exemplo (na página de verdade vêm dela).</div><iframe class="ce349-previa" title="Prévia do assistente" src="extensoes/extensao-requisitar-servicos/assistente.html?previa=1"></iframe></div></div>'
       + '<div class="cRod"><span class="msg">As mudanças ficam guardadas no app; "Gerar" leva tudo para as extensões.</span><button type="button" class="btn secondary sm" data-a="fabrica">Configuração de fábrica</button></div>';
     document.body.appendChild(el); J = { el };
@@ -332,14 +514,19 @@
       const ab = e.target.closest('[data-aba]'); if (ab) { aba = ab.dataset.aba; desenhar(); return; }
       const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a, i = +b.dataset.i;
       if (a === 'fechar') { el.remove(); J = null; }
-      else if (a === 'padrao') { const p = padrao(); p.instituto = ''; rodar(p, b); }
+      else if (a === 'padrao') { const p = padrao(); p.instituto = ''; p.sistema = C.sistema; p.sistemaNome = C.sistemaNome; /* [363ª, J] o sistema de chamados escolhido vale também no botão padrão */ rodar(p, b); }
       else if (a === 'gerar') rodar(JSON.parse(JSON.stringify(C)), b);
+      else if (a === 'lod-janela') abrirLod();
       else if (a === 'fabrica') { if (!window.confirm('Voltar a configuração do construtor à de fábrica?')) return; C = padrao(); guardar(); desenhar(); }
-      else if (a === 'x-mais') { C.extras.push(C.extras.length ? { nome: 'Novo passo', dica: '', opcoes: ['Opção 1', 'Opção 2'] } : { nome: 'Urgência', dica: 'Qual a urgência?', opcoes: ['Baixa', 'Média', 'Alta'] }); guardar(); desenhar(); }
+      else if (a === 'x-mais') { const id = 'e' + Date.now().toString(36); C.extras.push(C.extras.length ? { id, nome: 'Novo passo', dica: '', opcoes: ['Opção 1', 'Opção 2'] } : { id, nome: 'Urgência', dica: 'Qual a urgência?', opcoes: ['Baixa', 'Média', 'Alta'] }); guardar(); desenhar(); }
+      else if (a === 'p-tira') { C.usar[b.dataset.k] = false; guardar(); desenhar(); }
+      else if (a === 'p-volta') { C.usar[b.dataset.k] = true; guardar(); desenhar(); }
+      else if (a === 'p-restaura') { C.usar = Object.assign({}, USAR_PAD); C.passos = Object.assign({}, C.passos, NOMES_MODELO[C.modelo] || {}, { descricao: 'Descrição' }); C.ordemOque = []; guardar(); desenhar(); }
+      else if (a === 'cat-pad') { C.catalogo = CATALOGO_PAD.slice(); guardar(); desenhar(); }
       else if (a === 'x-tira') { C.extras.splice(i, 1); guardar(); desenhar(); }
       else if (a === 'x-sobe' && i > 0) { C.extras.splice(i - 1, 0, C.extras.splice(i, 1)[0]); guardar(); desenhar(); }
       else if (a === 'x-desce' && i < C.extras.length - 1) { C.extras.splice(i + 1, 0, C.extras.splice(i, 1)[0]); guardar(); desenhar(); }
-      else if (a === 'n-mais') { const m = mapaAberto(); C.institutos.push({ nome: C.institutos.length ? 'Outro instituto' : (C.instituto || (m && m.nome) || 'Instituto'), mapaApp: C.institutos.length ? '' : (m && m.id) || '', endereco: '', lat: '', lng: '' }); guardar(); desenhar(); }
+      else if (a === 'n-mais') { const m = mapaAberto(); C.institutos.push({ nome: C.institutos.length ? 'Outra unidade' : (C.instituto || (m && m.nome) || 'Unidade'), mapaApp: C.institutos.length ? '' : (m && m.id) || '', endereco: '', lat: '', lng: '' }); guardar(); desenhar(); }
       else if (a === 'n-tira') { C.institutos.splice(i, 1); guardar(); desenhar(); }
       else if (a === 'so-nenhuma') { C.salasOcultas = []; C.semBotao = []; guardar(); desenhar(); }
       else if (a === 'og-so') regraOg('so', b.dataset.g);
@@ -353,10 +540,13 @@
     });
     const mudou = (e) => {
       const i = e.target;
-      if (i.dataset.c) { let v = i.type === 'checkbox' ? i.checked : i.type === 'number' ? (i.value === '' ? (i.dataset.c === 'detalhe' ? null : 0) : +i.value) : i.value; por(i.dataset.c, v); guardar(); if (i.dataset.c === 'mapa') mapaPrevia = null; }
+      if (i.dataset.c) { let v = i.type === 'checkbox' ? i.checked : (i.type === 'number' || i.type === 'range') ? (i.value === '' ? (i.dataset.c === 'detalhe' ? null : 0) : +i.value) : i.value; por(i.dataset.c, v); guardar(); if (i.dataset.c === 'mapa') mapaPrevia = null; if (i.dataset.c === 'detalhe') { const b = J.el.querySelector('[data-i="det"]'); if (b) b.textContent = i.value; } if (i.dataset.c === 'sistema' || i.dataset.c === 'mapa') desenhar(); }
       else if (i.dataset.x != null) { const x = C.extras[+i.dataset.x]; if (!x) return; x[i.dataset.k] = i.dataset.k === 'opcoes' ? i.value.split('\n').map((s) => s.trim()).filter(Boolean) : i.value; guardar(); }
       else if (i.dataset.n != null) { const x = C.institutos[+i.dataset.n]; if (!x) return; x[i.dataset.k] = i.value; guardar(); }
       else if (i.dataset.osala) { selSala = i.value; desenhar(); }
+      else if (i.dataset.modelo) { C.modelo = i.value === 'eixos' ? 'eixos' : 'classico'; C.passos = Object.assign({}, C.passos, NOMES_MODELO[C.modelo]); C.ordemOque = []; guardar(); desenhar(); }
+      else if (i.dataset.cat) { C.catalogo = i.value.split('\n').map((l) => l.trim()).filter((l) => l.split('>').length >= 3); guardar(); }
+      else if (i.dataset.q) { const q = Object.assign(qualidade(), { [i.dataset.q]: i.checked }); try { MapConfig.set({ qualidadeExt362: q }); } catch (e) { /* ignora */ } mapaPrevia = null; previa(true); }
       else if (i.dataset.og) regraOg('grupo', i.dataset.og, null, i.checked);
       else if (i.dataset.oo) regraOg('obj', i.dataset.g, i.dataset.oo, i.checked);
       else if (i.dataset.so) { const k = i.dataset.so, L = (C.salasOcultas || []).filter((x) => x !== k); if (i.checked) L.push(k); C.salasOcultas = L; guardar(); }
@@ -365,11 +555,23 @@
       else if (i.dataset.en) { C.nomesEspec[i.dataset.en] = i.value; guardar(); }
       else if (i.dataset.e) { const ant = C.especificacao[i.dataset.e] || []; C.especificacao[i.dataset.e] = i.value.split('\n').map((l) => l.replace(/\s*\|.*$/, '').trim()).filter(Boolean).map((t) => { const a = ant.find((x) => x[0] === t); return [t, a ? a[1] : pistasDe(t)]; }); guardar(); }
     };
-    el.addEventListener('input', (e) => { if (e.target.tagName === 'TEXTAREA' || (e.target.tagName === 'INPUT' && (e.target.type === 'text' || e.target.type === 'number'))) mudou(e); });
-    el.addEventListener('change', (e) => { if (e.target.tagName === 'SELECT' || e.target.type === 'checkbox') mudou(e); });
+    el.addEventListener('input', (e) => { if (e.target.tagName === 'TEXTAREA' || (e.target.tagName === 'INPUT' && (e.target.type === 'text' || e.target.type === 'number' || e.target.type === 'range'))) mudou(e); });
+    el.addEventListener('change', (e) => { if (e.target.tagName === 'SELECT' || e.target.type === 'checkbox' || e.target.type === 'radio') { mudou(e); if (e.target.dataset.c === 'usar.mesa') desenhar(); } });
     desenhar();
     try { if (window.DB && DB.getAllMaps) DB.getAllMaps().then((l) => { mapasApp = (Array.isArray(l) ? l : []).map((m) => ({ id: m.id, nome: m.nome })); if (J && aba === 'inst') desenhar(); }).catch(() => { /* ignora */ }); } catch (e) { /* ignora */ }
   }
+  /* [362ª] Configurações 3D › 🧩 Mapa das extensões: a qualidade do mapa gerado (texturas, sombras, efeitos) */
+  setInterval(() => {
+    document.querySelectorAll('.mapconfig-sheet:not(.mapconfig-sheet--2d)').forEach((sh) => {
+      if (sh.querySelector('#mc-qext362')) return; const secs = sh.querySelectorAll('.mapconfig-section'); const ref = secs[secs.length - 1]; if (!ref) return;
+      const d = document.createElement('div'); d.className = 'mapconfig-section'; d.id = 'mc-qext362'; const q = qualidade();
+      const ck2 = (k, t) => '<label style="display:flex;gap:6px;align-items:center;font-size:13px;margin:3px 0"><input type="checkbox" data-qext="' + k + '"' + (q[k] ? ' checked' : '') + '> ' + t + '</label>';
+      d.innerHTML = '<h4>🧩 Mapa das extensões (qualidade)</h4>' + ck2('texturas', '🧱 Texturas: piso em placas, tijolo nas paredes, telhas, grama, madeira') + ck2('sombras', '🌗 Sombras: cantos das paredes e sombra dos prédios no chão') + ck2('efeitos', '✨ Efeitos: luz do sol, contraste e névoa na distância')
+        + '<div style="font-size:12px;opacity:.75">Vale para os mapas gerados no 🧩 Construtor de extensões e no 🧊 Mapa simples (o visualizador leve das extensões desenha com isso).</div>';
+      d.addEventListener('change', (e) => { const k = e.target.dataset.qext; if (!k) return; const o = Object.assign(qualidade(), { [k]: e.target.checked }); try { MapConfig.set({ qualidadeExt362: o }); } catch (er) { /* ignora */ } mapaPrevia = null; previa(true); });
+      ref.parentNode.insertBefore(d, ref.nextSibling);
+    });
+  }, 900);
   /* entradas: 🧰 Ferramentas do mapa 2D e ➕ › Ferramentas do 3D */
   setInterval(() => {
     const MV = window.MapView, cont = MV && MV._container, tb = cont && cont.querySelector('#map-toolsidebar .map2d-toolsidebar-grid'); if (!tb || tb.querySelector('[data-act="construtor349"]')) return;
@@ -379,5 +581,5 @@
     tb.appendChild(b);
   }, 900);
   (function reg(n) { const F = window.Ferr344; if (F && F.botao) { F.botao({ id: 'construtor-ext', html: '🧩 Construtor de extensões', titulo: '🧩 Construtor de extensões: gera os mapas e a configuração das extensões de navegador a partir do mapa aberto (um botão gera tudo), com prévia do assistente', aoClicar: abrir }); return; } if (n < 200) setTimeout(() => reg(n + 1), 200); })(0);
-  window.ConstrutorExtensoes349 = { ocultosDe: (m, c) => ocultosDe(m || mapaAberto(), c), abrir, gerar, padrao, config, configDaExtensao, textoConfig, previa, desenhar, get _C() { return C; } };   /* [354ª] previa/desenhar: refazer depois de trocar nomes */
+  window.ConstrutorExtensoes349 = { guardar: () => guardar(), GRUPOS, ESPEC_PAD, CATALOGO_PAD, pistasDe, get SERVICOS_PREVIA() { return SERVICOS_PREVIA; }, get aba() { return aba; }, qualidade, passosOque: () => passosOque(), ocultosDe: (m, c) => ocultosDe(m || mapaAberto(), c), abrir, gerar, padrao, config, configDaExtensao, textoConfig, previa, desenhar, get _C() { return C; } };   /* [354ª] previa/desenhar: refazer depois de trocar nomes */
 })();

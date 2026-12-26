@@ -38,7 +38,7 @@
     const est_ = m.base || m.estilo;
     if (m.estilo === 'caminhao') return null;
     if ((m.motorTraseiro || m.motorCentral) && m.estilo !== 'kombi') return 'frente';
-    if (est_ === 'sedan') return 'deck';
+    if (est_ === 'sedan' || (m.forma || {}).estufa === 'fastback') return 'deck';
     if (m.estilo === 'picape') return 'cacamba';
     if (m.estilo === 'van') return 'portas';
     return 'traseira';   /* hatch, popular, suv, monovolume, elétrico de base hatch, kombi */
@@ -65,10 +65,26 @@
   function deslocar(pts, d, s) {
     return pts.map((p, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], tx = b[0] - a[0], ty = b[1] - a[1], l = Math.hypot(tx, ty) || 1; return [p[0] + (-ty / l) * d * s, p[1] + (tx / l) * d * s]; });
   }
+  /* [363ª G] recorte do vão das portas traseiras (ver o comentário em montarPM) */
+  const RECORTES = new Set();
+  function recortar(T, g, malhas, xr, y0, y1, zh, eng) {
+    try { if (eng && eng.renderer) eng.renderer.localClippingEnabled = true; } catch (er) { /* ignora */ }
+    const loc = [new T.Plane(new T.Vector3(1, 0, 0), -(xr + 0.25)), new T.Plane(new T.Vector3(0, -1, 0), y0), new T.Plane(new T.Vector3(0, 1, 0), -y1), new T.Plane(new T.Vector3(0, 0, -1), -zh), new T.Plane(new T.Vector3(0, 0, 1), -zh)];
+    const mundo = loc.map((p) => p.clone()), mats = new Map();
+    malhas.forEach((x) => { const mt = x.material; if (!mt || Array.isArray(mt) || mt.transparent) return; x.geometry.computeBoundingBox(); if (x.geometry.boundingBox.min.x > xr + 0.25) return;
+      let nm = mats.get(mt); if (!nm) { nm = mt.clone(); nm.userData = Object.assign({}, mt.userData); nm.clippingPlanes = mundo; nm.clipIntersection = true; nm.side = T.DoubleSide; mats.set(mt, nm); } x.material = nm; });
+    const R = { g, loc, mundo }; RECORTES.add(R); atualizarRecorte(R); ligarRecortes();
+  }
+  function atualizarRecorte(R) { R.g.updateWorldMatrix(true, false); R.loc.forEach((p, i) => R.mundo[i].copy(p).applyMatrix4(R.g.matrixWorld)); }
+  function ligarRecortes() {
+    if (ligarRecortes.feito) return; const E = window.EnvironmentTimeSystem; if (!E || !E.porQuadro) { setTimeout(ligarRecortes, 800); return; } ligarRecortes.feito = true;
+    E.porQuadro.push(() => { RECORTES.forEach((R) => { let p = R.g; while (p && p.parent) p = p.parent; if (!p || !p.isScene) { RECORTES.delete(R); return; } atualizarRecorte(R); }); });
+  }
   function montarPM(g, c) {
     const T = c.T, G = c.G, m = c.m || {}, o = c.obj; if (!G || !o || c.wf) return;
     const tp = tipoPM(m); if (!tp) return;
-    const malhas = []; g.traverse((x) => { if (!x.isMesh) return; let p = x; while (p && p !== g) { if (p.userData && p.userData.parte === 'carroceria') { malhas.push(x); break; } p = p.parent; } });
+    const malhas = []; g.traverse((x) => { if (!x.isMesh) return; let p = x; const mq = x.material; if (mq && !Array.isArray(mq) && (mq.map || mq === c.freio || (c.luzes && Object.keys(c.luzes).some((k) => c.luzes[k] === mq)))) return;   /* [378ª] placa, lanternas e grade não moldam a tampa (ela passava por cima delas) */
+      while (p && p !== g) { if (p.userData && p.userData.parte === 'carroceria') { malhas.push(x); break; } p = p.parent; } });
     if (!malhas.length) return;
     const L = G.L, W = G.W, e = est(o);
     let tinta = null, vidro = null; malhas.forEach((x) => { const mt = x.material; if (!mt || Array.isArray(mt)) return; if (!tinta && (x.userData.tinta || (mt.userData && mt.userData.odCarro))) tinta = mt; if (!vidro && mt.transparent && mt.opacity < 0.7) vidro = mt; });
@@ -78,7 +94,7 @@
     const PROUD = 0.012, N = 9, grp = new T.Group(); grp.userData.portamalas315 = true; let piv = null, ang = 0, eixo = 'z';
     const amostras = [];
     if (tp === 'deck' || tp === 'frente') {
-      const xa = tp === 'deck' ? G.xrb + 0.02 : G.xw + 0.05, xb = tp === 'deck' ? -L / 2 + 0.05 : L / 2 - 0.1;
+      const xa = tp === 'deck' ? (G.xDeck != null ? G.xDeck : G.xrb + 0.02) : G.xw + 0.05, xb = tp === 'deck' ? -L / 2 + 0.05 : L / 2 - 0.1;
       for (let i = 0; i <= N; i++) { const x = xa + (xb - xa) * i / N, h = raioCorpo(T, g, malhas, [x, G.H + 1, 0], [0, -1, 0]); if (h) amostras.push([x, h.y]); }
       if (amostras.length < 3) return;
       const sup = amostras.map(([x, y]) => [x, y + PROUD]);
@@ -90,8 +106,15 @@
       if (fundo) { const mf = new T.Mesh(fundo, vao); mf.userData.parte = 'portamalas'; mf.position.set(0, 0, 0); grp.userData.fundo = mf; }
       if (fundo) { const base = new T.Group(); base.position.set(piv[0], piv[1], 0); base.add(grp.userData.fundo); g.add(base); }
     } else if (tp === 'traseira' || tp === 'cacamba' || tp === 'portas') {
-      const ya = tp === 'cacamba' ? G.hb - 0.02 : tp === 'traseira' ? G.hR - 0.07 : G.hR - 0.1, yb = tp === 'traseira' ? (m.estilo === 'kombi' ? G.hb - 0.08 : G.yb + 0.36) : G.yb + 0.36;
-      for (let i = 0; i <= N; i++) { const y = ya + (yb - ya) * i / N, h = raioCorpo(T, g, malhas, [-L - 1, y, 0], [1, 0, 0]); if (h) amostras.push([h.x, y]); }
+      const ya = tp === 'cacamba' ? G.hb - 0.02 : tp === 'traseira' ? G.hR - 0.07 : G.hR - 0.1, yb = tp === 'traseira' ? (m.estilo === 'kombi' ? G.hb - 0.08 : G.yb + 0.36) : G.yb + 0.36, Nt = tp === 'traseira' ? 22 : N;
+      for (let i = 0; i <= Nt; i++) { const y = ya + (yb - ya) * i / Nt, h = raioCorpo(T, g, malhas, [-L - 1, y, 0], [1, 0, 0]); if (h) amostras.push([h.x, y]); }
+      /* [363ª G] "Sobre o objeto Ambulância, ao abrir o porta-malas, acaba aparecendo uma explosão de polígonos. Dentro do veículo na parte entre
+         o motorista e o passageiro tem um triângulo branco que não deveria ter." — CAUSA (as duas coisas eram a mesma): nos furgões, alguns
+         raios lançados de trás, no eixo central, passavam pela traseira (entre as peças dela) e só batiam lá na frente, no painel/para-brisa
+         (x ≈ +1,85 m). O perfil das portas ganhava pontos a 4,7 m da traseira → cada folha virava uma lâmina branca do comprimento do carro:
+         fechada, ficava em pé no meio da cabine (o "triângulo branco" entre os bancos); aberta, girava 97° e saía como uma explosão de
+         polígonos. Agora só valem os pontos a até 30 cm da face traseira mais recuada (a porta real é quase plana). */
+      if (amostras.length) { const xm = Math.min(...amostras.map(([x]) => x)); for (let i = amostras.length - 1; i >= 0; i--) if (amostras[i][0] > xm + 0.3) amostras.splice(i, 1); }
       if (amostras.length < 3) return;
       const sup = amostras.map(([x, y]) => [x - PROUD, y]);
       const larg = W * (tp === 'portas' ? 0.9 : 0.84);
@@ -105,7 +128,15 @@
           folha.rotation.y = e.pm ? -k * 1.7 : 0;
           grp.add(folha);
         });
-        const fundo = faixa(T, amostras.map(([x, y]) => [x - 0.004, y]), 0.003, larg * 0.98); if (fundo) { const mf = new T.Mesh(fundo, vao); mf.userData.parte = 'portamalas'; g.add(mf); }
+        /* [363ª G] "As portas de trás devem poder ser abertas também." / "Na parte de trás, dentro do veículo, deve ter um espaço para colocar a
+           maca e o paciente." — antes, aberto, aparecia só uma chapa escura (o "vão") no lugar da traseira: a carroceria do furgão é uma peça
+           única e fechada, então não havia como ver o baú por dentro. Agora, com as portas abertas e o interior ligado, a carroceria DESTE
+           veículo recebe um material próprio com um recorte (planos de corte locais em interseção = uma caixa do tamanho do vão da porta): a
+           chapa some só ali e aparece o baú revestido (paredes, piso, maca, banco do socorrista — od-veiculos.js). Os planos acompanham o
+           veículo a cada quadro (ele pode andar com as portas abertas). Sem interior (opção de desempenho), continua a chapa escura. */
+        const comInt = !(c.engine && c.engine._config && c.engine._config.veiculosSemInterior3D && !c.engine._estudio3d) && e.nivel < 3;
+        if (e.pm && comInt) recortar(T, g, malhas, Math.min(...amostras.map(([x]) => x)), Math.min(...amostras.map(([, y]) => y)), Math.max(...amostras.map(([, y]) => y)), larg / 2, c.engine);
+        else { const fundo = faixa(T, amostras.map(([x, y]) => [x - 0.004, y]), 0.003, larg * 0.98); if (fundo) { const mf = new T.Mesh(fundo, vao); mf.userData.parte = 'portamalas'; g.add(mf); } }
         g.add(grp); grp.userData.o = o; return;
       }
       piv = tp === 'cacamba' ? sup[sup.length - 1] : sup[0];

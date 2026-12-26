@@ -10,7 +10,23 @@
 (function () {
   'use strict';
   const fns = []; let agendado = false;
-  const rodar = () => { agendado = false; fns.forEach((f) => { try { f(); } catch (e) { /* ignora */ } }); };
+  /* [362ª] TRAVA CONTRA LAÇO — pedido: "Ao deixar sem nada ou definir o valor 0 (pressionando ENTER) no campo 'Altura no fim, ponta 2 (m)', o app
+     trava." Os acréscimos das janelas mexem na própria janela; se um deles refaz a seção a cada vez que outro mexe (assinaturas que mudam a
+     cada volta), o observador chama de novo, sem fim, dentro da MESMA tarefa (microtarefas) — a página congela sem desenhar nada. Agora: mais
+     de 80 voltas em 1 s param os acréscimos por 1 s, avisam no console e no gravador de passos (qual acréscimo mexeu mais) e seguem. */
+  let jan = { t0: 0, n: 0, pausaAte: 0, culpados: new Map() };
+  const rodar = () => {
+    agendado = false; const t = performance.now();
+    if (t < jan.pausaAte) return;
+    if (t - jan.t0 > 1000) { jan.t0 = t; jan.n = 0; jan.culpados.clear(); }
+    if (++jan.n > 80) {
+      jan.pausaAte = t + 1000; const top = [...jan.culpados.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => k + '×' + v);
+      console.warn('[AoPainel332] laço de remontagem das janelas interrompido', top);
+      try { if (window.StepRecorder && StepRecorder.diag) StepRecorder.diag('laco-paineis', { voltas: jan.n, emMs: Math.round(t - jan.t0), quemMexeu: top, painel: (document.querySelector('.map2d-props-panel') || {}).dataset ? (document.querySelector('.map2d-props-panel').dataset.panelType + ':' + String(document.querySelector('.map2d-props-panel').dataset.entityId || '').slice(0, 30)) : '' }); } catch (e) { /* ignora */ }
+      return;
+    }
+    fns.forEach((f, i) => { let mexeu = 0; const mo = jan.n > 20 ? new MutationObserver((l) => { mexeu += l.length; }) : null; if (mo) mo.observe(document.body, { childList: true, subtree: true }); try { f(); } catch (e) { /* ignora */ } if (mo) { mo.takeRecords().forEach(() => { mexeu++; }); mo.disconnect(); if (mexeu) { const k = (f.name || 'fn') + '#' + i; jan.culpados.set(k, (jan.culpados.get(k) || 0) + mexeu); } } });
+  };
   const toca = (n) => n && n.nodeType === 1 && (n.classList.contains('map2d-props-panel') || (n.querySelector && n.querySelector('.map2d-props-panel')) || (n.closest && n.closest('.map2d-props-panel')));
   function ligar() {
     if (!document.body) { document.addEventListener('DOMContentLoaded', ligar); return; }

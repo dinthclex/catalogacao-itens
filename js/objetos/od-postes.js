@@ -93,7 +93,7 @@
     const R = (w) => w / 2 / Math.cos(Math.PI / n);   /* raio do polígono pela largura (entre faces) */
     const pt = (i, w, yy) => { const a = i / n * TAU + rot; return [x + Math.cos(a) * R(w), yy, z + Math.sin(a) * R(w)]; };
     const yb = y + 0.05, yt = y + 0.05 + hl;
-    P.torno([[0.02, y - 0.06], [R(wb) * 0.55, y - 0.02], [R(wb) * 1.05, y + 0.03], [R(wb) * 1.05, yb]], x, 0, z, ferro, { seg: n, ry: rot, tinta: true });   /* fundo (bacia) */
+    P.torno([[0.02, y - 0.06], [R(wb) * 0.55, y - 0.02], [R(wb) * 1.05, y + 0.03], [R(wb) * 1.05, yb], [0, y + 0.012]], x, 0, z, ferro, { seg: n, ry: rot, tinta: true });   /* fundo (bacia) — [378ª] fechado por dentro: o bocal da lâmpada fica apoiado nele */
     for (let i = 0; i < n; i++) {
       const a = pt(i, wb, yb), b = pt(i + 1, wb, yb), cc = pt(i + 1, wt, yt), d = pt(i, wt, yt);
       P.tubo([a, d], 0.008, ferro, { seg: 5 });                                                   /* montante */
@@ -106,7 +106,8 @@
     P.add(new T.ConeGeometry(rt, ht, n, 1, false), s.cobre ? K.metal(0xb87333, 0.4) : ferro, x, yt + ht / 2 + 0.01, z, { ry: rot, tinta: !s.cobre });
     P.cil(rt * 1.02, rt * 1.02, 0.012, x, yt + 0.006, z, ferro, { seg: n, ry: rot });
     P.torno([[0.035, 0], [0.04, 0.03], [0.02, 0.05], [0.028, 0.07], [0.012, 0.1], [0, 0.14]], x, yt + ht - 0.01, z, s.cobre ? K.metal(0xb87333, 0.4) : ferro, { seg: 12 });
-    if (s.coroa) for (let i = 0; i < n; i++) { const p = pt(i + 0.5, wt * 1.18, yt + 0.02); P.tubo([p, [p[0] + (p[0] - x) * 0.25, p[1] + 0.08, p[2] + (p[2] - z) * 0.25], [p[0] + (p[0] - x) * 0.1, p[1] + 0.12, p[2] + (p[2] - z) * 0.1]], 0.005, ferro, { curvo: true, seg: 4 }); }
+    /* [367ª] coroa: as volutas nasciam fora do telhado (no meio da face a pirâmide é mais estreita) e ficavam voando; agora nascem por dentro */
+    if (s.coroa) for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * TAU + rot, p = [x + Math.cos(a) * wt * 0.48, yt + 0.03, z + Math.sin(a) * wt * 0.48]; P.tubo([p, [x + Math.cos(a) * wt * 0.78, p[1] + 0.08, z + Math.sin(a) * wt * 0.78], [x + Math.cos(a) * wt * 0.62, p[1] + 0.12, z + Math.sin(a) * wt * 0.62]], 0.005, ferro, { curvo: true, seg: 4 }); }
     /* lâmpada à mostra: vela (E14) nas lanternas antigas, bulbo nas demais */
     lampada(P, c, x, y + 0.05, z, 1, s.vela ? 'inc_vela' : 'inc_a60');
     P.cil(0.018, 0.018, 0.04, x, y + 0.03, z, c.K.plastico(0x2b2c2e), { seg: 10 });
@@ -147,12 +148,20 @@
         P.caixa(0.5, 0.008, 0.2, px + k * 0.27, py - 0.048, 0, c.luz(0xf6f8ff, 1.2), { r: 0.02 });
         luzes.push([px + k * 0.27, py - 0.25, 0]);
       } else {   /* pétala: refletor + refrator de vidro (o vidro pode sair/quebrar) + lâmpada de vapor de sódio */
-        const cx = px + k * 0.15, cy = py - 0.22;
-        P.torno([[0.03, 0.22], [0.12, 0.17], [0.28 * 0.62, 0.05], [0.28 * 0.64, 0.0]], cx, cy, 0, K.pintado(0x6a7079), { seg: 20 });
+        /* [367ª] "a lâmpada está voando e faltando faces em alguns ângulos; deve ficar presa ao braço horizontal": o corpo ficava 15 cm além
+           da ponta do braço (vão de 9 cm) e o refletor era um torno com o perfil de cima para baixo (faces viradas para DENTRO: por fora
+           ele sumia) e aberto em cima; o refrator era meia calota sem o fundo. Agora: o braço segue até o centro da luminária, um colar
+           (pescoço) liga o braço ao refletor, o refletor tem casca externa pintada (faces para fora) e interna de alumínio (faces para
+           dentro), fechada em cima, e o refrator é a calota inteira de baixo. */
+        const cx = px + k * 0.12, topo = py - 0.03, hR = 0.2, cy = topo - hR, rB = 0.28 * 0.64;
+        P.cilDeitado(0.03, 0.16, 'x', px + k * 0.08, py, 0, mt, { seg: 10 });                                      /* braço até o centro */
+        P.cil(0.042, 0.05, 0.035, cx, topo + 0.0175, 0, K.pintado(0x6a7079), { seg: 16 });                            /* colar de fixação */
+        P.torno([[rB, 0], [rB * 0.98, 0.04], [0.13, 0.15], [0.06, hR - 0.004], [0.0, hR]], cx, cy, 0, K.pintado(0x6a7079), { seg: 20 });   /* casca externa */
+        P.torno([[0.0, hR - 0.008], [0.055, hR - 0.011], [0.122, 0.148], [rB * 0.95, 0.035], [rB * 0.95, 0.002]], cx, cy, 0, K.metal(0xd5d9de, 0.25), { seg: 20 });   /* refletor de alumínio (por dentro) */
         const est = estadoVidro(c);
-        if (est === 'inteiro') P.esfera(0.28 * 0.6, cx, cy, 0, c.luz(0xffcf8c, 1.1, 0.92), { seg: 18, segV: 8, theta0: Math.PI / 2, thetaL: Math.PI / 2 * 0.75 });
-        else { if (est === 'quebrado') P.esfera(0.28 * 0.6, cx, cy, 0, matVidro(c, 'claro'), { seg: 18, segV: 8, theta0: Math.PI / 2, thetaL: Math.PI / 2 * 0.75 }); lampada(P, c, cx, cy + 0.12, 0, -1, 'inc_a60'); }
-        luzes.push([cx, py - 0.32, 0]);
+        if (est === 'inteiro') P.esfera(rB * 0.97, cx, cy + 0.002, 0, c.luz(0xffcf8c, 1.1, 0.92), { seg: 18, segV: 8, theta0: Math.PI / 2, thetaL: Math.PI / 2, sy: 0.8 });
+        else { if (est === 'quebrado') P.esfera(rB * 0.97, cx, cy + 0.002, 0, matVidro(c, 'claro'), { seg: 18, segV: 8, theta0: Math.PI / 2, thetaL: Math.PI / 2, sy: 0.8 }); lampada(P, c, cx, topo - 0.012, 0, -1, 'inc_a60'); }
+        luzes.push([cx, cy - 0.08, 0]);
       }
     });
     if (!s.led) cacos(P, c, 1.0, 16);
@@ -201,7 +210,7 @@
     for (let i = 0; i < 3; i++) {   /* 3 braços em voluta a 120°, globos de 30 cm */
       const a = i / 3 * TAU + Math.PI / 2, cs = Math.cos(a), sn = Math.sin(a), R = 0.55, gx = cs * R, gz = sn * R, gy = yT + 0.38;
       P.tubo([[0, yT - 0.15, 0], [cs * 0.12, yT + 0.02, sn * 0.12], [cs * 0.35, yT + 0.12, sn * 0.35], [cs * 0.5, yT + 0.1, sn * 0.5], [gx, yT + 0.18, gz]], 0.018, ferro, { curvo: true, seg: 8 });
-      for (let j = 0; j < 9; j++) { const t = j / 8; P.esfera(0.008, cs * (0.12 + t * 0.22), yT + 0.02 - Math.sin(t * Math.PI) * 0.12 + t * 0.05, sn * (0.12 + t * 0.22), ferro, { seg: 6, segV: 4 }); }   /* voluta de baixo (contas) */
+      P.tubo(Array.from({ length: 7 }, (_, j) => { const t = j / 6; return [cs * (0.12 + t * 0.23), yT + 0.02 - Math.sin(t * Math.PI) * 0.12 + t * 0.1, sn * (0.12 + t * 0.23)]; }), 0.008, ferro, { curvo: true, seg: 6 });   /* [378ª] voluta de baixo: eram 9 contas soltas no ar; agora é um ferro só, preso nas duas pontas do braço */
       P.torno([[0.02, yT + 0.18], [0.07, yT + 0.2], [0.075, yT + 0.24], [0.06, yT + 0.25]], gx, 0, gz, ferro, { seg: 16 });   /* galeria do globo */
       if (vid) P.esfera(0.15, gx, gy, gz, vid, { seg: 24, segV: 16, theta0: 0.3, thetaL: Math.PI - 0.3 });
       if (est !== 'inteiro') lampada(P, c, gx, yT + 0.25, gz, 1, 'inc_a60');
@@ -249,11 +258,11 @@
     const { K, H } = c, ferro = K.pintado(c.cor || 0x1f3b2d), vid = matVidro(c, 'leitoso'), est = estadoVidro(c); baseFundida(P, ferro, 0.22, 0.95, 16);
     const yF = H - 1.08; fusteCanelado(P, ferro, 0.95, yF, 0.065);
     P.torno([[0.07, yF], [0.09, yF + 0.06], [0.06, yF + 0.12], [0.1, yF + 0.2], [0.12, yF + 0.24]], 0, 0, 0, ferro, { seg: 16 });   /* encaixe (slip fitter) e galeria */
-    const r = s && s.bolota ? 0.2 : 0.21, gy = yF + 0.24;
-    if (vid) { if (s && s.bolota) P.torno([[0.11, 0], [0.18, 0.06], [0.2, 0.18], [0.19, 0.34], [0.15, 0.48], [0.09, 0.58], [0.05, 0.64]], 0, gy, 0, vid, { seg: 28 }); else P.esfera(r, 0, gy + r, 0, vid, { seg: 28, segV: 18, theta0: 0.25, thetaL: Math.PI - 0.35 }); }
+    const r = s && s.bolota ? 0.2 : 0.21, gy = yF + 0.24 - (s && s.bolota ? 0 : 0.037);   /* [378ª] o globo pousa no anel da galeria (sobravam 3,8 cm de ar) */
+    if (vid) { if (s && s.bolota) P.torno([[0.12, 0], [0.18, 0.06], [0.2, 0.18], [0.19, 0.34], [0.15, 0.48], [0.1, 0.58], [0.09, 0.64]], 0, gy, 0, vid, { seg: 28 }); else P.esfera(r, 0, gy + r, 0, vid, { seg: 28, segV: 18, theta0: 0.25, thetaL: Math.PI - 0.35 }); }
     if (est !== 'inteiro') lampada(P, c, 0, gy + 0.05, 0, 1.2, 'inc_a60');
     const yC = s && s.bolota ? gy + 0.64 : gy + 2 * r - 0.04;
-    P.torno([[0.09, yC], [0.13, yC + 0.03], [0.1, yC + 0.08], [0.05, yC + 0.12]], 0, 0, 0, ferro, { seg: 16 });   /* coroa */
+    P.torno([[0.09, yC], [0.13, yC + 0.03], [0.1, yC + 0.08], [0.05, yC + 0.12], [0.028, yC + 0.122]], 0, 0, 0, ferro, { seg: 16 });   /* coroa (fecha no remate) */
     for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; P.tubo([[Math.cos(a) * 0.11, yC + 0.03, Math.sin(a) * 0.11], [Math.cos(a) * 0.14, yC + 0.1, Math.sin(a) * 0.14], [Math.cos(a) * 0.06, yC + 0.16, Math.sin(a) * 0.06]], 0.006, ferro, { curvo: true, seg: 4 }); }   /* pétalas da coroa */
     P.torno([[0.03, yC + 0.12], [0.04, yC + 0.16], [0.015, yC + 0.22], [0, yC + 0.3]], 0, 0, 0, ferro, { seg: 12 });   /* remate */
     cacos(P, c, 0.8, 14); return [[0, s && s.bolota ? gy + 0.3 : gy + r, 0]];
@@ -292,6 +301,7 @@
   // ─────────────────────────── luz, painel e registro ───────────────────────────
   function luzPoste(g, c) {
     const eng = c.engine, T = c.T, E = window.Engine3D || {}; if (c.wf || !c.luzes || !c.luzes.length || !window.ObjDetLuz) return;
+    if (c.obj.ligado === false) return;   /* [367ª] "Luz acesa/apagada" no painel */
     const max = typeof eng._maxLuzesReais === 'function' ? eng._maxLuzesReais() : 24; if ((eng._dynamicLights || []).filter((l) => !(l.userData && l.userData.ownerObjId === c.obj.id)).length >= max) return;
     const p = c.luzes.reduce((a, q) => [a[0] + q[0] / c.luzes.length, a[1] + q[1] / c.luzes.length, a[2] + q[2] / c.luzes.length], [0, 0, 0]);
     const luz = new T.PointLight(c.m.corLuz || 0xffcf8c, (E.LUZ_POSTE_INTENSITY || 1.4) * (c.luzes.length > 1 ? 1.3 : 1) * (c.m.forca || 1), (E.LUZ_POSTE_DISTANCE || 9) * (c.m.alcance || 1), 2);
@@ -300,13 +310,21 @@
   }
   const comLuz = (fn) => (P, c) => { c.luz = (hex, int, op) => (window.ObjDetLuz ? window.ObjDetLuz.matLuz(c, hex, int, op) : c.K.emissor(hex, int)); c.luzes = fn(P, c); };
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+  /* [367ª] "Todos os 'Poste de iluminação pública' devem ter controle nas propriedades para ligar/desligar a luz": bloco "💡 Luz" em todos
+     os modelos (obj.ligado = false apaga: sem luz na cena e lâmpada/vidro sem brilho — ObjDetLuz.matLuz já entende obj.ligado). */
   function painelExtra(obj) {
-    const d = window.ObjDet.REG.poste, m = d && d.modelos[window.ObjDet.modeloDe(obj)]; if (!m || !m.vidro) return '';
+    const d = window.ObjDet.REG.poste, m = d && d.modelos[window.ObjDet.modeloDe(obj)]; if (!m) return '';
+    const luz = '<div class="map-panel-section od-luz367"><div class="map-panel-section-title">💡 Luz</div><label class="map-panel-field"><span>Luz do poste</span><select id="obj-od-ligado367">'
+      + '<option value="1"' + (obj.ligado !== false ? ' selected' : '') + '>Acesa</option><option value="0"' + (obj.ligado === false ? ' selected' : '') + '>Apagada</option></select></label></div>';
+    if (!m.vidro) return luz;
     const v = obj.vidros === 'sem' || obj.vidros === 'quebrado' ? obj.vidros : 'inteiro';
     const ops = [['inteiro', 'Inteiros'], ['sem', 'Retirados (lâmpada à mostra)'], ['quebrado', 'Quebrados (trincas, furos e cacos no chão)']].map(([k, r]) => '<option value="' + k + '"' + (k === v ? ' selected' : '') + '>' + esc(r) + '</option>').join('');
-    return '<div class="map-panel-section od-vidros"><div class="map-panel-section-title">🪟 Vidros</div><label class="map-panel-field"><span>Estado dos vidros</span><select id="obj-od-vidros">' + ops + '</select></label></div>';
+    return luz + '<div class="map-panel-section od-vidros"><div class="map-panel-section-title">🪟 Vidros</div><label class="map-panel-field"><span>Estado dos vidros</span><select id="obj-od-vidros">' + ops + '</select></label></div>';
   }
-  function wireExtra(panel, obj, ctx, salvarCampo) { const s = panel.querySelector('#obj-od-vidros'); if (s) s.addEventListener('change', () => salvarCampo({ vidros: s.value })); }
+  function wireExtra(panel, obj, ctx, salvarCampo) {
+    const s = panel.querySelector('#obj-od-vidros'); if (s) s.addEventListener('change', () => salvarCampo({ vidros: s.value }));
+    const l = panel.querySelector('#obj-od-ligado367'); if (l) l.addEventListener('change', () => salvarCampo({ ligado: l.value === '1' }));
+  }
 
   const M = (rot, w, h, fn, ex) => Object.assign({ rotulo: rot, w, d: w, h, build: comLuz(fn), depois: luzPoste }, ex || {});
   registrar('poste', { naoApoio: true /* [196ª] não serve de apoio */, manterForma: true, padrao: 'reto', painelExtra, wireExtra, modelos: {

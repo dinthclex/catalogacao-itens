@@ -146,7 +146,7 @@
   #pcm-conf .k{color:#8b93a3;font-size:11.5px;margin-top:10px}`;
   function garantirCss() { if (document.getElementById('pcm-css')) return; const st = document.createElement('style'); st.id = 'pcm-css'; st.textContent = CSS; document.head.appendChild(st); }
 
-  const FASES_BOOT = ['post', 'logo', 'menu', 'carregando', 'erroPost', 'semDisco', 'superaquecido', 'travado', 'semPost'];
+  const FASES_BOOT = ['post', 'bios', 'logo', 'menu', 'carregando', 'erroPost', 'semDisco', 'superaquecido', 'travado', 'semPost'];
   const SO_NOME = { win: 'Vitral OS', unix: 'Raiz OS', mac: 'Pomar OS' };
   const nomeSO = (pcId, so) => (window.PCSessao ? PCSessao.nomeSO(pcId, so) : SO_NOME[so] || so);   // [166ª] nome trocado pelo usuário
 
@@ -175,6 +175,8 @@
       if (cfg().janelaMonitor3D === false) { S().alternarEnergia(id); return; }
       garantirCss();
       let el = document.getElementById('pcm-jan'); if (!el) { el = document.createElement('div'); el.id = 'pcm-jan'; document.body.appendChild(el); el.addEventListener('mouseenter', () => { if (this._jan) this._jan.hover = true; }); el.addEventListener('mouseleave', () => { if (this._jan) this._jan.hover = false; }); }
+      /* [366ª] monitor no nível de detalhe "leve" (longe): sem a tela viva a janelinha se fechava no mesmo instante — detalha antes */
+      try { telaInfoDet(view, id); } catch (e) { /* ignora */ }
       this._jan = { id, view, t0: performance.now(), perto: performance.now(), el, hover: false, sig: '' };
       el.style.opacity = '1'; el.style.display = '';
       this._renderJanela(true); this._posJanela();
@@ -187,14 +189,17 @@
       const pc = this._pcDaTela(map, o), r = pc ? (S().rt[pc.id] || {}) : {}, st = S().estadoDe(map, o) || {};
       const linha = window.PCSimUI ? PCSimUI.linhaEstado(map, o) : '';
       const ligPC = !!(pc && pc.pc && pc.pc.ligado), ligMon = cl === 'monitor' ? S().dadosMonitor(o).ligado : null;
-      const sig = [linha, ligPC, ligMon, r.fase, pc && pc.id].join('|'); if (!forcar && sig === j.sig) return; j.sig = sig;
+      const dg = cl === 'monitor' && window.PCVideo366 ? PCVideo366.diag(map, o) : null;   /* [366ª] por que está sem sinal + ação */
+      const sig = [linha, ligPC, ligMon, r.fase, pc && pc.id, dg && dg.texto].join('|'); if (!forcar && sig === j.sig) return; j.sig = sig;
       j.el.innerHTML = `<div class="t">${cl === 'notebook' ? '💻' : '🖥️'} ${esc(o.nome || (cl === 'notebook' ? 'Notebook' : 'Monitor'))}</div>
         <div class="s">${esc(linha)}${pc && cl === 'monitor' ? '<br>PC: ' + esc(pc.nome || 'computador') + ' — ' + esc(r.fase && r.fase !== 'desligado' ? (r.fase === 'desktop' ? nomeSO(pc.id, r.so) || 'sistema' : r.fase) : 'desligado') : cl === 'monitor' ? '<br>Sem cabo de vídeo ligado num computador.' : ''}</div>
         <div class="b"><button class="p" data-a="acessar" ${pc ? '' : 'disabled'} title="Usar o computador como um de verdade (tecla F ou Enter)">🖥️ Acessar o PC</button>
         ${pc ? `<button data-a="pc" title="Botão POWER do computador">⏻ PC ${ligPC ? 'desligar' : 'ligar'}</button>` : ''}${cl === 'monitor' ? `<button data-a="mon" title="Botão do monitor">⏻ Monitor</button>` : ''}<button data-a="x" title="Fechar">✕</button></div>
+        ${dg && pc && ligPC ? `<div class="s" style="color:#fbbf24;margin-top:4px">⚠️ ${esc(dg.texto)}</div><div class="b">${dg.acoes.map((x, i) => `<button class="p" data-a="dg${i}">${esc(x.rot)}</button>`).join('')}</div>` : ''}
         <div class="k">F / Enter: acessar · some sozinha quando a mira se afasta</div>`;
       j.el.querySelectorAll('[data-a]').forEach((b) => b.addEventListener('click', (e) => {
         e.stopPropagation(); const a = b.getAttribute('data-a');
+        if (a.indexOf('dg') === 0 && dg) { const ac = dg.acoes[+a.slice(2)]; if (ac) ac.fazer(); setTimeout(() => this._renderJanela(true), 120); return; }
         if (a === 'acessar') this._acessarDaJanela();
         else if (a === 'pc' && pc) { S().alternarEnergia(pc.id); setTimeout(() => this._renderJanela(true), 80); }
         else if (a === 'mon') { S().alternarEnergia(o.id); setTimeout(() => this._renderJanela(true), 80); }
@@ -222,7 +227,7 @@
     },
     fecharJanela() { const el = document.getElementById('pcm-jan'); if (el) el.remove(); this._jan = null; },
     _posJanela() {
-      const j = this._jan; if (!j) return; const ti = telaInfo(j.view, j.id); if (!ti) return this.fecharJanela();
+      const j = this._jan; if (!j) return; let ti = telaInfo(j.view, j.id); if (!ti && !j.det366) { j.det366 = true; ti = telaInfoDet(j.view, j.id); } if (!ti) return this.fecharJanela();
       const p = projetar(ti.eng, ti.topo); if (!p) return;
       const el = j.el, w = 236, h = el.offsetHeight || 110;
       if (p.atras) { el.style.visibility = 'hidden'; return; } el.style.visibility = '';
@@ -405,9 +410,10 @@
       else if (modo === 'semSinal' && mon && mon.tipo === 'projetor') { M('O projetor está noutra entrada (ou o cabo está numa saída inativa): aperte FONTE.'); B('FONTE (trocar a entrada)', () => window.ProjetorControle350 && ProjetorControle350.tecla(mon, 'fonte'), true); }
       else if (modo === 'monOff') { M('Monitor desligado ou sem energia.'); B('⏻ Ligar o monitor', () => S().alternarEnergia(im.telaId), true); }
       else if (fase === 'desligado') { M(temImg ? 'Computador desligado.' : 'Monitor sem sinal: computador desligado ou cabo de vídeo numa saída inativa.'); if (!(pc && pc.pc && pc.pc.ligado)) B('⏻ Ligar o computador', () => S().alternarEnergia(im.pcId), true); else M('Botão ligado, mas sem energia: ' + (((S().checkSystemFunctionality(map, pc) || {}).motivos || [])[0] || 'verifique o cabo de força')); }
-      else if (modo === 'semSinal') M('Sem sinal: confira o cabo de vídeo (saída da placa de vídeo ou da placa-mãe com vídeo integrado).');
+      else if (modo === 'semSinal') { const dg = mon && window.PCVideo366 ? PCVideo366.diag(map, mon) : null; M(dg ? dg.texto : 'Sem sinal: confira o cabo de vídeo (saída da placa de vídeo ou da placa-mãe com vídeo integrado).'); if (dg) dg.acoes.forEach((x) => B(x.rot, () => { x.fazer(); im.sigFase = ''; }, true)); }   /* [366ª] */
       else if (fase === 'menu') { M(window.PCSessao ? 'Escolha o sistema na tela (↑ ↓ Enter) ou em ⚙ Gerenciar sistemas.' : 'Escolha o sistema:'); if (!window.PCSessao) ['win', 'unix', 'mac'].forEach((so) => B(SO_NOME[so], () => S().escolherSO(im.pcId, so), so === r.so)); }
-      else if (fase === 'travado' || fase === 'erroPost' || fase === 'semPost' || fase === 'semDisco' || fase === 'superaquecido') { M('O computador parou (' + fase + ').'); B('↻ Reiniciar', () => S().reiniciar(im.pcId), true); B('⏻ Desligar', () => S().alternarEnergia(im.pcId)); }
+      else if (fase === 'travado' || fase === 'erroPost' || fase === 'semPost' || fase === 'semDisco' || fase === 'superaquecido') { M('O computador parou (' + fase + ').'); B('↻ Reiniciar', () => S().reiniciar(im.pcId), true); if (window.BiosPC377 && fase !== 'travado' && fase !== 'semPost') B('⚙️ Entrar na BIOS', () => BiosPC377.entrar(im.pcId)); B('⏻ Desligar', () => S().alternarEnergia(im.pcId)); }
+      else if (window.BiosPC377 && BiosPC377.acoes(im.pcId, fase, B, M, ac)) { /* [377ª] botões da BIOS embaixo da tela */ }
       else M('Iniciando… (' + fase + ')');
       B('⏏ Sair', () => this.sair());
     },
@@ -487,6 +493,7 @@
     if (PCImersao.ativa) {
       const conf = document.getElementById('pcm-conf');
       if (conf) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); conf.remove(); } else if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); conf.remove(); PCImersao.sair(); } return; }
+      if (PCImersao._im && !campo && window.BiosPC377 && BiosPC377.teclaImersao(PCImersao._im.pcId, e)) { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); return; }   /* [377ª] DEL, F2 e F11 na partida; na BIOS, todas as teclas (Esc inclusive) */
       if (e.key === 'Escape' && PCImersao._im) {
         if (document.getElementById('imp-painel') || document.getElementById('imp-ews')) return;   // Esc fecha primeiro o painel aberto por cima
         e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
@@ -525,7 +532,7 @@
     },
     perifericos(pcId) { const o = pcObj(pcId); return o ? S().perifericosDe(mapa(), o) : { teclado: false, mouse: false, som: false, pendrives: [], impressorasUsb: [] }; },
     // rede
-    rede(pcId) { const o = pcObj(pcId); return o && window.NetworkManager ? NetworkManager.estado(mapa(), o) : null; },
+    rede(pcId) { const o = pcObj(pcId); return o && window.NetworkManager ? NetworkManager.estado(mapa() || NetworkManager.SEM_MAPA375, o) : null; }   /* [375ª J] sem mapa aberto: rede virtual vazia */,
     configRede(pcId) { const o = pcObj(pcId); return o ? S().redeDe(o) : null; },
     definirRede(pcId, patch) {
       const o = pcObj(pcId); if (!o) return { ok: false, motivo: 'PC não encontrado.' };
@@ -588,7 +595,7 @@
       /* [168ª] canal dedicado do PC no som unificado (som 3D saindo do gabinete); sem ele, o contexto próprio de antes */
       const canal = window.UnifiedAudioManager && UnifiedAudioManager.canalPC ? UnifiedAudioManager.canalPC(pcId) : null;
       try { const ac = canal ? canal.ctx : (_ac = _ac || new (window.AudioContext || window.webkitAudioContext)()), saida = canal ? canal.destino : ac.destination; const _ac2 = ac; const notas = tipo === 'inicio' ? [523, 659, 784] : tipo === 'erro' ? [220, 180] : tipo === 'musica' ? [392, 440, 494, 523, 494, 440, 392] : [880];
-        notas.forEach((f, i) => { const o = _ac2.createOscillator(), g = _ac2.createGain(), t0 = _ac2.currentTime + i * 0.16; o.frequency.value = f; o.type = 'sine'; g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.18, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.15); o.connect(g); g.connect(saida); o.start(t0); o.stop(t0 + 0.16); }); } catch (e) { return false; }
+        notas.forEach((f, i) => { const o = _ac2.createOscillator(), g = _ac2.createGain(), t0 = _ac2.currentTime + i * 0.16; o.frequency.value = f; o.type = 'sine'; g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, 0.26 * (PCOS.volume375 ? PCOS.volume375(pcId) : 0.7)), t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.15); o.connect(g); g.connect(saida); o.start(t0); o.stop(t0 + 0.16); }); } catch (e) { return false; }
       return true;
     },
     desligar(pcId) { const o = pcObj(pcId); if (o && o.pc && o.pc.ligado) S().alternarEnergia(pcId); },

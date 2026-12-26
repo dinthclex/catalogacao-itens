@@ -49,7 +49,7 @@
     const { K, W, H, D } = c, corpo = K.plastico(c.cor || 0xf4f4f2, 0.4), esp = K.metal(0xe8eef2, 0.04), e = 0.012;
     P.caixa(W, e, D, 0, e / 2, 0, corpo); P.caixa(W, e, D, 0, H - e / 2, 0, corpo); [-1, 1].forEach((k) => P.caixa(e, H, D, k * (W / 2 - e / 2), H / 2, 0, corpo)); P.caixa(W, H, 0.005, 0, H / 2, -D / 2 + 0.0025, corpo);
     [0.36, 0.68].forEach((f) => P.caixa(W - 2 * e, 0.006, D - 0.03, 0, H * f, -0.008, K.vidro(0xdfeeee, 0.5), { solta: true }));
-    [[-0.12, 0.38, 0x2563eb], [-0.06, 0.38, 0xffffff], [0.02, 0.69, 0xd946ef], [0.1, 0.38, 0x16a34a]].forEach(([x, f, cor]) => P.cil(0.015, 0.015, 0.1, x * W / 0.6, H * f + 0.053, -0.01, K.plastico(cor, 0.4), { seg: 12 }));   /* frascos */
+    [[-0.12, 0.36, 0x2563eb], [-0.06, 0.36, 0xffffff], [0.02, 0.68, 0xd946ef], [0.1, 0.36, 0x16a34a]].forEach(([x, f, cor]) => P.cil(0.015, 0.015, 0.1, x * W / 0.6, H * f + 0.053, -0.01, K.plastico(cor, 0.4), { seg: 12 }));   /* frascos */
     ladoPorta(P, 0, H / 2, D / 2 + 0.006, W - 0.004, H - 0.004, 0.012, corpo, 'porta', true, (Q, ox) => { Q.caixa(W - 0.03, H - 0.03, 0.004, ox, 0, 0.008, esp, { solta: true }); });
   }
   CC.reg('espelheira', { rotulo: 'Armário com espelho (espelheira de banheiro)', icone: '🪞', cat: 'casa', semEmpilhar: true, modelos: {
@@ -73,8 +73,8 @@
     /* colchão + lençol + manta + travesseiros */
     P.caixa(W - 0.02, hCol, D - 0.02, 0, yC + hCol / 2, 0, K.tecido(0xf2f2f2), { r: 0.03 });
     P.caixa(W, hCol * 0.4, D, 0, yC + hCol * 0.8, 0, lencol, { r: 0.02 });
-    const zM = D * 0.12; P.caixa(W + 0.06, 0.03, D * 0.66, 0, yC + hCol + 0.01, zM, manta, { r: 0.012 });
-    [-1, 1].forEach((k) => P.caixa(0.012, hCol * 0.85, D * 0.66, k * (W / 2 + 0.03), yC + hCol * 0.6, zM, manta, { r: 0.004 }));   /* caimento lateral da manta */
+    const zA = -0.21 * D, zB = D / 2 + 0.036, zM = (zA + zB) / 2, dM = zB - zA; P.caixa(W + 0.066, 0.03, dM, 0, yC + hCol + 0.01, zM, manta, { r: 0.012 });   /* [378ª] a manta vai até o caimento do pé (parava 5% antes e o pano da frente ficava solto) */
+    [-1, 1].forEach((k) => P.caixa(0.012, hCol * 0.85, dM - 0.004, k * (W / 2 + 0.03), yC + hCol * 0.6, zM - 0.002, manta, { r: 0.004 }));   /* caimento lateral da manta */
     P.caixa(W + 0.06, hCol * 0.8, 0.012, 0, yC + hCol * 0.62, D / 2 + 0.03, manta, { r: 0.004 });
     P.caixa(W + 0.04, 0.04, 0.3, 0, yC + hCol + 0.018, -D * 0.12, lencol, { r: 0.02 });   /* dobra do lençol */
     const nT = W > 1.1 ? 2 : 1; for (let i = 0; i < nT; i++) { const x = nT === 1 ? 0 : (i ? 1 : -1) * W * 0.24; P.esfera(1, x, yC + hCol + 0.06, -D / 2 + 0.25, trav, { sx: W / nT * 0.42, sy: 0.07, sz: 0.2, seg: 18 }); }
@@ -89,14 +89,18 @@
 
   // ─────────────────────────── ROUPEIRO + VESTUÁRIO ───────────────────────────
   const CORES_ROUPA = [0x1f3a68, 0xc0392b, 0xf5f5f0, 0x2e7d32, 0x6d4c41, 0x111111, 0x8e44ad, 0xe0a800, 0x5d6d7e, 0xd35400];
-  function cabide(P, K, x, y, z, cor, tipo, i) {
+  /* [363ª E] "as roupas devem poder ficar dentro do roupeiro, sem atravessar as portas e paredes" — a camisa tinha as mangas a ±30 cm do
+     cabideiro (60 cm no total) num móvel de 55 cm de fundo: as mangas atravessavam a porta e o fundo. Agora as peças cabem no fundo útil
+     (hd = metade da profundidade livre): as mangas caem junto do corpo e tudo fica entre o fundo e a porta. */
+  function cabide(P, K, x, y, z, cor, tipo, i, hd) {
+    hd = hd || 0.235; const lc = Math.min(0.21, hd - 0.02);
     const arame = K.metal(0x9aa0a6, 0.4); P.tubo([[x, y + 0.04, z], [x, y + 0.07, z], [x, y + 0.08, z - 0.015]], 0.002, arame, { curvo: true });
-    P.tubo([[x, y, z - 0.21], [x, y + 0.035, z], [x, y, z + 0.21]], 0.0035, K.plastico(0x2b2d31), {});
+    P.tubo([[x, y, z - lc], [x, y + 0.035, z], [x, y, z + lc]], 0.0035, K.plastico(0x2b2d31), {});
     if (tipo === 'vazio') return;   /* [360ª] cabide sem roupa */
     const t = K.tecido(cor);
-    if (tipo === 'calca') { P.caixa(0.015, 0.36, 0.38, x, y - 0.18, z, t); }
-    else if (tipo === 'vestido') { P.caixa(0.02, 0.85, 0.36, x, y - 0.42, z, t, { r: 0.01 }); }
-    else { P.caixa(0.03, 0.68, 0.42, x, y - 0.34, z, t, { r: 0.012 }); P.caixa(0.026, 0.42, 0.1, x, y - 0.25, z - 0.25, t); P.caixa(0.026, 0.42, 0.1, x, y - 0.25, z + 0.25, t); }   /* camisa: corpo + mangas */
+    if (tipo === 'calca') { P.caixa(0.015, 0.36, Math.min(0.38, lc * 1.8), x, y - 0.18, z, t); }
+    else if (tipo === 'vestido') { P.caixa(0.02, 0.85, Math.min(0.36, lc * 1.7), x, y - 0.42, z, t, { r: 0.01 }); }
+    else { const cw = Math.min(0.42, lc * 2), mz = Math.min(0.25, hd - 0.05); P.caixa(0.03, 0.68, cw, x, y - 0.34, z, t, { r: 0.012 }); P.caixa(0.026, 0.42, 0.08, x - 0.004, y - 0.25, z - mz, t, { rx: 0.08 }); P.caixa(0.026, 0.42, 0.08, x - 0.004, y - 0.25, z + mz, t, { rx: -0.08 }); }   /* camisa: corpo + mangas caídas junto do corpo */
   }
   function pilhaDobrada(P, K, x, y, z, w, d, n, cores, h0) { for (let i = 0; i < n; i++) P.caixa(w, h0 || 0.035, d, x + (i % 2 ? 0.004 : -0.004), y + (h0 || 0.035) * (i + 0.5), z, K.tecido(cores[i % cores.length]), { r: 0.008 }); }
   function roupeiro(P, c, s) {
@@ -113,14 +117,16 @@
         P.cil(0.012, 0.012, wM - 0.02, xc, H - 0.4, 0, K.metal(0xc0c4c8, 0.25), { rz: Math.PI / 2, seg: 12 });
         /* [360ª] "colocar e tirar cabides. Colocar e tirar roupas" — obj.roupas360 = { cabides (por cabideiro), semRoupa (% dos cabides vazios), semDobradas } */
         const R360 = (c.obj && c.obj.roupas360) || {}, n = R360.cabides != null ? Math.max(0, Math.min(30, Math.round(+R360.cabides))) : Math.max(3, Math.floor((wM - 0.06) / 0.07)), sem = (+R360.semRoupa || 0) / 100;
-        for (let i = 0; i < n; i++) cabide(P, K, x0 + 0.05 + (n > 1 ? i * (wM - 0.1) / (n - 1) : (wM - 0.1) / 2), H - 0.48, 0, CORES_ROUPA[(i + m * 3) % CORES_ROUPA.length], (i * 0.618 % 1) < sem ? 'vazio' : i % 4 === 3 ? 'calca' : i % 7 === 5 ? 'vestido' : 'camisa', i);
+        for (let i = 0; i < n; i++) cabide(P, K, x0 + 0.05 + (n > 1 ? i * (wM - 0.1) / (n - 1) : (wM - 0.1) / 2), H - 0.48, 0, CORES_ROUPA[(i + m * 3) % CORES_ROUPA.length], (i * 0.618 % 1) < sem ? 'vazio' : i % 4 === 3 ? 'calca' : i % 7 === 5 ? 'vestido' : 'camisa', i, D / 2 - 0.045);
       } else {   /* prateleiras com roupas dobradas e toalhas + gavetas embaixo */
         const nPr = 4; for (let i = 1; i <= nPr; i++) { const y = 0.06 + (H - 0.1) * (0.32 + i * 0.15); if (y < H - 0.05) P.caixa(wM - 0.01, e, D - 0.03, xc, y, -0.01, mad); }
         [[0.47, 'toalhas', [0xffffff, 0x4a90d9, 0xf5b7b1]], [0.62, 'camisetas', [0x111111, 0xc0392b, 0x1f3a68, 0xeeeeee]], [0.77, 'calcas', [0x1f3a68, 0x3e2723, 0x37474f]]].forEach(([f, , cores], k) => { if (c.obj && c.obj.roupas360 && c.obj.roupas360.semDobradas) return; const y = 0.06 + (H - 0.1) * (0.32 + (k + 1) * 0.15) + e / 2; pilhaDobrada(P, K, xc - wM * 0.2, y, 0, wM * 0.36, D * 0.6, k === 0 ? 3 : 4, cores, k === 0 ? 0.055 : 0.03); pilhaDobrada(P, K, xc + wM * 0.2, y, 0, wM * 0.36, D * 0.6, 3, cores.slice().reverse(), k === 0 ? 0.055 : 0.03); });
         if (s.gavetas) for (let g = 0; g < 2; g++) gaveta(P, xc, 0.17 + g * 0.2, D / 2 - 0.06, wM - 0.02, 0.18, D - 0.1, mad, 'gaveta' + m + '_' + g, pux);
       }
     }
-    for (let i = 0; i < nP; i++) { const dir = i % 2 === 1; ladoPorta(P, -W / 2 + 0.002 + wP * (i + 0.5), (H + 0.06) / 2, D / 2 + 0.01, wP - 0.003, H - 0.07, 0.018, mad, 'porta' + i, dir, (Q, ox) => Q.caixa(0.014, 0.4, 0.016, ox + (dir ? -1 : 1) * (wP / 2 - 0.04), 0.05, 0.018, pux, { r: 0.005 })); }
+    /* [363ª E] "O roupeiro de 3 portas, a porta que fica sem par deve ter as dobradiças na extremidade do roupeiro, não na parte de dentro" —
+       com número ímpar de portas, a última (sem par) abre pela lateral do móvel */
+    for (let i = 0; i < nP; i++) { const dir = i % 2 === 1 || (nP % 2 === 1 && i === nP - 1); ladoPorta(P, -W / 2 + 0.002 + wP * (i + 0.5), (H + 0.06) / 2, D / 2 + 0.01, wP - 0.003, H - 0.07, 0.018, mad, 'porta' + i, dir, (Q, ox) => Q.caixa(0.014, 0.4, 0.016, ox + (dir ? -1 : 1) * (wP / 2 - 0.04), 0.05, 0.018, pux, { r: 0.005 })); }
   }
   CC.reg('roupeiro', { rotulo: 'Roupeiro (guarda-roupa) com roupas', icone: '🚪', cat: 'casa', semEmpilhar: true, modelos: {
     portas2: { rotulo: 'Roupeiro 2 portas — 90 × 55 × 190 cm', info: 'Cabideiro com roupas, prateleiras com roupas dobradas e toalhas; portas abrem (E)', w: 0.9, d: 0.55, h: 1.9, build: (P, c) => roupeiro(P, c, { portas: 2 }) },
@@ -135,7 +141,7 @@
     P.caixa(W, 0.025, D, 0, H - 0.0125, 0, mad, { tinta: true, r: 0.003 });
     P.caixa(e, H - 0.025, D - 0.02, -W / 2 + e / 2, (H - 0.025) / 2, 0, mad);
     if (s.gaveteiro) { const wG = 0.4, xG = W / 2 - wG / 2; [-1, 1].forEach((k) => P.caixa(e, H - 0.025, D - 0.02, xG + k * (wG / 2 - e / 2), (H - 0.025) / 2, 0, mad)); P.caixa(wG, e, D - 0.02, xG, 0.06, 0, mad); for (let g = 0; g < 3; g++) gaveta(P, xG, 0.17 + g * 0.17, D / 2 - 0.01, wG - 0.04, 0.15, D - 0.1, mad, 'gaveta' + g, pux); P.caixa(W - wG, e, D * 0.4, -wG / 2, 0.35, -D * 0.25, mad); }
-    else { P.caixa(e, H - 0.025, D - 0.02, W / 2 - e / 2, (H - 0.025) / 2, 0, mad); P.caixa(W - 2 * e, 0.12, e, 0, H - 0.1, -D / 2 + 0.03, mad); [-1, 1].forEach((k) => gaveta(P, k * W / 4, H - 0.08, D / 2 - 0.02, W / 2 - 0.06, 0.08, D - 0.1, mad, 'gaveta' + (k > 0 ? 1 : 0), pux)); }
+    else { P.caixa(e, H - 0.025, D - 0.02, W / 2 - e / 2, (H - 0.025) / 2, 0, mad); P.caixa(W - 2 * e, 0.12, e, 0, H - 0.1, -D / 2 + 0.03, mad); P.caixa(0.055, 0.1, D - 0.07, 0, H - 0.075, 0, mad); [-1, 1].forEach((k) => P.caixa(0.0125, 0.02, D - 0.1, k * (W / 2 - 0.0245), H - 0.08, 0, pux));   /* [378ª] divisória e corrediças (as gavetas não encostavam em nada) */ [-1, 1].forEach((k) => gaveta(P, k * W / 4, H - 0.08, D / 2 - 0.02, W / 2 - 0.06, 0.08, D - 0.1, mad, 'gaveta' + (k > 0 ? 1 : 0), pux)); }
   }
   CC.reg('escrivaninha', { rotulo: 'Escrivaninha (casa)', icone: '🖋️', cat: 'casa', semEmpilhar: true, modelos: {
     gavetas2: { rotulo: 'Escrivaninha 100 × 50 × 75 cm com 2 gavetas', w: 1.0, d: 0.5, h: 0.75, build: (P, c) => escrivaninha(P, c, {}) },
@@ -172,7 +178,7 @@
       P.sub(0, 0.12, -0.02, { movel: { chave: 'tampa', tipo: 'porta', eixo: 'x', angulo: 1.2, rotulos: ['abrir a tampa basculante', 'fechar a tampa basculante'] } }, (Q) => Q.caixa(0.27, 0.005, 0.2, 0, 0, 0.1, pl));
     } else {
       P.caixa(0.24, 0.004, 0.2, 0, 0.002, 0.03, pl, { rx: 0.05 }); [-1, 1].forEach((k) => P.caixa(0.004, 0.04, 0.2, k * 0.118, 0.02, 0.03, pl)); P.caixa(0.24, 0.05, 0.005, 0, 0.025, -0.07, pl);
-      P.caixa(0.03, 0.025, 0.14, 0, 0.035, -0.14, pl, { r: 0.008, rx: -0.15 });
+      P.caixa(0.03, 0.025, 0.14, 0, 0.035, -0.14, pl, { r: 0.008, rx: -0.15 }); P.toro(0.011, 0.0035, 0, 0.0242, -0.218, pl, { rx: Math.PI / 2 - 0.15, seg: 14, segT: 6 });
     }
   }
   function rodo(P, c, s) {
@@ -209,9 +215,33 @@
     renda_redonda: { rotulo: 'Toalha de renda 1,50 × 1,50 m', w: 1.5, d: 1.5, h: 0.25, y0: 0.75, build: (P, c) => toalhaMesa(P, c, { padrao: 'renda' }) },
     caminho: { rotulo: 'Caminho de mesa 35 × 160 cm (franja dourada)', w: 0.35, d: 1.6, h: 0.004, y0: 0.75, build: (P, c) => toalhaMesa(P, c, { caminho: true, cor: 0x7a2e2e }) },
   } });
+  /** [375ª F] Pano único dobrado sobre uma barra: ha = queda da frente, hb = queda de trás, (yB, zB, rB) = eixo e raio de apoio, e = espessura.
+   *  O caimento forma pregas suaves que crescem para baixo; as bordas são fechadas (o pano tem espessura). */
+  function panoNaBarra(T, w, ha, hb, yB, zB, rB, e) {
+    const nx = 26, arco = Math.PI * rB, L = ha + arco + hb, us = []; for (let i = 0; i <= 14; i++) us.push(ha * i / 14); for (let i = 1; i <= 10; i++) us.push(ha + arco * i / 10); for (let i = 1; i <= 14; i++) us.push(ha + arco + hb * i / 14);
+    const pt = (u, x) => { const pr = (q) => 0.0075 * q * (Math.sin(x * 34) + 0.5 * Math.sin(x * 61 + 1)); let y, z, ny, nz;
+      if (u < ha) { const q = 1 - u / ha; y = yB - ha + u; z = zB + rB + 0.004 * q + Math.abs(pr(q)) * 0.9; ny = 0; nz = 1; } else if (u <= ha + arco) { const a = (u - ha) / rB; y = yB + rB * Math.sin(a); z = zB + rB * Math.cos(a); ny = Math.sin(a); nz = Math.cos(a); } else { const q = (u - ha - arco) / hb; y = yB - hb * q; z = zB - rB - 0.002 * q - Math.abs(pr(q)) * 0.35; ny = 0; nz = -1; }
+      return [y, z, ny, nz]; };
+    const pos = [], uv = [], idx = [], N = nx + 1, R = us.length;
+    [1, 0].forEach((fora) => us.forEach((u) => { for (let i = 0; i <= nx; i++) { const x = -w / 2 + w * i / nx, p = pt(u, x); pos.push(x, p[0] + p[2] * e * fora, p[1] + p[3] * e * fora); uv.push(i / nx, u / L); } }));
+    const f = (k, r, i) => k * R * N + r * N + i;
+    for (let r = 0; r < R - 1; r++) for (let i = 0; i < nx; i++) { idx.push(f(0, r, i), f(0, r, i + 1), f(0, r + 1, i), f(0, r, i + 1), f(0, r + 1, i + 1), f(0, r + 1, i)); idx.push(f(1, r, i), f(1, r + 1, i), f(1, r, i + 1), f(1, r, i + 1), f(1, r + 1, i), f(1, r + 1, i + 1)); }
+    const g0 = new T.BufferGeometry(); g0.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g0.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g0.setIndex(idx); g0.computeVertexNormals();
+    const bp = [], bu = [], q = (a, b, c, d) => [a, b, c, a, c, d].forEach((v) => { bp.push(pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]); bu.push(uv[v * 2], uv[v * 2 + 1]); });   /* bainhas (4 bordas) */
+    for (let r = 0; r < R - 1; r++) { q(f(0, r, 0), f(0, r + 1, 0), f(1, r + 1, 0), f(1, r, 0)); q(f(0, r, nx), f(1, r, nx), f(1, r + 1, nx), f(0, r + 1, nx)); }
+    for (let i = 0; i < nx; i++) { q(f(0, 0, i), f(1, 0, i), f(1, 0, i + 1), f(0, 0, i + 1)); q(f(0, R - 1, i), f(0, R - 1, i + 1), f(1, R - 1, i + 1), f(1, R - 1, i)); }
+    const g1 = new T.BufferGeometry(); g1.setAttribute('position', new T.Float32BufferAttribute(bp, 3)); g1.setAttribute('uv', new T.Float32BufferAttribute(bu, 2)); g1.computeVertexNormals();
+    const I = new T.Matrix4(); return ObjDet.juntar(T, [{ geo: g0, m: I }, { geo: g1, m: I }]);
+  }
   function toalhaBanho(P, c, s) {
     const { K } = c, t = K.tecido(c.cor || s.cor || 0x4a90d9), barra = K.tecido(0xffffff);
-    if (s.pendurada) { const w = s.w; P.cil(0.012, 0.012, w + 0.1, 0, s.h, -0.02, CC.M.inox(K), { rz: Math.PI / 2, seg: 12 }); [-1, 1].forEach((k) => P.caixa(0.02, 0.05, 0.05, k * (w / 2 + 0.05), s.h, -0.04, CC.M.inox(K), { r: 0.005 })); P.caixa(w, s.h - 0.02, 0.008, 0, s.h / 2 - 0.0, -0.008, t, { r: 0.004 }); P.caixa(w, s.h - 0.02, 0.008, 0, s.h / 2 + 0.01, -0.032, t, { r: 0.004 }); P.caixa(w + 0.002, 0.04, 0.012, 0, s.h * 0.15, -0.008, barra); return; }
+    /* [375ª F] "o modelo da toalha deve fazer a volta na haste horizontal. E deve ser um pedaço de tecido único": eram duas placas soltas, uma
+       de cada lado da barra. Agora é uma faixa só, que sobe pela frente, contorna a barra e desce por trás (ver panoNaBarra). */
+    if (s.pendurada) {
+      const w = s.w, zB = -0.01, rB = 0.0115, ix = K.pintado(0xccd2d8); P.cil(rB, rB, w + 0.1, 0, s.h, zB, ix, { rz: Math.PI / 2, seg: 14 });
+      [-1, 1].forEach((k) => { P.caixa(0.018, 0.034, 0.05, k * (w / 2 + 0.059), s.h, -0.02, ix, { r: 0.005 }); P.caixa(0.034, 0.05, 0.006, k * (w / 2 + 0.059), s.h, -0.0425, ix, { r: 0.002 }); });
+      const hx = '#' + (c.cor || s.cor || 0x4a90d9).toString(16).padStart(6, '0'), fe = K.textura('toalha375' + hx, (g, tw, th) => { g.fillStyle = hx; g.fillRect(0, 0, tw, th); for (let i = 0; i < 5200; i++) { g.fillStyle = i % 2 ? 'rgba(255,255,255,.10)' : 'rgba(0,0,0,.08)'; g.fillRect(Math.random() * tw, Math.random() * th, 1.5, 2.5); } [0.07, 0.93].forEach((v) => { g.fillStyle = '#f7f7f2'; g.fillRect(0, th * v - 7, tw, 14); g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(0, th * v - 8, tw, 1.5); g.fillRect(0, th * v + 7, tw, 1.5); }); }, 256, 512, { roughness: 0.95 });
+      if (fe.userData) fe.userData.manterTextura = true; P.add(panoNaBarra(c.T, w - 0.06, s.h - 0.04, s.h - 0.1, s.h, zB, rB + 0.0006, 0.0045), fe, 0, 0, 0); return; }
     const n = s.n || 1; for (let i = 0; i < n; i++) { P.caixa(s.w, 0.03, s.d, (i % 2 ? 0.004 : 0), 0.015 + i * 0.03, 0, i % 2 ? K.tecido(0xf5f5f0) : t, { r: 0.012 }); P.caixa(s.w + 0.002, 0.012, 0.03, 0, 0.015 + i * 0.03, s.d / 2 - 0.03, barra); }
   }
   CC.reg('toalha', { rotulo: 'Toalha de banho / rosto', icone: '🧻', cat: 'casa', mao: true, modelos: {

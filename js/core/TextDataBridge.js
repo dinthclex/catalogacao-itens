@@ -150,7 +150,7 @@
       m.ambiente = m.ambiente || {};
       if (c.clima) {
         const e = String(c.clima).toUpperCase();
-        if (['CLEAN', 'CLOUDY', 'RAIN', 'STORM'].indexOf(e) >= 0) m.ambiente.clima = { estado: e, intensidadeChuva: 1, automatico: false };
+        if (['CLEAN', 'CLOUDY', 'DRIZZLE', 'RAIN', 'STORM'].indexOf(e) >= 0) m.ambiente.clima = { estado: e, intensidadeChuva: 1, automatico: false };
         else ctx.av.add(r.ln, 'META', 'CLIMA_INVALIDO', 'Clima "' + c.clima + '" desconhecido (CLEAN, CLOUDY, RAIN ou STORM).');
       }
       if (c.tempo != null && c.tempo !== '') {
@@ -379,7 +379,7 @@
           + (o.cor ? '|cor:' + o.cor : '') + (o.nome ? '|nome:' + limpo(o.nome) : '') + (pat ? '|patrimonio:' + limpo(pat) : '') + (d ? '|dados:' + d : ''));
       });
       L.push(''); L.push('# === REDES E ELÉTRICA (nós lógicos e conexões) ===');
-      const comodoDe = (o) => { const k = comodos.find((cc) => (cc.piso || 0) === (o.piso || 0) && dentro(o.x, o.y, cc.pontos || [])); return k ? k.id : ''; };
+      const comodoDe = (o) => { const k = comodos.find((cc) => (window.Mapping && Mapping.noAndarDe ? Mapping.noAndarDe(cc, o) : (cc.piso || 0) === (o.piso || 0)) && dentro(o.x, o.y, cc.pontos || [])); return k ? k.id : ''; };
       const nosFeitos = new Set(), gl = map.grafoLogico || { nos: [], fios: [] };
       const ipDe = (o) => { const k = S ? S.classeDe(o.tipo) : null; if (k === 'desktop' || k === 'notebook') { const rr = S.redeDe(o); return rr.modo === 'estatico' && rr.ip ? rr.ip : 'dhcp'; } return o.rede && o.rede.ip ? o.rede.ip : 'dhcp'; };
       /* 1º os nós lógicos do arquivo de origem (com o IP atual do objeto); 2º os aparelhos de rede que ainda não têm nó */

@@ -27,10 +27,12 @@
     desenho: { icone: '✏️', nome: 'Desenho', modo: 'placa', ext: 'desenho', filtros: [{ rotulo: 'Desenho (*.desenho)', exts: ['desenho'] }], d: 'Como o Draw: formas, setas, caixas de texto clicando na folha, células com mesclagem e placas prontas.' },
     imagem: { icone: '🖼️', nome: 'Imagem', modo: 'imagem', ext: 'imagem', filtros: [{ rotulo: 'Imagem do Escritório (*.imagem)', exts: ['imagem'] }], d: 'Uma imagem do dispositivo ocupando a folha.' },
   };
+  /* [376ª] desenho à mão livre (js/os-simulators/app-office-core/pintura-376.js) */
+  const PINT = { icone: '🖌️', nome: 'Pintura', d: 'Traço à mão livre com pincel, caneta, lápis e giz, texto, borracha, histórico e zoom até os pontos (.pintura, PNG).' };
   const appDoModo = (m) => (m === 'placa' ? 'desenho' : APPS[m] ? m : 'documento');
-  const TODOS = [{ rotulo: 'Documentos do Escritório (*.doc; *.planilha; *.csv; *.desenho; *.imagem; *.txt)', exts: ['doc', 'planilha', 'csv', 'desenho', 'imagem', 'txt'] }];
+  const TODOS = [{ rotulo: 'Documentos do Escritório (*.doc; *.planilha; *.csv; *.desenho; *.pintura; *.imagem; *.txt)', exts: ['doc', 'planilha', 'csv', 'desenho', 'pintura', 'imagem', 'txt'] }];
   const A = () => window.ArquivosApp350, D = () => window.DialogoArquivos350;
-  const programas = () => { const P = Array.isArray(window.ESCRITORIO_PROGRAMAS) ? window.ESCRITORIO_PROGRAMAS : null; return P ? P.map((k) => (k === 'placa' ? 'desenho' : k)) : ['documento', 'planilha', 'desenho', 'imagem', 'anotador']; };
+  const programas = () => { const P = Array.isArray(window.ESCRITORIO_PROGRAMAS) ? window.ESCRITORIO_PROGRAMAS : null; return P ? P.map((k) => (k === 'placa' ? 'desenho' : k)) : ['documento', 'planilha', 'desenho', 'pintura', 'imagem', 'anotador']; };
 
   /** o que está guardado num caminho → envelope do editor (ou { texto } para o Anotador) */
   function lerArquivo(un, caminho) {
@@ -43,6 +45,7 @@
   }
   /** abre o arquivo no programa dele */
   function abrirArquivo(un, caminho) {
+    if (window.Desenho376 && A().EXT(caminho) === 'pintura') { if (Desenho376.abrirArquivo(un, caminho)) return true; toast('Arquivo não encontrado.', 'error'); return false; }
     const r = lerArquivo(un, caminho); if (!r) { toast('Arquivo não encontrado.', 'error'); return false; }
     if (r.texto != null) { if (window.Anotador && Anotador.abrir) { Anotador.abrir({ unidade: un, nome: caminho, texto: r.texto }); return true; } toast('O Anotador não está nesta versão.', 'error'); return false; }
     const k = appDoModo(r.env.modo); abrirApp(k, { env: r.env, unidade: un, caminho }); return true;
@@ -107,13 +110,13 @@
     const PR = programas(), f = document.createElement('div'); f.id = 'escritorioEscolha';
     f.style.cssText = 'position:fixed;inset:0;z-index:100060;background:rgba(10,14,22,.55);display:flex;align-items:center;justify-content:center;font:13px "Segoe UI",system-ui,sans-serif';
     const bt = 'border:1px solid #c9d2df;background:#f7f9fc;border-radius:10px;cursor:pointer;color:#1d2330;font:inherit;text-align:left;padding:12px;display:flex;gap:10px;align-items:flex-start';
-    const lista = PR.filter((k) => APPS[k] || (k === 'anotador' && window.Anotador)).map((k) => { const d = APPS[k] || { icone: '🗒️', nome: (window.Anotador && Anotador.NOME) || 'Anotador', d: 'Texto simples, como o bloco de notas (.txt).' }; return `<button data-p="${k}" style="${bt}" title="Abrir o ${esc(d.nome)}"><span style="font-size:28px;line-height:1">${d.icone}</span><span><b style="font-size:14px">${esc(d.nome)}</b><br><small style="opacity:.75">${esc(d.d)}</small></span></button>`; }).join('');
+    const lista = PR.filter((k) => APPS[k] || (k === 'anotador' && window.Anotador) || (k === 'pintura' && window.Desenho376)).map((k) => { const d = APPS[k] || (k === 'pintura' && PINT) || { icone: '🗒️', nome: (window.Anotador && Anotador.NOME) || 'Anotador', d: 'Texto simples, como o bloco de notas (.txt).' }; return `<button data-p="${k}" style="${bt}" title="Abrir o ${esc(d.nome)}"><span style="font-size:28px;line-height:1">${d.icone}</span><span><b style="font-size:14px">${esc(d.nome)}</b><br><small style="opacity:.75">${esc(d.d)}</small></span></button>`; }).join('');
     f.innerHTML = '<div style="width:min(620px,94vw);background:#fff;color:#1d2330;border-radius:12px;box-shadow:0 18px 50px rgba(0,0,0,.45);overflow:hidden"><div style="display:flex;align-items:center;padding:10px 14px;border-bottom:1px solid #e3e7ee;font-weight:600"><span style="flex:1">📝 Escritório — escolha o programa</span><button data-x style="border:0;background:#c42b1c;color:#fff;border-radius:6px;padding:3px 10px;cursor:pointer" title="Fechar">✕</button></div>'
       + '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;padding:14px">' + lista + `<button data-p="abrir" style="${bt}" title="Escolher um arquivo salvo (abre no programa dele)"><span style="font-size:28px;line-height:1">📂</span><span><b style="font-size:14px">Abrir um arquivo…</b><br><small style="opacity:.75">Todos os arquivos salvos no app, com pastas, Área de trabalho e tipos.</small></span></button></div></div>`;
     document.body.appendChild(f); ['keydown', 'mousedown', 'click', 'wheel'].forEach((e) => f.addEventListener(e, (ev) => ev.stopPropagation()));
     f.addEventListener('mousedown', (e) => { if (e.target === f) f.remove(); }); f.addEventListener('keydown', (e) => { if (e.key === 'Escape') f.remove(); });
     f.querySelector('[data-x]').onclick = () => f.remove();
-    f.querySelectorAll('[data-p]').forEach((b) => { b.onclick = () => { f.remove(); const k = b.dataset.p; if (k === 'anotador') window.Anotador.abrir({}); else if (k === 'abrir') escolherEAbrir(TODOS); else abrirApp(k); }; });
+    f.querySelectorAll('[data-p]').forEach((b) => { b.onclick = () => { f.remove(); const k = b.dataset.p; if (k === 'anotador') window.Anotador.abrir({}); else if (k === 'pintura') window.Desenho376.programa({}); else if (k === 'abrir') escolherEAbrir(TODOS); else abrirApp(k); }; });
   }
 
   // ─────────────────────────── PCs simulados: janela de arquivos do SO e o programa Desenho ───────────────────────────

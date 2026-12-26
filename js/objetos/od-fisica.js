@@ -109,7 +109,7 @@
 
   // ─────────────────────────── laço por quadro ───────────────────────────
   function quadroFisica(dt, view, eng) {
-    if (!eng || !view || !view._map) return; dt = Math.min(dt || 0.016, 0.05);
+    if (!eng || !view || !view._map) return; dt = Math.min(dt || 0.016, 0.1);   /* [378ª] real até 10 quadros por segundo (o limite de 0,05 s deixava tudo em câmera lenta abaixo de 20) */
     if (_eng !== eng) { corpos.clear(); _eng = eng; }
     if (!ligada()) { if (corpos.size) { corpos.forEach((c) => { c.vx = c.vz = c.w = 0; }); } return; }
     quadroFisica._tr = (quadroFisica._tr || 0) - dt; if (quadroFisica._tr <= 0) { quadroFisica._tr = 2; reaplicar(eng); }
@@ -130,13 +130,14 @@
       if (c.tomb && c.tt < 1) c.tt = Math.min(1, c.tt + dt / 0.35);
       const v = Math.hypot(c.vx, c.vz), dv = c.mu * G * dt; if (v <= dv) { c.vx = c.vz = 0; } else { c.vx -= c.vx / v * dv; c.vz -= c.vz / v * dv; }
       c.w *= Math.max(0, 1 - 3 * dt); o.x += c.vx * dt; o.y += c.vz * dt; o.angulo = (o.angulo || 0) + c.w * dt;
-      walls.forEach((w) => { if ((w.piso || 0) !== (o.piso || 0)) return; const ex = w.x2 - w.x1, ez = w.y2 - w.y1, l2 = ex * ex + ez * ez; if (!l2) return; const t = cl(((o.x - w.x1) * ex + (o.y - w.y1) * ez) / l2, 0, 1), qx = w.x1 + ex * t, qz = w.y1 + ez * t, dx = o.x - qx, dz = o.y - qz, d = Math.hypot(dx, dz), rr = c.r + (w.espessura || 0.12) / 2; if (d < rr && d > 1e-5) { const nx = dx / d, nz = dz / d, vn = c.vx * nx + c.vz * nz; o.x = qx + nx * rr; o.y = qz + nz * rr; if (vn < 0) { c.vx -= 1.3 * vn * nx; c.vz -= 1.3 * vn * nz; } } });
+      const an378 = (window.Mapping && Mapping.andarEfetivo ? Mapping.andarEfetivo(o) : o.piso || 0);   /* [378ª] no prédio de peças a parede tem o piso do andar e o objeto tem piso 0: a cadeira empurrada atravessava as paredes de cima */
+      walls.forEach((w) => { if ((w.piso || 0) !== an378) return; const ex = w.x2 - w.x1, ez = w.y2 - w.y1, l2 = ex * ex + ez * ez; if (!l2) return; const t = cl(((o.x - w.x1) * ex + (o.y - w.y1) * ez) / l2, 0, 1), qx = w.x1 + ex * t, qz = w.y1 + ez * t, dx = o.x - qx, dz = o.y - qz, d = Math.hypot(dx, dz), rr = c.r + (w.espessura || 0.12) / 2; if (d < rr && d > 1e-5) { const nx = dx / d, nz = dz / d, vn = c.vx * nx + c.vz * nz; o.x = qx + nx * rr; o.y = qz + nz * rr; if (vn < 0) { c.vx -= 1.3 * vn * nx; c.vz -= 1.3 * vn * nz; } } });
       corpos.forEach((c2) => { if (c2 === c) return; const dx = c2.o.x - o.x, dz = c2.o.y - o.y, d = Math.hypot(dx, dz), rr = c.r + c2.r; if (d < rr && d > 1e-4) { const nx = dx / d, nz = dz / d, pen = (rr - d) / 2; o.x -= nx * pen; o.y -= nz * pen; c2.o.x += nx * pen; c2.o.y += nz * pen; bater(c2, c.vx, c.vz, c.m, nx, nz); } });
       aplicar(c);
       if (!c.vx && !c.vz && (!c.tomb || c.tt >= 1)) { c.ativo = false; _sujo = true; }
     });
     /* veículos em movimento empurram você para fora do caminho */
-    if (cam && !view._carroControlado) V.forEach((B) => { if (Math.hypot(B.vx, B.vz) < 0.3 || Math.abs((B.y || 0) - pes) > 1.2) return; const h = circRet(cam.x, cam.z, 0.32, B); if (!h) return; cam.x += h.nx * (h.pen + 0.05); cam.z += h.nz * (h.pen + 0.05); if (!quadroFisica._t || performance.now() - quadroFisica._t > 4000) { quadroFisica._t = performance.now(); if (window.Utils && Utils.toast) Utils.toast('⚠️ Cuidado com os carros!', { duration: 1600 }); } });
+    if (cam && !view._carroControlado) V.forEach((B) => { if (B.semAviso || Math.hypot(B.vx, B.vz) < 0.3 || Math.abs((B.y || 0) - pes) > 1.2) return; const h = circRet(cam.x, cam.z, 0.32, B); if (!h) return; cam.x += h.nx * (h.pen + 0.05); cam.z += h.nz * (h.pen + 0.05); if (!quadroFisica._t || performance.now() - quadroFisica._t > 4000) { quadroFisica._t = performance.now(); if (window.Utils && Utils.toast) Utils.toast('⚠️ Cuidado com os carros!', { duration: 1600 }); } });
     _tSalvar -= dt; if (_sujo && _tSalvar <= 0) { _tSalvar = 5; _sujo = false; salvar(); }
   }
   /** [241ª] Objetos soltos que podem levar empurrão AGORA: perto do jogador (30 m) ou de um veículo andando (20 m), MONTADOS na cena e no

@@ -233,6 +233,15 @@ function acao322(data, pastaDadosAtual, req, responder) {
     try { gravar(path.join(raiz, 'js', 'padroes-app.js'), txt); responder(200, { ok: true, acao: 'salvar-padroes', caminho: 'js/padroes-app.js' }); } catch (e) { responder(500, { ok: false, erro: String(e.message || e) }); }
     return Promise.resolve(true);
   }
+  /* [363ª] "📌 Definir padrões" em arquivos separados (js/padroes/*.js) — só do próprio PC */
+  if (a === 'salvar-padroes363') {
+    const raiz = raizDoApp(), ip = String((req && req.socket && req.socket.remoteAddress) || ''), txt = String(data.texto || ''), arq = String(data.arquivo || '');
+    const OK = ['padroes-config-app.js', 'padroes-config-2d.js', 'padroes-config-3d.js', 'padroes-planta-baixa.js', 'padroes-ver-em-3d.js'];
+    if (!/^(::1|127\.|::ffff:127\.)/.test(ip)) { responder(403, { ok: false, erro: 'só pelo próprio PC do servidor (localhost)' }); return Promise.resolve(true); }
+    if (!raiz || OK.indexOf(arq) < 0 || txt.length > 4000000 || txt.indexOf('/* js/padroes/' + arq) !== 0 || txt.indexOf('window.PADROES_ARQ363') < 0 || /<\/?script/i.test(txt)) { responder(400, { ok: false, erro: 'conteúdo inválido' }); return Promise.resolve(true); }
+    try { fs.mkdirSync(path.join(raiz, 'js', 'padroes'), { recursive: true }); gravar(path.join(raiz, 'js', 'padroes', arq), txt); responder(200, { ok: true, acao: 'salvar-padroes363', caminho: 'js/padroes/' + arq }); } catch (e) { responder(500, { ok: false, erro: String(e.message || e) }); }
+    return Promise.resolve(true);
+  }
   if (a === 'info-servidor') {
     const p = pd(); let gravavel = true; try { fs.accessSync(p, fs.constants.W_OK); } catch (e) { gravavel = false; }
     const raiz = raizDoApp(); let podeObj = false; try { fs.accessSync(path.join(raiz, 'assets', 'modelos', 'js'), fs.constants.W_OK); podeObj = true; } catch (e) { /* não */ }

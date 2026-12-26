@@ -70,19 +70,26 @@
   function janelaEmbutida(g, c, w, h, cx, cy, zw) {
     if (c.wf) return; const T = c.T; let porta = null;
     g.traverse((x) => { const mv = x.userData && x.userData.odMovel; if (mv && mv.chave === 'porta') porta = x; });
-    g.traverse((x) => { if (x.userData && x.userData.parte === 'interior') x.traverse((m) => { if (m.isMesh) m.renderOrder = 12; }); });
+    g.traverse((x) => { if (x.userData && x.userData.parte === 'interior') x.traverse((m) => { if (m.isMesh) { m.renderOrder = 12; m.userData.semAssar = true; } }); });   /* [377ª] CAUSA do interior sumido (a porta abria e aparecia a parede): o assar juntava estas malhas às do mapa e elas perdiam a ordem de desenho, que é o que as faz aparecer dentro da parede */
     g.traverse((m) => { if (m.isMesh && !m.renderOrder) m.renderOrder = 13; });
     const mat = new T.ShaderMaterial({ vertexShader: VS_JANELA, fragmentShader: FS_JANELA, colorWrite: false, depthWrite: false, depthTest: true, depthFunc: T.AlwaysDepth });
     const er = new T.Mesh(new T.PlaneGeometry(w, h), mat); er.position.set(cx, cy, zw + 0.0005); er.renderOrder = 11; er.raycast = () => {}; er.castShadow = false; er.receiveShadow = false;
     er.onBeforeRender = () => { const mv = porta && porta.userData.odMovel; mat.depthWrite = !!(mv && mv.k > 0.02); };
-    er.userData.janelaProfundidade = true; g.add(er);
+    er.userData.janelaProfundidade = true; er.userData.vao377 = { w, h, porta }; (window.VaosEmbutidos377 = window.VaosEmbutidos377 || new Set()).add(er); g.add(er); return er;   /* [377ª] a mira do E usa este vão para alcançar o que está dentro da parede */
   }
 
   /* ══════════════════════════════════════ DG — DISTRIBUIDOR GERAL ══════════════════════════════════════ */
-  const DG_CORES = { grafite: { rot: 'Grafite (como na foto)', c: 0x3b3f46 }, bege: { rot: 'Bege RAL 7032 (padrão Telebrás)', c: 0xc8c1a5 }, cinza: { rot: 'Cinza claro RAL 7035', c: 0xc9cdd0 }, branco: { rot: 'Branco', c: 0xeceeee } };
+  const DG_CORES = { grafite: { rot: 'Grafite', c: 0x3b3f46 }, bege: { rot: 'Bege RAL 7032 (padrão Telebrás)', c: 0xc8c1a5 }, cinza: { rot: 'Cinza claro RAL 7035', c: 0xc9cdd0 }, branco: { rot: 'Branco', c: 0xeceeee } };
   const PARES = [0x2f6fd8, 0xf08a24, 0x2e9d3a, 0x7b4a24, 0x9aa0a6];   /* código de cores dos pares (azul, laranja, verde, marrom, cinza) */
   const dgCfg = (obj, m) => Object.assign({ blocos: m.blocos || 4, fios: true, jumpers: true, venezianas: true, cor: 'grafite', prof: m.prof || 0.12, aba: m.aba || 0.0325 }, (obj && obj.dg) || {});
   const ABA_DG = 0.0325;   /* (46,5 − 40) / 2: aba da moldura em volta da caixa nº 3 */
+  /** [377ª] medidas de dentro do DG e posição de cada bloco: usadas pela peça 3D, pelas ligações (dg-ligacoes-377.js) e pelo painel */
+  function layoutDG(W, H, D, s, m) {
+    const e = 0.0015, sob = !!m.sobrepor, zw = -D / 2, cy = H / 2, aba = sob ? 0 : cl(num(s.aba, ABA_DG), 0.01, Math.min(W, H) / 4), bw = W - 2 * aba, bh = H - 2 * aba, prof = sob ? D - 0.017 : cl(num(s.prof, 0.12), 0.05, 0.3);
+    const zFundo = sob ? zw : zw - prof, iw = bw - 2 * e, ih = bh - 2 * e, zm = zFundo + e + 0.0005, wm = iw - 0.016, hm = ih - 0.016, zb = zm + 0.015, passo = 0.034, porLinha = Math.max(1, Math.floor((wm - 0.07) / passo)), linhasMax = Math.max(1, Math.floor((hm - 0.08) / 0.14)), n = cl(Math.round(num(s.blocos, 4)), 0, porLinha * linhasMax), linhas = Math.max(1, Math.ceil(n / porLinha)), folga = cl(hm - 0.08 - linhas * 0.14, 0, 0.04), topo = cy + hm / 2 - 0.075 - folga, blocos = [];   /* folga: as fileiras descem um pouco quando sobra caixa, para a capa dos cabos aparecer antes do leque */
+    for (let li = 0; li < linhas; li++) { const nl = Math.min(porLinha, n - li * porLinha); if (nl <= 0) break; const y = topo - li * 0.14, x0 = 0.02 - ((nl - 1) * passo) / 2; for (let k = 0; k < nl; k++) blocos.push({ x: x0 + k * passo, y, linha: li }); }
+    return { W, H, D, e, sob, zw, cy, aba, bw, bh, prof, zFundo, iw, ih, zm, wm, hm, zb, passo, porLinha, linhasMax, n, linhas, folga, topo, blocos, zFace: zb + 0.018 + 0.0125 };
+  }
   function construirDG(P, c, m) {
     const { K, W, H, D, obj, T } = c, s = dgCfg(obj, m), sob = !!m.sobrepor, e = 0.0015;
     const chapa = K.pintado(c.cor || (DG_CORES[s.cor] || DG_CORES.grafite).c), interiorM = K.pintado(0xb9bdc2), galv = K.metal(0xb7bcc2, 0.4), madeira = K.madeira(0xc29a6a, 'mdf');
@@ -95,45 +102,42 @@
       /* furos de passagem (knock-outs) em cima e embaixo: anéis escuros na chapa */
       [[-iw / 2 + 0.05, 1], [iw / 2 - 0.06, -1]].forEach(([x, sy]) => Q.cil(0.0125, 0.0125, e + 0.002, x, cy + sy * (bh / 2 - e / 2), zFundo + prof * 0.5, K.plastico(0x1d1f22), { seg: 16 }));
       /* fundo de madeira (compensado/MDF 15 mm) */
-      const zm = zFundo + e + 0.0005, wm = iw - 0.016, hm = ih - 0.016;
+      const L = layoutDG(W, H, D, s, m), { zm, wm, hm, zb, passo, porLinha, n, linhas, topo, blocos } = L;
       Q.caixa(wm, hm, 0.015, 0, cy, zm + 0.0075, madeira);
-      const zb = zm + 0.015;   /* face da madeira */
       /* bastidor(es) + blocos de engate de 10 pares (≈ 30 × 100 × 24 mm) */
-      const passo = 0.034, porLinha = Math.max(1, Math.floor((wm - 0.07) / passo)), linhasMax = Math.max(1, Math.floor((hm - 0.08) / 0.14));
-      const n = cl(Math.round(num(s.blocos, 4)), 0, porLinha * linhasMax), linhas = Math.max(1, Math.ceil(n / porLinha));
       const blocoM = K.plastico(0xd3d5d8, 0.5), fenda = K.plastico(0x2a2c30, 0.6), etiqueta = K.plastico(0xf5f5f0, 0.7), latao = K.metal(0xc8a75a, 0.35);
-      const topo = cy + hm / 2 - 0.075, blocos = [];
       for (let li = 0; li < linhas; li++) {
         const nl = Math.min(porLinha, n - li * porLinha); if (nl <= 0) break;
         const y = topo - li * 0.14, x0 = 0.02 - ((nl - 1) * passo) / 2, comp = (nl - 1) * passo + 0.05;
         [-1, 1].forEach((sy) => { Q.caixa(comp, 0.012, 0.006, x0 + (nl - 1) * passo / 2, y + sy * 0.044, zb + 0.003, galv); [-1, 1].forEach((sx) => Q.cil(0.0035, 0.0035, 0.003, x0 + (nl - 1) * passo / 2 + sx * (comp / 2 - 0.008), y + sy * 0.044, zb + 0.0075, galv, { rx: Math.PI / 2, seg: 10 })); });   /* trilhos + parafusos */
         for (let k = 0; k < nl; k++) {
-          const x = x0 + k * passo, zc = zb + 0.006 + 0.012; blocos.push({ x, y, linha: li });
+          const x = x0 + k * passo, zc = zb + 0.006 + 0.012;
           Q.caixa(0.03, 0.1, 0.024, x, y, zc, blocoM, { r: 0.0015 });
           for (let p = 0; p < 10; p++) [-1, 1].forEach((sx) => Q.caixa(0.008, 0.0011, 0.002, x + sx * 0.0072, y + 0.038 - p * 0.0076, zc + 0.0115, fenda));   /* 10 pares = 20 fendas de engate */
-          Q.caixa(0.024, 0.007, 0.0012, x, y + 0.045, zc + 0.0118, etiqueta);
+          Q.caixa(0.024, 0.007, 0.0012, x, y + 0.045, zc + 0.0118, etiqueta);   /* a escrita (B1, B2… e o nome dado no painel) vem de dg-ligacoes-377.js */
           [-1, 1].forEach((sy) => Q.cil(0.0018, 0.0018, 0.002, x, y + sy * 0.0465, zc + 0.012, latao, { rx: Math.PI / 2, seg: 8 }));   /* parafusos de fixação no trilho */
         }
       }
       /* cabo de entrada (CI, Ø 14 mm) pelo furo de cima, descendo pela esquerda até o leque; cabos de saída pelo furo de baixo */
-      if (s.fios && blocos.length) {
+      const reais = window.DG377 && DG377.temLigacao(obj); if (window.DG377) DG377.desenhar(Q, c, obj, L);   /* [377ª] "Liga-se no painel, então, a ligação é feita no 3D": com ligações de verdade, só elas aparecem (os fios de enfeite saem) */
+      if (s.fios && blocos.length && !reais) {
         const xe = -iw / 2 + 0.05, ze = zb + 0.02, yTopo = cy + bh / 2 + (sob ? 0.06 : -e), y1 = blocos[0].y + 0.06, cinzaCabo = K.plastico(0x8f9499, 0.6);
-        Q.tubo([[xe, yTopo, ze], [xe, y1, ze]], 0.007, cinzaCabo, { seg: 12 });
+        Q.tubo([[xe, yTopo, ze], [xe, y1, ze]], 0.007, cinzaCabo, { cabo: 1, seg: 12 });
         Q.cil(0.0075, 0.0075, 0.012, xe, y1 - 0.006, ze, K.plastico(0x1d1f22), { seg: 12 });   /* fim da capa (fita) */
         blocos.forEach((b, i) => {
           const cor = K.plastico(PARES[i % 5], 0.5), cor2 = K.plastico(i % 2 ? 0xf2f2f2 : 0xc81e1e, 0.5);
           /* [253ª] cada fio sai de um ponto próprio da ponta do cabo e desce num "trilho" próprio (antes os fios dos blocos da mesma fileira
              saíam do mesmo ponto e coincidiam no 1º trecho: z-fighting azul/laranja/verde) */
           const ox = ((i % 4) - 1.5) * 0.0024, oz = ((Math.floor(i / 4) % 3) - 1) * 0.0022;
-          [0.03, -0.01].forEach((dy, j) => Q.tubo([[xe + ox + 0.0011 * j, y1 - 0.012, ze + oz], [xe + 0.01 + ox * 1.6 + 0.0021 * j, b.y + dy + 0.02, ze + 0.004 + oz], [b.x - 0.017, b.y + dy, zb + 0.026], [b.x - 0.004, b.y + dy, zb + 0.0295]], 0.0009, j ? cor2 : cor, { curvo: true, seg: 5 }));
+          [0.03, -0.01].forEach((dy, j) => Q.tubo([[xe + ox + 0.0011 * j, y1 - 0.012, ze + oz], [xe + 0.01 + ox * 1.6 + 0.0021 * j, b.y + dy + 0.02, ze + 0.004 + oz], [b.x - 0.017, b.y + dy, zb + 0.026], [b.x - 0.004, b.y + dy, zb + 0.0295]], 0.0009, j ? cor2 : cor, { cabo: 1, curvo: true, seg: 5 }));
         });
         const xs = iw / 2 - 0.06, yBase = cy - bh / 2 + (sob ? -0.06 : e);
         if (s.jumpers) blocos.forEach((b, i) => {   /* jumpers (fio FDG vermelho/branco) da direita dos blocos até o cabo de saída */
           const yF = cy - ih / 2 + 0.06 + (i % 3) * 0.004;
           const ojx = ((i % 5) - 2) * 0.0017;   /* [253ª] ponta própria por bloco e por fio (antes vermelho e branco chegavam no mesmo ponto) */
-          [0, 1].forEach((j) => Q.tubo([[b.x + 0.004, b.y - 0.02 + j * 0.006, zb + 0.0295], [b.x + 0.018, b.y - 0.03, zb + 0.034 + j * 0.002], [xs - 0.01 + ojx, yF + 0.04, zb + 0.03 + j * 0.0016], [xs + ojx, yF, zb + 0.022 + j * 0.0016]], 0.0007, K.plastico(j ? 0xf2f2f2 : 0xc81e1e, 0.5), { curvo: true, seg: 5 }));
+          [0, 1].forEach((j) => Q.tubo([[b.x + 0.004, b.y - 0.02 + j * 0.006, zb + 0.0295], [b.x + 0.018, b.y - 0.03, zb + 0.034 + j * 0.002], [xs - 0.01 + ojx, yF + 0.04, zb + 0.03 + j * 0.0016], [xs + ojx, yF, zb + 0.022 + j * 0.0016]], 0.0007, K.plastico(j ? 0xf2f2f2 : 0xc81e1e, 0.5), { cabo: 1, curvo: true, seg: 5 }));
         });
-        [0, 1].forEach((j) => Q.tubo([[xs - 0.008 + j * 0.016, cy - ih / 2 + 0.07, zb + 0.022], [xs - 0.008 + j * 0.016, yBase, zb + 0.022]], 0.0045, cinzaCabo, { seg: 10 }));
+        [0, 1].forEach((j) => Q.tubo([[xs - 0.008 + j * 0.016, cy - ih / 2 + 0.07, zb + 0.022], [xs - 0.008 + j * 0.016, yBase, zb + 0.022]], 0.0045, cinzaCabo, { cabo: 1, seg: 10 }));
       }
     });
     /* moldura (embutida): aba de chapa em volta da caixa, rente à parede */
@@ -154,9 +158,12 @@
     });
   }
   function depoisDG(g, c) {
+    g.traverse((x) => { if (x.userData && x.userData.parte === 'interior') x.traverse((m) => { if (m.isMesh) m.userData.semLod372 = true; }); });   /* [377ª] CAUSA das fendas dos blocos que sumiam com o DG aberto: com o orçamento de triângulos apertado, o LOD trocava estas peças de milímetros pela versão aproximada mesmo de perto */
     const s = dgCfg(c.obj, c.m); if (c.m.sobrepor) return;
     const aba = cl(num(s.aba, ABA_DG), 0.01, Math.min(c.W, c.H) / 4);
-    janelaEmbutida(g, c, c.W - 2 * aba - 0.003, c.H - 2 * aba - 0.003, 0, c.H / 2, -c.D / 2);
+    const er = janelaEmbutida(g, c, c.W - 2 * aba - 0.003, c.H - 2 * aba - 0.003, 0, c.H / 2, -c.D / 2);
+    /* [377ª] com a porta fechada o interior não aparece: não é desenhado (blocos e fios somam milhares de triângulos) */
+    if (er) { const V = er.userData.vao377, dentro = []; g.traverse((x) => { if (x.userData && x.userData.parte === 'interior') dentro.push(x); }); const f0 = er.onBeforeRender; er.onBeforeRender = () => { f0(); const mv = V.porta && V.porta.userData.odMovel, on = !mv || mv.k > 0.001 || !!(mv.obj && mv.obj.abertos && mv.obj.abertos.porta); dentro.forEach((x) => { x.visible = on; }); }; }
   }
   const DG_MODELOS = {
     embutir_n3: { rotulo: 'DG de embutir 46,5 × 46,5 cm — caixa nº 3 Telebrás (40 × 40 × 12 cm), porta com venezianas', info: 'Moldura de 46,5 cm (aba de 3,25 cm); fundo de madeira com blocos de 10 pares', w: 0.465, d: 0.015, h: 0.465, y0: 1.25, blocos: 4 },
@@ -168,7 +175,7 @@
   Object.keys(DG_MODELOS).forEach((k) => { const m = DG_MODELOS[k]; m.build = (P, c) => construirDG(P, c, m); m.depois = depoisDG; });
 
   /* ══════════════════════════════════════ PLACA DE LIGAÇÃO (cantoneira em L) ══════════════════════════════════════ */
-  const PL_ACAB = { oxidado: { rot: 'Aço oxidado / pintura escura (como na foto)', c: 0x2b2826, r: 0.75 }, galvanizado: { rot: 'Galvanizado', c: 0xa9aeb4, r: 0.45 }, zarcao: { rot: 'Fundo zarcão (laranja)', c: 0xb4532a, r: 0.7 }, cinza: { rot: 'Pintura cinza', c: 0x6b7078, r: 0.6 } };
+  const PL_ACAB = { oxidado: { rot: 'Aço oxidado / pintura escura', c: 0x2b2826, r: 0.75 }, galvanizado: { rot: 'Galvanizado', c: 0xa9aeb4, r: 0.45 }, zarcao: { rot: 'Fundo zarcão (laranja)', c: 0xb4532a, r: 0.7 }, cinza: { rot: 'Pintura cinza', c: 0x6b7078, r: 0.6 } };
   const PL_BITOLA = { 12: { rot: 'M12 (½")', d: 0.012, furo: 0.014, cab: 0.019, hcab: 0.0075, arr: 0.024 }, 16: { rot: 'M16 (⅝")', d: 0.016, furo: 0.018, cab: 0.024, hcab: 0.01, arr: 0.03 }, 20: { rot: 'M20 (¾")', d: 0.02, furo: 0.022, cab: 0.03, hcab: 0.0125, arr: 0.037 } };
   const plCfg = (obj, m) => Object.assign({ espessura: (m && m.esp) || 0.008, furosV: 2, furosH: 2, parafusos: true, bitola: (m && m.bitola) || 16, acabamento: 'oxidado' }, (obj && obj.placaLig) || {});
   /** Posições x dos furos ao longo da largura (uniformes, com 1/(2n) de margem; os da aba horizontal desencontrados dos da vertical). */
@@ -246,12 +253,12 @@
       Q.cil(0.04, 0.04, 0.03, xr + 0.058, yr + 0.058, zr + 0.025, latao, { rz: -0.785, seg: 16 });   /* adaptador storz */
       /* mangueira de 1½" × 15 m aduchada (rolo) no suporte, com a junta storz na ponta */
       const Rm = Math.min(0.19, iw * 0.36, ih * 0.27), rm = Math.min(0.055, Rm * 0.35), espM = Math.min(0.065, prof * 0.42), xm = iw * 0.04, ym = cy + ih * 0.1, zm = zi + 0.012 + espM / 2;
-      Q.cilDeitado(0.008, zm - zi, 'z', xm, ym + rm * 0.6, zi + (zm - zi) / 2, K.metal(0x8e939a, 0.4));   /* suporte (gancho) */
+      Q.cilDeitado(0.008, zm + espM / 2 + 0.008 - zi, 'z', xm, ym + rm - 0.0085, zi + (zm + espM / 2 + 0.008 - zi) / 2, K.metal(0x8e939a, 0.4)); Q.caixa(0.016, 0.03, 0.006, xm, ym + rm + 0.004, zm + espM / 2 + 0.006, K.metal(0x8e939a, 0.4));   /* suporte (gancho) — [378ª] o rolo se apoia nele pelo miolo */
       Q.torno([[rm, -espM / 2], [Rm, -espM / 2], [Rm, espM / 2], [rm, espM / 2], [rm, -espM / 2]], xm, ym, zm, K.tecido(0xeeeae0), { rx: Math.PI / 2, seg: 40 });
       for (let i = 1; i <= 4; i++) Q.toro(rm + (Rm - rm) * i / 5, 0.0025, xm, ym, zm + espM / 2, K.plastico(0xd8d3c6, 0.8), { seg: 40, segT: 5 });   /* voltas da mangueira */
       Q.cil(0.03, 0.03, 0.045, xm + Rm * 0.7, ym + Rm * 0.72, zm, latao, { rz: -0.785, seg: 16 });
       /* esguicho regulável (latão) pendurado à direita + chave storz */
-      const xe = iw / 2 - Math.min(0.07, iw * 0.14), ze = zi + 0.045;
+      const xe = iw / 2 - Math.min(0.07, iw * 0.14), ze = zi + 0.045; [0.085, 0.175].forEach((dy) => { Q.caixa(0.012, 0.012, 0.03, xe, yb + 0.04 + dy, zi + 0.015, K.metal(0x8e939a, 0.4)); Q.toro(0.0165, 0.0022, xe, yb + 0.04 + dy, ze, K.metal(0x8e939a, 0.4), { rx: Math.PI / 2, seg: 14, segT: 5 }); });   /* [378ª] abraçadeiras do esguicho */
       Q.torno([[0.012, 0], [0.019, 0.01], [0.019, 0.05], [0.015, 0.06], [0.015, 0.16], [0.022, 0.17], [0.022, 0.205], [0.009, 0.215]], xe, yb + 0.04, ze, latao, { seg: 18 });
       Q.caixa(Math.min(0.2, iw * 0.4), 0.018, 0.008, xe - Math.min(0.13, iw * 0.25), yb + 0.05, zi + 0.012, K.metal(0x3f4246, 0.5));
       Q.cil(0.004, 0.004, 0.02, xe, yb + 0.27, zi + 0.01, K.metal(0x8e939a, 0.4), { rx: Math.PI / 2, seg: 8 });
@@ -314,8 +321,8 @@
         + campo('Blocos de 10 pares', 'dg-blocos', Math.round(num(s.blocos, 4)), ' min="0" max="60" step="1"', 'Blocos de engate rápido (BLI / M10, ≈ 100 × 30 × 30 mm) no bastidor; o que não couber na caixa é ignorado')
         + sel('dg-cor', 'Cor da caixa', DG_CORES, s.cor, 'Pintura eletrostática da chapa')
         + (m.sobrepor ? '' : campo('Aba da moldura (cm)', 'dg-aba', cm(num(s.aba, ABA_DG)), ' min="1" max="15" step="0.05"', 'Largura da aba em volta da caixa (46,5 cm de moldura = caixa de 40 cm + 2 × 3,25 cm)') + campo('Profundidade da caixa (cm)', 'dg-prof', cm(num(s.prof, 0.12)), ' min="5" max="30" step="0.5"', 'Caixas Telebrás: 12 cm (15 cm nas de 150 e 200 cm)'))
-        + caixaSel('dg-ven', 'Venezianas na porta', s.venezianas !== false, 'Ventilação estampada na porta (como na foto)')
-        + caixaSel('dg-fios', 'Cabos e fios', s.fios !== false, 'Cabo de entrada, leque de fios até os blocos e cabos de saída')
+        + caixaSel('dg-ven', 'Venezianas na porta', s.venezianas !== false, 'Ventilação estampada na porta')
+        + caixaSel('dg-fios', 'Cabos e fios de enfeite', s.fios !== false, 'Só enquanto não há ligação de verdade: cabo de entrada, leque de fios até os blocos e cabos de saída')
         + caixaSel('dg-jmp', 'Jumpers (fio FDG vermelho/branco)', s.jumpers !== false, 'Fios de ligação entre os blocos e a saída')
         + '<div style="font-size:11px;opacity:.75">Porta: tecla E ou duplo clique no Modo Navegação. Embutido: encoste a face de trás na parede.</div></div>';
     },
@@ -338,7 +345,7 @@
     painelExtra(obj) {
       const m = modeloDe(obj, DEF_PLACA), s = plCfg(obj, m), W = num(obj.largura, m.w), H = num(obj.altura, m.h), D = num(obj.profundidade, m.d);
       return '<div class="map-panel-section"><div class="map-panel-section-title">∟ Placa de ligação</div>'
-        + campo('Largura (cm)', 'pl-w', cm(W), ' min="5" max="300" step="0.1"', 'Comprimento da cantoneira (40,3 cm na foto)')
+        + campo('Largura (cm)', 'pl-w', cm(W), ' min="5" max="300" step="0.1"', 'Comprimento da cantoneira (referência: 40,3 cm)')
         + campo('Lado vertical do L (cm)', 'pl-h', cm(H), ' min="2" max="40" step="0.1"', 'Aba que encosta na face do pilar (6,4 cm)')
         + campo('Lado horizontal do L (cm)', 'pl-d', cm(D), ' min="2" max="40" step="0.1"', 'Aba que fica embaixo da viga (6,4 cm)')
         + campo('Espessura (cm)', 'pl-e', cm(num(s.espessura, 0.008)), ' min="0.3" max="3" step="0.05"', 'Espessura da chapa (0,8 cm)')
@@ -367,7 +374,7 @@
         + caixaSel('hd-cont', 'Mangueira, esguicho e registro dentro', s.conteudo !== false, 'Registro angular 2½", mangueira de 1½" aduchada, esguicho regulável e chave storz')
         + caixaSel('hd-visor', 'Visor de vidro "INCÊNDIO"', s.visor !== false, 'Vidro com a inscrição INCÊNDIO / QUEBRE O VIDRO')
         + caixaSel('hd-ven', 'Ventilação (venezianas) na porta', !!s.venezianas, 'Comum nos abrigos de sobrepor')
-        + (m.sobrepor ? '' : campo('Moldura (cm)', 'hd-mol', cm(num(s.moldura, 0.04)), ' min="1.5" max="15" step="0.1"', 'Faz parte da largura/altura (4 cm na foto)') + campo('Profundidade da caixa (cm)', 'hd-prof', cm(num(s.prof, 0.17)), ' min="8" max="35" step="0.5"', 'Caixa dentro da parede (17 cm nos abrigos comerciais)'))
+        + (m.sobrepor ? '' : campo('Moldura (cm)', 'hd-mol', cm(num(s.moldura, 0.04)), ' min="1.5" max="15" step="0.1"', 'Faz parte da largura/altura (referência: 4 cm)') + campo('Profundidade da caixa (cm)', 'hd-prof', cm(num(s.prof, 0.17)), ' min="8" max="35" step="0.5"', 'Caixa dentro da parede (17 cm nos abrigos comerciais)'))
         + '<div style="font-size:11px;opacity:.75">Porta: tecla E ou duplo clique no Modo Navegação. Embutido: encoste a face de trás na parede.</div></div>';
     },
     wireExtra(panel, obj, ctx, salvar) {
@@ -388,5 +395,5 @@
   reg('dg-telefonia', DEF_DG, 'telecom', 0x3b3f46, '<rect x="3.5" y="3.5" width="17" height="17" rx="1"/><rect x="5.5" y="5.5" width="13" height="13"/><path d="M10 8.5h4M10 9.8h4M10 14.2h4M10 15.5h4"/><circle cx="7.3" cy="12" r="0.8"/>');
   reg('placa-ligacao', DEF_PLACA, 'estrutura', 0x2b2826, '<path d="M3 9h15l3-3H6z"/><path d="M3 9v6h15V9"/><path d="M18 15l3-3V6"/><circle cx="7.5" cy="12" r="1.2"/><circle cx="13.5" cy="12" r="1.2"/>');
   reg('caixa-hidrante', DEF_HID, 'estrutura', 0xc4161c, '<rect x="5" y="7" width="14" height="15" rx="1"/><rect x="9" y="12" width="7" height="5" rx="1"/><rect x="9" y="1.5" width="6" height="4"/><path d="M12 3.5m-1 0a1 1 0 1 0 2 0a1 1 0 1 0-2 0"/>');
-  window.ODInstalacoesPredio = { dgCfg, plCfg, hidCfg, DG_MODELOS, HID_MODELOS };
+  window.ODInstalacoesPredio = { layoutDG, dgCfg, plCfg, hidCfg, DG_MODELOS, HID_MODELOS };
 })();

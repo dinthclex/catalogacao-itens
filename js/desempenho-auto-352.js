@@ -48,6 +48,9 @@
     const ordem = ['basica', 'media', 'potente']; let i = ordem.indexOf(faixa); if (prioridade === 'equilibrio') i = Math.min(2, i + 1); else if (prioridade === 'qualidade') i = 2; const f = ordem[Math.max(0, i)];
     const base = Object.assign({}, (MC() && MC().PRESET_DESEMPENHO) || {});
     const oh = Object.assign({}, (MC() && MC()._cache && MC()._cache.otimHibrida350) || {});
+    /* [378ª] "Deixe como padrão para a otimização": sem placa de vídeo, com a célula única, a faixa "básica" (0,75 de pixel ratio, sem texturas, 800 × 500)
+       ficava pior e mais lenta do que as opções medidas para esse caso (js/render-soft-378.js) */
+    const RS = window.RenderSoft378, e378 = window.View3D && View3D._engine; if (f === 'basica' && RS && e378 && RS.soft(e378)) { const v = {}; RS.ideal().forEach(([k, x]) => { v[k] = x; }); return { v: Object.assign(v, { semTexturas3D: false, resolucaoAdaptativa3D: false }), oh: Object.assign(oh, { ativo: true }) }; }
     if (f === 'basica') return { v: Object.assign(base, { pixelRatio350: 0.75, sombras3D: 'desligadas', semTexturas3D: true, resolucaoAdaptativa3D: true }), oh: Object.assign(oh, { ativo: true, niveis351: Object.assign({}, oh.niveis351 || {}, { gabinete: 1, monitor: 1, teclado: 1, mouse: 1, impressora: 1 }), promoverSimplesM352: 2.5, promoverM351: 1.2 }) };
     if (f === 'media') return { v: Object.assign(base, { pixelRatio350: 1, sombras3D: 'desligadas', semTexturas3D: false }), oh: Object.assign(oh, { ativo: true, niveis351: Object.assign({}, oh.niveis351 || {}, { gabinete: 1, monitor: 0.8, teclado: 1, mouse: 0.6, impressora: 0.8 }), promoverSimplesM352: 4, promoverM351: 1.5 }) };
     return { v: Object.assign(base, { pixelRatio350: null, semTexturas3D: false }), oh: Object.assign(oh, { ativo: true, niveis351: Object.assign({}, oh.niveis351 || {}, { gabinete: 0.6, monitor: 0.6, teclado: 0.8, mouse: 0.6, impressora: 0.6 }), promoverSimplesM352: 6, promoverM351: 2.5 }) };
@@ -82,20 +85,24 @@
           const L3 = window.Leve353, c3 = L3 && L3.cfg(); if (c3 && c3.ativo) { const bk = Object.assign({}, c3.backup || {}); L3.CHAVES.forEach((k) => { if (k in v) bk[k] = v[k]; }); bk.otimHibrida350 = oh; await MC().set({ leve353: Object.assign({}, c3, { backup: bk }) }); await L3.aplicar(); }
         } catch (e) { /* ignora */ } p.aplicado = true; }
       try { await DB().setSetting(CHAVE, p); } catch (e) { /* ignora */ }
-      try { if (window.Utils && Utils.toast) Utils.toast('🧪 Teste do aparelho: faixa ' + FAIXAS[p.faixa] + ' (' + p.fps + ' fps) — opções do 3D ajustadas priorizando o fps. Ver em Configurações 3D › 🧪 Teste de hardware.', { duration: 5200 }); } catch (e) { /* ignora */ }
+      try { const vv = aplicar !== false ? valoresDa(p.faixa, pr).v : null; const mud = vv ? [vv.semTexturas3D ? 'texturas desligadas' : 'texturas ligadas', vv.sombras3D === 'desligadas' ? 'sem sombras' : null, vv.pixelRatio350 ? 'pixel ratio ' + String(vv.pixelRatio350).replace('.', ',') : 'pixel ratio automático'].filter(Boolean).join(', ') : '';
+        if (window.Utils && Utils.toast) Utils.toast('🧪 Teste do aparelho: faixa ' + FAIXAS[p.faixa] + ' (' + p.fps + ' fps) — opções do 3D ajustadas priorizando o fps' + (mud ? ' (' + mud + ')' : '') + '. Ver em Configurações 3D › 🧪 Teste de hardware.', { duration: 6500 }); } catch (e) { /* ignora */ }
+      /* [369ª lote 1] os campos da janela de Configurações 3D aberta passam a mostrar o que o teste aplicou */
+      try { const m = MC(), modal = document.querySelector('.mapconfig-sheet'); if (m && modal && m._presetSincronizarUI) m._presetSincronizarUI(modal, m._cache); } catch (e) { /* ignora */ }
       return p;
     } finally { rodando = false; }
   }
   /* 1ª execução: com o 3D aberto e sem o perfil guardado */
   let verificado = false, espera353 = 0;
   setInterval(async () => {
+    if (window.ConfigProjeto378 && ConfigProjeto378.ativo) return;   /* [378ª] o mapa abriu com as configurações 3D dele: o teste mediria com elas e gravaria a faixa por cima; fica para o próximo mapa comum */
     if (verificado || rodando) return; const V = window.View3D, eng = V && V._engine; if (!eng || !eng._ready || !V._container || !V._container.isConnected || !DB() || !MC() || !MC()._cache) return;
     /* [353ª] na gravação de passos do usuário o teste mediu durante a montagem do cenário de 20 mil objetos (página travada: a gravação no
        banco ficou presa 60 s) — agora só mede com a montagem em segundo plano terminada (ou depois de 60 s com a fila parada) */
     const ss = window.SceneStreamer && SceneStreamer.info ? SceneStreamer.info(eng) : null;
     if (ss && ss.usar && ss.fila > 0) { espera353 = (espera353 || performance.now()); if (performance.now() - espera353 < 60000) return; }
     verificado = true; let p = null; try { p = await DB().getSetting(CHAVE, null); } catch (e) { p = null; }
-    if (p || !cfgA().ativo || window.__semTesteHardware352) return; testar(true);
+    if (p || !cfgA().ativo || window.__semTesteHardware352) return; if (window.RenderSoft378 && RenderSoft378.soft(eng) && (MC()._cache.soft378 || {}).feito) return;   /* [378ª] as opções já foram escolhidas ao abrir; o teste (~5 s) trocava tudo de novo logo depois. O botão "Testar agora" continua valendo */ testar(true);
   }, 1500);
 
   /* Configurações 3D: seção própria */
@@ -103,12 +110,12 @@
     const ref = document.getElementById('mc-lod351') || document.getElementById('mc-precarga290'); if (!ref || document.getElementById('mc-hw352')) return;
     const d = document.createElement('details'); d.id = 'mc-hw352'; d.open = true; d.style.cssText = 'margin-top:10px;padding:6px 8px;border:1px solid rgba(148,163,184,.35);border-radius:8px';
     const c = cfgA();
-    d.innerHTML = '<summary title="[352ª] O app prioriza o fps por padrão e, na 1ª execução, testa o aparelho para liberar mais detalhes em quem aguenta. O resultado fica guardado; só testa de novo depois das Configurações de fábrica (ou pelo botão abaixo)."><b>🧪 Teste de hardware e prioridade</b></summary>'
+    d.innerHTML = '<summary title="O app prioriza o fps por padrão e, na 1ª execução, testa o aparelho para liberar mais detalhes em quem aguenta. O resultado fica guardado; só testa de novo depois das Configurações de fábrica (ou pelo botão abaixo)."><b>🧪 Teste de hardware e prioridade</b></summary>'
       + '<div style="display:flex;flex-direction:column;gap:6px;margin-top:6px;font-size:13px">'
       + '<label title="Na 1ª vez que o Ver em 3D abre, mede o aparelho (~5 s) e ajusta as opções do 3D UMA vez. Depois o que você mudar fica como está."><input type="checkbox" data-hw="ativo"' + (c.ativo ? ' checked' : '') + '> Ajustar sozinho na 1ª execução</label>'
       + '<label title="FPS: o mais leve para a faixa do aparelho (padrão). Equilíbrio: um degrau acima. Qualidade: as opções da faixa potente.">Prioridade <select data-hw="prioridade"><option value="fps"' + (c.prioridade === 'fps' ? ' selected' : '') + '>⚡ FPS (padrão)</option><option value="equilibrio"' + (c.prioridade === 'equilibrio' ? ' selected' : '') + '>⚖️ Equilíbrio</option><option value="qualidade"' + (c.prioridade === 'qualidade' ? ' selected' : '') + '>✨ Qualidade</option></select></label>'
       + '<div data-hw-res style="font-size:12px;opacity:.9;line-height:1.4">…</div>'
-      + '<div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn sm" data-hw-ac="grande" title="[352ª] Perfil testado no cenário do IF com 21 mil objetos: cadeiras, mesas, ventiladores, estantes, quadros, armários, telas e projetores no LOD; distância de 25 m (vê-se a sala inteira); faixa básica">🏫 Cenário grande (muitos móveis)</button><button type="button" class="btn sm" data-hw-ac="testar" title="Mede de novo (com o Ver em 3D aberto) e aplica as opções da faixa encontrada">🧪 Refazer o teste agora</button><button type="button" class="btn secondary sm" data-hw-ac="aplicar" title="Aplica de novo as opções da faixa guardada (com a prioridade escolhida), sem medir">↺ Aplicar a faixa guardada</button></div></div>';
+      + '<div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn sm" data-hw-ac="grande" title="Perfil testado no cenário do IF com 21 mil objetos: cadeiras, mesas, ventiladores, estantes, quadros, armários, telas e projetores no LOD; distância de 25 m (vê-se a sala inteira); faixa básica">🏫 Cenário grande (muitos móveis)</button><button type="button" class="btn sm" data-hw-ac="testar" title="Mede de novo (com o Ver em 3D aberto) e aplica as opções da faixa encontrada">🧪 Refazer o teste agora</button><button type="button" class="btn secondary sm" data-hw-ac="aplicar" title="Aplica de novo as opções da faixa guardada (com a prioridade escolhida), sem medir">↺ Aplicar a faixa guardada</button></div></div>';
     ref.parentNode.insertBefore(d, ref.nextSibling);
     const res = d.querySelector('[data-hw-res]');
     const mostrar = async () => { let p = null; try { p = await DB().getSetting(CHAVE, null); } catch (e) { p = null; } res.textContent = p ? ('Faixa ' + FAIXAS[p.faixa] + ' — ' + p.fps + ' fps (pior 10 %: ' + p.fpsPior + ') · ' + (p.nucleos || '?') + ' núcleos · ' + (p.memoria ? p.memoria + ' GB · ' : '') + (p.movel ? 'celular/tablet · ' : '') + 'GPU: ' + (p.gpu || 'desconhecida') + ' · testado em ' + new Date(p.data).toLocaleString('pt-BR')) : 'Ainda não testado (testa na 1ª vez que o Ver em 3D abrir).'; };

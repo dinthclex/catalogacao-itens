@@ -192,12 +192,19 @@
     pr.off = offN; pr.lado = Math.sign(offN);
     return { C, eixoCarros: outraVia, cam: polilinha([p0].concat(loc.map(([a, b]) => mundo(a, b)))), prox: pr };
   }
+  /** [378ª] corpo com ossos: o ator anda num espaço próprio (em medidas do corpo) e o objeto o carrega; o pé fica plantado no chão enquanto apoia */
+  function moverGente(P, v, dt, cp) {
+    if (!P.gente) return; const { g, A } = P.gente, o = P.o, e = g.userData.esc || 1, dx = cp ? cp.x - o.x : 0, dz = cp ? cp.z - o.y : 0, d = Math.hypot(dx, dz), r = Gente378.ritmo(A, cp ? d : 5, dt); if (!r) return;
+    const va = v / e; A.a += ((va - A.v) / Math.max(r, 0.02) - A.a) * Math.min(1, r * 6); A.v += (va - A.v) * Math.min(1, r * 5); if (va === 0 && A.v < 0.05) A.v = 0; const nx = (+o.x || 0) / e, nz = (+o.y || 0) / e, salto = Math.hypot(nx - A.pos.x, nz - A.pos.z) > 0.7; A.pos.set(nx, 0, nz); const a = +o.angulo || 0; A.ry = Math.PI / 2 - a; if (salto) A.plantar(); A.olhar = d < 5 && cp ? [cp.x / e, ((cp.y || 1.6) - ((+o.elevacao || 0) + (o.piso || 0) * 2.8)) / e, cp.z / e] : null;
+    const G = P.gesto; A.quadro(r, G ? { est: G.est, t: G.t, dur: G.dur, abre: 0.088, boca: G.fala ? 0.35 + 0.35 * Math.sin(G.t * 13) : 0 } : { est: 'parado', t: 0, abre: 0.088 }); A.h.position.set(0, 0, 0); A.h.rotation.y = 0;
+  }
   function quadroPedestres(Gr, dt, cp) {
     const t = agoraS();
     _peds.forEach((P) => {
       const o = P.o; let p = P.g; while (p && p.parent) p = p.parent; if (!P.g.parent) { _peds.delete(o.id); return; }
-      if (o.pedestre && o.pedestre.autonomo === false) return; if (cp && Math.hypot(o.x - cp.x, o.y - cp.z) > 400) return;
-      let ia = P.ia; if (!ia || ia.sig !== Gr.sig) { ia = iniciarPed(Gr, o); if (!ia) return; ia.sig = Gr.sig; P.ia = ia; }
+      if (cp && Math.hypot(o.x - cp.x, o.y - cp.z) > 400) return; if (P.gesto) { P.gesto.t += dt; if (P.gesto.t > P.gesto.dur) P.gesto = null; }
+      if (!Gr || o.pedestre && o.pedestre.autonomo === false || P.gesto) { moverGente(P, 0, dt, cp); return; }   /* [378ª] parado também respira, pisca e olha para quem chega */
+      let ia = P.ia; if (!ia || ia.sig !== Gr.sig) { ia = iniciarPed(Gr, o); if (!ia) { moverGente(P, 0, dt, cp); return; } ia.sig = Gr.sig; P.ia = ia; }
       let v = 1.3, x, z, hx, hz;
       if (ia.modo === 'calcada') {
         ia.t += ia.dir * v * dt;
@@ -215,6 +222,7 @@
       }
       o.x = x; o.y = z; if (Math.hypot(hx, hz) > 1e-6) o.angulo = Math.atan2(hz, hx);
       P.g.position.x = x; P.g.position.z = z; P.g.rotation.y = -(o.angulo || 0);
+      if (P.gente) moverGente(P, v, dt, cp);
       P.fase += dt * (v > 0 ? 6.5 : 0); const amp = v > 0 ? 0.45 : 0; P.pernas.forEach((pp, i) => { pp.rotation.z = Math.sin(P.fase + i * Math.PI) * amp; }); P.bracos.forEach((pp, i) => { pp.rotation.z = Math.sin(P.fase + i * Math.PI + Math.PI) * amp * 0.8; });
       if (!P.pick && P.eng) P.pick = (P.eng.pickables || []).find((k) => k.ref === o) || null;
       if (P.pick) { P.pick.pos.x = x; P.pick.pos.z = z; if (P.pick.center && P.pick.center !== P.pick.pos) { P.pick.center.x = x; P.pick.center.z = z; } }
@@ -223,8 +231,10 @@
 
   function quadroTransito(dt, view, eng) {
     if (!eng) return; const m = mapa(); if (!m) return; dt = Math.min(dt || 0.016, 0.1);
+    if (!_peds.size && !(window.ODVias && ODVias.semaforos.size) && window.Desempenho && Desempenho.semTipo && Desempenho.semTipo(m, /^(carro|onibus|caminhao|pedestre|via|estrada|rua|avenida|semaforo)/)) return;
     const temSem = window.ODVias && ODVias.semaforos.size, temCarro = (window.Desempenho ? Desempenho.porTipo(m, 'carro').concat(Desempenho.porTipo(m, 'onibus')) : (m.objects || [])).some((o) => (o.tipo === 'carro' || o.tipo === 'onibus') && autonomo(o)) || (window.CaminhaoLixo && (m.objects || []).some((o) => o.tipo === 'caminhao-lixo' && autonomo(o)));   /* [281ª] caminhão de lixo pelas ruas */   /* [241ª] índice por tipo */ if (!temCarro && !_peds.size && !temSem) return;
-    const Gr = grafo(); if (!Gr || !Gr.segs.length || (!temCarro && !_peds.size)) return;   /* só semáforos: o grafo já sincronizou as fases com o controlador do cruzamento */
+    const Gr = grafo(); if (!Gr || !Gr.segs.length) { if (_peds.size && eng.camera3) quadroPedestres(null, dt, eng.camera3.getWorldPosition(new eng.THREE.Vector3())); return; }   /* [378ª] sem rua no mapa a pessoa fica parada, mas viva */
+    if (!temCarro && !_peds.size) return;   /* só semáforos: o grafo já sincronizou as fases com o controlador do cruzamento */
     const cp = eng.camera3 ? eng.camera3.getWorldPosition(new eng.THREE.Vector3()) : null;
     quadroCarros(Gr, dt, cp, eng); quadroPedestres(Gr, dt, cp);
   }
@@ -232,7 +242,7 @@
   // ─────────────────────────── registro ───────────────────────────
   function garantirCategoria() { const C = window.ObjCategorias; if (!C || !C.CATEGORIAS || C.CATEGORIAS.some((x) => x.id === 'cidade')) return; const i = C.CATEGORIAS.findIndex((x) => x.id === 'outros'); C.CATEGORIAS.splice(i < 0 ? C.CATEGORIAS.length : i, 0, { id: 'cidade', label: 'Objetos da cidade', cor: '#f97316', icone: '🏙️' }); }
   garantirCategoria();
-  const modelosPed = {}; Object.keys(ROUPAS).forEach((k) => { modelosPed[k] = { rotulo: 'Pedestre (camisa ' + k + ')', w: 0.5, d: 0.5, h: 1.86, build: (P, c) => { c._bon = boneco(P, c, k); }, depois: (g, c) => { if (c.wf) return; _peds.set(c.obj.id, { o: c.obj, g, pernas: c._bon.pernas, bracos: c._bon.bracos, fase: hashId(c.obj.id), eng: c.engine, ia: null }); } }; });
+  const modelosPed = {}; Object.keys(ROUPAS).forEach((k) => { modelosPed[k] = { rotulo: 'Pedestre (camisa ' + k + ')', w: 0.5, d: 0.5, h: 1.86, build: (P, c) => { const G = window.Gente378 && Gente378.montar(P, c, k, 1.72, { giro: Math.PI / 2 }); c._bon = G ? { pernas: [], bracos: [], gente: G } : boneco(P, c, k); /* [378ª] corpo com ossos (js/objetos/gente-378.js); as caixas ficam de reserva */ }, depois: (g, c) => { if (c.wf) return; _peds.set(c.obj.id, { gente: c._bon.gente, o: c.obj, g, pernas: c._bon.pernas, bracos: c._bon.bracos, fase: hashId(c.obj.id), eng: c.engine, ia: null }); } }; });
   if (window.InfraTipos && InfraTipos.registrar) InfraTipos.registrar('pedestre', { rotulo: 'Pedestre (anda pela calçada e atravessa no verde)', categoria: 'cidade', especial: true, perfil: { w: 0.5, d: 0.5, h: 1.86, y0: 0, color: 0x2563eb }, icone: '<circle cx="12" cy="4" r="2"/><path d="M12 7v7M9 22l3-8 3 8M8 11h8"/>', build: () => true });
   if (window.ObjCategorias && ObjCategorias.definir) ObjCategorias.definir('pedestre', 'cidade');
   OD.registrar('pedestre', { rotulo: 'Pedestre', padrao: 'azul', modelos: modelosPed, semEmpilhar: true, naoApoio: true, manterForma: false,
@@ -242,6 +252,12 @@
   const dC = OD.REG.carro; if (dC && !dC._odTransito) { dC._odTransito = true; const pe = dC.painelExtra, we = dC.wireExtra;
     dC.painelExtra = (obj) => (pe ? pe(obj) || '' : '') + '<div class="map-panel-section"><div class="map-panel-section-title">🚦 Trânsito</div><label class="map-panel-field" style="flex-direction:row;gap:6px;align-items:center"><input type="checkbox" id="obj-car-auto"' + (autonomo(obj) ? ' checked' : '') + ' style="width:auto"> <span>Dirigir sozinho (segue a faixa, respeita semáforos e o carro da frente)</span></label><div style="font-size:11px;opacity:.75">Ponha o carro numa faixa de rua ou avenida, virado no sentido da mão.</div></div>';
     dC.wireExtra = (panel, obj, ctx, salvar) => { if (we) we(panel, obj, ctx, salvar); const c = panel.querySelector('#obj-car-auto'); if (c) c.addEventListener('change', () => { if (window.InfraTipos && InfraTipos.gravar) InfraTipos.gravar(obj.id, 'veiculo', { autonomo: c.checked }, { refazer: false }); else obj.veiculo = Object.assign({}, obj.veiculo || {}, { autonomo: c.checked }); _ia.delete(obj.id); }); }; }
+  /* [378ª] conversar com o pedestre: ele para, olha para você, acena ou consulta o relógio */
+  (function falar(n) {
+    const I = window.Interacao; if (!I || !I.registrar) { if (n < 200) setTimeout(() => falar(n + 1), 400); return; } const de = (m) => { const o = m && m.obj; return o && o.tipo === 'pedestre' && m.dist < 4 ? _peds.get(o.id) : null; }, diz = (t) => { try { Utils.toast('🗨️ ' + t, { duration: 2600 }); } catch (e) { /* ignora */ } };
+    I.registrar({ id: 'pedestre378', prioridade: 25, alvo(m) { const P = de(m); if (!P || !P.gente || P.gesto) return null; return { rotulo: 'cumprimentar', executar: () => { P.gesto = { est: 'acenar', t: 0, dur: 2.4, fala: true }; diz(['Olá!', 'Oi, tudo bem?', 'Bom te ver por aqui!', 'Opa!'][Math.floor(Math.random() * 4)]); } }; } });
+    I.registrar({ id: 'pedestre378-horas', prioridade: 24, alvo(m) { const P = de(m); if (!P || !P.gente || P.gesto) return null; return { rotulo: 'perguntar as horas', executar: () => { P.gesto = { est: 'relogio', t: 0, dur: 2.8 }; setTimeout(() => { let h = null; try { h = TimeManager.horaTexto(); } catch (e) { h = new Date().toTimeString().slice(0, 5); } diz('São ' + h + '.'); }, 900); } }; } });
+  })(0);
   if (window.EnvironmentTimeSystem && EnvironmentTimeSystem.porQuadro) EnvironmentTimeSystem.porQuadro.push(quadroTransito);
   window.ODTransito = { iniciarCarro, projetar, polilinha, noCaminho, grafo, estadoEixo, segDe, pontoFaixa, extensao, autonomo, ia: _ia, pedestres: _peds, quadroTransito, CICLO, DESLOC_Z, _reset: () => { G = null; } };
 })();

@@ -49,7 +49,22 @@
     const s0 = E.prototype.setScene;
     E.prototype.setScene = function () { const r = s0.apply(this, arguments); const eng = this; setTimeout(() => { if (!eng._group || !eng.THREE || !eng.scene) return; /* [346ª] o 3D foi fechado/refeito antes (aviso na gravação de passos) */ try { passar(eng); } catch (e) { console.warn('[Relevo 326]', e); } }, 60); return r; };
     const r0 = E.prototype.rebuildObjectIncremental;
-    if (r0) E.prototype.rebuildObjectIncremental = function () { const r = r0.apply(this, arguments); const eng = this; setTimeout(() => { try { passar(eng); } catch (e) { /* ignora */ } }, 60); return r; };
+    /* [374ª A] a cada objeto refeito a cena INTEIRA era percorrida de novo (no IF-mapa, ~28 mil nós + a busca do "pick" subindo a árvore) —
+       no arquivo de passos do usuário, até ~1,1 s por vez. Agora junta os objetos refeitos (0,12 s) e passa só pelos grupos deles. */
+    const fila374 = new Map();
+    if (r0) E.prototype.rebuildObjectIncremental = function (obj) {
+      const r = r0.apply(this, arguments); const eng = this;
+      let q = fila374.get(eng); if (!q) { q = { ids: new Set(), t: 0 }; fila374.set(eng, q); }
+      if (obj && obj.id != null) q.ids.add(obj.id); else q.tudo = true;
+      if (!q.t) q.t = setTimeout(() => {
+        const ids = q.ids, tudo = q.tudo; q.ids = new Set(); q.tudo = false; q.t = 0;
+        try {
+          if (tudo || !eng._group) { passar(eng); return; }
+          eng._group.children.forEach((g) => { const u = g.userData || {}, ref = u.objRef || (u.pick && u.pick.ref); if ((ref && ids.has(ref.id)) || (u.odObjId != null && ids.has(u.odObjId)) || (u.alteracaoObjId != null && ids.has(u.alteracaoObjId))) passar(eng, g); });
+        } catch (e) { /* ignora */ }
+      }, 120);
+      return r;
+    };
   })();
   window.RelevoEstruturas326 = { passar, chaveDe, TIPOS };
 })();

@@ -67,7 +67,7 @@
     const c = cfg(), cor0 = c.fotoAnotCor284 || '#ff3b30', esp0 = +c.fotoAnotEsp284 || 4, tam0 = +c.fotoAnotTam284 || 28;
     const rowT = document.createElement('div'); rowT.className = 'camera-controls amb284-row hidden'; rowT.id = 'ambphotos-texto284-controls';
     rowT.innerHTML = '<button class="icon-btn" data-ferr="texto" title="Toque na foto onde o texto começa e digite (Enter = nova linha; ✔ no canto da caixa ou clicar fora confirma; Esc cancela)">➕ Texto</button>'
-      + '<button class="icon-btn" data-ferr="moverT" title="[285ª] Mover texto: com este botão ligado, o cursor vira a cruz de mover em cima de um texto — clique e arraste para reposicioná-lo">✥ Mover texto</button>'
+      + '<button class="icon-btn" data-ferr="moverT" title="Mover texto: com este botão ligado, o cursor vira a cruz de mover em cima de um texto — clique e arraste para reposicioná-lo">✥ Mover texto</button>'
       + '<button class="icon-btn" data-ferr="apagarT" title="Toque num texto da foto para apagá-lo (o texto sob o cursor fica destacado)">🗑️ Apagar texto</button>'
       + '<label title="Cor do texto" style="display:flex;align-items:center;gap:4px;font-size:12px">🎨<input type="color" id="amb284-cort" value="' + cor0 + '"></label>'
       + '<label title="Tamanho da letra em px de tela, no zoom atual (a letra acompanha o zoom da foto depois)" style="display:flex;align-items:center;gap:4px;font-size:12px">Aa<input type="number" id="amb284-tam" min="6" max="400" value="' + tam0 + '"></label>';

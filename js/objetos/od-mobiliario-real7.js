@@ -246,8 +246,8 @@
      de um lado, quadrado do outro) e Mesa 19 (ponta reta e ponta em meia-circunferência). O modelo ganha ladoL = { a, b } (os dois lados,
      como na foto e espelhado); obj.ladoL = 'espelhado' é aplicado no ObjDet (espelho da geometria e do vão da pegada). */
   const LADOS = {
-    real_mesa10: { a: 'Bloco comprido à esquerda, quadrado à direita (como na foto)', b: 'Bloco comprido à direita, quadrado à esquerda' },
-    real_mesa19: { a: 'Ponta reta à esquerda, meia-circunferência à direita (como na foto)', b: 'Ponta reta à direita, meia-circunferência à esquerda' },
+    real_mesa10: { a: 'Bloco comprido à esquerda, quadrado à direita', b: 'Bloco comprido à direita, quadrado à esquerda' },
+    real_mesa19: { a: 'Ponta reta à esquerda, meia-circunferência à direita', b: 'Ponta reta à direita, meia-circunferência à esquerda' },
   };
   Object.keys(LADOS).forEach((k) => { const m = REG.mesa && REG.mesa.modelos[k]; if (m) m.ladoL = LADOS[k]; });
   (function () {

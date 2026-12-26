@@ -189,8 +189,13 @@
       return PC().tem(o) ? o : null;
     },
     _mesh(v, o) { const eng = v._engine; return eng && eng._pickMeshes && eng._pickMeshes.find((m) => m.userData && m.userData.pisoCustom && m.userData.pick && m.userData.pick.ref === o); },
-    _topoY(v, o) { const m = this._mesh(v, o); return m ? m.position.y + Math.max(0.01, o.altura || 0.2) : null; },
-    _mundo(o, p, y) { const r = rot(p[0], p[1], o.angulo || 0); return { x: o.x + r[0], y, z: o.y + r[1] }; },
+    /* [375ª] peça inclinada e Patamar: o plano dos vértices é o topo da laje INCLINADO. O raio da mira é levado para o referencial da peça reta
+       (Chao375.paraLocal), onde valem as mesmas contas; as esferas voltam para o mundo com Chao375.paraMundo. */
+    _incl(o) { const C = window.Chao375; return C && C.inclinado(o) ? C.giros(o) : null; },
+    _piso(v, o) { return (+o.piso || 0) * ((v._map && v._map.alturaPiso) || 2.8); },
+    _raio(v, o, r) { const L = this._incl(o); if (!L) return r; const C = Chao375, b = this._piso(v, o), a = C.paraLocal(L, r.origin.x, r.origin.y - b, r.origin.z), c = C.paraLocal(L, r.origin.x + r.dir.x, r.origin.y + r.dir.y - b, r.origin.z + r.dir.z); return { origin: { x: a[0], y: a[1] + b, z: a[2] }, dir: { x: c[0] - a[0], y: c[1] - a[1], z: c[2] - a[2] } }; },
+    _topoY(v, o) { if (this._incl(o) || o.tipo === 'patamar') return this._piso(v, o) + (+o.elevacao || 0) + Math.max(0.01, +o.altura || 0.2); const m = this._mesh(v, o); return m ? m.position.y + Math.max(0.01, o.altura || 0.2) : null; },
+    _mundo(o, p, y, v) { const r = rot(p[0], p[1], o.angulo || 0), L = v && this._incl(o); if (L) { const b = this._piso(v, o), q = Chao375.paraMundo(L, o.x + r[0], y - b, o.y + r[1]); return { x: q[0], y: q[1] + b, z: q[2] }; } return { x: o.x + r[0], y, z: o.y + r[1] }; },
     _construir(eng, n) {
       const THREE = eng.THREE;
       if (!this._grupo || this._scene !== eng.scene) { this._grupo = new THREE.Group(); this._grupo.name = 'piso-custom-alcas'; this._grupo.renderOrder = 999; this._scene = eng.scene; eng.scene.add(this._grupo); this._esferas = []; }
@@ -209,7 +214,7 @@
       const vs = PC().vertices(o); this._construir(eng, vs.length); this._grupo.visible = true;
       const cam = eng.camera3.position;
       vs.forEach((vt, k) => {
-        const w = this._mundo(o, vt.p, topo), d = Math.hypot(cam.x - w.x, cam.y - w.y, cam.z - w.z), r = Math.min(0.5, Math.max(0.05, d * 0.018));
+        const w = this._mundo(o, vt.p, topo, v), d = Math.hypot(cam.x - w.x, cam.y - w.y, cam.z - w.z), r = Math.min(0.5, Math.max(0.05, d * 0.018));
         const m = this._esferas[k]; m.position.set(w.x, w.y, w.z); m.userData.r = r;
         const quente = this.drag ? (this.drag.anel === vt.anel && this.drag.i === vt.i) : (this._hover && this._hover.k === k);
         m.scale.setScalar(quente ? r * 1.5 : r); m.material.color.setHex(quente ? 0xffe066 : (vt.anel < 0 ? 0xffffff : vt.anel >= PC().REGIAO0 ? 0x67e8f9 : 0xffb347));   /* [290ª] região: ciano */
@@ -245,7 +250,7 @@
       const eng = v._engine, o = this.alvo(v); if (!o || !eng || v._buildTool || !this._grupo || !this._grupo.visible) return false;
       let h = this._pick(eng, eng.centerRay(v._camera)); const topo = this._topoY(v, o); if (topo == null) return false;
       if (!h && e.shiftKey) { // Shift + clique numa ARESTA (mirando-a): cria um vértice ali e já o arrasta
-        const hit = this._planoY(eng.centerRay(v._camera), topo);
+        const hit = this._planoY(this._raio(v, o, eng.centerRay(v._camera)), topo);
         if (hit) {
           const l = rot(hit.x - o.x, hit.z - o.y, -(o.angulo || 0)), novo = PC().inserirNaAresta(o, l[0], l[1], 0.35);
           if (novo) { PC().atualizar3D(eng, o); PC().espelhar2D(o); h = { k: PC().vertices(o).findIndex((q) => q.anel === novo.anel && q.i === novo.i) }; }
@@ -254,7 +259,7 @@
       if (!h) return false;
       const vt = PC().vertices(o)[h.k]; if (!vt) return false;
       if (e.altKey) { if (PC().removerVertice(o, vt.anel, vt.i)) { PC().sincronizarCaixa(o); this._gravar(v, o); } return true; }
-      const r0 = eng.centerRay(v._camera), hit = this._planoY(r0, topo);
+      const r0 = this._raio(v, o, eng.centerRay(v._camera)), hit = this._planoY(r0, topo);
       const lc = hit ? rot(hit.x - o.x, hit.z - o.y, -(o.angulo || 0)) : vt.p.slice();
       this.drag = { id: o.id, anel: vt.anel, i: vt.i, topo, off: [vt.p[0] - lc[0], vt.p[1] - lc[1]] };
       return true;
@@ -265,14 +270,14 @@
     _seguir(v, eng) {
       const d = this.drag; if (!d) return;
       const o = (v._map.objects || []).find((x) => x.id === d.id); if (!o || !PC().tem(o)) { this.drag = null; return; }
-      const ray = eng.centerRay(v._camera), hit = this._planoY(ray, d.topo); if (!hit) return;
+      const ray = this._raio(v, o, eng.centerRay(v._camera)), hit = this._planoY(ray, d.topo); if (!hit) return;
       d.off[0] *= 0.8; d.off[1] *= 0.8; if (Math.abs(d.off[0]) + Math.abs(d.off[1]) < 1e-3) { d.off[0] = 0; d.off[1] = 0; }
       const l = rot(hit.x - o.x, hit.z - o.y, -(o.angulo || 0)), p = PC().anel(o, d.anel)[d.i]; if (!p) return;
       const sn = snapLocal(o, [l[0] + d.off[0], l[1] + d.off[1]]), nx = sn[0], ny = sn[1];
       if (Math.abs(nx - p[0]) < 1e-5 && Math.abs(ny - p[1]) < 1e-5) return;   // parado: nada a refazer
       p[0] = nx; p[1] = ny;
       PC().sincronizarCaixa(o);
-      if (!PC().atualizar3D(eng, o)) { try { eng.rebuildObjectIncremental(o); } catch (_) { v._rebuildScene && v._rebuildScene(); } }   // dispose da geometria antiga + nova
+      if (!PC().atualizar3D(eng, o)) { const ag = performance.now(); if (d.t375 && ag - d.t375 < 120) { PC().espelhar2D(o); return; } d.t375 = ag; try {   /* [375ª] peça refeita inteira (Patamar, inclinada): no máximo ~8×/s no arraste */ eng.rebuildObjectIncremental(o); } catch (_) { v._rebuildScene && v._rebuildScene(); } }   // dispose da geometria antiga + nova
       PC().espelhar2D(o);   // 3D -> 2D em tempo real
     },
     mouseUp(v) {
@@ -297,13 +302,20 @@
       const d = mv._formaDraft;
       if (d && d.reedit && d.stamp && PC().ehTipo(d.stamp.tipo)) return { id: d.reedit.id, custom: false, draft: true };
       const a = E2._ativos()[0];
-      return a ? { id: a.id, custom: true, draft: false } : null;
+      if (a) return { id: a.id, custom: true, draft: false };
+      /* [375ª] "botões no cabeçalho do mapa 2D quando o objeto está selecionado": um Piso, Teto, Telha ou Patamar ainda retangular também mostra os
+         botões — a primeira ação já o torna editável (antes só aparecia para quem já tinha vértices ou estava com o gizmo de redimensionar) */
+      const S = mv._toolSelection; if (S && S.size === 1) { const k = String([...S][0]); if (k.indexOf('object:') === 0) { const o = (mv._map.objects || []).find((x) => String(x.id) === k.slice(7)); if (o && PC().ehTipo(o.tipo)) return { id: o.id, custom: false, draft: false }; } }
+      return null;
     },
     /** Chamada por quadro do mapa (só compara uma chave; mexe no DOM apenas quando muda). */
     sync() {
       try { TOG.sync(); } catch (err) { console.warn('[PisoCustomEdit] toggle:', err); }
       const bar = document.getElementById('tbm-piso-bar'); if (!bar) return;
-      const info = this.alvoInfo(), o = info && !info.draft ? (window.MapView._map.objects || []).find((x) => x.id === info.id) : null;
+      let info = this.alvoInfo(); const o = info && !info.draft ? (window.MapView._map.objects || []).find((x) => x.id === info.id) : null;
+      /* [363ª, lote A] "mesmo o objeto Piso não estar selecionado, os botões de recursos do objeto Piso ficam sempre aparecendo" — o id do piso
+         "grudava" no renderizador depois de trocar de ferramenta: a barra só aparece com a ferramenta Piso, com o piso na seleção ou em edição */
+      if (info && !info.draft) { const mv = window.MapView, sel = mv._toolSelection; if (!(mv._ptool === 'piso' || (sel && sel.has && sel.has('object:' + info.id)) || E2.modoVertice || E2.modoExcluir || E2.desenho)) info = null; }
       const chave = info ? (info.draft ? 'd' : 'c') + ':' + (o && o.pisoPoligono ? o.pisoPoligono.furos.length : 0) + (E2.modoVertice ? 'v' : '') + (E2.desenho ? 'z' + E2.desenho.tipo : '') : '-';
       if (chave === this._chave) return; this._chave = chave;
       bar.style.display = info ? 'inline-flex' : 'none';
@@ -334,7 +346,7 @@
         if (E2.modoExcluir) { try { Utils.toast('− Vértice: clique nos vértices para excluí-los (recorte com 3 vértices sai inteiro). Esc desliga · Ctrl+Z desfaz.', { duration: 4500 }); } catch (_) { /* ok */ } }
         return; }
       if (acao === 'vertice') { E2.cancelarDesenho(); E2.ghost = null; mv._redrawDirty = true; E2.modoExcluir = false; E2.modoVertice = !E2.modoVertice; this._chave = null; this.sync();
-        if (E2.modoVertice) { try { Utils.toast('＋ Vértice: clique numa aresta do piso (ou do recorte) para criar um vértice e arraste para posicioná-lo.', { duration: 4500 }); } catch (_) { /* ok */ } }
+        if (E2.modoVertice) { try { Utils.toast('＋ Vértice: clique numa aresta da peça (ou do recorte) para criar um vértice e arraste para posicioná-lo.', { duration: 4500 }); } catch (_) { /* ok */ } }
         return; }
       E2.cancelarDesenho(); E2.modoVertice = false; E2.modoExcluir = false;
       if (acao === 'rm') PC().removerUltimoFuro(o);

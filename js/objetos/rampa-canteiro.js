@@ -181,7 +181,7 @@
     const sh = new T.Shape(face.outer.map(([u, y]) => new T.Vector2(u, y))); face.holes.forEach((h) => { if (h && h.length >= 3) sh.holes.push(new T.Path(h.map(([u, y]) => new T.Vector2(u, y)))); });
     const g = new T.ExtrudeGeometry(sh, { depth: x1 - x0, bevelEnabled: false });
     g.applyMatrix4(new T.Matrix4().set(0, 0, -1, x1, 0, 1, 0, 0, 1, 0, 0, z0, 0, 0, 0, 1)); g.computeVertexNormals();
-    P.add(g, mat, 0, 0, 0);
+    (RC.porMaterial || ((p, t, q, m) => p.add(q, m, 0, 0, 0)))(P, T, g, mat);
   }
   /** Recortes de uma peça (item da lista) para retângulos no referencial do trecho (x = +w/2 na borda esquerda de quem sobe). */
   function retsDoRecorte(it, w, top) {
@@ -351,10 +351,17 @@
     const chave = 'rampa282_gr_' + a.toFixed(2) + 'x' + b.toFixed(2) + '_' + JSON.stringify(cfgG || {}).replace(/[^\w.#-]/g, '');
     return K.textura(chave, (g, w, h) => { try { g.drawImage(PR.desenharGranilite(a, b, cfgG), 0, 0, w, h); } catch (e) { g.fillStyle = '#d6d0c3'; g.fillRect(0, 0, w, h); } }, cw, ch, { roughness: 0.32, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   }
+  /** cilindro com textura em metros (pilares redondos) */
+  function cilT(g, m, b, h) { const X = window.Texturas375; if (X && m.userData && X.emMetros(m.userData.t375)) { const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * Math.PI * b, u.getY(i) * h); } return g; }
+  /** caixa com textura em metros (pilares) */
+  function caixaT(TP, T, b, h, d, x, y, z, m) { const X = window.Texturas375; if (X && m.userData && X.emMetros(m.userData.t375)) TP.add(X.uv(T, new T.BoxGeometry(b, h, d).toNonIndexed()), m, x, y, z); else TP.caixa(b, h, d, x, y, z, m); }
   function construirTrecho(TP, c, s, tr, ti, Ls, mats) {
     const { T, K } = c, top = tr.top, w = tr.w, Lr = tr.L, macico = s.preench === 'macico', t = cl(num(s.espessura, 0.12), 0.04, 0.6);
     const recs = recsTrecho(Ls, ti, w, top), gH = s.guia ? cl(num(s.guiaH, 0.08), 0.03, 0.3) : 0, gL = s.guia ? cl(num(s.guiaL, 0.12), 0.04, 0.4) : 0;
-    const pisoMat = s.piso === 'liso' ? mats.conc : mats.granilha, pres = s.pontas === 'preservar', intac = s.pontas === 'intacta';   /* [288ª] */
+    /* [375ª] "Sobre o objeto Rampa, deve haver a opção de colocar todas as texturas dos objetos Piso e Parede." — a textura é da própria laje (as faces
+       de cima, dos lados e de baixo têm cada uma a sua): os recortes furam a textura também (a placa por cima da 362ª passava por cima do vazio) */
+    const baseM = s.piso === 'liso' || s.piso === 'granilite' ? mats.conc : mats.granilha, tx = s.tex375 || {}, topoM = s.piso === 'granilite' ? mats.conc : mats.m(s.piso, mats.granilha);
+    const pisoMat = { porFace: true, topo: topoM, plano: s.pisoPat362 ? mats.m(s.pisoPat362, topoM) : topoM, lado: mats.m(tx.lados, baseM), fundo: mats.m(tx.fundo, baseM) }, pres = s.pontas === 'preservar', intac = s.pontas === 'intacta';   /* [288ª] */
     /* [284ª] destaques de edição: caixa (coordenadas do trecho) de cada peça, para DestaqueRampa */
     const caixas = c._rp284 || (c._rp284 = { itens: {} }), rec = (id, x0, x1, y0, y1, u0, u1, extra) => { if (id != null) caixas.itens[id] = Object.assign({ ti, pos: tr.pos, ry: tr.ry || 0, w, L: Lr, x0, x1, y0, y1, u0, u1 }, extra || {}); };
     /* [291ª] recortes: o destaque é o GHOST do pilar de referência (cor própria), ao longo do eixo escolhido */
@@ -364,11 +371,13 @@
        vertical) | 'preservar' (a laje mantém a espessura inteira até as pontas, com a face da ponta perpendicular à laje; a parte de baixo
        entra no chão) */
     /* [288ª] "Seção intacta até a ponta (corte vertical)": a espessura inteira até as pontas e a face da ponta VERTICAL (o fundo entra no chão) */
-    if (!macico) solidoUYRec(TP, T, top.concat((pres ? faixaPerp(top, t) : intac ? fundoLaje(top, t) : abaixar(fundoLaje(top, t), 0, 0)).reverse()), -w / 2, w / 2, 0, s.piso === 'granilite' ? mats.conc : pisoMat, recs);
+    /* [362ª] textura de Piso (desenho de referência) por cima do trecho: rampas inclinadas com a do campo Piso e trechos planos com a de
+       "Piso dos patamares" (UV em metros ao longo do piso, como no Piso) */
+    if (!macico) solidoUYRec(TP, T, top.concat((pres ? faixaPerp(top, t) : intac ? fundoLaje(top, t) : abaixar(fundoLaje(top, t), 0, 0)).reverse()), -w / 2, w / 2, 0, pisoMat, recs);
     else {
       const cap = 0.02, corpo = [[top[0][0], 0]].concat(abaixar(top, cap, 0)).concat([[top[top.length - 1][0], 0]]);
-      solidoUYRec(TP, T, corpo, -w / 2, w / 2, 0, mats.conc, recs);
-      solidoUYRec(TP, T, top.concat(abaixar(top, cap, 0).reverse()), -w / 2, w / 2, 0, s.piso === 'granilite' ? mats.conc : pisoMat, recs);
+      solidoUYRec(TP, T, corpo, -w / 2, w / 2, 0, mats.m(tx.lados, mats.conc), recs);
+      solidoUYRec(TP, T, top.concat(abaixar(top, cap, 0).reverse()), -w / 2, w / 2, 0, pisoMat, recs);
     }
     /* patamares da lista: a parte que passa da largura da rampa (Começa em negativo / largura maior) vira laje de patamar ao lado */
     (tr.patL || []).forEach((q) => {
@@ -387,10 +396,10 @@
     if (s.guia) {
       if (tr.tipo === 'lance') {
         const gpl = top.map((p) => [p[0], p[1] + gH]).concat(top.slice().reverse());
-        if (tr.guia.esq) solidoUYRec(TP, T, gpl, w / 2 - gL, w / 2, 0, mats.conc, recs);
-        if (tr.guia.dir) solidoUYRec(TP, T, gpl, -w / 2, -w / 2 + gL, 0, mats.conc, recs);
+        if (tr.guia.esq) solidoUYRec(TP, T, gpl, w / 2 - gL, w / 2, 0, mats.guia, recs);
+        if (tr.guia.dir) solidoUYRec(TP, T, gpl, -w / 2, -w / 2 + gL, 0, mats.guia, recs);
       } else {
-        const y = top[0][1], fimOn = !!tr.guia.fim, uMaxL = fimOn ? Lr - gL : Lr, cx = (x0, x1, u0, u1) => solidoUYRec(TP, T, [[u0, y], [u1, y], [u1, y + gH], [u0, y + gH]], x0, x1, 0, mats.conc, recs);
+        const y = top[0][1], fimOn = !!tr.guia.fim, uMaxL = fimOn ? Lr - gL : Lr, cx = (x0, x1, u0, u1) => solidoUYRec(TP, T, [[u0, y], [u1, y], [u1, y + gH], [u0, y + gH]], x0, x1, 0, mats.guia, recs);
         if (tr.guia.esq) cx(w / 2 - gL, w / 2, 0, uMaxL);
         if (tr.guia.dir) cx(-w / 2, -w / 2 + gL, 0, uMaxL);
         if (fimOn) cx(-w / 2, w / 2, Lr - gL, Lr);
@@ -407,7 +416,7 @@
       if (corte === 'perp') { const fl = faixaPerp(top, t), a = Math.max(ua0, fl[0][0]), bb = Math.min(ub, fl[fl.length - 1][0]); if (bb - a < 0.01) return; topoV = recortar(fl, a, bb); topoV[0] = fl[0][0] >= ua0 - 1e-9 ? fl[0].slice() : topoV[0]; fundoV = faixaPerp(topoV, h); }
       else if (corte === 'intacta') { topoV = recortar(baseLivre, ua0, ub); fundoV = topoV.map((p) => [p[0], p[1] - h]); }
       else { const a = cruza(base, 0.0005), ua = Math.max(ua0, a == null ? ub : a); if (ub - ua < 0.01) return; topoV = recortar(base, ua, ub); fundoV = abaixar(topoV, h, 0); }
-      solidoUYRec(TP, T, topoV.concat(fundoV.slice().reverse()), x0, x1, 0, mats.conc, recs);
+      solidoUYRec(TP, T, topoV.concat(fundoV.slice().reverse()), x0, x1, 0, mats.est, recs);
       feitas.push({ x0, x1, fundo: fundoV, ua: topoV[0][0], ub: topoV[topoV.length - 1][0] });
       const ys = topoV.concat(fundoV).map((q) => q[1]), us = topoV.concat(fundoV).map((q) => q[0]); rec(v.id, x0, x1, Math.min(...ys), Math.max(...ys), Math.min(...us), Math.max(...us), { tipo: 'vl', h, poly: topoV.concat(fundoV.slice().reverse()) });   /* [285ª] poly = a seção real (o destaque segue a viga inclinada) */
     });
@@ -421,7 +430,7 @@
          desce até y = 0; sem ele, a parte que passaria do chão é cortada no nível do chão (antes a viga inteira sumia) */
       if (minBase < 0.02) return;   /* a laje já está no chão aqui: não há vão para a viga */
       const yb = v.ateChao ? 0 : Math.max(0, Math.min(minBase - h, minV - 0.001));
-      const tp = recortar(base, ta, tb); solidoUYRec(TP, T, tp.concat([[tb, yb], [ta, yb]]), xa, xb, 0, mats.conc, recs);
+      const tp = recortar(base, ta, tb); solidoUYRec(TP, T, tp.concat([[tb, yb], [ta, yb]]), xa, xb, 0, mats.est, recs);
       transv.push({ ta, tb, xa, xb, yb }); rec(v.id, xa, xb, yb, Math.max(...tp.map((q) => q[1])), ta, tb, { tipo: 'vt', poly: tp.concat([[tb, yb], [ta, yb]]) });
     });
     Ls.pl.filter((p) => p.on !== false && num(p.t, 0) === ti).forEach((p) => {
@@ -433,13 +442,13 @@
       const fundo = (u) => Math.min(valor(base, cl(u, 0, Lr)), fundoVigas(cl(u, 0, Lr), x0, x1));
       if (!auto) {
         const y0 = ate ? 0 : Math.max(0, num(p.y0, 0)), y1 = y0 + alt; rec(p.id, x0, x1, y0, y1, za, zb, { tipo: 'pl', circ: p.forma === 'circ' });
-        if (p.forma === 'circ') TP.add(new T.CylinderGeometry(b / 2, b / 2, alt, 24), mats.conc, xc, (y0 + y1) / 2, uc, { sz: d / b }); else TP.caixa(b, alt, d, xc, (y0 + y1) / 2, uc, mats.conc);
+        if (p.forma === 'circ') TP.add(cilT(new T.CylinderGeometry(b / 2, b / 2, alt, 24), mats.est, b, alt), mats.est, xc, (y0 + y1) / 2, uc, { sz: d / b }); else caixaT(TP, T, b, alt, d, xc, (y0 + y1) / 2, uc, mats.est);
         return;
       }
       if (vt) {
         const y1 = vt.yb; if (y1 < 0.05) return; const y0 = ate ? 0 : Math.max(0, y1 - alt); if (y1 - y0 < 0.02) return; rec(p.id, x0, x1, y0, y1, za, zb, { tipo: 'pl', circ: p.forma === 'circ' });
-        if (p.forma === 'circ') TP.add(new T.CylinderGeometry(b / 2, b / 2, y1 - y0, 24), mats.conc, xc, (y0 + y1) / 2, uc, { sz: d / b });
-        else TP.caixa(b, y1 - y0, d, xc, (y0 + y1) / 2, uc, mats.conc);
+        if (p.forma === 'circ') TP.add(cilT(new T.CylinderGeometry(b / 2, b / 2, y1 - y0, 24), mats.est, b, y1 - y0), mats.est, xc, (y0 + y1) / 2, uc, { sz: d / b });
+        else caixaT(TP, T, b, y1 - y0, d, xc, (y0 + y1) / 2, uc, mats.est);
         return;
       }
       if (p.forma === 'circ') {
@@ -450,7 +459,7 @@
         const pa = g.attributes.position, kz = d / b; let yTop = y0;
         for (let i = 0; i < pa.count; i++) if (pa.getY(i) > 0.5) { const yv = Math.max(y0 + 0.02, fundo(uc + pa.getZ(i) * kz)); pa.setY(i, yv - y0); yTop = Math.max(yTop, yv); }
         pa.needsUpdate = true; g.computeVertexNormals(); g.computeBoundingBox(); g.computeBoundingSphere();
-        rec(p.id, x0, x1, y0, yTop, za, zb, { tipo: 'pl', circ: true }); TP.add(g, mats.conc, xc, y0, uc, { sz: kz });
+        rec(p.id, x0, x1, y0, yTop, za, zb, { tipo: 'pl', circ: true }); TP.add(cilT(g, mats.est, b, yTop - y0), mats.est, xc, y0, uc, { sz: kz });
         return;
       }
       const us = [za, zb]; base.forEach((q) => { if (q[0] > za && q[0] < zb) us.push(q[0]); }); feitas.forEach((q) => q.fundo.forEach((r) => { if (r[0] > za && r[0] < zb) us.push(r[0]); }));
@@ -467,12 +476,18 @@
       }
       tp = cl2; if (tp.length < 2 || tp[tp.length - 1][0] - tp[0][0] < 0.01) return;
       const ua = tp[0][0], ub = tp[tp.length - 1][0], polyP = [[ua, y0], [ub, y0]].concat(tp.slice().reverse());
-      rec(p.id, x0, x1, y0, Math.max(...tp.map((q) => q[1])), za, zb, { tipo: 'pl', poly: polyP }); solidoUY(TP, T, polyP, x0, x1, 0, mats.conc);   /* [283ª] polígono na ordem certa (antes cruzava e o pilar de topo inclinado sumia) */
+      rec(p.id, x0, x1, y0, Math.max(...tp.map((q) => q[1])), za, zb, { tipo: 'pl', poly: polyP }); solidoUY(TP, T, polyP, x0, x1, 0, mats.est);   /* [283ª] polígono na ordem certa (antes cruzava e o pilar de topo inclinado sumia) */
     });
   }
   function construirRampa282(P, c) {
     const { K, T, W, H, D, obj, m } = c, s = cfgDe(obj, m), Lay = layout(W, D, H, s), Ls = listas(s, Lay);
     const PR = window.PisosReferencia, mats = { conc: texConcreto(K, 'liso', '#9c9d98', false), granilha: texConcreto(K, 'granilha', '#8f908b', true), cfgGr: PR && PR.cfgDe ? PR.cfgDe(obj, 'granilite') : null };
+    try { mats.conc.userData.f362 = 1; mats.granilha.userData.f362 = 1; } catch (e) { /* ignora */ }   /* [362ª] faces que aceitam material próprio (js/rampa-patamar-362.js) */
+    {   /* [375ª] materiais pela chave da lista única (js/texturas-faces-375.js) */
+      const X = window.Texturas375, eng = (c && c.engine) || (window.View3D && View3D._engine) || window.__engineEstudio362, PC = window.PisoCustom, G = {};
+      mats.m = (k0, pad) => { if (!k0) return pad; if (k0 === 'liso') return mats.conc; if (k0 === 'granilha' || !X || !eng) return k0 === 'granilha' ? mats.granilha : pad; const k = PC && PC.PADROES && PC.PADROES[k0] ? 'piso:' + k0 : k0; if (G[k]) return G[k]; const q = X.material(eng, k); if (!q) return pad; const n = q.clone(); if (Object.prototype.hasOwnProperty.call(q, 'onBeforeCompile')) { n.onBeforeCompile = q.onBeforeCompile; n.customProgramCacheKey = q.customProgramCacheKey; } n.userData = Object.assign({}, q.userData, { f362: 1 }); return (G[k] = n); };
+      const tx = s.tex375 || {}; mats.guia = mats.m(tx.guia, mats.conc); mats.est = mats.m(tx.estrutura, mats.conc);
+    }
     c._rp284 = { itens: {} };
     Lay.trechos.forEach((tr, ti) => construirTrecho(proxyTrecho(P, T, tr), c, s, tr, ti, Ls, mats));
     if (c.g) c.g.userData.rp284 = c._rp284;   /* [284ª] caixas das peças para os destaques de edição */
@@ -579,6 +594,9 @@
     else { const th = cl(v, 0.003, MAXT); if (fx === 'h') Lt = H0 / Math.tan(th); else { H = c0 * Math.sin(th); Lt = c0 * Math.cos(th); } }
     return { H: cl(H, 0.01, 15), Lt: cl(Lt, 0.2, 200) };
   }
+  const OPC_PISO362 = () => [['granilha', 'Concreto lavado (granilha)'], ['liso', 'Concreto liso'], ['granilite', 'Granilite (placas claras e escuras)']].concat(window.PisoCustom && PisoCustom.PADROES ? Object.keys(PisoCustom.PADROES).filter((k) => k !== 'nenhum' && k !== 'granilite').map((k) => [k, 'Piso: ' + PisoCustom.PADROES[k]]) : []).concat(window.Texturas375 ? Texturas375.grupos().slice(1).reduce((l, g) => l.concat(g[1].map((x) => [x[0], x[1] + ' (' + g[0] + ')'])), []) : []);   /* [375ª] + Parede e Biblioteca */
+  const tex375 = (id, rot, v, vazio) => '<label class="map-panel-field"><span>' + rot + '</span><select id="' + id + '">' + (window.Texturas375 ? Texturas375.opcoes(v || '', vazio) : '<option value="">' + vazio + '</option>') + '</select></label>';
+  const PAD_OK362 = (v) => !!v && OPC_PISO362().some((x) => x[0] === v);
   function painel282(obj) {
     const M = medidas(obj), s = M.s, L = M.Lay, f = L.f, ip = L.i * 100, gr = Math.atan(L.i) * 180 / Math.PI, mx = maxNbr(L.hs), ok = mx != null && ip <= mx + 0.005;
     const nbr = 'Maior segmento: ' + fmt(cm(L.hs), 1) + ' cm de desnível em ' + fmt(L.ls) + ' m → ' + fmt(ip) + ' % (' + fmt(gr) + '°). '
@@ -603,11 +621,12 @@
       const lst = s.patModo === 'lista';
       h += '<div style="font-size:11.5px;font-weight:600;margin:6px 0 0">▭ Patamares</div>'
         + sel('rp-patmodo', 'Patamares', [['auto', 'Automático (distâncias iguais)'], ['lista', 'Lista (posição, comprimento e largura de cada um)']], lst ? 'lista' : 'auto', 'Automático: N patamares iguais, com lances do mesmo tamanho. Lista: cada patamar com a sua posição (a partir do pé), comprimento, lateral e largura. Nos dois casos o desnível, o comprimento e a inclinação não mudam: só a pegada.');
-      if (lst) h += painelPatamares(obj, s, L) + chk('rp-fim', 'Patamar de chegada (no topo)', !!s.fim, 'Trecho plano no fim da rampa, no nível de cima.') + campo('Comprimento do patamar de chegada (cm)', 'rp-lp', cm(num(s.compPat, 1.2)), ' min="30" max="2000" step="1"');
+      /* [362ª] "Se a opção 'Patamar de chegada (no topo)' está desabilitada, então, os campos de controle devem ficar esmaecidos e desativados." */
+      if (lst) h += painelPatamares(obj, s, L) + chk('rp-fim', 'Patamar de chegada (no topo)', !!s.fim, 'Trecho plano no fim da rampa, no nível de cima.') + dimF(campo('Comprimento do patamar de chegada (cm)', 'rp-lp', cm(num(s.compPat, 1.2)), ' min="30" max="2000" step="1"'), !!s.fim, 'Ligue "Patamar de chegada (no topo)" para editar');
       else h += campo('Patamares intermediários', 'rp-inter', nI, ' min="0" max="14" step="1"', 'Divide a rampa em segmentos com patamares planos entre eles (NBR 9050: ≥ 1,20 m).')
         + (nI === 1 ? campo('1º lance — posição do patamar (m)', 'rp-run1', +num(L.run1, comp / 2).toFixed(3), ' min="0.2" step="0.01"', 'Comprimento horizontal do lance antes do patamar (o 2º lance fica com o resto). Muda onde o patamar fica, sem mudar o comprimento nem a inclinação.') : '')
         + chk('rp-fim', 'Patamar de chegada (no topo)', !!s.fim, 'Trecho plano no fim da rampa, no nível de cima.')
-        + campo('Comprimento dos patamares (cm)', 'rp-lp', cm(num(s.compPat, 1.2)), ' min="30" max="2000" step="1"', 'NBR 9050: mínimo 1,20 m, recomendado 1,50 m.');
+        + dimF(campo('Comprimento dos patamares (cm)', 'rp-lp', cm(num(s.compPat, 1.2)), ' min="30" max="2000" step="1"', 'NBR 9050: mínimo 1,20 m, recomendado 1,50 m.'), nI > 0 || !!s.fim, 'Sem patamares: ponha patamares intermediários ou ligue o patamar de chegada para editar');
     } else {
       h += campo('1º lance — posição do patamar (m)', 'rp-run1', +L.run1.toFixed(3), ' min="0.2" step="0.01"', 'Comprimento horizontal do 1º lance, até o patamar do canto; o 2º lance fica com o resto do comprimento. A pegada muda junto.')
         + '<div style="font-size:11px;opacity:.8;margin:-2px 0 4px">Patamar a ' + fmt(cm(L.yL), 1) + ' cm de altura (' + fmt(L.yL / M.H * 100, 0) + ' % do desnível); 2º lance: ' + fmt(L.run2) + ' m.</div>'
@@ -618,8 +637,12 @@
     h += campo('Espessura da laje (cm)', 'rp-t', cm(num(s.espessura, 0.12)), ' min="4" max="60" step="0.5"', 'Laje do piso da rampa (medida na perpendicular).')
       + sel('rp-pontas', 'Pontas da laje e das vigas longitudinais', [['cortar', 'Cortadas no chão (ponta vertical)'], ['intacta', 'Seção intacta até a ponta (corte vertical)'], ['preservar', 'Seção preservada até as pontas (corte perpendicular)']], s.pontas === 'preservar' || s.pontas === 'intacta' ? s.pontas : 'cortar', 'Cortadas: o fundo da laje e das vigas para no nível do chão e a ponta é vertical. Intacta: a espessura inteira até a extremidade, com a face da ponta vertical (a parte de baixo entra no chão). Preservada: a seção continua inteira até as extremidades, com a face da ponta perpendicular à laje. Cada viga longitudinal pode escolher outra em "Ponta de baixo".')
       + sel('rp-pre', 'Embaixo da rampa', [['vao', 'Vão livre (laje sobre vigas e pilares)'], ['macico', 'Maciço (aterro até o chão)']], vao ? 'vao' : 'macico', 'Vão livre: dá para passar por baixo, com vigas e pilares. Maciço: fechado até o chão.')
-      + sel('rp-piso', 'Piso', [['granilha', 'Concreto lavado (granilha)'], ['liso', 'Concreto liso'], ['granilite', 'Granilite (placas claras e escuras)']], s.piso === 'liso' || s.piso === 'granilite' ? s.piso : 'granilha', 'Acabamento do piso. Granilite: placas claras e escuras configuráveis como no piso (ordem, medidas, borda e cores).')
+      /* [362ª] "deve ter nas opções da rampa e para os patamares da rampa [...] todas as opções de textura que tem no piso" — os desenhos de
+         referência do Piso (lajotas, cerâmica, ladrilho, concreto, pisos industriais…) entram na lista; "Piso dos patamares" escolhe à parte */
+      + sel('rp-piso', 'Piso', OPC_PISO362(), PAD_OK362(s.piso) ? s.piso : 'granilha', 'Acabamento do piso. Granilite: placas claras e escuras configuráveis como no piso (ordem, medidas, borda e cores).')
+      + sel('rp-pisopat', 'Piso dos patamares', [['', 'O mesmo da rampa']].concat(OPC_PISO362().filter((x) => x[0] !== 'granilite')), PAD_OK362(s.pisoPat362) && s.pisoPat362 !== 'granilite' ? s.pisoPat362 : '', 'Textura só dos trechos planos (patamares intermediários e de chegada).')
       + (s.piso === 'granilite' && PR && PR.painelHtml ? '<div style="font-size:11.5px;font-weight:600;margin:4px 0 0">Granilite — placas (ao longo da subida)</div>' + PR.painelHtml(obj, 'granilite') : '')
+      + tex375('rp-tx-lados', vao ? 'Lados da laje' : 'Lados do aterro', (s.tex375 || {}).lados, 'Concreto') + tex375('rp-tx-fundo', 'Fundo da laje', (s.tex375 || {}).fundo, 'Concreto') + tex375('rp-tx-estrutura', 'Vigas e pilares', (s.tex375 || {}).estrutura, 'Concreto liso') + tex375('rp-tx-guia', 'Guia de balizamento', (s.tex375 || {}).guia, 'Concreto liso')
       + '</div>';
     return h + painelGuia(s) + (vao ? painelEstrutura(obj, s, L) : dimF(painelEstrutura(obj, s, L), false, 'Escolha "Vão livre" em Embaixo da rampa para editar as vigas e os pilares')) + painelRecortes(obj, s, L);
   }
@@ -750,7 +773,7 @@
     /* patamares do reto (mantém a inclinação) e do U */
     const comPat = (p) => { const m = M(); if (m.Lay.f[0] === 'U') { aplicar(pegada(m, m.Lay.Lt, f1(m), m.H, p)); return; } const s1 = Object.assign({}, m.s, p), sp = somaPat(s1), nP = cl(Math.round(num(s1.inter, 0)), 0, 14) + (s1.fim ? 1 : 0), Lp1 = cl(num(s1.compPat, 1.2), 0.3, 20); const patch = Object.assign({}, p); if ('inter' in p) patch.run1 = null; salvar({ rampa: Object.assign({}, vivo().rampa || {}, patch), profundidade: +(m.Lay.Lt + (sp != null ? sp + (s1.fim ? Lp1 : 0) : nP * Lp1)).toFixed(4) }); reabrir(panel, obj, ctx); };   /* [284ª] lista */
     ligar(panel, 'rp-inter', (v) => comPat({ inter: cl(Math.round(v), 0, 14) })); ligar(panel, 'rp-fim', (v) => comPat({ fim: v }), 'chk'); ligar(panel, 'rp-lp', (v) => comPat({ compPat: cl(v / 100, 0.3, 20) }));
-    ligar(panel, 'rp-t', (v) => up({ espessura: cl(v / 100, 0.04, 0.6) })); ligar(panel, 'rp-pre', (v) => up({ preench: v }, true), 'txt'); ligar(panel, 'rp-piso', (v) => up({ piso: v }, true), 'txt');
+    ligar(panel, 'rp-t', (v) => up({ espessura: cl(v / 100, 0.04, 0.6) })); ligar(panel, 'rp-pre', (v) => up({ preench: v }, true), 'txt'); ligar(panel, 'rp-piso', (v) => up({ piso: v }, true), 'txt'); ligar(panel, 'rp-pisopat', (v) => up({ pisoPat362: v || null }, true), 'txt'); ['lados', 'fundo', 'estrutura', 'guia'].forEach((k) => ligar(panel, 'rp-tx-' + k, (v) => { const t = Object.assign({}, ((obj && obj.rampa) || {}).tex375 || {}); if (v) t[k] = v; else delete t[k]; up({ tex375: t }); }, 'txt'));
     ligar(panel, 'rp-guia', (v) => up({ guia: v }, true), 'chk'); ligar(panel, 'rp-gh', (v) => up({ guiaH: cl(v / 100, 0.03, 0.3) })); ligar(panel, 'rp-gl', (v) => up({ guiaL: cl(v / 100, 0.04, 0.4) }));
     ligar(panel, 'rp-cor', (v) => up({ corrimao: v }, true), 'txt'); ligar(panel, 'rp-lados', (v) => up({ lados: v }), 'txt'); ligar(panel, 'rp-d', (v) => up({ diam: cl(v / 100, 0.02, 0.08) }));
     ligar(panel, 'rp-passo', (v) => up({ passo: cl(v, 0.5, 4) })); ligar(panel, 'rp-pr', (v) => up({ prolong: cl(v / 100, 0, 1) })); ligar(panel, 'rp-cc', (v) => up({ corCorrimao: v }), 'txt');
@@ -833,6 +856,8 @@
     },
   };
   RC.DEF_RAMPA.painelExtra = painel282; RC.DEF_RAMPA.wireExtra = wire282;
+  /* [362ª] o layout de verdade (formato, trechos, perfil do topo) para as paredes embaixo (js/rampa-patamar-362.js) */
+  RC.layout362 = (obj) => { const d = REG.rampa, m = d.modelos[obj && obj.modelo] || d.modelos[d.padrao], W = num(obj.largura, m.w), D = num(obj.profundidade, m.d), H = num(obj.altura, m.h), s = cfgDe(obj, m); return { W, D, H, s, Lay: layout(W, D, H, s) }; };
   if (REG.rampa) { REG.rampa.painelExtra = painel282; REG.rampa.wireExtra = wire282; }
 
   window.ODRampa282 = { layout, medidas, listas, padroes, noMeio, resolverGrupo, faixaPerp, DestaqueRampa, contorno2D, corrimaos, clipU, solidoUYRec, superficieTopo, retsDoRecorte, proxyTrecho, pegada, FORMATOS, construirRampa282 };

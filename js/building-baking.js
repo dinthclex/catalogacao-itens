@@ -42,7 +42,13 @@
 (function () {
   'use strict';
   const PREF = 'od.bake';
-  const ligado = () => { try { return localStorage.getItem(PREF) !== '0'; } catch (e) { return true; } };
+  /* [378ª] "Sobre essas coisas que você está identificando nos testes, já use para aplicar correções no renderizador." — com as superfícies juntas num
+     buffer só (superficie-375.js), a fusão por andar fazia o mesmo trabalho outra vez: escondia as peças que já estavam no buffer e desenhava no lugar
+     as malhas fundidas dela, sempre com todos os detalhes e fora da conta de perto/longe. Medido na torre de 13 andares do projeto de exemplo: 122 mil
+     dos 200 mil triângulos do limite iam para essas malhas, e racks a mais de 10 m saíam da tela para caber. Sem ela: no CPD, 35 → 14,7 ms por quadro;
+     na galeria do 8º andar, 18 → 7,7 ms e 70 → 13 chamadas de desenho. O HLOD das peças de longe já saía de cena pelo mesmo motivo (engine3d.js). */
+  const bufferUnico = () => { const S = window.Superficie375; try { return !!(S && S.cfg().modo !== 'padrao'); } catch (e) { return false; } };
+  const ligado = () => { try { return !bufferUnico() && localStorage.getItem(PREF) !== '0'; } catch (e) { return !bufferUnico(); } };
   const T = () => window.THREE;
   const BANDA = 4, CHECK_MS = 250, ESTAVEL_CHECKS = 2, REASSAR_MS = 2000, MIN_INST = 6, MIN_TRI_INST = 120, VIGIA_POR_TICK = 1500, ORCAMENTO_MS = 6, EMAX = 4;   /* ORCAMENTO_MS: tempo de CPU por quadro para assar (o resto do quadro fica para o jogo) */
   /* peças que se mexem / mudam sozinhas: nunca assadas */
@@ -63,7 +69,7 @@
         .replace('#include <common>', '#include <common>\nuniform float uBkSpy;\nuniform float uBkSpyAlpha;\nuniform float uBkPulso;\nvarying vec3 vBkEmis;\nvarying float vBkSpy;\nvarying vec2 vBkRM;\nvec3 bkNeon(float m) { return m < 2.5 ? vec3(0.0, 0.72, 1.0) : (m < 3.5 ? vec3(0.22, 1.0, 0.08) : (m < 4.5 ? vec3(1.0, 0.9, 0.0) : vec3(0.69, 0.15, 1.0))); }')
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = vBkRM.x;')
         .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = vBkRM.y;')
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vBkEmis * ' + EMAX.toFixed(1) + ';')
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nvec3 bkEm = vBkEmis * ' + EMAX.toFixed(1) + ';\n#ifdef USE_EMISSIVEMAP\n  bkEm *= texture2D(emissiveMap, vEmissiveMapUv).rgb;   /* [378ª] letreiro/visor aceso: brilha o desenho */\n#endif\ntotalEmissiveRadiance += bkEm;')
         .replace('#include <opaque_fragment>', '#include <opaque_fragment>\nif (uBkSpy > 0.5) { if (vBkSpy > 0.5 && vBkSpy < 1.5) gl_FragColor.a *= uBkSpyAlpha; else if (vBkSpy > 1.5) gl_FragColor.rgb = mix(gl_FragColor.rgb, bkNeon(vBkSpy), clamp(0.55 * uBkPulso, 0.0, 0.95)); }');
     };
     m.customProgramCacheKey = () => 'bkCache|' + (inst ? 'i' : 'm');
@@ -79,7 +85,7 @@
     if (!m || Array.isArray(m)) return false;
     if (!(m.isMeshStandardMaterial || m.isMeshLambertMaterial || m.isMeshPhongMaterial || m.isMeshBasicMaterial)) return false;
     if (m.isMeshPhysicalMaterial && (m.transmission > 0)) return false;
-    if (m.wireframe || m.emissiveMap || (m.onBeforeCompile && m.onBeforeCompile !== obcPadrao())) return false;
+    if (m.wireframe || (m.emissiveMap && m.emissiveMap !== m.map) || (m.onBeforeCompile && m.onBeforeCompile !== obcPadrao())) return false;
     if (m.userData && (m.userData.spy || m.userData.neon || m.userData.bk)) return false;
     if (m.map && (m.map.isVideoTexture || m.map.isFramebufferTexture || (m.map.isTexture && m.map.isRenderTargetTexture))) return false;
     return true;
@@ -99,7 +105,7 @@
   const tx = (t) => (t ? t.uuid : '-');
   function chaveMat(m, f, spyCls) {
     return [m.type, m.side, m.transparent ? 1 : 0, r2(m.opacity), m.alphaTest, m.depthWrite ? 1 : 0, m.depthTest ? 1 : 0, m.blending, m.flatShading ? 1 : 0, m.fog ? 1 : 0, m.toneMapped ? 1 : 0, m.vertexColors ? 1 : 0,
-      tx(m.map), tx(m.normalMap), tx(m.roughnessMap), tx(m.metalnessMap), tx(m.alphaMap), tx(m.aoMap), tx(m.envMap), tx(m.bumpMap), tx(m.lightMap), tx(m.specularMap),
+      tx(m.map), tx(m.normalMap), tx(m.roughnessMap), tx(m.metalnessMap), tx(m.alphaMap), tx(m.aoMap), tx(m.envMap), tx(m.bumpMap), tx(m.lightMap), tx(m.specularMap), m.emissiveMap ? 'em' : '',
       (m.isMeshStandardMaterial && !m.roughnessMap && !m.metalnessMap) ? 'rm' : r2(m.roughness) + ',' + r2(m.metalness), r2(m.shininess), m.specular ? m.specular.getHex() : '', r2(m.envMapIntensity), m.polygonOffset ? m.polygonOffsetFactor + ',' + m.polygonOffsetUnits : 0, m.colorWrite ? 1 : 0,
       f.castShadow ? 1 : 0, f.receiveShadow ? 1 : 0, f.renderOrder || 0, spyCls, (m.userData && m.userData.chaveAssador) || ''].join('|');   /* [360ª] */
   }
@@ -116,8 +122,10 @@
   /** Esconder a folha original: folha FILHA → visible=false; folha que É o nó de topo (o Engine3D/CullingPredial mexem no .visible dela todo
    *  quadro para o corte por distância/andar) → material "fantasma" (clone com visible=false: o renderer pula, o raycast continua). */
   const _fantasmas = new WeakMap();
+  /* [378ª] a malha com `pick` também recebe o material invisível: o corte por setor/distância do motor grava `visible` nela a cada quadro e a trazia de
+     volta, e a peça era desenhada duas vezes (a individual e a da malha unificada). Medido na torre do projeto, andar 11: 1.126 malhas repetidas. */
   function esconder(f, ehNo) {
-    if (!ehNo) { f.visible = false; return; }
+    if (!ehNo && !(f.userData && f.userData.pick)) { f.visible = false; return; }
     const m = f.material; let fm = _fantasmas.get(m); if (!fm) { fm = m.clone(); fm.visible = false; fm.userData = { bkFantasma: true, orig: m }; _fantasmas.set(m, fm); }
     f.userData._bkMat = m; f.material = fm;
   }
@@ -297,19 +305,19 @@
     /** A cada 250 ms: quais chunks existem, quais estão prontos (andar montado + estável) e assa UM por vez dentro do orçamento. */
     _verificar(eng, agora) {
       const CP = window.CullingPredial, cp = eng._cp; if (!CP || !cp) return;
-      const idx = CP._indexar(eng), bk = eng._bk, grp = eng._group, map = eng.mapData, cont = new Map();
+      const idx = CP._indexar(eng), bk = eng._bk, grp = eng._group, map = eng.mapData, cont = new Map(), porCel = new Map(); if (CP.porCelula) CP._predios(eng).forEach((P) => { if (CP.porCelula(eng, P)) porCel.set(P.id, P); });
       for (let i = 0; i < idx.length; i++) {
         const e = idx[i]; if (!e.n.parent || !this._noOk(eng, e)) continue;   /* índice do CullingPredial pode ter nó já removido (refeito) */
-        const cls = e.casca ? 'c' : e.viz ? 'v' : 'i', key = e.id + '|' + (cls === 'c' ? 'b' + Math.floor(e.k / BANDA) : e.k) + '|' + cls;   /* casca: faixas de 4 andares; interior (com as peças pequenas) e vizinhos: por andar */
+        const cls = e.casca ? 'c' : e.entrada ? 'p' : e.viz ? 'v' : 'i', PC = cls === 'i' ? porCel.get(e.id) : null, cel = PC ? (e.cel != null ? e.cel : (e.cel = CP.celula(PC, e.ref))) : '', key = e.id + '|' + (cls === 'c' ? 'b' + Math.floor(e.k / BANDA) : e.k) + '|' + cls + (cel ? '|' + cel : '');   /* [378ª] com raio de carga menor que o andar, o interior é fundido por célula de 8 m (entra e sai junto) */   /* casca: faixas de 4 andares; interior (com as peças pequenas) e vizinhos: por andar */
         let c = cont.get(key); if (!c) { c = { key, id: e.id, k: e.k, n: 0, lista: [] }; cont.set(key, c); }
         if (!(e.n.userData && (e.n.userData._bkChunk || e.n.userData._bkVisto === key))) { c.n++; c.lista.push(e); }
       }
       /* cabos da rede estruturada (patch cords) do prédio: entram no interior do andar das pontas (um grupo 'cabos-rede' com um tubo por cabo) */
       if (cp.cabosIdx && cp.cabosIdx.length && eng._cabosGroup) {
-        const cab = new Map((map.cabos || []).map((c) => [c.id, c]));
+        const cab = new Map((map.cabos || []).map((c) => [c.id, c])); let porId = null; const objDe = (id) => { if (!porId) porId = new Map((map.objects || []).map((o) => [o.id, o])); return porId.get(id); };
         cp.cabosIdx.forEach((x) => {
           if (x.ka == null || (x.kb != null && x.kb !== x.ka)) return; const ref = cab.get(x.n.userData && x.n.userData.caboId); if (!ref || bk.editando.has(ref.id) || bk.nunca.has(ref.id)) return;
-          const key = x.id + '|' + x.ka + '|i'; let c = cont.get(key); if (!c) { c = { key, id: x.id, k: x.ka, n: 0, lista: [] }; cont.set(key, c); }
+          const PC = porCel.get(x.id), oc = PC && objDe(ref.de && ref.de.obj), cq = oc ? CP.celula(PC, oc) : '', key = x.id + '|' + x.ka + '|i' + (cq ? '|' + cq : ''); let c = cont.get(key); if (!c) { c = { key, id: x.id, k: x.ka, n: 0, lista: [] }; cont.set(key, c); }
           if (!(x.n.userData._bkChunk || x.n.userData._bkVisto === key)) { c.n++; c.lista.push({ n: x.n, ref, id: x.id, k: x.ka, papel: 'cabo', casca: false, viz: false, peq: false }); }
         });
       }
@@ -322,7 +330,7 @@
       let novo = null;
       for (const c of ordem) {
         if (bk.nuncaChunk && bk.nuncaChunk.has(c.key)) continue;
-        const ad = cp.adiados && cp.adiados.get(c.id); if (!c.key.endsWith('|c') && ad && ad.has(c.k)) { bk.contagens.set(c.key, { key: c.key, n: c.n, est: 0, espera: true }); continue; }   /* andar ainda montando (construção sob demanda) */
+        const ad = cp.adiados && cp.adiados.get(c.id); if (!c.key.endsWith('|c') && ad && ad.has(c.k) && (!CP.esperando || CP.esperando(eng, c.id, c.k))) { bk.contagens.set(c.key, { key: c.key, n: c.n, est: 0, espera: true }); continue; }   /* andar ainda montando (construção sob demanda) */
         const ant = bk.contagens.get(c.key), est = ant && ant.n === c.n ? ant.est + 1 : 0; bk.contagens.set(c.key, { key: c.key, n: c.n, est });
         const ch = bk.chunks.get(c.key);
         if (ch && ch.assado) { if (!ch.sujo) { ch.sujo = true; ch.tSujo = agora; } ch.novos = c.lista; }   /* peça nova num chunk já assado: reassa depois */
@@ -504,9 +512,10 @@
     }
     /** [232ª] Descarta os chunks do andar k do prédio (interior/vizinho do andar e a faixa da casca que o contém) — o CullingPredial vai
      *  desmontar as peças desse andar (câmera saiu do prédio); o que sobrar da faixa da casca é reassado depois. */
-    descartarAndar(eng, id, k) {
+    /* [378ª] `parte`: null = o andar todo; 'i' = só o interior; Set de células = só o interior dessas células */
+    descartarAndar(eng, id, k, parte) {
       const bk = eng && eng._bk; if (!bk) return 0; const banda = 'b' + Math.floor(k / BANDA); let n = 0;
-      [...bk.chunks.keys()].forEach((key) => { const p = key.split('|'); if (p[0] !== id) return; if ((p[2] === 'c' && p[1] === banda) || (p[2] !== 'c' && +p[1] === k)) { const ch = bk.chunks.get(key); this._descartar(eng, ch, false); bk.chunks.delete(key); bk.contagens.delete(key); if (bk.job && bk.job.key === key) bk.job = null; n++; } });
+      [...bk.chunks.keys()].forEach((key) => { const p = key.split('|'); if (p[0] !== id) return; if (parte && (p[2] !== 'i' || (parte !== 'i' && p[3] && !parte.has(p[3])))) return; if ((p[2] === 'c' && p[1] === banda) || (p[2] !== 'c' && +p[1] === k)) { const ch = bk.chunks.get(key); this._descartar(eng, ch, false); bk.chunks.delete(key); bk.contagens.delete(key); if (bk.job && bk.job.key === key) bk.job = null; n++; } });
       this._limparPools(eng); return n;
     }
     estaAssado(eng, refId) { return !!(eng && eng._bk && eng._bk.porRef.has(refId)); }
@@ -642,7 +651,7 @@
     const total = g.index ? g.index.count : g.attributes.position.count; if (g.drawRange && (g.drawRange.start > 0 || (g.drawRange.count !== Infinity && g.drawRange.count < total))) return 'drawRange';
     if (f.onBeforeRender && f.onBeforeRender !== T().Object3D.prototype.onBeforeRender) return 'onBeforeRender';
     const m = f.material; if (!m || Array.isArray(m)) return 'multi-material'; if (!(m.isMeshStandardMaterial || m.isMeshLambertMaterial || m.isMeshPhongMaterial || m.isMeshBasicMaterial)) return 'material:' + m.type;
-    if (m.wireframe) return 'wireframe'; if (m.emissiveMap) return 'emissiveMap'; if (m.onBeforeCompile && m.onBeforeCompile !== obcPadrao()) return 'onBeforeCompile'; if (m.userData && (m.userData.spy || m.userData.neon || m.userData.bk)) return 'spy/bk';
+    if (m.wireframe) return 'wireframe'; if (m.emissiveMap && m.emissiveMap !== m.map) return 'emissiveMap'; if (m.onBeforeCompile && m.onBeforeCompile !== obcPadrao()) return 'onBeforeCompile'; if (m.userData && (m.userData.spy || m.userData.neon || m.userData.bk)) return 'spy/bk';
     if (m.map && (m.map.isVideoTexture || m.map.isFramebufferTexture)) return 'textura-dinamica'; return 'ok';
   }
   window.BuildingBakingUtils = { mesclar, bvhMontar, chaveMat, folhaOk, motivoFolha };

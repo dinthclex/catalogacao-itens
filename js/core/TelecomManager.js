@@ -130,21 +130,24 @@
       if (f.paredes && f.paredes.length) { const ws = new Set((map.walls || []).map((w) => w.id)); const falta = f.paredes.find((w) => !ws.has(w)); if (falta) return { ok: false, motivo: 'a parede por onde o fio passava foi apagada/destruída (fio rompido)', parede: falta }; }
       return { ok: true };
     },
+    noFio(f, l) { const p = l === 'a' ? f.pa : f.pb; return p ? f[l] + '#' + p : f[l]; },
     /** Continuidade aparelho → central (BFS pelos fios) e central com energia. → { ok, motivo, central (nome), centralObj, caminho } */
     linhaOk(map, id) {
       map = map || mapa(); const T = tel(map), objs = new Map((map.objects || []).map((o) => [o.id, o])), o = objs.get(id); if (!o) return { ok: false, motivo: 'aparelho não encontrado' };
       if (!T.fios.some((f) => f.a === id || f.b === id)) return { ok: false, motivo: 'o aparelho não está ligado a nenhuma tomada telefônica (use 🔌 Ligar à central).' };
-      const vis = new Map([[id, null]]), fila = [id]; let rompido = null;
+      /* [377ª] nó = objeto + borne (f.pa / f.pb): no DG cada par é um nó separado e no PABX cada porta também; sem borne, o nó é o objeto */
+      const vis = new Map([[id, null]]), fila = [id]; let rompido = null, semTom = null;
       while (fila.length) {
-        const n = fila.shift(), no = objs.get(n); if (no && ehCentral(no)) {
-          const cam = []; let k = n; while (k) { cam.unshift(k); k = vis.get(k); }
+        const n = fila.shift(), idN = n.split('#')[0], porta = n.split('#')[1] || null, no = objs.get(idN); if (no && ehCentral(no)) {
+          if (porta && porta[0] === 'T') { semTom = 'o par foi ligado no tronco ' + porta + ' do PABX; telefone vai em ramal (R).'; continue; }
+          const nos = []; let k = n; while (k) { nos.unshift(k); k = vis.get(k); } const cam = nos.map((q) => q.split('#')[0]).filter((q, i, L) => !i || L[i - 1] !== q);
           if (!energizado(no)) return { ok: false, motivo: 'a central ' + (no.nome || 'telefônica') + ' está sem energia (apagão).', centralObj: no, central: no.nome || 'central' };
           if (no.central && no.central.ligada === false) return { ok: false, motivo: 'a central está desligada.', centralObj: no, central: no.nome || 'central' };
-          return { ok: true, central: no.nome || 'Central telefônica', centralObj: no, caminho: cam };
+          return { ok: true, central: no.nome || 'Central telefônica', centralObj: no, porta, caminho: cam, nos };
         }
-        T.fios.forEach((f) => { if (f.a !== n && f.b !== n) return; const ou = f.a === n ? f.b : f.a; if (vis.has(ou)) return; const r = GT.fioOk(map, f); if (!r.ok) { rompido = rompido || r.motivo; return; } vis.set(ou, n); fila.push(ou); });
+        T.fios.forEach((f) => { const A = GT.noFio(f, 'a'), B = GT.noFio(f, 'b'); if (A !== n && B !== n) return; const ou = A === n ? B : A; if (vis.has(ou)) return; const r = GT.fioOk(map, f); if (!r.ok) { rompido = rompido || r.motivo; return; } vis.set(ou, n); fila.push(ou); });
       }
-      return { ok: false, motivo: rompido || 'o fio não chega até uma central telefônica.' };
+      return { ok: false, motivo: rompido || semTom || 'o fio não chega até uma central telefônica.', nos: [...vis.keys()] };
     },
     /** Liga o aparelho à central: tomada na parede mais próxima (cria se não houver), cordão aparelho→tomada e par trançado tomada→central
      *  passando pelas paredes (as atravessadas ficam registradas no fio). */
@@ -153,24 +156,26 @@
       const cs = GT.centrais(map); if (!cs.length) { toast('Coloque uma central telefônica no mapa primeiro.', 'aviso'); return { ok: false, motivo: 'não há central telefônica no mapa' }; }
       const c = cs.slice().sort((a, b) => Math.hypot(a.x - o.x, a.y - o.y) - Math.hypot(b.x - o.x, b.y - o.y))[0], T = tel(map);
       /* [233ª] secretária eletrônica perto de um telefone com linha: entra em EXTENSÃO (cordão secretária ↔ telefone), como na vida real */
-      if (o.tipo === 'secretaria-eletronica') { const tf = (map.objects || []).filter((q) => q.tipo === 'telefone' && (q.piso || 0) === (o.piso || 0) && Math.hypot(q.x - o.x, q.y - o.y) < 4 && T.fios.some((f) => f.a === q.id || f.b === q.id)).sort((a, b) => Math.hypot(a.x - o.x, a.y - o.y) - Math.hypot(b.x - o.x, b.y - o.y))[0];
+      if (o.tipo === 'secretaria-eletronica') { const tf = (map.objects || []).filter((q) => q.tipo === 'telefone' && (window.Mapping && Mapping.mesmoAndar ? Mapping.mesmoAndar(q, o) : (q.piso || 0) === (o.piso || 0)) && Math.hypot(q.x - o.x, q.y - o.y) < 4 && T.fios.some((f) => f.a === q.id || f.b === q.id)).sort((a, b) => Math.hypot(a.x - o.x, a.y - o.y) - Math.hypot(b.x - o.x, b.y - o.y))[0];
         if (tf) { T.fios = T.fios.filter((f) => !(f.a === id || f.b === id)); T.fios.push({ id: 'fio_' + (++GT._seq).toString(36) + '_' + Date.now().toString(36).slice(-4), a: id, b: tf.id, tipo: 'extensao', paredes: [] }); delete T.numeros[id]; salvar(map); const num = GT.numeroDe(map, tf.id); toast('📼 Secretária ligada em extensão ao ' + (tf.nome || 'telefone') + ' — atende o número ' + num + '.'); return { ok: true, numero: num, extensao: tf.id, central: c.id }; } }
       T.fios = T.fios.filter((f) => !(f.a === id || f.b === id));
-      /* tomada: existente a ≤ 6 m, livre; senão uma nova na parede mais próxima */
-      let jack = (map.objects || []).filter((q) => ehJack(q) && Math.hypot(q.x - o.x, q.y - o.y) < 6 && !T.fios.some((f) => (f.a === q.id || f.b === q.id) && !ehCentral((map.objects || []).find((z) => z.id === (f.a === q.id ? f.b : f.a))))).sort((a, b) => Math.hypot(a.x - o.x, a.y - o.y) - Math.hypot(b.x - o.x, b.y - o.y))[0];
-      if (!jack) {
-        let melhor = null; (map.walls || []).forEach((w) => { const dx = w.x2 - w.x1, dz = w.y2 - w.y1, L2 = dx * dx + dz * dz || 1, t = Math.max(0.05, Math.min(0.95, ((o.x - w.x1) * dx + (o.y - w.y1) * dz) / L2)), px = w.x1 + dx * t, pz = w.y1 + dz * t, d = Math.hypot(o.x - px, o.y - pz); if ((w.piso || 0) === (o.piso || 0) && d < 8 && (!melhor || d < melhor.d)) melhor = { w, px, pz, d, dx, dz }; });
-        let x = o.x + 0.4, y = o.y, ang = 0, paredeId = null;
-        if (melhor) { const L = Math.hypot(melhor.dx, melhor.dz) || 1, nx = -melhor.dz / L, nz = melhor.dx / L, s = Math.sign((o.x - melhor.px) * nx + (o.y - melhor.pz) * nz) || 1; x = melhor.px + nx * s * 0.08; y = melhor.pz + nz * s * 0.08; ang = Math.atan2(nz * s, nx * s) - Math.PI / 2; paredeId = melhor.w.id; }
-        jack = Mapping.addObject(map, x, y, 'tomada-telefone', { _naoEmpilhar: true, angulo: ang, elevacao: (o.piso || 0) * 0 + 0.3, piso: o.piso || 0, paredeId, nome: 'Tomada telefônica' });
-      }
+      const jack = GT.tomadaDo(map, o);
       const fios = T.fios, pId = (n) => 'fio_' + (++GT._seq).toString(36) + '_' + Date.now().toString(36).slice(-4);
       fios.push({ id: pId(), a: id, b: jack.id, tipo: 'cordao', paredes: [] });
-      if (!fios.some((f) => (f.a === jack.id && f.b === c.id) || (f.b === jack.id && f.a === c.id))) {
-        const paredes = jack.paredeId ? [jack.paredeId] : []; (map.walls || []).forEach((w) => { if (w.id === jack.paredeId) return; if (cruza(jack.x, jack.y, c.x, c.y, w.x1, w.y1, w.x2, w.y2)) paredes.push(w.id); });
-        fios.push({ id: pId(), a: jack.id, b: c.id, tipo: 'par', paredes });
-      }
+      if (!fios.some((f) => (f.a === jack.id && f.b === c.id) || (f.b === jack.id && f.a === c.id))) fios.push({ id: pId(), a: jack.id, b: c.id, tipo: 'par', paredes: GT.paredesEntre(map, jack, c) });
       salvar(map); const num = GT.numeroDe(map, id); toast('🔌 Linha ligada à ' + (c.nome || 'central') + ' — número ' + num + '.'); return { ok: true, numero: num, jack: jack.id, central: c.id };
+    },
+    paredesEntre(map, a, b) { const L = a.paredeId ? [a.paredeId] : []; (map.walls || []).forEach((w) => { if (w.id === a.paredeId) return; if (cruza(a.x, a.y, b.x, b.y, w.x1, w.y1, w.x2, w.y2)) L.push(w.id); }); return L; },
+    /** tomada do aparelho: existente a ≤ 6 m, livre; senão uma nova na parede mais próxima */
+    tomadaDo(map, o) {
+      const T = tel(map); let jack = (map.objects || []).filter((q) => ehJack(q) && Math.hypot(q.x - o.x, q.y - o.y) < 6 && !T.fios.some((f) => (f.a === q.id || f.b === q.id) && !ehCentral((map.objects || []).find((z) => z.id === (f.a === q.id ? f.b : f.a))))).sort((a, b) => Math.hypot(a.x - o.x, a.y - o.y) - Math.hypot(b.x - o.x, b.y - o.y))[0];
+      if (!jack) {
+        let melhor = null; (map.walls || []).forEach((w) => { const dx = w.x2 - w.x1, dz = w.y2 - w.y1, L2 = dx * dx + dz * dz || 1, t = Math.max(0.05, Math.min(0.95, ((o.x - w.x1) * dx + (o.y - w.y1) * dz) / L2)), px = w.x1 + dx * t, pz = w.y1 + dz * t, d = Math.hypot(o.x - px, o.y - pz); if ((window.Mapping && Mapping.noAndarDe ? Mapping.noAndarDe(w, o) : (w.piso || 0) === (o.piso || 0)) && d < 8 && (!melhor || d < melhor.d)) melhor = { w, px, pz, d, dx, dz }; });
+        let x = o.x + 0.4, y = o.y, ang = 0, paredeId = null;
+        if (melhor) { const L = Math.hypot(melhor.dx, melhor.dz) || 1, nx = -melhor.dz / L, nz = melhor.dx / L, s = Math.sign((o.x - melhor.px) * nx + (o.y - melhor.pz) * nz) || 1; const af = (melhor.w.espessura || 0.12) / 2 + 0.0105; x = melhor.px + nx * s * af; y = melhor.pz + nz * s * af;   /* [377ª] encostada na face da parede (com parede fina a tomada ficava solta no ar) */ ang = Math.atan2(nz * s, nx * s) - Math.PI / 2; paredeId = melhor.w.id; }
+        jack = Mapping.addObject(map, x, y, 'tomada-telefone', { _naoEmpilhar: true, angulo: ang, elevacao: (o.piso || 0) * 0 + 0.3, piso: o.piso || 0, paredeId, nome: 'Tomada telefônica' });
+      }
+      return jack;
     },
 
     /* ───────── chamadas ───────── */
@@ -214,7 +219,7 @@
     /** Você atende um aparelho que está tocando (E no telefone). */
     atender(destId) { const ch = [...GT.chamadas.values()].find((x) => x.para === destId && x.fase === 'chamando'); if (!ch) return null; clearTimeout(ch._tq); ch.fase = 'conversando'; ch.atendidoPor = 'você'; GT._mudar(ch); return ch; },
     desligar(chId) { const ch = GT.chamadas.get(chId); if (!ch) return; clearTimeout(ch._tq); ch.fase = 'encerrada'; GT._mudar(ch); GT._fim(ch, 0); try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) { /* ignora */ } },
-    _vizinhosLinha(map, dest) { const T = tel(map), viz = new Set([dest.id]); let mud = true; let g = 0; while (mud && g++ < 6) { mud = false; T.fios.forEach((f) => { const o = (map.objects || []).find((q) => q.id === (viz.has(f.a) ? f.b : viz.has(f.b) ? f.a : null)); if (o && !viz.has(o.id) && !ehCentral(o)) { viz.add(o.id); mud = true; } }); } return [...viz].map((id) => (map.objects || []).find((q) => q.id === id)).filter(Boolean); },
+    _vizinhosLinha(map, dest) { const T = tel(map), viz = new Set([dest.id]); let mud = true; let g = 0; while (mud && g++ < 12) { mud = false; T.fios.forEach((f) => { const A = GT.noFio(f, 'a'), B = GT.noFio(f, 'b'), ou = viz.has(A) ? B : viz.has(B) ? A : null; if (!ou || viz.has(ou)) return; const o = (map.objects || []).find((q) => q.id === ou.split('#')[0]); if (o && !ehCentral(o)) { viz.add(ou); mud = true; } }); } return [...new Set([...viz].map((k) => k.split('#')[0]))].map((id) => (map.objects || []).find((q) => q.id === id)).filter(Boolean); },
     _secretariaDaLinha(map, dest) { return GT._vizinhosLinha(map, dest).find((o) => o.tipo === 'secretaria-eletronica') || null; },
     _roboDaLinha(map, dest) { return GT._vizinhosLinha(map, dest).find((o) => o.tipo === 'robo-secretaria') || null; },
     /** Secretária eletrônica: mensagem + bipe + recado. Sem secretária na linha: "ninguém atende"/ocupado. */
@@ -256,7 +261,7 @@
   };
   function cruza(ax, ay, bx, by, cx, cy, dx, dy) { const d = (bx - ax) * (dy - cy) - (by - ay) * (dx - cx); if (Math.abs(d) < 1e-9) return false; const u = ((cx - ax) * (dy - cy) - (cy - ay) * (dx - cx)) / d, v = ((cx - ax) * (by - ay) - (cy - ay) * (bx - ax)) / d; return u > 0.001 && u < 0.999 && v >= 0 && v <= 1; }
   function salvar(map, silencioso) { clearTimeout(salvar._t); salvar._t = setTimeout(() => { try { if (window.DB && map) DB.saveMap(map); } catch (e) { /* ignora */ } if (!silencioso) { GT._sig = ''; if (window.MapView) MapView._redrawDirty = true; } }, 300); }
-  GT.cruza = cruza;
+  GT.cruza = cruza; GT.salvar = salvar; GT.dados = tel; GT.novoFio = () => 'fio_' + (++GT._seq).toString(36) + '_' + Date.now().toString(36).slice(-4);
 
   /* ─────────────────────────── BroadcastManager (programação das emissoras) ─────────────────────────── */
   const BM = {
@@ -294,21 +299,25 @@
     GT.erbs(m).forEach((o) => { const c = cfgERB(o), p = W(o.x, o.y), r = c.raio * zoom; if (r < 6 || r > 20000) return; ctx.strokeStyle = c.ligada !== false && energizado(o) ? 'rgba(14,165,233,.55)' : 'rgba(148,163,184,.4)'; ctx.setLineDash([6, 5]); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = 'rgba(14,165,233,.05)'; ctx.fill(); if (zoom > 0.2) { ctx.fillStyle = '#0369a1'; ctx.font = 'bold 11px system-ui'; ctx.fillText('📶 ' + c.tec + ' ' + Math.round(c.raio) + ' m', p.x + 8, p.y - 8); } });
     const ers = GT.erbs(m); for (let i = 0; i < ers.length; i++) for (let j = i + 1; j < ers.length; j++) { const a = ers[i], b = ers[j], d = Math.hypot(a.x - b.x, a.y - b.y); if (d > 20000) continue; const A = W(a.x, a.y), B = W(b.x, b.y); ctx.strokeStyle = 'rgba(168,85,247,.45)'; ctx.setLineDash([2, 4]); ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.stroke(); ctx.setLineDash([]); }   /* enlaces de micro-ondas */
     GT.emissoras(m).forEach((o) => { const c = cfgEmissora(o), p = W(o.x, o.y), r = c.raio * zoom; if (r > 6 && r < 20000) { ctx.strokeStyle = 'rgba(234,88,12,.45)'; ctx.setLineDash([10, 6]); ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); } ctx.fillStyle = '#9a3412'; ctx.font = 'bold 11px system-ui'; ctx.fillText((o.tipo === 'emissora-tv' ? '📺 ' : '📻 ') + c.nome + ' ' + c.freq + ' ' + c.unidade, p.x + 8, p.y + 14); });
-    const T = m.telefonia; if (T && T.fios && T.fios.length && zoom > 3) { const objs = new Map((m.objects || []).map((o) => [o.id, o])); T.fios.forEach((f) => { const a = objs.get(f.a), b = objs.get(f.b); if (!a || !b) return; const ok = GT.fioOk(m, f).ok, A = W(a.x, a.y), B = W(b.x, b.y); ctx.strokeStyle = ok ? (f.tipo === 'par' ? '#a16207' : '#57534e') : '#dc2626'; ctx.lineWidth = f.tipo === 'par' ? 1.6 : 1; if (!ok) ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.stroke(); ctx.setLineDash([]); }); }
+    const T = m.telefonia; if (T && T.fios && T.fios.length && zoom > 3) { const objs = new Map((m.objects || []).map((o) => [o.id, o])); T.fios.forEach((f) => { const a = objs.get(f.a), b = objs.get(f.b); if (!a || !b || a === b) return; const ok = GT.fioOk(m, f).ok, A = W(a.x, a.y), B = W(b.x, b.y); ctx.strokeStyle = ok ? (f.tipo === 'par' ? '#a16207' : '#57534e') : '#dc2626'; ctx.lineWidth = f.tipo === 'par' ? 1.6 : 1; if (!ok) ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.stroke(); ctx.setLineDash([]); }); }
     ctx.restore();
   }
   GT.desenhar2D = desenhar2D;
-  let _g3 = null, _sig3 = '';
+  let _g3 = null, _sig3 = '', _t3 = -1e9;
   function quadro3D(dt, view, eng) {
     GT.passoRobos(dt || 0.016);
     const m0 = eng && eng.mapData; if (!m0 || !eng.scene) return; const m = view._map || m0, T = eng.THREE, TL = m.telefonia, GPE = window.GlobalPowerGridEngine;
     const temCentral = GT.centrais(m).length > 0, postes = temCentral && GPE && GPE.postes ? GPE.postes : [];
-    const sig = (TL ? TL.fios.length + ':' + TL.fios.map((f) => f.id).join(',').length : '0') + '|' + postes.length + '|' + (m.objects || []).length + '|' + ((m.walls || []).length);
+    const ag = performance.now(); if (_g3 && _g3.parent === eng.scene && ag - _t3 < 350) return; _t3 = ag;
+    const objs0 = TL && TL.fios.length ? new Map((m.objects || []).map((o) => [o.id, o])) : null, onde = (id) => { const o = objs0.get(id); return o ? [o.x, o.y, o.elevacao, o.piso, o.angulo].join() : '-'; };
+    const sig = (TL && objs0 ? TL.fios.map((f) => f.id + (f.pa || '') + (f.pb || '') + onde(f.a) + onde(f.b)).join('|') : '0') + '|' + postes.length + '|' + (m.objects || []).length + '|' + ((m.walls || []).length);
     if (sig === _sig3 && _g3 && _g3.parent === eng.scene) return; _sig3 = sig;
-    if (_g3) { if (_g3.parent) _g3.parent.remove(_g3); _g3.traverse((x) => { if (x.geometry) x.geometry.dispose(); if (x.material) x.material.dispose(); }); _g3 = null; }
+    if (_g3) { if (_g3.parent) _g3.parent.remove(_g3); _g3.traverse((x) => { if (x.geometry) x.geometry.dispose(); if (x.material && !(x.material.userData && x.material.userData.compartilhado)) x.material.dispose(); }); _g3 = null; }
     const g = new T.Group(); g.name = 'telecom:fios'; const pos = [], posR = [], objs = new Map((m.objects || []).map((o) => [o.id, o])), H = m.alturaPiso || 2.8;
     const yDe = (o) => (o.piso || 0) * H + (+o.elevacao || 0) + (ehCentral(o) ? 2.0 : ehJack(o) ? 0.05 : 0.08);
-    if (TL) TL.fios.forEach((f) => {
+    let feito = false; if (window.DG377) try { feito = DG377.cabos3D(m, T, g, GT); } catch (e) { console.warn("[DG]", e); }   /* [377ª] cabos do DG até os equipamentos */
+    if (TL && !feito) TL.fios.forEach((f) => {
+      if (f.pa || f.pb) return;
       const a = objs.get(f.a), b = objs.get(f.b); if (!a || !b) return; const ok = GT.fioOk(m, f).ok, L = ok ? pos : posR, ya = yDe(a), yb = yDe(b);
       if (f.tipo === 'cordao') { const mx = (a.x + b.x) / 2, mz = (a.y + b.y) / 2, my = Math.min(ya, yb) - 0.25; L.push(a.x, ya, a.y, mx, Math.max(0.02, my), mz, mx, Math.max(0.02, my), mz, b.x, yb, b.y); }
       else { const yt = Math.max(ya, yb, H - 0.25); L.push(a.x, ya, a.y, a.x, yt, a.y, a.x, yt, a.y, b.x, yt, b.y, b.x, yt, b.y, b.x, yb, b.y); }   /* sobe pela parede até a eletrocalha, corre e desce na central */
@@ -320,6 +329,7 @@
     eng.scene.add(g); _g3 = g;
   }
   GT.quadro3D = quadro3D;
+  GT.refazer3D = () => { _sig3 = ''; _t3 = -1e9; };   /* [378ª] o desenho dos cabos mudou (js/cabos-simples-378.js) */
   if (window.EnvironmentTimeSystem && EnvironmentTimeSystem.porQuadro) EnvironmentTimeSystem.porQuadro.push(quadro3D);
   (window.Desenho2DExtra = window.Desenho2DExtra || []).push((ctx, R) => desenhar2D(ctx, R));
 

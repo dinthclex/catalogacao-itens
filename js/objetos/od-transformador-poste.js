@@ -82,7 +82,7 @@
       P.caixa(0.12, 0.012, 0.15, 0, 2.2, 0.16, K.textura('trafo_placaPoste', (g, w, h) => { g.fillStyle = '#facc15'; g.fillRect(0, 0, w, h); g.fillStyle = '#111'; g.font = 'bold 28px system-ui'; g.textAlign = 'center'; g.fillText('PERIGO', w / 2, 34); g.font = 'bold 18px system-ui'; g.fillText('ALTA TENSÃO', w / 2, 60); }, 128, 72), { rx: -Math.PI / 2 });
       /* cruzeta de média tensão (ao longo de z) com 3 isoladores de pino; linha (média) correndo em x */
       const yMT = 10.35; P.caixa(0.09, 0.11, 2.4, 0, yMT, 0, K.pintado(0x9ca3af)); [-1, 1].forEach((s) => P.tubo([[0, yMT - 0.05, s * 0.9], [0, yMT - 0.75, s * 0.1]], 0.015, aco));
-      const zMT = [-1.0, 0.12, 1.0]; zMT.forEach((z) => { P.cil(0.012, 0.012, 0.12, 0, yMT + 0.11, z, aco, { seg: 6 }); for (let k = 0; k < 3; k++) P.cil(0.07 - k * 0.012, 0.075 - k * 0.012, 0.05, 0, yMT + 0.13 + k * 0.05, z, K.pintado(0x92400e), { seg: 14 }); P.tubo([[-2.4, yMT + 0.3, z], [0, yMT + 0.29, z], [2.4, yMT + 0.3, z]], 0.006, K.metal(0x9ca3af, 0.3)); });
+      const zMT = [-1.0, 0.12, 1.0]; zMT.forEach((z) => { P.cil(0.012, 0.012, 0.12, 0, yMT + 0.11, z, aco, { seg: 6 }); for (let k = 0; k < 3; k++) P.cil(0.07 - k * 0.012, 0.075 - k * 0.012, 0.05, 0, yMT + 0.13 + k * 0.05, z, K.pintado(0x92400e), { seg: 14 }); P.tubo([[-2.4, yMT + 0.3, z], [0, yMT + 0.29, z], [2.4, yMT + 0.3, z]], 0.006, K.metal(0x9ca3af, 0.3), { cabo: 1 }); });
       /* cruzeta das chaves fusíveis e para-raios */
       const yCF = 9.2; P.caixa(0.09, 0.09, 2.0, 0, yCF, 0.15, K.pintado(0x9ca3af));
       CF_Z.forEach((z, i) => {
@@ -90,19 +90,19 @@
         P.caixa(0.03, 0.04, 0.04, 0.2, yCF + 0.3, z, cobre); P.caixa(0.03, 0.04, 0.04, 0.05, yCF - 0.2, z, cobre);   /* contatos superior e inferior */
         P.sub(0.06, yCF - 0.18, z, { parte: 'cartucho' + i, rz: -0.32 }, (Q) => { Q.cil(0.022, 0.022, 0.46, 0, 0.23, 0, K.pintado(0xa16207), { seg: 10 }); Q.cil(0.028, 0.028, 0.04, 0, 0.46, 0, cobre, { seg: 10 }); Q.toro(0.03, 0.007, 0, 0.5, 0, cobre, { seg: 10 }); Q.cil(0.026, 0.026, 0.05, 0, 0.02, 0, cobre, { seg: 10 }); });
         const zPR = z - 0.28; for (let k = 0; k < 5; k++) P.cil(0.045, 0.045, 0.03, -0.12, yCF + 0.08 + k * 0.05, zPR, K.pintado(0x6b7280), { seg: 12 }); P.cil(0.025, 0.025, 0.3, -0.12, yCF + 0.15, zPR, K.pintado(0x52525b), { seg: 10 });   /* para-raios polimérico */
-        P.tubo([[0, 10.35 + 0.3, zMT[i]], [0.25, 10.1, z], [0.2, yCF + 0.33, z]], 0.006, cobre, { curvo: true });   /* jumper linha → chave */
-        const b = Tq.buchasH[Math.min(i, Tq.buchasH.length - 1)]; P.tubo([[0.05, yCF - 0.22, z], [0.15, (yCF + b[1]) / 2, (z + b[2]) / 2], [b[0], b[1], b[2]]], 0.006, cobre, { curvo: true });   /* chave → bucha H */
-        P.tubo([[0.05, yCF - 0.22, z], [-0.12, yCF + 0.42, zPR]], 0.004, cobre, { curvo: true });
+        P.tubo([[0, 10.35 + 0.3, zMT[i]], [0.25, 10.1, z], [0.2, yCF + 0.33, z]], 0.006, cobre, { cabo: 1, curvo: true });   /* jumper linha → chave */
+        const b = Tq.buchasH[Math.min(i, Tq.buchasH.length - 1)]; P.tubo([[0.05, yCF - 0.22, z], [0.15, (yCF + b[1]) / 2, (z + b[2]) / 2], [b[0], b[1], b[2]]], 0.006, cobre, { cabo: 1, curvo: true });   /* chave → bucha H */
+        P.tubo([[0.05, yCF - 0.22, z], [-0.12, yCF + 0.42, zPR]], 0.004, cobre, { cabo: 1, curvo: true });
       });
       /* aterramento: descida de cobre até o pé do poste + eletroduto */
-      P.tubo([[-0.12, 9.1, -0.1], [-0.15, 7.0, -0.15], [-0.15, 0.2, -0.15]], 0.006, cobre); P.cil(0.025, 0.025, 3, -0.15, 1.5, -0.15, K.pintado(0x9ca3af), { seg: 8 }); P.tubo([[-0.1, Y_TQ + 0.2, zc - 0.15], [-0.15, Y_TQ - 0.2, -0.15]], 0.005, cobre);
+      P.tubo([[-0.12, 9.1, -0.1], [-0.15, 7.0, -0.15], [-0.15, 0.2, -0.15]], 0.006, cobre, { cabo: 1 }); P.cil(0.025, 0.025, 3, -0.15, 1.5, -0.15, K.pintado(0x9ca3af), { seg: 8 }); P.tubo([[-0.1, Y_TQ + 0.2, zc - 0.15], [-0.15, Y_TQ - 0.2, -0.15]], 0.005, cobre, { cabo: 1 });
       /* armação secundária (4 roldanas) e saída da baixa tensão */
-      const ySec = Y_TQ - 0.55; P.caixa(0.06, 0.9, 0.05, 0, ySec - 0.35, -0.16, aco); for (let k = 0; k < 4; k++) { P.cil(0.04, 0.04, 0.07, 0, ySec - k * 0.22, -0.24, K.pintado(0xf5f5f4), { rz: Math.PI / 2, seg: 12 }); P.tubo([[-3, ySec - k * 0.22 + 0.04, -0.24], [0, ySec - k * 0.22 + 0.04, -0.24], [3, ySec - k * 0.22 + 0.04, -0.24]], 0.008, preto); }
+      const ySec = Y_TQ - 0.55; P.caixa(0.06, 0.9, 0.05, 0, ySec - 0.35, -0.16, aco); for (let k = 0; k < 4; k++) { P.cil(0.04, 0.04, 0.07, 0, ySec - k * 0.22, -0.24, K.pintado(0xf5f5f4), { rz: Math.PI / 2, seg: 12 }); P.tubo([[-3, ySec - k * 0.22 + 0.04, -0.24], [0, ySec - k * 0.22 + 0.04, -0.24], [3, ySec - k * 0.22 + 0.04, -0.24]], 0.008, preto, { cabo: 1 }); }
       Tq.buchasX.forEach((b, k) => P.tubo([[b[0], b[1], b[2]], [b[0] * 0.5, b[1] - 0.25, b[2] + 0.05], [0.12, ySec - Math.min(3, k) * 0.22 + 0.1, 0.05], [0.04, ySec - Math.min(3, k) * 0.22 + 0.04, -0.2]], 0.009, preto, { curvo: true }));
     } else {
       /* só o transformador: cabos saindo da baixa para baixo e jumpers de média para cima (até as chaves do poste existente) */
       Tq.buchasX.forEach((b) => P.tubo([[b[0], b[1], b[2]], [b[0], b[1] - 0.6, b[2] + 0.06], [0.05, -0.4, 0.15]], 0.009, preto, { curvo: true }));
-      Tq.buchasH.forEach((b, i) => P.tubo([[b[0], b[1], b[2]], [b[0] * 1.3, b[1] + 0.8, b[2] - 0.05], [0.1 + i * 0.05, b[1] + 1.6, 0.12]], 0.006, cobre, { curvo: true }));
+      Tq.buchasH.forEach((b, i) => P.tubo([[b[0], b[1], b[2]], [b[0] * 1.3, b[1] + 0.8, b[2] - 0.05], [0.1 + i * 0.05, b[1] + 1.6, 0.12]], 0.006, cobre, { cabo: 1, curvo: true }));
       P.cil(0.13, 0.13, Tq.hT + 0.6, 0, Tq.hT / 2, 0, K.pintado(0xa8a49b), { seg: 4, ry: Math.PI / 4 });   /* trecho do poste (encaixa no poste existente) */
     }
     /* fumaça (transformador queimado) — partes animadas */
@@ -170,7 +170,7 @@
   }
   function queimarElo(o, K) {
     const cf = cfgDe(o), fus = cf.estado.fus.slice(), i = fus.findIndex(Boolean); if (i < 0) return; fus[i] = false; if (K >= 2) fus.forEach((_, k) => { fus[k] = false; });
-    gravar(o, { estado: { fus } }); const R = RT.get(o.id); if (R) R.flash = 1; estalo();
+    gravar(o, { estado: { fus } }); const R = RT.get(o.id); if (R) R.flash = 1; if (window.Acess376) Acess376.som(o, { rotulo: 'estouro no transformador', cat: 'impacto' }); estalo();
     const S = est(o.id); toast('⚡ Elo fusível ' + elo(md(o)) + ' do transformador ' + (o.nome || md(o).kva + ' kVA') + ' queimou (carga ' + Math.round(K * 100) + ' %) — ' + S.cons.length + ' consumidor(es) sem energia no raio de ' + cf.raio + ' m.', 'error');
   }
   function estalo() { try { const A = window.__kitPredioCtx || (window.__kitPredioCtx = new (window.AudioContext || window.webkitAudioContext)()), t = A.currentTime, n = A.sampleRate * 0.25, b = A.createBuffer(1, n, A.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (n * 0.12)); const s = A.createBufferSource(), g = A.createGain(); g.gain.value = 0.5; s.buffer = b; s.connect(g).connect(A.destination); s.start(t); } catch (e) { /* ignora */ } }

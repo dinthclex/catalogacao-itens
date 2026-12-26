@@ -51,7 +51,9 @@
   .cc3d-tgl button.on{opacity:1;background:rgba(111,177,255,.28);border-color:rgba(111,177,255,.7)}
   /* [252ª] "A janela de 'configurações 3D', assim como as demais janelas, deve ficar acima de tudo quando for ativada. Atualmente, os controles da
      câmera [...] acabam ficando por cima dela." Com qualquer janela (modal) aberta, os controles da câmera descem para baixo dela. */
-  body:has(.modal-backdrop) .cc3d-gimbal, body:has(.modal-backdrop) .cc3d-panel, body:has(.modal-backdrop) .cc3d-rings, body:has(.modal-backdrop) .cc3d-dpad, body:has(.modal-backdrop) .cc3d-tgl{z-index:900!important}
+  /* [374ª A] era body:has(.modal-backdrop): o :has() no <body> fazia o navegador refazer o estilo da página inteira a cada mudança (~40×/3 s com
+     as Configurações 3D abertas). A classe modal374 do <body> é mantida por js/app-374.js (vigia só os filhos diretos do <body>). */
+  body.modal374 .cc3d-gimbal, body.modal374 .cc3d-panel, body.modal374 .cc3d-rings, body.modal374 .cc3d-dpad, body.modal374 .cc3d-tgl{z-index:900!important}
   .cc3d-rings{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2147483001;user-select:none;touch-action:none;pointer-events:none}
   .cc3d-rings>*{position:absolute;pointer-events:auto}
   .cc3d-ring{border-style:solid;border-color:rgba(255,255,255,.22);border-radius:50%;box-sizing:border-box;cursor:grab;

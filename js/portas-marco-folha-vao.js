@@ -32,7 +32,7 @@
   function pecas(engine, el, novos) {
     const nos = novos || (engine._group ? engine._group.children : []).filter((n) => n.userData && n.userData.abertura331 && n.userData.abertura331.id === el.id && n.userData.abertura331.kind === 'porta');
     const rt = engine._doorRuntime && engine._doorRuntime.get(el.id), folhas = new Set();
-    [rt && rt.leafMesh, rt && rt.folha2].forEach((f) => { [].concat(f || []).forEach((g) => { const o = g && (g.isObject3D ? g : g.g || g.mesh || g.grupo); if (o && o.traverse) o.traverse((x) => folhas.add(x)); }); });
+    [rt && rt.leafMesh, rt && rt.folha2, rt && rt.folha2_265].forEach((f) => { [].concat(f || []).forEach((g) => { const o = g && (g.isObject3D ? g : g.g || g.mesh || g.grupo); if (o && o.traverse) o.traverse((x) => folhas.add(x)); }); });
     return { nos, rt, folhas };
   }
   function caixas(engine, el, F, P) {
@@ -61,6 +61,12 @@
   }
   /* ─────────── folha: tamanho e folga ─────────── */
   function ajustarFolha(engine, el, mapData) {
+    /* [375ª F] "configurar as medidas das folhas independentemente do marco da porta para todas as portas": folhas centradas no próprio eixo (1–3 e as
+       portas 4, 5, 20–33) e a 2ª folha. Antes a escala saía do meio da folha e a animação recolocava a pose com a medida do modelo. */
+    const FF = window.FechaduraFolha375;
+    if (FF) { const rt = engine._doorRuntime && engine._doorRuntime.get(el.id), F0 = frame(engine, el, mapData), hs = el.abertura === 'esquerda' ? -1 : 1;
+      if (rt && rt.folha2_265 && (+el.folha2Largura375 > 0 || +el.folha2Altura375 > 0 || el.folha2Folga375 != null)) FF.medir(engine, rt.folha2_265.mesh, rt.folha2_265.info, rt.folha2_265.hingeSign, +el.folha2Largura375, +el.folha2Altura375, el.folha2Folga375, F0.baseY);
+      if (rt && rt.leafMesh && rt.pivotInfo && (rt.esq265 || rt.leafMesh.isMesh)) { if (+el.folhaLargura335 > 0 || +el.folhaAltura335 > 0 || (el.folgaBaixo335 != null && el.folgaBaixo335 !== '')) FF.medir(engine, rt.leafMesh, rt.pivotInfo, rt.pivotInfo.hingeSign || hs, +el.folhaLargura335, +el.folhaAltura335, el.folgaBaixo335, F0.baseY); return; } }
     const wl = +el.folhaLargura335, hl = +el.folhaAltura335, temFb = el.folgaBaixo335 != null && el.folgaBaixo335 !== ''; if (!(wl > 0) && !(hl > 0) && !temFb) return;
     const P = pecas(engine, el, []), f = P.rt && P.rt.leafMesh; if (!f || f.isMesh) return;   /* só folhas em grupo (eixo na dobradiça) */
     const T = engine.THREE, F = frame(engine, el, mapData), M4 = new T.Matrix4();
@@ -146,11 +152,10 @@
       const sec = pn.querySelector('.marco331'); if (!sec || sec.querySelector('.mfv335')) return;
       const cm = (v) => (v > 0 ? String(+(v * 100).toFixed(1)) : ''), mo = d.marcoModo335 || 'modelo';
       const box = document.createElement('div'); box.className = 'mfv335';
-      box.innerHTML = '<label class="map-panel-field" title="[335ª] Trocar o marco do modelo por outro, ou tirar o marco (ex.: porta de divisória numa parede de alvenaria)"><span>Marco</span><select class="mfv-modo">' + Object.keys(MODOS).map((k) => '<option value="' + k + '"' + (k === mo ? ' selected' : '') + '>' + MODOS[k] + '</option>').join('') + '</select></label>'
-        + (d.tipo === 'padrao' || d.tipo === 'madeira' || d.tipo === 'metal' ? '<div class="map2d-toolctx-info" style="display:block;margin:2px 0">Nas portas 1–3 a folha é o vão menos o marco (largura do montante, acima).</div>' :
-          '<label class="map-panel-field" title="[335ª] Largura da folha (vazio = a do modelo); a dobradiça não sai do lugar"><span>Largura da folha (cm)</span><input type="number" class="mfv-n" data-k="folhaLargura335" min="20" max="300" step="0.1" value="' + cm(+d.folhaLargura335) + '" placeholder="do modelo"></label>'
-          + '<label class="map-panel-field" title="[335ª] Altura da folha (vazio = a do modelo)"><span>Altura da folha (cm)</span><input type="number" class="mfv-n" data-k="folhaAltura335" min="50" max="400" step="0.1" value="' + cm(+d.folhaAltura335) + '" placeholder="do modelo"></label>'
-          + '<label class="map-panel-field" title="[335ª] Espaço entre o pé da folha e o chão (vazio = o do modelo)"><span>Folga embaixo (cm)</span><input type="number" class="mfv-n" data-k="folgaBaixo335" min="0" max="20" step="0.1" value="' + (d.folgaBaixo335 != null && d.folgaBaixo335 !== '' ? +(d.folgaBaixo335 * 100).toFixed(1) : '') + '" placeholder="do modelo"></label>')
+      box.innerHTML = '<label class="map-panel-field" title="Trocar o marco do modelo por outro, ou tirar o marco (ex.: porta de divisória numa parede de alvenaria)"><span>Marco</span><select class="mfv-modo">' + Object.keys(MODOS).map((k) => '<option value="' + k + '"' + (k === mo ? ' selected' : '') + '>' + MODOS[k] + '</option>').join('') + '</select></label>'
+        + ('<label class="map-panel-field" title="Largura da folha (vazio = a do modelo); a dobradiça não sai do lugar"><span>Largura da folha (cm)</span><input type="number" class="mfv-n" data-k="folhaLargura335" min="20" max="300" step="0.1" value="' + cm(+d.folhaLargura335) + '" placeholder="do modelo"></label>'
+          + '<label class="map-panel-field" title="Altura da folha (vazio = a do modelo)"><span>Altura da folha (cm)</span><input type="number" class="mfv-n" data-k="folhaAltura335" min="50" max="400" step="0.1" value="' + cm(+d.folhaAltura335) + '" placeholder="do modelo"></label>'
+          + '<label class="map-panel-field" title="Espaço entre o pé da folha e o chão (vazio = o do modelo)"><span>Folga embaixo (cm)</span><input type="number" class="mfv-n" data-k="folgaBaixo335" min="0" max="20" step="0.1" value="' + (d.folgaBaixo335 != null && d.folgaBaixo335 !== '' ? +(d.folgaBaixo335 * 100).toFixed(1) : '') + '" placeholder="do modelo"></label>')
         + '<div class="map2d-toolctx-info" style="display:block;margin:2px 0">O vão cortado na parede segue o marco montado no 3D (mesma largura e altura).</div>';
       sec.appendChild(box);
       const salvar = (patch) => { copias(d.id).concat([d]).forEach((x) => Object.keys(patch).forEach((k) => { if (patch[k] === null) delete x[k]; else x[k] = patch[k]; })); try { ctx._saveMap && ctx._saveMap('🚪 Marco/folha'); } catch (e) { /* ignora */ } if (ctx === window.MapView) MapView._redrawDirty = true;

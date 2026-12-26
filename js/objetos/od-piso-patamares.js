@@ -162,7 +162,7 @@
   const painel = (obj) => {
     const s = cfg(obj), cm = (v) => +(v * 100).toFixed(2), curva = s.frente !== 'reta';
     let h = '<div class="map-panel-section" id="pp-sec"><div class="map-panel-section-title">🪜 Piso em patamares (arquibancada)</div>'
-      + sel('Acabamento', 'pp-acab', s.acabamento, [['madeira', 'Madeira (tábuas com bocel)'], ['carpete', 'Carpete']], '[266ª] Madeira: tábuas corridas com o bocel. Carpete: forração em toda a arquibancada (degraus e avulsos), como no auditório das fotos.')
+      + sel('Acabamento', 'pp-acab', s.acabamento, [['madeira', 'Madeira (tábuas com bocel)'], ['carpete', 'Carpete']], 'Madeira: tábuas corridas com o bocel. Carpete: forração em toda a arquibancada (degraus e avulsos), como no auditório das fotos.')
       + (s.acabamento === 'carpete' ? '<label class="map-panel-field" style="flex-direction:row;align-items:center;gap:6px"><span style="flex:1">Cor do carpete</span><input type="color" id="pp-ccar" value="' + s.corCarpete + '"></label>' : '')
       + campo('Patamares', 'pp-n', s.n, ' min="1" max="20" step="1"', 'Quantos degraus largos (patamares)')
       + campo('Altura do degrau (cm)', 'pp-h', cm(s.h), ' min="5" max="100" step="0.1"', 'Altura total de cada degrau, com a tábua (foto: 15,3 cm)')
@@ -170,10 +170,10 @@
       + campo('Bocel — tábua de cima para fora (cm)', 'pp-b', cm(s.bocel), ' min="0" max="5" step="0.1"', 'Quanto a tábua do piso passa da face do espelho (foto: 1 cm)')
       + campo('Profundidade do patamar (cm)', 'pp-p', cm(s.p), ' min="20" max="300" step="0.5"', 'Foto: 90,5 cm')
       + campo('Largura das tábuas do piso (cm)', 'pp-t', cm(s.tabua), ' min="5" max="40" step="0.5"', '')
-      + sel('Frente dos patamares', 'pp-fr', s.frente, [['reta', 'Reta'], ['arco', 'Arco'], ['poligonal', 'Várias arestas (poligonal)']], '[266ª] Formato da frente de cada patamar: reta, arco de círculo ou poligonal inscrita no arco (as arestas das fotos)')
+      + sel('Frente dos patamares', 'pp-fr', s.frente, [['reta', 'Reta'], ['arco', 'Arco'], ['poligonal', 'Várias arestas (poligonal)']], 'Formato da frente de cada patamar: reta, arco de círculo ou poligonal inscrita no arco (as arestas das fotos)')
       + campo('Flecha da frente (cm, + para a frente)', 'pp-fl', cm(s.flecha), ' min="-300" max="300" step="1"' + (curva ? '' : ' disabled'), 'Quanto o meio da frente avança (positivo) ou recua (negativo) em relação às laterais')
       + campo('Arestas (poligonal)', 'pp-ar', s.arestas, ' min="2" max="24" step="1"' + (s.frente === 'poligonal' ? '' : ' disabled'))
-      + '<label class="map-panel-field" title="[265ª] Patamar único: cada degrau é um patamar só, na mesma altura em toda a largura (sem o 2º desnível). Com corredor: uma faixa da largura tem degraus intermediários (metade da altura e da profundidade), como o corredor das fotos."><span>Patamares</span><select id="pp-cor"><option value="unico"' + (s.corredor ? '' : ' selected') + '>Patamar único em toda a largura</option><option value="corredor"' + (s.corredor ? ' selected' : '') + '>Com corredor de degraus intermediários</option></select></label>'
+      + '<label class="map-panel-field" title="Patamar único: cada degrau é um patamar só, na mesma altura em toda a largura (sem o 2º desnível). Com corredor: uma faixa da largura tem degraus intermediários (metade da altura e da profundidade), como o corredor das fotos."><span>Patamares</span><select id="pp-cor"><option value="unico"' + (s.corredor ? '' : ' selected') + '>Patamar único em toda a largura</option><option value="corredor"' + (s.corredor ? ' selected' : '') + '>Com corredor de degraus intermediários</option></select></label>'
       + campo('Largura do corredor (cm)', 'pp-cw', cm(s.larguraCorredor), ' min="40" max="400" step="1"' + (s.corredor ? '' : ' disabled'))
       + '<label class="map-panel-field"><span>Posição do corredor</span><input type="range" min="0" max="1" step="0.01" id="pp-cp" value="' + s.posCorredor + '"' + (s.corredor ? '' : ' disabled') + '></label>';
     /* [266ª] degraus avulsos */

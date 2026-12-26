@@ -2098,7 +2098,14 @@ const ModelerUI = {
     // aplica rotX/rotZ (e escala) em CIMA de QUALQUER builder, não só
     // malha customizada — então os 3 campos aparecem SEMPRE, pra todo
     // objeto, não só os modelados no Modelador.
-    const rotFields = [
+    /* [368ª] "A Rotação [...] deve ser de acordo com os eixos do mundo. Os campos 'Giro em Y' e 'Giro de inclinação' são um outro jeito de
+       aplicar rotação [...] os valores correspondentes devem aparecer nos campos X, Y e Z da seção 'Rotação'." — para objetos sem malha
+       própria, X/Y/Z são a orientação TOTAL do objeto (giro em Y + inclinação + giro lateral + rotX/rotZ antigos) decomposta nos eixos do
+       mundo (js/transformacao-368.js); editar um eixo regrava giro em Y / inclinação / giro lateral. Y continua com o sentido do "Giro em Y". */
+    const T368 = !temMalha && window.Transformacao368 ? window.Transformacao368 : null;
+    const rotMundo = T368 ? T368.mundo(obj) : null;
+    const commitRot368 = (axis, v) => { const o = (view3d._map?.objects || []).find((q) => q.id === obj.id) || obj; const atual = T368.mundo(o); atual[axis] = v; persist(T368.patchDoMundo(o, atual)); };
+    const rotFields = T368 ? ['x', 'y', 'z'].map((axis) => ({ axis, value: rotMundo[axis], step: 0.1, formatMode: 'rotation', suffix: '°', onCommit: (v) => commitRot368(axis, v) })) : [
       { axis: 'x', value: (xf0.rotX || 0) * 180 / Math.PI, step: 0.1, formatMode: 'rotation', suffix: '°', onCommit: (v) => persist({ customMeshXform: { ...(obj.customMeshXform || {}), rotX: v * Math.PI / 180 } }) },
       { axis: 'y', value: (obj.angulo || 0) * 180 / Math.PI, step: 0.1, formatMode: 'rotation', suffix: '°', onCommit: (v) => persist({ angulo: v * Math.PI / 180 }) },
       { axis: 'z', value: (xf0.rotZ || 0) * 180 / Math.PI, step: 0.1, formatMode: 'rotation', suffix: '°', onCommit: (v) => persist({ customMeshXform: { ...(obj.customMeshXform || {}), rotZ: v * Math.PI / 180 } }) },
@@ -2201,9 +2208,12 @@ const ModelerUI = {
         posGroup.setValue('x', o.x || 0);
         posGroup.setValue('y', (o.piso || 0) * aP + (o.elevacao || 0));
         posGroup.setValue('z', o.y || 0);
+        if (T368) { const rm = T368.mundo(o); rotGroupSimples.setValue('x', rm.x); rotGroupSimples.setValue('y', rm.y); rotGroupSimples.setValue('z', rm.z); }   /* [368ª] */
+        else {
         rotGroupSimples.setValue('y', (o.angulo || 0) * 180 / Math.PI);
         rotGroupSimples.setValue('x', (x.rotX || 0) * 180 / Math.PI);
         rotGroupSimples.setValue('z', (x.rotZ || 0) * 180 / Math.PI);
+        }
         // [62ª] espelha as dimensões da janela de propriedades (Forma: Largura/Profundidade/Altura) e a escala
         if (dimPropGroup) {
           const circ = o.forma === 'poligono' && o.raio != null;

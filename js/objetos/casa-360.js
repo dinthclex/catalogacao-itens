@@ -106,21 +106,23 @@
   }
   function partesMoveis(o) { const md = o.modelo || 'portas2', n = md === 'casal6' ? 6 : md === 'portas3' || md === 'madeira3' ? 3 : md === 'correr2' ? 2 : md === 'closet' || md === 'arara' ? 0 : 2, out = []; for (let i = 0; i < n; i++) out.push('porta' + i); const mods = md === 'casal6' ? 3 : 2; for (let m = 0; m < mods; m++) for (let g = 0; g < 2; g++) out.push('gaveta' + m + '_' + g); if (md === 'closet') out.push('gav360_0', 'gav360_1'); return out; }
   const CORES_R = [0x1f3a68, 0xc0392b, 0xf5f5f0, 0x2e7d32, 0x6d4c41, 0x111111, 0x7a5fc8, 0xe0a030];
-  function cabideRoupa(P, K, x, y, z, i, semRoupa) {
+  /* [378ª] "partes incoerentes": as mangas (a ±28,5 cm do cabideiro) furavam o fundo do closet e do roupeiro de correr. hd = metade do fundo livre do móvel; a roupa cabe nela */
+  function cabideRoupa(P, K, x, y, z, i, semRoupa, hd) {
+    hd = hd || 0.29; const lc = Math.min(0.2, hd - 0.02), mz = Math.min(0.24, hd - 0.05);
     const arame = K.metal(0x9aa0a6, 0.4); P.tubo([[x, y + 0.04, z], [x, y + 0.07, z], [x, y + 0.08, z - 0.015]], 0.002, arame, { curvo: true });
-    P.tubo([[x, y, z - 0.2], [x, y + 0.035, z], [x, y, z + 0.2]], 0.0035, K.plastico(0x2b2d31), {}); if (semRoupa) return; const t = K.tecido(CORES_R[i % CORES_R.length]);
-    if (i % 4 === 3) P.caixa(0.015, 0.36, 0.36, x, y - 0.18, z, t); else { P.caixa(0.03, 0.66, 0.4, x, y - 0.33, z, t, { r: 0.012 }); P.caixa(0.026, 0.4, 0.09, x, y - 0.24, z - 0.24, t); P.caixa(0.026, 0.4, 0.09, x, y - 0.24, z + 0.24, t); }
+    P.tubo([[x, y, z - lc], [x, y + 0.035, z], [x, y, z + lc]], 0.0035, K.plastico(0x2b2d31), {}); if (semRoupa) return; const t = K.tecido(CORES_R[i % CORES_R.length]);
+    if (i % 4 === 3) P.caixa(0.015, 0.36, Math.min(0.36, lc * 1.8), x, y - 0.18, z, t); else { P.caixa(0.03, 0.66, lc * 2, x, y - 0.33, z, t, { r: 0.012 }); P.caixa(0.026, 0.4, 0.09, x - 0.004, y - 0.24, z - mz, t); P.caixa(0.026, 0.4, 0.09, x - 0.004, y - 0.24, z + mz, t); }
   }
-  function cabideiro(P, c, x0, x1, y, z) {
+  function cabideiro(P, c, x0, x1, y, z, hd) {
     const { K, obj } = c, r = (obj && obj.roupas360) || {}, n = Math.max(0, Math.min(30, Math.round(num(r.cabides, Math.floor((x1 - x0 - 0.06) / 0.07))))), sem = num(r.semRoupa, 0) / 100;
     P.cilDeitado(0.012, x1 - x0, 'x', (x0 + x1) / 2, y, z, K.metal(0xc0c4c8, 0.25), { seg: 12 });
-    for (let i = 0; i < n; i++) cabideRoupa(P, K, x0 + 0.04 + (n > 1 ? i * (x1 - x0 - 0.08) / (n - 1) : (x1 - x0) / 2 - 0.04), y - 0.08, z, i, (i * 0.618 % 1) < sem);
+    for (let i = 0; i < n; i++) cabideRoupa(P, K, x0 + 0.04 + (n > 1 ? i * (x1 - x0 - 0.08) / (n - 1) : (x1 - x0) / 2 - 0.04), y - 0.08, z, i, (i * 0.618 % 1) < sem, hd);
   }
   function pilha(P, K, x, y, z, w, d, n, cores, h0) { for (let i = 0; i < n; i++) P.caixa(w, h0, d, x + (i % 2 ? 0.004 : -0.004), y + h0 * (i + 0.5), z, K.tecido(cores[i % cores.length]), { r: 0.008 }); }
   function roupeiroCorrer(P, c) {
     const { K, W, H, D, obj } = c, mad = K.madeira(c.cor || 0xe9e4dc, 'mdf'), e = 0.018, r = (obj && obj.roupas360) || {};
     P.caixa(W, e, D, 0, 0.06, 0, mad); P.caixa(W, e, D, 0, H - e / 2, 0, mad); [-1, 1].forEach((k) => P.caixa(e, H, D, k * (W / 2 - e / 2), H / 2, 0, mad)); P.caixa(W, H, 0.006, 0, H / 2, -D / 2 + 0.003, mad); P.caixa(e, H - 0.08, D - 0.08, 0, H / 2 + 0.03, -0.04, mad);
-    cabideiro(P, c, -W / 2 + e, -e / 2, H - 0.4, -0.05); P.caixa(W / 2 - e * 1.5, e, D - 0.1, -W / 4, H - 0.32, -0.05, mad);
+    cabideiro(P, c, -W / 2 + e, -e / 2, H - 0.4, -0.05, D / 2 - 0.065); P.caixa(W / 2 - e * 1.5, e, D - 0.1, -W / 4, H - 0.32, -0.05, mad);
     for (let i = 1; i <= 4; i++) { const y = 0.06 + i * (H - 0.1) / 5; P.caixa(W / 2 - e * 1.5, e, D - 0.1, W / 4, y, -0.05, mad); if (!r.semDobradas && i < 4) pilha(P, K, W / 4, y + e / 2, -0.05, W * 0.3, D * 0.5, 4, [0x1f3a68, 0xeeeeee, 0xc0392b], 0.03); }
     [0.012, H - 0.012].forEach((y) => P.caixa(W - 2 * e, 0.012, 0.05, 0, y + (y < 1 ? 0.06 : -0.02), D / 2 - 0.03, K.metal(0x9aa0a6, 0.3)));   /* trilhos */
     const wP = W / 2 + 0.02; [0, 1].forEach((i) => P.sub(-W / 4 + i * W / 2, (H + 0.06) / 2, D / 2 - (i ? 0.045 : 0.018), { movel: { chave: 'porta' + i, tipo: 'gaveta', curso: [(i ? -1 : 1) * (W / 2 - 0.05), 0, 0] } }, (Q) => {
@@ -133,8 +135,8 @@
     for (let i = 0; i <= n; i++) P.caixa(e, H, D, -W / 2 + e / 2 + i * wm, H / 2, 0, mad); P.caixa(W, e, D, 0, H - e / 2, 0, mad); P.caixa(W, e, D, 0, 0.08, 0, mad);
     for (let m = 0; m < n; m++) {
       const x0 = -W / 2 + e + m * wm, x1 = x0 + wm - e, xc = (x0 + x1) / 2;
-      if (m === 0) { cabideiro(P, c, x0, x1, H - 0.35, 0); cabideiro(P, c, x0, x1, H * 0.48, 0); }
-      else if (m === 3) { cabideiro(P, c, x0, x1, H - 0.35, 0); for (let s = 0; s < 3; s++) { const y = 0.14 + s * 0.16; P.caixa(x1 - x0, 0.015, D * 0.8, xc, y, 0.0, mad, { rx: -0.25 }); for (let k = 0; k < 2; k++) P.caixa(0.09, 0.06, 0.26, xc + (k ? 0.08 : -0.08), y + 0.04, 0.02, K.plastico([0x111111, 0x6d4c41, 0xc0392b][s % 3], 0.6), { r: 0.02 }); } }   /* sapateira inclinada */
+      if (m === 0) { cabideiro(P, c, x0, x1, H - 0.35, 0, D / 2 - 0.02); cabideiro(P, c, x0, x1, H * 0.48, 0, D / 2 - 0.02); }
+      else if (m === 3) { cabideiro(P, c, x0, x1, H - 0.35, 0, D / 2 - 0.02); for (let s = 0; s < 3; s++) { const y = 0.14 + s * 0.16; P.caixa(x1 - x0, 0.015, D * 0.8, xc, y, 0.0, mad, { rx: -0.25 }); for (let k = 0; k < 2; k++) P.caixa(0.09, 0.06, 0.26, xc + (k ? 0.08 : -0.08), y + 0.04, 0.02, K.plastico([0x111111, 0x6d4c41, 0xc0392b][s % 3], 0.6), { r: 0.02 }); } }   /* sapateira inclinada */
       else { for (let s = 1; s <= 5; s++) { const y = 0.08 + s * (H - 0.12) / 6; P.caixa(x1 - x0, 0.018, D - 0.02, xc, y, 0, mad); if (!r.semDobradas) pilha(P, K, xc, y + 0.009, 0, (x1 - x0) * 0.7, D * 0.6, 3, [[0xeeeeee, 0x4a90d9], [0x1f3a68, 0x37474f], [0xf6e8d8, 0xd8e8f6]][s % 3], 0.035); }
         if (m === 1) for (let g = 0; g < 2; g++) P.sub(xc, 0.18 + g * 0.0, D / 2 - 0.02 - 0.0, { movel: { chave: 'gav360_' + g, tipo: 'gaveta', curso: [0, 0, D * 0.7] } }, (Q) => { Q.caixa(x1 - x0 - 0.01, 0.07, 0.016, 0, g * 0.09, 0, mad); Q.caixa(0.1, 0.012, 0.02, 0, g * 0.09 + 0.01, 0.015, K.metal(0xb0b5ba)); }); }
     }
@@ -181,7 +183,7 @@
     const { K, H, obj } = c, f = (obj && obj.fruteira360) || {}, mat = K.metal(hexCor(f.corCesto, 0x2b2d31), 0.35), cad = K.metal(hexCor(f.corHaste, 0xb08a3a), 0.3), comFr = f.frutas !== false;
     P.toro(0.02, 0.003, 0, H - 0.02, 0, cad, { seg: 16 });   /* gancho/argola no teto */
     const Rs = [0.11, 0.135, 0.16]; let y = H - 0.12;
-    Rs.forEach((R, i) => { const yb = y - 0.08; for (let k = 0; k < 3; k++) { const a = k * TAU / 3; P.tubo([[0, y + (i ? 0 : 0.08), 0], [Math.cos(a) * R, yb + 0.06, Math.sin(a) * R]], 0.0015, cad); } cestoAramado(P, K, 0, yb, 0, R, 0.06, mat, 4); if (comFr) frutas(P, K, 0, yb, 0, R, 3 + i, 20 + i); y = yb - 0.06; });
+    Rs.forEach((R, i) => { const yb = y - 0.08; for (let k = 0; k < 3; k++) { const a = k * TAU / 3; P.tubo([i ? [Math.cos(a) * Rs[i - 1], y + 0.12, Math.sin(a) * Rs[i - 1]] : [0, y + 0.08, 0], [Math.cos(a) * R, yb + 0.06, Math.sin(a) * R]], 0.0015, cad); }   /* [378ª] as correntes de baixo saem da borda do cesto de cima */ cestoAramado(P, K, 0, yb, 0, R, 0.06, mat, 4); if (comFr) frutas(P, K, 0, yb, 0, R, 3 + i, 20 + i); y = yb - 0.06; });
   }
   function fruteiraIndustrial(P, c) {
     const { K, W, H, D, obj } = c, f = (obj && obj.fruteira360) || {}, preto = K.metal(hexCor(f.corHaste, 0x1f2124), 0.45), arame = K.metal(hexCor(f.corCesto, 0x2a2c2e), 0.4), mad = K.madeira(0xa0703f), comFr = f.frutas !== false;
@@ -251,7 +253,7 @@
     }
     if (tipo === 'economico') {   /* elétrico 3 temperaturas, pequeno (4.500 W) */
       P.tubo([[0, H - 0.02, zW], [0, H - 0.02, zW + 0.2], [0, H - 0.07, zW + 0.24]], 0.011, pl, { curvo: true }); P.torno([[0, 0], [0.06, 0], [0.065, 0.015], [0.05, 0.1], [0.03, 0.14], [0, 0.145]], 0, H - 0.22, zW + 0.24, pl, { seg: 24 });
-      P.cil(0.06, 0.06, 0.004, 0, H - 0.222, zW + 0.24, K.plastico(0xd8d8d4)); P.caixa(0.02, 0.012, 0.01, 0.045, H - 0.13, zW + 0.27, K.plastico(0xe53935), { ry: -0.6 }); P.tubo([[0.03, H - 0.09, zW + 0.24], [0.03, H - 0.03, zW + 0.04], [0.03, H, zW + 0.01]], 0.003, K.borracha(0xb71c1c), { curvo: true }); registro(1.1); return;
+      P.cil(0.06, 0.06, 0.004, 0, H - 0.222, zW + 0.24, K.plastico(0xd8d8d4)); P.caixa(0.02, 0.012, 0.01, 0.045, H - 0.13, zW + 0.27, K.plastico(0xe53935), { ry: -0.6 }); P.tubo([[0.03, H - 0.09, zW + 0.24], [0.03, H - 0.03, zW + 0.04], [0.03, H, zW + 0.01]], 0.003, K.borracha(0xb71c1c), { cabo: 1, curvo: true }); registro(1.1); return;
     }
     if (tipo === 'redondo') { P.tubo([[0, H - 0.02, zW], [0, H - 0.02, zW + 0.3], [0, H - 0.06, zW + 0.34]], 0.01, cr, { curvo: true }); P.cil(0.1, 0.1, 0.012, 0, H - 0.07, zW + 0.34, cr, { seg: 40 }); P.cil(0.095, 0.095, 0.002, 0, H - 0.077, zW + 0.34, K.metal(0x8a8f96), { seg: 40 }); registro(1.1); return; }
     if (tipo === 'barra') {   /* barra deslizante com ducha de mão e mangueira */

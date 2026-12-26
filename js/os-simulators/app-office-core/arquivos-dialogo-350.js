@@ -34,7 +34,7 @@
   const EXT = (n) => { const m = String(n).toLowerCase().match(/\.([a-z0-9]{1,9})$/); return m ? m[1] : ''; };
   const TIPOS = {
     doc: ['📝', 'Documento'], docx: ['📝', 'Documento do Word'], odt: ['📝', 'Documento ODF'], planilha: ['📊', 'Planilha'], csv: ['📊', 'Valores separados (CSV)'], xlsx: ['📊', 'Planilha do Excel'],
-    desenho: ['✏️', 'Desenho'], imagem: ['🖼️', 'Imagem do Escritório'], png: ['🖼️', 'Imagem PNG'], jpg: ['🖼️', 'Imagem JPEG'], jpeg: ['🖼️', 'Imagem JPEG'], gif: ['🖼️', 'Imagem GIF'],
+    desenho: ['✏️', 'Desenho'], pintura: ['🖌️', 'Pintura'], imagem: ['🖼️', 'Imagem do Escritório'], png: ['🖼️', 'Imagem PNG'], jpg: ['🖼️', 'Imagem JPEG'], jpeg: ['🖼️', 'Imagem JPEG'], gif: ['🖼️', 'Imagem GIF'],
     txt: ['🗒️', 'Documento de texto'], md: ['🗒️', 'Markdown'], log: ['🗒️', 'Registro (log)'], json: ['🧾', 'JSON'], html: ['🌐', 'Página da web'], htm: ['🌐', 'Página da web'],
     mp3: ['🎵', 'Áudio MP3'], wav: ['🎵', 'Áudio WAV'], zip: ['🗜️', 'Arquivo compactado'], escritorio: ['🗂️', 'Documento do Escritório'], exe: ['⚙️', 'Aplicativo'], bat: ['⚙️', 'Script em lotes'], sh: ['⚙️', 'Script do shell'],
   };
@@ -213,7 +213,7 @@
     if (window.JanelaArrastavel && JanelaArrastavel.ligar) try { JanelaArrastavel.ligar(q('.dlg350'), q('.dlg350-tit')); } catch (e) { /* ignora */ }
 
     /* ───── dados ───── */
-    let cache = null; const ler = () => { if (cache && cache.un === st.un) return cache.L; const L = (P.arquivos(st.un) || []).map((a) => Object.assign({}, a, { nome: limpar(a.nome) })); cache = { un: st.un, L }; return L; };
+    let cache = null; const ler = () => { if (cache && cache.un === st.un) return cache.L; const L = (P.arquivos(st.un) || []).filter((a) => !/^\.(Lixeira365|Versoes365)\//.test(a.nome)).map((a) => Object.assign({}, a, { nome: limpar(a.nome) }));   /* [365ª] lixeira e versões anteriores ficam ocultas */ cache = { un: st.un, L }; return L; };
     const invalidar = () => { cache = null; };
     function pastasTodas() { const S = new Set(); ler().forEach((a) => { const pts = a.nome.split('/'); const lim = /\/\.pasta$/.test(a.nome) ? pts.length - 1 : pts.length - 1; for (let i = 1; i <= lim; i++) S.add(pts.slice(0, i).join('/')); }); return [...S].sort((a, b) => a.localeCompare(b, 'pt-BR')); }
     function itensDaPasta() {

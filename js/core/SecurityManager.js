@@ -92,11 +92,11 @@
       this._sirene(true); this.salvar(map); this._emitir({ tipo: 'disparo', sensor, cameras: cams, comodo });
       if (window.InfraUI) InfraUI.toast('🚨 ALARME DISPARADO — ' + (sensor.nome || 'sensor') + (comodo ? ' (' + comodo + ')' : ''), 'error', 5000);
     },
-    comodoDe(map, o) { const cs = (map.eletrica && map.eletrica.comodos) || [], N = window.EletricaNucleo; if (!N) return ''; const c = cs.find((c2) => (c2.piso || 0) === (o.piso || 0) && new N.RoomZone(c2).isDeviceInside({ x: o.x, y: o.y })); return c ? c.rotulo : ''; },
+    comodoDe(map, o) { const cs = (map.eletrica && map.eletrica.comodos) || [], N = window.EletricaNucleo; if (!N) return ''; const c = cs.find((c2) => (window.Mapping && Mapping.noAndarDe ? Mapping.noAndarDe(c2, o) : (c2.piso || 0) === (o.piso || 0)) && new N.RoomZone(c2).isDeviceInside({ x: o.x, y: o.y })); return c ? c.rotulo : ''; },
     /** Câmeras que "cobrem" o sensor: mesmo cômodo; senão as que têm o sensor dentro do campo de visão (≤ 25 m). */
     camerasDoSensor(map, s) {
       const cams = CE() ? CE().cameras(map) : [], N = window.EletricaNucleo, cs = (map.eletrica && map.eletrica.comodos) || [];
-      const cm = N && cs.find((c) => (c.piso || 0) === (s.piso || 0) && new N.RoomZone(c).isDeviceInside({ x: s.x, y: s.y }));
+      const cm = N && cs.find((c) => (window.Mapping && Mapping.noAndarDe ? Mapping.noAndarDe(c, s) : (c.piso || 0) === (s.piso || 0)) && new N.RoomZone(c).isDeviceInside({ x: s.x, y: s.y }));
       let r = cm ? cams.filter((c) => new N.RoomZone(cm).isDeviceInside({ x: c.x, y: c.y })) : [];
       if (!r.length) r = cams.filter((c) => {   // sem cômodo: câmeras a ≤ 25 m com o sensor dentro do campo de visão horizontal
         const dx = s.x - c.x, dz = s.y - c.y, d = Math.hypot(dx, dz); if (d > 25) return false; if (d < 3) return true;
@@ -128,20 +128,20 @@
     _alvos(map) {
       const out = [], v = window.View3D, alt = map.alturaPiso || 2.8;
       if (v && v._running && v._map && v._map.id === map.id && v._camera && !v._carroControlado) out.push({ id: '_usuario', nome: 'Pessoa', x: v._camera.x, z: v._camera.z, y: v._camera.y - 0.8, piso: Math.max(0, Math.floor((v._camera.y - 0.1) / alt)) });
-      (map.objects || []).forEach((o) => { if (o.tipo === 'carro' || /^robo/.test(o.tipo || '')) out.push({ id: o.id, nome: o.nome || o.tipo, x: o.x, z: o.y, y: (o.piso || 0) * alt + 0.6, piso: o.piso || 0 }); });
+      (map.objects || []).forEach((o) => { if (o.tipo === 'carro' || /^robo/.test(o.tipo || '')) out.push({ id: o.id, nome: o.nome || o.tipo, x: o.x, z: o.y, y: (o.piso || 0) * alt + (+o.elevacao || 0) + 0.6, piso: (window.Mapping && Mapping.andarEfetivo ? Mapping.andarEfetivo(o) : (o.piso || 0)) }); });
       return out;
     },
     /** O sensor IVP enxerga o ponto (alcance, setor de 90°, mesmo andar, sem parede no caminho)? */
     sensorVe(map, s, p) {
       const spec = SENSOR[s.tipo] || SENSOR.sensor_ivp, alt = map.alturaPiso || 2.8;
-      if ((p.piso || 0) !== (s.piso || 0)) return false;
+      if ((p.piso || 0) !== (window.Mapping && Mapping.andarEfetivo ? Mapping.andarEfetivo(s) : (s.piso || 0))) return false;
       const dx = p.x - s.x, dz = p.z - s.y, d = Math.hypot(dx, dz); if (d > spec.alcance || d < 0.15) return false;
       const rot = window.objAnguloToRotY ? objAnguloToRotY(s.angulo) : -(s.angulo || 0);
       const fx = Math.sin(rot), fz = Math.cos(rot);   // frente local (+z) no mundo
       const cosA = (dx * fx + dz * fz) / d; if (cosA < Math.cos((spec.abertura / 2) * RAD)) return false;
       const sy = (s.piso || 0) * alt + (+s.elevacao || 2.2); if (p.y > sy + 0.3) return false;
       const a = [s.x, s.y], b = [p.x, p.z];
-      return !(map.walls || []).some((w) => (w.piso || 0) === (s.piso || 0) && cruza(a, b, [w.x1, w.y1], [w.x2, w.y2]));
+      return !(map.walls || []).some((w) => (window.Mapping && Mapping.noAndarDe ? Mapping.noAndarDe(w, s) : (w.piso || 0) === (s.piso || 0)) && cruza(a, b, [w.x1, w.y1], [w.x2, w.y2]));
     },
     portaDoSensor(map, s) {
       let best = null; [...(map.portas || []), ...(map.janelas || [])].forEach((el) => { const pos = window.Mapping && Mapping.resolveDoorWindowPos ? Mapping.resolveDoorWindowPos(map, el) : el; const d = Math.hypot(pos.x - s.x, pos.y - s.y); if (d <= 1.2 && (!best || d < best.d)) best = { el, d }; });

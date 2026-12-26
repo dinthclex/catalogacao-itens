@@ -19,11 +19,13 @@
   'use strict';
   const C = window.PCCatalogo;
   const uid = (p) => (p || 'pcc') + '_' + Math.random().toString(36).slice(2, 9);
+  /** [378ª] mesmo prédio de peças e andares diferentes: as peças dele têm todas piso 0, então a laje entre os dois aparelhos não era percebida */
+  const outroAndar378 = (a, b) => !!(a.edificioId && a.edificioId === b.edificioId && a.edificio && b.edificio && a.edificio.andar != null && b.edificio.andar != null && +a.edificio.andar !== +b.edificio.andar);
 
   // ───────────────────────── tipos de objeto do sistema ─────────────────────────
   const CLASSE = { pc_gabinete: 'desktop', workstation: 'desktop', pc_escritorio: 'desktop', pc_casa: 'desktop', pc_casa_preto: 'desktop', pc_antigo: 'desktop' /* [281ª] */, pc_laboratorio_atx: 'desktop' /* [350ª] */, pc_mini: 'desktop' /* [357ª] mini PC */, pc_monitor_s16: 'monitor', pc_monitor_a16: 'monitor', pc_monitor_a20: 'monitor', pc_monitor_h17: 'monitor', pc_laboratorio: 'desktop' /* [296ª] */, notebook: 'notebook', pc_monitor: 'monitor', tomada: 'tomada', 'tomada-20a': 'tomada', 'tomada-dupla': 'tomada', 'tomada-tripla': 'tomada', 'tomada-4x4': 'tomada', 'interruptor-tomada': 'tomada' };   // [153ª] tomadas com vários módulos (js/eletrica/el-dispositivos.js)
   // [155ª] periféricos e impressoras
-  Object.assign(CLASSE, { pc_teclado: 'teclado', pc_mouse: 'mouse', pc_caixa_som: 'som', pc_pendrive: 'pendrive' });
+  Object.assign(CLASSE, { pc_teclado: 'teclado', pc_mouse: 'mouse', pc_caixa_som: 'som', pc_pendrive: 'pendrive', pc_hd_externo: 'pendrive', pc_ssd_externo: 'pendrive' /* [375ª J] discos externos: o mesmo comportamento de unidade, mas com cabo */ });
   const ehImpressora = (tipo) => /^impressora_/.test(tipo || '');
   const ehRedeEquip = (tipo) => !!(window.RedeEquip && RedeEquip.ehEquipRede(tipo));
   const classeDe = (tipo) => CLASSE[tipo] || (ehImpressora(tipo) ? 'impressora' : ehRedeEquip(tipo) ? 'rede' : (window.InfraRede && InfraRede.classe(tipo)) || null);   // [162ª] 'infra': câmeras IP, catracas, cancelas, servidores… (js/core/InfraRede.js)
@@ -70,6 +72,7 @@
     if (cl === 'teclado') { P('usb', 'usb', 'Cabo USB do teclado', 0.0, 0.012, -0.075, 0, 0, -1); out[0].fixo = true; return out; }
     if (cl === 'mouse') { P('usb', 'usb', 'Cabo USB do mouse', 0.0, 0.016, 0.062, 0, 0, 1); out[0].fixo = true; return out; }
     if (cl === 'som') { P('usb', 'usb', 'Alimentação USB das caixas', -0.15, 0.03, -0.05, 0, 0, -1); P('p2', 'p2', 'Áudio P2 das caixas', -0.13, 0.03, -0.05, 0, 0, -1); out.forEach((q) => { q.fixo = true; }); return out; }
+    if (cl === 'pendrive' && obj.tipo !== 'pc_pendrive') { P('usb', 'usb', 'Cabo USB do ' + (obj.tipo === 'pc_ssd_externo' ? 'SSD' : 'HD') + ' externo', 0, 0.006, obj.tipo === 'pc_ssd_externo' ? -0.05 : -0.0575, 0, 0, -1); out[0].fixo = true; return out; }   // [375ª J]
     if (cl === 'pendrive') { P('usb', 'usb', 'Conector USB do pendrive', 0, 0.004, -0.03, 0, 0, -1); out[0].direto = true; return out; }
     if (cl === 'impressora') return (window.PrinterEngine ? PrinterEngine.portas(obj) : []);
     if (cl === 'infra') return window.InfraRede ? InfraRede.portas(obj) : [];   // [162ª] RJ45 (e às vezes energia) dos dispositivos de segurança/infraestrutura
@@ -151,8 +154,10 @@
   function dadosPC(obj) {
     const d = obj.pc || {};
     const preset = C.PRESETS[obj.tipo] || C.PRESETS.pc_gabinete;
+    /* [378ª] a carcaça do mini PC é só dele, e a dele é sempre essa: mapa antigo em que ela foi trocada pela lista de gabinetes volta à certa */
+    let pec = d.pecas || preset; { const tn = !!(C.get('gabinete', pec.gabinete) || {}).tiny; if (tn !== (obj.tipo === 'pc_mini')) pec = Object.assign({}, pec, { gabinete: preset.gabinete }); }
     return {
-      pecas: C.normalizar(d.pecas || preset),
+      pecas: C.normalizar(pec),
       ligado: !!d.ligado, chavePsu: d.chavePsu !== false, tampaAberta: !!d.tampaAberta,
       cabosInternos: Object.assign({ atx24: true, eps: true, pcie: true, sata: true, painelFrontal: true }, d.cabosInternos || {}),   // [154ª] + cabo do painel frontal (F_PANEL/USB/áudio)
       soPadrao: d.soPadrao || 'win',
@@ -188,7 +193,11 @@
   const PCSim = {
     C, CONECTORES, CLASSE, classeDe, classeObj, reguaDe, ehSaidaAc, portas,
     /** [222ª] Registra um tipo de régua (bancada com tomadas, filtro de linha): { eh(o), portas(o), ligada(o, porta) }. */
-    registrarRegua(def) { if (def && REGUAS.indexOf(def) < 0) REGUAS.push(def); }, ehImpressora, ehRedeEquip, HOSTS, geomMonitor, geomDesktop, dadosPC, dadosMonitor, monitorDe, dadosNotebook, componentes,
+    registrarRegua(def) { if (def && REGUAS.indexOf(def) < 0) REGUAS.push(def); },
+    /** [378ª] tem placa de vídeo? O computador que acabou de sair do catálogo ainda não tem obj.pc.pecas (as peças são as do modelo): quem olhava só
+     *  obj.pc.pecas.gpu dizia "o PC não tem placa de vídeo" e deixava as saídas dela de fora das ligações automáticas. */
+    temGpu(o) { return !!(o && classeDe(o.tipo) === 'desktop' && dadosPC(o).pecas.gpu); },
+    ehImpressora, ehRedeEquip, HOSTS, geomMonitor, geomDesktop, dadosPC, dadosMonitor, monitorDe, dadosNotebook, componentes,
     rt: {},          // id → { fase, t0, so, motivo }   (estado de execução do boot)
     estado: null,    // { mapaId, porId: Map(id → estado), t }
     _sig: '',
@@ -220,6 +229,10 @@
         const mk = () => { const porId = new Map(); for (let i = 0; i < arr.length; i++) { const x = arr[i]; if (x && x.id != null) porId.set(x.id, i); } return (this._idxObj = { map, arr, n: arr.length, porId, t: performance.now() }); };
         if (!I || I.map !== map || I.arr !== arr || I.n !== arr.length) I = mk();
         let i = I.porId.get(id); if (i != null) { const o = arr[i]; if (o && o.id === id) return o; }
+        /* [378ª] pedido: "Testes abrir, trocar peças, fazer ligações". Apagar um aparelho e pôr outro no lugar deixa a lista com o MESMO tamanho: o índice
+           parecia bom e o aparelho novo só era encontrado até 10 s depois ("Objeto não encontrado", nenhuma porta em 🔌 Conexões). Objeto novo entra no
+           fim da lista: se o último não está no índice, ele é refeito na hora (as duas pontas custam nada para conferir). */
+        const nv = arr.length - 1; if (nv >= 0 && arr[nv] && I.porId.get(arr[nv].id) !== nv) { I = mk(); i = I.porId.get(id); if (i != null && arr[i] && arr[i].id === id) return arr[i]; }
         if (performance.now() - I.t > 10000) { I = mk();   /* [242ª] id que não existe (cabo para objeto apagado) não refaz o índice a cada consulta: no máx. a cada 10 s */ i = I.porId.get(id); if (i != null && arr[i] && arr[i].id === id) return arr[i]; }
         return null;
       }
@@ -247,9 +260,10 @@
     },
     /** Desfazer/refazer: fotografa obj.pc dos ids envolvidos + map.pcCabos antes, executa `fn`, e registra no Histórico. */
     comHistorico(rotulo, ids, fn) {
-      const map = this.mapaAtivo(); if (!map) return fn();
+      const map = this.mapaAtivo(); if (!map || this._semHist378) return fn();   /* [378ª] dentro de uma ação que já guarda tudo num passo só */
       const foto = () => ({ pcs: ids.map((id) => { const o = this.obj(id); return [id, o && o.pc ? JSON.stringify(o.pc) : null]; }), cabos: JSON.stringify(this.cabos(map)) });
       const antes = foto(); const r = fn(); const depois = foto();
+      if (antes.cabos === depois.cabos && antes.pcs.every((x, i) => x[1] === depois.pcs[i][1])) return r;   /* [378ª] nada mudou: não vira um passo vazio do Ctrl+Z */
       const aplicar = (f) => {
         f.pcs.forEach(([id, s]) => this.paraTodos(id, (o) => { if (s == null) delete o.pc; else o.pc = JSON.parse(s); }));
         const lista = this.cabos(map); lista.splice(0, lista.length, ...JSON.parse(f.cabos));
@@ -355,7 +369,7 @@
     alternarEnergia(objId) {
       const o = this.obj(objId); if (!o) return null; const cl = classeDe(o.tipo);
       const lig = cl === 'monitor' ? dadosMonitor(o).ligado : (o.pc && o.pc.ligado);
-      if (cl === 'desktop' && dadosPC(o).cabosInternos.painelFrontal === false) { if (window.Utils && Utils.toast) Utils.toast('O cabo do painel frontal (F_PANEL) está solto: o botão POWER não chega à placa-mãe.', { type: 'error', duration: 3000 }); return !!lig; }   // [154ª]
+      if (cl === 'desktop' && o.tipo !== 'pc_mini' && dadosPC(o).cabosInternos.painelFrontal === false) { if (window.Utils && Utils.toast) Utils.toast('O cabo do painel frontal (F_PANEL) está solto: o botão POWER não chega à placa-mãe.', { type: 'error', duration: 3000 }); return !!lig; }   // [154ª]
       this.gravarPC(objId, { ligado: !lig }, { rebuild: false });
       return !lig;
     },
@@ -367,7 +381,7 @@
       if (ehRedeEquip(o.tipo)) {   // [155ª] porta da frente de switch/patch panel/espelho de rede (mesma conta da engine de rede: mm, frente = +z)
         const n = +String(portaId).replace(/^p/, ''), eng = window.View3D && View3D._engine, pt = portas(o).find((q) => q.id === portaId); if (!pt) return null;
         let w = null; if (eng && eng._ready && eng._redePortaMundo && eng.mapData === map) { try { w = eng._redePortaMundo(o, n); } catch (e) { w = null; } }
-        if (!w) { const sp = RedeEquip.especificar(o.tipo), q = sp.portaPorN[n], K = 0.001, a = -(o.angulo || 0), c = Math.cos(a), sn = Math.sin(a), lx = q.x * K, lz = sp.profundidade / 2 * K; w = { x: o.x + lx * c + lz * sn, y: (o.piso || 0) * ((map && map.alturaPiso) || 2.8) + (+o.elevacao || 0) + q.y * K, z: o.y - lx * sn + lz * c, nx: sn, nz: c }; }
+        if (!w) { const sp = RedeEquip.especificar(o.tipo), q = sp.portaPorN[n], K = 0.001, a = -(o.angulo || 0), c = Math.cos(a), sn = Math.sin(a), lx = q.x * K, f = q.atras ? -1 : 1, lz = f * sp.profundidade / 2 * K; w = { x: o.x + lx * c + lz * sn, y: (o.piso || 0) * ((map && map.alturaPiso) || 2.8) + (+o.elevacao || 0) + q.y * K, z: o.y - lx * sn + lz * c, nx: f * sn, nz: f * c }; }
         return { x: w.x, y: w.y, z: w.z, nx: w.nx, ny: 0, nz: w.nz, porta: pt };
       }
       const pt = portas(o).find((p) => p.id === portaId); if (!pt) return null;
@@ -387,10 +401,11 @@
       if (pa.tipo === 'ac') { const sa = ehSaidaAc(oa, pa), sb = ehSaidaAc(ob, pb); if (!sa && !sb) return 'O cabo de força vai do aparelho até uma TOMADA.'; if (sa && sb) return 'Tomada com tomada não.'; }   /* [222ª] régua: suas tomadas são saídas; a entrada dela vai numa tomada */
       if (pa.tipo === 'usb' || pa.tipo === 'p2') { const ha = !!HOSTS[classeDe(oa.tipo)], hb = !!HOSTS[classeDe(ob.tipo)]; if (ha === hb) return ha ? 'USB/P2 de computador com computador não.' : 'Um dos lados do cabo USB/P2 precisa ser um computador.'; }   // [155ª]
       if (pa.tipo === 'rj45') { const ra = classeDe(oa.tipo) === 'rede', rb = classeDe(ob.tipo) === 'rede'; if (ra && rb) return 'Entre equipamentos de rede use a ligação de cabos da rede (tecla L no 3D).'; if (ra && window.RedeEquip && RedeEquip.caboDaPorta(map, oa.id, pa.n, 'frente')) return 'A porta ' + pa.n + ' já tem um cabo da rede.'; if (rb && window.RedeEquip && RedeEquip.caboDaPorta(map, ob.id, pb.n, 'frente')) return 'A porta ' + pb.n + ' já tem um cabo da rede.'; }
+      if (pa.tipo === 'ac') { const mini = oa.tipo === 'pc_mini' ? oa : ob.tipo === 'pc_mini' ? ob : null, f = mini && window.FonteMiniPC365 && FonteMiniPC365.alimenta ? FonteMiniPC365.alimenta(map, mini) : null; if (f) return 'A entrada DC já está com "' + (f.fonte.nome || 'a fonte externa') + '" encaixada (para soltar: propriedades da fonte › Encaixes).'; }   /* [378ª] */
       if (this.caboNaPorta(map, a.obj, a.porta)) return `A porta "${pa.rotulo}" já está ocupada.`;
       if (this.caboNaPorta(map, b.obj, b.porta)) return `A porta "${pb.rotulo}" já está ocupada.`;
       const A = this.posPorta(map, oa, a.porta), B = this.posPorta(map, ob, b.porta);
-      if ((oa.piso || 0) !== (ob.piso || 0)) return 'Aparelhos em andares diferentes.';
+      if ((oa.piso || 0) !== (ob.piso || 0) || outroAndar378(oa, ob)) return 'Aparelhos em andares diferentes.';
       const dist = Math.hypot(A.x - B.x, A.y - B.y, A.z - B.z) * 1.25, max = CONECTORES[pa.tipo].max;
       if (dist > max) return `Longe demais: precisa de ~${dist.toFixed(1)} m de cabo ${CONECTORES[pa.tipo].rotulo} (máx. ${max} m).`;
       return null;
@@ -426,6 +441,7 @@
         if (o.id === obj.id || !classeObj(o)) return;
         portas(o).forEach((q) => { if (q.tipo !== pt.tipo) return; if (this.validarCabo(map, { obj: obj.id, porta: portaId }, { obj: o.id, porta: q.id })) return; out.push({ obj: o, porta: q }); });
       });
+      if (pt.tipo === 'p2' && classeObj(obj) === 'som') out.sort((a, b) => /mic/.test(a.porta.id) - /mic/.test(b.porta.id));   /* [378ª] caixa de som: a entrada de microfone fica por último (no mini PC ela vinha primeiro, e a caixa ligada ali não toca) */
       return out;
     },
 
@@ -436,6 +452,9 @@
       const E = window.Eletrica, st = E && E.estado; if (!st || st.mapaId !== map.id || !st.res) return true;
       return st.res.alimentados.has(tomadaId);
     },
+    /** [378ª] por que a tomada não tem energia. Num mapa com quadro, a tomada nova que não entrou em nenhum circuito dizia "disjuntor desligado",
+     *  e a pessoa procurava um disjuntor que não existia. */
+    motivoTomada378(t) { return t && t.eletrica && t.eletrica.circuitoId ? 'A tomada está sem energia (disjuntor desligado/desarmado).' : 'A tomada não está em nenhum circuito do quadro de distribuição: escolha um em Propriedades da tomada › Circuito.'; },
     /** [352ª] pedido: "Deve haver algum jeito para marcar que liga mesmo sem cabo de energia, pois é um cenário simulado." — por aparelho
      *  (obj.energia352.semCabo, em 🔌 Conexões) ou para todos (Configurações 3D › Simulador de PC). Só vale quando NÃO há cabo de força: com o
      *  cabo ligado, a tomada/disjuntor decidem como sempre. */
@@ -447,6 +466,10 @@
     /** De onde vem a energia de um aparelho: segue o cabo 'ac' até a tomada. */
     fonteDeEnergia(map, obj, prof) {
       const c = this.cabosDe(map, obj.id).find((k) => k.tipo === 'ac' && ((k.a.obj === obj.id && k.a.porta === 'ac') || (k.b.obj === obj.id && k.b.porta === 'ac')));
+      if (!c && obj.tipo === 'pc_mini' && window.FonteMiniPC365 && FonteMiniPC365.alimenta) {   /* [378ª] fonte externa posta na mesa (objeto "Fonte externa do mini PC"): encaixada no mini PC e na tomada, ela também liga */
+        const f = FonteMiniPC365.alimenta(map, obj); if (f && f.motivo && this.ligaSemCabo(map, obj)) return { ok: true, semCabo: true };
+        if (f) { if (f.motivo) return { ok: false, motivo: f.motivo }; if (!this.tomadaEnergizada(map, f.tomada.id)) return { ok: false, motivo: this.motivoTomada378(f.tomada), tomadaId: f.tomada.id }; return { ok: true, tomadaId: f.tomada.id, via: f.fonte.id }; }
+      }
       if (!c) { if (this.ligaSemCabo(map, obj)) return { ok: true, semCabo: true }; return { ok: false, motivo: reguaDe(obj) ? 'A bancada não está ligada na energia (cabo de força dela desconectado).' : 'Cabo de força desconectado.' }; }   /* [352ª] "liga mesmo sem cabo" (cenário simulado) */
       const outra = c.a.obj === obj.id ? c.b : c.a, t = this.obj(outra.obj, map);
       /* [222ª] tomada de uma RÉGUA (bancada): precisa da caixa ligada no botão e da própria régua com energia (recursivo, até 3 réguas em cascata) */
@@ -460,7 +483,7 @@
         return { ok: true, tomadaId: up.tomadaId, caboId: c.id, via: t.id };
       }
       if (!t || classeDe(t.tipo) !== 'tomada') return { ok: false, motivo: 'O cabo de força não chega a uma tomada.' };
-      if (!this.tomadaEnergizada(map, t.id)) return { ok: false, motivo: 'A tomada está sem energia (disjuntor desligado/desarmado).', tomadaId: t.id };
+      if (!this.tomadaEnergizada(map, t.id)) return { ok: false, motivo: this.motivoTomada378(t), tomadaId: t.id };
       return { ok: true, tomadaId: t.id, caboId: c.id };
     },
     /** checkSystemFunctionality(): busca a partir da tomada da parede → cabo → fonte → cabos internos → placa-mãe → CPU/RAM/cooler. */
@@ -469,8 +492,10 @@
       if (cl === 'notebook') { const e = this.fonteDeEnergia(map, obj), d = dadosNotebook(obj); return { hasPower: e.ok, placaEnergizada: e.ok, isBooting: e.ok && d.ligado, podeBootar: true, motivos: e.ok ? [] : [e.motivo], energia: e, temDisco: true }; }
       const d = dadosPC(obj), p = d.pecas, motivos = [];
       const e = this.fonteDeEnergia(map, obj); if (!e.ok) motivos.push(e.motivo);
-      const psuOk = !!p.psu && d.chavePsu; if (!p.psu) motivos.push('Sem fonte de alimentação.'); else if (!d.chavePsu) motivos.push('Chave I/O da fonte desligada (atrás do gabinete).');
+      const mini = obj.tipo === 'pc_mini';   /* [378ª] fonte externa: sem chave I/O e sem cabos por dentro */
+      const psuOk = !!p.psu && (d.chavePsu || mini); if (!p.psu) motivos.push(mini ? 'Sem a fonte externa (escolha uma na janela de peças).' : 'Sem fonte de alimentação.'); else if (!d.chavePsu && !mini) motivos.push('Chave I/O da fonte desligada (atrás do gabinete).');
       const hasPower = e.ok && psuOk;
+      if (mini) d.cabosInternos = { atx24: true, eps: true, pcie: true, sata: true, painelFrontal: true };
       const mbOk = !!p.placaMae && d.cabosInternos.atx24 && d.cabosInternos.eps;
       if (p.placaMae && !d.cabosInternos.atx24) motivos.push('Cabo ATX 24 pinos da placa-mãe desconectado.');
       if (p.placaMae && !d.cabosInternos.eps) motivos.push('Cabo EPS 8 pinos (CPU) desconectado.');
@@ -513,7 +538,7 @@
          estado (a carga deles nas tomadas continua a mesma) — antes: os 668 PCs e 668 monitores do campus a cada 120 ms. */
       const prevPI = this.estado && this.estado.mapaId === map.id ? this.estado.porId : null, Dsp = window.Desempenho;
       const parado = (o) => !!(prevPI && Dsp && !opc.forcar && prevPI.has(o.id) && !Dsp.ativo(o));
-      const nObj = (map.objects || []).length; if (!this._lst || this._lst.m !== map || this._lst.n !== nObj || agora - this._lst.t > 3000) this._lst = { m: map, n: nObj, t: agora, hosts: (map.objects || []).filter((o) => HOSTS[classeDe(o.tipo)]), monitores: (map.objects || []).filter((o) => classeDe(o.tipo) === 'monitor') };
+      const nObj = (map.objects || []).length; const ult = nObj ? map.objects[nObj - 1] : null; if (!this._lst || this._lst.m !== map || this._lst.n !== nObj || this._lst.ult !== ult || agora - this._lst.t > 3000) this._lst = { m: map, n: nObj, ult, t: agora, hosts: (map.objects || []).filter((o) => HOSTS[classeDe(o.tipo)]), monitores: (map.objects || []).filter((o) => classeDe(o.tipo) === 'monitor') };
       this._lst.hosts.forEach((o) => {
         const cl = classeDe(o.tipo); if (!HOSTS[cl]) return;   // só computadores dão boot (monitores depois; impressoras: PrinterEngine)
         if (parado(o)) { porId.set(o.id, prevPI.get(o.id)); return; }
@@ -592,7 +617,7 @@
     /** [155ª] Configuração de rede do computador (padrão: DHCP; hostname pelo nome; MAC fixo derivado do id). */
     redeDe(o) {
       const r = Object.assign({ modo: 'dhcp', hostname: '', ip: '', mascara: '255.255.255.0', gateway: '192.168.1.1', dns: '10.0.0.1' }, (o.pc && o.pc.rede) || {});
-      if (!r.hostname) r.hostname = String(o.nome || o.tipo || 'PC').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toUpperCase().slice(0, 15) || 'PC';
+      if (!r.hostname) r.hostname = String(o.nome || o.tipo || 'PC').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toUpperCase().slice(0, 15).replace(/-+$/, '') || 'PC';
       let h = 0; String(o.id).split('').forEach((ch) => { h = (h * 31 + ch.charCodeAt(0)) >>> 0; });
       r.mac = r.mac || ['02', (h >>> 24 & 255), (h >>> 16 & 255), (h >>> 8 & 255), (h & 255), ((h * 7) & 255)].map((x, i) => (i ? x.toString(16).padStart(2, '0') : x)).join(':').toUpperCase();
       return r;
@@ -614,8 +639,8 @@
     },
     assinaturaCargas(map) {
       /* [241ª] tomadas fora do setor da câmera: carga congelada (os PCs delas também estão — ver atualizar) */
-      const Dsp = window.Desempenho, n0 = (map.objects || []).length; let L = this._lstT;
-      if (!L || L.m !== map || L.n !== n0 || performance.now() - L.t > 3000) L = this._lstT = { m: map, n: n0, t: performance.now(), lista: (map.objects || []).filter((o) => classeDe(o.tipo) === 'tomada') };
+      const Dsp = window.Desempenho, n0 = (map.objects || []).length, u0 = n0 ? map.objects[n0 - 1] : null; let L = this._lstT;
+      if (!L || L.m !== map || L.n !== n0 || L.u !== u0 || performance.now() - L.t > 3000) L = this._lstT = { m: map, n: n0, u: u0, t: performance.now(), lista: (map.objects || []).filter((o) => classeDe(o.tipo) === 'tomada') };
       return L.lista.map((t) => { if (Dsp && t._cgPC != null && !Dsp.ativo(t)) return t._cgPC; const v = t.id + ':' + this.cargaNaTomada(map, t.id); try { Object.defineProperty(t, '_cgPC', { value: v, writable: true, configurable: true, enumerable: false }); } catch (e) { /* ignora */ } return v; }).join('|');
     },
     /** Chamado periodicamente (3D: a cada quadro, limitado; 2D: a cada desenho): avança o boot e reage a mudanças de energia. */

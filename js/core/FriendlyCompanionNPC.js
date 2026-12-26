@@ -277,7 +277,7 @@
       const ws = this._paredes(); let caixa = null;
       if (ws.length) { const xs = ws.flatMap((w) => [w.x1, w.x2]), zs = ws.flatMap((w) => [w.y1, w.y2]); caixa = { x0: Math.min(...xs) + 0.4, x1: Math.max(...xs) - 0.4, z0: Math.min(...zs) + 0.4, z1: Math.max(...zs) - 0.4 }; }
       else caixa = { x0: this.pos.x - 3, x1: this.pos.x + 3, z0: this.pos.z - 3, z1: this.pos.z + 3 };
-      const objs = (m.objects || []).filter((o) => (o.piso || 0) === this.piso && o.tipo !== 'piso' && !(+o.elevacao > 1.2));
+      const objs = (m.objects || []).filter((o) => Mapping.andarEfetivo(o) === this.piso && o.tipo !== 'piso' && !(Mapping.alturaNoAndar(m, o) > 1.2));
       for (let i = 0; i < tent; i++) {
         let x, z; const c = cs.length && Math.random() < 0.85 ? sortear(cs) : null;
         if (c && c.pontos && c.pontos.length > 2) { const xs = c.pontos.map((p) => +p[0]), zs = c.pontos.map((p) => +p[1]); x = Math.min(...xs) + 0.4 + Math.random() * Math.max(0, Math.max(...xs) - Math.min(...xs) - 0.8); z = Math.min(...zs) + 0.4 + Math.random() * Math.max(0, Math.max(...zs) - Math.min(...zs) - 0.8); if (!dentroPol(x, z, c.pontos)) continue; }
@@ -295,7 +295,7 @@
     frenteDe(o, dist) { const a = window.objAnguloToRotY ? objAnguloToRotY(o.angulo || 0) : -(o.angulo || 0), r = raioObj(o) + (dist || 0.55); return { x: o.x + Math.sin(a) * r, z: o.y + Math.cos(a) * r }; }
     alvosInspecao() {
       const m = this.mapa(), S = window.PCSim, PE = window.PrinterEngine; if (!m) return [];
-      return (m.objects || []).filter((o) => (o.piso || 0) === this.piso && ((S && /^(desktop|notebook|impressora)$/.test(S.classeDe(o.tipo) || '')) || /rack/.test(o.tipo) || (PE && PE.ehImpressora && PE.ehImpressora(o))) && !(+o.elevacao > 1.5));
+      return (m.objects || []).filter((o) => Mapping.andarEfetivo(o) === this.piso && ((S && /^(desktop|notebook|impressora)$/.test(S.classeDe(o.tipo) || '')) || /rack/.test(o.tipo) || (PE && PE.ehImpressora && PE.ehImpressora(o))) && !(Mapping.alturaNoAndar(m, o) > 1.5));
     }
 
     // ─────────── rotinas autônomas (sorteadas quando a fila esvazia) ───────────
@@ -310,7 +310,7 @@
     }
     /** Canto para deitar: perto de um rack, se houver; senão um ponto do piso perto de uma parede. */
     cantoDescanso() {
-      const m = this.mapa(); const rack = (m && (m.objects || []).find((o) => /rack/.test(o.tipo) && (o.piso || 0) === this.piso));
+      const m = this.mapa(); const rack = (m && (m.objects || []).find((o) => /rack/.test(o.tipo) && Mapping.andarEfetivo(o) === this.piso));
       if (rack) { const f = this.frenteDe(rack, 0.35), lado = { x: f.x + 0.5, z: f.z }; if (this.caminhoLivre(this.pos.x, this.pos.z, lado.x, lado.z)) return lado; }
       for (let i = 0; i < 8; i++) { const p = this.pontoDoPiso(6); if (!p) break; const perto = this._paredes().some((w) => distSeg(p.x, p.z, w.x1, w.y1, w.x2, w.y2) < 0.9); if (perto) return p; }
       return this.pontoDoPiso();
@@ -499,6 +499,10 @@
       const rc = new (T().Raycaster)(); rc.setFromCamera(ndc, eng.camera3); return rc;
     },
     _clique(e) {
+      /* [375ª D] "Se tiver alguma janela aberta e der um clique nela, o clique está sendo pego, também, pelo mascote, caso ele esteja atrás" — CAUSA:
+         a escuta é do documento inteiro e só deixava passar botões e campos; um clique em qualquer outra parte de uma janela (texto, rótulo de
+         caixa, fundo) virava um raio na cena — e o preventDefault ainda anulava o clique do rótulo. Agora só vale clique no próprio desenho do 3D. */
+      { const t = e.target, V = window.View3D, c = V && V._container; if (!t || t.tagName !== 'CANVAS' || !c || !c.contains(t) || t.closest('.pc-flutuante,.modal-sheet,[class*="janela"]')) return; }
       if (!this.npc || this._ocupado() || (e.target && e.target.closest && e.target.closest('button,input,select,textarea,.pc-flutuante,.npc-menu'))) return;
       const rc = this._raioDoEvento(e); if (!rc) return; const p = rc.ray.intersectSphere(this.npc.hitbox, new (T().Vector3)());
       if (!p || p.distanceTo(rc.ray.origin) > 12) return;

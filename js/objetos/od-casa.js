@@ -31,8 +31,9 @@
     /* zíperes (fitas escuras) com os cursores metálicos */
     P.tubo([[-W / 2 + 0.02, 0.05, D * 0.26], [-W / 2 + 0.01, H - 0.05, D * 0.1], [0, H - 0.005, -D * 0.12], [W / 2 - 0.01, H - 0.05, D * 0.1], [W / 2 - 0.02, 0.05, D * 0.26]], 0.004, K.plastico(0x111111, 0.6), { curvo: true, seg: 6 });
     P.tubo([[-W * 0.4, H * 0.52, D * 0.47], [0, H * 0.53, D * 0.49], [W * 0.4, H * 0.52, D * 0.47]], 0.003, K.plastico(0x111111, 0.6), { curvo: true, seg: 6 });
-    [[W * 0.15, H - 0.01, -D * 0.05], [W * 0.25, H * 0.53, D * 0.49]].forEach(([x, y, z]) => { P.caixa(0.012, 0.022, 0.004, x, y - 0.012, z, metal, { r: 0.002 }); P.caixa(0.008, 0.03, 0.002, x, y - 0.035, z + 0.002, K.plastico(0x111111, 0.5)); });
-    P.toro(0.04, 0.008, 0, H + 0.01, -D * 0.15, esc, { arco: Math.PI, seg: 14 });   /* alça de mão */
+    { const x = W * 0.25, y = H * 0.53, z = D * 0.49; P.caixa(0.012, 0.022, 0.004, x, y - 0.012, z, metal, { r: 0.002 }); P.caixa(0.008, 0.03, 0.002, x, y - 0.035, z + 0.002, K.plastico(0x111111, 0.5)); }
+    P.caixa(0.022, 0.004, 0.012, W * 0.06, H + 0.002, -D * 0.1, metal, { r: 0.0015 }); P.caixa(0.03, 0.002, 0.008, W * 0.06 + 0.024, H + 0.0015, -D * 0.1, K.plastico(0x111111, 0.5));   /* [378ª] o cursor de cima estava escondido dentro da mochila */
+    P.toro(0.04, 0.008, 0, H - 0.006, -D * 0.15, esc, { arco: Math.PI, seg: 14 });   /* alça de mão */
     /* alças das costas (acolchoadas) + reguladores */
     [-1, 1].forEach((sx) => { P.tubo([[sx * W * 0.22, H - 0.04, -D * 0.5], [sx * W * 0.26, H * 0.6, -D * 0.62], [sx * W * 0.3, H * 0.25, -D * 0.6], [sx * W * 0.34, 0.03, -D * 0.5]], 0.018, esc, { curvo: true, seg: 8 }); P.caixa(0.03, 0.02, 0.008, sx * W * 0.33, 0.06, -D * 0.52, K.plastico(0x111111, 0.4)); });
     if (s.lateral) [-1, 1].forEach((sx) => P.cil(0.045, 0.04, H * 0.3, sx * (W / 2 + 0.005), H * 0.17, 0, K.plastico(0x111111, 0.85), { seg: 12, aberto: true }));   /* bolsos laterais de tela */
@@ -80,7 +81,7 @@
   }
   CC.reg('globo-terrestre', { rotulo: 'Globo terrestre (eixo inclinado 23,4°)', icone: '🌍', cat: 'papelaria', mao: true, nomeMao: 'o globo', ligarSemParte: true, modelos: {
     escolar: { rotulo: 'Globo terrestre escolar Ø 30 cm (gira com E)', w: 0.34, d: 0.34, h: 0.47, build: (P, c) => globo(P, c, 1) },
-    globinho: { rotulo: 'Globinho de mesa Ø 10 cm (gira com E)', info: '[282ª] Mesmo globo em escala 1/3 (base, meridiano e eixo inclinado 23,4°).', w: 0.115, d: 0.115, h: 0.157, build: (P, c) => globo(P, c, 1 / 3) } } });
+    globinho: { rotulo: 'Globinho de mesa Ø 10 cm (gira com E)', info: 'Mesmo globo em escala 1/3 (base, meridiano e eixo inclinado 23,4°).', w: 0.115, d: 0.115, h: 0.157, build: (P, c) => globo(P, c, 1 / 3) } } });
   CC.ligavel('globo-terrestre', ['girar o globo', 'parar o globo']);
 
   /* mini planetário (planetário mecânico/orrery) — períodos orbitais reais (anos) e tamanhos relativos (escala comprimida) */
@@ -227,13 +228,17 @@
     const { K, T } = c, W = s.W, D = s.D, H = s.H, branco = K.plastico(0xfafaf9, 0.35);
     /* pote oval (seção de retângulo arredondado), levemente cônico */
     const forma = (w, d) => { const sh = new T.Shape(), r = Math.min(w, d) * 0.42, x = -w / 2, y = -d / 2; sh.moveTo(x + r, y); sh.lineTo(x + w - r, y); sh.quadraticCurveTo(x + w, y, x + w, y + r); sh.lineTo(x + w, y + d - r); sh.quadraticCurveTo(x + w, y + d, x + w - r, y + d); sh.lineTo(x + r, y + d); sh.quadraticCurveTo(x, y + d, x, y + d - r); sh.lineTo(x, y + r); sh.quadraticCurveTo(x, y, x + r, y); return sh; };
-    P.extrudar(forma(W * 0.94, D * 0.94), 0.003, 0, 0.0015, 0, branco, { rx: -Math.PI / 2 });
-    for (let i = 0; i < 6; i++) { const t = i / 5, sh = forma(W * (0.94 + 0.06 * t), D * (0.94 + 0.06 * t)), hole = forma(W * (0.94 + 0.06 * t) - 0.003, D * (0.94 + 0.06 * t) - 0.003); sh.holes.push(hole); P.extrudar(sh, H / 6, 0, H * (i + 0.5) / 6, 0, branco, { rx: -Math.PI / 2 }); }
+    /* [378ª] a margarina tinha a mesma largura de cima a baixo e furava o pote, que afina embaixo; o pote eram seis anéis empilhados. Agora são paredes
+       inclinadas de verdade (menos polígonos) e o recheio acompanha. */
+    const lado = (a, ya, b, yb, dentro) => { const A = a.getPoints(6), B = b.getPoints(6), n = A.length, ps = [], uv = [], ix = []; for (let i = 0; i < n; i++) { ps.push(A[i].x, ya, -A[i].y, B[i].x, yb, -B[i].y); uv.push(i / n, 0, i / n, 1); } for (let i = 0; i < n - 1; i++) { const p = i * 2, q = p + 2; if (dentro) ix.push(p, p + 1, q, q, p + 1, q + 1); else ix.push(p, q, p + 1, q, q + 1, p + 1); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(ps, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g.computeVertexNormals(); return g; };
+    const fw = (t, m) => forma(W * (0.94 + 0.06 * t) - m, D * (0.94 + 0.06 * t) - m);
+    P.extrudar(fw(0, 0.0006), 0.0015, 0, 0.0009, 0, branco, { rx: -Math.PI / 2 }); P.add(lado(fw(0, 0), 0, fw(1, 0), H, false), branco, 0, 0, 0); P.add(lado(fw(0, 0.003), 0.0015, fw(1, 0.003), H, true), branco, 0, 0, 0);
+    { const bo = fw(1, 0); bo.holes.push(fw(1, 0.003)); P.extrudar(bo, 0.0008, 0, H - 0.0004, 0, branco, { rx: -Math.PI / 2 }); }
     /* margarina: superfície com marcas de faca, até 85 % da altura */
-    const hm = H * 0.82, mg = K.plastico(0xfacc15, 0.55); P.extrudar(forma(W * 0.97 - 0.004, D * 0.97 - 0.004), hm - 0.004, 0, 0.003 + (hm - 0.004) / 2, 0, mg, { rx: -Math.PI / 2 });
+    const hm = H * 0.82, mg = K.plastico(0xfacc15, 0.55); P.extrudar(fw(0.82, 0.0036), 0.004, 0, hm - 0.002, 0, mg, { rx: -Math.PI / 2 });
     for (let i = 0; i < 5; i++) P.cil(0.012 + i * 0.002, 0.004, 0.004, (i - 2) * W * 0.12, hm + 0.001, Math.sin(i * 2.1) * D * 0.18, K.plastico(0xeab308, 0.5), { seg: 12, sz: 0.5 });   /* raspadas de faca */
     /* selo de alumínio meio puxado */
-    { const g = new T.PlaneGeometry(W * 0.6, D * 0.5, 8, 6), pos = g.attributes.position; for (let i = 0; i < pos.count; i++) { const x = pos.getX(i); pos.setZ(i, Math.max(0, x + W * 0.1) * 0.6); } g.computeVertexNormals(); P.add(g, K.metal(0xe5e7eb, 0.25), W * 0.15, hm + 0.004, 0, { rx: -Math.PI / 2, solta: true }); }
+    { const g = new T.PlaneGeometry(W * 0.6, D * 0.5, 8, 6), pos = g.attributes.position; for (let i = 0; i < pos.count; i++) { const x = pos.getX(i); const kk = Math.max(0, (x + W * 0.1) / (W * 0.4)); pos.setZ(i, kk * kk * Math.max(0.002, H - hm - 0.0065)); } /* [378ª] o selo dobrado cabe debaixo da tampa (atravessava a tampa fechada) */ g.computeVertexNormals(); P.add(g, K.metal(0xe5e7eb, 0.25), W * 0.15, hm + 0.004, 0, { rx: -Math.PI / 2, solta: true }); }
     P.sub(0, H, -D / 2, { movel: { chave: 'tampa', tipo: 'porta', eixo: 'x', angulo: -1.9, rotulos: ['abrir a margarina', 'fechar a margarina'] } }, ((R) => {
       R.extrudar(forma(W + 0.004, D + 0.004), 0.008, 0, 0.004, D / 2, K.plastico(0xfacc15, 0.4), { rx: -Math.PI / 2 });
       R.plano(W * 0.86, D * 0.82, 0, 0.0085, D / 2, CC.rotulo(K, 'marg281' + s.peso, { fundo: '#facc15', faixa: '#15803d', faixaY: 0.62, faixaH: 0.2, nome: 'CAMPO VERDE', cor: '#14532d', sub: 'MARGARINA COM SAL', corSub: '#ffffff', subY: 0.72, peso: s.peso, tam: 0.14, nomeY: 0.36, w: 512, h: 384 }), { rx: -Math.PI / 2 });
@@ -246,48 +251,26 @@
   } });
 
   // ═════════════════════════════════════ JARDIM: CORTADORES DE GRAMA ═════════════════════════════════════
-  function cortador(P0, c, s) { P0.sub(0, 0, s.tipo === 'flutuante' ? 0.28 : 0.25, {}, (P) => cortadorPecas(P, c, s)); }   /* deck na frente, guidão atrás: o conjunto fica centrado */
-  function cortadorPecas(P, c, s) {
-    const { K } = c, o = c.obj || {}, lig = !!o.ligado, corDeck = K.pintado(s.cor || 0x16a34a), preto = K.plastico(0x1b1b1b, 0.5);
-    if (s.tipo === 'flutuante') {   /* hover: deck redondo, ventoinha cria o colchão de ar, sem rodas */
-      const sobe = P.sub(0, 0, 0, { parte: 'ligar' }, (Q) => {
-        Q.torno([[0, 0.12], [0.08, 0.12], [0.15, 0.1], [0.19, 0.05], [0.2, 0.02], [0.195, 0.015], [0.18, 0.04], [0.14, 0.085], [0.07, 0.105], [0, 0.105]], 0, 0, 0, K.plastico(0xf97316, 0.4), { seg: 40 });
-        Q.cil(0.07, 0.08, 0.06, 0, 0.14, 0, K.plastico(0x1b1b1b, 0.45), { seg: 24 });   /* motor + ventoinha */
-        Q.sub(0, 0.03, 0, { gira: lig ? { eixo: 'y', vel: 60 } : null }, (L2) => { L2.caixa(0.3, 0.003, 0.03, 0, 0, 0, K.metal(0xb8bec4, 0.3)); });
-        Q.tubo([[-0.12, 0.13, -0.1], [-0.16, 0.5, -0.45], [-0.18, 0.95, -0.75]], 0.011, K.metal(0xc0c4c8, 0.3), { seg: 8 }); Q.tubo([[0.12, 0.13, -0.1], [0.16, 0.5, -0.45], [0.18, 0.95, -0.75]], 0.011, K.metal(0xc0c4c8, 0.3), { seg: 8 });
-        Q.cil(0.014, 0.014, 0.4, 0, 0.95, -0.75, preto, { rz: Math.PI / 2, seg: 12 }); Q.caixa(0.06, 0.03, 0.04, 0.12, 0.96, -0.74, K.plastico(0xdc2626, 0.4));
-      });
-      if (sobe) sobe.userData.odSobe = { dy: 0.012, vel: 4, ativo: lig };   /* colchão de ar: ergue 12 mm ligado */
-      return;
-    }
-    /* 4 rodas: deck de aço, motor a gasolina (ou elétrico), cesto atrás, regulagem de altura */
-    P.torno([[0, 0.14], [0.2, 0.14], [0.25, 0.12], [0.27, 0.07], [0.265, 0.06], [0.25, 0.1], [0.2, 0.125], [0, 0.125]], 0, 0, 0.02, corDeck, { seg: 40 });
-    P.caixa(0.56, 0.02, 0.06, 0, 0.07, -0.2, corDeck, { r: 0.006 });
-    [[-0.24, 0.18], [0.24, 0.18], [-0.25, -0.2], [0.25, -0.2]].forEach(([x, z], i) => { const R = i < 2 ? 0.085 : 0.1; P.cil(R, R, 0.045, x + Math.sign(x) * 0.02, R, z, K.borracha(0x111111), { rz: Math.PI / 2, seg: 24 }); P.cil(R * 0.55, R * 0.55, 0.048, x + Math.sign(x) * 0.02, R, z, K.plastico(0xf8fafc, 0.4), { rz: Math.PI / 2, seg: 18 }); for (let k = 0; k < 12; k++) { const a = k / 12 * TAU; P.caixa(0.048, 0.01, 0.006, x + Math.sign(x) * 0.02, R + Math.cos(a) * R, z + Math.sin(a) * R, K.borracha(0x1f1f1f), { rx: a }); } P.caixa(0.01, 0.04, 0.012, x * 0.92, R + 0.05, z, K.metal(0x9ca3af, 0.3)); });   /* rodas com cravos + alavancas de altura */
-    if (s.tipo === 'gasolina') { P.caixa(0.18, 0.13, 0.16, 0, 0.21, 0.04, K.plastico(0x1b1b1b, 0.5), { r: 0.02 }); P.cil(0.05, 0.05, 0.04, 0.06, 0.29, 0.06, K.plastico(0xdc2626, 0.4), { seg: 18 }); P.cil(0.045, 0.045, 0.05, -0.06, 0.3, 0.02, K.plastico(0x111111, 0.4), { seg: 16 }); P.caixa(0.05, 0.03, 0.03, 0, 0.24, 0.13, K.metal(0x9ca3af, 0.3)); P.tubo([[0.08, 0.26, -0.03], [0.1, 0.5, -0.3], [0.12, 0.85, -0.55]], 0.003, K.plastico(0x111111, 0.5), { seg: 4 }); }
-    else { P.cil(0.09, 0.1, 0.14, 0, 0.2, 0.02, K.plastico(0x16a34a, 0.4), { seg: 24 }); P.tubo([[0.1, 0.2, 0], [0.15, 0.55, -0.35], [0.18, 0.88, -0.6]], 0.006, K.plastico(0xf97316, 0.5), { curvo: true, seg: 6 }); }   /* motor elétrico + cabo laranja */
-    P.sub(0, 0.075, 0.02, { gira: lig ? { eixo: 'y', vel: 70 } : null, parte: 'ligar' }, (Q) => { Q.caixa(0.46, 0.004, 0.05, 0, 0, 0, K.metal(0xb8bec4, 0.25)); [-1, 1].forEach((sx) => Q.caixa(0.06, 0.004, 0.05, sx * 0.21, 0.006, 0.006, K.metal(0xb8bec4, 0.25), { rx: 0.25 })); });   /* lâmina (gira ligado) */
-    /* guidão + cesto de grama atrás */
-    [-1, 1].forEach((sx) => P.tubo([[sx * 0.2, 0.14, -0.22], [sx * 0.22, 0.55, -0.5], [sx * 0.22, 0.95, -0.78]], 0.012, K.metal(0x2b2f35, 0.3), { seg: 8 }));
-    P.cil(0.013, 0.013, 0.46, 0, 0.95, -0.78, preto, { rz: Math.PI / 2, seg: 12 }); P.caixa(0.36, 0.02, 0.02, 0, 0.93, -0.74, K.plastico(0xdc2626, 0.4), { r: 0.006 });   /* alavanca de segurança */
-    P.caixa(0.4, 0.26, 0.32, 0, 0.27, -0.42, K.tecido(0x1f2937), { r: 0.04 }); P.caixa(0.36, 0.06, 0.04, 0, 0.36, -0.27, K.plastico(0x111111, 0.5), { r: 0.01 });   /* cesto */
-  }
+  function cortador(P, c, s) { window.CortadorGrama377.build(P, c, s); }   /* [377ª] refeitos em js/objetos/cortador-grama-377.js */
   CC.reg('cortador-grama', { rotulo: 'Cortador de grama (4 rodas, flutuante)', icone: '🌱', cat: 'jardim', ligarSemParte: true, modelos: {
-    gasolina: { rotulo: 'Cortador de grama a gasolina 4 rodas (corte 46 cm, cesto 55 L)', info: 'E liga: a lâmina gira.', w: 0.56, d: 1.05, h: 1.0, build: (P, c) => cortador(P, c, { tipo: 'gasolina' }) },
-    eletrico: { rotulo: 'Cortador de grama elétrico 4 rodas 1800 W (cabo laranja)', w: 0.56, d: 1.05, h: 1.0, build: (P, c) => cortador(P, c, { tipo: 'eletrico', cor: 0x2563eb }) },
-    flutuante: { rotulo: 'Cortador de grama FLUTUANTE (hover, colchão de ar, Ø 40 cm)', info: 'Sem rodas: a ventoinha ergue o deck num colchão de ar e ele desliza em qualquer direção.', w: 0.42, d: 1.0, h: 1.0, build: (P, c) => cortador(P, c, { tipo: 'flutuante' }) },
+    gasolina: { rotulo: 'Cortador de grama a gasolina 4 rodas (corte 46 cm, cesto 55 L)', info: 'E liga: a lâmina gira e a alavanca de segurança encosta no punho.', w: 0.6, d: 1.29, h: 1.01, build: (P, c) => cortador(P, c, { tipo: 'gasolina' }) },
+    eletrico: { rotulo: 'Cortador de grama elétrico 4 rodas 1800 W (cabo laranja)', w: 0.6, d: 1.29, h: 1.01, build: (P, c) => cortador(P, c, { tipo: 'eletrico', cor: 0x2563eb }) },
+    flutuante: { rotulo: 'Cortador de grama FLUTUANTE (hover, colchão de ar, Ø 40 cm)', info: 'Sem rodas: a ventoinha ergue o deck num colchão de ar e ele desliza em qualquer direção.', w: 0.4, d: 0.93, h: 0.97, build: (P, c) => cortador(P, c, { tipo: 'flutuante' }) },
   } });
   CC.ligavel('cortador-grama', ['ligar o cortador', 'desligar o cortador']);
 
   // ═════════════════════════════════════ MURO / PORTÃO DE METAL / TELA DE PROTEÇÃO ═════════════════════════════════════
   const grade = (K) => K.pintado(0x1f2937);
   function texReboco(K, cor) { return K.textura('reboco281' + cor, (g, w, h) => { g.fillStyle = cor; g.fillRect(0, 0, w, h); for (let i = 0; i < 2500; i++) { g.fillStyle = Math.random() < 0.5 ? 'rgba(0,0,0,.05)' : 'rgba(255,255,255,.06)'; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); } }, 256, 256, { roughness: 0.95 }); }
-  function texTijoloAp(K) { return K.textura('tijap281', (g, w, h) => { g.fillStyle = '#c9c1b2'; g.fillRect(0, 0, w, h); const bh = h / 8, bw = w / 2; for (let r = 0; r < 8; r++) for (let k = -1; k < 3; k++) { const x = k * bw + (r % 2 ? bw / 2 : 0); g.fillStyle = ['#a8532f', '#b5603a', '#9a4a2a', '#b86b45'][(r * 3 + k + 8) % 4]; g.fillRect(x + 2, r * bh + 2, bw - 4, bh - 4); } }, 256, 256, { roughness: 0.9 }); }
-  function texBloco(K) { return K.textura('bloco281', (g, w, h) => { g.fillStyle = '#7a7d80'; g.fillRect(0, 0, w, h); for (let r = 0; r < 4; r++) for (let k = -1; k < 3; k++) { const x = k * w / 2 + (r % 2 ? w / 4 : 0); g.fillStyle = '#9ca3a8'; g.fillRect(x + 3, r * h / 4 + 3, w / 2 - 6, h / 4 - 6); } for (let i = 0; i < 2000; i++) { g.fillStyle = 'rgba(0,0,0,.08)'; g.fillRect(Math.random() * w, Math.random() * h, 1, 1); } }, 256, 256, { roughness: 0.95 }); }
+  /* [378ª] "partes incoerentes": o desenho era esticado de ponta a ponta do muro (tijolo de 1,5 m, bloco de 1,5 × 0,5 m). Agora ele vale em metros:
+     tijolo de 24 × 6,5 cm e bloco de 39 × 19 cm, com a junta, em qualquer comprimento */
+  const texM281 = (c, chave, des, tu, tv, ex) => (window.ObjDet && ObjDet.texMetro ? ObjDet.texMetro(c, chave, des, tu, tv, ex) : c.K.textura(chave, des, 256, 256, ex));
+  function texTijoloAp(c) { return texM281(c, 'tijap281', (g, w, h) => { g.fillStyle = '#c9c1b2'; g.fillRect(0, 0, w, h); const bh = h / 8, bw = w / 2; for (let r = 0; r < 8; r++) for (let k = -1; k < 3; k++) { const x = k * bw + (r % 2 ? bw / 2 : 0); g.fillStyle = ['#a8532f', '#b5603a', '#9a4a2a', '#b86b45'][(r * 3 + k + 8) % 4]; g.fillRect(x + 2, r * bh + 2, bw - 4, bh - 4); } }, 0.5, 0.56, { roughness: 0.9 }); }
+  function texBloco(c) { return texM281(c, 'bloco281', (g, w, h) => { g.fillStyle = '#7a7d80'; g.fillRect(0, 0, w, h); for (let r = 0; r < 4; r++) for (let k = -1; k < 3; k++) { const x = k * w / 2 + (r % 2 ? w / 4 : 0); g.fillStyle = '#9ca3a8'; g.fillRect(x + 3, r * h / 4 + 3, w / 2 - 6, h / 4 - 6); } for (let i = 0; i < 2000; i++) { g.fillStyle = 'rgba(0,0,0,.08)'; g.fillRect(Math.random() * w, Math.random() * h, 1, 1); } }, 0.8, 0.8, { roughness: 0.95 }); }
   function grades(Q, K, W, y0, H, z, passo, ponteira) { const m = grade(K); Q.caixa(W, 0.03, 0.03, 0, y0 + 0.015, z, m); Q.caixa(W, 0.03, 0.03, 0, y0 + H - 0.015, z, m); for (let x = -W / 2 + passo / 2; x < W / 2; x += passo) { Q.caixa(0.016, H, 0.016, x, y0 + H / 2, z, m); if (ponteira) Q.cil(0.012, 0.0005, 0.06, x, y0 + H + 0.03, z, m, { seg: 4 }); } }
   function muro(P, c, s) {
     const { K } = c, W = c.W || 3, H = c.H || 2, E = s.e || 0.15, nP = Math.max(2, Math.round(W / 3) + 1);
-    const mat = s.tipo === 'tijolo' ? texTijoloAp(K) : s.tipo === 'bloco' ? texBloco(K) : s.tipo === 'premoldado' ? K.pintado(0xa3a3a3) : texReboco(K, s.cor || '#e7e0d1');
+    const mat = s.tipo === 'tijolo' ? texTijoloAp(c) : s.tipo === 'bloco' ? texBloco(c) : s.tipo === 'premoldado' ? K.pintado(0xa3a3a3) : texReboco(K, s.cor || '#e7e0d1');
     const hParede = s.tipo === 'meio_grade' || s.tipo === 'gradil' ? (s.tipo === 'gradil' ? 0.6 : H / 2) : H;
     const vao = s.portao ? 1.0 : 0;
     const trecho = (x0, x1) => { const w = x1 - x0; if (w < 0.01) return; P.caixa(w, hParede, E, (x0 + x1) / 2, hParede / 2, 0, mat); P.caixa(w + 0.04, 0.04, E + 0.05, (x0 + x1) / 2, hParede + 0.02, 0, s.tipo === 'premoldado' ? K.pintado(0x8a8a8a) : K.plastico(0xd6d3d1, 0.8)); if (hParede < H) P.sub((x0 + x1) / 2, 0, 0, {}, (Q) => grades(Q, K, w, hParede + 0.04, H - hParede - 0.04, 0, 0.12, s.ponteira !== false)); };   /* grade centrada no trecho */
@@ -402,7 +385,7 @@
         const aco = s.bike ? K.metal(0xc0c4c8, 0.2) : K.metal(0x9ca3af, 0.25);
         Q.cil(rA, rA, L * 0.86, 0, 0, 0, aco, { seg: 48, aberto: true }); Q.cil(rA * 0.3, rA * 0.3, L * 0.5, 0, 0.0, 0, aco, { seg: 24 });   /* tala e cubo */
         if (s.bike) for (let i = 0; i < 36; i++) { const a = i / 36 * TAU; Q.tubo([[0, (i % 2 ? 1 : -1) * 0.03, 0], [Math.cos(a) * rA, 0, Math.sin(a) * rA]], 0.0009, aco, { seg: 4 }); }
-        else { Q.add(new c.T.RingGeometry(rA * 0.32, rA * 0.98, 48), aco, 0, L * 0.2, 0, { rx: -Math.PI / 2 }); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; Q.cil(0.006, 0.006, 0.02, Math.cos(a) * rA * 0.22, L * 0.25, Math.sin(a) * rA * 0.22, K.cromo(), { seg: 6 }); Q.caixa(rA * 0.55, 0.012, 0.04, Math.cos(a) * rA * 0.62, L * 0.21, Math.sin(a) * rA * 0.62, K.plastico(0x0b0b0b, 0.6), { ry: -a }); } }   /* disco com 5 furos de alívio e 5 parafusos */
+        else { Q.torno([[rA * 0.29, -0.004], [rA * 0.99, -0.004], [rA * 0.99, 0.004], [rA * 0.29, 0.004], [rA * 0.29, -0.004]], 0, L * 0.2, 0, aco, { seg: 48 });   /* [378ª] disco com espessura: por trás a roda não tinha disco, só os cinco vãos soltos */ for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; Q.cil(0.006, 0.006, 0.02, Math.cos(a) * rA * 0.22, L * 0.25, Math.sin(a) * rA * 0.22, K.cromo(), { seg: 6 }); Q.caixa(rA * 0.55, 0.012, 0.04, Math.cos(a) * rA * 0.62, L * 0.2, Math.sin(a) * rA * 0.62, K.plastico(0x0b0b0b, 0.6), { ry: -a }); } }   /* disco com 5 furos de alívio e 5 parafusos */
       }
     });
   }

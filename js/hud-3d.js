@@ -14,6 +14,12 @@
   const st = { itens: {}, tudoOculto: false, carregado: false };
   const getS = async (k, d) => { try { return window.DB && DB.getSetting ? await DB.getSetting(k, d) : d; } catch (e) { return d; } };
   const setS = (k, v) => { try { if (window.DB && DB.setSetting) DB.setSetting(k, v); } catch (e) { /* ignora */ } };
+  /* [362ª] "Na versão de celular, tirar a tela de informações (F8)": no celular o rodapé de informações do 3D (Yaw, x/y/z, objetos, faces, fps)
+     não aparece — ocupava a tela pequena e lá não há tecla F8 para escondê-lo. No PC continua como era (F8 oculta/mostra). */
+  const celular362 = () => { try { return !!(window.Utils && Utils.isMobileDevice && Utils.isMobileDevice()); } catch (e) { return false; } };
+  /* [368ª] "o botão 'i' (de informação) deve ser o equivalente a pressionar o F8 no PC, não apenas dar uma notificação sobre o F8": no celular
+     as informações NÃO são mais escondidas à força — o ℹ️ (js/celular-348.js) mostra/esconde de verdade. Começam escondidas no celular
+     (tela limpa), só na 1ª vez; depois vale a escolha. */
   const visivel = (id) => !st.tudoOculto && st.itens[id] !== false;
   function aplicar() {
     const V = window.View3D, c = V && V._container; if (!c) return;
@@ -39,7 +45,14 @@
     resEl.querySelector('span').textContent = m.w + ' × ' + m.h + ' px · ' + m.pct + ' % da tela' + (m.motivo ? ' · ' + m.motivo : '');
   }
   setInterval(() => { try { resolucao(); } catch (e) { /* ignora */ } }, 500);
-  function alternarTudo() { st.tudoOculto = !st.tudoOculto; salvar(); try { Utils.toast(st.tudoOculto ? '📊 Rodapé do 3D oculto (F8 mostra de novo).' : '📊 Rodapé do 3D visível (F8 oculta).', { duration: 1800 }); } catch (e) { /* ignora */ } }
+  function alternarTudo(origem) {
+    st.tudoOculto = !st.tudoOculto; salvar();
+    const porBotao = origem === 'botao' || celular362();   /* [368ª] pelo ℹ️ (ou no celular, sem F8) o aviso fala do botão */
+    const tq = celular362() ? 'toque' : 'clique';
+    try { Utils.toast(st.tudoOculto ? (porBotao ? 'ℹ️ Informações ocultas (' + tq + ' no ℹ️ para mostrar).' : '📊 Rodapé do 3D oculto (F8 mostra de novo).') : (porBotao ? 'ℹ️ Informações visíveis (' + tq + ' no ℹ️ para esconder; segure para escolher quais).' : '📊 Rodapé do 3D visível (F8 oculta).'), { duration: 1800 }); } catch (e) { /* ignora */ }
+  }
+  /** [368ª] liga/desliga uma informação (usado também pelas Configurações 3D › ℹ️ Informações (F8)) */
+  function definirItem(id, v) { st.itens[id] = !!v; if (v) st.tudoOculto = false; salvar(); }
   function fecharPainel() { const p = document.getElementById('hudV3d-painel'); if (p) p.remove(); aplicar(); }
   /** [253ª] "A janela que aparece deve poder ser movida (hoje fica fixa no canto inferior direito)": arrasta pelo cabeçalho; a posição fica
    *  guardada enquanto o app estiver aberto (reabrir volta ao mesmo lugar). Fica sempre dentro da área do 3D. */
@@ -91,6 +104,7 @@
       const r = await mount.apply(this, arguments);
       try {
         if (!st.carregado) { const s = await getS('v3dHudItens', null); if (s && typeof s === 'object') { st.itens = s.itens || {}; st.tudoOculto = !!s.tudoOculto; st.res350 = !!s.res350; } st.carregado = true; }
+        try { if (celular362() && !localStorage.getItem('info368cel')) { localStorage.setItem('info368cel', '1'); if (!st.tudoOculto) { st.tudoOculto = true; salvar(); } } } catch (e) { /* ignora */ }   /* [368ª] celular: começa com a tela limpa */
         const c = this._container, bar = this._v3dTopbar || c, ref = (bar && bar.querySelector('#v3d-subsolo')) || document.getElementById('v3d-subsolo');
         if (ref && !document.getElementById('v3d-hud')) { const b = document.createElement('button'); b.type = 'button'; b.className = 'icon-btn sm v3d-btn-ferr'; b.id = 'v3d-hud'; b.title = 'Info: abre (ou fecha) a janela que escolhe quais informações aparecem no rodapé, na parte de baixo da tela (hora, inclinação, X/Y/Z, mira, objetos e draw calls, fps). Fica amarelo com a janela aberta; a janela pode ser arrastada pelo título. Atalho F8 mostra/oculta o rodapé inteiro.'; b.textContent = 'ℹ️ Info'; ref.insertAdjacentElement('afterend', b); }
         aplicar();
@@ -100,11 +114,11 @@
     const unmount = V.unmount; V.unmount = function () { fecharPainel(); return unmount.apply(this, arguments); };
     document.addEventListener('click', (e) => { const b = e.target && e.target.closest && e.target.closest('#v3d-hud'); if (!b) return; e.stopPropagation(); abrirPainel(); }, true);
     document.addEventListener('keydown', (e) => {
-      if (e.key !== 'F8' || e.ctrlKey || e.altKey || e.metaKey) return; const Vv = window.View3D; if (!Vv || !Vv._container || !Vv._container.isConnected) return;
+      if (e.key !== 'F8' || e.ctrlKey || e.altKey || e.metaKey) return; if (e.target && e.target.closest && e.target.closest('.info368-ed')) return; const Vv = window.View3D; if (!Vv || !Vv._container || !Vv._container.isConnected) return;
       e.preventDefault(); alternarTudo();
     }, true);
     return true;
   }
   if (!instalar()) { const t = setInterval(() => { if (instalar()) clearInterval(t); }, 200); setTimeout(() => clearInterval(t), 20000); }
-  window.Hud3D = { ITENS, st, aplicar, abrirPainel, alternarTudo, visivel };
+  window.Hud3D = { ITENS, st, aplicar, abrirPainel, alternarTudo, visivel, definirItem };
 })();

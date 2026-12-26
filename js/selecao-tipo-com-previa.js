@@ -16,12 +16,27 @@
  */
 (function () {
   'use strict';
-  const ALVOS = '#porta-tipo, #janela-tipo, #obj-od-modelo, #toolctx-od-modelo';
+  const ALVOS = '#porta-tipo, #janela-tipo, #obj-od-modelo, #toolctx-od-modelo, #obj-padrao, #f281-baixo, #f284-lados';
+  /* [375ª D] "na seção 'Desenho de referência', para cada opção, deve apresentar um render de exemplo, assim como o campo Tipo […]. Deve ser para
+     aquele tipo de objeto com a textura aplicada nele." — uma cópia do piso/teto do painel (mesma cor, espessura, bordas e configuração do
+     desenho; no máximo 3 × 3 m, para a textura aparecer) com a opção aplicada: em cima, embaixo (vista de baixo) ou nas laterais. */
+  const TEXT375 = { 'obj-padrao': 'padrao', 'f281-baixo': 'padraoBaixo', 'f284-lados': 'padraoLados' };
+  const semCopia = /^(id|x|y|angulo|elevacao|layerId|grupo|grupoId|assado|fusaoId|visibility|historico|pisoPoligono|recortes|furos|nome|_.*)$/;
+  function alvoTextura375(sel, v) {
+    const pn = sel.closest('.map2d-props-panel, .map-panel, [data-entity-id]'), id = pn && pn.dataset && pn.dataset.entityId; let o = null;
+    for (const m of [window.MapView && MapView._map, window.View3D && View3D._map].filter(Boolean)) { o = (m.objects || []).find((x) => x && String(x.id) === String(id)); if (o) break; } if (!o) return null;
+    const c = {}; Object.keys(o).forEach((k) => { if (semCopia.test(k)) return; try { c[k] = o[k] && typeof o[k] === 'object' ? JSON.parse(JSON.stringify(o[k])) : o[k]; } catch (e) { /* ignora */ } });
+    c.largura = Math.min(+o.largura || 3, 3); c.profundidade = Math.min(+o.profundidade || 3, 3); c[TEXT375[sel.id]] = v; if (sel.id === 'obj-padrao') c.acabamento = v === 'lajota60' ? 'lajota' : 'liso';
+    const teto = /^teto/.test(o.tipo), baixo = sel.id === 'f281-baixo' || (teto && sel.id === 'obj-padrao'); if (baixo) c.elevacao = 12; if (sel.id === 'f284-lados') { c.largura = Math.min(c.largura, 1); c.profundidade = Math.min(c.profundidade, 0.8); }
+    let h = 0; const s = JSON.stringify(c); for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
+    return { chave: 'tex|' + o.tipo + '|' + sel.id + '|' + v + '|' + h + '|' + versao(), tipo: o.tipo, op: { campos: c, vista: 'tres_quartos', dir: baixo ? [0.6, -0.75, 0.9] : sel.id === 'f284-lados' ? [0.7, 0.22, 1] : [0.5, 1, 0.8] } };
+  }
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const versao = () => (window.Utils && Utils.APP_VERSION) || '';
 
   /** o que fotografar para a opção `v` do <select> `sel` → { chave, tipo, op } ou null (sem render: Personalizado etc.) */
   function alvoDe(sel, v) {
+    if (TEXT375[sel.id]) return alvoTextura375(sel, v);
     if (!v || v.indexOf('__') === 0 || /personaliz/i.test(v)) return null;
     if (sel.id === 'porta-tipo' || sel.id === 'janela-tipo') {
       const kind = sel.id === 'porta-tipo' ? 'porta' : 'janela', TT = kind === 'porta' ? window.DOOR_TYPES : window.WINDOW_TYPES;

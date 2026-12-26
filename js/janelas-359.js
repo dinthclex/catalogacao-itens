@@ -42,7 +42,11 @@
   /* [361ª] c.abre[i]: cada folha pode ser fixa ou abrir (maxim-ar); sem a lista, só a de cima abre (com a armação) — o de antes */
   function cfgV(j) { const c = Object.assign({}, VPAD, (j && j.vert359) || {}); c.folhas = cl(Math.round(num(c.folhas, 2)), 1, 3); ['alturas', 'fosco', 'papel'].forEach((k) => { c[k] = Array.from({ length: 3 }, (_, i) => (Array.isArray(c[k]) && c[k][i] != null ? c[k][i] : VPAD[k][i])); }); c.abre = Array.from({ length: 3 }, (_, i) => (Array.isArray(c.abre) && c.abre[i] != null ? !!c.abre[i] : (i === c.folhas - 1 && !!c.armacao))); return c; }
   /** [361ª] aletas da veneziana (Janela 13): quantidade, ângulo, largura (profundidade), espessura e formato */
-  function cfgAletas(j) { const a = (j && j.aletas361) || {}; return { n: cl(Math.round(num(a.n, 15)), 3, 60), ang: cl(num(a.ang, 45), -80, 80), larg: a.larg != null && a.larg !== '' ? cl(num(a.larg, 0.03), 0.008, 0.12) : null, esp: cl(num(a.esp, 0.0015), 0.0008, 0.01), formato: a.formato || 'reta' }; }
+  function cfgAletas(j) { const a = (j && j.aletas361) || {}; return { n: cl(Math.round(num(a.n, 15)), 3, 60), ang: cl(num(a.ang, 45), -89, 89), larg: a.larg != null && a.larg !== '' ? cl(num(a.larg, 0.03), 0.008, 0.2) : null, esp: cl(num(a.esp, 0.0015), 0.0008, 0.02), formato: a.formato || 'reta',
+    /* [363ª D] "deve se ter um controle mais detalhado delas como inclinação, formato, dobras para um lado ou para o outro, posição de deslocamento
+     * (mais para frente ou mais para trás) e outros controles" — dobra (nenhuma | frente | tras | ambas), dobraLado (baixo | cima), dobraLarg,
+     * dobraAng (0° = reta na mesma direção da aleta … 90° = em ângulo reto), desloc (−10…+10 cm; + = para dentro), margem em cima/embaixo, cor própria */
+    dobra: a.dobra || 'nenhuma', dobraLado: a.dobraLado === 'cima' ? 'cima' : 'baixo', dobraLarg: cl(num(a.dobraLarg, 0.006), 0.001, 0.05), dobraAng: cl(num(a.dobraAng, 90), 0, 180), desloc: cl(num(a.desloc, 0), -0.1, 0.1), margem: cl(num(a.margem, 0), 0, 0.2), cor: a.cor || null }; }
   /** frações das alturas das folhas (de baixo para cima), somando 1 */
   function fracoes(c) { const n = c.folhas; if (n === 1) return [1]; const a = c.alturas.slice(0, n).map((v) => Math.max(0.05, num(v, 1 / n))); const s = a.reduce((x, y) => x + y, 0); return a.map((v) => v / s); }
 
@@ -85,12 +89,28 @@
       anel(w2, h2, b2, d0 - 0.012, z2, matE);
       /* [361ª] "a folha preta atrás deve ser opcional, por padrão desativada. Deve se ter um controle das aletas da veneziana, o seu ângulo,
          dimensões e formatos." — el.fundo361 (folha escura atrás) e el.aletas361 { n, ang (°), larg, esp, formato: reta | z | curva } */
-      const A = cfgAletas(el), wl = w2 - 2 * b2, hl = h2 - 2 * b2, n = A.n, passo = hl / n, larg = A.larg != null ? A.larg : Math.min(d0 * 0.8, passo * 1.45), rx = -A.ang * Math.PI / 180;
-      for (let i = 0; i < n; i++) {
-        const yc = H / 2 - hl / 2 + passo * (i + 0.5), mm = i % 2 ? mat : matE;
-        if (A.formato === 'curva') { const g = new T.Group(); g.position.set(0, yc, z3 - larg * 0.35); g.rotation.x = rx; raiz.add(g); const R0 = larg * 0.9, geo = new T.CylinderGeometry(R0, R0, wl + 0.002, 16, 1, true, -0.55, 1.1); const m = new T.Mesh(geo, mm); m.rotation.z = Math.PI / 2; m.position.y = -R0 * 0.85; m.scale.set(1, 1, 1); g.add(m); if (m.material && m.material.side != null) { m.material = m.material.clone(); m.material.side = T.DoubleSide; } }
-        else if (A.formato === 'z') { const g = new T.Group(); g.position.set(0, yc, z3 - larg * 0.35); g.rotation.x = rx; raiz.add(g); F.caixa(g, wl + 0.002, A.esp, larg * 0.7, 0, 0, 0, mm); F.caixa(g, wl + 0.002, larg * 0.22, A.esp, 0, larg * 0.11, larg * 0.35, mm); F.caixa(g, wl + 0.002, larg * 0.22, A.esp, 0, -larg * 0.11, -larg * 0.35, mm); }
-        else { const c = F.caixa(raiz, wl + 0.002, A.esp, larg, 0, yc, z3 - larg * 0.35, mm); c.rotation.x = rx; }
+      const A = cfgAletas(el), wl = w2 - 2 * b2, hl = h2 - 2 * b2 - 2 * A.margem, n = A.n, passo = hl / n, larg = A.larg != null ? A.larg : Math.min(d0 * 0.8, passo * 1.45), rx = -A.ang * Math.PI / 180;
+      const matA = A.cor && !wf ? new T.MeshStandardMaterial({ color: parseInt(String(A.cor).replace('#', ''), 16) || 0xe2ddcf, roughness: 0.45, metalness: 0.4 }) : null;
+      const dobras = (g, mm) => {   /* [363ª D] abas dobradas ao longo da borda da aleta (frente = lado de fora, −z) */
+        if (A.dobra === 'nenhuma') return; const s0 = A.dobraLado === 'cima' ? 1 : -1, ang = A.dobraAng * Math.PI / 180;
+        (A.dobra === 'ambas' ? [-1, 1] : [A.dobra === 'tras' ? 1 : -1]).forEach((zs) => {
+          const p = new T.Group(); p.position.set(0, 0, zs * larg / 2); p.rotation.x = -zs * s0 * ang; g.add(p);
+          F.caixa(p, wl + 0.002, A.esp, A.dobraLarg, 0, 0, zs * A.dobraLarg / 2, mm);
+        });
+      };
+      /* [366ª] perfis novos de aleta (dobrada em Z, pingadeira, calha, V, curva) com inclinação, espaçamento e dobras — js/aletas-366.js */
+      const al366 = window.Aletas366 && Aletas366.ativo(el);
+      if (al366) { const h0 = h2 - 2 * b2; Aletas366.montar(T, raiz, el, wf ? mat : (matA || mat), { w: wl + 0.002, hl: h0, yBase: H / 2 - h0 / 2, zc: z3 - larg * 0.35, prof: larg, sinalFora: -1, base: { n: A.n, ang: A.ang, larg: A.larg, esp: A.esp, desloc: A.desloc, margem: A.margem } }); }
+      for (let i = 0; i < (al366 ? 0 : n); i++) {
+        const yc = H / 2 - hl / 2 + passo * (i + 0.5), mm = matA || (i % 2 ? mat : matE);
+        if (A.formato === 'reta' || A.formato === 'v') {
+          const g = new T.Group(); g.position.set(0, yc, z3 - larg * 0.35 + A.desloc); g.rotation.x = rx; raiz.add(g);
+          if (A.formato === 'v') { [-1, 1].forEach((k) => { const q = new T.Group(); q.rotation.x = k * 0.35; g.add(q); F.caixa(q, wl + 0.002, A.esp, larg / 2 + A.esp, 0, 0, k * larg / 4, mm); }); }
+          else F.caixa(g, wl + 0.002, A.esp, larg, 0, 0, 0, mm);
+          dobras(g, mm); continue;
+        }
+        if (A.formato === 'curva') { const g = new T.Group(); g.position.set(0, yc, z3 - larg * 0.35 + A.desloc); g.rotation.x = rx; raiz.add(g); const R0 = larg * 0.9, geo = new T.CylinderGeometry(R0, R0, wl + 0.002, 16, 1, true, -0.55, 1.1); const m = new T.Mesh(geo, mm); m.rotation.z = Math.PI / 2; m.position.y = -R0 * 0.85; m.scale.set(1, 1, 1); g.add(m); if (m.material && m.material.side != null) { m.material = m.material.clone(); m.material.side = T.DoubleSide; } }
+        else if (A.formato === 'z') { const g = new T.Group(); g.position.set(0, yc, z3 - larg * 0.35 + A.desloc); g.rotation.x = rx; raiz.add(g); F.caixa(g, wl + 0.002, A.esp, larg * 0.7, 0, 0, 0, mm); F.caixa(g, wl + 0.002, larg * 0.22, A.esp, 0, larg * 0.11, larg * 0.35, mm); F.caixa(g, wl + 0.002, larg * 0.22, A.esp, 0, -larg * 0.11, -larg * 0.35, mm); }
       }
       if (el.fundo361) F.caixa(raiz, wl, hl, 0.002, 0, H / 2, z3 - d0 * 0.75, borr).material = wf ? mat : new T.MeshBasicMaterial({ color: 0x0b0c0d });   /* o escuro de trás das aletas (opcional) */
     } else if (el.tipo === 'aluminio_canelado359') {

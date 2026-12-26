@@ -356,18 +356,57 @@
     const lado = V.dot(d, V.cross(m, V.mul(a, -1)));   // olhando a tampa de frente, com a 1ª via chegando: + = esquerda
     return lado > 0 ? 'LL' : 'LR';
   }
-  /** CONDULETE (alumínio injetado ou PVC): corpo retangular + tampa + bocas roscadas nas vias. Devolve o alcance (centro → ponta da boca) por direção. */
+  /** Chapa retangular (centro C da face de FORA, eixos u e v, normal n para fora, meias-medidas hu × hv) com um furo redondo de raio r a `dv` do centro
+   *  no eixo v: as duas faces, a borda do furo e nada mais (as bordas de fora encostam nas chapas vizinhas). r = 0 → sem furo. */
+  function chapaFuro(mb, mat, C, u, v, n, hu, hv, esp, r, dv, segs) {
+    const at = (x, y, z) => V.add(C, V.add(V.add(V.mul(u, x), V.mul(v, y)), V.mul(n, -z))), face = (a, b, c, d) => { mb.quad(mat, at(a[0], a[1], 0), at(b[0], b[1], 0), at(c[0], c[1], 0), at(d[0], d[1], 0)); mb.quad(mat, at(d[0], d[1], esp), at(c[0], c[1], esp), at(b[0], b[1], esp), at(a[0], a[1], esp)); };
+    if (!(r > 0)) { face([-hu, -hv], [hu, -hv], [hu, hv], [-hu, hv]); return; }
+    const N = Math.max(16, segs || 20), ang = []; for (let i = 0; i < N; i++) ang.push(i / N * Math.PI * 2 - Math.PI);
+    [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(([a, b]) => ang.push(Math.atan2(b * hv - dv, a * hu))); ang.sort((a, b) => a - b);
+    const bor = (g) => { const c = Math.cos(g), s = Math.sin(g), kx = Math.abs(c) < 1e-9 ? 1e9 : hu / Math.abs(c), ky = Math.abs(s) < 1e-9 ? 1e9 : ((s > 0 ? hv - dv : hv + dv) / Math.abs(s)), k = Math.min(kx, ky); return [c * k, dv + s * k]; };
+    for (let i = 0; i < ang.length; i++) {
+      const g0 = ang[i], g1 = i + 1 < ang.length ? ang[i + 1] : ang[0] + Math.PI * 2; if (g1 - g0 < 1e-6) continue;
+      const a = [Math.cos(g0) * r, dv + Math.sin(g0) * r], b = [Math.cos(g1) * r, dv + Math.sin(g1) * r]; face(a, bor(g0), bor(g1), b);
+      mb.quad(mat, at(a[0], a[1], 0), at(b[0], b[1], 0), at(b[0], b[1], esp), at(a[0], a[1], esp));   // borda do furo
+    }
+    mb._pegada([at(-hu, -hv, 0), at(hu, -hv, 0), at(hu, hv, 0), at(-hu, hv, 0)]);
+  }
+  /** Contorno de retângulo com os cantos arredondados (hx × hy, raio r), anti-horário; n pontos por canto. */
+  function contornoArred(hx, hy, r, n) { const o = []; [[1, 1, 0], [-1, 1, 1], [-1, -1, 2], [1, -1, 3]].forEach(([a, b, q]) => { for (let i = 0; i <= n; i++) { const g = (q + i / n) * Math.PI / 2; o.push([a * (hx - r) + Math.cos(g) * r, b * (hy - r) + Math.sin(g) * r]); } }); return o; }
+
+  /** CONDULETE (alumínio injetado ou PVC). Devolve o alcance (centro → ponta da boca) por direção.
+   *  [377ª] "deve ser possível tirar a tampa (desparafusando e parafusando os parafusos), deve ter um interior e aberturas verdadeiras" — o corpo era um
+   *  bloco maciço com as bocas encostadas por fora. Agora é uma caixa oca (paredes de 2,8 mm) com um furo de verdade em cada via, e a tampa e os 2
+   *  parafusos são partes soltas (mb.partes377), que js/objetos/condulete-tampa-377.js move (E no Ver em 3D). */
   function pecaCondulete(mb, c, P0, dirs, m) {
     const D = c.D, a = dirs.length ? dirs[0] : [1, 0, 0];
     m = V.norm(V.perp(m || UP, a, V.perp([0, 1, 0], a, [0, 0, 1])));
     const s = V.norm(V.cross(m, a)), hl = Math.max(0.045, 1.1 * D + 0.025), hw = D / 2 + 0.014, hb = D / 2 + 0.008, ht = D / 2 + 0.012, mat = c.material === 'metal' ? 'tb:condMetal' : 'tb:condPvc';
-    const cz = (ht - hb) / 2;
-    mb.caixa(mat, V.add(P0, V.mul(m, cz)), a, s, m, hl, hw, (ht + hb) / 2);
-    mb.caixa('tb:tampa', V.add(P0, V.mul(m, ht + 0.0015)), a, s, m, hl + 0.002, hw + 0.002, 0.0015);   // tampa
-    [-1, 1].forEach((k) => mb.cilindro('tb:paraf', V.add(P0, V.add(V.mul(a, k * (hl - 0.008)), V.mul(m, ht + 0.003))), V.add(P0, V.add(V.mul(a, k * (hl - 0.008)), V.mul(m, ht + 0.005))), 0.003, 6, true));
+    const ep = 0.0028, rc = 0.011, N = 5, cz = (ht - hb) / 2, hz = (ht + hb) / 2, at = (x, y, z) => V.add(P0, V.add(V.add(V.mul(a, x), V.mul(s, y)), V.mul(m, z))), via = (d) => dirs.some((q) => V.dot(q, d) > 0.7), rF = D / 2, nm = V.mul(m, -1);
+    [[a, s, hl, hw], [V.mul(a, -1), V.mul(s, -1), hl, hw], [s, V.mul(a, -1), hw, hl], [V.mul(s, -1), a, hw, hl]].forEach(([n, u, dist, larg]) => chapaFuro(mb, mat, V.add(P0, V.add(V.mul(n, dist), V.mul(m, cz))), u, m, n, larg - rc, hz, ep, via(n) ? rF : 0, -cz, SEG(c)));   // 4 paredes
+    const ce = contornoArred(hl, hw, rc, N), ci = contornoArred(hl - ep, hw - ep, rc - ep, N), nq = ce.length;
+    for (let q = 0; q < 4; q++) for (let i = 0; i < N; i++) {   // 4 cantos arredondados, por fora e por dentro
+      const k = q * (N + 1) + i, A = ce[k], B = ce[k + 1], E = ci[k], F = ci[k + 1], g0 = (q + i / N) * Math.PI / 2, g1 = (q + (i + 1) / N) * Math.PI / 2, n0 = V.add(V.mul(a, Math.cos(g0)), V.mul(s, Math.sin(g0))), n1 = V.add(V.mul(a, Math.cos(g1)), V.mul(s, Math.sin(g1)));
+      mb.quad(mat, at(A[0], A[1], -hb), at(B[0], B[1], -hb), at(B[0], B[1], ht), at(A[0], A[1], ht), null, [n0, n1, n1, n0]);
+      mb.quad(mat, at(F[0], F[1], -hb), at(E[0], E[1], -hb), at(E[0], E[1], ht), at(F[0], F[1], ht), null, [V.mul(n1, -1), V.mul(n0, -1), V.mul(n0, -1), V.mul(n1, -1)]);
+    }
+    for (let i = 0; i < nq; i++) { const A = ce[i], B = ce[(i + 1) % nq], E = ci[i], F = ci[(i + 1) % nq]; mb.quad(mat, at(A[0], A[1], ht), at(B[0], B[1], ht), at(F[0], F[1], ht), at(E[0], E[1], ht)); }   // borda de cima
+    chapaFuro(mb, mat, at(0, 0, -hb), s, a, nm, hw, hl - rc, ep, via(nm) ? rF : 0, 0, SEG(c));   // fundo: miolo (com a via traseira, quando há) + as duas pontas arredondadas
+    [1, -1].forEach((k) => { const L = ce.filter((p) => p[0] * k > hl - rc - 1e-9); for (let i = 1; i < L.length - 1; i++) { mb.tri(mat, at(L[0][0], L[0][1], -hb), at(L[i + 1][0], L[i + 1][1], -hb), at(L[i][0], L[i][1], -hb)); mb.tri(mat, at(L[0][0], L[0][1], ep - hb), at(L[i][0], L[i][1], ep - hb), at(L[i + 1][0], L[i + 1][1], ep - hb)); } });
+    // as duas torres roscadas onde os parafusos entram (acima da passagem dos fios)
+    const xf = hl - 0.0085, zt = D / 2 + 0.0012; [-1, 1].forEach((k) => { mb.caixa(mat, at(k * (xf + 0.0018), 0, (zt + ht - 0.0006) / 2), a, s, m, 0.0062, 0.0058, (ht - 0.0006 - zt) / 2); mb.cilindro('tb:furo', at(k * xf, 0, ht - 0.0007), at(k * xf, 0, ht - 0.0004), 0.0017, 10, true); });
     const alc = (d) => (Math.abs(V.dot(d, a)) > 0.7 ? hl : Math.abs(V.dot(d, s)) > 0.7 ? hw : hb) + 0.018;
-    dirs.forEach((d) => { const r0 = alc(d) - 0.018; tubo(mb, mat, V.add(P0, V.mul(d, r0 - 0.002)), V.add(P0, V.mul(d, r0 + 0.018)), D / 2 + 0.006, D / 2, SEG(c)); });
+    dirs.forEach((d) => { const r0 = alc(d) - 0.018; tubo(mb, mat, V.add(P0, V.mul(d, r0 - 0.0004)), V.add(P0, V.mul(d, r0 + 0.018)), D / 2 + 0.006, D / 2, SEG(c)); [0.007, 0.0135].forEach((q) => tubo(mb, mat, V.add(P0, V.mul(d, r0 + q)), V.add(P0, V.mul(d, r0 + q + 0.003)), D / 2 + 0.0068, D / 2 + 0.005, SEG(c))); });
+    (mb.partes377 = mb.partes377 || []).push({ tipo: 'condulete', p: P0.slice(), a, s, m, hl, hw, ht, xf, rc }); if (mb._expande) mb._expande(at(0, 0, ht + 0.0055));
     return { alcance: alc, tipo: tipoCondulete(dirs, m) };
+  }
+  /** Tampa e parafusos de um condulete (coordenadas próprias: x = comprimento, y = largura, z = para fora). */
+  function tampaCondulete(q) {
+    const K = window.CTKernel, X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1], t = new K.MeshBuilder(), hx = q.hl + 0.0012, hy = q.hw + 0.0012, r = q.rc + 0.001, f = (hx1, hy1, r1, z0, z1, mat) => { const c = contornoArred(hx1, hy1, r1, 5); t.placa(mat, c.map((p) => [p[0], p[1], z0]), Z, z1 - z0); };
+    f(hx, hy, r, 0, 0.0026, 'tb:tampa'); f(q.xf - 0.012, hy - 0.006, Math.max(0.002, r - 0.006), 0.0026, 0.0036, 'tb:tampa'); f(hx - 0.0045, hy - 0.0045, r - 0.0045, -0.0012, 0, 'tb:junta');
+    [-1, 1].forEach((k) => { for (let i = 0; i < 1; i++) t.cilindro('tb:furo', [k * q.xf, 0, 0.0026], [k * q.xf, 0, 0.00275], 0.0024, 12, true); });
+    const pf = () => { const b = new K.MeshBuilder(); b.cilindro('tb:paraf', [0, 0, -0.0115], [0, 0, 0.0002], 0.0014, 8, true); b.cilindro('tb:paraf', [0, 0, 0], [0, 0, 0.0021], 0.0036, 14, true); b.caixa('tb:furo', [0, 0, 0.00212], X, Y, Z, 0.0031, 0.0005, 0.00012); return b; };
+    return { tampa: t, parafusos: [pf(), pf()] };
   }
 
   /** ABRAÇADEIRA no ponto p do eixo do tubo (direção t), fixada na superfície na direção `para` (unitária) a `dist` do eixo.
@@ -400,25 +439,41 @@
   }
 
   // ─── acessórios hidráulicos (modelos estáticos) ───
-  function pecaCaixaDagua(mb, litros) {
-    const d = CAIXAS_DAGUA[litros] || CAIXAS_DAGUA[1000], [H, dT, dB] = d, hc = H * 0.82;
+  /* [378ª] "caixa de água, todos devem ser funcionais e ter água dentro, esvaziando e enchendo": a caixa era uma casca fechada, sem lado de dentro nem
+     entrada. Agora tem parede de 1,2 cm com a face de dentro, tampa que abre (fica encostada na caixa), entrada da boia, saída, ladrão e limpeza. */
+  function pecaCaixaDagua(mb, litros, aberta) {
+    const d = CAIXAS_DAGUA[litros] || CAIXAS_DAGUA[1000], [H, dT, dB] = d, hc = H * 0.82, e = 0.012, rE = dB / 2 + (dT / 2 - dB / 2) * 0.95, yE = hc * 0.95, rS = litros >= 1500 ? 0.025 : 0.016;
     revolucao(mb, 'tb:reserv', [0, 0, 0], [[0, 0], [dB / 2, 0], [dB / 2 + 0.01, 0.03], [dT / 2 - 0.02, hc - 0.03], [dT / 2, hc]], 32);
-    revolucao(mb, 'tb:reservTampa', [0, 0, 0], [[dT / 2 + 0.01, hc - 0.01], [dT / 2 + 0.01, hc + 0.03], [dT * 0.42, H - 0.05], [dT * 0.2, H - 0.01], [0, H]], 32);
-    // saída (flange/adaptador) na lateral de baixo
-    mb.cilindro('tb:conexao', [dB / 2 - 0.01, 0.09, 0], [dB / 2 + 0.06, 0.09, 0], 0.016, 12, true);
+    revolucao(mb, 'tb:reserv', [0, 0, 0], [[dT / 2, hc], [dT / 2 - e, hc], [dB / 2 + 0.01 - e, 0.03], [dB / 2 - e, e], [0, e]], 32);
+    const perf = [[dT / 2 + 0.01, hc - 0.01], [dT / 2 + 0.01, hc + 0.03], [dT * 0.42, H - 0.05], [dT * 0.2, H - 0.01], [0, H]];
+    if (!aberta) revolucao(mb, 'tb:reservTampa', [0, 0, 0], perf, 32);
+    else {   // tampa fora: em pé, encostada na lateral da caixa
+      const t = new K.MeshBuilder(), R = dT / 2 + 0.01, a = 78 / GRAUS, ca = Math.cos(a), sa = Math.sin(a);
+      revolucao(t, 'tb:reservTampa', [0, 0, 0], perf.map(([r, y]) => [r, y - hc + 0.01]), 32);
+      t.transformar([ca, sa, 0], [-sa, ca, 0], [0, 0, 1], [dT / 2 + 0.1 + R * ca, R * sa, 0]); mb.juntar(t);
+    }
+    // saída (flange/adaptador) na lateral de baixo, entrada da boia, ladrão e limpeza
+    mb.cilindro('tb:conexao', [dB / 2 - 0.03, 0.09, 0], [dB / 2 + 0.06, 0.09, 0], rS, 12, true);
+    mb.cilindro('tb:conexao', [-rE + 0.03, yE, 0], [-rE - 0.05, yE, 0], 0.0125, 12, true);
+    mb.cilindro('tb:conexao', [0, yE, -rE + 0.03], [0, yE, -rE - 0.05], 0.016, 12, true);
+    mb.cilindro('tb:conexao', [0, 0.05, dB / 2 - 0.02], [0, 0.05, dB / 2 + 0.05], 0.016, 12, true);
+    mb.cilindro('tb:metal', [-rE + 0.03, yE, 0], [-rE + 0.16, yE - 0.03, 0], 0.004, 6, true);   // haste da boia
+    mb.portas378 = [{ id: 'saida', p: [dB / 2 + 0.06, 0.09, 0], n: [1, 0, 0] }, { id: 'entrada', p: [-rE - 0.05, yE, 0], n: [-1, 0, 0] }, { id: 'limpeza', p: [0, 0.05, dB / 2 + 0.05], n: [0, 0, 1] }, { id: 'ladrao', p: [0, yE, -rE - 0.05], n: [0, 0, -1] }];
   }
-  function pecaRegistro(mb, c, tipo) {
+  function pecaRegistro(mb, c, tipo, fechado) {
     const D = c.D, r = D / 2 + 0.008, L = Math.max(0.06, 2.4 * D), M = tipo === 'retencao' ? 'tb:bronze' : 'tb:bronze';
     mb.cilindro(M, [-L / 2, 0, 0], [L / 2, 0, 0], r, 16, true);
     [-1, 1].forEach((k) => mb.cilindro(M, [k * (L / 2 - 0.006), 0, 0], [k * (L / 2 + 0.002), 0, 0], r * 1.18, 6, true));   // sextavados das roscas
     if (tipo === 'gaveta') {
       mb.cilindro(M, [0, 0, 0], [0, r + 0.035, 0], r * 0.75, 12, true);                   // castelo
-      mb.cilindro('tb:metal', [0, r + 0.035, 0], [0, r + 0.055, 0], 0.004, 8, true);      // haste
-      cinta(mb, 'tb:volante', [0, r + 0.056, 0], UP, [1, 0, 0], 0.028, 0.004, 0.006, Math.PI * 2, 24);   // volante
-      [0, Math.PI / 2].forEach((g) => mb.caixa('tb:volante', [0, r + 0.056, 0], [Math.cos(g), 0, Math.sin(g)], UP, [-Math.sin(g), 0, Math.cos(g)], 0.028, 0.003, 0.002));
+      const yv = r + (fechado ? 0.046 : 0.056);   // [378ª] fechado, a haste desce e o volante gira
+      mb.cilindro('tb:metal', [0, r + 0.035, 0], [0, yv, 0], 0.004, 8, true);      // haste
+      cinta(mb, 'tb:volante', [0, yv, 0], UP, [1, 0, 0], 0.028, 0.004, 0.006, Math.PI * 2, 24);   // volante
+      [0, Math.PI / 2].map((g) => g + (fechado ? 0.6 : 0)).forEach((g) => mb.caixa('tb:volante', [0, yv, 0], [Math.cos(g), 0, Math.sin(g)], UP, [-Math.sin(g), 0, Math.cos(g)], 0.028, 0.003, 0.002));
     } else if (tipo === 'esfera') {
       mb.cilindro(M, [0, 0, 0], [0, r + 0.012, 0], 0.006, 8, true);
-      mb.caixa('tb:alavanca', [0.045, r + 0.016, 0], [1, 0, 0], UP, [0, 0, 1], 0.05, 0.004, 0.009);
+      if (fechado) mb.caixa('tb:alavanca', [0, r + 0.016, 0.045], [0, 0, 1], UP, [1, 0, 0], 0.05, 0.004, 0.009);   // [378ª] fechado: a alavanca fica atravessada
+      else mb.caixa('tb:alavanca', [0.045, r + 0.016, 0], [1, 0, 0], UP, [0, 0, 1], 0.05, 0.004, 0.009);
     } else {   // retenção: corpo com tampa roscada e seta de fluxo
       mb.cilindro(M, [0, 0, 0], [0, r + 0.02, 0], r * 0.9, 6, true);
       mb.caixa('tb:alavanca', [0, r + 0.021, 0], [1, 0, 0], UP, [0, 0, 1], 0.014, 0.0008, 0.003);
@@ -479,16 +534,30 @@
       case 'tbTe': pecaTe(mb, c, O, [X, V.mul(X, -1), [0, 1, 0]], [c.D, c.D, c.D]); break;
       case 'tbReducao': { const lst = c.bitolas || [], i = Math.max(0, lst.indexOf(c.medida)), menor = c.bitolaDe ? c.bitolaDe(lst[Math.max(0, i - 1)]) : null; pecaReducao(mb, c, O, X, c.D, menor ? menor.D : c.D * 0.8); break; }
       case 'tbCap': pecaCap(mb, c, O, X); break;
-      case 'tbCaixaDagua': pecaCaixaDagua(mb, p.litros || 1000); break;
-      case 'tbRegistro': pecaRegistro(mb, c, p.tipo || 'gaveta'); break;
+      case 'tbCaixaDagua': pecaCaixaDagua(mb, p.litros || 1000, !!p.tampaAberta); break;
+      case 'tbRegistro': pecaRegistro(mb, c, p.tipo || 'gaveta', !!p.fechado); break;
       case 'tbDescarga': pecaDescarga(mb); break;
       case 'tbJoelhoAzul': { const ca = cAzul(p.de || 25); pecaJoelho(mb, ca, O, X, [0, 1, 0], ca.D, ca.D, { mat: 'tb:azul', latao: true }); break; }
       case 'tbLuvaAzul': { const ca = cAzul(p.de || 25), b = bolsa(ca); tubo(mb, 'tb:azul', [-b.Lb, 0, 0], [b.Lb, 0, 0], b.rb, ca.D / 2, s); tubo(mb, 'tb:latao', [0.001, 0, 0], [b.Lb, 0, 0], ca.D / 2 - 0.0005, ca.D * 0.32, s); break; }
       case 'tbTeAzul': { const ca = cAzul(p.de || 25); pecaTe(mb, Object.assign({}, ca), O, [X, V.mul(X, -1), [0, 1, 0]], [ca.D, ca.D, ca.D]); const b = bolsa(ca); tubo(mb, 'tb:latao', [0, ca.D * 0.55, 0], [0, ca.D * 0.55 + b.Lb, 0], ca.D / 2 - 0.0005, ca.D * 0.32, s); recolorir(mb, 'tb:conexao', 'tb:azul'); break; }
       default: tubo(mb, 'tb:corpo', O, [1, 0, 0], c.D / 2, c.Di / 2, s);
     }
-    const cx = (mb.min[0] + mb.max[0]) / 2, cz = (mb.min[2] + mb.max[2]) / 2, y0 = mb.min[1];
-    if (isFinite(cx)) mb.transformar([1, 0, 0], [0, 1, 0], [0, 0, 1], [-cx, -y0, -cz]);
+    /* [378ª] bocas de cada peça (por onde os canos se ligam e a água passa): o fundo da bolsa, onde a ponta do tubo encosta */
+    { const Dm = c.D, L = (n, q) => ({ id: n, p: q[0], n: q[1], de: Math.round((q[2] || Dm) * 1000), rosca: q[3] || null }), th = (p.ang || 90) / GRAUS, b = bolsa(c), T = b.rc * Math.tan(th / 2) + b.Lb * 0.1, nT = Dm * 0.55 + b.Lb * 0.1, NX = [-1, 0, 0], Y = [0, 1, 0]; let Q = null;
+      if (kind === 'tbReta') { const Lr = c.flexivel ? Math.min(p.L || c.barra, 1) : p.L || c.barra; Q = [L('a', [O, NX]), L('b', [[Lr, 0, 0], X])]; }
+      else if (kind === 'tbJoelho') { const d2 = [Math.cos(th), Math.sin(th), 0]; Q = [L('a', [[-T, 0, 0], NX]), L('b', [V.mul(d2, T), d2])]; }
+      else if (kind === 'tbTe') Q = [L('a', [[-nT, 0, 0], NX]), L('b', [[nT, 0, 0], X]), L('c', [[0, nT, 0], Y])];
+      else if (kind === 'tbLuva') Q = [L('a', [[-b.Lb * 0.5, 0, 0], NX]), L('b', [[b.Lb * 0.5, 0, 0], X])];
+      else if (kind === 'tbReducao') { const lst = c.bitolas || [], i = Math.max(0, lst.indexOf(c.medida)), menor = c.bitolaDe ? c.bitolaDe(lst[Math.max(0, i - 1)]) : null, D2 = menor ? menor.D : c.D * 0.8; Q = [L('a', [[-b.Lb * 0.5, 0, 0], NX]), L('b', [[bolsa(c, D2).Lb * 0.5, 0, 0], X, D2])]; }
+      else if (kind === 'tbCap') Q = [L('a', [O, NX])];
+      else if (kind === 'tbAbracadeira') Q = [L('a', [[-0.04, 0, 0], NX]), L('b', [[0.04, 0, 0], X])];
+      else if (kind === 'tbRegistro') { const m = Math.max(0.06, 2.4 * Dm) / 2; Q = [L('a', [[-m, 0, 0], NX]), L('b', [[m, 0, 0], X])]; }
+      else if (kind === 'tbDescarga') Q = [L('a', [[0, 0.03, -0.045], Y, 0.05]), L('b', [[0, -0.03, -0.045], [0, -1, 0], 0.05])];
+      else if (/Azul$/.test(kind)) { const ca = cAzul(p.de || 25), ba = bolsa(ca), Ta = ba.rc * Math.tan(Math.PI / 4), n2 = ca.D * 0.55, r = p.rosca || '1/2';
+        Q = kind === 'tbJoelhoAzul' ? [L('a', [[-(Ta + ba.Lb * 0.1), 0, 0], NX, ca.D]), L('b', [[0, Ta + ba.Lb, 0], Y, ca.D, r])] : kind === 'tbLuvaAzul' ? [L('a', [[-ba.Lb * 0.5, 0, 0], NX, ca.D]), L('b', [[ba.Lb, 0, 0], X, ca.D, r])] : [L('a', [[-(n2 + ba.Lb * 0.1), 0, 0], NX, ca.D]), L('b', [[n2 + ba.Lb * 0.1, 0, 0], X, ca.D]), L('c', [[0, n2 + ba.Lb, 0], Y, ca.D, r])]; }
+      if (Q) mb.portas378 = Q; }
+    const cx = kind === 'tbCaixaDagua' ? 0 : (mb.min[0] + mb.max[0]) / 2, cz = kind === 'tbCaixaDagua' ? 0 : (mb.min[2] + mb.max[2]) / 2, y0 = mb.min[1];   // [378ª] a caixa d'água fica centrada no corpo (com a entrada, a saída e a tampa aberta, o meio da caixa envolvente sairia do lugar)
+    if (isFinite(cx)) { mb.transformar([1, 0, 0], [0, 1, 0], [0, 0, 1], [-cx, -y0, -cz]); mb._desloc = [-cx, -y0, -cz]; }
     return mb;
   }
   function recolorir(mb, de, para) { if (!mb.baldes[de]) return; const A = mb._balde(para), B = mb.baldes[de], off = A.pos.length / 3; A.pos.push(...B.pos); A.nor.push(...B.nor); A.uv.push(...B.uv); B.idx.forEach((i) => A.idx.push(i + off)); delete mb.baldes[de]; }
@@ -525,7 +594,7 @@
     M['tb:caixa'] = plast(c.subtipo === 'flex-reforcado' ? 0xf08a24 : 0xf2c514);
     M['tb:caixaMetal'] = met(0xb9c0c7);
     M['tb:condMetal'] = met(0xb8bfc6, { roughness: 0.55 }); M['tb:condPvc'] = plast(0x8d939a); M['tb:tampa'] = c.material === 'metal' ? met(0xc5ccd2) : plast(0x9aa0a7);
-    M['tb:abrac'] = met(0xa8afb6, { roughness: 0.5 }); M['tb:paraf'] = met(0x6f767e, { roughness: 0.3 }); M['tb:metal'] = met(0x9aa1a9);
+    M['tb:abrac'] = met(0xa8afb6, { roughness: 0.5 }); M['tb:paraf'] = met(0x8d949b, { roughness: 0.3 }); M['tb:furo'] = plast(0x16181a); M['tb:junta'] = plast(0x232527, { roughness: 0.9 }); M['tb:metal'] = met(0x9aa1a9);
     M['tb:latao'] = met(0xc8a24a, { roughness: 0.3 }); M['tb:bronze'] = met(0xb08d57, { roughness: 0.4 }); M['tb:volante'] = plast(0xb3261e); M['tb:alavanca'] = plast(0xd23b2a);
     M['tb:azul'] = plast(0x2a63c7); M['tb:cromo'] = met(0xe3e6ea, { roughness: 0.15 });
     M['tb:reserv'] = plast(0x2667c9, { roughness: 0.5 }); M['tb:reservTampa'] = plast(0x3c7fe0, { roughness: 0.5 });
@@ -1125,7 +1194,7 @@
   const API = {
     FAMILIAS: FAMILIAS_TUBO, PECAS: PECAS_TUBO, TAB, CAIXAS_DAGUA, ESTADO: ESTADO_TUBOS, ALTURAS, CATEGORIAS, CORES2D,
     ehTubo, trata: (kind) => KINDS.has(kind), construirAvulsa, materiais, criarRota, desenharRota2D, poligonos2D, relacoes, cabecalhoHtml, ligarCabecalho, panelHtml, wirePanel, icone,
-    tipoCondulete, catmullRomCentripeta, resolverTubo,
+    tipoCondulete, tampaCondulete, catmullRomCentripeta, resolverTubo,
     TuboRoute, ConduitRoute, HydraulicRoute,
   };
   raiz.CTTubos = API;

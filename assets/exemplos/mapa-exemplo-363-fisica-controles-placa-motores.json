@@ -1,0 +1,503 @@
+{
+ "versao": 1,
+ "exportadoEm": "2026-12-13T18:00:00.000Z",
+ "_leiaMe363f": "Lote F (363ª): E no corpo de qualquer instrumento abre a janela de controles (botões giratórios, teclas, ligações e história); a tampa dos aparelhos abre (ver por dentro). Placa didática ligada na fonte (nó 3 no CH1 do osciloscópio digital); gerador no CH2 e no analógico; 4 minimotores (FA-130 com pilhas, N20, passo 28BYJ-48 na fonte, servo FS90R); motor trifásico em corte com caixa de ligação aberta (estrela) + redução transparente 1:10 + eixo + hélice; centrífuga e autoclave industrial abertas.",
+ "maps": [
+  {
+   "id": "map_exemplo_363f",
+   "nome": "Exemplo 363ª — física: controles, placa, minimotores e motor",
+   "modo": "manual",
+   "points": [],
+   "trilha": [],
+   "objects": [
+    {
+     "id": "mesaA",
+     "tipo": "mesa-laboratorio-357",
+     "modelo": "lab",
+     "x": 1.2,
+     "y": 0.15,
+     "largura": 3.831,
+     "profundidade": 0.715,
+     "altura": 0.888,
+     "elevacao": 0,
+     "layerId": "layer_f363",
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo"
+    },
+    {
+     "id": "fg",
+     "tipo": "gerador-funcoes-357",
+     "modelo": "fg401",
+     "x": -0.3,
+     "y": 0.1,
+     "largura": 0.261,
+     "profundidade": 0.291,
+     "altura": 0.086,
+     "elevacao": 0.888,
+     "layerId": "layer_f363",
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "fg357": {
+      "forma": "seno",
+      "f": 60,
+      "vpp": 6
+     }
+    },
+    {
+     "id": "os",
+     "tipo": "osciloscopio-357",
+     "modelo": "digital",
+     "x": 0.2,
+     "y": 0.1,
+     "largura": 0.326,
+     "profundidade": 0.124,
+     "altura": 0.158,
+     "elevacao": 0.888,
+     "layerId": "layer_f363",
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "liga1_357": {
+      "obj": "placa",
+      "saida": "no3"
+     },
+     "liga2_357": {
+      "obj": "fg",
+      "saida": "main"
+     },
+     "abertos": {
+      "tampa363": true
+     }
+    },
+    {
+     "id": "oa",
+     "tipo": "osciloscopio-357",
+     "modelo": "analogico",
+     "x": 0.75,
+     "y": 0.1,
+     "largura": 0.31,
+     "profundidade": 0.38,
+     "altura": 0.14,
+     "elevacao": 0.888,
+     "layerId": "layer_f363",
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "abertos": {
+      "tampa363": true
+     },
+     "liga1_357": {
+      "obj": "fg",
+      "saida": "main"
+     }
+    },
+    {
+     "id": "fo",
+     "tipo": "fonte-lab-357",
+     "modelo": "didatica",
+     "x": 1.3,
+     "y": 0.1,
+     "largura": 0.25,
+     "profundidade": 0.22,
+     "altura": 0.12,
+     "elevacao": 0.888,
+     "layerId": "layer_f363",
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "fonte357": {
+      "vcc": 6,
+      "vca": 6,
+      "ilim": 1
+     },
+     "abertos": {
+      "tampa363": true
+     }
+    },
+    {
+     "id": "placa",
+     "tipo": "placa-circuitos-357",
+     "modelo": "painel",
+     "x": 1.75,
+     "y": 0.15,
+     "largura": 0.4,
+     "profundidade": 0.258,
+     "altura": 0.018,
+     "elevacao": 0.888,
+     "layerId": "layer_f363",
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "circ357": {
+      "slots": {
+       "s32": {
+        "tipo": "lampada",
+        "v": 6
+       },
+       "s21": {
+        "tipo": "chave",
+        "fechada": true
+       },
+       "s34": {
+        "tipo": "resistor",
+        "r": 47
+       }
+      },
+      "fios": [],
+      "externa": {
+       "liga": {
+        "obj": "fo",
+        "saida": "cc"
+       },
+       "mais": 3,
+       "menos": 1
+      },
+      "bornes": [
+       1,
+       2,
+       3,
+       4,
+       5,
+       6
+      ],
+      "corBloco": "verde"
+     }
+    },
+    {
+     "id": "cb1",
+     "tipo": "cabo-lab-357",
+     "modelo": "banana_banana",
+     "x": 1.5,
+     "y": 0.3,
+     "largura": 0.6,
+     "profundidade": 0.2,
+     "altura": 0.01,
+     "elevacao": 0.888,
+     "layerId": "layer_f363",
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "a357": {
+      "obj": "fo",
+      "borne": "cc+"
+     },
+     "b357": {
+      "obj": "placa",
+      "borne": "n3"
+     },
+     "comp357": 0.8
+    },
+    {
+     "id": "cb2",
+     "tipo": "cabo-lab-357",
+     "modelo": "bnc_banana",
+     "x": 0.0,
+     "y": 0.35,
+     "largura": 0.7,
+     "profundidade": 0.2,
+     "altura": 0.012,
+     "elevacao": 0.888,
+     "layerId": "layer_f363",
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "a357": {
+      "obj": "fg",
+      "borne": "main"
+     },
+     "b357": {
+      "obj": "oa",
+      "borne": "ch1"
+     },
+     "comp357": 1.2
+    },
+    {
+     "id": "mm1",
+     "tipo": "minimotor-363",
+     "modelo": "fa130",
+     "x": 2.2,
+     "y": 0.0,
+     "largura": 0.16,
+     "profundidade": 0.09,
+     "altura": 0.05,
+     "elevacao": 0.888,
+     "layerId": "layer_f363",
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "alim363": "pilhas2",
+     "acess363": "helice",
+     "abertos": {
+      "liga": true
+     }
+    },
+    {
+     "id": "mm2",
+     "tipo": "minimotor-363",
+     "modelo": "n20",
+     "x": 2.45,
+     "y": 0.0,
+     "largura": 0.16,
+     "profundidade": 0.09,
+     "altura": 0.05,
+     "elevacao": 0.888,
+     "layerId": "layer_f363",
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "alim363": "pilhas4",
+     "acess363": "roda",
+     "abertos": {
+      "liga": true
+     }
+    },
+    {
+     "id": "mm3",
+     "tipo": "minimotor-363",
+     "modelo": "byj48",
+     "x": 2.7,
+     "y": 0.0,
+     "largura": 0.16,
+     "profundidade": 0.09,
+     "altura": 0.05,
+     "elevacao": 0.888,
+     "layerId": "layer_f363",
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "alim363": "fonte",
+     "liga363": {
+      "obj": "fo",
+      "saida": "cc"
+     },
+     "acess363": "engrenagem",
+     "abertos": {
+      "liga": true
+     }
+    },
+    {
+     "id": "mm4",
+     "tipo": "minimotor-363",
+     "modelo": "fs90r",
+     "x": 2.95,
+     "y": 0.0,
+     "largura": 0.16,
+     "profundidade": 0.09,
+     "altura": 0.05,
+     "elevacao": 0.888,
+     "layerId": "layer_f363",
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "alim363": "pilhas4",
+     "acess363": "helice",
+     "pulso363": 1800,
+     "abertos": {
+      "liga": true
+     }
+    },
+    {
+     "id": "mesaB",
+     "tipo": "mesa-laboratorio-357",
+     "modelo": "lab",
+     "x": 1.2,
+     "y": 1.6,
+     "largura": 3.831,
+     "profundidade": 0.715,
+     "altura": 0.888,
+     "elevacao": 0,
+     "layerId": "layer_f363",
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo"
+    },
+    {
+     "id": "din",
+     "tipo": "dinamo-357",
+     "modelo": "gramme",
+     "x": -0.1,
+     "y": 1.5,
+     "largura": 0.699,
+     "profundidade": 0.22,
+     "altura": 0.55,
+     "elevacao": 0.888,
+     "layerId": "layer_f363",
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo"
+    },
+    {
+     "id": "wim",
+     "tipo": "wimshurst-357",
+     "modelo": "classica",
+     "x": 0.8,
+     "y": 1.6,
+     "largura": 0.351,
+     "profundidade": 0.201,
+     "altura": 0.38,
+     "elevacao": 0.888,
+     "layerId": "layer_f363",
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo"
+    },
+    {
+     "id": "vdg",
+     "tipo": "van-de-graaff-357",
+     "modelo": "escolar",
+     "x": 1.5,
+     "y": 1.6,
+     "largura": 0.45,
+     "profundidade": 0.25,
+     "altura": 0.72,
+     "elevacao": 0.888,
+     "layerId": "layer_f363",
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo"
+    },
+    {
+     "id": "pen",
+     "tipo": "pendulo-357",
+     "modelo": "suporte",
+     "x": 2.1,
+     "y": 1.6,
+     "largura": 0.25,
+     "profundidade": 0.15,
+     "altura": 1.0,
+     "elevacao": 0.888,
+     "layerId": "layer_f363",
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo"
+    },
+    {
+     "id": "cen",
+     "tipo": "centrifuga361",
+     "modelo": "micro",
+     "x": 2.75,
+     "y": 1.6,
+     "largura": 0.24,
+     "profundidade": 0.28,
+     "altura": 0.14,
+     "elevacao": 0.888,
+     "layerId": "layer_f363",
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "abertos": {
+      "tampa": true
+     }
+    },
+    {
+     "id": "mot",
+     "tipo": "motor361",
+     "modelo": "m5",
+     "x": 0,
+     "y": 3.2,
+     "largura": 0.48,
+     "profundidade": 0.26,
+     "altura": 0.3,
+     "elevacao": 0.174,
+     "layerId": "layer_f363",
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "ligado361": true,
+     "hz361": 20,
+     "lig361": "estrela",
+     "corte361": true,
+     "abertos": {
+      "caixa363": true
+     },
+     "base361": true,
+     "semY0": true
+    },
+    {
+     "id": "red",
+     "tipo": "redutor361",
+     "modelo": "r10",
+     "x": 0.37,
+     "y": 3.2,
+     "largura": 0.26,
+     "profundidade": 0.2,
+     "altura": 0.26,
+     "elevacao": 0.226,
+     "layerId": "layer_f363",
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "transp361": true,
+     "base361": true,
+     "semY0": true
+    },
+    {
+     "id": "eix",
+     "tipo": "eixo361",
+     "modelo": "e05",
+     "x": 0.75,
+     "y": 3.2,
+     "largura": 0.5,
+     "profundidade": 0.025,
+     "altura": 0.025,
+     "elevacao": 0.3175,
+     "layerId": "layer_f363",
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "base361": true,
+     "semY0": true
+    },
+    {
+     "id": "hel",
+     "tipo": "helice361",
+     "modelo": "vent3",
+     "x": 1.05,
+     "y": 3.2,
+     "largura": 0.1,
+     "profundidade": 0.6,
+     "altura": 0.6,
+     "elevacao": 0.03,
+     "layerId": "layer_f363",
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "semY0": true
+    },
+    {
+     "id": "aut",
+     "tipo": "autoclave361",
+     "modelo": "industrial",
+     "x": 5.0,
+     "y": 3.5,
+     "largura": 3.8,
+     "profundidade": 2,
+     "altura": 2.3,
+     "elevacao": 0,
+     "layerId": "layer_f363",
+     "piso": 0,
+     "angulo": 0,
+     "forma": "retangulo",
+     "abertos": {
+      "porta": true
+     }
+    }
+   ],
+   "textos": [],
+   "portas": [],
+   "janelas": [],
+   "walls": [],
+   "layers": [
+    {
+     "id": "layer_f363",
+     "nome": "Camada 1",
+     "visivel": true,
+     "bloqueada": false
+    }
+   ]
+  }
+ ],
+ "_leiaMe365": "365ª (lote 2): motor, redução, eixo e hélice na MESMA linha de eixo (a cadeia está sobre bases de aço até o piso) — ligue o motor (E) e a redução, o eixo e a hélice giram; os minimotores ficam num suporte alto o bastante para a hélice e a roda não atravessarem a plaquinha."
+}

@@ -289,7 +289,7 @@
     const min = Math.max(0.25, +C('Minutos', 5) || 5);
     if (performance.now() - ultimaAtividade < min * 60000) return;
     if (document.querySelector('#classicmode-splash-backdrop')) return;   /* a tela de abertura já está na frente */
-    if (C('QualquerTela337', true) === false && document.querySelector('.modal-backdrop')) return;   /* [337ª] opção desligada: não interrompe janelas abertas (como antes) */
+    if (C('QualquerTela337', true) === false && document.querySelector('.modal-backdrop:not(.mc365-oculto)')) return;   /* [365ª] a folha 3D oculta não conta · [337ª] opção desligada: não interrompe janelas abertas (como antes) */
     D.iniciar('ocioso'); D._aoSair = () => { ultimaAtividade = performance.now(); };
   }, 5000);
 

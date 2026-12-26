@@ -217,7 +217,8 @@
     const cor = el.colorRGB ? (el.colorRGB[0] << 16) | (el.colorRGB[1] << 8) | el.colorRGB[2] : TIPOS[el.tipo].cor, MG = materiaisGrade(T, wf, cw, cor);
     const alu = wf ? MG.pint : new T.MeshStandardMaterial({ color: ALU, roughness: 0.35, metalness: 0.6 }), aluE = wf ? MG.pint : new T.MeshStandardMaterial({ color: 0xb9b3a4, roughness: 0.45, metalness: 0.55 });
     const p = Math.max(0.025, num(s.perfil, 0.04)), d = Math.max(0.03, num(s.prof, 0.06)), z0 = prof / 2 - d / 2, folga = 0.004;
-    const hF = Math.max(1.6, Math.min(H - 0.25, num(s.folhaAltura, 2.10))), tv = 0.05;
+    const semBand = s.marcoVeneziana375 === false;   /* [375ª F] "além da opção 'veneziana acima da porta', deve ter a opção para o marco da veneziana": sem ele a porta termina na folha */
+    const hF = semBand ? Math.max(1.6, H - p - folga) : Math.max(1.6, Math.min(H - 0.25, num(s.folhaAltura, 2.10))), tv = semBand ? 0 : 0.05;
     C.caixa(p, H, d, -W / 2 + p / 2, H / 2, z0, alu); C.caixa(p, H, d, W / 2 - p / 2, H / 2, z0, alu); C.caixa(W - 2 * p, p, d, 0, H - p / 2, z0, alu);   /* marco de alumínio */
     C.caixa(W - 2 * p, tv, d, 0, hF + tv / 2, z0, alu);                                                                   /* travessa entre a folha e a veneziana */
     /* [360ª] "deve ser possível habilitar/desabilitar a veneziana acima da porta, ficando só o marco e batente de alumínio" — sem veneziana, o
@@ -226,7 +227,7 @@
     /* veneziana fixa: n aletas inclinadas (o ar passa entre elas, a vista não) */
     const y0 = hF + tv, y1 = H - p, hV = Math.max(0.1, y1 - y0), n = Math.max(4, Math.min(20, Math.round(num(s.laminas, 10)))), passo = hV / n, inc = Math.max(20, Math.min(70, num(s.inclinacao, 45))) * Math.PI / 180;
     const larg = Math.min(d * 0.95, passo * 1.35 / Math.sin(inc)), wL = W - 2 * p;
-    if (s.veneziana !== false) {
+    if (s.veneziana !== false && !semBand) {
       for (let i = 0; i < n; i++) { const g = new T.BoxGeometry(wL, 0.0025, larg); g.rotateX(inc); C.geo(g, i % 2 ? alu : aluE, 0, y0 + passo * (i + 0.5), z0); }
       [-1, 1].forEach((sg) => C.caixa(0.008, hV, d, sg * (wL / 2 - 0.004), y0 + hV / 2, z0, aluE));
     }                           /* montantes que seguram as aletas */
@@ -234,7 +235,7 @@
     const Wf = W - 2 * p - 2 * folga, Hf = hF - 0.012, F = new Hh.Coletor(T), ef = 0.035;
     F.caixa(Wf, Hf, ef, 0, 0, 0, MG.pint);
     const xm = -hs * (Wf / 2 - 0.065), ym = -Hf / 2 + 1.02;
-    [-1, 1].forEach((sg) => { F.cil(0.026, 0.008, xm, ym, sg * (ef / 2 + 0.004), MG.cromo, 'z', 16); F.cil(0.009, 0.05, xm, ym, sg * (ef / 2 + 0.03), MG.cromo, 'z', 10); F.caixa(0.12, 0.018, 0.016, xm + hs * 0.055, ym, sg * (ef / 2 + 0.055), MG.cromo); F.cil(0.012, 0.006, xm, ym - 0.09, sg * (ef / 2 + 0.003), MG.cromo, 'z', 12); });
+    [-1, 1].forEach((sg) => { F.peca(Hh.MAC375('espelho', xm, ym, ef, hs), () => { F.cil(0.026, 0.008, xm, ym, sg * (ef / 2 + 0.004), MG.cromo, 'z', 16); F.cil(0.012, 0.006, xm, ym - 0.09, sg * (ef / 2 + 0.003), MG.cromo, 'z', 12); }); F.peca(Hh.MAC375('alavanca', xm, ym, ef, hs), () => { F.cil(0.009, 0.05, xm, ym, sg * (ef / 2 + 0.03), MG.cromo, 'z', 10); F.caixa(0.12, 0.018, 0.016, xm + hs * 0.055, ym, sg * (ef / 2 + 0.055), MG.cromo); }); });
     [-Hf / 2 + 0.22, Hf / 2 - 0.22, 0].forEach((y) => F.cil(0.008, 0.1, hs * (Wf / 2 + 0.003), y, 0, alu, 'y', 10));        /* dobradiças */
     folhas.push({ g: F.fechar(new T.Group()), Wf, Hf, yF0: 0.006, hingeSign: hs, principal: true, centro: 0 });
     return z0;
@@ -246,7 +247,9 @@
     let h = '';
     if (d.tipo === 'veneziana_aluminio_1f') {
       h += F.campo('Altura da folha (cm)', 'pe-hf', F.cm(F.num(s.folhaAltura, 2.10)), ' min="160" max="260"', 'O que sobra até a Altura total é a veneziana');
-      h += '<label title="[360ª] Desmarcado: sem as aletas — fica só o marco de alumínio e a travessa (o vão de cima aberto)"><input type="checkbox" id="pe-ven"' + (s.veneziana !== false ? ' checked' : '') + '> Veneziana acima da porta</label>';
+      h += '<label title="Desmarcado: tira toda a estrutura de cima (montantes, travessa e aletas); a altura da porta passa a ser a da folha com o marco"><input type="checkbox" id="pe-mven"' + (s.marcoVeneziana375 !== false ? ' checked' : '') + '> Marco da veneziana (estrutura acima da porta)</label>';
+      if (s.marcoVeneziana375 === false) return h;
+      h += '<label title="Desmarcado: sem as aletas — fica só o marco de alumínio e a travessa (o vão de cima aberto)"><input type="checkbox" id="pe-ven"' + (s.veneziana !== false ? ' checked' : '') + '> Veneziana acima da porta</label>';
       if (s.veneziana !== false) h += F.campo('Aletas da veneziana', 'pe-lam', Math.round(F.num(s.laminas, 10)), ' min="4" max="20" step="1"', 'Tiras de alumínio inclinadas (ventilação)');
       if (s.veneziana !== false) h += F.campo('Inclinação das aletas (°)', 'pe-inc', Math.round(F.num(s.inclinacao, 45)), ' min="20" max="70" step="1"');
       return h;
@@ -274,7 +277,12 @@
   }
   function ligarPainel(panel, d, salvar, refazer, up) {
     const cmN = (id, k, mn, mx, inteiro) => { const e = panel.querySelector('#' + id); if (!e) return; e.addEventListener('change', () => { let v = parseFloat(String(e.value).replace(',', '.')); if (!Number.isFinite(v)) return; v = Math.max(mn, Math.min(mx, v)); up({ [k]: inteiro ? Math.round(v) : +(v / 100).toFixed(4) }); }); };
-    if (d.tipo === 'veneziana_aluminio_1f') { cmN('pe-hf', 'folhaAltura', 160, 260); const nI = (id, k, mn, mx) => { const e = panel.querySelector('#' + id); if (e) e.addEventListener('change', () => { const v = Math.round(parseFloat(e.value)); if (Number.isFinite(v)) up({ [k]: Math.max(mn, Math.min(mx, v)) }, true); }); }; nI('pe-lam', 'laminas', 4, 20); nI('pe-inc', 'inclinacao', 20, 70); panel.querySelector('#pe-ven')?.addEventListener('change', (e) => up({ veneziana: e.target.checked }, true)); return; }
+    if (d.tipo === 'veneziana_aluminio_1f') {
+      const cf = () => cfg(d), semB = cf().marcoVeneziana375 === false, pp = Math.max(0.025, num(cf().perfil, 0.04)) + 0.004;
+      const altura = (v) => { d.altura = +v.toFixed(4); salvar({ altura: d.altura }); };
+      panel.querySelector('#pe-mven')?.addEventListener('change', (e) => { const s = cf(), hF = num(s.folhaAltura, 2.10); if (!e.target.checked) { const ant = +d.altura || 2.73; up({ marcoVeneziana375: false, alturaCom375: ant }); altura(hF + pp); setTimeout(() => up({}, true), 0); } else { const v = num(s.alturaCom375, 2.73); up({ marcoVeneziana375: null, alturaCom375: null }); altura(Math.max(v, hF + 0.3)); setTimeout(() => up({}, true), 0); } });
+      if (semB) panel.querySelector('#pe-hf')?.addEventListener('change', (e) => { const v = parseFloat(String(e.target.value).replace(',', '.')); if (Number.isFinite(v)) altura(Math.max(1.6, Math.min(2.6, v / 100)) + pp); });
+      cmN('pe-hf', 'folhaAltura', 160, 260); const nI = (id, k, mn, mx) => { const e = panel.querySelector('#' + id); if (e) e.addEventListener('change', () => { const v = Math.round(parseFloat(e.value)); if (Number.isFinite(v)) up({ [k]: Math.max(mn, Math.min(mx, v)) }, true); }); }; nI('pe-lam', 'laminas', 4, 20); nI('pe-inc', 'inclinacao', 20, 70); panel.querySelector('#pe-ven')?.addEventListener('change', (e) => up({ veneziana: e.target.checked }, true)); return; }
     cmN('pe-hf', 'folhaAltura', 150, 300); cmN('pe-ah', 'alturaHaste', 40, 200); cmN('pe-fm', 'folhaMenor', 20, 80); cmN('pe-tb', 'tubo', 1.5, 8); cmN('pe-br', 'barra', 0.6, 4); cmN('pe-ps', 'passo', 6, 30); cmN('pe-tr', 'travessas', 0, 4, true); cmN('pe-pf', 'parteFixa', 20, 120); cmN('pe-ch', 'chumbadores', 2, 5, true);
     const ck = (id, k, recar) => panel.querySelector('#' + id)?.addEventListener('change', (e) => up({ [k]: e.target.checked }, recar));
     ck('pe-ambas', 'ambasFolhas', true); ck('pe-bfix', 'bandeirasFixas'); ck('pe-saida', 'placaSaida'); ck('pe-ades', 'adesivo'); ck('pe-mola', 'molaFecha');

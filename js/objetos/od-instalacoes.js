@@ -151,22 +151,29 @@
   }
 
   // ─────────────────────────── RESERVATÓRIO DE ÁGUA ───────────────────────────
+  /* [378ª] "caixa de água, todos devem ser funcionais e ter água dentro, esvaziando e enchendo os compartimentos" — CAUSA de não caber água: o corpo era
+     maciço (um torno sem parede de dentro; no de concreto, uma caixa cheia) e a tampa era soldada. Agora é oco, com paredes de verdade, tampa que
+     abre (chave 'tampa378') e um bocal em cada boca onde o cano encaixa (as mesmas posições de js/agua-378-tipos.js). */
   function reservatorio(P, c, s) {
-    const { K, W, H, D } = c;
-    if (s.poli) {   /* polietileno azul: corpo troncocônico + tampa rosqueada */
-      const r = Math.min(W, D) / 2;
-      P.torno([[r * 0.86, 0], [r * 0.9, 0.04], [r, H * 0.82], [r * 0.98, H * 0.86]], 0, 0, 0, K.plastico(0x2563eb, 0.5), { seg: 32, tinta: true });
-      P.torno([[r * 0.99, 0], [r * 1.0, 0.05], [r * 0.6, H * 0.14 - 0.02], [0, H * 0.14]], 0, H * 0.86, 0, K.plastico(0x1d4ed8, 0.45), { seg: 32 });
-      P.cil(0.03, 0.03, 0.12, r * 0.94, H * 0.55, 0, K.plastico(0xf5f5f4), { rz: Math.PI / 2 });   /* entrada (boia) */
-      P.cil(0.03, 0.03, 0.12, r * 0.86, 0.12, 0, K.plastico(0xf5f5f4), { rz: Math.PI / 2 });       /* saída de distribuição */
+    const { K, W, H, D } = c, B8 = window.Bombas378; if (B8 && B8.bocasReserva) B8.bocasReserva(s.poli ? 'poli' : 'concreto_superior', W, H, D).forEach((b) => B8.flange(P, K, b[1], b[2], b[3]));   /* consumo, entrada da boia, limpeza e ladrão */
+    const tampa = (chave, x, y, z, fn) => P.sub(x, y, z, { movel: { chave, tipo: 'porta', eixo: 'z', angulo: 1.75, rotulos: ['abrir a tampa', 'fechar a tampa'] } }, fn);
+    if (s.poli) {   /* polietileno azul: corpo troncocônico oco + tampa */
+      const r = Math.min(W, D) / 2, e = 0.014, azul = K.plastico(0x2563eb, 0.5);
+      P.torno([[0, 0], [r * 0.86, 0], [r * 0.9, 0.04], [r, H * 0.82], [r * 0.98, H * 0.86], [r * 0.98 - e, H * 0.86], [r - e, H * 0.82], [r * 0.9 - e, 0.05], [r * 0.86 - e, e], [0, e]], 0, 0, 0, azul, { seg: 32, tinta: true });
+      tampa('tampa378', -r * 0.99, H * 0.86, 0, (Q) => Q.torno([[0, H * 0.14], [r * 0.6, H * 0.14 - 0.02], [r, 0.05], [r * 0.99, 0], [r * 0.99 - e, 0], [r - e, 0.05 - e], [r * 0.6, H * 0.14 - 0.02 - e], [0, H * 0.14 - e], [0, H * 0.14]], r * 0.99, 0, 0, K.plastico(0x1d4ed8, 0.45), { seg: 32 }));
       return;
     }
-    /* concreto: caixa com 2 células, tampas de inspeção 60 × 60 e escada marinheiro */
-    const conc = K.pintado(0xa3a6a8), tp = K.metal(0x6b7280);
-    P.caixa(W, H, D, 0, H / 2, 0, conc, { r: 0.02, tinta: true });
-    [-1, 1].forEach((k) => P.caixa(0.64, 0.03, 0.64, k * W / 4, H + 0.015, 0, tp));
-    for (let y = 0.3; y < H; y += 0.3) P.caixa(0.4, 0.02, 0.02, -W / 2 + 0.4, y, D / 2 + 0.12, K.metal(0x9ca3af));
-    [-1, 1].forEach((k) => P.caixa(0.03, H + 0.9, 0.03, -W / 2 + 0.4 + k * 0.2, (H + 0.9) / 2, D / 2 + 0.12, K.metal(0x9ca3af)));
+    /* concreto: 2 células separadas por parede dupla, laje com uma visita de 60 × 60 cm em cada uma, tampas metálicas e escada marinheiro */
+    const conc = K.pintado(0xa3a6a8), tp = K.metal(0x6b7280), aco = K.metal(0x9ca3af), e = 0.15, sa = { semArred: true, tinta: true }, v = 0.6, fz = (D - v) / 2;
+    P.caixa(W, 0.2, D, 0, 0.1, 0, conc, sa); const hp = H - 0.35, yp = 0.2 + hp / 2;
+    [-1, 1].forEach((k) => { P.caixa(e, hp, D, k * (W / 2 - e / 2), yp, 0, conc, sa); P.caixa(W - 2 * e, hp, e, 0, yp, k * (D / 2 - e / 2), conc, sa); }); P.caixa(2 * e, hp, D - 2 * e, 0, yp, 0, conc, sa);
+    const yl = H - 0.075; [-1, 1].forEach((k) => P.caixa(W, e, fz, 0, yl, k * (v / 2 + fz / 2), conc, sa)); const xa = W / 4 - v / 2; [-1, 1].forEach((k) => P.caixa(xa, e, v, k * (W / 2 - xa / 2), yl, 0, conc, sa)); P.caixa(2 * xa, e, v, 0, yl, 0, conc, sa);
+    [-1, 1].forEach((k) => {
+      const x = k * W / 4; [-1, 1].forEach((q) => { P.caixa(v + 0.16, 0.06, 0.08, x, H + 0.03, q * (v / 2 + 0.04), conc, sa); P.caixa(0.08, 0.06, v, x + q * (v / 2 + 0.04), H + 0.03, 0, conc, sa); });   /* borda da visita: a chuva não entra */
+      tampa(k < 0 ? 'tampa378' : 'tampa378b', x - v / 2 - 0.06, H + 0.062, 0, (Q) => { Q.caixa(v + 0.12, 0.012, v + 0.12, v / 2 + 0.06, 0.006, 0, tp, { semArred: true }); Q.caixa(0.12, 0.012, 0.012, v + 0.02, 0.03, 0, aco, { semArred: true }); [-1, 1].forEach((q) => Q.caixa(0.012, 0.018, 0.012, v + 0.02 + q * 0.054, 0.021, 0, aco, { semArred: true })); });
+    });
+    for (let y = 0.3; y < H + 0.6; y += 0.3) P.caixa(0.4, 0.02, 0.02, -W / 2 + 0.6, y, D / 2 + 0.15, aco);
+    [-1, 1].forEach((k) => { P.caixa(0.03, H + 0.9, 0.03, -W / 2 + 0.6 + k * 0.2, (H + 0.9) / 2, D / 2 + 0.15, aco); [0.3, H / 2, H - 0.12].forEach((y) => P.caixa(0.02, 0.02, 0.14, -W / 2 + 0.6 + k * 0.2, y, D / 2 + 0.07, aco)); });
   }
 
   // ─────────────────────────── registro ───────────────────────────
@@ -195,8 +202,8 @@
     ppr25: { rotulo: PVC.ppr25.rot + ' — ramal horizontal', w: 3, d: 0.03, h: 0.03, y0: 2.7, build: (P, c) => tubo(P, c, { mat: 'ppr25' }) },
     prumada_pvc50: { rotulo: 'Prumada de água fria PVC DN 50 (vertical, 1 andar) com registro de gaveta', w: 0.12, d: 0.12, h: 2.8, y0: 0, build: (P, c) => tubo(P, c, { mat: 'pvc50', vertical: true, registro: true }) },
     prumada_pvc60: { rotulo: 'Prumada de água fria PVC DN 60 (vertical, 1 andar)', w: 0.12, d: 0.12, h: 2.8, y0: 0, build: (P, c) => tubo(P, c, { mat: 'pvc60', vertical: true }) },
-    queda_esgoto_100: { rotulo: 'Tubo de queda de esgoto PVC DN 100 (vertical, 1 andar) — [213ª]', info: 'NBR 8160: ventilação no topo; desce até a caixa de inspeção do térreo', w: 0.14, d: 0.14, h: 2.8, y0: 0, build: (P, c) => tubo(P, c, { mat: 'esg100', vertical: true }) },
-    agua_gelada_80: { rotulo: 'Prumada de água gelada DN 80 isolada (ida e retorno, 1 andar) — [213ª]', info: 'Chiller na cobertura → fan coils dos andares (7 °C / 12 °C)', w: 0.34, d: 0.16, h: 2.8, y0: 0, build: (P, c) => { tubo(P, c, { mat: 'ag80', vertical: true }); P.cil(0.07, 0.07, c.H, 0.18, c.H / 2, 0, c.K.plastico(0x9ca3af, 0.5), { seg: 14 }); } },
+    queda_esgoto_100: { rotulo: 'Tubo de queda de esgoto PVC DN 100 (vertical, 1 andar)', info: 'NBR 8160: ventilação no topo; desce até a caixa de inspeção do térreo', w: 0.14, d: 0.14, h: 2.8, y0: 0, build: (P, c) => tubo(P, c, { mat: 'esg100', vertical: true }) },
+    agua_gelada_80: { rotulo: 'Prumada de água gelada DN 80 isolada (ida e retorno, 1 andar)', info: 'Chiller na cobertura → fan coils dos andares (7 °C / 12 °C)', w: 0.34, d: 0.16, h: 2.8, y0: 0, build: (P, c) => { tubo(P, c, { mat: 'ag80', vertical: true }); P.cil(0.07, 0.07, c.H, 0.18, c.H / 2, 0, c.K.plastico(0x9ca3af, 0.5), { seg: 14 }); } },
   } });
   reg('busway', 'Barramento blindado (busway)', 'eletrica', 0x9aa3ad, '<rect x="9" y="2" width="6" height="20"/><path d="M9 8h6M9 16h6"/><rect x="15" y="10" width="5" height="5"/>', { padrao: 'vertical_1000a', semEmpilhar: true, modelos: {
     vertical_1000a: { rotulo: 'Busway 1000 A vertical (prumada de shaft, 1 andar) com cofre de derivação', info: 'Invólucro de alumínio, juntas a cada 3 m', w: 0.3, d: 0.18, h: 2.8, y0: 0, build: (P, c) => busway(P, c, { vertical: true, cofre: true }) },

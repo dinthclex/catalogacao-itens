@@ -1,0 +1,88 @@
+{
+ "id": "map_ex361j",
+ "nome": "Exemplo 361 — objetos para o Roteiro da Apresentação (Acessar modelos › Galeria › 🎬 Apresentação › 🎬 Roteiro)",
+ "modo": "manual",
+ "walls": [],
+ "portas": [],
+ "janelas": [],
+ "objects": [
+  {
+   "id": "a0",
+   "tipo": "redutor361",
+   "modelo": "r10",
+   "x": 0.0,
+   "y": 0,
+   "layerId": "layer_ex361j",
+   "piso": 0,
+   "angulo": 0,
+   "nome": "Apresente: caixa de redução"
+  },
+  {
+   "id": "a1",
+   "tipo": "centrifuga361",
+   "modelo": "refrigerada",
+   "x": 1.5,
+   "y": 0,
+   "layerId": "layer_ex361j",
+   "piso": 0,
+   "angulo": 0,
+   "nome": "Apresente: centrífuga"
+  },
+  {
+   "id": "a2",
+   "tipo": "motor361",
+   "modelo": "m5",
+   "x": 3.0,
+   "y": 0,
+   "layerId": "layer_ex361j",
+   "piso": 0,
+   "angulo": 0,
+   "nome": "Apresente: motor"
+  },
+  {
+   "id": "a3",
+   "tipo": "autoclave361",
+   "modelo": "bancada",
+   "x": 4.5,
+   "y": 0,
+   "layerId": "layer_ex361j",
+   "piso": 0,
+   "angulo": 0,
+   "nome": "Apresente: autoclave"
+  },
+  {
+   "id": "a4",
+   "tipo": "colmeia361",
+   "modelo": "langstroth",
+   "x": 6.0,
+   "y": 0,
+   "layerId": "layer_ex361j",
+   "piso": 0,
+   "angulo": 0,
+   "nome": "Apresente: colmeia"
+  },
+  {
+   "id": "a5",
+   "tipo": "robo-copeiro361",
+   "modelo": "humanoide",
+   "x": 7.5,
+   "y": 0,
+   "layerId": "layer_ex361j",
+   "piso": 0,
+   "angulo": 0,
+   "nome": "Apresente: robô copeiro"
+  }
+ ],
+ "textos": [],
+ "points": [],
+ "trilha": [],
+ "layers": [
+  {
+   "id": "layer_ex361j",
+   "nome": "Exemplo 361 J",
+   "visivel": true,
+   "bloqueada": false,
+   "opacidade": 255
+  }
+ ]
+}

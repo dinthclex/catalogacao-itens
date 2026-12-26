@@ -49,9 +49,17 @@
     prep.forEach((g) => { const c = g.attributes.position.count; P.set(g.attributes.position.array, o * 3); N.set(g.attributes.normal.array, o * 3); U.set(g.attributes.uv.array.subarray(0, c * 2), o * 2); o += c; g.dispose(); });
     const out = new T.BufferGeometry(); out.setAttribute('position', new T.BufferAttribute(P, 3)); out.setAttribute('normal', new T.BufferAttribute(N, 3)); out.setAttribute('uv', new T.BufferAttribute(U, 2)); out.computeBoundingSphere(); return out;
   }
+  /** [375ª F] dados das peças da maçaneta do modelo: 'espelho' (fixo) ou 'alavanca' (gira na animação de abrir — js/objetos-363d.js) */
+  function MAC375(qual, x, y, e, lado, giro) { const u = { macModelo375: qual }; if (qual === 'alavanca') u.piv363 = { x, y, za: -e / 2, zb: e / 2, giro: giro || 'alavanca', sinal375: -lado }; return u; }
+  /** [375ª F] a 2ª folha está presa pelos ferrolhos? */
+  const presa375 = (el) => !!(el && el.trancas375 && (el.trancas375.cima || el.trancas375.baixo));
   class Coletor {
-    constructor(T) { this.T = T; this.porMat = new Map(); this.soltas = []; }
-    geo(g, mat, x, y, z, rx, ry, rz) { const T = this.T; g.applyMatrix4(new T.Matrix4().compose(new T.Vector3(x || 0, y || 0, z || 0), new T.Quaternion().setFromEuler(new T.Euler(rx || 0, ry || 0, rz || 0)), new T.Vector3(1, 1, 1))); if (!this.porMat.has(mat)) this.porMat.set(mat, []); this.porMat.get(mat).push(g); }
+    constructor(T) { this.T = T; this.porMat = new Map(); this.soltas = []; this.pecas375 = []; }
+    /** [375ª F] "a animação da maçaneta acabou produzindo duplicatas" — a maçaneta destes modelos era FUNDIDA com a ferragem da folha (uma malha
+     *  só, com os dois lados): "trocar a maçaneta" não conseguia escondê-la, e a nova se mexia por cima da antiga, parada. Agora a maçaneta, o
+     *  espelho e os ferrolhos do modelo são peças próprias: peca(dados, F => …) junta por material só dentro da peça. */
+    peca(ud, fn) { const ant = this.porMat; this.porMat = new Map(); try { fn(this); } finally { this.pecas375.push({ ud, porMat: this.porMat }); this.porMat = ant; } }
+    geo(g, mat, x, y, z, rx, ry, rz) { const T = this.T; if (rx || ry || rz) g.userData.girada375 = true; g.applyMatrix4(new T.Matrix4().compose(new T.Vector3(x || 0, y || 0, z || 0), new T.Quaternion().setFromEuler(new T.Euler(rx || 0, ry || 0, rz || 0)), new T.Vector3(1, 1, 1))); if (!this.porMat.has(mat)) this.porMat.set(mat, []); this.porMat.get(mat).push(g); }
     caixa(w, h, d, x, y, z, mat, rx, ry, rz) { if (w > 1e-4 && h > 1e-4 && d > 1e-4) this.geo(new this.T.BoxGeometry(w, h, d), mat, x, y, z, rx, ry, rz); }
     /** caixa por limites */
     lim(x0, x1, y0, y1, z0, z1, mat) { this.caixa(Math.abs(x1 - x0), Math.abs(y1 - y0), Math.abs(z1 - z0), (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, mat); }
@@ -65,7 +73,12 @@
     /** anel retangular de 4 caixas (quinas retas, montantes inteiros) */
     anel(w, h, b, d, cx, cy, z, mat) { this.caixa(b, h, d, cx - w / 2 + b / 2, cy, z, mat); this.caixa(b, h, d, cx + w / 2 - b / 2, cy, z, mat); this.caixa(w - 2 * b, b, d, cx, cy - h / 2 + b / 2, z, mat); this.caixa(w - 2 * b, b, d, cx, cy + h / 2 - b / 2, z, mat); }
     vidro(engine, w, h, x, y, z) { const v = engine._buildGlassPane ? engine._buildGlassPane(Math.max(0.02, w), Math.max(0.02, h)) : new this.T.Mesh(new this.T.PlaneGeometry(w, h), new this.T.MeshBasicMaterial({ color: 0xbfe2ec, transparent: true, opacity: 0.3 })); v.position.set(x, y, z); this.soltas.push(v); }
-    fechar(grupo) { if (Coletor.semJuntar354) { this.porMat.forEach((geos, mat) => geos.forEach((g) => grupo.add(new this.T.Mesh(g, mat)))); this.soltas.forEach((s) => grupo.add(s)); return grupo; }   /* [354ª] planta 2D detalhada (portas-planta-2d-do-3d.js): uma malha por peça */
+    fechar(grupo) {
+      this.pecas375.forEach(({ ud, porMat }) => porMat.forEach((geos, mat) => { const m = new this.T.Mesh(geos.length > 1 ? juntar(this.T, geos) : geos[0], mat); m.castShadow = true; m.receiveShadow = true; Object.assign(m.userData, ud); grupo.add(m); }));
+      /* [375ª F] folha que vai receber furos de verdade (fechadura retirada): as caixas retas da faixa da fechadura ficam separadas (js/portas-furos-reais.js recorta caixas) */
+      if (Coletor.furar375) { const T = this.T, bb = new T.Box3(); this.porMat.forEach((gs) => gs.forEach((g) => { g.computeBoundingBox(); bb.union(g.boundingBox); }));
+        this.porMat.forEach((gs, mat) => { const fica = []; gs.forEach((g) => { const b = g.boundingBox, reta = g.type === 'BoxGeometry' && !g.userData.girada375, y = bb.min.y + 1; if (reta && b.min.y < y + 0.13 && b.max.y > y - 0.13 && (b.min.x < bb.min.x + 0.13 || b.max.x > bb.max.x - 0.13)) { const m = new T.Mesh(g, mat); m.castShadow = m.receiveShadow = true; grupo.add(m); } else fica.push(g); }); if (fica.length) this.porMat.set(mat, fica); else this.porMat.delete(mat); }); }
+      if (Coletor.semJuntar354) { this.porMat.forEach((geos, mat) => geos.forEach((g) => grupo.add(new this.T.Mesh(g, mat)))); this.soltas.forEach((s) => grupo.add(s)); return grupo; }   /* [354ª] planta 2D detalhada (portas-planta-2d-do-3d.js): uma malha por peça */
       this.porMat.forEach((geos, mat) => { const m = new this.T.Mesh(juntar(this.T, geos), mat); m.castShadow = true; m.receiveShadow = true; grupo.add(m); }); this.soltas.forEach((s) => grupo.add(s)); return grupo; }
   }
   function materiais(T, wf, cw, cor) {
@@ -120,12 +133,10 @@
     sulcoInterno(C, M, Wf, Hf, 0, 0, -e / 2 - 0.002);
     /* maçaneta de alavanca (2 faces) + espelho com cilindro, no montante livre, logo acima da haste */
     const xm = -lado * (Wf / 2 - ct / 2), ym = yH + hs / 2 + 0.06;
-    if (opc.ferrolhos) [Hf / 2 - 0.12, -Hf / 2 + 0.12].forEach((y) => { C.caixa(0.022, 0.16, 0.006, xm, y, -e / 2 - 0.003, M.cromo); C.cil(0.004, 0.05, xm, y + Math.sign(y) * 0.1, -e / 2 - 0.006, M.cromo, 'y', 8); });   /* [354ª] ferrolhos de embutir (passiva) */
+    if (opc.ferrolhos) [Hf / 2 - 0.12, -Hf / 2 + 0.12].forEach((y) => { C.caixa(0.022, 0.16, 0.006, xm, y, -e / 2 - 0.003, M.cromo); C.peca({ ferrolho375: Math.sign(y) }, () => { C.cil(0.004, 0.05, xm, y + Math.sign(y) * 0.1 - Math.sign(y) * 0.02, -e / 2 - 0.006, M.cromo, 'y', 8); C.caixa(0.012, 0.012, 0.012, xm, y, -e / 2 - 0.01, M.cromo); }); });   /* [354ª] ferrolhos de embutir (passiva) */
     if (!opc.semMacaneta) [-1, 1].forEach((k) => {
-      C.caixa(0.026, 0.16, 0.006, xm, ym - 0.03, k * (e / 2 + 0.003), M.cromo);
-      C.cil(0.009, 0.05, xm, ym, k * (e / 2 + 0.03), M.cromo, 'z', 12);
-      C.caixa(0.12, 0.016, 0.016, xm + lado * 0.055, ym, k * (e / 2 + 0.055), M.cromo);
-      C.cil(0.008, 0.004, xm, ym - 0.085, k * (e / 2 + 0.008), M.latao || M.cromo, 'z', 12);
+      C.peca(MAC375('espelho', xm, ym, e, lado), () => { C.caixa(0.026, 0.16, 0.006, xm, ym - 0.03, k * (e / 2 + 0.003), M.cromo); C.cil(0.008, 0.004, xm, ym - 0.085, k * (e / 2 + 0.008), M.latao || M.cromo, 'z', 12); });
+      C.peca(MAC375('alavanca', xm, ym, e, lado), () => { C.cil(0.009, 0.05, xm, ym, k * (e / 2 + 0.03), M.cromo, 'z', 12); C.caixa(0.12, 0.016, 0.016, xm + lado * 0.055, ym, k * (e / 2 + 0.055), M.cromo); });
     });
     /* 3 dobradiças de alumínio na borda da dobradiça */
     [-Hf / 2 + 0.2, 0, Hf / 2 - 0.2].forEach((y) => C.cil(0.009, 0.1, lado * (Wf / 2 + 0.004), y, e / 2 - 0.006, M.aluE, 'y', 10));
@@ -207,7 +218,10 @@
     }
     const xl = -lado * (Wf / 2 - ct / 2), yM = -Hf / 2 + 1.06;
     if (ativa) {
-      [-1, 1].forEach((k) => { C.caixa(0.03, 0.2, 0.006, xl, yM - 0.04, k * (e / 2 + 0.003), M.cromo); C.cil(0.009, 0.05, xl, yM, k * (e / 2 + 0.03), M.cromo, 'z', 12); C.caixa(0.11, 0.016, 0.016, xl + lado * 0.05, yM, k * (e / 2 + 0.055), M.cromo); C.cil(0.007, 0.004, xl, yM - 0.1, k * (e / 2 + 0.008), M.preto, 'z', 12); });
+      [-1, 1].forEach((k) => {
+        C.peca(MAC375('espelho', xl, yM, e, lado), () => { C.caixa(0.03, 0.2, 0.006, xl, yM - 0.04, k * (e / 2 + 0.003), M.cromo); C.cil(0.007, 0.004, xl, yM - 0.1, k * (e / 2 + 0.008), M.preto, 'z', 12); });
+        C.peca(MAC375('alavanca', xl, yM, e, lado), () => { C.cil(0.009, 0.05, xl, yM, k * (e / 2 + 0.03), M.cromo, 'z', 12); C.caixa(0.11, 0.016, 0.016, xl + lado * 0.05, yM, k * (e / 2 + 0.055), M.cromo); });
+      });
       C.caixa(0.003, 0.24, e - 0.008, -lado * (Wf / 2 + 0.0005), yM - 0.03, 0, M.cromo);                  /* testa da fechadura */
     } else {
       /* ferrolhos de embutir (em cima e embaixo) e a mata-junta que cobre a fresta entre as folhas */
@@ -294,7 +308,8 @@
     const C = new Coletor(T), folhas = [], extras = [];   /* [270ª] extras = bandeira móvel e alavanca (grupos próprios, entram no quadro) */
     let zF;
     if (EXT[el.tipo] && EXT[el.tipo].montar) {   /* [354ª] portas novas (js/objetos/portas-novas-354.js) usando as mesmas peças */
-      zF = EXT[el.tipo].montar({ T, engine, el, s, M, C, folhas, extras, W, H, prof, hs, sw, wf, cw, baseY, H4: HELP });
+      Coletor.furar375 = !!(window.FechaduraFolha375 && FechaduraFolha375.vaiFurar(el));
+      try { zF = EXT[el.tipo].montar({ T, engine, el, s, M, C, folhas, extras, W, H, prof, hs, sw, wf, cw, baseY, H4: HELP }); } finally { Coletor.furar375 = false; }
     } else if (el.tipo === 'aluminio_vidro_bandeira') {
       /* marco de perfil 2,5 × 3,7 cm rente à face de fora; travessa entre a folha e a bandeira; bandeira fixa com moldura em 45° */
       const p = num(s.perfil, 0.025), d = num(s.prof, 0.037), z0 = prof / 2 - d / 2, hF = Math.min(H - 0.15, num(s.folhaAltura, 2.13)), folga = 0.004;
@@ -339,7 +354,7 @@
     let rt = null;
     folhas.forEach((f) => {
       const ax = Math.cos(ang), az = Math.sin(ang), cl = f.centro || 0, c = { x: pos.x + ax * cl + px * zF, z: pos.y + az * cl + pz * zF }, yF = baseY + f.yF0 + f.Hf / 2;
-      const ab = f.principal ? phi : ((s.ambasFolhas !== false && el.ambasFolhas !== false) ? phi : Math.max(0, Math.min(90, +el.anguloFolha2 || 0)) * Math.PI / 180),   /* [354ª] 2ª folha aberta sozinha já nasce aberta */ p = f.pino ? poseFolhaPino(c, ang, f.Wf, f.hingeSign, ab, rotY, sw, f.pino) : poseFolha(c, ang, f.Wf, f.hingeSign, ab, rotY, sw);
+      const ab = f.principal ? phi : presa375(el) ? 0 : ((s.ambasFolhas !== false && el.ambasFolhas !== false) ? phi : Math.max(0, Math.min(90, +el.anguloFolha2 || 0)) * Math.PI / 180),   /* [354ª] 2ª folha aberta sozinha já nasce aberta */ p = f.pino ? poseFolhaPino(c, ang, f.Wf, f.hingeSign, ab, rotY, sw, f.pino) : poseFolha(c, ang, f.Wf, f.hingeSign, ab, rotY, sw);
       f.g.position.set(p.x, yF, p.z); f.g.rotation.y = p.rotY; engine._group.add(f.g);
       const pk = { id: el.id, type: 'porta', ref: el, pos: { x: p.x, y: yF, z: p.z }, center: null, radius: Math.max(f.Wf, f.Hf) / 2, obb: { half: { x: f.Wf / 2, y: f.Hf / 2, z: 0.03 }, rotY: p.rotY } };
       pk.center = pk.pos; engine.pickables.push(pk); f.g.traverse((o) => { if (o.isMesh) { o.userData.pick = pk; engine._pickMeshes.push(o); } }); f.g.userData.pick = pk;
@@ -356,7 +371,7 @@
       if (el.tipo !== 'metal_amarela_x' && !(EXT[el.tipo] && EXT[el.tipo].dupla)) continue; const rt = engine._doorRuntime.get(el.id); if (!rt) continue;   /* [354ª] + portas novas de 2 folhas */
       if (rt.pino325 && Number.isFinite(rt.anguloAtualAnim)) { const I = rt.pino325.info, p = poseFolhaPino({ x: I.pos.x, z: I.pos.y }, I.pos.angulo, I.largura, I.hingeSign, rt.anguloAtualAnim * Math.PI / 180, I.rotY, I.sw, I.pino); rt.pino325.mesh.position.set(p.x, I.baseY + I.altura / 2, p.z); rt.pino325.mesh.rotation.y = p.rotY; const pk = rt.pino325.mesh.userData.pick; if (pk) { pk.pos = { x: p.x, y: I.baseY + I.altura / 2, z: p.z }; pk.center = pk.pos; if (pk.obb) pk.obb.rotY = p.rotY; } }
       if (!rt.folha2_265) continue;
-      const F = rt.folha2_265, s = cfgDe(el), alvo = (s.ambasFolhas !== false && el.ambasFolhas !== false) ? (Number.isFinite(rt.anguloAtualAnim) ? rt.anguloAtualAnim : 0) : Math.max(0, Math.min(90, +el.anguloFolha2 || 0));
+      const F = rt.folha2_265, s = cfgDe(el), alvo = presa375(el) ? 0 : (s.ambasFolhas !== false && el.ambasFolhas !== false) ? (Number.isFinite(rt.anguloAtualAnim) ? rt.anguloAtualAnim : 0) : Math.max(0, Math.min(90, +el.anguloFolha2 || 0));
       if (Math.abs(alvo - F.ang) < 0.01) { F._t329 = 0; continue; }
       if (!F.mesh.userData._solta355 && window.Assador && Assador.soltarNo354) { F.mesh.userData._solta355 = true; try { Assador.soltarNo354(engine, F.mesh, el); } catch (e) { /* ignora */ } }   /* [355ª] 2ª folha sai da malha fundida antes de se mexer (sem "porta dupla") */ const d = alvo - F.ang, tR = performance.now(), dR = F._t329 ? Math.min(0.25, (tR - F._t329) / 1000) : 0; F._t329 = tR; F.ang += Math.sign(d) * Math.min(Math.abs(d), 200 * Math.max(0.016, dt || 0, dR));   /* [329ª] tempo real (PC lento) */
       const I = F.info, p = I.pino ? poseFolhaPino({ x: I.pos.x, z: I.pos.y }, I.pos.angulo, I.largura, F.hingeSign, F.ang * Math.PI / 180, I.rotY, I.sw, I.pino) : poseFolha({ x: I.pos.x, z: I.pos.y }, I.pos.angulo, I.largura, F.hingeSign, F.ang * Math.PI / 180, I.rotY, I.sw);
@@ -562,11 +577,11 @@
       h += campo('Altura da haste do meio (cm, centro)', 'pe-ah', cm(num(s.alturaHaste, 0.98)), ' min="40" max="200"');
       h += campo('Haste do meio (cm)', 'pe-hs', cm(num(s.haste, 0.10)), ' min="3" max="30"');
       h += campo('Contorno do caixilho (cm)', 'pe-ct', cm(num(s.contorno, 0.08)), ' min="3" max="20"');
-      h += '<label title="[270ª] Bandeira maxim-ar: abre a parte de baixo para fora (também pela alavanca na travessa, no Ver em 3D)"><input type="checkbox" id="pe-band"' + (d.bandeiraAberta ? ' checked' : '') + '> Bandeira aberta</label>';
+      h += '<label title="Bandeira maxim-ar: abre a parte de baixo para fora (também pela alavanca na travessa, no Ver em 3D)"><input type="checkbox" id="pe-band"' + (d.bandeiraAberta ? ' checked' : '') + '> Bandeira aberta</label>';
       /* [352ª] sistema antipânico / corta-fogo (como na foto) */
-      h += '<label title="[352ª] Barra antipânico (NBR 11785) do lado de quem sai, mola aérea que fecha a porta sozinha e placa SAÍDA verde (NBR 13434) em cima"><input type="checkbox" id="pe-anti352"' + (s.antipanico352 ? ' checked' : '') + '> Sistema antipânico (corta-fogo): barra, mola e placa SAÍDA</label>';
+      h += '<label title="Barra antipânico (NBR 11785) do lado de quem sai, mola aérea que fecha a porta sozinha e placa SAÍDA verde (NBR 13434) em cima"><input type="checkbox" id="pe-anti352"' + (s.antipanico352 ? ' checked' : '') + '> Sistema antipânico (corta-fogo): barra, mola e placa SAÍDA</label>';
       if (s.antipanico352) h += '<label title="Com a mola, a porta volta a fechar sozinha uns 4 s depois de aberta"><input type="checkbox" id="pe-mola352"' + (s.molaFecha352 !== false ? ' checked' : '') + '> Mola fecha a porta sozinha</label>';
-      h += '<label class="map-panel-field" title="[332ª] Papel colado nos vidros (pardo, branco, jornal…): cobre e não deixa ver através"><span>Papel nos vidros</span><select id="pe-papel">' + [['nenhum', 'Sem papel'], ['baixo', 'Vidro de baixo'], ['cima', 'Vidro de cima'], ['ambos', 'Os dois vidros']].map(([k, r]) => '<option value="' + k + '"' + ((s.papelVidro || 'nenhum') === k ? ' selected' : '') + '>' + r + '</option>').join('') + '</select></label>';
+      h += '<label class="map-panel-field" title="Papel colado nos vidros (pardo, branco, jornal…): cobre e não deixa ver através"><span>Papel nos vidros</span><select id="pe-papel">' + [['nenhum', 'Sem papel'], ['baixo', 'Vidro de baixo'], ['cima', 'Vidro de cima'], ['ambos', 'Os dois vidros']].map(([k, r]) => '<option value="' + k + '"' + ((s.papelVidro || 'nenhum') === k ? ' selected' : '') + '>' + r + '</option>').join('') + '</select></label>';
       if ((s.papelVidro || 'nenhum') !== 'nenhum') h += '<label class="map-panel-field"><span>Lado do papel</span><select id="pe-papel-face">' + [['dentro', 'Face de dentro'], ['fora', 'Face de fora'], ['ambas', 'As duas faces']].map(([k, r]) => '<option value="' + k + '"' + ((s.papelFace || 'dentro') === k ? ' selected' : '') + '>' + r + '</option>').join('') + '</select></label><label class="map-panel-field" style="flex-direction:row;align-items:center;gap:6px"><span style="flex:1">Cor do papel</span><input type="color" id="pe-papel-cor" value="' + (/^#[0-9a-f]{6}$/i.test(s.papelCor || '') ? s.papelCor : '#e9dfc6') + '"></label>';
     } else {
       h += '<label title="A folha passiva abre junto com a principal"><input type="checkbox" id="pe-ambas"' + (s.ambasFolhas !== false ? ' checked' : '') + '> Abrir as duas folhas</label>';
@@ -574,10 +589,10 @@
       h += campo('Contorno das folhas (cm)', 'pe-ctx', cm(num(s.contorno, 0.05)), ' min="2" max="15"');
       const A = alturasPaineis(s, (d.altura || 2.723) - num(s.marco, 0.03) - 0.013);
       /* [329ª] "uma com o verdadeiro relevo dos X nas folhas da porta e uma com a textura apenas" */
-      h += '<label class="map-panel-field" title="[330ª] Relevo verdadeiro: a chapa de cada painel é uma pirâmide rasa sem base (só as 4 faces laterais); as arestas que sobem dos cantos até o vértice no centro formam o X. Só a textura: a estampa rasa de antes, sobre a chapa plana."><span>Estampa do X</span><select id="pe-estampa"><option value="relevo"' + (s.estampaX === 'relevo' ? ' selected' : '') + '>Relevo verdadeiro (chapa em pirâmide rasa)</option><option value="textura"' + (s.estampaX !== 'relevo' ? ' selected' : '') + '>Só a textura (estampa rasa)</option></select></label>';
-      if (s.estampaX === 'relevo') h += campo('Altura da pirâmide (cm)', 'pe-apir', cm(num(s.alturaPiramide, 0.03)), ' min="0.4" max="12"', '[330ª] Quanto o vértice (o encontro dos traços do X) salta do contorno do painel');
-      if (s.estampaX === 'relevo') h += '<label class="map-panel-field" title="[331ª] Para que lado da folha o vértice da pirâmide salta"><span>Vértice da pirâmide</span><select id="pe-ladopir"><option value="fora"' + (s.ladoPiramide !== 'dentro' ? ' selected' : '') + '>Para o lado de fora</option><option value="dentro"' + (s.ladoPiramide === 'dentro' ? ' selected' : '') + '>Para o lado de dentro</option></select></label>';
-      h += '<label title="[325ª] Liga/desliga o painel de cima (o X de cima de cada folha). Desligado: ficam os dois de baixo e o do meio vai até o quadro de cima."><input type="checkbox" id="pe-pctop"' + (A.cima ? ' checked' : '') + '> Painel de cima (X)</label>';
+      h += '<label class="map-panel-field" title="Relevo verdadeiro: a chapa de cada painel é uma pirâmide rasa sem base (só as 4 faces laterais); as arestas que sobem dos cantos até o vértice no centro formam o X. Só a textura: a estampa rasa de antes, sobre a chapa plana."><span>Estampa do X</span><select id="pe-estampa"><option value="relevo"' + (s.estampaX === 'relevo' ? ' selected' : '') + '>Relevo verdadeiro (chapa em pirâmide rasa)</option><option value="textura"' + (s.estampaX !== 'relevo' ? ' selected' : '') + '>Só a textura (estampa rasa)</option></select></label>';
+      if (s.estampaX === 'relevo') h += campo('Altura da pirâmide (cm)', 'pe-apir', cm(num(s.alturaPiramide, 0.03)), ' min="0.4" max="12"', 'Quanto o vértice (o encontro dos traços do X) salta do contorno do painel');
+      if (s.estampaX === 'relevo') h += '<label class="map-panel-field" title="Para que lado da folha o vértice da pirâmide salta"><span>Vértice da pirâmide</span><select id="pe-ladopir"><option value="fora"' + (s.ladoPiramide !== 'dentro' ? ' selected' : '') + '>Para o lado de fora</option><option value="dentro"' + (s.ladoPiramide === 'dentro' ? ' selected' : '') + '>Para o lado de dentro</option></select></label>';
+      h += '<label title="Liga/desliga o painel de cima (o X de cima de cada folha). Desligado: ficam os dois de baixo e o do meio vai até o quadro de cima."><input type="checkbox" id="pe-pctop"' + (A.cima ? ' checked' : '') + '> Painel de cima (X)</label>';
       h += '<div style="display:flex;gap:10px;align-items:flex-start;margin:4px 0" title="Arraste as barras entre os painéis: só os dois vizinhos mudam (até 10 cm de cada um)"><canvas id="pe-regua" width="70" height="230" style="width:70px;height:230px;cursor:ns-resize;background:#111827;border-radius:6px;touch-action:none"></canvas><div style="font-size:11.5px;line-height:1.45" id="pe-regua-txt"></div></div>';
       /* [329ª] "A ordem dos campos deve ser de acordo com o que é na realidade. De cima para baixo, 'Painel de cima', 'Painel do meio' e
          'Painel de baixo'." */
@@ -678,6 +693,6 @@
     const a0 = E.prototype._updateDoorAnimations;
     if (a0) E.prototype._updateDoorAnimations = function (dt) { const r = a0.call(this, dt); try { animarFolha2(this, dt); animarBandeiras(dt); molaFecha352(this); } catch (e) { /* ignora */ } return r; };   /* [270ª] + bandeiras maxim-ar */
   }
-  const HELP = { Coletor, folhaAluminio, vidraca, sulcoInterno, bandeiraMaximAr, alavancaBandeira, texSaida352, dobradicasY, materiais, num };
+  const HELP = { MAC375, presa375, Coletor, folhaAluminio, vidraca, sulcoInterno, bandeiraMaximAr, alavancaBandeira, texSaida352, dobradicasY, materiais, num };
   window.EsquadriasAluminio = { EXT, HELP, desenhoFiel2D: (d) => !!d && d.tipo === 'metal_amarela_x', alturasPaineis, PORTAS, JANELAS, cfgDe, construirPorta, construirJanela, desenho2D, BAND, alternarBandeira, animarBandeiras };
 })();

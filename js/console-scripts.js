@@ -228,7 +228,7 @@
         <button type="button" class="cscr-bt" id="cscr-docs" data-a="docs" title="Guia da API de scripts (app.data, app.context, app.ops, app.ui, eventos, animações)">📖</button>
         <button type="button" class="cscr-bt" id="cscr-fechar" data-a="fechar" title="Fechar o Console de scripts (o texto continua guardado)">✕</button>
       </div>
-      <div class="cscr-ed"><textarea spellcheck="false" autocomplete="off" aria-label="Código do script"></textarea></div>
+      <div class="cscr-ed"><textarea spellcheck="false" autocomplete="off" wrap="off" aria-label="Código do script"></textarea></div>
       <div class="cscr-barra">
         <span class="cscr-estado">Ctrl+Enter executa · app.help() lista a API</span>
         <span class="cscr-esp"></span>
@@ -352,11 +352,11 @@
 .cscr select, .cscr input { width:auto; max-width:220px; background:#0b0f15; color:#d1d5db; border:1px solid #2a3547; border-radius:6px; padding:3px 6px; font-size:12px; }
 .cscr-nome { width:130px; }
 .cscr-ed { flex:1 1 60%; min-height:120px; overflow:hidden; position:relative; }
-.cscr-ed textarea { width:100%; height:100%; resize:none; box-sizing:border-box; background:#0b0f15; color:#e5e7eb; border:none; outline:none; padding:8px; font:12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.cscr-ed textarea { white-space:pre; overflow:auto; overflow-wrap:normal; user-select:text; -webkit-user-select:text; width:100%; height:100%; resize:none; box-sizing:border-box; background:#0b0f15; color:#e5e7eb; border:none; outline:none; padding:8px; font:12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 .cscr-ed .CodeMirror { height:100%; font:12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 .cscr-linha-erro { background:rgba(239,68,68,.22) !important; }
 .cscr-estado { color:#9aa4b2; font-size:12px; }
-.cscr-saida { flex:0 1 36%; min-height:70px; overflow:auto; padding:5px 8px; font:12px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.cscr-saida { user-select:text; -webkit-user-select:text; flex:0 1 36%; min-height:70px; overflow:auto; padding:5px 8px; font:12px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 .cscr-l { padding:1px 0; border-bottom:1px solid #161d28; white-space:pre-wrap; word-break:break-word; }
 .cscr-eco { color:#7aa2f7; } .cscr-ok { color:#86efac; } .cscr-info { color:#9aa4b2; } .cscr-log { color:#d1d5db; }
 .cscr-aviso { color:#facc15; background:rgba(234,179,8,.07); }

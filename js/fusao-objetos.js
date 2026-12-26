@@ -108,6 +108,18 @@
     const caixa = new T.Box3(); nos.forEach((no) => caixa.expandByObject(no));
     const c = caixa.getCenter(new T.Vector3()), tam = caixa.getSize(new T.Vector3());
     const pick = { id: objs[0].id, type: 'object', ref: objs[0], fusaoGrupo: f.id, pos: { x: c.x, y: c.y, z: c.z }, center: { x: c.x, y: c.y, z: c.z }, radius: tam.length() / 2, obb: { half: { x: tam.x / 2, y: tam.y / 2, z: tam.z / 2 }, rotY: 0 } };
+    /* [363ª] "no prédio O, numa sala que tem 16 PCs, ao mirar em um PC (gabinete), ele não é destacado. Uma região maior acaba ficando em
+       destaque [...] Deve ser possível mirar em cada dispositivo individualmente." — os 16 gabinetes estavam FUNDIDOS numa malha só e a mira
+       devolvia a caixa da fusão inteira. Agora cada membro guarda a sua caixa (e as geometrias, para a silhueta): a mira acerta a fusão e
+       escolhe o membro que o raio atravessa primeiro (js/ver3d-363.js). A fusão continua sendo 1 chamada de desenho. */
+    const membros363 = [];
+    nos.forEach((no) => {
+      let ref = null; no.traverse((n) => { if (!ref && ehMembro(n, ids)) ref = n.userData.pick.ref; }); if (!ref) return;
+      const bx = new T.Box3().setFromObject(no); if (bx.isEmpty()) return; const cc = bx.getCenter(new T.Vector3()), tt = bx.getSize(new T.Vector3());
+      const geos = []; no.traverse((m) => { if (m.isMesh && m.geometry && m.visible !== false && !(m.userData && (m.userData.semPick || m.userData.vpMarca))) geos.push({ geo: m.geometry, m: new T.Matrix4().multiplyMatrices(inv, m.matrixWorld) }); });
+      membros363.push({ id: ref.id, type: 'object', ref, fusaoGrupo: f.id, membroFusao363: true, pos: { x: cc.x, y: cc.y, z: cc.z }, center: { x: cc.x, y: cc.y, z: cc.z }, radius: tt.length() / 2, obb: { half: { x: Math.max(0.01, tt.x / 2), y: Math.max(0.01, tt.y / 2), z: Math.max(0.01, tt.z / 2) }, rotY: 0 }, geos363: geos });
+    });
+    pick.membros363 = membros363;
     const grupo = new T.Group(); grupo.userData.fusaoGrupo = f.id; grupo.name = 'fusao:' + f.id;
     let n = 0;
     porMat.forEach((e) => {
@@ -120,7 +132,7 @@
     const usados = new Set(); porMat.forEach((e) => e.itens.forEach((it) => usados.add(it.geo)));
     nos.forEach((no) => {
       let sobra = false; no.traverse((m) => { if (m.isMesh && !usados.has(m.geometry) && m.visible !== false) sobra = true; });
-      if (!sobra) { eng._group.remove(no); no.traverse((m) => { if (m.isMesh && m.geometry && !(m.geometry.userData && m.geometry.userData.compartilhado)) m.geometry.dispose(); }); }
+      if (!sobra) { eng._group.remove(no); no.traverse((m) => { if (m.isMesh && m.geometry && !(m.geometry.userData && m.geometry.userData.compartilhado)) m.geometry.dispose(); }); }   /* [363ª] dispose só libera a GPU: a silhueta de um membro reenvia a geometria se precisar */
       else no.traverse((m) => { if (m.isMesh && usados.has(m.geometry)) m.visible = false; });
     });
     const tirar = new Set(); nos.forEach((no) => no.traverse((m) => { if (m.isMesh && usados.has(m.geometry)) tirar.add(m); }));

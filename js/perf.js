@@ -258,6 +258,7 @@ const Perf = {
     if (this._hudPos) this._applyPos(this._hudPos);
     this._wireDrag(el);
     requestAnimationFrame((t) => this._tick(t));
+    setInterval(() => this._ligar378(), 700);   /* [378ª] ligar o HUD ou a faixa acorda o laço */
   },
 
   /** Aplica `{left,top}` (px de tela) no HUD, substituindo o posicionamento
@@ -397,14 +398,22 @@ const Perf = {
   // trabalho pra medir, 0% já é a resposta correta, não uma falha de
   // instrumentação.
   _fallbackFrames: 0,
+  /** [378ª] alguém está mostrando estes números? (HUD ligado, ou a faixa de informações do 3D) */
+  _quer378() { const c = (window.MapConfig && MapConfig._cache) || {}; return !!this.enabled || c.faixa3D346 === true; },
+  _ligar378() { if (!this._raf375 && !document.hidden && this._quer378()) this._raf375 = requestAnimationFrame((t) => this._tick(t)); },
 
   _tick(t) {
+    /* [375ª B] o próximo quadro é pedido ANTES: um erro ao desenhar o HUD não acaba mais com o laço; e só um laço por vez */
+    if (this._quadro375 === t) return; this._quadro375 = t; cancelAnimationFrame(this._raf375); this._raf375 = 0;
+    /* [378ª] com o HUD e a faixa do 3D desligados não há o que mostrar: o laço para (antes obrigava um quadro da página inteira 60× por segundo) */
+    if (this._quer378()) this._raf375 = requestAnimationFrame((tt) => this._tick(tt)); else { this._lastFpsT = 0; return; }
     if (!this._lastFpsT) this._lastFpsT = t;
     this._fallbackFrames++;
     const elapsed = t - this._lastFpsT;
     if (elapsed >= 500) {
       if (this._frames > 0) {
         this._fps = Math.round((this._frames * 1000) / elapsed);
+        if (window.App374 && App374.fps3DAtivo && App374.fps3DAtivo()) this._fps = App374.fps3D();   /* [374ª A] o mesmo fps do F8 e do otimizador */
         const budget = this._frames * 16.6667;
         this._cpuPct = budget > 0 ? Utils.clamp(Math.round((this._busyAccum / budget) * 100), 0, 100) : 0;
       } else {
@@ -412,20 +421,19 @@ const Perf = {
         this._cpuPct = 0;
       }
       this._frames = 0; this._busyAccum = 0; this._fallbackFrames = 0; this._lastFpsT = t;
-      this._render();
+      try { this._render(); } catch (e) { /* tenta de novo na próxima vez */ }
     }
-    requestAnimationFrame((tt) => this._tick(tt));
   },
 
   _render() {
-    if (!this._hudEl || !this.enabled) return;
+    if (!this._hudEl || !this.enabled) return; this._pintou375 = performance.now();
     const mem = performance.memory
-      ? `${(performance.memory.usedJSHeapSize / 1048576).toFixed(0)} / ${(performance.memory.jsHeapSizeLimit / 1048576).toFixed(0)} MB`
+      ? `${performance.memory.estimado ? '≈ ' : ''}${(performance.memory.usedJSHeapSize / 1048576).toFixed(0)} / ${(performance.memory.jsHeapSizeLimit / 1048576).toFixed(0)} MB`
       : 'indisponível';
     const cpuColor = this._cpuPct > 80 ? '#ef5a5a' : (this._cpuPct > 50 ? '#e8b339' : '#3ecf8e');
     this._hudEl.innerHTML = `
       <div>FPS: <b>${this._fps}</b></div>
-      <div>CPU~: <b style="color:${cpuColor}">${this._cpuPct}%</b></div>
+      <div title="Estimativa pelo tempo de trabalho de cada quadro (não é a CPU do sistema)">CPU: <b style="color:${cpuColor}">${this._cpuPct}%</b></div>
       <div>RAM: <b>${mem}</b></div>
     `;
   },

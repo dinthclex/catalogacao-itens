@@ -38,6 +38,7 @@
   /* ═══════════════════════════ TAMPA LATERAL (peça) ═══════════════════════════ */
   /** Desenha a tampa DEITADA (face de fora para +y), comprimento P em z, altura A em x; base em y = 0. lado 'esq' | 'dir'. */
   function desenharTampa(T, P0, gab, lado, corOpc) {
+    if (gab.tiny && window.MiniPC357) { MiniPC357.tampaSolta(T, P0, corOpc); return; }   /* [378ª] mini PC: a tampa é o "U" de cima com a frente oca */
     const A = gab.A - 0.006, P = gab.P - 0.006, cor = corOpc != null ? corOpc : (gab.cor != null ? gab.cor : 0x1d1f23), e = 0.0008;
     const solida = lado === 'dir' || gab.tampaSolida !== false;
     const ch = mat(T, 'gp_chapa_' + cor, () => new T.MeshLambertMaterial({ color: cor })), dentro = mat(T, 'gp_dentro_' + cor, () => new T.MeshLambertMaterial({ color: new T.Color(cor).multiplyScalar(0.8) }));
@@ -56,7 +57,7 @@
     const zT = lado === 'esq' ? -P / 2 : P / 2, sZ = lado === 'esq' ? 1 : -1;
     const abaT = new T.Shape(); abaT.moveTo(-A / 2 + 0.006, 0); abaT.lineTo(A / 2 - 0.006, 0); abaT.lineTo(A / 2 - 0.006, 0.009); abaT.lineTo(-A / 2 + 0.006, 0.009); abaT.closePath();
     [0.28, 0.72].forEach((f) => { const fu = new T.Path(); fu.absarc(-A / 2 + A * f, 0.0048, 0.0018, 0, Math.PI * 2, true); abaT.holes.push(fu); });
-    const ma = new T.Mesh(new T.ExtrudeGeometry(abaT, { depth: e, bevelEnabled: false, curveSegments: 10 }), dentro); ma.rotation.x = Math.PI / 2 * 0; ma.position.set(0, -0.009 + e, zT); P0.add(ma);
+    const ma = new T.Mesh(new T.ExtrudeGeometry(abaT, { depth: e, bevelEnabled: false, curveSegments: 10 }), dentro); ma.rotation.x = Math.PI / 2 * 0; ma.position.set(0, -0.009, zT + sZ * (lado === 'esq' ? 0 : e)); P0.add(ma);
     for (let i = 0; i < 5; i++) { const x = -A / 2 + A * (i + 0.5) / 5; P0.add(pos(new T.Mesh(new T.BoxGeometry(0.012, 0.0008, 0.008), dentro), x, -0.0045, -zT + sZ * -0.004)); P0.add(pos(new T.Mesh(new T.BoxGeometry(0.012, 0.005, 0.0008), dentro), x, -0.0022, -zT + sZ * -0.0002)); }
     /* rebaixo meia-lua de puxar (embaixo, atrás) */
     const ml = new T.Mesh(new T.CylinderGeometry(0.013, 0.013, 0.0012, 20, 1, false, 0, Math.PI), mat(T, 'gp_ml_' + cor, () => new T.MeshLambertMaterial({ color: new T.Color(cor).multiplyScalar(0.65) }))); ml.position.set(-A / 2 + 0.03, e + 0.0001, zT + sZ * 0.0005); ml.rotation.y = lado === 'esq' ? -Math.PI / 2 : Math.PI / 2; P0.add(ml);
@@ -133,9 +134,11 @@
     const d = S().dadosPC(entity), gab = gabDe(d.pecas.gabinete);
     const corU = typeof entity.cor === 'string' && ['#1d1f23', '#15171a', '#16171a', '#141517', '#0d0e10'].indexOf(entity.cor.toLowerCase()) < 0 ? parseInt(entity.cor.slice(1), 16) : null;
     const base = { gabinete: gab.id, pcId: entity.id, nome: qual === 'frente' ? 'Painel da frente — ' + (entity.nome || 'PC') : 'Tampa lateral ' + (qual === 'dir' ? 'direita' : 'esquerda') + ' — ' + (entity.nome || 'PC') };
+    if (gab.tiny) return Object.assign(base, { nome: 'Tampa — ' + (entity.nome || 'Mini PC'), modelo: 'chapa', lado: 'esq', largura: gab.L, profundidade: gab.P, altura: gab.A - 0.003, corChapa: typeof entity.cor === 'string' && /^#[0-9a-f]{6}$/i.test(entity.cor) ? parseInt(entity.cor.slice(1), 16) : gab.cor });   /* [378ª] */
     if (qual === 'frente') return Object.assign(base, { modelo: 'oco', pecas: { optico: d.pecas.optico || [] } });
     return Object.assign(base, { modelo: 'chapa', lado: qual, corChapa: corU != null ? corU : (gab.cor != null ? gab.cor : 0x1d1f23) });
   }
+  const ehMini = (o) => !!(o && o.tipo === 'pc_mini');
   const CAMPO = { esq: 'tampaAberta', dir: 'tampaDirAberta', frente: 'frenteFora' };
   function aberto(entity, qual) { const pc = entity.pc || {}; return qual === 'esq' ? !!S().dadosPC(entity).tampaAberta : !!pc[CAMPO[qual]]; }
   function gravar(entity, qual, v) { S().gravarPC(entity.id, { [CAMPO[qual]]: v }); }
@@ -145,6 +148,7 @@
     const dados = dadosPeca(entity, qual), tipo = qual === 'frente' ? 'pc-painel-frontal' : 'pc-tampa-lateral';
     gravar(entity, qual, true);
     MAO().segurar(v, tipo, dados, { desfazer: () => { const o = S().obj(entity.id); if (o) gravar(o, qual, false); } });
+    if (ehMini(entity)) { toast('🪟 Tampa do mini PC retirada (sai com o painel da frente e o parafuso de trás) — E deixa na mesa; mirando o mini PC, recoloca.'); return; }
     toast(qual === 'frente' ? '🔲 Painel da frente retirado (é oco: garras, nervuras e torres por dentro) — E deixa no cenário; mirando a frente do PC, encaixa.' : '🪟 Tampa lateral ' + (qual === 'dir' ? 'direita' : 'esquerda') + ' retirada — E deixa no cenário; mirando o lado aberto do PC, recoloca.');
   }
   /** chamado pelo pc-3d (trataClique3D) com a parte mirada; true = tratado */
@@ -163,12 +167,22 @@
       if (rt.tipo !== 'desktop' || !rt.obj) return; const o = rt.obj, d = S().dadosPC(o), gab = gabDe(d.pecas.gabinete); if (d0.gabinete && gab.id !== d0.gabinete) return;
       const qual = tipo === 'pc-painel-frontal' ? 'frente' : (d0.lado === 'dir' ? 'dir' : 'esq'); if (!aberto(o, qual)) return;
       rt.grupo.updateMatrixWorld(true);
+      if (gab.tiny) { out.push({ w: rt.grupo.localToWorld(new T.Vector3(0, gab.A, 0)), q: rt.grupo.getWorldQuaternion(new T.Quaternion()).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), Math.PI)), rotulo: 'cima de ' + (o.nome || 'Mini PC'), acao: 'Recolocar a tampa', encaixar: () => { const ox = S().obj(o.id); if (ox) gravar(ox, qual, false); toast('🪟 Tampa recolocada e parafusada.'); } }); return; }   /* [378ª] */
       const loc = qual === 'frente' ? new T.Vector3(0, gab.A / 2 - 0.0, gab.P / 2 - 0.02) : new T.Vector3((qual === 'esq' ? -1 : 1) * (gab.L / 2 + 0.0005), gab.A / 2, 0);
       const w = rt.grupo.localToWorld(loc), qG = rt.grupo.getWorldQuaternion(new T.Quaternion());
       const qL = qual === 'frente' ? new T.Quaternion().setFromEuler(new T.Euler(Math.PI / 2, 0, 0)) : new T.Quaternion().setFromEuler(new T.Euler(0, 0, qual === 'esq' ? Math.PI / 2 : -Math.PI / 2));
       out.push({ w, q: qG.clone().multiply(qL), rotulo: qual === 'frente' ? 'frente de ' + (o.nome || 'PC') : 'lado ' + (qual === 'esq' ? 'esquerdo' : 'direito') + ' de ' + (o.nome || 'PC'), acao: qual === 'frente' ? 'Encaixar o painel da frente' : 'Recolocar a tampa lateral', encaixar: () => { const ox = S().obj(o.id); if (ox) gravar(ox, qual, false); toast(qual === 'frente' ? '🔲 Painel da frente encaixado (as garras prenderam no chassi).' : '🪟 Tampa lateral recolocada.'); } });
     });
     return out;
+  }
+  /** [378ª] onde deixar a tampa do mini PC: ao lado dele, na mesma mesa, se couber sem nada em cima; senão, no chão. A conta de antes (22 cm para o
+   *  lado, no chão) servia para gabinete de pé: numa mesa encostada na parede, a tampa ia parar dentro dela. */
+  function lugarTampaMini(v, o, gab) {
+    const ang = o.angulo || 0, c = Math.cos(ang), s = Math.sin(ang), el = +o.elevacao || 0, alt = (v._map.alturaPiso || 2.8) * (o.piso || 0), T = v._engine.THREE, a = gab.L / 2, b = gab.P / 2, em = (x, z) => ({ x: (o.x || 0) + x * c - z * s, y: (o.y || 0) + x * s + z * c });
+    let ms = []; try { ms = MAO().malhasDeApoio(v._engine, {}) || []; } catch (e) { ms = []; } const rc = new T.Raycaster(), baixo = new T.Vector3(0, -1, 0);
+    const cabe = (x, z) => [[0, 0], [-a, -b], [a, -b], [-a, b], [a, b], [-a, 0], [a, 0], [0, -b], [0, b]].every(([p, q]) => { const w = em(x + p * 0.96, z + q * 0.96); rc.set(new T.Vector3(w.x, alt + el + 0.35, w.y), baixo); rc.far = 0.5; const h = rc.intersectObjects(ms, false)[0]; return !!h && Math.abs(h.point.y - alt - el) < 0.008; });
+    for (const d of [0.02, 0.06, 0.12]) for (const [x, z] of [[-(2 * a + d), 0], [2 * a + d, 0], [-(2 * a + d), 0.06], [2 * a + d, 0.06], [0, 2 * b + d]]) if (cabe(x, z)) return Object.assign(em(x, z), { elevacao: el });
+    return Object.assign(em(0, 2 * b + 0.25), { elevacao: 0 });
   }
   /** pelo painel do PC: abrir deixa a tampa encostada ao lado do PC; fechar recolhe a tampa solta desse PC (se houver) */
   function ganchoPainel() {
@@ -177,9 +191,21 @@
     s.alternarTampa = function (objId) {
       const ab = orig(objId), v = view(), o = this.obj(objId); if (!v || !v._map || !o || !MAO() || !registrar()) return ab;
       try {
-        if (ab) { const d = dadosPeca(o, 'esq'), gab = gabDe(d.gabinete), ang = o.angulo || 0, dx = -(gab.L / 2 + 0.22); MAO().criarObjeto(v, Object.assign({ tipo: 'pc-tampa-lateral', x: (o.x || 0) + dx * Math.cos(ang), y: (o.y || 0) + dx * Math.sin(ang), piso: o.piso || 0, elevacao: 0, angulo: ang }, d)); }
+        if (ab && ehMini(o)) { const d = dadosPeca(o, 'esq'), l = lugarTampaMini(v, o, gabDe(d.gabinete)); MAO().criarObjeto(v, Object.assign({ tipo: 'pc-tampa-lateral', x: l.x, y: l.y, piso: o.piso || 0, elevacao: l.elevacao, angulo: o.angulo || 0 }, d)); }
+        else if (ab) { const d = dadosPeca(o, 'esq'), gab = gabDe(d.gabinete), ang = o.angulo || 0, dx = -(gab.L / 2 + 0.22); MAO().criarObjeto(v, Object.assign({ tipo: 'pc-tampa-lateral', x: (o.x || 0) + dx * Math.cos(ang), y: (o.y || 0) + dx * Math.sin(ang), piso: o.piso || 0, elevacao: 0, angulo: ang }, d)); }
         else { const solta = (v._map.objects || []).find((q) => q.tipo === 'pc-tampa-lateral' && q.pcId === objId && q.lado !== 'dir'); if (solta) MAO().tirarObjeto(v, solta); }
       } catch (e) { console.warn('[297ª] tampa pelo painel', e); }
+      return ab;
+    };
+    /* [366ª] Bancada: "tirar tampa lateral" dos DOIS lados (o botão alterna para "colocar tampa lateral"): a direita sai/entra igual à esquerda */
+    s.alternarTampaDir366 = function (objId) {
+      const o = this.obj(objId); if (!o) return; const ab = !(o.pc && o.pc.tampaDirAberta);
+      this.comHistorico(ab ? 'Tirar tampa lateral direita' : 'Colocar tampa lateral direita', [objId], () => this.gravarPC(objId, { tampaDirAberta: ab }));
+      const v = view(); if (!v || !v._map || !MAO() || !registrar()) return ab;
+      try {
+        if (ab) { const d = dadosPeca(o, 'dir'), gab = gabDe(d.gabinete), ang = o.angulo || 0, dx = gab.L / 2 + 0.22; MAO().criarObjeto(v, Object.assign({ tipo: 'pc-tampa-lateral', x: (o.x || 0) + dx * Math.cos(ang), y: (o.y || 0) + dx * Math.sin(ang), piso: o.piso || 0, elevacao: 0, angulo: ang }, d)); }
+        else { const solta = (v._map.objects || []).find((q) => q.tipo === 'pc-tampa-lateral' && q.pcId === objId && q.lado === 'dir'); if (solta) MAO().tirarObjeto(v, solta); }
+      } catch (e) { console.warn('[366ª] tampa direita pelo painel', e); }
       return ab;
     };
     return true;
@@ -249,5 +275,5 @@
     D_['pc-painel-frontal'] = { r: 'Painel da frente de gabinete retirado — oco.', u: 'No PC: E no painel da frente tira (o POWER continua funcionando). Mirando a frente aberta do mesmo gabinete com ele na mão, E encaixa.', m: 'L × A do gabinete, 22 mm de profundidade, parede de 2,5 mm.', faz: 'Casca de plástico com as laterais curvas, nervuras, 4 torres de parafuso, 6 garras com dente, aberturas das baias (com as tampas das baias vazias), USB, POWER e a grade de ar.' };
     return true; };
   if (!docs()) { setTimeout(docs, 1500); document.addEventListener('DOMContentLoaded', () => setTimeout(docs, 600)); }
-  window.PCGabPecas = { acionar, alvosMao, bandeja, paredeFrontal, desenharTampa, desenharFrente, registrar, instalar };
+  window.PCGabPecas = { dadosPeca, gabDe, aberto, acionar, alvosMao, bandeja, paredeFrontal, desenharTampa, desenharFrente, registrar, instalar };
 })();

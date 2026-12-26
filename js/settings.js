@@ -773,7 +773,7 @@ const SettingsView = {
                resetado (e o que é deliberadamente preservado: mapa atual
                selecionado, nome da conferência, identidade do aparelho,
                backups/dados cadastrados). -->
-          <!-- [312ª] pedido verbatim: "Em 'configurações do app', para tudo que há, deve ter um cadeado no cabeçalho para controlar se é
+          <!-- pedido verbatim: "Em 'configurações do app', para tudo que há, deve ter um cadeado no cabeçalho para controlar se é
                possível selecionar textualmente as coisas ou não, assim como há um cadeado que controlar a seleção das 'configurações 3D' no
                'Ver em 3D'." Mesmo comportamento do 🔒/🔓 das Configurações 3D: fechado (padrão) = textos não selecionáveis; aberto = tudo
                selecionável (títulos, opções, descrições, versão). Fica guardado no aparelho ('configAppTextoSelecionavel'). -->
@@ -787,14 +787,14 @@ const SettingsView = {
           ${this.SETTINGS_CATS.map((c) => `<button type="button" class="settings-cat-tab ${c.key === 'servidor' ? 'so-servidor' : ''} ${c.key === this._activeSettingsCat ? 'active' : ''}" data-cat="${c.key}" title="${Utils.escapeHtml(this._rotuloCat303(c, 'title'))}">${this._rotuloCat303(c, 'label')}</button>`).join('')}
         </div>
 
-        <div class="settings-section so-dados" data-cat="catalogo"><!-- [303ª] só com o que usa: so-dados -->
+        <div class="settings-section so-dados" data-cat="catalogo"><!-- só com o que usa: so-dados -->
           <h3>📦 Catálogo</h3>
           <p style="font-size:13px; color:var(--text-dim)">${total} item(ns) cadastrado(s).</p>
           <div style="display:flex; gap:8px; flex-wrap:wrap">
-            <!-- [223ª] "Deixe apenas dois botões. O botão 'Importar backup' e o botão 'Exportar backup'. O botão de importar deve reconhecer .json
+            <!-- "Deixe apenas dois botões. O botão 'Importar backup' e o botão 'Exportar backup'. O botão de importar deve reconhecer .json
                  e .txt ao mesmo tempo [...] Ao clicar no botão de exportar, deve ter 2 abas: a atual, que é a .json e uma outra para o .txt"
                  (TAGS e ASCII, cada uma com o mapa atual e o exemplo comentado) — ver _openExportModal (abas) e o #st-import abaixo. -->
-            <!-- [227ª] ordem pedida: primeiro "Importar backup", depois "Exportar backup" -->
+            <!-- ordem pedida: primeiro "Importar backup", depois "Exportar backup" -->
             <label class="btn secondary sm" style="cursor:pointer" title="Importar backups .json (pode selecionar vários de uma vez) e/ou mapas em texto .txt (tags ou planta ASCII — o formato é detectado sozinho)">⬆️ Importar backup
               <input type="file" id="st-import" accept="application/json,.json,.txt,text/plain,.zip,.7z,.rar,.tar,.gz,.tgz,.xz,.bz2" multiple class="hidden">
             </label>
@@ -861,13 +861,13 @@ const SettingsView = {
                ambientes') — só para de mostrar a janela sozinha a cada
                vez que o app abre; ainda dá pra reabri-la manualmente por
                Ajuda ('?') → "Tela de Abertura" (ver js/mapview.js). -->
-          <label class="radio-opt so-doismodos" style="margin-top:8px"><!-- [303ª] a Tela de Abertura só existe com os 2 modos de operação -->
+          <label class="radio-opt so-doismodos" style="margin-top:8px"><!-- a Tela de Abertura só existe com os 2 modos de operação -->
             <input type="checkbox" id="st-splash-sempre" ${cfg.splashSempreAoAbrir !== false ? 'checked' : ''}>
             <span><span class="t">🎬 Mostrar a Tela de Abertura ao iniciar o app</span><br><span class="d">Marcado (padrão): a janela "Modo de operação" (Conferência de patrimônios / Mapeamento de ambientes) aparece toda vez que o app é aberto — feche com "✕" ou clicando fora dela sem precisar escolher nada. Desmarcado: o app abre direto, sem essa janela (ainda pode ser reaberta por Ajuda ('?') → "Tela de Abertura").</span></span>
           </label>
         </div>
 
-        <div class="settings-section so-conferencia" data-cat="catalogo"><!-- [303ª] só com o que usa: so-conferencia -->
+        <div class="settings-section so-conferencia" data-cat="catalogo"><!-- só com o que usa: so-conferencia -->
           <h3>🗂️ Conferência de patrimônio</h3>
           <p style="font-size:12.5px; color:var(--text-dim)">
             Identifica a QUAL conferência de patrimônio os itens cadastrados neste aparelho
@@ -882,7 +882,7 @@ const SettingsView = {
             "conferência de patrimônio da empresa B", mesmo quando o número do patrimônio se
             repete entre elas.
           </p>
-          <!-- [305ª] pedido verbatim: "se for escolhido o 'Modo de operação' 'Conferência de patrimônios', então, aparece um botão amarelo no topo da tela
+          <!-- pedido verbatim: "se for escolhido o 'Modo de operação' 'Conferência de patrimônios', então, aparece um botão amarelo no topo da tela
                direcionando até este campo para definir um nome. Isto deve ser controlado por um habilitador, na própria seção. Por padrão habilitado." -->
           <label class="field" style="flex-direction:row; gap:8px; align-items:center" title="Ligado (padrão): enquanto a conferência não tiver nome, aparece no topo da tela o aviso amarelo que leva até o campo abaixo. Desligado: o aviso não aparece (o nome continua podendo ser definido aqui).">
             <input type="checkbox" id="st-conf-aviso" style="width:auto"${cfg.avisoNomeConferencia === false ? '' : ' checked'}>
@@ -903,7 +903,7 @@ const SettingsView = {
           </div>
         </div>
 
-        <div class="settings-section so-dados" data-cat="backup"><!-- [303ª] só com o que usa: so-dados -->
+        <div class="settings-section so-dados" data-cat="backup"><!-- só com o que usa: so-dados -->
           <h3>⏱️ Exportação automática periódica</h3>
           <p style="font-size:12.5px; color:var(--text-dim)">
             Gera um backup só com os itens NOVOS desde a última rodada, a cada X
@@ -938,7 +938,7 @@ const SettingsView = {
           <button class="btn secondary sm" id="st-autoexport-now" style="margin-top:6px" title="Roda uma exportação agora mesmo, fora do horário programado">▶️ Exportar agora</button>
         </div>
 
-        <div class="settings-section so-dados so-servidor" data-cat="backup"><!-- [303ª] só com o que usa: so-dados so-servidor -->
+        <div class="settings-section so-dados so-servidor" data-cat="backup"><!-- só com o que usa: so-dados so-servidor -->
           <h3>💾 Salvamento automático em arquivo</h3>
           <label class="radio-opt">
             <input type="checkbox" id="st-autosave-ativo" ${cfg.autoSaveAtivo ? 'checked' : ''}>
@@ -974,7 +974,7 @@ const SettingsView = {
           </p>` : ''}
         </div>
 
-        <div class="settings-section so-dados" data-cat="backup"><!-- [303ª] só com o que usa: so-dados -->
+        <div class="settings-section so-dados" data-cat="backup"><!-- só com o que usa: so-dados -->
           <h3>✉️ Envio das informações por email</h3>
           <label class="field">
             <span class="lbl">Email de destino</span>
@@ -1005,7 +1005,7 @@ const SettingsView = {
           <button class="btn block" id="st-save-email" style="margin-top:14px" title="Salvar as configurações de email e servidor">Salvar configurações</button>
         </div>
 
-        <!-- [301ª] NOVO — pedido verbatim: "Implemente, no app, a capacidade de poder exportar uma versão do app,
+        <!-- NOVO — pedido verbatim: "Implemente, no app, a capacidade de poder exportar uma versão do app,
              usando os próprios arquivos, de forma comprimida. Deve ser possível selecionar funcionalidades do app [...]
              Só os arquivos necessários devem ser exportados para que aquelas funcionalidades selecionadas funcionem."
              Seção própria (o card 📦 Catálogo tem "apenas dois botões" por pedido da 223ª) — ver js/exportar-app.js. -->
@@ -1020,7 +1020,7 @@ const SettingsView = {
           <button class="btn secondary sm" id="st-exportar-app" title="Escolher as funcionalidades e gerar o .zip do app">📦 Exportar versão do app…</button>
         </div>
 
-        <div class="settings-section so-dados" data-cat="catalogo"><!-- [303ª] só com o que usa: so-dados -->
+        <div class="settings-section so-dados" data-cat="catalogo"><!-- só com o que usa: so-dados -->
           <h3>🖼️ Ícones para itens sem foto</h3>
           <p style="font-size:12.5px; color:var(--text-dim)">
             Quando não há foto (câmera bloqueada, sem câmera disponível, ou cadastro
@@ -1070,7 +1070,7 @@ const SettingsView = {
             cadastrados/editados/excluídos, permissões, conexões, ícones baixados,
             erros ao salvar, etc.) — útil para conferir o que aconteceu sem precisar
             reproduzir o problema de novo. Guardado só neste aparelho, no IndexedDB (banco próprio do log), <b>sem limite</b> de quantidade
-            — inclui também a abertura do app e erros de JavaScript não tratados. <!-- [312ª] era localStorage com no máximo 500 -->
+            — inclui também a abertura do app e erros de JavaScript não tratados. <!-- era localStorage com no máximo 500 -->
           </p>
           <div style="display:flex; gap:8px; flex-wrap:wrap">
             <button class="btn secondary sm" id="st-eventlog-view" title="Ver o log de eventos deste aparelho">📜 Ver log de eventos (<span id="st-eventlog-count">${EventLog.count()}</span>)</button>
@@ -1092,7 +1092,7 @@ const SettingsView = {
              app inteiro); o catálogo de ITENS já grava na hora, sem
              debounce nenhum, não tem opção equivalente aqui porque não
              precisa (addItem/updateItem não passam por essa fila). -->
-        <div class="settings-section so-mapa2d3d" data-cat="mapa"><!-- [301ª/302ª] some numa versão sem a Planta baixa e sem o 3D (ver css/style.css) -->
+        <div class="settings-section so-mapa2d3d" data-cat="mapa"><!-- some numa versão sem a Planta baixa e sem o 3D (ver css/style.css) -->
           <h3>⏱️ Velocidade de salvamento do mapa</h3>
           <p style="font-size:12.5px; color:var(--text-dim)">
             Editar o mapa (arrastar parede/câmera/objeto, digitar um campo etc.) já grava
@@ -1136,9 +1136,9 @@ const SettingsView = {
              card à parte). Viram 3 cards agora: (a) e (c) continuam com os
              mesmos nomes de sempre; (b) é o card novo "💾 Armazenamento no
              servidor" logo abaixo deste. -->
-        <div class="settings-section so-servidor" data-cat="servidor"><!-- [303ª] só com o que usa: so-servidor -->
+        <div class="settings-section so-servidor" data-cat="servidor"><!-- só com o que usa: so-servidor -->
           <h3>🖥️ Servidor local (opcional)</h3>
-          <!-- [322ª] pedido verbatim: "Nas 'configurações do app', em 'Servidor e rede', as explicações sobre os métodos usados de como
+          <!-- pedido verbatim: "Nas 'configurações do app', em 'Servidor e rede', as explicações sobre os métodos usados de como
                montar um servidor devem aparecer ao clicar de um botão, assim como na janela de importação de objetos [...] há o botão
                'Passo a passo e detalhes'. Ao rodar por um servidor, todas as coisas devem estar preparadas, simples e intuitivas para que
                funcionem. Por exemplo, um link ou explicação rápida como 'para acessar o servidor use este link na sua rede local'."
@@ -1270,7 +1270,7 @@ const SettingsView = {
               <span id="st-pastadados-atual" style="font-size:12.5px; flex:1; min-width:140px">Consultando pasta atual no servidor…</span>
               <button type="button" class="icon-btn sm" id="st-pastadados-editar" title="Editar a pasta onde o servidor guarda os arquivos (mesmo botão usado para renomear mapas)">✏️</button>
             </div>
-            <span class="d" style="display:block; margin-top:4px">Padrão: a pasta "storage" ao lado do index.html (na pasta do app, separada do programa — [322ª]; uma server/storage antiga é movida para lá sozinha). Pode apontar para outro lugar (relativo à pasta server/, ou um caminho absoluto, ex: D:\Backups\catalogacao).</span>
+            <span class="d" style="display:block; margin-top:4px">Padrão: a pasta "storage" ao lado do index.html (na pasta do app, separada do programa; uma server/storage antiga é movida para lá sozinha). Pode apontar para outro lugar (relativo à pasta server/, ou um caminho absoluto, ex: D:\Backups\catalogacao).</span>
           </div>
           <!-- RENOMEADO (07/09/2026), pedido verbatim: "O botão 'Restaurar
                tudo do servidor' deve ter o texto trocado para 'Restaurar
@@ -1374,7 +1374,7 @@ const SettingsView = {
         </div>
 
         <!-- [01/10/2026] NOVO — pedido verbatim: "Nas 'configurações do app', em 'Mapa, 3D e aparelho', coloque uma seção para esta funcionalidade, logo acima da seção '📊 HUD de performance'." Controles gerados por DBMonitor.controlsHtml (mesmos da janela do gráfico); ver js/dbmonitor.js. -->
-        <div class="settings-section so-dados" data-cat="mapa"><!-- [303ª] só com o que usa: so-dados -->
+        <div class="settings-section so-dados" data-cat="mapa"><!-- só com o que usa: so-dados -->
           <h3>💾 Monitor do IndexedDB</h3>
           <p style="font-size:12.5px; color:var(--text-dim)">Gráfico das leituras e escritas do banco (tempo ocupado e bytes) desde que a página carregou — útil para ver quanto tempo o app passa nessa atividade. Também há um botão 💾 no rodapé da grade do mapa 2D.</p>
           <label class="radio-opt">
@@ -1392,15 +1392,15 @@ const SettingsView = {
         </div>
         <!-- [78ª rodada] </div> sobrando removido: fechava o contêiner antes do HUD e as seções seguintes ficavam sem o limite de largura (não eram cards). -->
 
-        <div class="settings-section so-mapa2d3d" data-cat="mapa"><!-- [303ª] só com o que usa: so-mapa2d3d -->
+        <div class="settings-section so-mapa2d3d" data-cat="mapa"><!-- só com o que usa: so-mapa2d3d -->
           <h3>📊 HUD de performance</h3>
           <label class="radio-opt">
             <input type="checkbox" id="st-hud" ${cfg.hudAtivo ? 'checked' : ''}>
-            <span><span class="t">Mostrar HUD (FPS / CPU~ / RAM)</span><br><span class="d">Sobrepõe um painel com FPS, uma estimativa de uso de CPU (tempo de frame) e uso de memória — útil para diagnosticar travamentos no mapa (2D) ou na visualização 3D.</span></span>
+            <span><span class="t">Mostrar HUD (FPS / CPU / RAM)</span><br><span class="d">Padrão: desligado. Sobrepõe um painel com FPS, uma estimativa de uso de CPU (calculada pelo tempo de trabalho de cada quadro, não a CPU do sistema) e uso de memória — útil para diagnosticar travamentos no mapa (2D) ou na visualização 3D.</span></span>
           </label>
         </div>
 
-        <div class="settings-section so-dados" data-cat="mapa"><!-- [303ª] só com o que usa: so-dados -->
+        <div class="settings-section so-dados" data-cat="mapa"><!-- só com o que usa: so-dados -->
           <h3>↶ Desfazer/Refazer</h3>
           <label class="radio-opt">
             <input type="checkbox" id="st-history-sempre" ${cfg.historySempreVisivel ? 'checked' : ''}>
@@ -1408,7 +1408,7 @@ const SettingsView = {
           </label>
         </div>
 
-        <div class="settings-section so-captura" data-cat="mapa"><!-- [303ª] só com o que usa: so-captura -->
+        <div class="settings-section so-captura" data-cat="mapa"><!-- só com o que usa: so-captura -->
           <h3>🔐 Permissões do aparelho</h3>
           <p style="font-size:12.5px; color:var(--text-dim)">
             Ative aqui, de propósito com um toque, em vez de deixar o app pedir escondido
@@ -1432,7 +1432,7 @@ const SettingsView = {
           </div>
         </div>
 
-        <div class="settings-section so-dados" data-cat="mapa"><!-- [303ª] só com o que usa: so-dados -->
+        <div class="settings-section so-dados" data-cat="mapa"><!-- só com o que usa: so-dados -->
           <h3>🌐 Identificação do aparelho de origem</h3>
           <p style="font-size:12.5px; color:var(--text-dim)">
             No campo "Cadastrado por" de cada item, além do apelido do aparelho (ver "🔗
@@ -1467,7 +1467,7 @@ const SettingsView = {
              na mesma rodada). -->
         <div class="settings-section" data-cat="mapa">
           <h3>🧩 Workspace</h3>
-          <!-- [324ª] "Ao alternar do 'Clássico' para o 'Workspace' [...] Faça com que seja configurável para os dois modos." + manter a tela
+          <!-- "Ao alternar do 'Clássico' para o 'Workspace' [...] Faça com que seja configurável para os dois modos." + manter a tela
                ativa à esquerda/direita + ao voltar ao Clássico (esquerda/direita/última em foco) — js/workspace-troca-layout.js. A seção agora
                aparece também no Clássico (é de lá que se alterna); as opções abaixo da linha valem com o Workspace ativo. -->
           <div id="st-ws324"></div>
@@ -1496,7 +1496,7 @@ const SettingsView = {
             <input type="checkbox" id="st-ws-fullscreen-acessarmodelos" ${wsFullscreen.acessarModelos ? 'checked' : ''}>
             <span><span class="t">🛠️ Acessar modelos</span><br><span class="d">Pertence à tela "🗺️ Mapa 2D" — aberto de dentro dela (ferramenta "🪑 Objetos" → botão "🛠️").</span></span>
           </label>
-          <!-- [243ª] pedido: "Deve haver um outro subtítulo para definir se estando no modo 'Workspace', as janelas de uma Tela podem sair de
+          <!-- pedido: "Deve haver um outro subtítulo para definir se estando no modo 'Workspace', as janelas de uma Tela podem sair de
                dentro da Tela, podendo ser movidas por toda a área de telas divididas do app. Por padrão deve ficar ativada." -->
           <h4 class="st-sub" style="margin-top:14px">Janelas podem sair da Tela?</h4>
           <label class="radio-opt" style="margin-top:6px">
@@ -2589,13 +2589,13 @@ const SettingsView = {
       <div class="modal-sheet">
         <div class="handle"></div>
         <h3 style="margin-top:0">⬇️ Exportar backup${onlyMapId ? ` — ${onlyMapNome}` : (onlyItem ? ` — ${onlyItemLabel}` : '')}</h3>
-        <!-- [223ª] duas abas: .json (o backup completo de sempre) e .txt (mapa em texto: TAGS e ASCII) -->
+        <!-- duas abas: .json (o backup completo de sempre) e .txt (mapa em texto: TAGS e ASCII) -->
         <div class="exp-abas" role="tablist">
           <button type="button" class="exp-aba-btn active" data-aba="json" role="tab" title="Backup completo: patrimônios, imagens e mapas em .json">📦 .json</button>
           <button type="button" class="exp-aba-btn so-motor" data-aba="txt" role="tab" title="Mapa em texto: com tags (ida e volta sem perda) ou planta desenhada em caracteres (ASCII)">📄 .txt</button>
           <button type="button" class="exp-aba-btn" data-aba="zip" role="tab" title="Compactado: .zip, .7z, .tar.gz, .tar ou .gz com o backup .json e/ou os mapas em .txt">🗜️ Compactado</button>
         </div>
-        <!-- [235ª] aba do COMPACTADO — "Além de .json e .txt, também, terá o compactado. Deve poder exportar/importar os arquivos compactos que mais são usados: .zip, .rar, .7z e outros." -->
+        <!-- aba do COMPACTADO — "Além de .json e .txt, também, terá o compactado. Deve poder exportar/importar os arquivos compactos que mais são usados: .zip, .rar, .7z e outros." -->
         <div class="exp-aba" data-aba="zip" hidden>
           <div class="exp-txt-cat">
             <h4>🗜️ Formato</h4>
@@ -2643,7 +2643,7 @@ const SettingsView = {
               <button type="button" class="btn secondary sm" id="exp-txt-ascii" title="Baixa o mapa atual desenhado em caracteres (maquete_planta_ascii.txt)">⬇️ Mapa atual em planta ASCII</button>
               <button type="button" class="btn secondary sm" id="exp-mapas-ascii" title="Um .txt por mapa marcado na aba .json (lista Mapas) com a planta em caracteres">🔤 Mapas marcados (planta ASCII)</button>
               <button type="button" class="btn secondary sm" id="exp-txt-ex-ascii" title="Baixa um .txt de EXEMPLO (fictício) com a explicação de cada símbolo e da legenda em comentários">🔤 Exemplo comentado (planta ASCII)</button>
-              <button type="button" class="btn secondary sm" id="exp-txt-corresp" title="[315ª] Janela com o texto (editável) de um lado e a planta 2D/3D do outro: o cursor no texto destaca o objeto correspondente; configura também o que fazer com arquivos sem legenda">🔍 Correspondência texto ↔ planta</button>
+              <button type="button" class="btn secondary sm" id="exp-txt-corresp" title="Janela com o texto (editável) de um lado e a planta 2D/3D do outro: o cursor no texto destaca o objeto correspondente; configura também o que fazer com arquivos sem legenda">🔍 Correspondência texto ↔ planta</button>
             </div>
           </div>
           <p class="d" style="font-size:11.5px; margin-top:8px">Para importar um .txt, use o mesmo "⬆️ Importar backup" — o formato (tags ou ASCII) é detectado sozinho.</p>
@@ -2654,7 +2654,7 @@ const SettingsView = {
         ${onlyMapId ? `<p style="font-size:11.5px; color:var(--text-dim)">Pré-selecionado só o mapa "<b>${onlyMapNome}</b>" e os patrimônios/fotos dele (veio do botão "exportar apenas este mapa" em Organizar) — ajuste as listas abaixo se quiser incluir mais coisa.</p>` : ''}
         ${onlyItem ? `<p style="font-size:11.5px; color:var(--text-dim)">Pré-selecionado só o patrimônio "<b>${onlyItemLabel}</b>", a foto dele (se houver) e o mapa dele (se houver) — veio do botão "Exportar" na ficha do item — ajuste as listas abaixo se quiser incluir mais coisa.</p>` : ''}
 
-        <!-- [352ª] "Assim como na aba '.json' tem 'O que vai nessa exportação:', nas outras abas também deve ter. [...] as 3 categorias (Patrimônios,
+        <!-- "Assim como na aba '.json' tem 'O que vai nessa exportação:', nas outras abas também deve ter. [...] as 3 categorias (Patrimônios,
              Imagens e Mapas) devem estar nas outras duas abas ('.txt' e 'Compactado'). As demais opções [...] devem estar nas outras duas abas
              também." — este bloco (categorias, listas, "O que vai…" e o agrupamento) é UM só: ao trocar de aba ele vai para a aba aberta
              (as escolhas valem para as 3) -->
@@ -2711,7 +2711,7 @@ const SettingsView = {
                 <button type="button" class="btn secondary sm exp-marcar-todos" data-list="imagens">Marcar todos</button>
                 <button type="button" class="btn secondary sm exp-desmarcar-todos" data-list="imagens">Desmarcar todos</button>
               </div>
-              <!-- [352ª] "Em 'Imagens', deve haver uma subdivisão das imagens que são de patrimônios e de ambiente, ou seja, deve haver botões 'Marcar todos' e 'Desmarcar todos' para cada subdivisão." -->
+              <!-- "Em 'Imagens', deve haver uma subdivisão das imagens que são de patrimônios e de ambiente, ou seja, deve haver botões 'Marcar todos' e 'Desmarcar todos' para cada subdivisão." -->
               <div class="exp-img-sub" style="display:flex; flex-direction:column; gap:4px; margin-bottom:6px; font-size:12px">
                 <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap"><span style="flex:1; min-width:150px">📎 <b>Fotos de patrimônios</b> (${itensComFotoVinculada.length})</span><button type="button" class="btn secondary sm exp-marcar-sub" data-sub="item" data-v="1">Marcar todos</button><button type="button" class="btn secondary sm exp-marcar-sub" data-sub="item" data-v="0">Desmarcar todos</button></div>
                 <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap"><span style="flex:1; min-width:150px">🏞️ <b>Fotos de ambiente</b> (${ambientePhotos.length})</span><button type="button" class="btn secondary sm exp-marcar-sub" data-sub="amb" data-v="1">Marcar todos</button><button type="button" class="btn secondary sm exp-marcar-sub" data-sub="amb" data-v="0">Desmarcar todos</button></div>
@@ -2746,7 +2746,7 @@ const SettingsView = {
                  usando selMapas (que já vem com TODOS os mapas marcados
                  por padrão) — funciona igual mesmo que o usuário nunca abra
                  a lista de escolher mapas. -->
-            <!-- [171ª] dois formatos novos (o antigo saiu) -->
+            <!-- dois formatos novos (o antigo saiu) -->
             <div class="exp-cat-opts hidden" id="exp-opts-mapas">
               <label class="radio-opt" style="margin-bottom:8px"><input type="checkbox" class="exp-vincular" data-key="mapas" checked><span><span class="t">Vincular itens associados</span><br><span class="d">Ao marcar um mapa, marca também todas as fotos e todos os patrimônios daquele mapa.</span></span></label>
               <div style="display:flex; gap:8px; margin-bottom:6px">
@@ -2769,7 +2769,7 @@ const SettingsView = {
              atualizarUI/atualizarContagens mais abaixo). -->
         <div id="exp-summary-wrap" style="margin-top:12px; padding:10px 12px; background:var(--bg-elev-2); border:1px solid var(--border); border-radius:10px">
           <strong style="font-size:12.5px">O que vai nessa exportação:</strong>
-          <!-- [279ª] "logo após 'O que vai nessa exportação:', deve ficar o nome que ficará no arquivo. Deve ser possível alterá-lo" — e o nome
+          <!-- "logo após 'O que vai nessa exportação:', deve ficar o nome que ficará no arquivo. Deve ser possível alterá-lo" — e o nome
                do mapa fica no INÍCIO do nome do arquivo (preenchido sozinho; editado à mão, fica o que foi digitado) -->
           <label style="display:flex; gap:6px; align-items:center; margin:6px 0 2px; font-size:12px" title="Nome do arquivo que será baixado — pode ser alterado. Apagando tudo, volta ao nome automático (nome do mapa no início).">
             <span style="white-space:nowrap">📄 Nome do arquivo:</span>
@@ -3801,7 +3801,7 @@ celular (ex.: /sdcard/catalogo/catalogo-unico.json) — copie para o PC depois
     return `
       ${icone}
       <p style="font-size:12.5px; color:var(--text-dim); margin-top:4px">"Servidor embutido" do próprio PHP (comando <code>php -S</code>) — não precisa instalar Apache nem nada além do PHP em si.</p>
-      <div class="st-servertab-note" style="border-left:3px solid #7ce39a;padding-left:8px"><b>[322ª] O jeito mais simples (o app inteiro pelo servidor):</b> com o PHP instalado, dê dois cliques em <b>iniciar-servidor.bat</b>, na pasta do app (ao lado do index.html). Ele roda
+      <div class="st-servertab-note" style="border-left:3px solid #7ce39a;padding-left:8px"><b>O jeito mais simples (o app inteiro pelo servidor):</b> com o PHP instalado, dê dois cliques em <b>iniciar-servidor.bat</b>, na pasta do app (ao lado do index.html). Ele roda
         <div class="st-cmd">php -S 0.0.0.0:8000 -d post_max_size=512M</div>na pasta do app, abre <code>http://localhost:8000/</code> e mostra o endereço para os celulares/outros PCs da rede. Não precisa copiar nada nem preencher a URL: o app acha o <code>server/receive.php</code> sozinho, abre rápido (index.php junta os arquivos em poucos pacotes) e grava em <code>storage/</code>. Use <code>0.0.0.0</code> (e não <code>localhost</code>) para os outros aparelhos conseguirem entrar.</div>
       <p style="font-size:12px; color:var(--text-dim); margin:8px 0 2px">Só o receive.php, numa pasta separada (servidor em outro lugar):</p>
       <ol class="st-steps">
@@ -3847,7 +3847,7 @@ pause</div></li>
     // completo (sub-aba inicial) — conteúdo que já existia
     return `
       <p style="font-size:12.5px; color:var(--text-dim); margin-top:4px">O script já vem pronto, sem precisar instalar nenhuma biblioteca extra (só o Node.js em si).</p>
-      <div class="st-servertab-note" style="border-left:3px solid #7ce39a;padding-left:8px"><b>[322ª] O jeito mais simples:</b> na pasta do app rode <div class="st-cmd">node server/receive.js</div>(ou dê dois cliques em <b>iniciar-servidor.bat</b>, que usa o Node quando não acha o PHP). O receive.js agora serve o app INTEIRO (abertura rápida em pacotes, como o index.php), grava em <code>storage/</code> e mostra os endereços para os celulares da rede. Abra <code>http://localhost:8000/</code>.</div>
+      <div class="st-servertab-note" style="border-left:3px solid #7ce39a;padding-left:8px"><b>O jeito mais simples:</b> na pasta do app rode <div class="st-cmd">node server/receive.js</div>(ou dê dois cliques em <b>iniciar-servidor.bat</b>, que usa o Node quando não acha o PHP). O receive.js agora serve o app INTEIRO (abertura rápida em pacotes, como o index.php), grava em <code>storage/</code> e mostra os endereços para os celulares da rede. Abra <code>http://localhost:8000/</code>.</div>
       <ol class="st-steps">
         <li>Baixe e instale o Node.js (versão LTS) em <a href="https://nodejs.org/" target="_blank" rel="noopener">nodejs.org</a>.</li>
         <li>Baixe o arquivo pronto deste app: <button type="button" class="btn secondary sm st-download-server-node" title="Baixar receive.js pronto para colocar no seu servidor">⬇️ Baixar arquivo do servidor (.js)</button></li>

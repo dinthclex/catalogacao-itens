@@ -306,7 +306,7 @@
       let o = rt.g; while (o) { if (!o.visible) return false; if (!o.parent) break; o = o.parent; }
       if (o && !o.isScene) return false;
       const obj = rt.obj, p = rt.g.position;
-      if ((obj.piso || 0) !== q.pisoCam) return false;                                       // andar oculto / outro andar
+      if ((window.Mapping && Mapping.andarEfetivo ? Mapping.andarEfetivo(obj) : (obj.piso || 0)) !== q.pisoCam) return false;                                       // andar oculto / outro andar
       const dist = p.distanceTo(q.cp), lim = rt.m.grupo === 'led' ? 70 : 28; if (dist > lim) return false;
       q.esfera.center.copy(p); q.esfera.radius = rt.raio + 0.05; if (!q.fr.intersectsSphere(q.esfera)) return false;   // fora do campo de visão
       const ME = window.MapaExtenso; if (ME && ME.ativoEm && map && map.extenso && map.extenso.ativo) { try { if (!ME.ativoEm(p.x, p.z)) return false; } catch (e) { /* ignora */ } }
@@ -422,9 +422,9 @@
     mascoteBaterPonto() {
       const M = window.FriendlyCompanionNPC, n = M && M.npc, map = n && n.mapa(); if (!n || !map) return false;
       const rels = (map.objects || []).filter((o) => o.tipo === 'relogio_ponto'); if (!rels.length) return false;
-      rels.sort((a, b) => (((a.piso || 0) === n.piso ? 0 : 100) + Math.hypot(a.x - n.pos.x, a.y - n.pos.z)) - (((b.piso || 0) === n.piso ? 0 : 100) + Math.hypot(b.x - n.pos.x, b.y - n.pos.z)));
+      rels.sort((a, b) => ((Mapping.andarEfetivo(a) === n.piso ? 0 : 100) + Math.hypot(a.x - n.pos.x, a.y - n.pos.z)) - ((Mapping.andarEfetivo(b) === n.piso ? 0 : 100) + Math.hypot(b.x - n.pos.x, b.y - n.pos.z)));
       const r = rels[0], th = -(r.angulo || 0), f = { x: r.x + Math.sin(th) * 0.6, z: r.y + Math.cos(th) * 0.6 }, Tq = M.Tarefas, nome = (M.cfg && M.cfg.nome) || (n.tipo === 'ovelha' ? 'Ovelha' : 'Urso');
-      n.tarefas.interromper(Tq.irParaAndar ? Tq.irParaAndar(f.x, f.z, r.piso || 0, 'indo bater o ponto') : Tq.irPara(f.x, f.z, 'indo bater o ponto'));
+      n.tarefas.interromper(Tq.irParaAndar ? Tq.irParaAndar(f.x, f.z, Mapping.andarEfetivo(r), 'indo bater o ponto') : Tq.irPara(f.x, f.z, 'indo bater o ponto'));
       n.tarefas.adicionar(Tq.olharPara(r.x, r.y)).adicionar({ tipo: 'ponto', rotulo: 'batendo o ponto', limite: 4, iniciar: () => { CommercialClockSystem.baterPonto(r.id, nome + ' (mascote)', 'mascote'); }, passo() { return this.t > 1.5; } }).adicionar(Tq.falar(n.tipo === 'ovelha' ? 'Ponto batido! ⏱️🐑' : 'Ponto registrado.', 3));
       return true;
     },

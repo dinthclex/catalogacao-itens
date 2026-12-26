@@ -92,7 +92,7 @@
   function passoDinamica(dt, view, eng) {
     if (!eng || !eng._group || !eng.THREE) return;
     const T = eng.THREE, agora = performance.now();
-    if (agora - DIN.t > 900) { DIN.t = agora; const l = []; eng._group.traverse((m) => { if (m.userData && m.userData.liq280) l.push(m); }); DIN.lista = l; }
+    if (agora - DIN.t > 900) { DIN.t = agora; const IC = window.IndiceCena372; if (IC) DIN.lista = IC.comMarca(eng._group, 'liq280'); else { const l = []; eng._group.traverse((m) => { if (m.userData && m.userData.liq280) l.push(m); }); DIN.lista = l; } }   /* [372ª] índice da cena */
     if (!DIN.lista.length) return;
     dt = Math.max(0.001, Math.min(0.05, dt || 0.016));
     const v3 = DIN.v3 || (DIN.v3 = new T.Vector3()), qP = DIN.qP || (DIN.qP = new T.Quaternion()), qW = DIN.qW || (DIN.qW = new T.Quaternion()), e = DIN.e || (DIN.e = new T.Euler());
@@ -221,7 +221,7 @@
   const ANIM = { lista: [], t: 0 };
   (function ganchoAnim() { const E = window.EnvironmentTimeSystem; if (!E || !E.porQuadro) { setTimeout(ganchoAnim, 300); return; } if (E._anim280) return; E._anim280 = true; E.porQuadro.push((dt, view, eng) => { try {
     eng = eng || (view && view._engine); if (!eng || !eng._group) return; const agora = performance.now();
-    if (agora - ANIM.t > 1000) { ANIM.t = agora; const l = []; eng._group.traverse((m) => { if (m.userData && (m.userData.odOsc || m.userData.odSobe)) l.push(m); }); ANIM.lista = l; }
+    if (agora - ANIM.t > 1000) { ANIM.t = agora; const IC = window.IndiceCena372; if (IC) ANIM.lista = IC.filtrar(eng._group, 'odOscSobe', (m) => !!(m.userData && (m.userData.odOsc || m.userData.odSobe))); else { const l = []; eng._group.traverse((m) => { if (m.userData && (m.userData.odOsc || m.userData.odSobe)) l.push(m); }); ANIM.lista = l; } }   /* [372ª] índice da cena: sem varredura quando nada mudou */
     const t = agora / 1000; ANIM.lista.forEach((m) => { const o = m.userData.odOsc, sb = m.userData.odSobe; if (o) { if (o.base == null) o.base = m.rotation[o.eixo]; m.rotation[o.eixo] = o.base + Math.sin(t * TAUu * (o.freq || 0.25)) * (o.amp || 0.6); } if (sb) { if (sb.base == null) sb.base = m.position.y; const alvo = sb.base + (sb.ativo ? sb.dy : 0); m.position.y += (alvo - m.position.y) * Math.min(1, (dt || 0.016) * (sb.vel || 6)); } });
   } catch (er) { /* ignora */ } }); })();
   const TAUu = Math.PI * 2;

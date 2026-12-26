@@ -313,6 +313,7 @@
         e.preventDefault(); e.returnValue = '';   /* o navegador pergunta "sair?" só se ainda havia algo para gravar */
       });
       document.addEventListener('keydown', (e) => {
+        if (document.querySelector('.pt376')) return;   /* [376ª] no programa de pintura, Ctrl+S salva o desenho */
         if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 's' || e.key === 'S')) { e.preventDefault(); this.salvarProjeto(); }
       }, true);
     }

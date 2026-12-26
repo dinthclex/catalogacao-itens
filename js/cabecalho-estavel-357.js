@@ -1,67 +1,72 @@
-/* js/cabecalho-estavel-357.js — [357ª] OS BOTÕES DO CABEÇALHO (MAPA 2D E VER EM 3D) JÁ APARECEM NAS POSIÇÕES FINAIS (window.CabecalhoEstavel357)
+/* js/cabecalho-estavel-357.js — ORDEM DOS BOTÕES DO CABEÇALHO (MAPA 2D E VER EM 3D): UMA REGRA SÓ, SEM TENTATIVAS (window.CabecalhoEstavel357)
  *
- * Pedido (verbatim): "Sobre a posição dos botões no cabeçalho do mapa 2D, logo que se acessa, por exemplo, o botão de modo ('Modo
- * Navegação'/'Modo Desenho'), vai pulando da direita para a esquerda até assumir a sua posição final. Os botões de cabeçalho devem já estar
- * nas suas posições finais, logo de início." (o mesmo para o cabeçalho do 'Ver em 3D')
+ * [368ª, v1252] Pedido (verbatim, resumido): "Você mencionou tentativas de colocar na ordem (12 tentativas seguidas). Deveria ser assim mesmo?
+ * [...] otimize para que não haja tanto esforço para algo que deveria ser simples, ou seja, apenas colocar os botões em uma ordem específica.
+ * [...] É feito algo, pós carregamento da página para ter que ter toda essa elaboração? Torne as coisas mais simples (sem tantas decisões),
+ * mas ainda funcionais."
  *
- * Causa: o cabeçalho nasce com a ordem do modelo HTML e, nos primeiros ~0,7 s, vários módulos põem botões novos (🔄 sincronizar, Ver tudo,
- * Planta, Só visualização, Desempenho, Compilar…) e outros dois reordenam a fileira a cada 0,5 s (js/celular-348.js › cabecalho no 2D e
- * js/bandejas-3d.js › ordem do cabeçalho no 3D) — cada passo é desenhado, e o botão de modo "anda" até o lugar dele.
- * O que faz: enquanto a fileira está sendo montada, os botões ficam invisíveis (o espaço da fileira continua lá, sem pulo da página); a cada
- * mudança na fileira, a ordem final do 2D é aplicada na hora (Celular348.cabecalho); quando a fileira fica 0,65 s sem mudar (no máximo 3 s),
- * os botões aparecem de uma vez, já nos lugares finais. Vale cada vez que o cabeçalho volta a aparecer (entrar de novo no mapa ou no 3D).
- * Depois disso, botões que aparecem por causa de uma ação (ex.: barra do Piso ao selecionar um piso) aparecem na hora, como antes.
- * [358ª] "A montagem em si não é problema, se uma configuração de botões já está estabelecida, não há porque ir surgindo, já deveriam vir todos
- *   de uma vez, pois já são conhecidos." — o app guarda (localStorage cab358) os botões que a fileira teve nas duas últimas montagens; da próxima
- *   vez a fileira é liberada NA HORA em que esses botões conhecidos estão todos lá (sem esperar a pausa de 0,65 s), e não antes: nada vai
- *   surgindo depois, mesmo num mapa pesado em que os módulos demoram mais (o limite passa a 8 s quando a lista é conhecida).
+ * O que acontecia: a 1ª linha do cabeçalho do 2D (#tbm-row0) já vem do HTML na ordem certa (js/cards/map-dynamic-cards.js: Voltar, Modo,
+ * ⚙️ 2D, Posição do personagem, Ver em 3D, Nome do mapa) — nenhum desses 6 botões chega depois. Mas QUATRO módulos reordenavam essa linha,
+ * cada um com a sua regra: js/celular-348.js (a cada 0,5 s: "os 6 primeiro, colados"), js/cabecalho-363.js (a cada 0,4 s: idem), o editor
+ * do cabeçalho js/barras-editor-2d.js (observador: a ordem gravada ao arrastar/espelhar um botão) e a "foto" das 357ª–359ª (observador: a
+ * ordem da última vez). Com um botão espelhado ou arrastado para o meio dos 6 (o arquivo de passos mostra "↺ Tamanho da janela de fábrica"
+ * antes do Modo), as regras discordavam: um observador reordenava, o outro desfazia, sem o navegador respirar → página congelada. A v1251
+ * só cortava o laço depois de 12 voltas.
+ * Agora: UMA regra, uma função (ordenar), usada por todos esses módulos:
+ *   • se a pessoa arrumou a linha (editor do cabeçalho / segurar e arrastar / espelho), vale a ordem gravada por ela (barras2d335);
+ *   • senão, a de fábrica (a do HTML); um botão que não tem lugar gravado fica logo depois do vizinho que tinha antes.
+ *   A função só mexe no DOM se a ordem atual for diferente da regra; aplicada duas vezes, dá o mesmo resultado (então não há "disputa").
+ * Sem esconder a linha, sem moldes, sem foto, sem observador próprio. No 3D (.camera-topbar), alguns botões (🔭 Ver tudo, 🗺️ Planta, …) são
+ * postos pelos seus módulos logo depois que o 3D abre: a linha espera esses botões conhecidos (no máximo 0,6 s) e aparece de uma vez, já na
+ * ordem do js/bandejas-3d.js (a mesma regra de sempre: a gravada pela pessoa, senão a de fábrica).
  * JavaScript global puro; funciona em file:///.
  */
 (function () {
   'use strict';
-  const QUIETO = 650, MAX = 3000, MAX_CONHECIDO = 8000;
-  /* [358ª] botões conhecidos de cada fileira: chave estável de cada botão (id, data-act, título ou texto) */
-  const chaveBt = (e) => e.id ? '#' + e.id : e.dataset && (e.dataset.act || e.dataset.a) ? '@' + (e.dataset.act || e.dataset.a) : e.title ? 't:' + e.title.slice(0, 40) : 'x:' + (e.textContent || '').trim().slice(0, 30);
-  const tipoBar = (bar) => (bar.id === 'tbm-row0' ? '2d' : '3d');
-  const lerC = () => { try { return JSON.parse(localStorage.getItem('cab358') || '{}') || {}; } catch (e) { return {}; } };
-  function chavesAtuais(bar) { return [...bar.children].filter((e) => e.offsetParent !== null || getComputedStyle(e).display !== 'none').map(chaveBt).filter((k) => k !== 'x:'); }
-  function lembrar(bar) { if (!(bar.isConnected && bar.offsetWidth > 0)) return; try { window.CabecalhoImediato359 && CabecalhoImediato359.fotografar(bar); } catch (e) { /* ignora */ } try {   /* [359ª] + a foto da fileira (js/cabecalho-imediato-359.js) */ const c = lerC(), t = tipoBar(bar), agora = chavesAtuais(bar); if (agora.length < 2) return; const ant = (c[t] && c[t].ultima) || null; c[t] = { ultima: agora, estaveis: ant ? agora.filter((k) => ant.includes(k)) : null }; localStorage.setItem('cab358', JSON.stringify(c)); } catch (e) { /* ignora */ } }
-  function conhecidos(bar) { const c = lerC()[tipoBar(bar)]; return c && Array.isArray(c.estaveis) && c.estaveis.length ? c.estaveis : null; }
-  function completa(bar, req) { const tem = new Set([...bar.children].map(chaveBt)); return req.every((k) => tem.has(k)); }
-  const css = document.createElement('style'); css.id = 'cabecalho-estavel-357';
-  css.textContent = '#tbm-row0:not([data-cab357="ok"]) > *, .camera-topbar:has(> #v3d-close):not([data-cab357="ok"]) > * { visibility: hidden !important; }';
-  (document.head || document.documentElement).appendChild(css);
-  const est = new WeakMap();
-  const barras = () => { const out = []; const r = document.getElementById('tbm-row0'); if (r) out.push(r); document.querySelectorAll('.camera-topbar').forEach((b) => { if (b.querySelector(':scope > #v3d-close')) out.push(b); }); return out; };
-  function liberar(bar) { const s = est.get(bar); if (!s) return; clearTimeout(s.tq); clearTimeout(s.tm); try { s.mo.disconnect(); } catch (e) { /* ignora */ } s.fase = 'ok'; bar.setAttribute('data-cab357', 'ok'); if (!s.semLembrar) setTimeout(() => lembrar(bar), 600); }   /* (só com a fileira à vista: saindo da tela antes, não grava uma lista vazia) */
-  function montar(bar) {
-    const s = est.get(bar) || {}; est.set(bar, s); s.fase = 'montando'; bar.setAttribute('data-cab357', 'montando');
-    /* [359ª] "Eles devem aparecer de cara, mesmo enquanto estão sendo organizados" — modo escolhido em ⚙️2D/⚙️3D (js/cabecalho-imediato-359.js):
-       'imediato' desenha na hora os que faltam, já nos lugares finais; 'livre' não segura nada; 'esperar' é o de baixo (357ª/358ª). */
-    const I9 = window.CabecalhoImediato359, m9 = I9 ? I9.modo(bar) : 'esperar';
-    if (m9 === 'livre') { s.semLembrar = true; liberar(bar); s.semLembrar = false; return; }   /* (sem foto: a fileira ainda está pela metade) */
-    if (m9 === 'imediato' && I9.montar(bar, s, liberar)) return;
-    const ordem = () => { try { if (bar.id === 'tbm-row0' && window.Celular348 && Celular348.cabecalho) Celular348.cabecalho(); } catch (e) { /* ignora */ } };
-    const req = conhecidos(bar); s.req = req;
-    /* com a lista conhecida: libera quando todos os conhecidos chegaram (a ordem final já foi aplicada); sem ela, pela pausa de 0,65 s */
-    const quieto = () => { clearTimeout(s.tq); if (req) { if (completa(bar, req)) { ordem(); liberar(bar); return; } s.tq = setTimeout(() => { const tem = new Set([...bar.children].map(chaveBt)), f = req.filter((k) => tem.has(k)).length / req.length; if (f >= 0.85) liberar(bar); }, 1500); return; }   /* um conhecido que não veio desta vez (botão condicional): parado 1,5 s com 85 % → libera */ s.tq = setTimeout(() => liberar(bar), QUIETO); };
-    if (!s.mo) s.mo = new MutationObserver(() => { if (s.fase !== 'montando') return; ordem(); quieto(); });
-    s.mo.observe(bar, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['style', 'class', 'hidden', 'id', 'title', 'data-act'] });   /* [358ª] + id/título: alguns botões ganham o id depois de entrar na fileira */
-    ordem(); quieto(); clearTimeout(s.tm); s.tm = setTimeout(() => liberar(bar), req ? MAX_CONHECIDO : MAX);
+  const FABRICA_2D = ['tbm-voltar-planta', 'map-navtoggle', 'map-config', 'tbm-sinc333', 'tbm-view3d-btn', 'tbm-map-nome'];
+  const lerB = () => { try { return JSON.parse(localStorage.getItem('barras2d335') || '{}') || {}; } catch (e) { return {}; } };
+  /* a regra do 2D: devolve true se mexeu */
+  function ordenar(row) {
+    row = row || document.getElementById('tbm-row0'); if (!row || row.querySelector(':scope > .sa347-vaga')) return false;   /* durante um arraste, não mexe */
+    const ch = [...row.children]; if (ch.length < 2) return false;
+    const B = lerB(), usuario = ch.some((x) => x.id && B[x.id] && B[x.id].ordem != null && isFinite(+B[x.id].ordem));
+    let ult = -1e9;
+    const k = ch.map((x, i) => {
+      let o = null;
+      if (usuario) { if (x.id && B[x.id] && B[x.id].ordem != null && isFinite(+B[x.id].ordem)) o = +B[x.id].ordem; }
+      else { const f = FABRICA_2D.indexOf(x.id); if (f >= 0) o = f * 10; }
+      if (o != null) ult = o; return { x, o: o != null ? o : ult, s: o != null ? 0 : 1, i };
+    });
+    const nova = k.slice().sort((a, b) => a.o - b.o || a.s - b.s || a.i - b.i).map((t) => t.x);
+    if (nova.every((x, i) => x === ch[i])) return false;
+    nova.forEach((x, i) => { if (row.children[i] !== x) row.insertBefore(x, row.children[i] || null); });
+    return true;
   }
-  function vigiar() {
-    barras().forEach((bar) => {
-      const vis = bar.getClientRects().length > 0 && bar.offsetWidth > 0, s = est.get(bar);
-      if (vis && (!s || s.fase === 'fora')) montar(bar);
-      else if (vis && s && s.fase === 'montando' && s.req && completa(bar, s.req)) { try { if (bar.id === 'tbm-row0' && window.Celular348 && Celular348.cabecalho) Celular348.cabecalho(); } catch (e) { /* ignora */ } liberar(bar); }   /* [358ª] conferido a cada quadro também */
-      else if (!vis && s && s.fase === 'imediato') { try { window.CabecalhoImediato359.sair(bar, s); } catch (e) { /* ignora */ } s.fase = 'fora'; bar.removeAttribute('data-cab357'); bar.removeAttribute('data-cab359'); }   /* [359ª] */
-      else if (!vis && s && s.fase === 'ok') { s.fase = 'fora'; bar.removeAttribute('data-cab357'); }
-      else if (!vis && !s) { est.set(bar, { fase: 'fora' }); }
+  /* ── 3D: a linha aparece quando os botões conhecidos chegaram (no máximo 0,6 s) ── */
+  const chaveBt = (e) => e.id ? '#' + e.id : e.dataset && (e.dataset.act || e.dataset.a || e.dataset.cab347) ? '@' + (e.dataset.act || e.dataset.a || e.dataset.cab347) : 'x';
+  const lerC = () => { try { return JSON.parse(localStorage.getItem('cab368') || '{}') || {}; } catch (e) { return {}; } };
+  const css = document.createElement('style'); css.id = 'cabecalho-estavel-357';
+  css.textContent = '.camera-topbar.cab3d374:not([data-cab368]) > * { visibility: hidden !important; }';   /* [374ª A] era :has(> #v3d-close) — o :has() invalidava a página inteira; a barra do 3D nasce com a classe cab3d374 (view3d.js) */
+  (document.head || document.documentElement).appendChild(css);
+  const vistas = new WeakMap();
+  function mostrar3d(bar) {
+    try { if (window.Bandejas347 && Bandejas347.ordenarCab) Bandejas347.ordenarCab(bar); } catch (e) { /* ignora */ }
+    bar.setAttribute('data-cab368', '');
+    setTimeout(() => { try { if (bar.isConnected && bar.offsetWidth > 0) localStorage.setItem('cab368', JSON.stringify({ d3: [...bar.children].map(chaveBt).filter((x) => x !== 'x') })); } catch (e) { /* ignora */ } }, 1500);
+  }
+  function olhar3d() {
+    document.querySelectorAll('.camera-topbar').forEach((bar) => {
+      if (bar.hasAttribute('data-cab368') || !bar.querySelector(':scope > #v3d-close')) return;
+      let t0 = vistas.get(bar); if (!t0) { t0 = performance.now(); vistas.set(bar, t0); }
+      const req = lerC().d3 || [], tem = new Set([...bar.children].map(chaveBt));
+      if (performance.now() - t0 > 600 || (req.length && req.every((k) => tem.has(k)))) mostrar3d(bar);
     });
   }
-  /* olha a cada quadro (barato: 2 elementos) — a fileira que aparece já começa escondida pelo CSS acima, então nada "pula" antes disto rodar */
-  const loop = () => { try { vigiar(); } catch (e) { /* ignora */ } requestAnimationFrame(loop); }; requestAnimationFrame(loop);
-  /* segurança: se o quadro não rodar (aba em segundo plano), libera pelo relógio */
-  setInterval(() => { try { vigiar(); barras().forEach((b) => { const s = est.get(b); if (s && s.fase === 'montando' && !s.tm) liberar(b); }); } catch (e) { /* ignora */ } }, 1000);
-  window.CabecalhoEstavel357 = { _chaveBt: chaveBt, liberar, montar, estado: (b) => (est.get(b) || {}).fase, _s: (b) => est.get(b), conhecidos, chavesAtuais, lembrar };
+  /* (só enquanto há uma linha do 3D esperando; parado, não roda nada por quadro) */
+  let rodando = false;
+  function laco() { olhar3d(); if (document.querySelector('.camera-topbar:not([data-cab368])')) requestAnimationFrame(laco); else rodando = false; }
+  function acordar() { if (!rodando && document.querySelector('.camera-topbar:not([data-cab368])')) { rodando = true; requestAnimationFrame(laco); } }
+  setInterval(acordar, 250);
+  /* API antiga (outros módulos e testes ainda podem chamar) */
+  window.CabecalhoEstavel357 = { ordenar, FABRICA_2D, _chaveBt: chaveBt, liberar: (b) => { if (b && b.classList.contains('camera-topbar')) mostrar3d(b); }, montar: (b) => { if (b && b.id === 'tbm-row0') ordenar(b); else if (b) mostrar3d(b); }, estado: (b) => (b && (b.id === 'tbm-row0' || b.hasAttribute('data-cab368')) ? 'ok' : 'montando'), conhecidos: () => null, chavesAtuais: () => [], lembrar: () => {} };
 })();

@@ -74,17 +74,17 @@
       modal.innerHTML = `
         <div class="modal-sheet">
           <div class="handle"></div>
-          <!-- [270ª] "ao lado do texto 'Mapas', à direita, coloque, também ali, os botões de importar e exportar (mesmos botões que tem nas
+          <!-- "ao lado do texto 'Mapas', à direita, coloque, também ali, os botões de importar e exportar (mesmos botões que tem nas
                'configurações do app' em 'Catálogo' sem o texto ' backup')" — mapas, fotos e patrimônios vêm juntos (backup completo) -->
           <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:0"><h3 style="margin:0; flex:1">🗺️ Mapas</h3>
             <label class="btn secondary sm" style="cursor:pointer" title="Importar backups .json (pode selecionar vários de uma vez) e/ou mapas em texto .txt (tags ou planta ASCII — o formato é detectado sozinho); mapas, fotos e patrimônios">⬆️ Importar
               <input type="file" id="map-switch-import" accept="application/json,.json,.txt,text/plain,.zip,.7z,.rar,.tar,.gz,.tgz,.xz,.bz2" multiple class="hidden"></label>
             <button type="button" class="btn secondary sm" id="map-switch-export" title="Exportar: aba .json (patrimônios, imagens, mapas — backup completo) e aba .txt (mapa em texto com tags ou em planta ASCII)">⬇️ Exportar</button></div>
-          <p style="font-size:11.5px; color:var(--text-dim)">Escolha um mapa para editar, ou crie um novo — cada mapa tem ${window.ModulosApp && !ModulosApp.tem('planta') ? 'suas próprias fotos e itens' : 'sua própria planta baixa, fotos e itens posicionados'}.   <!-- [303ª] sem a Planta baixa, não fala dela --></p>
+          <p style="font-size:11.5px; color:var(--text-dim)">Escolha um mapa para editar, ou crie um novo — cada mapa tem ${window.ModulosApp && !ModulosApp.tem('planta') ? 'suas próprias fotos e itens' : 'sua própria planta baixa, fotos e itens posicionados'}.   <!-- sem a Planta baixa, não fala dela --></p>
           <div id="map-switch-list" style="max-height:50vh; overflow:auto; display:flex; flex-direction:column; gap:6px; margin:10px 0"></div>
           <button type="button" class="btn block" id="map-switch-novo" title="Criar um novo mapa vazio">➕ Novo mapa</button>
           <button type="button" class="btn block danger" id="map-switch-del-todos" style="margin-top:8px" title="Excluir TODOS os mapas de uma vez (as plantas baixas são perdidas; itens e fotos não são apagados). Fica um mapa vazio novo.">🗑 Excluir todos os mapas</button>
-          <!-- [359ª] "O botão '🗄️ Bancos do app neste navegador (recuperar / excluir)' (na janela de troca de mapas) acaba por aparecer depois.
+          <!-- "O botão '🗄️ Bancos do app neste navegador (recuperar / excluir)' (na janela de troca de mapas) acaba por aparecer depois.
                Verifique se é carregado depois, faça com que já esteja ali, assim como os botões 'Novo mapa' e 'Excluir todos os mapas'" — era
                inserido por um setInterval de 500 ms em js/bancos-indexeddb-354.js; agora nasce junto, no próprio HTML da janela. -->
           <button type="button" class="btn block secondary bancos354-btn" style="margin-top:8px" title="Os bancos IndexedDB do app neste navegador: ver, recuperar mapas de um banco antigo, baixar como backup e excluir (inclusive o em uso)" onclick="window.Bancos354 && Bancos354.abrirJanela()">🗄️ Bancos do app neste navegador (recuperar / excluir)</button>

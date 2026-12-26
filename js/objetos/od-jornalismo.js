@@ -99,7 +99,7 @@
   /** Acontecimento criado à mão (painel ou script). */
   function criar(titulo, x, z, gravidade, duracao) {
     const a = { id: 'man:' + (J._seq++), titulo: String(titulo || 'Acontecimento na cidade'), x: +x || 0, z: +z || 0, grav: cl(+gravidade || 3, 1, 5), fonte: 'manual', t0: performance.now(), ate: performance.now() + (duracao || 300) * 1000 };
-    J.manuais.push(a); log('📣 Pauta: ' + a.titulo); return a;
+    J.manuais.push(a); log('📣 Pauta: ' + a.titulo); if (window.Web375) Web375.nota(mapa(), a); return a;   /* [375ª J] a pauta sai no Diário e em Notícias na hora, também fora do 3D */
   }
   function coletar(m) {
     const agora = performance.now(), vivos = new Map();
@@ -116,7 +116,7 @@
     J.manuais = J.manuais.filter((a) => a.ate > agora); J.manuais.forEach((a) => add(a.id, a.titulo, a.x, a.z, a.grav, 'manual'));
     /* um acontecimento que sumiu da fonte continua 60 s (a equipe que já saiu ainda cobre o "depois") */
     J.acont.forEach((a, id) => { if (!vivos.has(id) && agora - a.visto < 60000) vivos.set(id, a); });
-    vivos.forEach((a, id) => { if (!J.acont.has(id)) log('🗞️ Acontecimento: ' + a.titulo); });
+    vivos.forEach((a, id) => { if (J.acont.has(id)) return; log('🗞️ Acontecimento: ' + a.titulo); if (window.Web375) Web375.nota(m, a); });   /* [375ª J] "os repórteres coletam notícias e colocam ali" */
     J.acont = vivos;
   }
 
@@ -243,8 +243,8 @@
         }
         if (o._rotaDest && o._rotaDest.fase === 'chegou') { ODRota.soltar(o); q.dest = null; }
       }
-      if (q.fase === 'montando') { noMastro(q, 1, dt); if (agora - q.t > 4000 && !q.pessoas) montarPessoas(q); if (agora - q.t > 8000) { q.fase = 'aoVivo'; q.t = agora; log('🔴 AO VIVO — ' + q.nome + ': ' + q.titulo); toast('🔴 AO VIVO — ' + q.nome + ': ' + q.titulo, 3200); } }
-      else if (q.fase === 'aoVivo') { noMastro(q, 1, dt); if (q.pessoas) { const s = Math.sin(agora / 400); q.pessoas.rep.userData.bE.rotation.z = 0.25 + 0.35 * Math.max(0, s); q.pessoas.rep.rotation.y += Math.sin(agora / 1300) * 0.002; if (q.pessoas.cam.userData.led) q.pessoas.cam.userData.led.visible = Math.floor(agora / 500) % 2 === 0; } const a = J.acont.get(q.acId); if (agora - q.t > (a ? 70000 : 30000)) { q.fase = 'desmontando'; q.t = agora; log('🎬 ' + q.nome + ' encerra a transmissão.'); } }
+      if (q.fase === 'montando') { noMastro(q, 1, dt); if (agora - q.t > 4000 && !q.pessoas) montarPessoas(q); if (agora - q.t > 8000) { q.fase = 'aoVivo'; q.t = agora; if (window.Web375) Web375.cobertura(m, q, 'aoVivo'); log('🔴 AO VIVO — ' + q.nome + ': ' + q.titulo); toast('🔴 AO VIVO — ' + q.nome + ': ' + q.titulo, 3200); } }
+      else if (q.fase === 'aoVivo') { noMastro(q, 1, dt); if (q.pessoas) { const s = Math.sin(agora / 400); q.pessoas.rep.userData.bE.rotation.z = 0.25 + 0.35 * Math.max(0, s); q.pessoas.rep.rotation.y += Math.sin(agora / 1300) * 0.002; if (q.pessoas.cam.userData.led) q.pessoas.cam.userData.led.visible = Math.floor(agora / 500) % 2 === 0; } const a = J.acont.get(q.acId); if (agora - q.t > (a ? 70000 : 30000)) { q.fase = 'desmontando'; q.t = agora; if (window.Web375) Web375.cobertura(m, q, 'encerrada'); log('🎬 ' + q.nome + ' encerra a transmissão.'); } }
       else if (q.fase === 'desmontando') { noMastro(q, 0, dt); if (agora - q.t > 3000) removerPessoas(q); if (agora - q.t > 6000) voltar(q); }
       else if (q.fase === 'voltando') noMastro(q, 0, dt);
     });
@@ -275,7 +275,12 @@
 
   // ─────────────────────────── sede da emissora (objeto) ───────────────────────────
   const placa = (K, txt, fundo, cor, chave) => K.textura('jorn_' + (chave || '') + txt + fundo, (g, W, H) => { g.fillStyle = fundo; g.fillRect(0, 0, W, H); g.fillStyle = cor || '#fff'; g.font = 'bold ' + Math.round(H * 0.5) + 'px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, W / 2, H / 2 + 2, W * 0.94); }, 512, 96);
-  function parabolica(P, K, x, y, z, r, ang) { P.sub(x, y, z, { ry: ang || 0 }, (Q) => { Q.cil(0.06, 0.08, 1.0, 0, -0.5, 0, K.metal(0x9ca3af)); Q.cil(r, r * 0.2, r * 0.3, 0.1, 0.2, 0, K.pintado(0xf8fafc), { rz: -1.0, seg: 20 }); Q.cil(0.02, 0.02, r * 1.1, r * 0.55, 0.4, 0, K.metal(0x9ca3af), { rz: 0.6, seg: 6 }); }); }
+  function parabolica(P, K, x, y, z, r, ang) { P.sub(x, y, z, { ry: ang || 0 }, (Q) => { Q.cil(0.06, 0.08, 1.0, 0, -0.5, 0, K.metal(0x9ca3af)); Q.caixa(0.14, 0.32, 0.14, 0.05, 0.08, 0, K.metal(0x9ca3af), { rz: -0.45 });
+    /* [378ª] prato côncavo com o iluminador no foco, seguro por 3 hastes na borda (era um tronco de cone maciço com uma vareta solta na frente) */
+    const mt = K.metal(0x9ca3af), ax = [Math.sin(1), Math.cos(1)], C = [0.1, 0.2], F = [C[0] + ax[0] * r * 0.95, C[1] + ax[1] * r * 0.95, 0];
+    Q.torno([[0, 0], [r * 0.4, r * 0.05], [r * 0.75, r * 0.17], [r, r * 0.3]], C[0], C[1], 0, K.pintado(0xf8fafc), { rz: -1.0, seg: 24 });
+    for (let i = 0; i < 3; i++) { const a = Math.PI / 2 + i * Math.PI * 2 / 3, u = Math.sin(a) * r * 0.98, v = Math.cos(a) * r * 0.98; Q.tubo([[C[0] + ax[0] * r * 0.3 - ax[1] * u, C[1] + ax[1] * r * 0.3 + ax[0] * u, v], F], 0.015, mt, { seg: 5 }); }
+    Q.cil(0.05, 0.08, 0.16, F[0], F[1], 0, mt, { rz: -1.0, seg: 10 }); }); }
   function sede(P, c, grande) {
     const K = c.K, o = c.obj || {}, cf = cfgEmp(Object.assign({ tipo: 'emissora-jornalismo' }, o)), W = grande ? 26 : 16, D = grande ? 16 : 11, H = grande ? 11.4 : 7.6, and = grande ? 3 : 2, hA = H / and;
     const parede = K.pintado(0xe7e5e4), vidro = K.vidro(0x7dd3fc, 0.35), cor = K.pintado(parseInt(cf.cor.slice(1), 16));
@@ -328,8 +333,10 @@
     const lEmp = emps.length ? emps.map((e) => { const c = cfgEmp(e), eq = J.equipes.filter((q) => q.empId === e.id); return '<div style="margin:2px 0"><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:' + esc(c.cor) + '"></span> <b>' + esc(c.nome) + '</b> <span style="opacity:.75">(' + esc(e.tipo.replace('emissora-', '')) + ' · ' + eq.length + '/' + c.equipes + ' equipe(s) na rua · raio ' + (c.raio >= 1000 ? (c.raio / 1000).toFixed(1) + ' km' : c.raio + ' m') + (c.ativo === false ? ' · ⛔ sem pauta' : '') + ')</span>' + eq.map((q) => '<br>&nbsp;&nbsp;🚐 ' + esc(FASES[q.fase] || q.fase) + ' — ' + esc(q.titulo)).join('') + '</div>'; }).join('') : '<div style="color:#fca5a5">Nenhuma emissora no mapa: coloque uma "Emissora — sede de jornalismo" (ou uma Emissora de TV/rádio) — Objetos › Telecom.</div>';
     const lAc = J.acont.size ? [...J.acont.values()].map((a) => '<div>🗞️ ' + esc(a.titulo) + ' <span style="opacity:.7">(gravidade ' + a.grav + (J.equipes.some((q) => q.acId === a.id) ? ' · coberto' : ' · sem equipe') + ')</span></div>').join('') : '<div style="opacity:.7">Nada acontecendo agora.</div>';
     const lLog = J.LOG.slice(-8).reverse().map((l) => '<div style="opacity:.85">' + hhmm(l.h) + ' ' + esc(l.txt) + '</div>').join('');
-    return '<div style="font-weight:600;margin-top:4px">Empresas</div>' + lEmp + '<div style="font-weight:600;margin-top:6px">Acontecimentos</div>' + lAc + '<div style="font-weight:600;margin-top:6px">Registro</div>' + (lLog || '<div style="opacity:.7">—</div>') + (V && V._engine ? '' : '<div style="opacity:.75;margin-top:4px">(as equipes saem no "Ver em 3D")</div>');
+    return '<div style="font-weight:600;margin-top:4px">Empresas</div>' + lEmp + '<div style="font-weight:600;margin-top:6px">Acontecimentos</div>' + lAc + '<div style="font-weight:600;margin-top:6px">Registro</div>' + (lLog || '<div style="opacity:.7">—</div>') + (V && V._engine ? '' : '<div style="opacity:.75;margin-top:4px">(as equipes saem no "Ver em 3D")</div>') + publicadas375();
   }
+  /* [375ª J] as últimas reportagens que saíram no Diário do Catálogo e em Notícias */
+  function publicadas375() { const W = window.Web375; if (!W) return ''; const l = W.publicadas().filter((x) => x.imprensa).slice(0, 5); return '<div style="font-weight:600;margin-top:6px">Publicadas no Diário do Catálogo</div>' + (l.map((x) => '<div style="margin:2px 0"><a href="#" data-a="ler" data-id="' + esc(x.id) + '" style="color:#7db4ff">' + esc(x.tit) + '</a> <span style="opacity:.7">' + (x.status === 'aoVivo' ? 'ao vivo' : x.autor ? esc(x.autor) : 'nota da redação') + '</span></div>').join('') || '<div style="opacity:.7">Nenhuma ainda.</div>'); }
   function renderStatus() { const el = _jan && _jan.querySelector('[data-st]'); if (el) el.innerHTML = htmlStatus(); }
   function abrirPainel() {
     if (_jan) { _jan.remove(); _jan = null; }
@@ -350,6 +357,7 @@
     j.addEventListener('click', (e) => {
       const b = e.target.closest('[data-a]'); if (!b) return; e.stopPropagation();
       if (b.dataset.a === 'x') { j.remove(); _jan = null; return; }
+      if (b.dataset.a === 'ler') { e.preventDefault(); if (window.App362 && App362.abrirDiario) App362.abrirDiario('http://www.diariodocatalogo.com.br/materia/' + encodeURIComponent(b.dataset.id)); return; }
       if (b.dataset.a === 'criar') { const V = V3(), M = MV(); let x = 0, z = 0; if (V && V._engine && V._camera) { x = V._camera.x; z = V._camera.z; } else if (M && M._renderer) { x = M._renderer.view.cx; z = M._renderer.view.cy; } const a = criar(j.querySelector('[data-tit]').value || 'Acontecimento na cidade', x, z, +j.querySelector('[data-grav]').value); toast('📣 Pauta criada: ' + a.titulo, 2200); J._t = 0; renderStatus(); }
     });
     return j;

@@ -207,11 +207,13 @@
     V._dispatchMouseHit3D = function (evento) {
       if (evento !== 'DoubleClick' || !this._engine || !this._camera) return d0.apply(this, arguments);
       /* o alvo é o que o próprio despacho escolhe (a mira ou o cursor — js/correcoes-354a.js): o 1º pickFromRay da chamada */
-      const eng = this._engine, P0 = Object.getPrototypeOf(eng).pickFromRay; let hit = null;
+      /* [362ª] usa o pickFromRay ATUAL da instância (pode estar trocado: Alt + roda da pilha, porta aberta no vão — js/ferramentas-3d-362.js) e o
+         devolve no fim; antes pegava o do protótipo e apagava a troca */
+      const eng = this._engine, proprio362 = Object.prototype.hasOwnProperty.call(eng, 'pickFromRay'), P0 = eng.pickFromRay; let hit = null;
       eng.pickFromRay = function () { const h = P0.apply(this, arguments); if (hit === null) hit = h || false; return h; };
       const sig = (x) => x ? JSON.stringify([x.anguloAbertura, x.aberta, x.anguloFolha2, x.folhas334, x.ferrolhos, x.basculantes, x.bandeiraAberta, x.calcada, x.portaModelo]) : '';
       const snap = new Map(); [((this._map && this._map.portas) || []), ((eng.mapData && eng.mapData.portas) || [])].forEach((L) => L.forEach((x) => snap.set(x, sig(x))));
-      let r; try { r = d0.apply(this, arguments); } finally { delete eng.pickFromRay; }
+      let r; try { r = d0.apply(this, arguments); } finally { if (proprio362) eng.pickFromRay = P0; else delete eng.pickFromRay; }
       const d = hit && hit.type === 'porta' && hit.ref, antes = d && snap.has(d) ? snap.get(d) : null;
       try {
         if (d && antes !== null && sig(d) === antes) {

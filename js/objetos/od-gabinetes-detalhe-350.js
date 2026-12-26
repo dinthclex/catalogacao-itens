@@ -123,10 +123,23 @@
     if (rgb) P.caixa(0.002, c * 0.96, 0.0034, xb - 0.0052 - a - 0.0012, y, z, K.emissor(rgb, 1.1));
   }
   /** chicote de cabos (vários fios lado a lado) entre os pontos */
-  function chicote(P, K, pts, n, cor, r) { const mat = K.borracha(cor || 0x141416); r = r || 0.0011; for (let i = 0; i < n; i++) { const o = (i - (n - 1) / 2) * r * 2.1; P.tuboDobrado(pts.map((p, k) => [p[0], p[1] + (k === 0 || k === pts.length - 1 ? o : o * 0.8), p[2]]), r, mat, { raio: 0.012 }); } }
+  function chicote(P, K, pts, n, cor, r) { const mat = K.borracha(cor || 0x141416); r = r || 0.0011; for (let i = 0; i < n; i++) { const o = (i - (n - 1) / 2) * r * 2.1; P.tuboDobrado(pts.map((p, k) => [p[0], p[1] + (k === 0 || k === pts.length - 1 ? o : o * 0.8), p[2]]), r, mat, { cabo: 1, raio: 0.012 }); } }
 
   // ─────────────────────────── placa-mãe (na parede direita, componentes para -x) ───────────────────────────
   /** b = { xb (face da placa voltada para dentro), y0, y1, z0 (traseira), z1 (frente), slots: [y…] (centro de cada slot PCIe), ram: n, cooler: 'baixo'|'torre'|'blower', soquete:{y,z} } */
+  /* [375ª J] "poder ir clicando nas peças do PC diretamente, laterais, peças internas e conexões": nos 4 modelos do "Gabinete / CPU" (Gabinete 9 a
+     12) o interior era um grupo só, sem peças separadas: não havia o que tirar. Agora memórias, cooler, placas, discos, M.2 e fonte são partes
+     próprias ('peca375:<id>'); as retiradas ficam em obj.pecasFora375 (js/pc/gabinete-mexer-375.js mostra a janela e faz o tirar/colocar). */
+  const fora375 = (c, id) => !!(c && c.obj && c.obj.pecasFora375 && c.obj.pecasFora375[id]);
+  const NADA375 = new Proxy({}, { get: () => () => NADA375 });   /* desenha em lugar nenhum: a conta das posições continua a mesma */
+  function peca375(P, c, id, fn) { if (fora375(c, id)) return fn(NADA375); let r; P.sub(0, 0, 0, { parte: 'peca375:' + id }, (Q) => { r = fn(Q); }); return r; }
+  const RAM375 = (n, cat) => Array.from({ length: n }, (_, i) => ({ id: 'ram' + i, fam: 'ram', cat: cat || 'ddr5_16_5600', rot: 'Memória ' + (i + 1) }));
+  const PECAS375 = {
+    torre_oem: [{ id: 'cooler', fam: 'cooler', cat: 'cl_torre_120', rot: 'Cooler do processador' }].concat(RAM375(2), [{ id: 'placa', fam: 'nic', cat: 'nic_1g', rot: 'Placa de rede (slot PCIe)' }, { id: 'disco', fam: 'sata', cat: 'hdd_1t_7200', rot: 'HD de 3,5"' }, { id: 'psu', fam: 'psu', cat: 'psu_650_bronze', rot: 'Fonte de alimentação' }]),
+    sff: [{ id: 'cooler', fam: 'cooler', cat: 'cl_torre_120', rot: 'Cooler do processador' }].concat(RAM375(2), [{ id: 'placa', fam: 'gpu', cat: 'gpu_vx46', rot: 'Placa de vídeo low-profile' }, { id: 'disco', fam: 'sata', cat: 'ssd_sata_480', rot: 'SSD de 2,5"' }, { id: 'psu', fam: 'psu', cat: 'psu_650_bronze', rot: 'Fonte Flex ATX' }]),
+    gamer_atx: [{ id: 'cooler', fam: 'cooler', cat: 'cl_torre_120', rot: 'Cooler do processador (torre)' }].concat(RAM375(4), [{ id: 'm2', fam: 'm2', cat: 'nvme_g4_1t', rot: 'SSD M.2' }, { id: 'placa', fam: 'gpu', cat: 'gpu_vx46', rot: 'Placa de vídeo' }]),
+    mini_pc: RAM375(2, 'ddr5s_16_5600' /* [378ª] o que saía para a mão era um pente de 13 cm, maior que o slot: no mini PC é o SO-DIMM de 7 cm */).concat([{ id: 'm2', fam: 'm2', cat: 'nvme_g4_1t', rot: 'SSD M.2' }, { id: 'disco', fam: 'sata', cat: 'ssd_sata_480', rot: 'SSD de 2,5" (baia da tampa)' }]),
+  };
   function placaMae(P, K, b) {
     const hb = b.y1 - b.y0, wb = b.z1 - b.z0, yc = (b.y0 + b.y1) / 2, zc = (b.z0 + b.z1) / 2;
     P.caixa(0.0016, hb, wb, b.xb + 0.0008, yc, zc, texPCB(K, b.cor));
@@ -135,6 +148,7 @@
     /* soquete + cooler */
     const sy = b.soquete.y, sz = b.soquete.z;
     P.caixa(0.004, 0.044, 0.044, b.xb - 0.002, sy, sz, K.plastico(0x2b2c2f, 0.5));
+    peca375(P, b.c, 'cooler', (P) => {
     if (b.cooler === 'torre') {
       for (let i = 0; i < 26; i++) P.caixa(0.11, 0.12, 0.0005, b.xb - 0.006 - 0.055, sy, sz - 0.026 + i * 0.002, K.metal(0xc0c4c9, 0.3));   /* aletas */
       [-0.012, -0.004, 0.004, 0.012].forEach((dy) => P.cilDeitado(0.003, 0.11, 'x', b.xb - 0.06, sy + dy, sz, K.metal(0xb87333, 0.3), { seg: 8 }));   /* heatpipes de cobre */
@@ -146,8 +160,9 @@
       for (let i = 0; i < 18; i++) P.caixa(0.032, 0.0006, 0.07, b.xb - 0.004 - 0.016, sy - 0.034 + i * 0.004, sz, K.metal(0xb9bec4, 0.3));
       ventoinha(P, K, 0.07, b.xb - 0.041, sy, sz, 'x', { esp: 0.015 });
     }
+    });
     /* memórias (atrás do soquete, lado da frente) */
-    for (let i = 0; i < (b.ram || 2); i++) memoria(P, K, b.xb, sy, Math.min(b.z1 - 0.03 - ((b.ram || 2) - 1 - i) * 0.0085, sz + 0.045 + i * 0.0085), 0.133, 0.031, b.rgb ? [0x7a5cff, 0x05d9e8, 0xff2a6d, 0x5ab0ff][i % 4] : 0);
+    for (let i = 0; i < (b.ram || 2); i++) peca375(P, b.c, 'ram' + i, (P) => memoria(P, K, b.xb, sy, Math.min(b.z1 - 0.03 - ((b.ram || 2) - 1 - i) * 0.0085, sz + 0.045 + i * 0.0085), 0.133, 0.031, b.rgb ? [0x7a5cff, 0x05d9e8, 0xff2a6d, 0x5ab0ff][i % 4] : 0));
     /* ATX 24 pinos (borda da frente), EPS 8 pinos (canto de cima, atrás), chipset, bateria, SATA, painel frontal */
     P.caixa(0.012, 0.052, 0.009, b.xb - 0.006, sy - 0.01, b.z1 - 0.006, K.plastico(0xf2f2ee, 0.6));
     P.caixa(0.012, 0.019, 0.009, b.xb - 0.006, b.y1 - 0.009, b.z0 + 0.04, K.plastico(0xf2f2ee, 0.6));
@@ -261,32 +276,35 @@
     /* ventoinha traseira de 92 mm atrás da grade com furos de verdade e 4 parafusos */
     if (vent) { P.plano(vent.L, vent.L, vent.x, vent.y, zt - 0.0006, texGradeVent(K, 'oem92', '#2a2d31'), { ry: PI }); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, bb]) => parafuso(P, K, vent.x + a * vent.L * 0.41, vent.y + bb * vent.L * 0.41, zt - 0.0008, 'z', -1)); }
     /* fonte (a face traseira fica no plano da traseira, 1 mm para fora) */
-    const F = fonte(P, K, xPsu, yPsu, zPsu - 0.0005, psu.w, psu.h, psu.d, -1);
+    const F = peca375(P, c, 'psu', (P) => fonte(P, K, xPsu, yPsu, zPsu - 0.0005, psu.w, psu.h, psu.d, -1));
     /* parafusos de dedo da tampa (na aba traseira esquerda) */
     [yt - 0.04, yb + 0.06].forEach((yy) => { P.caixa(0.012, 0.016, t, -W / 2 + 0.006, yy, zt - t / 2 - EPS, aco); parafusoDedo(P, K, -W / 2 + 0.006, yy, zt - t - EPS, -1); });
 
     /* INTERIOR (grupo próprio: só aparece com a tampa aberta) */
     P.sub(0, 0, 0, { parte: 'interior350' }, (Q) => {
       Q.userData350 = true;
-      placaMae(Q, K, Object.assign({}, mb, { slots: slotY, ram: 2, cooler: slim ? 'blower' : 'baixo', soquete: { y: (mb.y0 + mb.y1) / 2 + 0.01, z: mb.z0 + (mb.z1 - mb.z0) * 0.45 } }));
+      const QF = fora375(c, 'psu') ? NADA375 : Q, QD = fora375(c, 'disco') ? NADA375 : Q;   /* sem a fonte/o disco, os chicotes dele também saem */
+      placaMae(Q, K, Object.assign({}, mb, { c, slots: slotY, ram: 2, cooler: slim ? 'blower' : 'baixo', soquete: { y: (mb.y0 + mb.y1) / 2 + 0.01, z: mb.z0 + (mb.z1 - mb.z0) * 0.45 } }));
       /* placa OFFBOARD no 1º slot, encaixada (PCB deitado, da placa-mãe até o bracket) */
       const yS = slotY[0], pcbL = slim ? 0.12 : 0.1;
+      peca375(Q, c, 'placa', (Q) => {
       Q.caixa(compSlot - 0.012, 0.0016, pcbL, xb0 - 0.006 - (compSlot - 0.012) / 2, yS + 0.0035, zt + t + 0.006 + pcbL / 2, texPCB(K, '#123b2a'));
       Q.caixa(0.006, 0.0016, pcbL * 0.6, xb0 - 0.003, yS + 0.0035, zt + 0.045 + 0.02, K.metal(0xd6b25e, 0.3));   /* dentes de contato no slot */
       if (slim) { Q.caixa(0.05, 0.012, 0.07, xb0 - 0.035, yS - 0.0035, zt + 0.06, K.metal(0x2b2d31, 0.4)); ventoinha(Q, K, 0.04, xb0 - 0.04, yS - 0.012, zt + 0.06, 'x', { esp: 0.008 }); }
+      });
       /* armazenamento: HD 3,5" na baia (torre) ou SSD 2,5" no suporte (SFF), cabos SATA de dados (vermelho) e força */
       const hd = slim ? { w: 0.0698, h: 0.007, d: 0.1 } : { w: 0.1016, h: 0.0261, d: 0.147 };
       const xHd = slim ? -W / 2 + t + 0.004 + hd.w / 2 : -W / 2 + t + 0.004 + hd.w / 2, yHd = slim ? yb + hC * 0.42 : yPsu + 0.002, zHd = zf - t - 0.004 - hd.d / 2;
       [-1, 1].forEach((a) => Q.caixa(0.0008, hd.h + 0.012, hd.d, xHd + a * (hd.w / 2 + 0.0034), yHd, zHd, galv)); Q.caixa(hd.w + 0.0076, 0.0008, hd.d, xHd, yHd - hd.h / 2 - 0.0064, zHd, galv);   /* baia (gaiola) */
-      Q.caixa(hd.w, hd.h, hd.d - 0.004, xHd, yHd, zHd, K.metal(slim ? 0x2b2d31 : 0xa8adb2, 0.35));
+      peca375(Q, c, 'disco', (Q) => { Q.caixa(hd.w, hd.h, hd.d - 0.004, xHd, yHd, zHd, K.metal(slim ? 0x2b2d31 : 0xa8adb2, 0.35)); });
       [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, bb]) => parafuso(Q, K, xHd + a * (hd.w / 2 + 0.0031), yHd, zHd + bb * hd.d * 0.3, 'x', a));
       const sataHd = [xHd + hd.w * 0.25, yHd, zHd - hd.d / 2 - 0.002], sataMb = [mb.xb - 0.006, mb.y0 + 0.016, mb.z1 - 0.008];
-      Q.tuboDobrado([sataHd, [sataHd[0], sataHd[1] + 0.02, sataHd[2] - 0.02], [sataMb[0] - 0.02, sataMb[1], sataMb[2] + 0.01], sataMb], 0.0018, K.borracha(0xb3262e), { raio: 0.01 });
+      QD.tuboDobrado([sataHd, [sataHd[0], sataHd[1] + 0.02, sataHd[2] - 0.02], [sataMb[0] - 0.02, sataMb[1], sataMb[2] + 0.01], sataMb], 0.0018, K.borracha(0xb3262e), { cabo: 1, raio: 0.01 });
       /* chicotes da fonte: 24 pinos até o conector da borda da frente, EPS até o canto de cima, SATA de força até o disco */
       const s0 = F.saida, a24 = [mb.xb - 0.012, (mb.y0 + mb.y1) / 2 - 0.01 + 0.0, mb.z1 - 0.006];
-      chicote(Q, K, [[s0[0], s0[1], s0[2] + 0.02], [s0[0] - 0.01, s0[1] + 0.02, mb.z1 + 0.012], [a24[0] - 0.02, a24[1] - 0.02, mb.z1 + 0.012], a24], 4, 0x141416, 0.0016);
-      chicote(Q, K, [[s0[0] - 0.006, s0[1], s0[2] + 0.02], [-W / 2 + 0.02, s0[1] + 0.03, zt + 0.03], [-W / 2 + 0.02, mb.y1 - 0.012, zt + 0.03], [mb.xb - 0.012, mb.y1 - 0.009, mb.z0 + 0.04]], 2, 0x141416, 0.0014);
-      Q.tuboDobrado([[s0[0] - 0.012, s0[1], s0[2] + 0.02], [xHd, yHd + hd.h / 2 + 0.01, zHd - hd.d / 2 - 0.012], [xHd - hd.w * 0.2, yHd, zHd - hd.d / 2 - 0.002]], 0.0016, K.borracha(0xe6c534), { raio: 0.012 });
+      chicote(QF, K, [[s0[0], s0[1], s0[2] + 0.02], [s0[0] - 0.01, s0[1] + 0.02, mb.z1 + 0.012], [a24[0] - 0.02, a24[1] - 0.02, mb.z1 + 0.012], a24], 4, 0x141416, 0.0016);
+      chicote(QF, K, [[s0[0] - 0.006, s0[1], s0[2] + 0.02], [-W / 2 + 0.02, s0[1] + 0.03, zt + 0.03], [-W / 2 + 0.02, mb.y1 - 0.012, zt + 0.03], [mb.xb - 0.012, mb.y1 - 0.009, mb.z0 + 0.04]], 2, 0x141416, 0.0014);
+      (QF === NADA375 ? QF : QD).tuboDobrado([[s0[0] - 0.012, s0[1], s0[2] + 0.02], [xHd, yHd + hd.h / 2 + 0.01, zHd - hd.d / 2 - 0.012], [xHd - hd.w * 0.2, yHd, zHd - hd.d / 2 - 0.002]], 0.0016, K.borracha(0xe6c534), { cabo: 1, raio: 0.012 });
       /* cabo do painel frontal (fios finos) até o conector do canto */
       chicote(Q, K, [[xu + 0.008, yu - 0.03, zf - 0.004], [xu, mb.y0 + 0.01, zf - 0.02], [mb.xb - 0.012, mb.y0 + 0.006, mb.z1 - 0.04]], 3, 0x2a2c30, 0.0008);
       if (vent) ventoinha(Q, K, vent.L * 0.98, vent.x, vent.y, zt + t + 0.013, 'z', { esp: 0.025, vel: 20 });
@@ -346,15 +364,17 @@
     /* [351ª] limitação da 350ª "interior do gamer sempre visível": o interior agora é um grupo próprio (como nos outros gabinetes) — visível
        pelo vidro só de perto (até 6 m), com o vidro aberto ou de dentro; de longe, só o vidro escuro e o chassi */
     P.sub(0, 0, 0, { parte: 'interior350' }, (P) => {
-    placaMae(P, K, Object.assign({}, mb, { slots: [slotY[1], slotY[3], slotY[5]], ram: 4, cooler: 'torre', soquete: { y: mb.y1 - 0.075, z: mb.z0 + 0.09 } }));
-    P.caixa(0.016, 0.0016, 0.03, mb.xb - 0.006, slotY[0] + 0.008, mb.z0 + 0.12, K.metal(0x55595f, 0.4));   /* SSD M.2 sob o dissipador */
+    placaMae(P, K, Object.assign({}, mb, { c, slots: [slotY[1], slotY[3], slotY[5]], ram: 4, cooler: 'torre', soquete: { y: mb.y1 - 0.075, z: mb.z0 + 0.09 } }));
+    peca375(P, c, 'm2', (P) => { P.caixa(0.016, 0.0016, 0.03, mb.xb - 0.006, slotY[0] + 0.008, mb.z0 + 0.12, K.metal(0x55595f, 0.4)); });   /* SSD M.2 sob o dissipador */
     /* placa de vídeo OFFBOARD de 2 slots: PCB no slot x16, cooler com 2 ventoinhas virado para baixo, backplate, cabo PCIe 8 pinos */
     const yG = slotY[1] + 0.004, zG0 = zt + t + 0.004, gL = 0.27, gx = tray - 0.006 - 0.06;
+    peca375(P, c, 'placa', (P) => {
     P.caixa(0.12, 0.0016, gL, gx, yG, zG0 + gL / 2, texPCB(K, '#0e1a12')); P.caixa(0.118, 0.002, gL - 0.004, gx, yG + 0.0028, zG0 + gL / 2, K.metal(0x26282c, 0.4));
     P.caixa(0.12, 0.032, gL - 0.006, gx, yG - 0.017, zG0 + gL / 2, K.plastico(0x1c1d20, 0.45)); P.caixa(0.002, 0.004, gL - 0.02, gx - 0.06 - 0.0011, yG - 0.012, zG0 + gL / 2, K.emissor(0x05d9e8, 1.2));
     [0.07, 0.19].forEach((dz) => ventoinha(P, K, 0.088, gx, yG - 0.0336, zG0 + dz, 'z', { esp: 0.004, rgb: 0 }));
     P.caixa(0.009, 0.0016, 0.085, tray - 0.0045, yG, zG0 + 0.05, K.metal(0xd6b25e, 0.3));
-    const pcie = [gx - 0.03, yG + 0.006, zG0 + gL - 0.02]; chicote(P, K, [F.saida.map((v, i) => v + (i === 1 ? 0.04 : i === 2 ? 0.03 : 0)), [gx - 0.03, yb + 0.13, zG0 + gL + 0.02], pcie], 3, 0x111112, 0.0015);
+    });
+    const pcie = [gx - 0.03, yG + 0.006, zG0 + gL - 0.02]; chicote(fora375(c, 'placa') ? NADA375 : P, K, [F.saida.map((v, i) => v + (i === 1 ? 0.04 : i === 2 ? 0.03 : 0)), [gx - 0.03, yb + 0.13, zG0 + gL + 0.02], pcie], 3, 0x111112, 0.0015);
     /* 24 pinos (cabo trançado) pelo furo com borracha; EPS por cima */
     chicote(P, K, [[tray + 0.006, yb + 0.2, mb.z1 + 0.025], [tray - 0.004, yb + 0.25, mb.z1 + 0.025], [mb.xb - 0.012, mb.y1 - 0.14, mb.z1 - 0.006]], 6, 0x161618, 0.0016);
     chicote(P, K, [[tray + 0.006, mb.y1 + 0.006, zt + 0.06], [tray - 0.006, mb.y1 + 0.004, zt + 0.06], [mb.xb - 0.012, mb.y1 - 0.009, mb.z0 + 0.04]], 2, 0x161618, 0.0015);
@@ -377,7 +397,7 @@
     P.caixa(W - 0.004, 0.002, D - 0.004, 0, hb - 0.001, 0, K.metal(0x8b9096, 0.4));
     [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => { const x = sx * (W / 2 - 0.014), z = sz * (D / 2 - 0.014); P.cil(0.007, 0.0075, hb - 0.0012, x, (hb - 0.0012) / 2, z, K.borracha(), { seg: 12 }); parafuso(P, K, x, 0.0014, z, 'y', -1, 0.0022); });
     P.caixa(0.072, 0.002, 0.102, 0, hb + 0.001, 0, K.metal(0xb9bec4, 0.4));   /* suporte da baia (preso na tampa) */
-    P.caixa(0.0698, 0.007, 0.1, 0, hb + 0.0055 + EPS, -0.001, K.metal(0x2b2d31, 0.4));   /* SSD 2,5" */
+    peca375(P, c, 'disco', (P) => { P.caixa(0.0698, 0.007, 0.1, 0, hb + 0.0055 + EPS, -0.001, K.metal(0x2b2d31, 0.4)); });   /* SSD 2,5" */
     P.caixa(0.02, 0.0005, 0.03, 0.02, hb + 0.0094, D / 2 - 0.03, K.plastico(0xc28a2c, 0.5));   /* cabo flat SATA */
     /* CORPO (casca + placa) — gira na dobra traseira e vira para trás, mostrando a placa por baixo */
     P.sub(0, 0, -D / 2, { movel: { chave: 'corpo350', tipo: 'porta', eixo: 'x', angulo: -1.75, dur: 0.8, rotulos: ['abrir o mini PC por baixo (tirar a tampa)', 'fechar o mini PC'] } }, (Q) => {
@@ -402,8 +422,9 @@
       tr.forEach(([tp, x]) => conector(Q, K, tp, x, yF, 0.014, -0.0016));
       /* PLACA (componentes para baixo): 2 SODIMM, SSD M.2, conector SATA flat; em cima: dissipador e blower */
       const yP = hb + 0.02; Q.caixa(W - 0.008, 0.0016, D - 0.01, 0, yP, z0, texPCB(K, '#13202a'));
-      [0, 1].forEach((i) => { Q.caixa(0.069, 0.0042, 0.0062, -0.012, yP - 0.003, z0 - 0.012 + i * 0.008, K.plastico(0x111214)); Q.caixa(0.0672, 0.001, 0.03, -0.012, yP - 0.0062 - i * 0.0018, z0 - 0.012 + i * 0.008 + 0.018, K.plastico(0x1d4d2b, 0.5)); for (let k = 0; k < 4; k++) Q.caixa(0.01, 0.0009, 0.01, -0.03 + k * 0.017, yP - 0.0072 - i * 0.0018, z0 + 0.012 + i * 0.008, K.plastico(0x0b0b0c)); });
-      Q.caixa(0.022, 0.0012, 0.08, W / 2 - 0.025, yP - 0.0015, z0 + 0.005, K.metal(0x2f3237, 0.4)); parafuso(Q, K, W / 2 - 0.025, yP - 0.0025, z0 + 0.045, 'y', -1, 0.0018);   /* M.2 2280 */
+      [0, 1].forEach((i) => { Q.caixa(0.069, 0.0042, 0.0062, -0.012, yP - 0.003, z0 - 0.012 + i * 0.008, K.plastico(0x111214)); });
+      [0, 1].forEach((i) => peca375(Q, c, 'ram' + i, (Q) => { Q.caixa(0.0672, 0.001, 0.03, -0.012, yP - 0.0062 - i * 0.0018, z0 - 0.012 + i * 0.008 + 0.018, K.plastico(0x1d4d2b, 0.5)); for (let k = 0; k < 4; k++) Q.caixa(0.01, 0.0009, 0.01, -0.03 + k * 0.017, yP - 0.0072 - i * 0.0018, z0 + 0.012 + i * 0.008, K.plastico(0x0b0b0c)); }));
+      peca375(Q, c, 'm2', (Q) => { Q.caixa(0.022, 0.0012, 0.08, W / 2 - 0.025, yP - 0.0015, z0 + 0.005, K.metal(0x2f3237, 0.4)); }); parafuso(Q, K, W / 2 - 0.025, yP - 0.0025, z0 + 0.045, 'y', -1, 0.0018);   /* M.2 2280 */
       Q.caixa(0.012, 0.003, 0.006, 0.02, yP - 0.0024, D - 0.03, K.plastico(0xf2f2ee, 0.6));
       Q.caixa(0.04, 0.012, 0.05, 0.025, yP + 0.0075, z0 - 0.005, K.metal(0xb87333, 0.35));   /* bloco de cobre + aletas (sai na grade de trás) */
       ventoinha(Q, K, 0.045, -0.03, yP + 0.0095, z0 + 0.02, 'y', { esp: 0.008, pas: 11 });   /* blower deitado */
@@ -448,5 +469,5 @@
   }
   { let n = 0; const iv = setInterval(() => { if (ganchoE() || ++n > 60) clearInterval(iv); }, 300); }
   if (!instalar()) { let n = 0; const iv = setInterval(() => { if (instalar() || ++n > 40) clearInterval(iv); }, 250); }
-  window.GabinetesDetalhe350 = { gabOEM350, gabGamer350, gabMini350, conector, DIM, GRUPOS };
+  window.GabinetesDetalhe350 = { gabOEM350, gabGamer350, gabMini350, conector, DIM, GRUPOS, PECAS375 };
 })();

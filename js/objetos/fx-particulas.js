@@ -125,7 +125,7 @@
     const T = eng.THREE, agora = performance.now(); dt = Math.min(0.05, Math.max(0.001, dt || 0.016));
     if (agora - AG.t > 800) {   /* lista dos aspersores (os grupos e os bicos) — barato: só a cada 0,8 s */
       AG.t = agora; const l = []; const vistos = new Set();
-      eng._group.traverse((m) => { const ob = m.userData && m.userData.objRef; if (ob && ob.tipo === 'aspersor' && !vistos.has(ob.id)) { vistos.add(ob.id); const bicos = []; m.traverse((q) => { if (q.userData && q.userData.bico281) bicos.push(q); }); l.push({ o: ob, g: m, bicos }); } });
+      if (!(window.Desempenho && Desempenho.semTipo && Desempenho.semTipo(view._map, 'aspersor'))) eng._group.traverse((m) => { const ob = m.userData && m.userData.objRef; if (ob && ob.tipo === 'aspersor' && !vistos.has(ob.id)) { vistos.add(ob.id); const bicos = []; m.traverse((q) => { if (q.userData && q.userData.bico281) bicos.push(q); }); l.push({ o: ob, g: m, bicos }); } });
       AG.lista = l;
       const ids = new Set(l.map((x) => x.o.id));
       AG.mang.forEach((v, id) => { if (!ids.has(id)) { v.mesh.parent && v.mesh.parent.remove(v.mesh); v.mesh.geometry.dispose(); AG.mang.delete(id); } });
@@ -136,7 +136,7 @@
     const cfg = eng._config || {}; const qual = cfg.simulados3D === false ? 0 : 1;
     const wp = _v.wp || (_v.wp = new T.Vector3()), wd = _v.wd || (_v.wd = new T.Vector3()), q = _v.q || (_v.q = new T.Quaternion());
     AG.lista.forEach((a) => {
-      const reg = qual && a.o.ligado && a.f && a.f.ok; molhar(eng, view, a.o, reg, dt);
+      const A8 = window.Agua378, reg = qual && a.o.ligado && a.f && a.f.ok && !(A8 && A8.temAgua && !A8.temAgua(a.o, 'fria')); /* [378ª] sem água no cano o aspersor para */ molhar(eng, view, a.o, reg, dt);
       if (!reg) return; E.chao = alturaObj(view, a.o) + 0.003;
       const R = ALCANCE[a.o.modelo] || 5, ang = 0.62, v = Math.sqrt(9.81 * R / Math.sin(2 * ang)) * 0.86;
       a.bicos.forEach((b) => {

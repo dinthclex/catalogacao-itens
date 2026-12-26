@@ -191,7 +191,7 @@
   addModelos('mesa', {
     real_mesa37: { rotulo: 'Mesa 37 — 90 × 60 cm, tampo de 3 cm com rebaixo, laterais de MDF preto em pés reguláveis', info: 'Topo a 73 cm; laterais 45,1 × 67,7 × 2,5 cm a 1,3 cm do chão; saia de 28,9 cm', w: M37.w, d: M37.d, h: M37.h, build: (P, c) => mesa37(P, c, 1) },
     real_mesa37_par: { rotulo: 'Mesa 37 — conjunto de 2 (juntas pelo lado de 90 cm) com calha de cabos e divisória em T removível', info: 'Vão de 12,2 cm entre os tampos; tábuas de junção 10 × 1,5 × 33 cm; calha em U de 68,8 cm', w: M37.w, d: 1.2 + G37, h: M37.h, build: (P, c) => mesa37(P, c, 2), juncao352: true },
-    real_mesa37_quad: { rotulo: 'Mesa 37 — conjunto de 4 (2 + 2, como nas fotos) com calhas e divisórias', info: '180 × 132,2 cm', w: 1.8, d: 1.2 + G37, h: M37.h, build: (P, c) => mesa37(P, c, 4), juncao352: true },
+    real_mesa37_quad: { rotulo: 'Mesa 37 — conjunto de 4 (2 + 2) com calhas e divisórias', info: '180 × 132,2 cm', w: 1.8, d: 1.2 + G37, h: M37.h, build: (P, c) => mesa37(P, c, 4), juncao352: true },
     real_mesa38: { rotulo: 'Mesa 38 — redonda Ø 179,3 cm, tampo de 5,5 cm, coluna quadrada de 48,3 cm e base de 2 degraus', info: 'Topo a 75 cm; degraus 69,2 e 57,8 cm (3,7 cm cada)', w: M38.w, d: M38.d, h: M38.h, build: mesa38 },
   });
   addModelos('armario', {
@@ -209,7 +209,7 @@
         + '<label class="map-panel-field" title="Do fundo do tampo até o fundo da lateral de MDF (padrão 11,5 cm, estimado pela foto)"><span>Recuo da lateral (cm)</span><input type="number" id="od353-recuo" min="2" max="14" step="0.1" value="' + (obj.recuoLateral353 != null ? Math.round(obj.recuoLateral353 * 1000) / 10 : 11.5) + '"></label>'
         + '</div>';   /* [354ª] os rasgos foram para a aba da divisória (no meio do comprimento): o campo "Rasgos: distância do topo" saiu */
       if (!eh(obj)) return prev;
-      return prev + '<div class="map-panel-section"><div class="map-panel-section-title">🪵 Junção das mesas (352ª)</div>'
+      return prev + '<div class="map-panel-section"><div class="map-panel-section-title">🪵 Junção das mesas</div>'
         + '<label class="map-panel-field" style="flex-direction:row;gap:6px;align-items:center" title="Divisória em T invertido encaixada no vão (no 3D: E / duplo clique nela tira e põe de volta)"><input type="checkbox" id="od352-div" style="width:auto"' + (obj.semDivisoria352 ? '' : ' checked') + '><span>Divisória encaixada</span></label>'
         + '<label class="map-panel-field" style="flex-direction:row;gap:6px;align-items:center" title="Calha de alumínio em U parafusada embaixo das tábuas de junção, para os cabos"><input type="checkbox" id="od352-calha" style="width:auto"' + (obj.semCalha352 ? '' : ' checked') + '><span>Calha de cabos</span></label></div>';
     };
@@ -284,7 +284,7 @@
     if (p.caixa) { [w, d, h] = p.caixa.map((v) => v / 1000); } else { w = d = p.d / 1000; h = p.h / 1000; }
     modelosPilha[id] = { rotulo: 'Pilha ' + p.nome, info: p.caixa ? p.caixa.join(' × ') + ' mm' : 'Ø ' + String(p.d).replace('.', ',') + ' × ' + String(p.h).replace('.', ',') + ' mm', w, d, h, build: (P, c) => pilha(P, c, id), pilha352: id };
   });
-  OD.registrar('pilha', { padrao: 'aaa', rotulo: 'Pilha / bateria (AAA, AA, C, D, 9 V, moeda…) — 352ª', icone: '🔋', modelos: modelosPilha });
+  OD.registrar('pilha', { padrao: 'aaa', rotulo: 'Pilha / bateria (AAA, AA, C, D, 9 V, moeda…)', icone: '🔋', modelos: modelosPilha });
   if (window.ObjCategorias && ObjCategorias.definir) ObjCategorias.definir('pilha', 'escritorio');
   (function () {   /* painel: deitar / pôr em pé */
     const d = REG.pilha; if (!d) return;
@@ -320,7 +320,7 @@
   /** pega n pilhas do modelo no mapa, as mais próximas do aparelho (até 3 m); devolve { n, carga } (a menor carga entre elas) */
   function pegar(aparelho, n, modelo) {
     const m = mapas()[0]; if (!m || !aparelho) return { n: 0 };
-    const cand = (m.objects || []).filter((o) => o.tipo === 'pilha' && (o.modelo || 'aaa') === (modelo || 'aaa') && (o.piso || 0) === (aparelho.piso || 0))
+    const cand = (m.objects || []).filter((o) => o.tipo === 'pilha' && (o.modelo || 'aaa') === (modelo || 'aaa') && (window.Mapping && Mapping.mesmoAndar ? Mapping.mesmoAndar(o, aparelho) : (o.piso || 0) === (aparelho.piso || 0)))
       .map((o) => ({ o, d: Math.hypot(o.x - aparelho.x, o.y - aparelho.y) })).filter((x) => x.d <= 3).sort((a, b) => a.d - b.d).slice(0, n || 2);
     if (cand.length < (n || 2)) return { n: 0, faltam: (n || 2) - cand.length };
     const ids = new Set(cand.map((x) => x.o.id)), carga = Math.min.apply(null, cand.map((x) => (x.o.carga352 != null ? +x.o.carga352 : 100)));

@@ -24,6 +24,9 @@
  *      (requestIdleCallback, ~6 ms por vez) os materiais dele que ainda não têm programa são compilados com renderer.compile(objetos, câmera,
  *      cena) — só ELES, não a cena inteira — e as texturas ainda não enviadas sobem com renderer.initTexture (no máximo 4 por vez). Com
  *      KHR_parallel_shader_compile o link segue em paralelo; sem ele, a compilação acontece fora do quadro do desenho. O 1º desenho não trava.
+ *      [378ª] (a) a compilação antecipada passou a usar o mesmo número de luzes do quadro (js/residencia-chunks.js) — antes compilava para 18 luzes e o
+ *      quadro desenhava com 13, então tudo recompilava no 1º desenho; (b) PRIMEIRO DESENHO: no desenho por software, com a câmera parada, cada combinação de
+ *      programa + formato de vértices + estado que ainda não apareceu é desenhada uma vez num pixel do canto (o código de máquina só é gerado no 1º desenho).
  *   2. A preparação da GPU da pré-carga dos setores (Engine3D._prepararGPU290) passa a usar o aquecedor (prioridade na fila) em vez de
  *      recompilar a cena inteira.
  *   3. MEDIDAS DA TRENA 3D: (a) distância máxima (Configurações 3D › 📏 Medidas no 3D; padrão 30 m, e nunca além da distância de
@@ -43,7 +46,7 @@
   // ───────────────────────────── 1. aquecedor de GPU ─────────────────────────────
   const aquecerLigado = () => cfg().aquecerGPU292 !== false && !(window.ShadersCenario && ShadersCenario.ativo());   /* [293ª] com os shaders simples/mínimos os materiais originais não são desenhados: não há o que aquecer */
   function estado(eng) {
-    return eng._aq292 || (eng._aq292 = { vistos: new WeakSet(), fila: [], prio: [], naPrio: new WeakSet(), tScan: 0, agendado: false, seg: [], nCh: -1, jaAbriu: false });
+    return eng._aq292 || (eng._aq292 = { vistos: new WeakSet(), fila: [], prio: [], naPrio: new WeakSet(), tScan: 0, agendado: false, seg: [], nCh: -1, jaAbriu: false, frio: [], iFrio: 0, quentes: new Set(), soft: true });
   }
   /** novos nós de topo da cena (filhos de _group) entram na fila (texturas e o que faltar) e são devolvidos para o "segurar até compilar" */
   function escanear(eng, A) {
@@ -100,10 +103,12 @@
   /* ── PROGRAMAS FIXOS ── o three.js destrói um programa quando o último material que o usa é descartado; o próximo material igual
      (rótulo de medida que volta a aparecer, setor recarregado, objeto refeito, malha fundida nova) recompilava tudo de novo — medido: os
      sprites dos rótulos das medidas eram recompilados toda vez que todos saíam de vista. Cada programa ganha +1 uso ("fixo"), então fica
-     guardado enquanto o "Ver em 3D" estiver aberto (são dezenas, poucos KB cada). Limite de 400 programas fixos. */
+     guardado enquanto o "Ver em 3D" estiver aberto (são dezenas, poucos KB cada). Limite de 400 programas fixos.
+     [379ª] Os de ShaderMaterial ficam de fora: o three.js dá um número novo ao texto do shader quando o último material dele sai, então o programa fixado nunca mais era
+     achado e o próximo compilava outro. Medido no desenho por software: 3 programas (~20 MB) a mais por cena refeita. */
   function fixarProgramas(eng, A) {
     const R = eng.renderer, L = R && R.info && R.info.programs; if (!L) return;
-    for (let i = 0; i < L.length; i++) { const p = L[i]; if (p && !p._fix292 && (A.fixos || 0) < 400) { p._fix292 = true; p.usedTimes++; A.fixos = (A.fixos || 0) + 1; } }
+    for (let i = 0; i < L.length; i++) { const p = L[i]; if (p && !p._fix292 && !/^(Raw)?ShaderMaterial$/.test(p.type || '') && (A.fixos || 0) < 400) { p._fix292 = true; p.usedTimes++; A.fixos = (A.fixos || 0) + 1; } }
     D.estat.programasFixos = A.fixos || 0;
   }
   /** antes de cada desenho: nós novos (só quando o nº de filhos mudou, ou 4×/s) e os segurados que já ficaram prontos */
@@ -132,16 +137,19 @@
     const raiz = { traverse(cb) { for (let i = 0; i < nos.length; i++) nos[i].traverse(cb); }, traverseVisible() { /* luzes: as da cena */ } };
     try { R.compile(raiz, eng.camera3, eng.scene); D.estat.lotes++; } catch (e) { /* um material com problema não pode derrubar o resto */ }
   }
+  /** [379ª] VAZAMENTO: a fila só olhava se a peça tinha pai. A peça de dentro de um grupo que já foi embora continua com pai (o grupo), então o material dela, já liberado, era
+   *  compilado de novo e ficava na placa para sempre: 1.330 materiais em duas cenas refeitas do mapa dos objetos animados. Vale só o que ainda está pendurado na cena. */
+  function naCena379(eng, n) { let p = n, k = 0; while (p && k++ < 200) { if (p === eng.scene) return true; p = p.parent; } return false; }
   function processar(eng, prazo) {
     const A = estado(eng), R = eng.renderer; if (!R || !eng.scene || !eng.camera3 || eng._destruido) return;
     const t0 = agora(); let tex = 0; const lote = [];
     while ((A.prio.length || A.fila.length) && agora() - t0 < prazo) {
       const n = A.prio.length ? A.prio.shift() : A.fila.shift(); if (!n) continue;
       if (A.naPrio.has(n)) A.naPrio.delete(n);
-      if (!n.parent) continue;   /* já saiu da cena */
-      let precisa = false;
+      if (!naCena379(eng, n)) continue;   /* já saiu da cena */
+      let precisa = false; const frio = A.soft;
       n.traverse((o) => {
-        const mt = o.material; if (!mt) return;
+        const mt = o.material; if (!mt) return; if (frio && (o.isMesh || o.isPoints || o.isLine) && A.frio.length < 40000) A.frio.push(o);
         const ms = Array.isArray(mt) ? mt : [mt];
         for (let i = 0; i < ms.length; i++) {
           const m = ms[i]; if (!m) continue;
@@ -156,6 +164,42 @@
     if (lote.length) compilar(eng, lote);
     const dt = agora() - t0; D.estat.msTotal += dt; if (dt > D.estat.msMax) D.estat.msMax = dt;
     D.estat.fila = A.fila.length + A.prio.length;
+  }
+  /* ── [378ª] PRIMEIRO DESENHO ── "travadinhas": compilar o programa não basta. O desenho por software (e, em menor grau, os drivers) só gera o código de
+     máquina de cada combinação programa + formato dos vértices + estado (dois lados, transparência, profundidade) no PRIMEIRO desenho com ela. Medido no mapa
+     com um de cada objeto: 52 combinações, de 20 a 60 ms cada, quase todas na primeira volta da câmera (quadros de 250 a 650 ms). É o "PSO precaching" do
+     Unreal: com a câmera parada e o cenário já assado, cada combinação que ainda não apareceu é desenhada uma vez num pixel do canto, antes de fazer falta. */
+  const FMT = new WeakMap();
+  function formato(g) {
+    let s = FMT.get(g); if (s) return s; s = '';
+    for (const k in g.attributes) { const a = g.attributes[k], v = a.array || (a.data && a.data.array); s += k + a.itemSize + (a.normalized ? 'n' : '') + (a.isInterleavedBufferAttribute ? 'i' : '') + (v ? v.BYTES_PER_ELEMENT : ''); }
+    s += g.index && g.index.array ? 'x' + g.index.array.BYTES_PER_ELEMENT : ''; FMT.set(g, s); return s;
+  }
+  /** chave da combinação; null = o programa ainda não está pronto */
+  function combinacao(R, o, m) {
+    let p = null; try { p = R.properties.get(m).currentProgram; } catch (e) { /* sem programa */ } if (!p || (p.isReady && !p.isReady())) return null;
+    return p.id + '|' + m.side + (m.transparent ? 't' + m.blending : '') + (m.depthWrite ? 'w' : '') + (m.depthTest ? 'd' : '') + (m.colorWrite ? '' : 'c') + (m.polygonOffset ? 'p' : '') + (m.wireframe ? 'l' : '') + (o.isPoints ? 'P' : o.isLineSegments ? 'S' : o.isLine ? 'L' : '') + '|' + formato(o.geometry);
+  }
+  function primeiroDesenho(eng, A, t) {
+    if (!A.soft || !A.frio.length || !window.Residencia || !Residencia.comPool || cfg().primeiroDesenho378 === false) return;
+    const as = window.Assador && Assador.estat ? Assador.estat.assados : 0; if (as !== A.asN) { A.asN = as; A.tAs = t; } if (!A.tFrio) A.tFrio = t;
+    if (t - A.tAs < 1500 && t - A.tFrio < 30000) return;   /* ainda assando: quase tudo o que está solto vai sumir dentro da célula */
+    const R = eng.renderer, T = eng.THREE, L = [], lim = agora() + 3;
+    while (A.iFrio < A.frio.length && L.length < 2 && agora() < lim) {
+      const o = A.frio[A.iFrio++]; if (!naCena379(eng, o) || !o.visible || !(o.layers.mask & 1) || !o.geometry || !o.geometry.attributes || !o.geometry.attributes.position || !o.material) continue;
+      const ms = Array.isArray(o.material) ? o.material : [o.material]; let novo = false, espera = false;
+      for (let i = 0; i < ms.length; i++) { const m = ms[i]; if (!m || m.visible === false) continue; const k = combinacao(R, o, m); if (k === null) { espera = true; continue; } if (!A.quentes.has(k)) { A.quentes.add(k); novo = true; } }
+      if (novo) L.push(o); else if (espera && (o.__frio378 = (o.__frio378 || 0) + 1) < 4) A.frio.push(o);
+    }
+    if (A.iFrio >= A.frio.length) { A.frio.length = 0; A.iFrio = 0; }
+    if (!L.length) return;
+    Residencia.comPool(eng, () => {
+      if (!A.luz || t - A.tLuz > 3000) { A.tLuz = t; A.luz = []; eng.scene.traverseVisible((x) => { if (x.isLight) A.luz.push(x); }); }
+      const S = A.mini || (A.mini = new T.Scene()), sc = eng.scene, fc = L.map((o) => o.frustumCulled), vp = A.vp || (A.vp = new T.Vector4()), ac = R.autoClear, sa = R.shadowMap.autoUpdate, sn = R.shadowMap.needsUpdate, rt = R.getRenderTarget();
+      S.matrixWorldAutoUpdate = false; S.fog = sc.fog; S.environment = sc.environment; S.children = A.luz.concat(L); L.forEach((o) => { o.frustumCulled = false; }); R.getViewport(vp);
+      try { R.setRenderTarget(null); R.autoClear = false; R.shadowMap.autoUpdate = false; R.shadowMap.needsUpdate = false; R.setViewport(0, 0, 1.01 / R.getPixelRatio(), 1.01 / R.getPixelRatio()); R.render(S, eng.camera3); D.estat.primeirosDesenhos = (D.estat.primeirosDesenhos || 0) + L.length; } catch (e) { /* o quadro de verdade desenha */ }
+      finally { S.children = []; L.forEach((o, i) => { o.frustumCulled = fc[i]; }); R.setViewport(vp); R.autoClear = ac; R.shadowMap.autoUpdate = sa; R.shadowMap.needsUpdate = sn; R.setRenderTarget(rt); }
+    });
   }
   function agendar(eng) {
     const A = estado(eng); if (A.agendado || (!A.fila.length && !A.prio.length)) return;
@@ -194,7 +238,8 @@
       const p = cam.position, q = cam.quaternion, k = p.x.toFixed(2) + ',' + p.y.toFixed(2) + ',' + p.z.toFixed(2) + ',' + q.x.toFixed(3) + ',' + q.y.toFixed(3);
       if (k !== A.camK) { A.camK = k; A.tMov = t; }
     }
-    if (!A.fila.length && !A.prio.length) return;
+    if (t - (A.tSoft || 0) > 1000) { A.tSoft = t; let s = false; try { s = !!(window.CelulaUnica378 && CelulaUnica378.ativa(eng)); } catch (e) { /* sem célula */ } A.soft = s; if (!s && A.frio.length) { A.frio.length = 0; A.iFrio = 0; } }
+    if (!A.fila.length && !A.prio.length) { if (A.tMov && t - A.tMov > 400) primeiroDesenho(eng, A, t); return; }
     if (A.fila.length > 1 && t - (A.tOrd || 0) > 1000) { A.tOrd = t; ordenar(eng, A); }
     if (A.tMov && t - A.tMov > 400) { processar(eng, 8); return; }
     agendar(eng);
@@ -222,7 +267,7 @@
     if (e._lod292 !== undefined) return e._lod292;
     e._lod292 = null;
     const s0 = e.segMeshes && e.segMeshes[0] && e.segMeshes[0].mesh; if (!s0 || !e.p1 || !e.p2 || typeof tr._trena3DBuildFatLine !== 'function') return null;
-    const cor = s0.material && s0.material.color ? s0.material.color.getHex() : 0xffd166, gp = s0.geometry && s0.geometry.parameters, raio = gp && gp.radiusTop ? gp.radiusTop : 0.01;
+    const cor = s0.material && s0.material.color ? s0.material.color.getHex() : 0xffd166, gp = s0.geometry && s0.geometry.parameters, raio = (gp && gp.radiusTop ? gp.radiusTop : 0.01) * ((s0.scale && s0.scale.x) || 1);   /* [378ª] a geometria da linha agora é uma só, de raio 1, escalada (js/trena3d.js): sem a escala, a medida simplificada de longe virava uma faixa de 1 m */
     const l = tr._trena3DBuildFatLine(e.p1, e.p2, cor, raio); if (!l) return null;
     l.userData.medidaId = e.id; l.userData.lod292 = true; l.visible = false; e.obj3d.add(l); e._lod292 = l;
     return l;
@@ -300,9 +345,10 @@
       }
       if (n) agendar(this);
     };
-    /* neblina no limite: começa a 40 % da distância e cobre tudo no fim */
+    /* neblina no limite: começa a 40 % da distância (ou no ponto escolhido) e cobre tudo no fim */
     const fn0 = P._fogNear;
-    P._fogNear = function (rd) { if (D.neblinaNoLimite()) return Math.max(0.3, rd * 0.4); return fn0.call(this, rd); };
+    /* [378ª] o começo é escolhido (neblinaInicio378, 40 % de fábrica): com 24 m de distância, uma sala de 23 m já ficava meio apagada a partir de 10 m */
+    P._fogNear = function (rd) { if (D.neblinaNoLimite()) return Math.max(0.3, rd * Math.max(5, Math.min(95, +cfg().neblinaInicio378 || 40)) / 100); return fn0.call(this, rd); };
     return true;
   }
   function instalar() { const a = instalarMotor(), b = instalarTrena(); return a && b; }

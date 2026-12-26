@@ -169,13 +169,17 @@
     P.caixa(W, L.yP, D, 0, L.yP / 2, 0, M.pedra2);
     for (let i = 0; i < 6; i++) P.caixa(W * 0.72 - i * 0.2, 0.2, 0.42, 0, 0.1 + i * 0.2, D / 2 + 2.6 - i * 0.42, M.pedra2);
     /* blocos: frente, sala, caixa cênica, fundos (paredes + cobertura + cornija) */
-    const bloco = (z0, z1, w, h, frente) => { const zc = (z0 + z1) / 2, d = z1 - z0; [-1, 1].forEach((s) => P.caixa(e, h - L.yP, d, s * (w / 2 - e / 2), L.yP + (h - L.yP) / 2, zc, M.pedra)); if (!frente) P.caixa(w, h - L.yP, e, 0, L.yP + (h - L.yP) / 2, z0 + e / 2, M.pedra); P.caixa(w + 0.6, 0.5, d + 0.6, 0, h - 0.25, zc, M.pedra2); P.caixa(w, 0.4, d, 0, h - 0.7, zc, M.escuro); };
+    const bloco = (z0, z1, w, h, frente) => { const zc = (z0 + z1) / 2, d = z1 - z0; const hp = h - L.yP - 0.3;   /* [378ª] as paredes entram 20 cm na cobertura (iam até o topo dela: faces no mesmo plano) */
+      [-1, 1].forEach((s) => P.caixa(e, hp, d, s * (w / 2 - e / 2), L.yP + hp / 2, zc, M.pedra)); if (!frente) P.caixa(w, hp, e, 0, L.yP + hp / 2, z0 + e / 2, M.pedra); P.caixa(w + 0.6, 0.5, d + 0.6, 0, h - 0.25, zc, M.pedra2); P.caixa(w, 0.4, d, 0, h - 0.7, zc, M.escuro); };
     bloco(L.zF0, D / 2, W, Hf, true); bloco(L.zp, L.zF0, W, Hf - 2, true); bloco(L.zsb, L.zp, L.Wt, L.torreH, true); bloco(-D / 2, L.zsb, L.Wb, Hf * 0.72, false);
-    [L.zF0, L.zp].forEach((z) => P.caixa(W, 1.2, 0.8, 0, (z === L.zp ? Hf - 2 : Hf) - 0.6, z, M.pedra2));
+    [[L.zF0, Hf, 2.2], [L.zp, Hf - 2, 1.2]].forEach(([z, y, h]) => P.caixa(W, h, 0.8, 0, y - h / 2 - 0.02, z, M.pedra2));
+    /* [378ª] "faces invisíveis": a caixa cênica não tinha parede na frente nem atrás acima dos telhados vizinhos, e a sala ficava aberta dos dois lados dela (via-se através do prédio) */
+    { const tT = L.torreH - 0.3, ya = Hf - 2.4, yb = Hf * 0.72 - 0.4, hs = Hf - 2.3 - L.yP, ls = (W - L.Wt) / 2 - e; P.caixa(L.Wt - 2 * e, tT - ya, e, 0, (tT + ya) / 2, L.zp - e / 2, M.pedra); P.caixa(L.Wt - 2 * e, tT - yb, e, 0, (tT + yb) / 2, L.zsb + e / 2, M.pedra); if (ls > 0.1) [-1, 1].forEach((s) => P.caixa(ls, hs, e, s * (L.Wt + ls) / 2, L.yP + hs / 2, L.zp + e / 2, M.pedra)); }
     /* janelas laterais (2 fileiras) */
     [-1, 1].forEach((s) => { janelas(P, L.zF0 + 2, D / 2 - 4, 7, s * (W / 2 + 0.02), 7, 2.2, 4.2, M.vidro, M.pedra2, true); janelas(P, L.zF0 + 2, D / 2 - 4, 16, s * (W / 2 + 0.02), 7, 2.0, 3.6, M.vidro, M.pedra2, true); janelas(P, -D / 2 + 3, L.zsb - 2, 6, s * (L.Wb / 2 + 0.02), 4, 1.6, 2.6, M.vidro, M.pedra2, true); janelas(P, L.zsb + 3, L.zp - 3, L.torreH * 0.55, s * (L.Wt / 2 + 0.02), 3, 1.6, 4, M.vidro, M.pedra2, true); });
     /* cobertura técnica (climatização) sobre os fundos */
-    for (let i = 0; i < 3; i++) { const z = -D / 2 + 4 + i * 5; P.caixa(4, 2.2, 3, -L.Wb / 4, Hf * 0.72 + 1.1, z, K.pintado(0x9ca3af)); P.cil(0.9, 0.9, 0.3, -L.Wb / 4, Hf * 0.72 + 2.3, z, K.pintado(0x374151), { seg: 16 }); P.caixa(0.8, 0.8, 8, -L.Wb / 4 + 2.6, Hf * 0.72 + 0.6, z + 3, K.metal(0xb6bcc4)); }
+    /* [378ª] "partes voando": só cabem na cobertura dos fundos as máquinas que ela comporta (no teatro municipal duas delas ficavam no ar, dentro da caixa cênica) */
+    { const df = L.zsb + D / 2, nAC = Math.max(1, Math.min(3, Math.floor((df - 5.5) / 5) + 1)); for (let i = 0; i < nAC; i++) { const z = -D / 2 + (nAC > 1 ? 4 + i * 5 : Math.min(4, df / 2)), z0 = z - 1, z1 = Math.min(z + 7, L.zsb + 0.3); P.caixa(4, 2.2, Math.min(3, df - 0.4), -L.Wb / 4, Hf * 0.72 + 1.1, z, K.pintado(0x9ca3af)); P.cil(0.9, 0.9, 0.3, -L.Wb / 4, Hf * 0.72 + 2.3, z, K.pintado(0x374151), { seg: 16 }); P.caixa(0.8, 0.8, z1 - z0, -L.Wb / 4 + 2.38, Hf * 0.72 + 0.4, (z0 + z1) / 2, K.metal(0xb6bcc4)); } }
     /* fachada por estilo */
     if (L.estilo === 'garnier') fachadaGarnier(P, T, K, M, L); else if (L.estilo === 'colon') fachadaColon(P, T, K, M, L); else fachadaMunicipal(P, T, K, M, L);
   }
@@ -217,7 +221,7 @@
   }
   function fachadaMunicipal(P, T, K, M, L) {
     const W = L.W, D = L.D, Hf = L.Hf, zf = D / 2, arcos = []; for (let i = 0; i < 3; i++) arcos.push({ x: -5 + i * 5, w: 2.8, h: 5 });
-    paredeArcos(P, T, -W / 2, W / 2, L.yP, Hf, zf - 0.35, 0.7, arcos, M.pedra);
+    paredeArcos(P, T, -W / 2, W / 2, L.yP, Hf - 0.3, zf - 0.35, 0.7, arcos, M.pedra); arcos.forEach((a) => P.caixa(a.w - 0.02, 0.03, 0.9, a.x, L.yP + 0.015, zf - 0.35, M.pedra2, { semArred: true }));   /* soleiras */
     for (let i = 0; i < 4; i++) coluna(P, -6 + i * 4, L.yP, zf + 3.5, 11, 0.55, M.pedra2, M.pedra2);
     P.caixa(15, 1.2, 4.5, 0, L.yP + 11.6, zf + 1.9, M.pedra2); const tri = new T.Shape(); tri.moveTo(-8, 0); tri.lineTo(8, 0); tri.lineTo(0, 3.6); tri.closePath(); P.extrudar(tri, 0.8, 0, L.yP + 12.2, zf + 3.5, M.pedra2);
     estatua(P, 0, L.yP + 15.8, zf + 3.5, 3, M.ouro, true); [-1, 1].forEach((s) => janelas(P, s * 9, s * (W / 2 - 1), 12, zf + 0.05, 2, 1.8, 3.6, M.vidro, M.pedra2));
@@ -229,17 +233,17 @@
     for (let i = 0; i < n; i++) {
       const a0 = TAU * i / n, a1 = TAU * (i + 1) / n, am = (a0 + a1) / 2, lado = 2 * R0 * Math.sin(Math.PI / n), ladoI = 2 * R1 * Math.sin(Math.PI / n), entrada = i === 0;
       const xo = Math.sin(am) * R0 * Math.cos(Math.PI / n), zo = Math.cos(am) * R0 * Math.cos(Math.PI / n);
-      if (!entrada) { P.caixa(lado, 9, 0.3, xo, 4.5, zo, cal, { ry: am }); for (let k = 0; k < 4; k++) P.caixa(lado, 0.18, 0.34, xo, 0.2 + k * 3, zo, viga, { ry: am }); P.caixa(0.22, 9, 0.34, Math.sin(a0) * R0, 4.5, Math.cos(a0) * R0, viga, { ry: am }); P.caixa(lado * 0.9, 0.12, 0.34, xo, 1.6, zo, viga, { ry: am, rz: 0.5 }); }
+      if (!entrada) { P.caixa(lado, 9, 0.3, xo, 4.5, zo, cal, { ry: am }); for (let k = 0; k < 3; k++) P.caixa(lado, 0.18, 0.34, xo, 0.2 + k * 3, zo, viga, { ry: am }); P.caixa(0.22, 9, 0.34, Math.sin(a0) * R0, 4.5, Math.cos(a0) * R0, viga, { ry: am }); P.caixa(lado * 0.9, 0.12, 0.34, xo, 1.6, zo, viga, { ry: am, rz: 0.5 }); }
       else { P.caixa(lado, 3, 0.3, xo, 7.5, zo, cal, { ry: am }); }
       const xi = Math.sin(am) * R1 * Math.cos(Math.PI / n), zi = Math.cos(am) * R1 * Math.cos(Math.PI / n);
       P.cil(0.13, 0.13, 9, Math.sin(a0) * R1, 4.5, Math.cos(a0) * R1, viga, { seg: 6 });
-      [3.2, 6.2].forEach((y) => { const xm = (xo + xi) / 2, zm = (zo + zi) / 2; P.caixa((lado + ladoI) / 2, 0.2, R0 - R1, xm, y, zm, pal, { ry: am }); P.caixa(ladoI, 0.9, 0.08, xi, y + 0.55, zi, viga, { ry: am }); });
-      const tg = new T.PlaneGeometry((lado + ladoI) / 2 + 0.3, (R0 - R1) * 1.2); tg.rotateX(-Math.PI / 2 - 0.55); P.add(tg, palha, (xo + xi) / 2, 10.0, (zo + zi) / 2, { ry: am });
+      [3.2, 6.2].forEach((y) => { const xm = (xo + xi) / 2, zm = (zo + zi) / 2; P.caixa((lado + ladoI) / 2, 0.2, R0 - R1, xm, y, zm, pal, { ry: am }); P.caixa(ladoI, 0.9, 0.08, xi, y + 0.55, zi, viga, { ry: am }); if (!entrada) { const rd = 13.72 * Math.cos(Math.PI / n); P.caixa(2 * 13.1 * Math.sin(Math.PI / n), 0.3, 1.3, Math.sin(am) * rd, y + 0.25, Math.cos(am) * rd, pal, { ry: am }); } });   /* [378ª] degrau da segunda fila (as cadeiras dela ficavam 30 cm no ar) */
     }
+    P.torno([[R1 - 0.55, 8.95], [R0 + 0.75, 8.95], [R0 + 0.75, 9.2], [(R0 + R1) / 2, 11.9], [R1 - 0.55, 9.2], [R1 - 0.55, 8.95]], 0, 0, 0, palha, { seg: n });   /* [378ª] telhado de sapê de duas águas, num anel só: as placas subiam para fora (como um funil) e deixavam frestas */
     /* palco de impulso, colunas e "céu", casa dos atores */
     P.caixa(11.5, 1.5, 8.5, 0, 0.75, -6.5, pal); P.caixa(11.7, 0.08, 8.7, 0, 1.52, -6.5, K.madeira(0x9a6a3c));
     [-1, 1].forEach((s) => coluna(P, s * 4.2, 1.5, -4.2, 7, 0.32, K.brilho(0x7f5a3a), K.metal(0xd4af37, 0.3)));
-    P.caixa(12, 0.4, 7.5, 0, 8.7, -7.4, K.pintado(0x1e3a8a)); for (let k = 0; k < 12; k++) P.esfera(0.12, -5 + k * 0.9, 8.45, -5 + (k % 3), K.emissor(0xfde68a, 1.5), { seg: 6, segV: 4 });
+    P.caixa(12, 0.4, 7.5, 0, 8.7, -7.4, K.pintado(0x1e3a8a)); for (let k = 0; k < 12; k++) P.esfera(0.12, -5 + k * 0.9, 8.42, -6.2 + (k % 3), K.emissor(0xfde68a, 1.5), { seg: 6, segV: 4 });   /* estrelas do "céu" do palco, encostadas nele ([378ª]) */
     P.caixa(14, 9, 1.2, 0, 4.5, -11.2, cal); [-3.5, 3.5].forEach((x) => P.caixa(1.8, 3, 0.3, x, 3, -10.55, K.madeira(0x3b2414))); P.caixa(1.6, 3.2, 0.1, 0, 3.1, -10.58, K.tecido(0x7f1d1d)); P.caixa(14, 0.25, 2.2, 0, 5.4, -9.6, pal); balaustrada(P, -6, 6, 5.5, -8.6, viga);
   }
   function exteriorArena(P, c, L) {
@@ -249,7 +253,7 @@
     P.caixa(9, 0.6, 9, 0, 0.3, -2, preto);                                                                           /* palco central */
     const bancos = [[0, -2 + 6.5, 0], [0, -2 - 6.5, Math.PI], [6.5, -2, Math.PI / 2], [-6.5, -2, -Math.PI / 2]];
     bancos.forEach(([x, z, ry]) => { for (let r = 0; r < 8; r++) { const d = 0.6 + r * 0.95; P.caixa(16 + r * 1.9, 0.45 * (r + 1), 0.95, x + Math.sin(ry) * (d - 0.6), 0.225 * (r + 1), z + Math.cos(ry) * (d - 0.6), K.pintado(0x1f2937), { ry }); } });
-    for (let i = -2; i <= 2; i++) { P.caixa(26, 0.25, 0.25, 0, H - 2, -2 + i * 4, K.metal(0x9ca3af)); P.caixa(0.25, 0.25, 26, i * 4, H - 2, -2, K.metal(0x9ca3af)); }
+    for (let i = -2; i <= 2; i++) { P.caixa(26, 0.25, 0.25, 0, H - 2, -2 + i * 4, K.metal(0x9ca3af)); P.caixa(0.25, 0.25, 26, i * 4, H - 2, -2, K.metal(0x9ca3af)); if (i % 2 === 0) [-10, -2, 6].forEach((z) => P.cil(0.04, 0.04, 1.95, i * 4, H - 1.0, z, K.metal(0x9ca3af), { seg: 6 })); }   /* [378ª] tirantes: a grelha de luz pende da cobertura */
     P.caixa(6, 2.4, 0.6, -W / 2 + 6, 1.2, D / 2 - 5, K.madeira(0x7c4a24)); /* bilheteria */
   }
   function exteriorBlackBox(P, c, L) {
@@ -258,13 +262,18 @@
     P.caixa(W - 0.9, H - 0.4, 0.05, 0, H / 2, -D / 2 + 0.45, preto); [-1, 1].forEach((s) => P.caixa(0.05, H - 0.4, D - 1, s * (W / 2 - 0.45), H / 2, 0, preto)); P.caixa(W - 0.9, 0.02, D - 0.9, 0, 0.01, 0, preto);
     P.caixa(3, 2.6, 0.5, 0, 1.3, D / 2 - 0.15, K.pintado(0x111827)); P.caixa(2.4, 2.4, 0.1, 0, 1.2, D / 2 + 0.1, K.vidro(0x0f172a, 0.6));
     for (let r = 0; r < 6; r++) P.caixa(14, 0.42 * (r + 1), 0.9, 0, 0.21 * (r + 1), 3 + r * 0.9, K.pintado(0x18181b));    /* arquibancada retrátil */
-    for (let i = 0; i < 6; i++) P.caixa(W - 2, 0.12, 0.12, 0, H - 1.2, -D / 2 + 2 + i * 4.5, K.metal(0x6b7280));
+    for (let i = 0; i < 6; i++) P.caixa(W - 0.85, 0.12, 0.12, 0, H - 1.2, -D / 2 + 2 + i * 4.5, K.metal(0x6b7280));   /* varas de luz, de parede a parede ([378ª]) */
     P.caixa(12, 0.3, 6, 0, 0.15, -6, preto);
   }
   function exteriorAnfiteatro(P, c, L) {
     const K = c.K, T = P.T, ped = K.pintado(0xd6cbb2), ped2 = K.pintado(0xc4b79a), R0 = 9.5, R1 = 30, n = 22;
-    for (let k = 0; k < n; k++) { const r0 = R0 + (R1 - R0) * k / n, r1 = R0 + (R1 - R0) * (k + 1) / n, h = 0.42 * (k + 1); const g = new T.RingGeometry(r0, r1, 48, 1, Math.PI - 0.15, Math.PI + 0.3); g.rotateX(-Math.PI / 2); P.add(g, k % 2 ? ped : ped2, 0, h, 0); const w = new T.CylinderGeometry(r0, r0, 0.42, 48, 1, true, -Math.PI / 2 - 0.15, Math.PI + 0.3); P.add(w, ped2, 0, h - 0.21, 0); }
-    for (let a = -1; a <= 1; a += 0.5) P.caixa(1.1, 0.3, R1 - R0, Math.sin(a) * (R0 + R1) / 2, 0.15, Math.cos(a) * (R0 + R1) / 2, ped2, { ry: a });
+    for (let k = 0; k < n; k++) { const r0 = R0 + (R1 - R0) * k / n, r1 = R0 + (R1 - R0) * (k + 1) / n, h = 0.42 * (k + 1); const g = new T.RingGeometry(r0, r1, 48, 1, Math.PI - 0.15, Math.PI + 0.3); g.rotateX(-Math.PI / 2); P.add(g, k % 2 ? ped : ped2, 0, h, 0); const w = new T.CylinderGeometry(r0, r0, 0.42, 48, 1, true, -Math.PI / 2 - 0.15, Math.PI + 0.3), ix = w.index.array, nr = w.attributes.normal.array; for (let i = 0; i < ix.length; i += 3) { const t = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = t; } for (let i = 0; i < nr.length; i++) nr[i] = -nr[i]; P.add(w, ped2, 0, h - 0.21, 0); }   /* [378ª] o espelho do degrau olha para a orquestra (estava virado para trás: via-se através da arquibancada) */
+    /* [378ª] a arquibancada ficava no ar, com cinco lajes soltas no chão: agora tem o muro de trás, os muros das pontas (analemas), as paredes radiais que
+       sustentam os degraus por baixo e as escadas entre os setores */
+    const hT = 0.42 * n, pr = new T.Shape(); pr.moveTo(R0, 0); pr.lineTo(R0, 0.42); for (let k = 0; k < n; k++) { const r1 = R0 + (R1 - R0) * (k + 1) / n; pr.lineTo(r1 - 0.02, 0.42 * (k + 1) - 0.03); if (k < n - 1) pr.lineTo(r1 - 0.02, 0.42 * (k + 1) - 0.03); } pr.lineTo(R1, 0); pr.closePath();
+    [-1, 1].forEach((s) => P.extrudar(pr, 0.5, 0, 0, 0, ped, { ry: s > 0 ? 0.15 + 0.012 : Math.PI - 0.15 - 0.012 })); for (let i = 1; i < 8; i++) P.extrudar(pr, 0.35, 0, -0.02, 0, ped2, { ry: 0.15 - i * (Math.PI + 0.3) / 8 });
+    P.add(new T.CylinderGeometry(R1 + 0.02, R1 + 0.02, hT, 48, 1, true, -Math.PI / 2 - 0.15, Math.PI + 0.3), ped, 0, hT / 2, 0); P.toro(R1 + 0.05, 0.18, 0, hT, 0, ped2, { rx: Math.PI / 2, arco: Math.PI + 0.3, rz: -0.15, seg: 48, segT: 6 });
+    for (let j = 1; j < 4; j++) { const a = -Math.PI / 2 - 0.15 + j * (Math.PI + 0.3) / 4; for (let k = 0; k < n; k += 2) { const r = R0 + (R1 - R0) * (k + 0.75) / n; P.caixa(1.1, 0.21, (R1 - R0) / n * 0.9, Math.sin(a) * r, 0.42 * (k + 1) + 0.105, Math.cos(a) * r, ped, { ry: a, semArred: true }); } }
     P.cil(R0 - 0.3, R0 - 0.3, 0.1, 0, 0.05, 0, K.pintado(0xcfc3a3), { seg: 40 });
     P.caixa(20, 1.4, 5, 0, 0.7, -13, ped); P.caixa(26, 8, 2.5, 0, 4, -16.8, ped2); for (let i = 0; i < 8; i++) coluna(P, -11.4 + i * 3.26, 1.4, -15.3, 6, 0.32, ped, ped2); [-6, 0, 6].forEach((x) => P.caixa(2.0, 3.4, 0.2, x, 1.4 + 1.7, -15.5, K.pintado(0x3f3a33))); P.caixa(26, 0.6, 3.2, 0, 8.2, -16.2, ped);
   }
@@ -290,9 +299,11 @@
   function cartazes(g0, c, L, R) {
     const T = c.T, cv = document.createElement('canvas'); cv.width = 384; cv.height = 576; const tx = new T.CanvasTexture(cv); if (T.SRGBColorSpace) tx.colorSpace = T.SRGBColorSpace; const mat = new T.MeshStandardMaterial({ map: tx, roughness: 0.6, emissive: 0x222222, emissiveMap: tx, emissiveIntensity: 0.35 });
     R.cartaz = { cv, tx, mat, sig: '' }; const pos = [];
-    if (L.fam === 'italiano') { const zf = L.D / 2 + (L.estilo === 'garnier' ? 0.05 : 0.4), wc = L.estilo === 'garnier' ? L.W * 0.7 : L.W * 0.6; [-1, 1].forEach((s) => pos.push([s * wc * 0.44, L.yP + 2.4, zf, 0])); [-1, 1].forEach((s) => pos.push([s * (L.W / 2 + 0.05), L.yP + 2.4, L.D / 2 - 6, s * Math.PI / 2])); }
-    else if (L.fam === 'elisabetano') pos.push([-2.6, 1.8, 15.4, 0], [2.6, 1.8, 15.4, 0]); else if (L.fam === 'anfiteatro') pos.push([-14, 1.6, -15.5, 0], [14, 1.6, -15.5, 0]); else pos.push([-L.W / 2 + 3, 2.2, L.D / 2 + 0.05, 0], [L.W / 2 - 3, 2.2, L.D / 2 + 0.05, 0]);
-    pos.forEach(([x, y, z, ry]) => { const m = new T.Mesh(new (T.PlaneGeometry)(1.6, 2.4), mat); m.position.set(x, y, z); m.rotation.y = ry; m.name = 'cartazTeatro'; g0.add(m); const f = new T.Mesh(new (T.BoxGeometry)(1.8, 2.6, 0.06), c.K.metal(0xd4af37, 0.3)); f.position.set(x - Math.sin(ry) * 0.04, y, z - Math.cos(ry) * 0.04); f.rotation.y = ry; g0.add(f); });
+    if (L.fam === 'italiano') { const zf = L.D / 2 + (L.estilo === 'colon' ? 0.1 : 0.05), wc = L.estilo === 'garnier' ? L.W * 0.7 : L.W * 0.6; [-1, 1].forEach((s) => pos.push([s * wc * 0.44, L.yP + 2.4, zf, 0])); [-1, 1].forEach((s) => pos.push([s * (L.W / 2 + 0.05), L.yP + 2.4, L.D / 2 - 6, s * Math.PI / 2])); }
+    else if (L.fam === 'elisabetano') pos.push([-2.6, 1.8, 15.4, 0], [2.6, 1.8, 15.4, 0]); else if (L.fam === 'anfiteatro') pos.push([-9.77, 3.1, -15.5, 0], [9.77, 3.1, -15.5, 0]);   /* na parede da skené, entre as colunas */ else pos.push([-L.W / 2 + 3, 2.2, L.D / 2 + 0.05, 0], [L.W / 2 - 3, 2.2, L.D / 2 + 0.05, 0]);
+    pos.forEach(([x, y, z, ry]) => { const m = new T.Mesh(new (T.PlaneGeometry)(1.6, 2.4), mat); m.position.set(x, y, z); m.rotation.y = ry; m.name = 'cartazTeatro'; g0.add(m); const f = new T.Mesh(new (T.BoxGeometry)(1.8, 2.6, 0.06), c.K.metal(0xd4af37, 0.3)); f.position.set(x - Math.sin(ry) * 0.04, y, z - Math.cos(ry) * 0.04); f.rotation.y = ry; g0.add(f);
+      /* [378ª] os cartazes que ficam à frente da fachada ganharam pés (pairavam na frente do prédio) */
+      const chao = L.fam === 'elisabetano' ? 0 : (L.estilo === 'garnier' && !ry ? L.yP : null); if (chao !== null) [-0.8, 0.8].forEach((dx) => { const h = y - 1.2 - chao, p = new T.Mesh(new (T.BoxGeometry)(0.07, h, 0.05), f.material); p.position.set(x + dx, chao + h / 2, z - 0.04); const b = new T.Mesh(new (T.BoxGeometry)(0.09, 0.05, 0.6), f.material); b.position.set(x + dx, chao + 0.025, z - 0.04); g0.add(p, b); }); });
     atualizarCartaz(R);
   }
   function atualizarCartaz(R) { if (!R.cartaz) return; const ev = proximo(), sig = ev.titulo + ev.quando; if (sig === R.cartaz.sig) return; R.cartaz.sig = sig; desenharCartaz(R.cartaz.cv, ev, R.obj.nome || TIPOS[R.tipo].rot.split(' (')[0]); R.cartaz.tx.needsUpdate = true; }
@@ -329,6 +340,7 @@
     const prof = 3.0; for (let i = 0; i < L.niveis; i++) {
       const y = L.yTier(i); extr(bandaU(T, L, L.R, L.R + prof + 0.4), 0.3, y - 0.15, A.parede); extr(bandaU(T, L, L.R - 0.02, L.R + 0.16), 1.0, y + 0.5, i % 2 ? A.estuque : A.parede); extr(bandaU(T, L, L.R - 0.08, L.R + 0.22), 0.1, y + 1.05, A.ouro); extr(bandaU(T, L, L.R - 0.05, L.R + 0.19), 0.18, y - 0.25, A.ouro);
       const nB = Math.round((Math.PI * L.R + 2 * L.Ls) / 2.4); for (let k = 1; k < nB; k++) { const p = pontoU(L, k / nB, L.R + prof / 2), q2 = pontoU(L, k / nB + 0.001, L.R + prof / 2), ang = Math.atan2(q2[0] - p[0], q2[1] - p[1]); const pc = pontoU(L, k / nB, L.R + (prof - 1.3) / 2), pi = pontoU(L, k / nB, L.R + 0.1), pe = pontoU(L, k / nB, L.R + prof - 1.3); P.caixa(0.1, 2.6, prof - 1.3, pc[0], y + 1.3, pc[1], A.estuque, { ry: ang + Math.PI / 2 }); paredes.push([pi[0], pi[1], pe[0], pe[1], y, y + 2.6, 0.1]); void p; }
+      extr(bandaU(T, L, L.R + 1.38, L.R + 2.05), 0.25, y + 0.125, A.tapete);   /* [378ª] degrau da segunda fila */
       poligonos.push({ pts: contornoU(L, L.R - 0.05).concat(contornoU(L, L.R + prof + 0.85).reverse()), y });   /* [234ª] piso andável do camarote (com corredor de 1,3 m ao fundo) */
       for (let k = 0; k < 48; k++) { const a = pontoU(L, k / 48, L.R + 0.07), b = pontoU(L, (k + 1) / 48, L.R + 0.07); paredes.push([a[0], a[1], b[0], b[1], y, y + 1.05, 0.2]); }   /* parapeito */
     }
@@ -343,7 +355,7 @@
     [-1, 1].forEach((s) => {
       for (let i = 0; i < L.niveis; i++) {
         const ya = i ? L.yTier(i - 1) : yP, yb = L.yTier(i), par = i % 2 === 0, x = s * (par ? xa : xb), za = i === 0 ? L.zp + 0.6 : (par ? z0E + 0.75 : z1E - 0.75), zb = par ? z1E - 0.75 : z0E + 0.75, zPat = par ? z1E : z0E;
-        degraus(x, za, zb, ya, yb, 1.4, 1); P.caixa(0.06, 0.06, Math.abs(zb - za), x + s * 0.72, (ya + yb) / 2 + 0.95, (za + zb) / 2, A.ouro, { rx: Math.atan2(yb - ya, Math.abs(zb - za)) * (zb > za ? -1 : 1) });
+        degraus(x, za, zb, ya, yb, 1.4, 1); P.caixa(0.06, 0.06, Math.hypot(zb - za, yb - ya), x + s * 0.67, (ya + yb) / 2 + 0.95, (za + zb) / 2, A.ouro, { rx: Math.atan2(yb - ya, Math.abs(zb - za)) * (zb > za ? -1 : 1) }); [0.03, 0.35, 0.67, 0.97].forEach((t) => P.caixa(0.05, 1.0, 0.05, x + s * 0.67, ya + (yb - ya) * t + 0.45, za + (zb - za) * t, A.ouro, { semArred: true }));   /* [378ª] montantes do corrimão (era uma barra solta no ar) */
         P.caixa(wPat, 0.3, 1.5, s * (rU - 0.25 + wPat / 2), yb - 0.15, zPat, A.marmore); lajes.push({ x: s * (rU - 0.25 + wPat / 2), z: zPat, w: wPat, d: 1.5, y: yb, escada: i });
       }
     });
@@ -361,14 +373,14 @@
     Z('palco'); const zs0 = zp + 1.6, zs1 = L.zsb, wS = Math.min(L.Wt - 2, pW + 16); P.caixa(wS, yPal - yP, zs0 - zs1, 0, yP + (yPal - yP) / 2, (zs0 + zs1) / 2, A.madeira); P.caixa(wS, 0.05, zs0 - zs1, 0, yPal + 0.025, (zs0 + zs1) / 2, B.tabuado);
     lajes.push({ x: 0, z: (zs0 + zs1) / 2, w: wS, d: zs0 - zs1, y: yPal }); [-1, 1].forEach((s) => degraus(s * (wF / 2 + 0.9), L.zpf, zs0, yP, yPal, 1.4, 1));
     P.caixa(wS, 0.08, 0.15, 0, yPal + 0.08, zs0 - 0.08, B.ribalta);
-    for (let k = 0; k < 4; k++) { const z = zp - 2 - k * (L.pD - 6) / 4; [-1, 1].forEach((s) => P.caixa(2.2, pH + 1, 0.12, s * (pW / 2 + 0.6), yPal + (pH + 1) / 2, z, B.preto)); P.caixa(pW + 3, 1.6, 0.12, 0, yPal + pH + 0.2, z, B.preto); P.caixa(pW + 2, 0.12, 0.12, 0, yPal + pH - 1.0, z + 0.4, B.metal); for (let j = 0; j < 6; j++) P.cil(0.13, 0.1, 0.35, -pW / 2 + 1 + j * (pW - 2) / 5, yPal + pH - 1.25, z + 0.4, B.metal, { rx: 0.6, seg: 8 }); }
+    for (let k = 0; k < 4; k++) { const z = zp - 2 - k * (L.pD - 6) / 4; [-1, 1].forEach((s) => P.caixa(2.2, pH + 1, 0.12, s * (pW / 2 + 0.6), yPal + (pH + 1) / 2, z, B.preto)); P.caixa(pW + 3, 1.6, 0.12, 0, yPal + pH + 0.2, z, B.preto); P.caixa(pW + 2, 0.12, 0.12, 0, yPal + pH - 1.0, z + 0.4, B.metal); { const yU = L.torreH - 1.2, h1 = yU - (yPal + pH + 0.95), h2 = yU - (yPal + pH - 1.0); [-1, 0, 1].forEach((s) => { P.caixa(0.03, h1, 0.03, s * (pW / 2 + 0.6), yU - h1 / 2, z, B.metal, { semArred: true }); P.caixa(0.03, h2, 0.03, s * (pW / 2), yU - h2 / 2, z + 0.4, B.metal, { semArred: true }); }); P.caixa(wS - 0.2, 0.2, 0.46, 0, yU, z + 0.2, B.metal); }   /* [378ª] cabos das varas até o urdimento (bambolinas e luzes estavam soltas no ar) */ for (let j = 0; j < 6; j++) P.cil(0.13, 0.1, 0.35, -pW / 2 + 1 + j * (pW - 2) / 5, yPal + pH - 1.25, z + 0.4, B.metal, { rx: 0.6, seg: 8 }); }
     [-1, 1].forEach((s) => { paredes.push([s * wS / 2, zs0, s * wS / 2, zs1, yP, yPal + 12, 0.4]); P.caixa(0.4, L.torreH - yP - 1, zs0 - zs1, s * wS / 2, yP + (L.torreH - yP) / 2, (zs0 + zs1) / 2, A.estuque); });
     P.caixa(wS, L.torreH - yP - 1, 0.4, 0, yP + (L.torreH - yP) / 2, zs1, A.estuque);
     /* FOYER: grande escadaria (lance central + 2 laterais), patamar, galerias, colunas, candelabros, lustres */
     Z('foyer'); const zE0 = L.zFo + 1.5, larg = Math.min(9, W * 0.16), yPat = yP + 3.0, ySup = yP + 6.0, zPat = zE0 + 3, comp1 = 9;
     degraus(0, zPat + comp1, zPat, yP, yPat, larg, 1);
     P.caixa(larg * 2.6, yPat - yP, 3, 0, yP + (yPat - yP) / 2, zPat - 1.5, A.marmore); lajes.push({ x: 0, z: zPat - 1.5, w: larg * 2.6, d: 3, y: yPat });
-    [-1, 1].forEach((s) => { const x = s * (larg * 0.8 + larg * 0.5); degraus(x, zPat, zPat + comp1, yPat, ySup, larg * 0.75, 1); P.caixa(larg * 0.8, 0.4, 2.6, s * 1.32 * larg, ySup - 0.2, zPat + comp1 + 1.3, A.marmore); lajes.push({ x: s * 1.32 * larg, z: zPat + comp1 + 1.3, w: larg * 0.8, d: 2.6, y: ySup }); balZ(P, x - s * larg * 0.4, zPat, zPat + comp1, yPat + 0.05, A.marmore); balZ(P, s * larg * 0.5, zPat + 0.5, zPat + comp1, yP + 0.05, A.marmore); P.torno([[0, 0], [0.5, 0], [0.4, 1.4], [0.15, 1.6], [0.12, 3.2], [0, 3.3]], s * (larg / 2 + 0.4), yP, zPat + comp1 + 0.8, A.ouro, { seg: 14 }); for (let j = 0; j < 5; j++) P.esfera(0.16, s * (larg / 2 + 0.4) + Math.cos(j * 1.25) * 0.5, yP + 3.4, zPat + comp1 + 0.8 + Math.sin(j * 1.25) * 0.5, A.lampada, { seg: 8, segV: 6 }); });
+    [-1, 1].forEach((s) => { const x = s * (larg * 0.8 + larg * 0.5); degraus(x, zPat, zPat + comp1, yPat, ySup, larg * 0.75, 1); P.caixa(larg * 0.8, 0.4, 2.6, s * 1.32 * larg, ySup - 0.2, zPat + comp1 + 1.3, A.marmore); lajes.push({ x: s * 1.32 * larg, z: zPat + comp1 + 1.3, w: larg * 0.8, d: 2.6, y: ySup }); balZ(P, x - s * larg * 0.4, zPat, zPat + comp1, yPat + 0.05, A.marmore); balZ(P, s * larg * 0.5, zPat + 0.5, zPat + comp1, yP + 0.05, A.marmore); P.torno([[0, 0], [0.5, 0], [0.4, 1.4], [0.15, 1.6], [0.12, 3.2], [0, 3.3]], s * (larg / 2 + 0.4), yP, zPat + comp1 + 0.8, A.ouro, { seg: 14 }); P.toro(0.5, 0.025, s * (larg / 2 + 0.4), yP + 3.24, zPat + comp1 + 0.8, A.ouro, { rx: Math.PI / 2, seg: 18, segT: 4 }); P.caixa(1.0, 0.03, 0.03, s * (larg / 2 + 0.4), yP + 3.24, zPat + comp1 + 0.8, A.ouro, { semArred: true }); P.caixa(0.03, 0.03, 1.0, s * (larg / 2 + 0.4), yP + 3.24, zPat + comp1 + 0.8, A.ouro, { semArred: true });   /* [378ª] braços do candelabro (os globos pairavam em volta dele) */ for (let j = 0; j < 5; j++) P.esfera(0.16, s * (larg / 2 + 0.4) + Math.cos(j * 1.25) * 0.5, yP + 3.4, zPat + comp1 + 0.8 + Math.sin(j * 1.25) * 0.5, A.lampada, { seg: 8, segV: 6 }); });
     [-1, 1].forEach((s) => { const x0 = s * (larg * 0.8 + larg * 0.5 + larg * 0.4), x1 = s * (W / 2 - 0.8); P.caixa(Math.abs(x1 - x0), 0.4, L.zV - 1 - zE0, (x0 + x1) / 2, ySup - 0.2, (zE0 + L.zV - 1) / 2, A.marmore); lajes.push({ x: (x0 + x1) / 2, z: (zE0 + L.zV - 1) / 2, w: Math.abs(x1 - x0), d: L.zV - 1 - zE0, y: ySup }); balZ(P, x0, zE0, L.zV - 1, ySup, A.marmore); for (let k = 0; k < 5; k++) coluna(P, x0, yP, zE0 + 1 + k * (L.zV - 2 - zE0) / 4, ySup - yP - 0.4, 0.38, k % 2 ? A.marmVerde : A.marmRosa, A.ouro); for (let k = 0; k < 4; k++) coluna(P, x0, ySup, zE0 + 1 + k * (L.zV - 2 - zE0) / 3, L.Hf - ySup - 3, 0.34, A.marmRosa, A.ouro); });
     P.caixa(W - 1.4, 0.4, 2.4, 0, ySup - 0.2, L.zV - 2.2, A.marmore); lajes.push({ x: 0, z: L.zV - 2.2, w: W - 1.4, d: 2.4, y: ySup });
     P.caixa(W - 1.4, 0.3, L.zF - L.zab - 1, 0, L.Hf - 2.5, (L.zF + L.zab) / 2, A.estuque);
@@ -387,20 +399,21 @@
       P.caixa(0.6, 0.9, 5, x1 + s * 0.4, yP + 0.45, z0 + (z1 - z0) * 0.7, A.marmore); P.caixa(0.04, 1.2, 5, x1 + s * 0.08, yP + 1.7, z0 + (z1 - z0) * 0.7, B.espelho);
       const pl = new T.Mesh(new (T.PlaneGeometry)(0.6, 0.3), new T.MeshBasicMaterial({ map: placaWC(T, s < 0 ? 'WC ♀' : 'WC ♂') })); pl.position.set(x1 - s * 0.09, yP + 2.4, z0 + (z1 - z0) * 0.8); pl.rotation.y = -s * Math.PI / 2; G.add(pl); });
     /* climatização: difusores dourados no perímetro do teto da sala e grelhas de retorno sob as cadeiras */
-    Z('sala'); for (let k = 0; k < 24; k++) { const p = pontoU(L, k / 23, L.R + prof - 0.6); P.caixa(0.8, 0.08, 0.4, p[0], L.yTeto - 0.1, p[1], A.ouro); }
+    Z('sala'); for (let k = 0; k < 24; k++) { const p = pontoU(L, k / 23, L.R + prof - 0.6); P.caixa(0.8, 0.08, 0.4, p[0], L.yTeto - 0.035, p[1], A.ouro); }
     /* camarins nos fundos */
-    Z('fundos'); for (let k = 0; k < 4; k++) { const x = -L.Wb / 2 + 3 + k * 4; P.caixa(0.12, 3, 5, x, yP + 1.5, -D / 2 + 4, A.parede); P.caixa(3, 0.8, 0.6, x + 2, yP + 0.8, -D / 2 + 1.4, A.madeira); P.caixa(2.6, 1.0, 0.04, x + 2, yP + 1.8, -D / 2 + 1.1, B.espelho); for (let j = 0; j < 6; j++) P.esfera(0.05, x + 0.9 + j * 0.44, yP + 2.38, -D / 2 + 1.12, A.lampada, { seg: 6, segV: 4 }); }
+    Z('fundos'); for (let k = 0; k < 4; k++) { const x = -L.Wb / 2 + 3 + k * 4; P.caixa(0.12, 3, 5, x, yP + 1.5, -D / 2 + 4, A.parede); /* [378ª] penteadeira no chão e encostada na parede, espelho e lâmpadas nela (ficavam 40 cm no ar) */ P.caixa(3, 0.8, 0.6, x + 2, yP + 0.4, -D / 2 + 1.0, A.madeira); P.caixa(2.6, 1.0, 0.05, x + 2, yP + 1.4, -D / 2 + 0.72, B.espelho); for (let j = 0; j < 6; j++) P.esfera(0.05, x + 0.9 + j * 0.44, yP + 1.95, -D / 2 + 0.75, A.lampada, { seg: 6, segV: 4 }); }
     lajes.push({ x: 0, z: (L.zF - 0.7 + L.zab) / 2, w: W - 1.4, d: L.zF - 0.7 - L.zab, y: yP }, { x: 0, z: (L.zpf + L.zab) / 2, w: 2 * (L.R + 4), d: L.zab - L.zpf, y: yP }, ...[-1, 1].map((s) => ({ x: s * ((wF / 2 + L.R + 4) / 2), z: (L.zp + L.zpf) / 2, w: L.R + 4 - wF / 2, d: L.zpf - L.zp, y: yP })), ...[-1, 1].map((s) => ({ x: s * ((L.R + 4 + W / 2 - 0.7) / 2), z: (L.zab + L.zp) / 2, w: W / 2 - 0.7 - (L.R + 4), d: L.zab - L.zp, y: yP })), { x: 0, z: (L.zsb - D / 2) / 2, w: L.Wb - 1, d: L.zsb + D / 2, y: yP });
     Object.keys(zonas).forEach((n) => { zonas[n].P.finalizar(zonas[n].g); g.add(zonas[n].g); });
     /* plateia e camarotes: cadeiras instanciadas */
     const gC = cadeiraGeo(T, OD), pos = [], C0 = [0, L.zpf - 5];
     for (let r = 0; r < 40; r++) { const rad = (L.zpf + 1.4 - C0[1]) + r * 0.95, n = Math.floor(Math.PI * rad / 0.56); for (let k = 0; k <= n; k++) { const a = -Math.PI / 2 + Math.PI * k / n, x = C0[0] + Math.sin(a) * rad, z = C0[1] + Math.cos(a) * rad; if (z < L.zpf + 1.2 || z > L.zfu - 1.0) continue; if (Math.abs(x) > meiaLargU(L, z) - 1.0) continue; if (Math.abs(x) < 0.6) continue; pos.push([x, L.rake(z), z, a]); } }
-    for (let i = 0; i < L.niveis; i++) { const nB = Math.round((Math.PI * L.R + 2 * L.Ls) / 0.75); for (let k = 2; k < nB - 2; k++) [L.R + 0.8, L.R + 1.7].forEach((rr, j) => { if ((k + j) % 3 === 2) return; const p = pontoU(L, k / nB, rr), a = Math.atan2(p[0] - 0, p[1] - (L.zp)); pos.push([p[0], L.yTier(i) + 0.15 + j * 0.25, p[1], a]); }); }
+    for (let i = 0; i < L.niveis; i++) { const nB = Math.round((Math.PI * L.R + 2 * L.Ls) / 0.75); for (let k = 2; k < nB - 2; k++) [L.R + 0.8, L.R + 1.7].forEach((rr, j) => { if ((k + j) % 3 === 2) return; const p = pontoU(L, k / nB, rr), a = Math.atan2(p[0] - 0, p[1] - (L.zp)); pos.push([p[0], L.yTier(i) + j * 0.25, p[1], a]); }); }   /* [378ª] "partes voando": as poltronas dos camarotes ficavam 15 e 40 cm acima do piso; a segunda fila tem agora o degrau embaixo */
     const mC = plateiaSetores(T, gC, A.assento, pos, 'teatroGrupo:cadeiras'), m4 = new T.Matrix4(); zonas.sala.g.add(mC);   /* [236ª] setores */
     /* lustre central: anéis dourados, cristais e lâmpadas instanciados */
     const lus = new T.Group(); lus.position.set(0, L.yTeto - 4.2, L.zac + 1); zonas.sala.g.add(lus); const Ql = new OD.Pecas(T, K); const rL = Math.max(2.2, L.R * 0.2);
-    for (let k = 0; k < 4; k++) Ql.toro(rL * (1 - k * 0.22), 0.07, 0, k * 0.65, 0, A.ouro, { rx: Math.PI / 2, seg: 36 }); Ql.cil(0.06, 0.06, 4.4, 0, 2.2 + 1.5, 0, A.ouro, { seg: 6 }); Ql.esfera(0.5, 0, -0.4, 0, A.ouro, { seg: 12, segV: 8 }); Ql.finalizar(lus);
+    for (let k = 0; k < 4; k++) Ql.toro(rL * (1 - k * 0.22), 0.07, 0, k * 0.65, 0, A.ouro, { rx: Math.PI / 2, seg: 36 }); Ql.cil(0.06, 0.06, 4.6, 0, 1.9, 0, A.ouro, { seg: 6 }); for (let k = 0; k < 4; k++) for (let q = 0; q < 3; q++) Ql.caixa(rL * (1 - k * 0.22) * 2, 0.05, 0.05, 0, k * 0.65, 0, A.ouro, { ry: q * Math.PI / 3 + k * 0.4 });   /* [378ª] haste até o teto e braços: os aros, os cristais e a bola de baixo pairavam em volta dela */ Ql.esfera(0.5, 0, -0.4, 0, A.ouro, { seg: 12, segV: 8 }); Ql.finalizar(lus);
     const cris = [], lamp = []; for (let k = 0; k < 4; k++) { const r = rL * (1 - k * 0.22), n = Math.round(28 * r / rL); for (let j = 0; j < n; j++) { const a = TAU * j / n; cris.push([Math.cos(a) * r, k * 0.65 - 0.35, Math.sin(a) * r]); cris.push([Math.cos(a + 0.1) * r * 0.97, k * 0.65 - 0.7, Math.sin(a + 0.1) * r * 0.97]); if (j % 2 === 0) lamp.push([Math.cos(a) * r, k * 0.65 + 0.15, Math.sin(a) * r]); } }
+    const fio = new T.InstancedMesh(new T.PlaneGeometry(0.012, 1).translate(0, 0.5, 0), A.cristal, cris.length); cris.forEach((p, i) => { const k = Math.round((p[1] + 0.35) / 0.65 + 0.25), h = Math.max(0.05, k * 0.65 - p[1]); m4.makeRotationY(Math.atan2(p[0], p[2])); m4.scale(new T.Vector3(1, h, 1)); m4.setPosition(p[0], p[1], p[2]); fio.setMatrixAt(i, m4); }); lus.add(fio);   /* [378ª] fios dos cristais */
     const mCr = new T.InstancedMesh(new (T.OctahedronGeometry)(0.09), A.cristal, cris.length), mLa = new T.InstancedMesh(new (T.SphereGeometry)(0.09, 8, 6), A.lampada, lamp.length);
     cris.forEach((p, i) => { m4.makeTranslation(p[0], p[1], p[2]); mCr.setMatrixAt(i, m4); }); lamp.forEach((p, i) => { m4.makeTranslation(p[0], p[1], p[2]); mLa.setMatrixAt(i, m4); }); lus.add(mCr); lus.add(mLa);
     /* cortina (2 metades que recolhem para os lados), cenário (CanvasTexture), luzes */
@@ -471,7 +484,7 @@
     else { for (let k = 0; k < 22; k++) { const r = 9.5 + (30 - 9.5) * (k + 0.5) / 22, n = Math.floor(Math.PI * r / 1.1); for (let j = 0; j <= n; j++) { const a = -Math.PI / 2 + Math.PI * j / n; if (Math.abs(a) < 0.04 || Math.abs(Math.abs(a) - 0.5) < 0.03) continue; if (j % 3) continue; pos.push([Math.sin(a) * r, 0.42 * (k + 1) - 0.4, Math.cos(a) * r, a]); } } }
     if (L.fam !== 'anfiteatro' && pos.length) g.add(plateiaSetores(T, gC, Ms.sala.assento, pos, 'teatroGrupo:cadeiras'));   /* [236ª] setores */
     const cvC = document.createElement('canvas'); cvC.width = 1024; cvC.height = 512; const txC = new T.CanvasTexture(cvC); if (T.SRGBColorSpace) txC.colorSpace = T.SRGBColorSpace; B.cenario.map = txC; B.cenario.emissiveMap = txC; desenharCenario(cvC, 'concerto'); txC.needsUpdate = true;
-    const P = L.palco; if (!P.central) { const mCen = new T.Mesh(new (T.PlaneGeometry)(P.w + 2, 6), B.cenario); mCen.position.set(P.x, P.y + 3, P.z - P.d / 2 - 0.6); g.add(mCen); }
+    const P = L.palco; if (!P.central) { const mCen = new T.Mesh(new (T.PlaneGeometry)(P.w + 2, 6), B.cenario); mCen.position.set(P.x, P.y + 3, P.z - P.d / 2 - 0.6); if (L.fam !== 'anfiteatro') g.add(mCen);   /* [378ª] no anfiteatro o fundo é a própria skené (o telão ficava dentro da parede dela) */ if (L.fam === 'blackbox') { const it = [], bx = (w, h, x, y) => it.push({ geo: new (T.BoxGeometry)(w, h, 0.05), m: new T.Matrix4().makeTranslation(x, y, 0) }), yt = L.H - 0.2; bx(P.w + 2.1, 0.06, 0, P.y + 6.03); [-0.45, 0, 0.45].forEach((f) => bx(0.03, yt - P.y - 6.03, f * P.w, (yt + P.y + 6.03) / 2)); const vara = new T.Mesh(OD_.juntar(T, it), K.metal(0x6b7280)); vara.position.set(P.x, 0, P.z - P.d / 2 - 0.62); g.add(vara); } }   /* [378ª] a tela do cenário pendurada numa vara com três cabos */
     const luzes = luzesSala(T, g, L, null), robos = new T.Group(); g.add(robos);
     R.g.add(g); return { g, paredes: [], lajes: [], rampas: [], portas: [], cort: [], cen: { cv: cvC, tx: txC, atual: 'concerto' }, luzes, robos, Ms, leve: true };
   }
@@ -622,7 +635,7 @@
     else { out.setores.push({ x: 0, z: 0, r0: 9.5, r1: 30, y0: 0.2, y1: 22 * 0.42, a0: -Math.PI / 2 - 0.15, a1: Math.PI / 2 + 0.15 }); out.blocos.push({ x: 0, z: -13, w: 20, d: 5, y0: 0, y1: 1.4 }, { x: 0, z: -16.8, w: 26, d: 2.5, y0: 0, y1: 8 }); }
     return out;
   }
-  if (window.Estruturas) Estruturas.registrar(/^(teatro|opera)-/, estruturas);
+  if (window.Estruturas) Estruturas.registrar((o) => !!TIPOS[o.tipo], estruturas);   /* [379ª] era /^(teatro|opera)-/ e pegava também a Ópera de Sydney (366ª), que não é deste arquivo: dava erro a cada conferência de colisão */
 
   /* ═════════════════════════════ REGISTRO, PAINEL E TECLA E ═════════════════════════════ */
   function painel(obj) {

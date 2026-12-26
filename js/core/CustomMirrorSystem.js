@@ -142,7 +142,7 @@
     return '<div class="map-panel-section"><div class="map-panel-section-title">🪞 Espelho</div>' +
       '<label class="map-panel-field"><span>Largura (m)</span><input type="number" step="0.05" min="0.2" data-esp="largura" value="' + W + '"></label>' +
       '<label class="map-panel-field"><span>Altura (m)</span><input type="number" step="0.05" min="0.2" data-esp="altura" value="' + H + '"></label>' +
-      '<label class="map-panel-field"><span>Moldura</span><select data-esp="moldura">' + [['madeira', 'Madeira (como na foto)'], ['aluminio', 'Alumínio'], ['bisote', 'Sem moldura (bisotê)']].map(([k, t]) => '<option value="' + k + '"' + (d.moldura === k ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></label>' +
+      '<label class="map-panel-field"><span>Moldura</span><select data-esp="moldura">' + [['madeira', 'Madeira'], ['aluminio', 'Alumínio'], ['bisote', 'Sem moldura (bisotê)']].map(([k, t]) => '<option value="' + k + '"' + (d.moldura === k ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></label>' +
       '<label class="map-panel-field"><span>Qualidade do reflexo</span><select data-esp="qualidade">' + [['auto', 'Automática (512 no celular, 1024 no PC)'], ['512', '512 px (leve)'], ['1024', '1024 px']].map(([k, t]) => '<option value="' + k + '"' + (String(d.qualidade) === k ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></label>' +
       '<div style="font-size:11px;opacity:.75">Reflexo plano (1 render por quadro, sem espelho dentro de espelho); desliga a mais de 10 m e congela quando você está de costas. NBR 9050: borda de baixo até 0,90 m em banheiro acessível.</div></div>';
   }

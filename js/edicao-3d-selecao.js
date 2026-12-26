@@ -105,6 +105,20 @@
     if (t == null || t > 40) { const d = Math.hypot(ray.dir.x, ray.dir.z) || 1; return { x: cam.x + ray.dir.x / d * 1.5, y: cam.z + ray.dir.z / d * 1.5, andar }; }
     return { x: ray.origin.x + ray.dir.x * t, y: ray.origin.z + ray.dir.z * t, andar };
   }
+  /** [362ª] algum ponto do que foi copiado cai dentro do quadro da câmera do 3D (na frente dela)? */
+  function algoVisivel362(ents, map) {
+    try {
+      const T = window.THREE, eng = V()._engine, cam = eng && (eng.camera3 || eng.camera); if (!T || !cam) return false;
+      cam.updateMatrixWorld && cam.updateMatrixWorld(); const aP = (map && map.alturaPiso) || 2.8, v = new T.Vector3();
+      const ve = (x, y, h) => { if (!Number.isFinite(+x) || !Number.isFinite(+y)) return false; v.set(+x, h, +y).project(cam); return v.z > -1 && v.z < 1 && Math.abs(v.x) <= 1 && Math.abs(v.y) <= 1; };
+      return ents.some((e) => { const d = e.data || {}, y0 = (+d.piso || 0) * aP + (+d.elevacao || 0), alt = +d.altura || +d.h || 1;
+        const hs = [y0 + 0.05, y0 + Math.min(alt, 3) / 2, y0 + Math.min(alt, 3)];
+        if (e.kind === 'wall') { const pts = []; for (let i = 0; i <= 4; i++) pts.push([+d.x1 + (d.x2 - d.x1) * i / 4, +d.y1 + (d.y2 - d.y1) * i / 4]); return pts.some(([x, y]) => hs.some((h) => ve(x, y, h))); }
+        if (e.kind === 'porta' || e.kind === 'janela') return false;
+        const L = (+d.largura || 0.5) / 2, Pf = (+d.profundidade || 0.5) / 2;
+        return [[0, 0], [L, Pf], [-L, Pf], [L, -Pf], [-L, -Pf]].some(([ox, oy]) => hs.some((h) => ve(+d.x + ox, +d.y + oy, h))); });
+    } catch (er) { return false; }
+  }
   function colar3D(opts361) {
     const v = V(), M = MV(), map = v && v._map, cb = M && M._clipboard; if (!map || !cb || !cb.length) { toast('📥 A área de transferência está vazia — copie algo antes (aqui ou no mapa 2D).', 'warn'); return; }
     /* [361ª] anexos (portas/janelas presas às paredes copiadas) só no "colar com portas e janelas" ou no colar de um recorte */
@@ -117,7 +131,14 @@
     /* centro do que foi copiado → ponto da mira */
     let sx = 0, sy = 0, n = 0; const soma = (x, y) => { if (Number.isFinite(+x) && Number.isFinite(+y)) { sx += +x; sy += +y; n++; } };
     usar.forEach((e) => { const d = e.data; if (e.kind === 'wall') { soma(d.x1, d.y1); soma(d.x2, d.y2); } else if (e.kind !== 'porta' && e.kind !== 'janela') soma(d.x, d.y); });
-    const P = pontoDaMira(), cx = n ? sx / n : P.x, cy = n ? sy / n : P.y, DX = P.x - cx, DY = P.y - cy;
+    const P = pontoDaMira(), cx = n ? sx / n : P.x, cy = n ? sy / n : P.y;
+    /* [362ª] pedido verbatim: "O padrão deve colar no mesmo lugar (quando está, alguma parte do objeto ou grupo de objetos, visível na tela) e
+       aonde a vista da câmera está (quando nenhuma parte [...] está visível na tela)." — a mesma regra do 2D (Configurações 2D › 📋 Onde
+       colar: 'inteligente', padrão): se algum ponto do que foi copiado aparece no quadro da câmera, cola nas mesmas coordenadas; senão, onde a
+       mira aponta. 'mesma' = sempre no mesmo lugar; 'camera' = sempre na mira (como era no 3D). */
+    const c362 = ((window.MapConfig && MapConfig._cache) || {}), modo362 = c362.colarModo354 || (c362.colarMesmaPosicao === false ? 'camera' : 'inteligente');
+    const noLugar = modo362 === 'mesma' || (modo362 === 'inteligente' && algoVisivel362(usar, map));
+    const DX = noLugar ? 0 : P.x - cx, DY = noLugar ? 0 : P.y - cy;
     const antes = foto(map), novos = [], idParede = new Map(), idGrupo = new Map();
     const camadas = new Set((map.layers || []).map((l) => l.id)), camada = (l) => (l && camadas.has(l) ? l : ((map.layers && map.layers[0] && map.layers[0].id) || l));
     const grupo = (g) => { if (!g) return g; if (!idGrupo.has(g)) idGrupo.set(g, uid('grp')); return idGrupo.get(g); };
@@ -136,7 +157,7 @@
     historico(comAb361 && cb.some((e) => e.anexo361) ? 'Colar com portas e janelas (3D)' : 'Colar (3D)', antes, foto(map));
     SEL.itens.clear(); novos.forEach((r) => SEL.itens.set(chave(r.kind, r.id), r));
     v._afterMapMutated().then(() => { desenharCaixas(); barra(); });
-    toast('📥 ' + novos.length + ' elemento' + (novos.length === 1 ? '' : 's') + ' colado' + (novos.length === 1 ? '' : 's') + ' onde a mira aponta.' + (fora ? ' (' + fora + ' porta/janela sem a parede ficou de fora)' : ''));
+    toast('📥 ' + novos.length + ' elemento' + (novos.length === 1 ? '' : 's') + ' colado' + (novos.length === 1 ? '' : 's') + (noLugar ? ' no mesmo lugar (estava à vista).' : ' onde a mira aponta.') + (fora ? ' (' + fora + ' porta/janela sem a parede ficou de fora)' : ''));
   }
 
   // ─────────────────────────── barra flutuante ───────────────────────────
@@ -150,7 +171,7 @@
       b.style.cssText = 'position:absolute;z-index:60;display:flex;gap:4px;align-items:center;padding:4px 6px;border-radius:10px;background:rgba(15,20,28,.88);border:1px solid #334155;box-shadow:0 4px 14px rgba(0,0,0,.35);font-size:12px;color:#e2e8f0;pointer-events:auto';
       b.innerHTML = '<button type="button" class="icon-btn sm" data-a="sel" title="Submodo de seleção: o clique do Modo Edição seleciona o que a mira (raycaster no centro da tela) acerta. Clicar de novo tira; Shift/Ctrl + clique soma.">🎯 Selecionar</button>'
         + '<button type="button" class="icon-btn sm" data-a="copiar" title="Copiar a seleção (Ctrl+C)">📋 Copiar</button>'
-        + '<button type="button" class="icon-btn sm" data-a="colar" title="Colar onde a mira aponta (Ctrl+V) — também o que foi copiado no mapa 2D">📥 Colar</button>'
+        + '<button type="button" class="icon-btn sm" data-a="colar" title="Colar (Ctrl+V): no mesmo lugar se algo do que foi copiado está à vista; senão, onde a mira aponta — também o que foi copiado no mapa 2D">📥 Colar</button>'
         + '<button type="button" class="icon-btn sm" data-a="colar361" title="Colar com as portas e janelas presas às paredes copiadas (Ctrl+Shift+V)">📥🚪</button>'
         + '<button type="button" class="icon-btn sm" data-a="recortar" title="Recortar a seleção (Ctrl+X)">✂️ Recortar</button>'
         + '<button type="button" class="icon-btn sm" data-a="excluir" title="Excluir a seleção (Delete)">🗑️ Excluir</button>'
@@ -199,6 +220,10 @@
     if (!em3D() || !V()._modelarObjetosHabilitado) return;
     const el = document.activeElement; if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)) return;
     const k = (e.key || '').toLowerCase(), ctrl = e.ctrlKey || e.metaKey;
+    /* [375ª B] "Se selecionei o texto, então, deveria vir o texto." — CAUSA: com um objeto selecionado, o Ctrl+C do 3D copiava o objeto sem olhar se
+       havia um texto selecionado numa janela (o mapa 2D já olhava, desde a 362ª). Prioridade, em todas as telas: 1º campo de texto com o cursor,
+       2º texto selecionado na página, 3º os elementos selecionados do mapa. */
+    if (ctrl && (k === 'c' || k === 'x')) { try { const s = window.getSelection && window.getSelection(); if (s && !s.isCollapsed && String(s).trim()) return; } catch (er) { /* ignora */ } }
     if (ctrl && k === 'c' && SEL.itens.size) { e.preventDefault(); e.stopImmediatePropagation(); copiar3D(); }
     else if (ctrl && k === 'x' && SEL.itens.size) { e.preventDefault(); e.stopImmediatePropagation(); recortar3D(); }
     else if (ctrl && k === 'v' && MV() && MV()._clipboard && MV()._clipboard.length) { e.preventDefault(); e.stopImmediatePropagation(); colar3D(e.shiftKey ? { comAberturas: true } : undefined); }   /* [361ª] Ctrl+Shift+V */

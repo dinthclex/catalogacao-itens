@@ -43,7 +43,13 @@
   if (typeof u0 === 'function') MV._updateToolCtx = function () {
     const r = u0.apply(this, arguments);
     try {
-      const el = document.getElementById('map-toolctx'); if (!el || this._navMode || !(this._ptool === 'parede' || this._ptool === 'select') || el.querySelector('.atr288')) return r;
+      const el = document.getElementById('map-toolctx'); if (!el) return r;
+      /* [367ª] "os botões de 'ímãs da parede' devem aparecer quando a ferramenta Parede está selecionada ou quando se seleciona um ou mais objetos
+         Parede com as ferramentas de seleção" — antes apareciam com qualquer ferramenta de seleção, mesmo sem parede selecionada */
+      const temParede = !!this._selectedWallId || [...(this._toolSelection || [])].some((k) => String(k).indexOf('wall:') === 0);
+      const quer = !this._navMode && (this._ptool === 'parede' || temParede);
+      if (!quer) { const x = el.querySelector('.atr288'); if (x) x.remove(); return r; }
+      if (el.querySelector('.atr288')) return r;
       const b = (id, on, ic, tit) => '<button type="button" class="icon-btn sm" data-atr288="' + id + '" title="' + tit + (on ? ' (ligada)' : ' (desligada)') + '" style="padding:2px 4px;' + (on ? 'outline:2px solid var(--accent,#4f8cff);outline-offset:-2px;border-radius:5px;' : 'opacity:.5;') + '">' + ic + '</button>';
       el.insertAdjacentHTML('beforeend', '<span class="atr288" style="display:inline-flex;gap:2px;align-items:center;margin-left:6px;padding-left:6px;border-left:1px solid var(--border,#3a4250)" title="Ímãs da parede">🧲 '
         + b('v', this._atrVertice288, SVGV, 'Atração de vértice: a ponta encaixa no vértice de outra parede (desenho e arraste das pontas)')

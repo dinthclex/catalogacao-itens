@@ -45,8 +45,14 @@
   function pickParedesAssadas(ray, tMax) {
     if (!this._as || !this._as.celulas || !this._as.celulas.size || !this.mapData) return null;
     const md = this.mapData, aP = md.alturaPiso || 2.8, o = ray.origin, d = ray.dir; let best = null, bt = tMax;
-    (md.walls || []).forEach((w) => {
-      if (!w.assado || w.visibility === false) return; const dx = w.x2 - w.x1, dz = w.y2 - w.y1, len = Math.hypot(dx, dz); if (len < 1e-4) return;
+    /* [378ª] antes da conta exata, descarta a parede cuja esfera o raio nem toca (dados de cada parede guardados por 1 s; antes: raiz, arco-tangente
+       e caixa para as ~1.800 paredes a cada mira) */
+    const W = md.walls || [], ag = performance.now(); let K = this._pw378; if (!K || K.W !== W || K.n !== W.length || ag - K.t > 1000) { const e = new Float32Array(W.length * 4); for (let i = 0; i < W.length; i++) { const w = W[i], h = +w.height || 2.6, L = Math.hypot(w.x2 - w.x1, w.y2 - w.y1); e[i * 4] = (w.x1 + w.x2) / 2; e[i * 4 + 1] = (w.piso || 0) * aP + (+w.elevacaoBase || 0) + h / 2; e[i * 4 + 2] = (w.y1 + w.y2) / 2; e[i * 4 + 3] = Math.hypot(L, h) / 2 + (+w.espessura || 0.2) + 0.3; } K = this._pw378 = { W, n: W.length, t: ag, e }; }
+    const E = K.e, dl = d.x * d.x + d.y * d.y + d.z * d.z || 1;
+    W.forEach((w, iw) => {
+      if (!w.assado || w.visibility === false) return;
+      { const q = iw * 4, ax = E[q] - o.x, ay = E[q + 1] - o.y, az = E[q + 2] - o.z, r = E[q + 3], tm = (ax * d.x + ay * d.y + az * d.z) / dl; if (tm < -r || tm > bt + r) return; const qx = ax - d.x * tm, qy = ay - d.y * tm, qz = az - d.z * tm; if (qx * qx + qy * qy + qz * qz > r * r) return; }
+      const dx = w.x2 - w.x1, dz = w.y2 - w.y1, len = Math.hypot(dx, dz); if (len < 1e-4) return;
       const h = +w.height || 2.6, y0 = (w.piso || 0) * aP + (+w.elevacaoBase || 0), esp = Math.max(0.005, +w.espessura || ESP_PADRAO);
       const center = { x: (w.x1 + w.x2) / 2, y: y0 + h / 2, z: (w.y1 + w.y2) / 2 }, rotY = Math.atan2(dx, dz), half = { x: esp / 2, y: h / 2, z: len / 2 };
       const t = this._rayBoxT(o, d, center, rotY, half); if (t === null || t >= bt) return;

@@ -227,7 +227,7 @@
       (X.hastes || []).forEach((h) => { h.rotation.z = 1.45 * X.haste; });
       const pisca = f || X.haste < 0.98, on = Math.floor(performance.now() / 500) % 2;
       if (X.lamps) { X.lamps[0].emissiveIntensity = pisca && on ? 3 : 0; X.lamps[1].emissiveIntensity = pisca && !on ? 3 : 0; }
-      if (pisca && cam && Math.hypot(cam.x - X.C.x, cam.z - X.C.z) < 70) tocar = true;
+      if (pisca && cam && Math.hypot(cam.x - X.C.x, cam.z - X.C.z) < 70) { tocar = true; if (window.Acess376) Acess376.cont('pn:' + Math.round(X.C.x) + ',' + Math.round(X.C.z), { x: X.C.x, y: 3.2, z: X.C.z }, { rotulo: 'sineta da passagem de nível', cat: 'alarmes' }); }
     });
     if (tocar) { _tSino -= dt; if (_tSino <= 0) { _tSino = 0.55; sino(); } }
     alturaCarros();

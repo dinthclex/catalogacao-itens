@@ -164,7 +164,7 @@
       opc = opc || {};
       if (!this.emiteSinal) {
         this.clear();
-        return { ok: false, erro: !this.isOn ? 'O AP está desligado.' : 'Ligue um cabo na porta RJ-45 do AP para ele emitir sinal.' };
+        return { ok: false, erro: 'O AP está desligado.' };
       }
       if (opc.densidade) this.densidade = opc.densidade;
       if (opc.meshMode) this.meshMode = opc.meshMode;

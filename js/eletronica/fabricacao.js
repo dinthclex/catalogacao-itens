@@ -56,6 +56,7 @@
     [-1, 1].forEach((s) => { P.caixa(0.02, 0.06, D, s * (W / 2 - 0.01), 0.04, 0, alu(K)); P.cil(0.004, 0.004, D - 0.02, s * 0.16, 0.055, 0, K.cromo(), { rx: Math.PI / 2, seg: 10 }); });   /* laterais e guias lineares do eixo Y */
     P.cil(0.004, 0.004, D - 0.02, 0, 0.045, 0, K.metal(0x8a8f96, 0.35), { rx: Math.PI / 2, seg: 10 });   /* fuso trapezoidal do Y */
     P.caixa(0.32, 0.012, 0.2, 0, 0.066, 0, alu(K));   /* mesa em T (alumínio) */
+    [-1, 1].forEach((s) => { [-0.07, 0.07].forEach((z) => P.caixa(0.026, 0.018, 0.03, s * 0.153, 0.0525, z, K.plastico(0x111111, 0.5))); P.caixa(W - 0.04, 0.05, 0.01, 0, 0.045, s * (D / 2 - 0.005), alu(K)); }); P.caixa(0.03, 0.022, 0.024, 0, 0.05, 0, K.metal(0xb8912f, 0.35));   /* [378ª] patins nas guias, castanha do fuso e as cabeceiras que seguram as guias (a mesa flutuava) */
     for (let i = -3; i <= 3; i++) P.caixa(0.32, 0.002, 0.006, 0, 0.073, i * 0.028, K.metal(0x6b7280, 0.4));   /* rasgos em T */
     P.caixa(0.06, 0.05, 0.04, 0, 0.03, D / 2 + 0.005, azul(K), { r: 0.004 });   /* caixa da controladora (GRBL) */
     P.caixa(0.04, 0.012, 0.002, 0, 0.04, D / 2 + 0.026, K.tela(0x0b1020));
@@ -94,6 +95,7 @@
     P.caixa(0.14, 0.012, 0.06, 0, 0.198, 0.17, K.plastico(0x1d4ed8, 0.45));   /* bandeja de componentes (na frente, ao alcance dos dois braços) */
     for (let i = 0; i < 6; i++) P.caixa(0.018, 0.006, 0.05, -0.05 + i * 0.02, 0.206, 0.17, K.plastico([0xd9c7a0, 0x1b1b1b, 0xe07a1a, 0x1e3a8a, 0xef4444, 0x16a34a][i], 0.5));
     P.caixa(0.05, 0.03, 0.05, -0.2, 0.2, 0.16, K.metal(0x9ca3af, 0.3)); P.cil(0.012, 0.012, 0.01, -0.2, 0.22, 0.16, K.metal(0xd4af37, 0.3), { seg: 14 });   /* carretel de solda */
+    P.caixa(0.03, 0.11, 0.01, 0, 0.24, -D / 2 + 0.012, alu(K));   /* [378ª] pé da tela */
     P.sub(0, 0.33, -D / 2 + 0.012, { parte: 'sold-tela' }, (Q) => { Q.caixa(0.24, 0.15, 0.012, 0, 0, 0, K.plastico(0x111111, 0.4), { r: 0.004 }); });
     /* braços (base giratória + ombro + cotovelo + punho), montados atrás */
     const braco = (nome, x, corTool) => P.sub(x, 0.192, -0.14, { parte: nome }, (Q) => {
@@ -146,6 +148,7 @@
   const GR = 2.54, LARG = 0.6;
   /** PCB a partir do circuito (a do modo protoboard; sem ela, posições como na protoboard e trilhas retas automáticas entre os pads de cada nó) */
   function pcbDe(ci) {
+    if (ci && ci.pcb368) return JSON.parse(JSON.stringify(ci.pcb368));   /* [368ª] placa da Bancada de eletrônica (js/eletronica/fabrica-placas-368.js) */
     const CK = window.CircuitoCore, c = JSON.parse(JSON.stringify(ci || {}));
     if (!c.pcb || !c.pcb.pos) {
       const ks = c.comps || [], pos = {}; ks.forEach((k, i) => { pos[k.id] = { x: 8 + (i % 5) * 14, y: 8 + Math.floor(i / 5) * 14 }; });
@@ -306,7 +309,7 @@
     g.position.set((cx - rt.B.w / 2) * MM, 0.0016 + 0.003, (cy - rt.B.h / 2) * MM); g.userData = { semPick: true, peca281: k.id }; rt.placa.add(g);
   }
   function tirarPeca(rt, id) { rt.placa.children.filter((m) => m.userData && m.userData.peca281 === id).forEach((m) => rt.placa.remove(m)); }
-  function jumper(T, rt, a, b) { const A = new T.Vector3((a.x - rt.B.w / 2) * MM, 0.0016, (a.y - rt.B.h / 2) * MM), B = new T.Vector3((b.x - rt.B.w / 2) * MM, 0.0016, (b.y - rt.B.h / 2) * MM), meio = A.clone().lerp(B, 0.5).add(new T.Vector3(0, 0.004, 0)); const m = new T.Mesh(new T.TubeGeometry(new T.QuadraticBezierCurve3(A, meio, B), 16, 0.0004, 6, false), new T.MeshStandardMaterial({ color: 0xd32f2f, roughness: 0.5 })); rt.placa.add(m); rt.circ.pcb.trilhas = rt.circ.pcb.trilhas || []; rt.jumpers = (rt.jumpers || 0) + 1; }
+  function jumper(T, rt, a, b) { const A = new T.Vector3((a.x - rt.B.w / 2) * MM, 0.0016, (a.y - rt.B.h / 2) * MM), B = new T.Vector3((b.x - rt.B.w / 2) * MM, 0.0016, (b.y - rt.B.h / 2) * MM), meio = A.clone().lerp(B, 0.5).add(new T.Vector3(0, 0.004, 0)); const cvJ = new T.QuadraticBezierCurve3(A, meio, B), m = new T.Mesh((window.Cabos378 ? Cabos378.tubo(T, cvJ, 16, 0.0004, 6) : new T.TubeGeometry(cvJ, 16, 0.0004, 6, false)), new T.MeshStandardMaterial({ color: 0xd32f2f, roughness: 0.5 })); rt.placa.add(m); rt.circ.pcb.trilhas = rt.circ.pcb.trilhas || []; rt.jumpers = (rt.jumpers || 0) + 1; }
   function concluir(view, rt) {
     const pipe = rt.pipe; pipe.status = STATUS.PRONTO_E_FUNCIONAL; rt.prog = 1; pipe.relatorio.push('✔ PRONTA E FUNCIONAL — autorizada para uso'); atualizarPainel();
     const m = view._map, est = (m.objects || []).find((o) => o.id === rt.estId); if (!est || !window.MaoItens) return;
@@ -319,7 +322,7 @@
   (function gancho() { const E = window.EnvironmentTimeSystem; if (!E || !E.porQuadro) { setTimeout(gancho, 400); return; } if (E._fab281) return; E._fab281 = true;
     E.porQuadro.push((dt, view, eng) => { try {
       eng = eng || (view && view._engine); if (!eng || !eng._group || !PIPES.size) return; const cfg = (window.MapConfig && MapConfig._cache) || {}; if (cfg.simulados3D === false) return;
-      dt = Math.min(0.05, Math.max(0, dt || 0.016)); const T = eng.THREE;
+      dt = Math.min(0.1, Math.max(0, dt || 0.016)); const T = eng.THREE;
       PIPES.forEach((rt) => {
         rt.pipe.update(dt);
         const g = grupoDe(eng, rt.cncId); if (g) { if (rt.placa && !rt.estId && rt.placa.parent !== g) g.add(rt.placa); animarCNC(eng, rt, g); }
@@ -343,7 +346,7 @@
   }
   function atualizarPainel(view) {
     if (!painel || !painelCnc) return; view = view || window.View3D; const m = view && view._map; if (!m) return;
-    const rt = PIPES.get(painelCnc.id), pb = (m.objects || []).filter((o) => o.tipo === 'protoboard' && o.circuito && (o.circuito.comps || []).length), est = estacaoPerto(view, painelCnc);
+    const rt = PIPES.get(painelCnc.id), pb = (m.objects || []).filter((o) => o.tipo === 'protoboard' && o.circuito && (o.circuito.comps || []).length).concat(window.Fabrica368 ? Fabrica368.placasDoMapa(m) : []), est = estacaoPerto(view, painelCnc);
     const st = rt ? rt.pipe.status : STATUS.VIRGEM, prog = rt ? (st === STATUS.FRESANDO ? Math.min(1, rt.cortado / Math.max(1, rt.caminhoTotal)) : rt.prog || (st === STATUS.FRESADO ? 1 : 0)) : 0, mult = rt ? rt.pipe.animationSpeedMultiplier : 1;
     painel.innerHTML = '<div style="display:flex;align-items:center;gap:8px"><b style="flex:1">🛠️ Linha de produção de placas</b><button data-x style="background:#1f2937;color:#e5e7eb;border:1px solid #475569;border-radius:6px">✕</button></div>'
       + '<div style="margin:6px 0;font-size:12px;opacity:.85">Estado: <b>' + (ROT_STATUS[st] || st) + '</b></div><div style="height:8px;background:#334155;border-radius:4px;overflow:hidden"><div style="height:100%;width:' + Math.round(prog * 100) + '%;background:#22c55e"></div></div>'

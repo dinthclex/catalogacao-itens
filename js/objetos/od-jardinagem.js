@@ -29,17 +29,19 @@
     P.cil(0.012, 0.012, 0.05, 0, 0.04, 0.025, lat, { rx: Math.PI / 2, seg: 16 }); P.cil(0.012, 0.012, 0.05, 0, 0.015, 0.05, lat, { seg: 16 });   /* corpo e bica */
     P.cil(0.009, 0.011, 0.02, 0, -0.018, 0.05, K.plastico(0xf2b705, 0.4), { seg: 16 });   /* engate rápido */
     P.sub(0, 0.07, 0.03, { parte: 'ligar' }, (Q) => { Q.cil(0.004, 0.004, 0.02, 0, 0, 0, lat, { seg: 8 }); Q.caixa(0.05, 0.008, 0.01, 0, 0.012, 0, K.plastico(0xc62828, 0.4), { r: 0.003, ry: c.obj && c.obj.ligado ? Math.PI / 2 : 0 }); });   /* registro borboleta */
-    if (c.obj && c.obj.ligado) P.tubo([[0, -0.03, 0.05], [0, -0.2, 0.052]], 0.005, K.vidro(0xbfe6ff, 0.45), { seg: 6 });
+    if (c.obj && c.obj.ligado && !(window.Agua378 && Agua378.cfg().ativo !== false && !K.wf)) P.tubo([[0, -0.03, 0.05], [0, -0.2, 0.052]], 0.005, K.vidro(0xbfe6ff, 0.45), { seg: 6 });
   }
   function mangueira(P, c, s) {
     const { K } = c, mang = K.plastico(s.cor || 0x2e8b3e, 0.45), R = s.R || 0.14, voltas = s.voltas || 9;
-    if (s.carrinho) { [-1, 1].forEach((sx) => { P.cil(0.12, 0.12, 0.025, sx * 0.16, 0.12, 0, preto(K), { rz: Math.PI / 2, seg: 20 }); P.caixa(0.02, 0.5, 0.02, sx * 0.19, 0.4, -0.08, verde(K), { rx: -0.2 }); }); P.cil(0.012, 0.012, 0.42, 0, 0.12, 0, K.metal(0x888888), { rz: Math.PI / 2 }); P.cil(0.015, 0.015, 0.42, 0, 0.65, -0.18, preto(K), { rz: Math.PI / 2 }); }
-    else { P.caixa(0.12, 0.2, 0.01, 0, 0.3, -0.12, verde(K), { r: 0.01 }); P.caixa(0.1, 0.03, 0.2, 0, 0.27, -0.02, verde(K), { r: 0.01 }); }   /* suporte de parede */
+    if (s.carrinho) { [-1, 1].forEach((sx) => { P.cil(0.12, 0.12, 0.025, sx * 0.16, 0.12, 0, preto(K), { rz: Math.PI / 2, seg: 20 }); P.caixa(0.02, 0.5, 0.02, sx * 0.19, 0.4, -0.08, verde(K), { rx: -0.2 }); }); P.cil(0.012, 0.012, 0.42, 0, 0.12, 0, K.metal(0x888888), { rz: Math.PI / 2 }); P.cil(0.015, 0.015, 0.42, 0, 0.645, -0.13, preto(K), { rz: Math.PI / 2 }); }
+    const sY = s.carrinho ? 0 : Math.max(0, 2 * R - 0.264);   /* [379ª] as voltas da mangueira de 30 m (raio 15 cm) chegavam 1,5 cm abaixo do piso: o suporte sobe com o raio e sobram 2 cm */
+    if (!s.carrinho) { P.caixa(0.12, 0.2, 0.01, 0, 0.3 + sY, -0.12, verde(K), { r: 0.01 }); P.caixa(0.25, 0.03, 0.2, 0, 0.27 + sY, -0.02, verde(K), { r: 0.01 }); }   /* suporte de parede */
     const cy = s.carrinho ? 0.32 : 0.3, cz = s.carrinho ? 0 : 0.02;
-    for (let i = 0; i < voltas; i++) { const x = -0.11 + (i / (voltas - 1)) * 0.22; P.toro(R - (i % 2) * 0.012, 0.009, x, cy - (s.carrinho ? 0 : R * 0.55), cz, mang, { ry: Math.PI / 2, seg: 32, segT: 8, tinta: true }); }
+    /* [378ª] as voltas ficavam no ar em volta do suporte: agora se apoiam nele (ou no tambor do carrinho) */ const yV = (r) => (s.carrinho ? cy : 0.285 + sY - (r - 0.0085)); if (s.carrinho) { P.cilDeitado(R - 0.02, 0.25, 'x', 0, cy, cz, verde(K), { seg: 18 }); [-1, 1].forEach((sx) => { P.cilDeitado(R + 0.02, 0.008, 'x', sx * 0.128, cy, cz, verde(K), { seg: 20 }); P.caixa(0.06, 0.03, 0.03, sx * 0.162, cy, cz - 0.03, verde(K)); P.caixa(0.02, 0.03, 0.08, sx * 0.19, cy, -0.035, verde(K)); }); }
+    for (let i = 0; i < voltas; i++) { const x = -0.11 + (i / (voltas - 1)) * 0.22, r = R - (i % 2) * 0.012; P.toro(r, 0.009, x, yV(r), cz, mang, { ry: Math.PI / 2, seg: 26, segT: 6, tinta: true }); }
     /* ponta solta com o esguicho de pistola */
-    P.tubo([[0.11, cy - R * 0.9, cz + 0.05], [0.18, 0.04, cz + 0.12], [0.25, 0.012, cz + 0.3], [0.2, 0.012, cz + 0.45]], 0.009, mang, { curvo: true, seg: 8, tinta: true });
-    P.sub(0.2, 0.03, cz + 0.5, { ry: 0.3 }, (Q) => { Q.cil(0.016, 0.014, 0.12, 0, 0, 0, amarelo(K), { rx: Math.PI / 2, seg: 14 }); Q.caixa(0.022, 0.08, 0.03, 0, -0.04, -0.035, preto(K), { r: 0.008, rx: 0.2 }); Q.caixa(0.012, 0.05, 0.015, 0, -0.03, -0.0, K.plastico(0xc62828, 0.4), { r: 0.004 }); Q.cil(0.02, 0.02, 0.012, 0, 0, 0.065, K.plastico(0xc62828, 0.4), { rx: Math.PI / 2, seg: 14 }); });
+    P.tubo([[0.11, yV(R) - R * 0.8, cz + R * 0.6], [0.18, 0.04, cz + 0.16], [0.25, 0.012, cz + 0.3], [0.2, 0.021, cz + 0.45]], 0.009, mang, { curvo: true, seg: 8, tinta: true });
+    P.sub(0.2, 0.021, cz + 0.5, { ry: 0.3, rz: Math.PI / 2 }, (Q) =>   /* [378ª] a pistola solta fica deitada de lado (antes o cabo dela entrava 5 cm no piso) */ { Q.cil(0.016, 0.014, 0.12, 0, 0, 0, amarelo(K), { rx: Math.PI / 2, seg: 14 }); Q.caixa(0.022, 0.08, 0.03, 0, -0.04, -0.035, preto(K), { r: 0.008, rx: 0.2 }); Q.caixa(0.012, 0.05, 0.015, 0, -0.03, -0.0, K.plastico(0xc62828, 0.4), { r: 0.004 }); Q.cil(0.02, 0.02, 0.012, 0, 0, 0.065, K.plastico(0xc62828, 0.4), { rx: Math.PI / 2, seg: 14 }); Q.sub(0, 0, 0.072, { parte: 'f378:bico', ry: 0.35 }, () => {});   /* com a pistola deitada, é este giro que aponta o jato para cima */ });
   }
   CC.reg('torneira-jardim', { rotulo: 'Torneira de jardim (bica ½" com engate rápido)', icone: '🚰', cat: 'jardim', modelos: {
     bica: { rotulo: 'Torneira de parede ½" + engate', info: 'É fonte de água: com regador, balde ou copo na mão, mire-a e clique. E abre/fecha o registro.', w: 0.08, d: 0.07, h: 0.1, y0: 0.6, build: torneira },
@@ -55,10 +57,11 @@
   function pazinha(P, c, s) {
     const { K, T } = c, aco = K.metal(0x9aa4ad, 0.35), cabo = s.cabo ? K.plastico(s.cabo, 0.5) : K.madeira(0xb07a45);
     P.cil(0.016, 0.014, 0.12, 0, 0.016, 0.07, cabo, { rx: Math.PI / 2, seg: 14 }); P.cil(0.0085, 0.0085, 0.03, 0, 0.016, 0.0, aco, { rx: Math.PI / 2, seg: 10 });
+    if (!s.garfo) P.tubo([[0, 0.016, -0.01], [0, 0.013, -0.024], [0, 0.0065, -0.04], [0, 0.0045, -0.062]], 0.0052, aco, { curvo: true, seg: 8 });   /* [378ª] pescoço que desce até a concha (ela ficava solta) */
     if (s.garfo) { for (let i = -1; i <= 1; i++) P.tubo([[i * 0.006, 0.016, -0.01], [i * 0.025, 0.014, -0.05], [i * 0.025, 0.006, -0.13], [i * 0.025, 0.001, -0.15]], 0.003, aco, { curvo: true, seg: 6 }); return; }
     const L = 0.15, Wd = s.larga ? 0.1 : 0.055, g = new T.PlaneGeometry(Wd, L, 8, 10), pos = g.attributes.position;
-    for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), y = pos.getY(i), t = (y + L / 2) / L, w = Wd / 2 * (s.larga ? (0.55 + 0.45 * Math.sin(Math.min(1, t * 1.3) * Math.PI * 0.5)) * (t > 0.85 ? 1 - (t - 0.85) * 2.2 : 1) : Math.sin(Math.min(1, (1 - t) * 1.2 + 0.2) * Math.PI * 0.5)); const xx = x / (Wd / 2) * w; pos.setXYZ(i, xx, y, -Math.pow(Math.abs(xx) / (Wd / 2), 2) * 0.025 + 0.025); }
-    g.computeVertexNormals(); P.add(g, aco, 0, 0.012, -0.015 - L / 2, { rx: -Math.PI / 2 - 0.08 }); P.add(g, aco, 0, 0.0115, -0.015 - L / 2, { rx: Math.PI / 2 + 0.08, ry: Math.PI });   /* concha (2 faces) */
+    for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), y = pos.getY(i), t = (y + L / 2) / L, w = Wd / 2 * (s.larga ? (0.55 + 0.45 * Math.sin(Math.min(1, t * 1.3) * Math.PI * 0.5)) * (t > 0.85 ? 1 - (t - 0.85) * 2.2 : 1) : Math.sin(Math.min(1, (1 - t) * 1.2 + 0.2) * Math.PI * 0.5)); const xx = x / (Wd / 2) * w; pos.setXYZ(i, xx, y, Math.pow(Math.abs(xx) / (Wd / 2), 2) * 0.02); }
+    g.computeVertexNormals(); const inc = { rx: -Math.PI / 2 + 0.05 }; P.add(g, aco, 0, 0.0062, -0.022 - L / 2, inc); P.add(ObjDet.virar378(g.clone()), aco, 0, 0.0054, -0.022 - L / 2, inc);   /* concha (2 faces) — [378ª] as costas eram a mesma chapa virada ao contrário: o bico aparecia no cabo */
   }
   CC.reg('pazinha-jardim', { rotulo: 'Pazinha de jardim (transplantador, pá larga, garfo)', icone: '🪴', cat: 'jardim', mao: true, nomeMao: 'a pazinha', modelos: {
     estreita: { rotulo: 'Pazinha transplantadora (cabo de madeira, 30 cm)', w: 0.06, d: 0.31, h: 0.035, build: (P, c) => pazinha(P, c, {}) },
@@ -77,9 +80,11 @@
     P.tubo([b0, [0, H * 0.6, -R * 1.7], b1], s.metal ? 0.012 : 0.014, mat, { curvo: true, seg: 10, tinta: true });   /* bico */
     P.sub(b1[0], b1[1], b1[2], { rx: -0.9 }, (Q) => { Q.cil(0.035, 0.016, 0.05, 0, 0.025, 0, s.metal ? K.metal(0xc8a24a, 0.3) : K.plastico(0xf2b705, 0.4), { seg: 18 }); Q.cil(0.035, 0.035, 0.002, 0, 0.051, 0, K.textura('crivo', (g, w, h) => { g.fillStyle = '#c8a24a'; g.fillRect(0, 0, w, h); g.fillStyle = '#222'; for (let r = 8; r < 60; r += 9) for (let a = 0; a < TAU; a += 0.5 * 9 / r) { g.beginPath(); g.arc(64 + Math.cos(a) * r, 64 + Math.sin(a) * r, 2, 0, 7); g.fill(); } }, 128, 128), { seg: 18 }); });   /* crivo (chuveirinho) */
   }
+  /* [378ª] regando: o regador tomba para a frente apoiado na borda do fundo (com ele de pé a água não chega ao crivo) */
+  function regadorTomba(P, c, s) { if (!(c.obj && c.obj.abertos && c.obj.abertos.regar378)) return regador(P, c, s); return P.sub(0, 0, -s.R, { rx: -0.55 }, (Q) => Q.sub(0, 0, s.R, {}, (S) => regador(S, c, s))); }
   CC.reg('regador', { rotulo: 'Regador (5 L plástico, 10 L metal)', icone: '🚿', cat: 'jardim', mao: true, nomeMao: 'o regador', modelos: {
-    plast_5: { rotulo: 'Regador de plástico 5 L', info: 'Recipiente: enche na torneira de jardim/mangueira/pia; com ele na mão, mire um vaso ou outro recipiente para regar/despejar.', w: 0.18, d: 0.46, h: 0.3, build: (P, c) => regador(P, c, { R: 0.09, H: 0.22 }) },
-    metal_10: { rotulo: 'Regador de metal galvanizado 10 L', w: 0.24, d: 0.6, h: 0.42, build: (P, c) => regador(P, c, { R: 0.12, H: 0.3, metal: true }) },
+    plast_5: { rotulo: 'Regador de plástico 5 L', info: 'Recipiente: enche na torneira de jardim/mangueira/pia; com ele na mão, mire um vaso ou outro recipiente para regar/despejar.', w: 0.18, d: 0.46, h: 0.3, build: (P, c) => regadorTomba(P, c, { R: 0.09, H: 0.22 }) },
+    metal_10: { rotulo: 'Regador de metal galvanizado 10 L', w: 0.24, d: 0.6, h: 0.42, build: (P, c) => regadorTomba(P, c, { R: 0.12, H: 0.3, metal: true }) },
   } });
   window.Liquido.registrar('regador', { cap: (m) => (m === 'metal_10' ? 10 : 5), tipoPadrao: 'agua', nivelPadrao: 0 });
 
@@ -93,13 +98,13 @@
       P.cil(0.05, 0.05, 0.03, 0, 0.53, 0, K.plastico(0xc62828, 0.4), { seg: 18 });   /* tampa */
       [-1, 1].forEach((sx) => P.tubo([[sx * 0.1, 0.45, 0.1], [sx * 0.12, 0.25, 0.14], [sx * 0.1, 0.05, 0.1]], 0.012, preto(K), { curvo: true, seg: 6 }));   /* alças */
       P.tubo([[0.15, 0.4, -0.06], [0.2, 0.3, -0.1], [0.12, 0.06, -0.12]], 0.008, preto(K), { curvo: true, seg: 6 });   /* alavanca */
-      P.tubo([[-0.15, 0.06, 0], [-0.25, 0.1, -0.1], [-0.2, 0.25, -0.3]], 0.006, preto(K), { curvo: true, seg: 6 }); P.cil(0.006, 0.006, 0.45, -0.2, 0.3, -0.52, K.metal(0x9a9a9a), { rx: Math.PI / 2 - 0.3, seg: 8 });   /* mangueira e lança */
+      P.tubo([[-0.15, 0.06, 0], [-0.25, 0.1, -0.1], [-0.2, 0.25, -0.3]], 0.006, preto(K), { curvo: true, seg: 6 }); P.tubo([[-0.2, 0.25, -0.3], [-0.2, 0.38, -0.73]], 0.006, K.metal(0x9a9a9a), { seg: 8 });   /* mangueira e lança */
       return;
     }
     const perf = [[0.045, 0], [0.055, 0.01], [0.055, 0.18], [0.04, 0.21], [0.02, 0.22]];
     P.torno(perf, 0, 0, 0, frasco, { seg: 28 }); window.Liquido.desenhar(P, c, CC.perfilInterno(perf, 0.002, 0.003), 0, 0, {});
-    P.cil(0.028, 0.028, 0.03, 0, 0.235, 0, K.plastico(0x2e8b3e, 0.45), { seg: 18 }); P.cil(0.01, 0.01, 0.09, 0, 0.3, 0, K.plastico(0x2e8b3e, 0.45), { seg: 12 }); P.cil(0.018, 0.018, 0.02, 0, 0.35, 0, amarelo(K), { seg: 12 });   /* bomba de compressão */
-    P.cil(0.006, 0.006, 0.08, 0, 0.255, -0.05, K.plastico(0x2e8b3e, 0.45), { rx: Math.PI / 2 - 0.3, seg: 10 }); P.cil(0.01, 0.008, 0.02, 0, 0.268, -0.092, amarelo(K), { rx: Math.PI / 2 - 0.3, seg: 10 });   /* bico regulável */
+    P.cil(0.028, 0.028, 0.03, 0, 0.235, 0, K.plastico(0x2e8b3e, 0.45), { seg: 18 }); P.cil(0.01, 0.01, 0.104, 0, 0.296, 0, K.plastico(0x2e8b3e, 0.45), { seg: 12 }); P.cil(0.018, 0.018, 0.02, 0, 0.35, 0, amarelo(K), { seg: 12 });   /* bomba de compressão */
+    P.cil(0.006, 0.006, 0.08, 0, 0.255, -0.05, K.plastico(0x2e8b3e, 0.45), { rx: 0.3 - Math.PI / 2, seg: 10 }); P.cil(0.008, 0.01, 0.02, 0, 0.2688, -0.0943, amarelo(K), { rx: 0.3 - Math.PI / 2, seg: 10 });   /* bico regulável */
   }
   CC.reg('pulverizador', { rotulo: 'Pulverizador (manual 1,5 L e costal 20 L)', icone: '💦', cat: 'jardim', mao: true, nomeMao: 'o pulverizador', modelos: {
     manual: { rotulo: 'Pulverizador de compressão prévia 1,5 L', w: 0.11, d: 0.2, h: 0.36, build: (P, c) => pulverizador(P, c, {}) },
@@ -137,7 +142,7 @@
       if (g) g.userData.odSobe = { dy: 0.1, vel: 3, ativo: lig };
     }
   }
-  const DIC = 'E liga/desliga. [281ª] Água de verdade (gotas com gravidade) quando ligado ao encanamento: torneira de jardim aberta (mangueira automática) ou rede enterrada.';
+  const DIC = 'E liga/desliga. Água de verdade (gotas com gravidade) quando ligado ao encanamento: torneira de jardim aberta (mangueira automática) ou rede enterrada.';
   CC.reg('aspersor', { rotulo: 'Aspersor de jardim (rotativo, oscilante, escamoteável/pop-up)', icone: '⛲', cat: 'jardim', ligarSemParte: true, modelos: {
     rotativo: { rotulo: 'Aspersor rotativo de 2 braços (raio até 6 m)', info: DIC, w: 0.34, d: 0.2, h: 0.2, build: (P, c) => aspersor(P, c, { tipo: 'rotativo' }) },
     oscilante: { rotulo: 'Aspersor oscilante 16 bicos (13 × 15 m)', info: DIC, w: 0.36, d: 0.1, h: 0.24, build: (P, c) => aspersor(P, c, { tipo: 'oscilante' }) },

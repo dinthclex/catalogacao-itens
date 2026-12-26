@@ -21,7 +21,7 @@
       + '.lo346 .lo-mao{cursor:grab;touch-action:none;user-select:none;font-size:15px;padding:0 3px;opacity:.75}'
       + '.lo346 .lo-n{flex:0 0 auto;min-width:1.4em;text-align:right;opacity:.6;font-variant-numeric:tabular-nums}'
       + '.lo346 .lo-t{flex:1 1 auto;min-width:0}.lo346 .lo-t small{display:block;opacity:.65;font-size:11px}'
-      + '.lo346 .lo-b{border:0;background:transparent;color:inherit;cursor:pointer;padding:0 3px;font-size:12px;opacity:.7}.lo346 .lo-b:hover{opacity:1}';
+      + '.lo346 .lo-b,.lo346 .lo-g{border:0;background:transparent;color:inherit;cursor:pointer;padding:0 3px;font-size:12px;opacity:.7}.lo346 .lo-b:hover,.lo346 .lo-g:hover{opacity:1}.lo346 li{flex-wrap:wrap}.lo346 .lo-sub{flex:1 0 100%;margin:4px 0 0 2.4em}';
     (document.head || document.documentElement).appendChild(st);
   }
   function montar(host, o) {
@@ -36,7 +36,9 @@
         return '<li data-id="' + esc(id) + '"' + (on ? '' : ' class="fora"') + '><span class="lo-mao" title="Arraste para mudar a prioridade">⠿</span><span class="lo-n">' + (k + 1) + '.</span>'
           + (ativos ? '<input type="checkbox"' + (on ? ' checked' : '') + ' title="Incluir / remover da lista">' : '')
           + '<span class="lo-t">' + esc(i.nome) + (i.desc ? '<small>' + esc(i.desc) + '</small>' : '') + '</span>'
+          + (o.botaoAntes ? o.botaoAntes(id) : '')   /* [374ª B] botão extra à esquerda do ↑ (ex.: ☰ degraus do campo adaptativo) */
           + '<button type="button" class="lo-b" data-m="-1" title="Subir">↑</button><button type="button" class="lo-b" data-m="1" title="Descer">↓</button></li>'; }).join('');
+      try { o.aoDesenhar && o.aoDesenhar(ul); } catch (e) { /* ignora */ }   /* [374ª B] quem usa pode pôr sub-opções dentro das linhas */
     }
     ul.addEventListener('click', (e) => {
       const b = e.target.closest('.lo-b'); if (!b) return; const id = b.closest('li').dataset.id, k = ordem.indexOf(id), j = k + (+b.dataset.m);

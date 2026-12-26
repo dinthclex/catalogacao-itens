@@ -60,8 +60,8 @@
     const { K } = c, w = s.w, h = s.h, d = s.d, corpo = K.plastico(s.corpo || '#ffffff', s.brilho ? 0.25 : 0.6);
     /* [280ª] com janela (grãos à mostra), a faixa do rótulo sobe para não ficar escondida atrás dela; textura na proporção da embalagem */
     const rot = CC.rotulo(K, s.chave, Object.assign({ rough: s.brilho ? 0.3 : 0.6, w: 256, h: Math.round(256 * Math.min(2.5, Math.max(0.5, h / w))) }, s.rotulo, s.janela ? { faixaY: 0.38, faixaH: 0.15, subY: 0.455 } : {}));
-    P.caixa(w, h, d, 0, h / 2, 0, corpo, { r: Math.min(s.r == null ? 0.008 : s.r, w / 3, d / 3) });
-    P.plano(w * 0.94, h * 0.9, 0, h / 2, d / 2 + 0.0008, rot); P.plano(w * 0.94, h * 0.9, 0, h / 2, -d / 2 - 0.0008, rot, { ry: Math.PI });
+    const rr = Math.min(s.r == null ? 0.008 : s.r, w / 3, d / 3), lw = Math.min(w * 0.94, w - 1.2 * rr), lh = Math.min(h * 0.9, h - 1.2 * rr); P.caixa(w, h, d, 0, h / 2, 0, corpo, { r: rr });
+    P.plano(lw, lh, 0, h / 2, d / 2 + 0.0008, rot); P.plano(lw, lh, 0, h / 2, -d / 2 - 0.0008, rot, { ry: Math.PI });   /* [378ª] o rótulo cabe na parte plana (no pão de forma os cantos dele ficavam no ar) */
     if (s.solda) { P.caixa(w * 1.02, 0.018, 0.004, 0, h + 0.006, 0, corpo); for (let i = 0; i < 12; i++) P.caixa(0.002, 0.016, 0.0045, -w / 2 + (i + 0.5) * w / 12, h + 0.006, 0, K.plastico(s.corpo || '#ffffff', 0.4)); }
     if (s.janela) P.plano(w * 0.45, h * 0.2, 0, h * 0.27, d / 2 + 0.0012, K.textura('graos_' + s.chave, (g, W2, H2) => { g.fillStyle = s.janela; g.fillRect(0, 0, W2, H2); for (let i = 0; i < 260; i++) { g.fillStyle = s.janela2 || '#fff'; g.beginPath(); g.ellipse(Math.random() * W2, Math.random() * H2, 3, 2, Math.random() * 3, 0, 7); g.fill(); } }, 128, 64));
   }
@@ -83,6 +83,13 @@
   CC.reg('pacote-alimento', { rotulo: 'Pacote de alimento (arroz, feijão, massa, fubá, café, açúcar, bolachas, pão de forma)', icone: '🛍️', cat: 'alimentos', mao: true, nomeMao: 'o pacote',
     modelos: Object.fromEntries(Object.entries(PAC).map(([k, s]) => [k, { rotulo: s.rot, w: s.w, d: s.d, h: s.h + (s.solda ? 0.014 : 0), build: (P, c) => CC.escalado(P, c, s.w, s.h + (s.solda ? 0.014 : 0), s.d, (Q) => pacote(Q, c, Object.assign({ chave: k }, s))) }])) });
 
+  /* [378ª] corte (pestana) que acompanha a curva do pão — era uma ripa reta atravessada em cima dele. a, b, r = semieixos; o corte tem comprimento
+     `comp`, largura `larg`, centro em x0 e giro `giro` (rad). Origem: centro do pão. */
+  CC.corteDePao = (T, a, b, r, comp, larg, x0, giro) => {
+    const g = new T.PlaneGeometry(1, 1, 12, 4), p = g.attributes.position, cg = Math.cos(giro || 0), sg = Math.sin(giro || 0); g.rotateX(-Math.PI / 2);
+    for (let i = 0; i < p.count; i++) { const u = p.getX(i) * 2, v = p.getZ(i) * 2, s = u * comp / 2, t = v * larg / 2 * Math.sqrt(Math.max(0, 1 - u * u * 0.98)), x = (x0 || 0) + s * cg + t * sg, z = -s * sg + t * cg, k = Math.max(0, 1 - (x * x) / (a * a) - (z * z) / (r * r)); p.setXYZ(i, x, b * 1.004 * Math.sqrt(k) + larg * 0.1 * (1 - v * v) * (1 - u * u), z); }
+    g.computeVertexNormals(); return g;
+  };
   // pão francês / bisnaguinha
   function pao(P, c, s) {
     const { K, T } = c, casca = K.textura('pao_casca', (g, w, h) => { g.fillStyle = '#c98a3a'; g.fillRect(0, 0, w, h); for (let i = 0; i < 700; i++) { g.fillStyle = Math.random() < 0.5 ? 'rgba(240,200,130,.5)' : 'rgba(120,70,20,.35)'; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); } }, 128, 128, { roughness: 0.8 });
@@ -90,7 +97,7 @@
     for (let i = 0; i < n; i++) {
       const g = new T.SphereGeometry(1, 24, 14); g.scale(s.L / 2, s.h / 2, s.r); const x = (i % 5 - 2) * 0.045 * (n > 1 ? 1 : 0), z = Math.floor(i / 5) * 0.06 - (n > 1 ? 0.03 : 0);
       P.add(g, casca, x, s.h / 2, z, { ry: n > 1 ? 0 : 0 });
-      if (s.pestana) P.caixa(s.L * 0.7, 0.008, 0.012, x, s.h * 0.92, z, K.plastico(0xe8c48a, 0.8), { r: 0.004, rx: 0.4 });   /* pestana do pão francês */
+      if (s.pestana) P.add(CC.corteDePao(T, s.L / 2, s.h / 2, s.r, s.L * 0.74, 0.017, 0, 0.12), K.plastico(0xe8c48a, 0.8), x, s.h / 2, z);   /* pestana do pão francês */
     }
   }
   CC.reg('pao', { rotulo: 'Pão (francês, bisnaguinha)', icone: '🥖', cat: 'alimentos', mao: true, modelos: {

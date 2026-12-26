@@ -194,7 +194,7 @@ class Engine3DRedeMeshMixin {
     // escolhida no painel de propriedades) passada pro `opt` da view -- usada por `_serigrafia()` pra
     // trocar o rótulo "Cat6" gravado na chapa do patch panel pelo valor REAL escolhido pelo usuário (ver
     // comentário lá; antes disso, esse rótulo ficava sempre travado no valor fixo do catálogo).
-    const view = new RE.RedeEquipView3D(THREE, spec, { ligado: obj.rede.ligado !== false, parafusos: !!obj.rackId, fibra: obj.rede.fibra || 'SMF', baias: obj.rede.baias || null, categoria: obj.rede.categoria, semTampa: obj.rede.tampa === 'retirada', apAtivo: RE.ehAP(obj.tipo) && obj.rede.ligado !== false && !!(this.mapData && RE.cabosDoObjeto(this.mapData, obj.id).length) });   // [19/09/2026 UTC] NOVO (RODADA 174) -- `baias` p/ colorir as gavetas do Storage
+    const view = new RE.RedeEquipView3D(THREE, spec, { engine: this, lateralAberta: !!obj.rede.lateralAberta376, ligado: obj.rede.ligado !== false, parafusos: !!obj.rackId, fibra: obj.rede.fibra || 'SMF', baias: obj.rede.baias || null, categoria: obj.rede.categoria, semTampa: obj.rede.tampa === 'retirada', apAtivo: RE.ehAP(obj.tipo) && obj.rede.ligado !== false, apCabo: RE.ehAP(obj.tipo) && !!(this.mapData && RE.cabosDoObjeto(this.mapData, obj.id).length) });   // [19/09/2026 UTC] NOVO (RODADA 174) -- `baias` p/ colorir as gavetas do Storage
     const zOff = this._redeZOffMm(obj, spec);
     const rotY = objAnguloToRotY(obj.angulo);
     const root = new THREE.Group();
@@ -259,6 +259,7 @@ class Engine3DRedeMeshMixin {
   _redePortaMundo(obj, n) {
     const RE = window.RedeEquip, spec = RE && RE.especificar(obj.tipo), p = spec && spec.portaPorN[n];
     if (!p) return null;
+    if (p.atras) { const w = this._redePontoMundo(obj, p.x, p.y, -spec.profundidade), r = objAnguloToRotY(obj.angulo); return { x: w.x, y: w.y, z: w.z, nx: -Math.sin(r), nz: -Math.cos(r), rotY: r + Math.PI }; }   /* [376ª] tomadas de trás do no-break torre */
     // [19/09/2026 UTC] REVERTIDO DEFINITIVAMENTE (RODADA 176) -- DUAS tentativas de usar
     // `rt.view.group.matrixWorld` pra corrigir o patch cord "enviesado" (RODADA 170 e RODADA 174,
     // esta última já com salvaguardas de Number.isFinite + try/catch) fizeram os cabos do rack
@@ -708,12 +709,17 @@ class Engine3DRedeMeshMixin {
     const pts = RP ? RP.amostrarRotaComRetas(r.ctrl, 12) : r.ctrl;
     const dMm = RE.diametroCabo(c), raio = Math.max(0.0012, dMm / 2000);
     const curva = this._curvaDeRotaCabo(r.ctrl, Math.max(0.02, raio * 8)) || new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(p.x, p.y, p.z)), false, 'centripetal');
+    /* [378ª] cabo no desenho simples (js/cabos-simples-378.js): refaz só a fita dele, na malha da região */
+    const C378 = window.Cabos378, reg378 = C378 && C378.simples() && !C378.inteiro('rede', caboId) ? C378.regs(this, 'rede').get(caboId) : null;
+    if (reg378) { this._caboSimples378(c, r, curva, pts.length, raio, reg378.itens[0].cor); C378.fechar(this); }
+    else {
     const novaGeo = this._buildTuboEstavel(curva, Math.min(220, Math.max(24, pts.length * 2)), raio, 6);
     let tubo = null;
     this._cabosGroup.traverse((n) => { if (!tubo && n.isMesh && n.userData.caboId === caboId && n.geometry?.type === 'TubeGeometry') tubo = n; });
     if (!tubo) return false; // cabo ainda não tem malha (ex.: acabou de ser criado) -- o próximo rebuildCabos() completo resolve
     tubo.geometry.dispose();
     tubo.geometry = novaGeo;
+    }
     // mantém `_cabosInfo` (usado por `redeCaboSob`/BOM) coerente durante o arraste, não só depois do rebuild.
     if (this._cabosInfo && this._cabosInfo.has(caboId)) {
       const info = this._cabosInfo.get(caboId);
@@ -803,9 +809,41 @@ class Engine3DRedeMeshMixin {
     });
   }
 
+  /** [378ª] Pedido: "Para não lotar de cabos e encher de superfícies o 3D, deve ter um modo de muito mais simples para todos os cabos, um
+   *  traço ou uma única superfície. Por padrão ativado." Cada patch cord eram 3 malhas (tubo de até 220 × 6 faces e 2 plugues) e mais 16 em
+   *  cada ponta traseira (8 fios com listra), todas com chamada de desenho própria. Aqui o cabo vira uma fita na malha da região
+   *  (js/cabos-simples-378.js): `r` = resultado de `_caboRota`; os 8 fios de trás viram 8 fitas curtas. */
+  _caboSimples378(c, r, curva, nPts, raio, cor) {
+    const T = this.THREE, C = window.Cabos378, fibra = String(c.tipo || '').startsWith('fibra'), itens = [{ p: C.pontosDe(curva, raio, Math.min(160, Math.max(24, nPts * 2))), r: raio, cor }], caixas = [];
+    [[r.a, r.pa, c.de.lado], [r.b, r.pb, c.para.lado]].forEach(([ext, p, lado]) => { if (lado !== 'tras') caixas.push(C.caixaPlugue(T, p, { x: ext.nx, y: 0, z: ext.nz }, fibra ? 0.0085 : 0.0125, fibra ? 0.0055 : 0.0095, 0.022, cor)); });
+    if (!fibra && c.tipo !== 'console' && c.tipo !== 'energia') [[r.A, c.de.porta, c.de.lado, c.padrao568A], [r.B, c.para.porta, c.para.lado, c.padrao568B]].forEach(([eq, porta, lado, padrao]) => { if (lado === 'tras') try { this._redeFiosTras378(eq, porta, padrao, itens); } catch (e) { /* não derruba o cabo */ } });
+    return C.por(this, 'rede', c.id, { itens, caixas, predio: C.predioDe(r.A, r.B) });
+  }
+  /** [378ª] os 8 fios entre a capa e o bloco IDC, como fitas de 3 pontos (mesmas posições de `_redeRenderRearCrimping`) */
+  _redeFiosTras378(obj, porta, padrao, itens) {
+    const RE = window.RedeEquip, spec = RE.especificar(obj.tipo), p = spec && spec.portaPorN[porta]; if (!p || p.tipo !== 'keystone') return;
+    const F = spec.profundidade / 2, z = this._redeZConectorTras(spec), a = this._redePontoMundo(obj, p.x, p.y, (z - 35) - F); if (!a) return;
+    RE.pinosRJ45(padrao).forEach((info) => { const l = RE.pinoLocalRJ45(p.x, p.y, info.pino), b = this._redePontoMundo(obj, l.x, l.y, z - F); if (b) itens.push({ p: window.Cabos378.corrida([a, { x: (a.x + b.x) / 2, y: Math.max(a.y, b.y) + 0.002, z: (a.z + b.z) / 2 }, b]), r: 0.0006, cor: info.corHex }); });
+  }
+  /** Esferinhas dos nós manuais (`c.pontosExtras`), só com o modo "Moldar cabo" ligado: um controle de edição, não parte do cabo (190ª).
+   *  Amarelo = trecho seguinte em curva; laranja = trecho seguinte reto (tecla B, 192ª). */
+  _caboNosMoldar(g, c, raio) {
+    if (!this._caboMoldarAtivo || !Array.isArray(c.pontosExtras) || !c.pontosExtras.length) return; const THREE = this.THREE;
+    const matNoCurva = new THREE.MeshBasicMaterial({ color: 0xffe066, depthTest: false });
+    const matNoReto = new THREE.MeshBasicMaterial({ color: 0xff8c1a, depthTest: false });
+    c.pontosExtras.forEach((p, idx) => {
+      const no = new THREE.Mesh(new THREE.SphereGeometry(Math.max(0.02, raio * 2.6), 8, 6), p.reto ? matNoReto : matNoCurva);
+      no.position.set(p.x, p.y, p.z);
+      no.renderOrder = 997;
+      no.userData.caboId = c.id; no.userData.pontoExtraIndex = idx;
+      g.add(no);
+    });
+  }
+
   rebuildCabos() {
     if (!this._ready || !this._group || !window.RedeEquip) return;
     const THREE = this.THREE, RE = window.RedeEquip, RP = window.RedePassiva;
+    const C378 = window.Cabos378, simp378 = !!(C378 && C378.simples()); if (C378) C378.limpar(this, 'rede');   /* [378ª] */
     if (this._cabosGroup) {
       this._group.remove(this._cabosGroup);
       this._cabosGroup.traverse((n) => { if (n.isMesh) { n.geometry?.dispose?.(); n.material?.dispose?.(); } });
@@ -815,7 +853,7 @@ class Engine3DRedeMeshMixin {
     if (window.RackCableRouting) window.RackCableRouting.limparCache();
     const cabos = this.mapData?.cabos;
     this._feixes = [];
-    if (!Array.isArray(cabos) || !cabos.length) return;
+    if (!Array.isArray(cabos) || !cabos.length) { if (C378) C378.fechar(this); return; }
     const g = new THREE.Group(); g.name = 'cabos-rede';
     const objs = new Map((this.mapData.objects || []).map((o) => [o.id, o]));
     const aPiso = this.mapData?.alturaPiso || 2.8;
@@ -893,6 +931,11 @@ class Engine3DRedeMeshMixin {
       // (20% da própria cor do cabo) só pra dar um piso de brilho que nunca deixa o lado "sem luz direta"
       // cair a preto -- não deixa o cabo "brilhando" (20% é abaixo do que a luz direta já entrega no lado
       // iluminado), só evita o contraste extremo entre o lado bem-iluminado e o lado de frente à câmera.
+      if (simp378 && !C378.inteiro('rede', c.id)) {   /* [378ª] uma fita (ou um traço) por cabo, na malha da região */
+        const rs = Math.max(0.0012, m.dMm / 2000);
+        this._caboSimples378(c, m, (r.ctrl && this._curvaDeRotaCabo(r.ctrl, 0)) || r.pts, r.pts.length, rs, cor);
+        this._caboNosMoldar(g, c, rs); return;
+      }
       const mat = new THREE.MeshLambertMaterial({ color: cor, emissive: cor.clone().multiplyScalar(0.2) });
       // [19/09/2026 UTC] CORRIGIDO (RODADA 189) -- 'catmullrom' (parametrização uniforme) trocado por
       // 'centripetal' pela mesma razão documentada em `RedePassiva.amostrarSpline` (evita overshoot em
@@ -936,29 +979,7 @@ class Engine3DRedeMeshMixin {
           try { this._redeRenderRearCrimping(g, eq, porta, c, padrao); } catch (e) { /* nao derruba os demais cabos */ }
         });
       }
-      // [19/09/2026 UTC] NOVO (RODADA 189, gate por modo na RODADA 190) -- esferinha visível em cada
-      // ponto de controle manual (`c.pontosExtras`, ver "Moldar cabo" em view3d-rede.js) -- sem elas, não
-      // haveria NADA pra o usuário mirar/clicar pra pegar um nó já existente (`Engine3D.caboPontoExtraSob`
-      // só faz a conta geométrica, não desenha nada sozinho). `MeshBasicMaterial` (não recebe sombra/luz)
-      // pra ficar sempre bem visível — são um controle de EDIÇÃO, não parte do cabo de verdade, por isso
-      // só aparecem com `this._caboMoldarAtivo` ligado (pedido verbatim RODADA 190: "Ao sair deste modo,
-      // as esferas dos nós deixam de aparecer") — a FORMA do cabo (a geometria moldada em si) continua
-      // valendo com o modo desligado, só a alça visual some.
-      if (this._caboMoldarAtivo && Array.isArray(c.pontosExtras) && c.pontosExtras.length) {
-        // [19/09/2026 UTC] RODADA 192 -- pedido verbatim: "a cor da bolinha pode ficar diferente
-        // [entre bézier/reta]" -- amarelo (0xffe066, cor de sempre) = trecho seguinte em curva (bézier);
-        // laranja (0xff8c1a) = trecho seguinte reto (`.reto === true`, alternado pela tecla B em
-        // "Moldar cabo", ver view3d-rede.js). Dois materiais (não um por nó) por barateza.
-        const matNoCurva = new THREE.MeshBasicMaterial({ color: 0xffe066, depthTest: false });
-        const matNoReto = new THREE.MeshBasicMaterial({ color: 0xff8c1a, depthTest: false });
-        c.pontosExtras.forEach((p, idx) => {
-          const no = new THREE.Mesh(new THREE.SphereGeometry(Math.max(0.02, raio * 2.6), 8, 6), p.reto ? matNoReto : matNoCurva);
-          no.position.set(p.x, p.y, p.z);
-          no.renderOrder = 997;
-          no.userData.caboId = c.id; no.userData.pontoExtraIndex = idx;
-          g.add(no);
-        });
-      }
+      this._caboNosMoldar(g, c, raio);   // esferinhas dos nós manuais, só com "Moldar cabo" ligado (189ª/190ª/192ª)
       } catch (e) { console.error('rebuildCabos: falha ao desenhar o cabo ' + (m.c && m.c.id) + ' -- pulado, os demais continuam.', e); }
     });
     // 4) aneis dos feixes (a "cinta" consolidada)
@@ -968,7 +989,7 @@ class Engine3DRedeMeshMixin {
       const p0 = r0.pts[Math.max(0, bi - 1)], p1 = r0.pts[Math.min(r0.pts.length - 1, bi + 1)];
       const tan = new THREE.Vector3(p1.x - p0.x, p1.y - p0.y, p1.z - p0.z).normalize();
       const R = Math.max(0.004, f.diametroMm / 2000 + 0.0012);
-      const anel = new THREE.Mesh(new THREE.TorusGeometry(R, 0.0016, 8, 20), new THREE.MeshLambertMaterial({ color: 0x1e2126 }));
+      const anel = new THREE.Mesh(new THREE.TorusGeometry(R, 0.0016, simp378 ? 4 : 8, simp378 ? 12 : 20), new THREE.MeshLambertMaterial({ color: 0x1e2126 }));
       anel.position.set(f.centro.x, f.centro.y, f.centro.z);
       anel.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), tan);
       anel.userData.feixe = f;
@@ -983,6 +1004,7 @@ class Engine3DRedeMeshMixin {
     this._feixes = feixes;
     this._cabosGroup = g;
     this._group.add(g);
+    if (C378) C378.fechar(this);   /* [378ª] monta as malhas das regiões que mudaram */
   }
 
   /** [19/09/2026 UTC] NOVO (RODADA 205) -- percorre todos os racks do mapa com `rackChicoteHabilitado`
@@ -1040,6 +1062,7 @@ class Engine3DRedeMeshMixin {
     // ---- pontos (mundo) de cada chicote: convergem no ponto médio das portas do grupo, na
     // profundidade da barra guia traseira (mesma referência de `_redeZonasGuia`/`spec.barra`). ----
     const matChicote = new THREE.MeshLambertMaterial({ color: 0x1c1e22 });
+    const C378 = window.Cabos378, fitas378 = C378 && C378.simples() ? [] : null;   /* [378ª] cada trecho do chicote era uma malha; no desenho simples vão para a malha da região */
     const matSuperFeixeErro = new THREE.MeshLambertMaterial({ color: 0xff2222, emissive: 0x330000 });
     chicotesDoRack.forEach((grupo) => {
       if (!grupo.cabos.length) return;
@@ -1054,6 +1077,7 @@ class Engine3DRedeMeshMixin {
       pontos.forEach((p) => {
         const curva = new THREE.LineCurve3(new THREE.Vector3(p.x, p.y, p.z), new THREE.Vector3(centro.x, centro.y, centro.z));
         const raioFio = Math.max(0.0012, RE.diametroCabo(grupo.cabos[0]) / 2000);
+        if (fitas378) { fitas378.push({ p: C378.corrida([p, centro]), r: raioFio, cor: 0x1c1e22 }); return; }
         g.add(new THREE.Mesh(this._buildTuboEstavel(curva, 6, raioFio, 5), matChicote));
       });
       grupo._pontoConvergencia = centro; grupo._raio = raio;
@@ -1074,11 +1098,13 @@ class Engine3DRedeMeshMixin {
       const yFim = rackObj.rackCableEntry === 'top' ? yTopo : rackObj.rackCableEntry === 'bottom' ? yBase : yInicio;
       const raioFeixe = Math.max(0.003, dados.diametroMm / 2000);
       const mat = (!validacao.ok) ? matSuperFeixeErro : matChicote;
+      if (fitas378) { fitas378.push({ p: C378.corrida([[xMundo, yInicio, zMundo], [xMundo, yFim, zMundo]]), r: raioFeixe, cor: validacao.ok ? 0x1c1e22 : 0xff2222 }); return; }
       const curva = new THREE.LineCurve3(new THREE.Vector3(xMundo, yInicio, zMundo), new THREE.Vector3(xMundo, yFim, zMundo));
       const tubo = new THREE.Mesh(this._buildTuboEstavel(curva, 8, raioFeixe, 8), mat);
       tubo.userData.superFeixeRackId = rackObj.id; tubo.userData.calha = calha;
       g.add(tubo);
     });
+    if (fitas378 && fitas378.length) C378.por(this, 'rede', 'chicote:' + rackObj.id, { itens: fitas378, predio: C378.predioDe(rackObj, null) });
   }
 
   /** Cabo mais proximo do RAIO (origem/direcao em MUNDO) num alcance `maxDist`, com tolerancia lateral `tol` (m):
@@ -1236,6 +1262,14 @@ class Engine3DRedeMeshMixin {
       const ph = this.raycastPlaneY(o, dn, pisoBase);
       if (ph && (!hit || ph.t < hit.t + 1e-6 || hit.y <= 1e-6)) hit = { x: ph.x, y: pisoBase, z: ph.z, t: ph.t, restingOnId: null };
     }
+    /* [378ª] pedido: "Sobre os PCs (Gabinete, Monitor, Mouse, Switch etc) [...] Testes". raycastSurface só vê chão e tampos: mirando uma parede, o
+       aparelho na mão ia parar no chão da sala do outro lado. Com parede na frente, ele fica deste lado, no pé dela (ou no móvel encostado nela). */
+    const par = this.raycastWall ? this.raycastWall(o, dn) : null, naParede = !!(par && par.distance <= alcance && (!hit || par.distance < hit.t - 0.02));
+    if (naParede) {
+      const prof = Math.max(0.05, +obj.profundidade || 0.3) / 2 + 0.03, dh0 = Math.hypot(dn.x, dn.z) || 1, px = par.point.x - (dn.x / dh0) * prof, pz = par.point.z - (dn.z / dh0) * prof;
+      const alto = Math.max(pisoBase + 0.05, Math.min(o.y, o.y + dn.y * par.distance)), q = this.raycastSurface({ x: px, y: alto, z: pz }, { x: 0, y: -1, z: 0 });
+      hit = { x: px, y: q && q.y >= pisoBase - 1e-6 ? q.y : pisoBase, z: pz, t: par.distance, restingOnId: q && q.y > pisoBase + 1e-6 ? q.restingOnId : null };
+    }
     const dh = Math.hypot(dn.x, dn.z) || 1;
     const passo = cfg.passoAng || Math.PI / 12;
     const anguloParaJogador = (Math.round((Math.atan2(dn.x / dh, dn.z / dh)) / passo) * passo);   // frente do item voltada ao jogador
@@ -1246,7 +1280,7 @@ class Engine3DRedeMeshMixin {
     if (RM && RE.ehRackavel(obj.tipo)) {
       let melhor = null;
       (this.mapData?.objects || []).forEach((rack) => {
-        if (rack.tipo !== 'rack' || (rack.piso || 0) !== (obj.piso || 0)) return;
+        if (rack.tipo !== 'rack' || !(window.Mapping && Mapping.mesmoAndar ? Mapping.mesmoAndar(rack, obj) : (rack.piso || 0) === (obj.piso || 0))) return;
         if (Math.hypot(rack.x - o.x, rack.y - o.z) > alcance + 1) return;
         let r; try { r = RM.fromObjeto(rack); } catch (e) { return; }
         const rot = objAnguloToRotY(rack.angulo), c = Math.cos(rot), s = Math.sin(rot);
@@ -1256,7 +1290,7 @@ class Engine3DRedeMeshMixin {
         if (ld.z > -1e-6) return;
         const zf = r.planoMontagem.frontalZ * K, t = (zf - lo.z) / ld.z;
         if (t <= 0 || t > alcance) return;
-        if (hit && t > hit.t + 0.6) return;
+        if (hit && t > hit.t + (naParede ? 0 : 0.6)) return;
         const px = lo.x + ld.x * t, py = lo.y + ld.y * t;
         if (Math.abs(px) > 0.29 || py < -0.02 || py > (rack.altura || 2) + 0.05) return;
         if (!melhor || t < melhor.t) melhor = { rack, t, py, rot, baseR };
@@ -1275,7 +1309,7 @@ class Engine3DRedeMeshMixin {
       return { modo: hit.restingOnId ? 'apoio' : 'chao', x: hit.x, z: hit.z, y: hit.y, elevacao: hit.y - pisoBase, angulo };
     }
     // ---- 3) na mao: a frente do jogador, abaixo da altura dos olhos ----
-    const px = o.x + (dn.x / dh) * 0.8, pz = o.z + (dn.z / dh) * 0.8, y = o.y - 0.5;
+    const longe = par ? Math.max(0.25, Math.min(0.8, par.distance * dh - 0.2)) : 0.8, px = o.x + (dn.x / dh) * longe, pz = o.z + (dn.z / dh) * longe, y = o.y - 0.5;   /* [378ª] nem na mão ele atravessa a parede */
     return { modo: 'mao', x: px, z: pz, y, elevacao: y - pisoBase, angulo };
   }
 
@@ -1328,7 +1362,8 @@ class Engine3DRedeMeshMixin {
     const inv = new THREE.Matrix4().copy(rt.view.group.matrixWorld).invert();
     const o = rc.ray.origin.clone().applyMatrix4(inv), d = rc.ray.direction.clone().transformDirection(inv);
     if (Math.abs(d.z) < 1e-9) return null;
-    const t = (rt.view.spec.profundidade / 2 - o.z) / d.z;
+    const atras = rt.view.spec.portas.some((p) => p.atras); if (atras && o.z > 0) return null;   /* [376ª] */
+    const t = ((atras ? -1 : 1) * rt.view.spec.profundidade / 2 - o.z) / d.z;
     if (t < 0) return null;
     const loc = o.add(d.multiplyScalar(t));                            // mm, sistema do equipamento
     let melhor = null, dmin = 1e9;
@@ -1375,6 +1410,7 @@ class Engine3DRedeMeshMixin {
     const o = rc.ray.origin.clone().applyMatrix4(inv), d = rc.ray.direction.clone().transformDirection(inv);
     if (Math.abs(d.z) < 1e-9) return null;
     const spec = rt.view.spec;
+    if (spec.portas.some((p) => p.atras)) { const n = this.redePortaSob(obj, origin, dir); return n ? { n, lado: 'frente' } : null; }   /* [376ª] tomadas de trás: um lado só */
     const F = spec.profundidade / 2;
     // [19/09/2026 UTC] RODADA 204 -- 2ª correção: a RODADA 203 usava a face de trás do CORPO/CAIXA
     // inteira (`spec.corpo`/`spec.profundidade-placaEsp`) como limite/plano, mas o usuário reportou que

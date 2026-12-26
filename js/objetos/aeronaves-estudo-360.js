@@ -44,9 +44,9 @@
     [1963, 'jato', 'Learjet 23', 'Jatinho executivo: motores na cauda, cauda em T, tanques na ponta.'],
     [1969, 'aviao', 'Concorde · 747', 'Mach 2 com asa delta; o 747 inaugura os turbofans de alto bypass.'],
     [1987, 'aviao', 'A320 fly-by-wire', 'Comandos elétricos com proteção do envelope de voo.'],
-    [1997, 'balao', 'Zeppelin NT', 'Semirrígido, hélio, hélices vetoráveis.'],
+    [1997, 'balao', 'Semirrígido moderno ("Nimbo SR-97", fictício)', 'Semirrígido, hélio, hélices vetoráveis.'],
     [2008, 'jato', 'Jatos leves (VLJ)', 'Monopiloto, cabine de vidro.'],
-    [2015, 'jato', 'HondaJet', 'Motores sobre a asa reduzem o arrasto.'],
+    [2015, 'jato', 'Motores sobre a asa ("Garça GJ-5", fictício)', 'Motores sobre a asa reduzem o arrasto.'],
     [2016, 'aviao', 'Geração neo/MAX', 'Turbofans ~11:1 e sharklets: 15–20 % menos combustível.'],
   ];
   const COR = { balao: '#f59e0b', aviao: '#38bdf8', jato: '#a78bfa', heli: '#34d399' };
@@ -138,7 +138,7 @@
         + '<p><b>Pistão + hélice</b>: o Wright de 12 hp, o Antoinette de 50 cv do 14-bis, o Anzani de 25 cv do Blériot. O problema era a relação potência/peso — o motor a vapor de Giffard (3 cv) era pesado demais.</p>'
         + '<p><b>Turbojato</b> (von Ohain e Whittle, 1937–1939): o ar é comprimido, queima com querosene e sai em jato pela turbina. Permitiu voar alto e rápido (707, Concorde com pós-combustor), mas bebe muito e faz muito barulho.</p>'
         + '<p><b>Turbofan</b>: um ventilador grande na frente (fan) manda a maior parte do ar POR FORA do núcleo. Razão de bypass ' + fmt(st.bypass, 1) + ':1 = para cada kg que passa no núcleo, ' + fmt(st.bypass, 1) + ' kg passam por fora. Os mais novos chegam a ~11:1 — por isso os motores ficaram tão grandes e o trem de pouso mais alto.</p>'
-        + '<p><b>Jatinhos</b>: motores pequenos na cauda (Learjet) deixam a asa limpa; o HondaJet os pôs <b>sobre a asa</b> num ponto que reduz o arrasto.</p>' };
+        + '<p><b>Jatinhos</b>: motores pequenos na cauda (Learjet) deixam a asa limpa; o jato "Garça GJ-5" (marca fictícia do app) os pôs <b>sobre a asa</b> num ponto que reduz o arrasto.</p>' };
   }
   /* ─────────────── rotor ─────────────── */
   function abaRotor() {
@@ -183,7 +183,7 @@
       },
       texto: (st) => { const rho = GAS[st.gas][1], k = 1.225 - rho; return '<h4>Arquimedes: o ar empurra para cima</h4><p>Um corpo mergulhado no ar recebe um empuxo igual ao peso do ar que ele desloca. 1 m³ de ar pesa ~1,225 kg; com ' + GAS[st.gas][0].toLowerCase() + ' (' + fmt(rho, 3).replace('.', ',') + ' kg/m³) cada m³ levanta <b>' + fmt(k, 3) + ' kg</b>.</p>'
         + '<p><b>Ar quente</b> (Montgolfier, 1783) levanta só ~0,28 kg/m³ — por isso os balões de ar quente são enormes. <b>Hidrogênio</b> levanta ~1,14 kg/m³, mas QUEIMA: o incêndio do Zeppelin em 1937 matou 36 pessoas. <b>Hélio</b> levanta ~1,05 kg/m³ (8 % a menos) e não queima — é o gás dos dirigíveis de hoje.</p>'
-        + '<p><b>Dirigir</b>: Giffard (1852) pôs motor e leme num envelope alongado; Santos-Dumont (1901) usou motor a gasolina e um <b>balonete de ar</b> para manter a forma; os Zeppelin rígidos usaram esqueleto de duralumínio; o Zeppelin NT, uma treliça de carbono e hélices vetoráveis.</p>'
+        + '<p><b>Dirigir</b>: Giffard (1852) pôs motor e leme num envelope alongado; Santos-Dumont (1901) usou motor a gasolina e um <b>balonete de ar</b> para manter a forma; os Zeppelin rígidos usaram esqueleto de duralumínio; os semirrígidos modernos (como o fictício "Nimbo SR-97"), uma treliça de carbono e hélices vetoráveis.</p>'
         + '<p>Um Zeppelin de 200 000 m³ com hidrogênio levantava ~230 t brutas — mas a estrutura, os motores e o combustível consumiam a maior parte.</p>'; } };
   }
   /* ─────────────── problemas e soluções ─────────────── */

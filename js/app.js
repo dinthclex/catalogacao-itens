@@ -1145,6 +1145,8 @@ const App = {
     // 3D, dando a impressão de que o clique não fez nada. Mesma limpeza que
     // `navigate()` já faz: desmonta a view atual e atualiza `_prevView`
     // antes de trocar.
+    /* [375ª A] "A janela de '🧊 Preparando o 3D…' deve aparecer logo de imediato": é pintada ANTES de desmontar a tela atual e de montar o 3D */
+    try { if (window.Preparo375) await Preparo375.abrir(); } catch (e) { /* ignora */ }
     const prev = this.views[this.currentView];
     if (prev?.unmount) { try { prev.unmount(); } catch (e) { console.warn(`unmount("${this.currentView}") falhou:`, e); } }
     if (this.currentView !== '__view3d__') this._prevView = this.currentView;
@@ -1185,6 +1187,7 @@ const App = {
       this.views.__view3d__ = View3D;
     } catch (e) {
       console.error('Falha ao abrir "Ver em 3D":', e);
+      try { window.Preparo375 && Preparo375.fechar(); } catch (e2) { /* ignora */ }   /* [375ª A] */
       container.innerHTML = `
         <div class="empty-state">
           <div class="ic">⚠️</div>
@@ -2271,7 +2274,7 @@ const App = {
                como pedido. 📍 (alfinete vermelho) desabilitado quando o
                item não tem NENHUMA marcação (orb) em foto de ambiente
                nenhuma — ver DB.findOrbFotoByItem/App.verMarcacaoEmFoto. -->
-          <!-- [301ª/302ª] .so-fotos / .so-mapa2d3d / .so-planta / .so-ver3d: somem numa versão sem o módulo (html.sem-<id>, ver css/style.css) -->
+          <!-- .so-fotos / .so-mapa2d3d / .so-planta / .so-ver3d: somem numa versão sem o módulo (html.sem-<id>, ver css/style.css) -->
           <div class="k so-fotos">Marcação em foto</div><div class="v so-fotos">${marcacaoFoto ? Utils.escapeHtml(marcacaoFoto.photo.nome || '(foto sem nome)') : '—'} <button type="button" class="icon-btn sm" id="di-marcacao-foto" ${marcacaoFoto ? '' : 'disabled'} title="${marcacaoFoto ? 'Ver a marcação deste patrimônio na foto' : 'Este patrimônio ainda não tem nenhuma marcação (orb) em foto nenhuma'}">📍</button></div>
           <!-- NOVO (03/09/2026), pedido verbatim: "Assim como em 'Mapa'->
                'Foto' tem o botão 'Editar a posição desta foto no mapa', deve
@@ -2464,7 +2467,7 @@ const App = {
         const pedir = () => { try { (r.active || navigator.serviceWorker.controller)?.postMessage({ tipo: 'precache', porVez: lista ? 2 : 4, lista }); } catch (e) { /* ignora */ } };
         if ('requestIdleCallback' in window) requestIdleCallback(pedir, { timeout: 8000 }); else setTimeout(pedir, 3000);
       }).catch(() => {});
-      const checkForUpdate = () => reg.update().catch(() => {});
+      const checkForUpdate = () => { if (reg && reg.update) reg.update().catch(() => {}); };   /* [378ª] navegador sem registro (http sem service worker): nada a conferir */
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') checkForUpdate();
       });

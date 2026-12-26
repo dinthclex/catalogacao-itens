@@ -82,7 +82,8 @@
     const r = n.getBoundingClientRect(), cr = casa.getBoundingClientRect();
     const ox = r.left - cr.left + casa.scrollLeft - (casa.clientLeft || 0), oy = r.top - cr.top + casa.scrollTop - (casa.clientTop || 0);
     const z = (parseInt(cs.zIndex, 10) || 0) + 6;
-    const pos = (el, l, t, w, h) => { el.style.left = l + 'px'; el.style.top = t + 'px'; el.style.width = w + 'px'; el.style.height = h + 'px'; el.style.zIndex = z; };
+    const S = (el, k, v) => { if (el.style[k] !== v) el.style[k] = v; };   /* [366ª] só escreve o que mudou (antes: 20 gravações de estilo a cada 0,5 s) */
+    const pos = (el, l, t, w, h) => { S(el, 'left', l + 'px'); S(el, 'top', t + 'px'); S(el, 'width', w + 'px'); S(el, 'height', h + 'px'); S(el, 'zIndex', String(z)); };
     pos(f.e, ox, oy, TAM, r.height); pos(f.d, ox + r.width - TAM, oy, TAM, r.height);
     pos(f.c, ox, oy, r.width, TAM); pos(f.b, ox, oy + r.height - TAM, r.width, TAM);
     f.e.classList.toggle('v', x && n.scrollLeft > 1);
@@ -96,7 +97,11 @@
     if (document.hidden) return;
     try {
       vivos.forEach((_, n) => { if (!n.isConnected) limpar(n); });
-      document.querySelectorAll(CAND).forEach((n) => {
+      /* [375ª C] com uma tela cheia de 3D por cima (Interagir), só ela é examinada: medir a página coberta (galeria com dezenas de milhares de
+         elementos) obrigava o navegador a refazer o leiaute dela — eram as travas de 18 a 23 s do arquivo de passos do "sistema de ar central" */
+      const telas = document.querySelectorAll('.interagirTela'), raiz = telas.length ? telas[telas.length - 1] : document;
+      raiz.querySelectorAll(CAND).forEach((n) => {
+        if (n.matches('.modelos3d-row, .gm-card') || n.closest('#m3dv-galeria, .modelos3d-list, #map-obj-picker-grid')) return;   /* [376ª] as peças de dentro das linhas também não: medir uma linha fora da tela obrigava o navegador a montá-la (1,1 s ao abrir 'Acessar modelos') */   /* [364ª C] as centenas de linhas/cartões da galeria de modelos não são barras (medir cada uma a cada 0,5 s pesava na busca) */
         if (!(n.scrollWidth > n.clientWidth + 2 || n.scrollHeight > n.clientHeight + 2)) { if (vivos.has(n)) limpar(n); return; }   // barato primeiro
         if (n.matches(FORA)) return;
         const cs = getComputedStyle(n);
@@ -108,7 +113,13 @@
   }
   document.addEventListener('scroll', (e) => { const n = e.target; if (n && vivos.has(n)) atualizar(n); }, true);
   window.addEventListener('resize', () => setTimeout(varrer, 60));
-  setInterval(varrer, 500);
+  /* [367ª lote 9] a varredura (seletores por pedaço de classe na página inteira + medidas) custava ~27 ms por vez com a galeria de modelos
+     aberta atrás do Interagir — a cada 0,5 s. Agora o intervalo se ajusta ao custo: com a página leve continua 0,5 s; quando uma varredura
+     passa de ~6 ms a próxima espera proporcionalmente mais (até 4 s), para gastar no máximo ~1–2 % do tempo nisto. */
+  let lento378 = 0;
+  (function laco() { const R = window.RolagemLivre370; if (R && R.ult && performance.now() - R.ult() < 300) { setTimeout(laco, 350); return; }   /* [370ª] espera a rolagem parar */
+    if (window.Repouso378 && Repouso378.emRepouso() && ++lento378 % 5) { setTimeout(laco, 800); return; }   /* [378ª] ninguém mexe: varre a página a cada 4 s */
+    const t0 = performance.now(); varrer(); const d = performance.now() - t0; setTimeout(laco, Math.min(4000, Math.max(500, d * 80))); })();
   setTimeout(varrer, 800);
   window.BordasRolagem327 = { varrer, ehBarra, barraRolavel, atualizar };
 })();

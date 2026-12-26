@@ -16,6 +16,8 @@
  * ===================================================================================================================== */
 (function () {
   'use strict';
+  /* [378ª] cabo que faz parte do aparelho: respeita o desenho simples dos cabos (js/cabos-simples-378.js) */
+  const tuboCabo378 = (T, curva, seg, r, lados) => (window.Cabos378 ? Cabos378.tubo(T, curva, seg, r, lados) : new T.TubeGeometry(curva, seg, r, lados, false));
   const TAU = Math.PI * 2;
   const _tx = {};
   /** Textura de rótulo (canvas) com cache. */
@@ -287,7 +289,7 @@
     } else etiqueta(T, mk, g, et, P * 0.8, A * 0.8, [W / 2 + 0.0004, 0, 0], [1, 0, 0], [0, 0, -1]);
     if (ctx && ctx.caboAc) {
       const cv = new T.CatmullRomCurve3([new T.Vector3(W * 0.3, A * 0.12, -P / 2), new T.Vector3(W * 0.3, A * 0.1, -P / 2 - 0.04), new T.Vector3(W * 0.3, -0.03, -P / 2 - 0.1), new T.Vector3(W * 0.5, -0.04, -P / 2 - 0.17)]);
-      g.add(new T.Mesh(new T.TubeGeometry(cv, 24, 0.0035, 6, false), mk(0x1b1b1b)));
+      g.add(new T.Mesh(tuboCabo378(T, cv, 24, 0.0035, 6), mk(0x1b1b1b)));
       if (H.plugue) { const pl = H.plugue(T, 'ac', true); pl.position.set(W * 0.5, -0.04, -P / 2 - 0.17); pl.rotation.y = Math.PI / 2; g.add(pl); }
     }
     if (ctx && ctx.avulsa) [[0.03, 0.006, 0.2, true], [0.0, 0.004, 0.16], [-0.03, 0.004, 0.18], [-0.055, 0.003, 0.14]].forEach(([x, r, comp, b24], i) => {
@@ -296,7 +298,7 @@
       /* [297ª] "Verifique se não tem peças voando ou soltas": os chicotes da fonte solta subiam e terminavam no ar (conector a 1,1 × a altura da
          fonte) — agora saem da face, descem e DEITAM na superfície, com o conector apoiado */
       const z0 = P / 2, yB = -A / 2 + r; const cv = new T.CatmullRomCurve3([new T.Vector3(x * W / 0.15, A * 0.3, z0), new T.Vector3(x * W / 0.15, A * 0.3, z0 + 0.025), new T.Vector3(x * W / 0.15 + 0.008, yB + 0.012, z0 + comp * 0.45), new T.Vector3(x * W / 0.15 + 0.004, yB, z0 + comp * 0.75), new T.Vector3(x * W / 0.15, yB, z0 + comp)]);
-      g.add(new T.Mesh(new T.TubeGeometry(cv, 16, r, 6, false), mk(0x111111)));
+      g.add(new T.Mesh(tuboCabo378(T, cv, 16, r, 6), mk(0x111111)));
       g.add(H.pos(H.caixa(T, mk, b24 ? 0.052 : 0.02, 0.012, 0.016, i === 3 ? 0x111111 : 0xf2f2f2), x * W / 0.15, -A / 2 + 0.006, z0 + comp + 0.008));
     });
   }
@@ -444,8 +446,58 @@
     fans.push(rotor);
   }
 
+  // ─────────────────────────── [377ª] COOLER DE TORRE (120 mm) ───────────────────────────
+  /** "Sobre o objeto 'Cooler do processador (peça avulsa)', está com z-fighting. Verifique se o bloco era para representar folhas de alumínio. Se
+   *  sim, coloque uma textura que resalte isso." — Sim: o bloco cinza representava a pilha de folhas (aletas) de alumínio.
+   *  CAUSA do z-fighting: (1) os tubos de cobre tinham exatamente o comprimento do bloco e as pontas ficavam no mesmo plano da face de cima e da de
+   *  baixo; (2) a face do bloco (22,5 mm) coincidia com a moldura da ventoinha (35 − 12,5 mm), que ainda entrava nele; (3) na torre dupla a segunda
+   *  ventoinha atravessava uma das pilhas e a primeira ficava solta, 27 mm à frente.
+   *  AGORA: base de cobre niquelado que encosta no processador, 4 tubos em U que saem dos lados dela e atravessam a pilha (as pontas passam 3 mm
+   *  da última folha), pilha de 54 folhas com textura (fio claro da chapa, sombra do vão) e mipmaps, ventoinha a 0,6 mm das folhas, presa por
+   *  dois grampos de arame. Eixos: a placa no plano YZ e o cooler cresce para −x. */
+  function texFolhas(T) {
+    return tex(T, 'cooler_folhas377', 512, 64, (c, w, h) => {
+      const n = 18, p = w / n; c.fillStyle = '#3d4248'; c.fillRect(0, 0, w, h);
+      for (let i = 0; i < n; i++) { const x = i * p, g = c.createLinearGradient(x, 0, x + p, 0); g.addColorStop(0, '#f4f6f8'); g.addColorStop(0.2, '#c9ced4'); g.addColorStop(0.34, '#8d939a'); g.addColorStop(0.42, '#3a3f45'); g.addColorStop(0.75, '#1d2024'); g.addColorStop(1, '#4b5157'); c.fillStyle = g; c.fillRect(x, 0, p + 0.5, h); }
+      for (let i = 0; i < 260; i++) { c.fillStyle = 'rgba(255,255,255,' + (0.03 + 0.07 * ((i * 37 % 100) / 100)).toFixed(3) + ')'; c.fillRect((i * 97) % w, (i * 53) % h, 1, 5); }   /* escovado leve */
+    });
+  }
+  function texFolhaTopo(T) {
+    return tex(T, 'cooler_topo377', 256, 96, (c, w, h) => {
+      c.fillStyle = '#c3c8ce'; c.fillRect(0, 0, w, h); for (let y = 0; y < h; y++) { c.fillStyle = 'rgba(' + (y * 57 % 2 ? '255,255,255' : '60,66,74') + ',' + (0.04 + (y * 31 % 7) / 90).toFixed(3) + ')'; c.fillRect(0, y, w, 1); }
+      c.strokeStyle = 'rgba(70,76,84,.65)'; c.lineWidth = 2; c.strokeRect(5, 5, w - 10, h - 10); c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 1; c.strokeRect(7, 7, w - 14, h - 14);
+    });
+  }
+  function coolerTorre(T, mk, it, g, fans, H) {
+    const hz = it.alturaMm / 1000, dupla = it.tipo === 'torre2', LY = 0.12, LZ = 0.045, x1 = -hz + 0.003, x0 = x1 + 0.12, FAN = 0.025, simples = !!window.PCPecasSimples352;   /* pilha de 120 mm no alto; as pontas dos tubos completam a altura */
+    const folga = 0.0006, zs = dupla ? [-(LZ + FAN) / 2 - folga, (LZ + FAN) / 2 + folga] : [0], cobre = 0xc07a45, niq = 0xc6cbd1;
+    const cx = (x0 + x1) / 2, comp = x0 - x1, fio = texFolhas(T); if (fio.wrapS !== T.RepeatWrapping) { fio.wrapS = T.RepeatWrapping; fio.repeat.set(3, 1); fio.needsUpdate = true; }
+    const lado = mk(0xffffff, { map: fio }), topo = mk(0xffffff, { map: texFolhaTopo(T) });
+    zs.forEach((z) => { const b = new T.Mesh(new T.BoxGeometry(comp, LY, LZ), [topo, topo, lado, lado, lado, lado]); b.position.set(cx, 0, z); g.add(b); });
+    if (!simples) zs.forEach((z) => { [-1, 1].forEach((s) => { const r = H.caixa(T, mk, comp - 0.004, 0.0012, 0.012, 0xb3b9c0); r.position.set(cx, s * (LY / 2 + 0.0006), z); g.add(r); }); });   /* dobra das folhas que trava uma na outra */
+    /* base: bloco que encosta no processador (x = 0), tampa e travessa com os 2 parafusos de mola */
+    const lb = dupla ? 0.046 : 0.04; g.add(H.pos(H.caixa(T, mk, 0.0035, 0.04, lb, 0xb87345), -0.00175, 0, 0)); g.add(H.pos(H.caixa(T, mk, 0.0105, 0.0395, lb - 0.001, niq), -0.00875, 0, 0));
+    g.add(H.pos(H.caixa(T, mk, 0.0022, 0.016, 0.084, 0x3a3f46), -0.0152, 0, 0));
+    [-1, 1].forEach((s) => { const m = H.cil(T, mk, 0.0032, 0.0032, 0.0115, 14, 0xaeb4bb); m.rotation.z = Math.PI / 2; m.position.set(-0.0105, 0, s * 0.0375); g.add(m); const c = H.cil(T, mk, 0.0046, 0.0046, 0.003, 16, 0x8b9199); c.rotation.z = Math.PI / 2; c.position.set(-0.0179, 0, s * 0.0375); g.add(c); });
+    /* tubos de calor em U: passam por dentro da base (entre os dois blocos) e sobem dos dois lados */
+    if (!simples) for (let i = 0; i < 4; i++) {
+      const zb = (i - 1.5) * 0.0085, za = dupla ? zs[i % 2] + (i < 2 ? -0.011 : 0.011) : (i - 1.5) * 0.0105, ya = i % 2 ? 0.046 : 0.03, xb = -0.0065, R = 0.0032, topoX = -hz;
+      const pc = new T.CurvePath(), V = (x, y, z) => new T.Vector3(x, y, z), rc = 0.01;
+      const A = V(topoX, -ya, za), B1 = V(xb - 0.024, -ya, za), C1 = V(xb, -ya + rc * 0.2, zb), D1 = V(xb, -0.019, zb), D2 = V(xb, 0.019, zb), C2 = V(xb, ya - rc * 0.2, zb), B2 = V(xb - 0.024, ya, za), E = V(topoX, ya, za);
+      pc.add(new T.LineCurve3(A, B1)); pc.add(new T.QuadraticBezierCurve3(B1, C1, D1)); pc.add(new T.LineCurve3(D1, D2)); pc.add(new T.QuadraticBezierCurve3(D2, C2, B2)); pc.add(new T.LineCurve3(B2, E));
+      g.add(new T.Mesh(new T.TubeGeometry(pc, 64, R, 10, false), mk(cobre)));
+      [A, E].forEach((p) => { const c = new T.Mesh(new T.SphereGeometry(R, 10, 5, 0, TAU, 0, Math.PI / 2), mk(cobre)); c.rotation.z = Math.PI / 2; c.scale.y = 0.6; c.position.copy(p); g.add(c); });   /* ponta selada */
+    }
+    /* ventoinhas de 120 mm: a 0,6 mm das folhas, com os grampos de arame */
+    const zf = dupla ? [zs[1] + (LZ + FAN) / 2 + folga, 0] : [(LZ + FAN) / 2 + folga];
+    zf.forEach((z, k) => { const v = H.ventoinha(T, mk, 0.116, 'z', true, true); v.g.position.set(cx, 0, z); g.add(v.g); fans.push(v.rotor);
+      { const d = new T.Mesh(new T.CylinderGeometry(0.0592, 0.0592, FAN - 0.0014, 36, 1, true), mk(0x1c1c20, { side: T.DoubleSide })); d.rotation.x = Math.PI / 2; v.g.add(d); }   /* duto fechado entre as duas molduras */
+      if (!simples && k === 0) [-1, 1].forEach((s) => { const y = s * 0.0632, zF = z + FAN / 2 + 0.0008, zA = z - FAN / 2 - 0.016; const pts = [[x1 + 0.0085, s * 0.053, zF], [x1 + 0.0085, y, zF], [x1 + 0.03, y, zA], [x0 - 0.03, y, zA], [x0 - 0.0085, y, zF], [x0 - 0.0085, s * 0.053, zF]].map((p) => new T.Vector3(p[0], p[1], p[2])); const cp = new T.CurvePath(); for (let i = 1; i < pts.length; i++) cp.add(new T.LineCurve3(pts[i - 1], pts[i])); g.add(new T.Mesh(new T.TubeGeometry(cp, 60, 0.0006, 5, false), mk(0xd7dbe0))); }); });
+  }
+
   // ─────────────────────────── API ───────────────────────────
   const PCPecasDet = {
+    coolerTorre,
     /** Desenha a peça detalhada; devolve true quando a peça é tratada aqui. */
     construir(T, mk, familia, it, ctx, g, fans, H) {
       if (!it) return false;

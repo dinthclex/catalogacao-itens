@@ -66,6 +66,7 @@
     cv.addEventListener('pointerup', soltar); cv.addEventListener('pointercancel', soltar);
     el.querySelectorAll('[data-k]').forEach((inp) => inp.addEventListener('change', () => { const k = inp.dataset.k, val = parseFloat(inp.value); if (!Number.isFinite(val)) return; const n = k[1], x = k[0] === 'x' ? val : v['x' + n], y = k[0] === 'y' ? val : v['y' + n]; aplicar(n, x, y); desenhar(); enviar(true); }));
     el.querySelector('[data-b="sim"]').addEventListener('change', (e) => { sim = e.target.checked; if (sim) { v.x2 = 1 - v.x1; v.y2 = v.y1; desenhar(); enviar(true); } });
+    el.querySelector('[data-b="pad"]')._fab375 = () => sim && ['x1', 'y1', 'x2', 'y2'].every((k) => Math.abs(v[k] - pad[k]) < 0.005);   /* [375ª B] */
     el.querySelector('[data-b="pad"]').addEventListener('click', () => { Object.assign(v, pad); sim = true; el.querySelector('[data-b="sim"]').checked = true; desenhar(); enviar(true); });
     el.querySelector('[data-b="x"]').addEventListener('click', fechar); el.querySelector('[data-b="ok"]').addEventListener('click', fechar);
     /* arrastar a janela pelo cabeçalho */

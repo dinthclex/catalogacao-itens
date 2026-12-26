@@ -301,7 +301,7 @@
        O estado continua em obj.incendio.descida (painel, trilho de subida); a fração em curso fica em ObjDet.K_VIVO, então a reconstrução que a
        troca de estado provoca continua o movimento em vez de pular para o fim. */
     const ybRec = Math.max(1.8, G.y1 + G.pe - 0.25 - G.Ld);
-    [-1, 1].forEach((sx) => P.caixa(0.05, 0.4, 0.09, G.xD + sx * 0.22, G.y1 + 0.3, G.zD, ferro, { semArred: true }));   /* guias fixas na sacada */
+    [-1, 1].forEach((sx) => { P.caixa(0.05, 0.4, 0.09, G.xD + sx * 0.22, G.y1 + 0.3, G.zD, ferro, { semArred: true }); [0.14, 0.46].forEach((y) => P.caixa(0.04, 0.04, 0.22, G.xD + sx * 0.22, G.y1 + y, G.zD - 0.1, ferro, { semArred: true })); });   /* guias, presas à sacada ([378ª] os suportes faltavam: escada e guias pairavam a 13 cm dela) */
     P.sub(0, ybRec, 0, { parte: 'escada de descida', movel: { chave: 'descida297', tipo: 'deslizar', curso: [0, -ybRec, 0], dur: 3.2, suave: true, legado: G.descida, semInteracao: true } }, (Q) => {
       [-1, 1].forEach((sx) => seg(Q, [G.xD + sx * 0.19, 0, G.zD], [G.xD + sx * 0.19, G.Ld, G.zD], 0.012, 0.06, ferro));
       for (let y = 0.3; y < G.Ld - 0.05; y += 0.3) seg(Q, [G.xD - 0.19, y, G.zD], [G.xD + 0.19, y, G.zD], 0.011, 0, ferro, 8);
@@ -380,6 +380,8 @@
     if (_carga && _carga.id === c.obj.id) _carga.g = g;
   }
   const vivo = (e) => e && e.g && e.g.parent;
+  let _soltar = false;   /* [378ª] "Além de como sair dele": um toque rápido no Espaço caía entre dois quadros (3D lento) e a escada não soltava; agora o toque fica guardado até o quadro seguinte */
+  window.addEventListener('keydown', (e) => { if (e.code === 'Space' && _esc && !e.repeat) _soltar = true; }, true);
   let _esc = null, _carga = null, _leg = null, _legAte = 0, _lim = null;
   function aviso(txt, ms) {
     if (!_leg) { _leg = document.createElement('div'); _leg.id = 'od-escada-legenda'; _leg.style.cssText = 'position:fixed;left:50%;bottom:120px;transform:translateX(-50%);z-index:9000;background:rgba(15,23,42,.86);color:#fde68a;font:13px system-ui,Arial;padding:6px 12px;border-radius:8px;pointer-events:none;display:none'; document.body.appendChild(_leg); }
@@ -403,15 +405,15 @@
         const l = localDe(e, cam.x, cam.y - eye, cam.z), pes = l.y;
         for (const r of e.trilhos) {
           const h = r.b[1] - r.a[1]; if (h < 0.2) continue;
-          if (sobe && pes > r.a[1] - 0.45 && pes < r.b[1] - 0.25) { const t = cl((pes - r.a[1]) / h, 0, 1), p = lerp3(r.a, r.b, t); if (Math.hypot(l.x - p[0], l.z - p[2]) < (r.alcance || 0.6)) { _esc = { e, r, t };   /* [316ª] r.alcance: trilho dentro de uma estrutura (mastro da grua) — começa a subir encostado nela */ aviso('🪜 ' + r.rotulo + ' — W sobe · S desce · Espaço solta'); break; } }
-          if (desce && Math.abs(pes - r.b[1]) < 0.5) { const q = r.saida || r.b; if (Math.hypot(l.x - r.b[0], l.z - r.b[2]) < 0.7 || Math.hypot(l.x - q[0], l.z - q[2]) < 0.7) { _esc = { e, r, t: 1 }; aviso('🪜 Descendo: ' + r.rotulo + ' — S desce · W sobe · Espaço solta'); break; } }
+          if (sobe && pes > r.a[1] - 0.45 && pes < r.b[1] - 0.25) { const t = cl((pes - r.a[1]) / h, 0, 1), p = lerp3(r.a, r.b, t); if (Math.hypot(l.x - p[0], l.z - p[2]) < (r.alcance || 0.6)) { _soltar = false; _esc = { e, r, t };   /* [316ª] r.alcance: trilho dentro de uma estrutura (mastro da grua) — começa a subir encostado nela */ aviso('🪜 ' + r.rotulo + ' — W sobe · S desce · Espaço solta'); break; } }
+          if (desce && Math.abs(pes - r.b[1]) < 0.5) { const q = r.saida || r.b; if (Math.hypot(l.x - r.b[0], l.z - r.b[2]) < 0.7 || Math.hypot(l.x - q[0], l.z - q[2]) < 0.7) { _soltar = false; _esc = { e, r, t: 1 }; aviso('🪜 Descendo: ' + r.rotulo + ' — S desce · W sobe · Espaço solta'); break; } }
         }
         if (_esc) break;
       }
       if (!_esc) return;
     }
     const E = _esc, r = E.r, len = Math.max(0.3, Math.hypot(r.b[0] - r.a[0], r.b[1] - r.a[1], r.b[2] - r.a[2]));
-    if (tecla(view, 'Space')) { _esc = null; return; }
+    if (tecla(view, 'Space') || _soltar) { _soltar = false; _esc = null; return; }
     E.t = cl(E.t + ((sobe ? 1.15 : 0) - (desce ? 1.15 : 0)) * dt / len, 0, 1);
     if (E.t >= 1 - 1e-4 && sobe && r.saida) {
       const s = mundoDe(E.e, r.saida), y = pisoEm(view, s.x, s.z, s.y + 0.35);

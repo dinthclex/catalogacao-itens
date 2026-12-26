@@ -93,7 +93,7 @@
     });
   }
   const MODELOS = {
-    v_abobada: { rotulo: 'Calha-cocho em V sob a nervura da abóbada (como na foto) — 60 cm, boca 40 cm, 22 cm de altura, parede 5 cm, caimento 10 %', info: 'Bica curta no vale entre duas abóbadas, em balanço para fora da fachada; ponta de trás fechada; pingadeira na boca.', w: 0.4, d: 0.6, h: 0.22, y0: 2.6, cfg: { secao: 'Vf', fundo: 0.06, fundoV: 0.06, baseV: 0.24, esp: 0.05, caimento: 0.10, tampaTras: true, pingadeira: true } },
+    v_abobada: { rotulo: 'Calha-cocho em V sob a nervura da abóbada — 60 cm, boca 40 cm, 22 cm de altura, parede 5 cm, caimento 10 %', info: 'Bica curta no vale entre duas abóbadas, em balanço para fora da fachada; ponta de trás fechada; pingadeira na boca.', w: 0.4, d: 0.6, h: 0.22, y0: 2.6, cfg: { secao: 'Vf', fundo: 0.06, fundoV: 0.06, baseV: 0.24, esp: 0.05, caimento: 0.10, tampaTras: true, pingadeira: true } },
     trapezio: { rotulo: 'Calha-cocho trapezoidal — 1,00 m, boca 40 cm, fundo 20 cm, 20 cm de altura', w: 0.4, d: 1.0, h: 0.2, cfg: { secao: 'trapezio', fundo: 0.2, esp: 0.05, caimento: 0.02 } },
     vale_longa: { rotulo: 'Calha corrida no vale entre duas abóbadas — 3,0 m, trapezoidal 50/25 × 20 cm, caimento 1 %', info: 'Corre ao longo do vale e leva a água até a ponta (sem tampa na frente).', w: 0.5, d: 3.0, h: 0.2, cfg: { secao: 'trapezio', fundo: 0.25, esp: 0.05, caimento: 0.01, tampaTras: true, pingadeira: false } },
     u_retangular: { rotulo: 'Calha U retangular de concreto 25 × 20 cm — 1,00 m', w: 0.25, d: 1.0, h: 0.2, cfg: { secao: 'U', esp: 0.05, caimento: 0.01 } },

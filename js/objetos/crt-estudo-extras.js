@@ -169,18 +169,46 @@
 
   /* ═══════════════════════════════ 50/60 Hz — A REDE ELÉTRICA (2D) ═══════════════════════════════ */
   /** t: tempo simulado (s); f: Hz da rede; op: { eletrons (bool) } */
+  /* [375ª I] GIRO RÁPIDO — "deve ter um botão para controlar se o efeito de giro rápido deve ser aplicado ou não, estando o campo 'Vista' no 2D
+     ou no 3D. Pois, quando gira muito rápido, dependendo da velocidade pode parecer que o que está girando está parado, tremendo ou girando em
+     uma velocidade diferente." CAUSA: cada quadro desenhava UMA posição do rotor; a 60 Hz em tempo real ele dá ~1 volta por quadro e as
+     posições repetidas parecem um rotor parado (amostragem no tempo, o efeito da roda da carroça; nota de pesquisa 268).
+     O que faz: média das posições ocupadas desde o quadro anterior (como um obturador aberto o quadro todo). passo = ângulo girado no quadro;
+     abaixo de ~3° não há borrão a fazer. Soma aditiva de n cópias com peso 1/n = média exata das posições. */
+  const MIN_BORRAO = 0.05, borrar = (op) => !!op && op.giro !== false && op.passo > MIN_BORRAO;
+  const nAmostras = (arco, raio) => Math.max(2, Math.min(72, Math.ceil(arco * raio / 4)));
+  let cvGiro = null;
+  /** desenha em g a média de desenhar(gx) girado de fase−passo até fase, em torno de (0, 0) e até o raio R */
+  function borraoGiro(g, R, fase, passo, desenhar) {
+    const L = Math.ceil(R * 2 + 4) * 2; if (!cvGiro) cvGiro = document.createElement('canvas'); if (cvGiro.width !== L) cvGiro.width = cvGiro.height = L; const c = cvGiro.getContext('2d');
+    c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.clearRect(0, 0, L, L); c.globalCompositeOperation = 'lighter';
+    const arco = Math.min(TAU, passo), n = nAmostras(arco, R); c.globalAlpha = 1 / n;
+    for (let i = 0; i < n; i++) { c.setTransform(2, 0, 0, 2, L / 2, L / 2); c.rotate(fase - arco * (i + 0.5) / n); desenhar(c); }
+    c.globalAlpha = 1; g.drawImage(cvGiro, -L / 4, -L / 4, L / 2, L / 2);
+  }
+  /** seno visto no quadro: mínimo, máximo e média do módulo entre fase−passo e fase */
+  function senoNoQuadro(fase, passo) { const a = Math.min(TAU, passo); let mn = 1, mx = -1, m = 0; for (let i = 0; i <= 16; i++) { const v = Math.sin(fase - a * i / 16); mn = Math.min(mn, v); mx = Math.max(mx, v); m += Math.abs(v); } return { mn, mx, m: m / 17 }; }
+  const rotorPeq = (c) => { c.fillStyle = '#dc2626'; c.fillRect(-4, -22, 8, 22); c.fillStyle = '#2563eb'; c.fillRect(-4, 0, 8, 22); };
+  const rotorGde = (c, dash) => {
+    c.fillStyle = '#dc2626'; c.fillRect(-12, -46, 24, 46); c.fillStyle = '#2563eb'; c.fillRect(-12, 0, 24, 46); c.fillStyle = '#fff'; c.font = 'bold 13px system-ui'; c.textAlign = 'center'; c.fillText('N', 0, -30); c.fillText('S', 0, 38); c.textAlign = 'left';
+    /* linhas de fluxo N → S por fora */
+    c.strokeStyle = 'rgba(250,204,21,.55)'; c.lineWidth = 1; c.setLineDash([4, 4]); c.lineDashOffset = dash;
+    for (let k = -1; k <= 1; k += 2) for (let j = 1; j <= 3; j++) { c.beginPath(); c.moveTo(0, -46); c.bezierCurveTo(k * (30 + j * 14), -60, k * (30 + j * 14), 60, 0, 46); c.stroke(); }
+    c.setLineDash([]);
+  };
+  const girado = (g, x, y, R, fase, op, des) => { g.save(); g.translate(x, y); if (borrar(op)) borraoGiro(g, R, fase, op.passo, des); else { g.rotate(fase); des(g); } g.restore(); };
   function rede2D(g, W, H, t, f, op) {
-    const fase = TAU * f * t, s = Math.sin(fase);
+    const fase = TAU * f * t, bor = borrar(op), sq = bor ? senoNoQuadro(fase, op.passo) : null, muito = bor && op.passo > Math.PI, s = muito ? 0 : Math.sin(fase), brilho = sq ? sq.m : Math.abs(s);
     g.fillStyle = '#060b16'; g.fillRect(0, 0, W, H);
     const rot = (txt, x, y, cor, tam, al) => { g.fillStyle = cor || '#e2e8f0'; g.font = (tam || 11) + 'px system-ui'; g.textAlign = al || 'center'; g.fillText(txt, x, y); g.textAlign = 'left'; };
     /* ── cadeia (faixa de cima) ── */
     const yC = 120;
     /* gerador */
     g.fillStyle = '#1e293b'; g.beginPath(); g.arc(46, yC, 30, 0, TAU); g.fill(); g.strokeStyle = '#64748b'; g.lineWidth = 2; g.stroke();
-    g.save(); g.translate(46, yC); g.rotate(fase); g.fillStyle = '#dc2626'; g.fillRect(-4, -22, 8, 22); g.fillStyle = '#2563eb'; g.fillRect(-4, 0, 8, 22); g.restore();
+    girado(g, 46, yC, 23, fase, op, rotorPeq);
     rot('gerador', 46, yC + 46, '#cbd5e1'); rot('13,8 kV', 46, yC + 58, '#94a3b8', 10);
     /* transformador elevador */
-    const trafo = (x, y, rot1, rot2, k) => { g.fillStyle = '#334155'; g.fillRect(x - 16, y - 22, 32, 44); g.strokeStyle = '#94a3b8'; g.strokeRect(x - 16, y - 22, 32, 44); g.strokeStyle = 'rgba(250,204,21,' + (0.25 + 0.6 * Math.abs(s)) + ')'; g.lineWidth = 2; g.strokeRect(x - 10, y - 16, 20, 32); g.lineWidth = 1; for (let i = 0; i < k; i++) { g.strokeStyle = '#d97706'; g.beginPath(); g.arc(x - 10, y - 12 + i * 6, 3, 0, TAU); g.stroke(); } for (let i = 0; i < 4; i++) { g.strokeStyle = '#d97706'; g.beginPath(); g.arc(x + 10, y - 10 + i * 6, 3, 0, TAU); g.stroke(); } rot(rot1, x, y + 36, '#cbd5e1', 10); rot(rot2, x, y + 48, '#94a3b8', 9.5); };
+    const trafo = (x, y, rot1, rot2, k) => { g.fillStyle = '#334155'; g.fillRect(x - 16, y - 22, 32, 44); g.strokeStyle = '#94a3b8'; g.strokeRect(x - 16, y - 22, 32, 44); g.strokeStyle = 'rgba(250,204,21,' + (0.25 + 0.6 * brilho) + ')'; g.lineWidth = 2; g.strokeRect(x - 10, y - 16, 20, 32); g.lineWidth = 1; for (let i = 0; i < k; i++) { g.strokeStyle = '#d97706'; g.beginPath(); g.arc(x - 10, y - 12 + i * 6, 3, 0, TAU); g.stroke(); } for (let i = 0; i < 4; i++) { g.strokeStyle = '#d97706'; g.beginPath(); g.arc(x + 10, y - 10 + i * 6, 3, 0, TAU); g.stroke(); } rot(rot1, x, y + 36, '#cbd5e1', 10); rot(rot2, x, y + 48, '#94a3b8', 9.5); };
     trafo(118, yC, 'elevador', '13,8 → 500 kV', 3);
     /* torres e linha */
     const torre = (x, y) => { g.strokeStyle = '#94a3b8'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x - 10, y + 40); g.lineTo(x, y - 30); g.lineTo(x + 10, y + 40); g.moveTo(x - 14, y - 18); g.lineTo(x + 14, y - 18); g.moveTo(x - 10, y - 8); g.lineTo(x + 10, y - 8); g.stroke(); };
@@ -191,54 +219,53 @@
     /* distribuição + poste */
     g.strokeStyle = '#cbd5e1'; g.beginPath(); g.moveTo(396, yC - 10); g.lineTo(470, yC - 24); g.stroke();
     g.fillStyle = '#78716c'; g.fillRect(478, yC - 34, 6, 80); g.fillStyle = '#6b7280'; g.fillRect(470, yC - 34, 22, 4);
-    g.fillStyle = '#475569'; g.beginPath(); g.ellipse(472, yC - 8, 9, 14, 0, 0, TAU); g.fill(); g.strokeStyle = 'rgba(250,204,21,' + (0.25 + 0.6 * Math.abs(s)) + ')'; g.stroke();
-    rot('poste: transformador', 482, yC + 58, '#cbd5e1', 10); rot('13,8 kV → 127/220 V', 482, yC + 70, '#94a3b8', 9.5);
+    g.fillStyle = '#475569'; g.beginPath(); g.ellipse(472, yC - 8, 9, 14, 0, 0, TAU); g.fill(); g.strokeStyle = 'rgba(250,204,21,' + (0.25 + 0.6 * brilho) + ')'; g.stroke();
+    rot('transformador do poste', 480, yC + 58, '#cbd5e1', 9.5); rot('13,8 kV → 127/220 V', 480, yC + 70, '#94a3b8', 9.5);
     /* casa com a TV */
-    g.strokeStyle = '#cbd5e1'; g.beginPath(); g.moveTo(482, yC - 30); g.quadraticCurveTo(530, yC - 20, 566, yC - 12); g.stroke();
-    g.fillStyle = '#1f2937'; g.fillRect(560, yC - 14, 64, 56); g.fillStyle = '#7f1d1d'; g.beginPath(); g.moveTo(554, yC - 14); g.lineTo(592, yC - 44); g.lineTo(630, yC - 14); g.fill();
-    g.fillStyle = '#0f172a'; g.fillRect(576, yC + 4, 30, 22); g.fillStyle = 'rgba(147,197,253,' + (0.35 + 0.35 * Math.abs(s)) + ')'; g.fillRect(579, yC + 7, 24, 16);
-    rot('medidor → tomada → TV', 592, yC + 58, '#cbd5e1', 10);
+    g.strokeStyle = '#cbd5e1'; g.beginPath(); g.moveTo(482, yC - 30); g.quadraticCurveTo(520, yC - 22, 546, yC - 18); g.stroke();
+    g.fillStyle = '#1f2937'; g.fillRect(546, yC - 30, 88, 76); g.fillStyle = '#7f1d1d'; g.beginPath(); g.moveTo(540, yC - 30); g.lineTo(590, yC - 62); g.lineTo(640, yC - 30); g.fill();
+    /* [375ª I] "A televisão, que é representada nessa aba, deve apresentar o mesmo que é apresentado na aba 'Varredura'" (era um retângulo azul) */
+    g.fillStyle = '#3f2d20'; g.fillRect(550, yC - 25, 80, 63); g.fillStyle = '#0f172a'; g.fillRect(553, yC - 22, 74, 57); if (op.tv) g.drawImage(op.tv, 554, yC - 21, 72, 54); g.fillStyle = '#292018'; g.fillRect(562, yC + 38, 6, 6); g.fillRect(612, yC + 38, 6, 6);
+    rot('casa: tomada → TV', 590, yC + 58, '#cbd5e1', 10);
     /* elétrons indo e voltando nos fios (pontos) */
     const desloc = s * 9;
-    const caminho = [[76, yC], [102, yC], [134, yC - 10], [176, yC - 4], [246, yC - 4], [316, yC - 4], [364, yC - 10], [396, yC - 10], [470, yC - 24], [482, yC - 30], [530, yC - 20], [566, yC - 12]];
+    const caminho = [[76, yC], [102, yC], [134, yC - 10], [176, yC - 4], [246, yC - 4], [316, yC - 4], [364, yC - 10], [396, yC - 10], [470, yC - 24], [482, yC - 30], [530, yC - 21], [546, yC - 18]];
     let tot = 0; const seg = []; for (let i = 1; i < caminho.length; i++) { const a = caminho[i - 1], b = caminho[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]); seg.push([a, b, tot, L]); tot += L; }
-    g.fillStyle = '#7dd3fc'; for (let d = 6; d < tot; d += 14) { const dd = d + desloc; const sg = seg.find((x) => dd >= x[2] && dd <= x[2] + x[3]); if (!sg) continue; const k = (dd - sg[2]) / sg[3]; g.beginPath(); g.arc(sg[0][0] + (sg[1][0] - sg[0][0]) * k, sg[0][1] + (sg[1][1] - sg[0][1]) * k, 1.8, 0, TAU); g.fill(); }
-    rot('⇄ corrente ' + (s >= 0 ? 'para a casa →' : '← para a usina') + '  (troca de sentido ' + (2 * f) + ' vezes por segundo)', W / 2, 32, s >= 0 ? '#86efac' : '#fca5a5', 12.5);
+    g.fillStyle = '#7dd3fc'; for (let d = 6; d < tot; d += 14) { const dd = d + desloc; const sg = seg.find((x) => dd >= x[2] && dd <= x[2] + x[3]); if (!sg) continue; const k = (dd - sg[2]) / sg[3]; const px = sg[0][0] + (sg[1][0] - sg[0][0]) * k, py = sg[0][1] + (sg[1][1] - sg[0][1]) * k;
+      if (sq) { const ux = (sg[1][0] - sg[0][0]) / sg[3], uy = (sg[1][1] - sg[0][1]) / sg[3], a = 9 * sq.mn - desloc, b = 9 * sq.mx - desloc; g.strokeStyle = 'rgba(125,211,252,' + Math.max(0.35, 1 - (b - a) / 24) + ')'; g.lineWidth = 3; g.lineCap = 'round'; g.beginPath(); g.moveTo(px + ux * a, py + uy * a); g.lineTo(px + ux * b, py + uy * b); g.stroke(); g.lineCap = 'butt'; g.lineWidth = 1; continue; }
+      g.beginPath(); g.arc(px, py, 1.8, 0, TAU); g.fill(); }
+    if (muito) rot('⇄ corrente indo e voltando: troca de sentido ' + (2 * f) + ' vezes por segundo (depressa demais para ver)', W / 2, 58, '#fde68a', 12.5);
+    else rot('⇄ corrente ' + (s >= 0 ? 'para a casa →' : '← para a usina') + '  (troca de sentido ' + (2 * f) + ' vezes por segundo)', W / 2, 58, s >= 0 ? '#86efac' : '#fca5a5', 12.5);
     /* ── gerador ampliado (embaixo à esquerda) ── */
     const gx = 120, gy = 330, gr = 82;
     g.strokeStyle = '#475569'; g.lineWidth = 10; g.beginPath(); g.arc(gx, gy, gr, 0, TAU); g.stroke(); g.lineWidth = 1;
     /* bobinas do estator (em cima e embaixo) */
     [[0, -1], [0, 1]].forEach(([, k]) => { g.fillStyle = '#b45309'; g.fillRect(gx - 26, gy + k * (gr - 18) - 9, 52, 18); g.fillStyle = '#fde68a'; for (let i = 0; i < 6; i++) g.fillRect(gx - 24 + i * 9, gy + k * (gr - 18) - 9, 2, 18); });
     /* rotor */
-    g.save(); g.translate(gx, gy); g.rotate(fase);
-    g.fillStyle = '#dc2626'; g.fillRect(-12, -46, 24, 46); g.fillStyle = '#2563eb'; g.fillRect(-12, 0, 24, 46); g.fillStyle = '#fff'; g.font = 'bold 13px system-ui'; g.textAlign = 'center'; g.fillText('N', 0, -30); g.fillText('S', 0, 38); g.textAlign = 'left';
-    /* linhas de fluxo N → S por fora */
-    g.strokeStyle = 'rgba(250,204,21,.55)'; g.setLineDash([4, 4]); g.lineDashOffset = -t * 30 * f;
-    for (let k = -1; k <= 1; k += 2) for (let j = 1; j <= 3; j++) { g.beginPath(); g.moveTo(0, -46); g.bezierCurveTo(k * (30 + j * 14), -60, k * (30 + j * 14), 60, 0, 46); g.stroke(); }
-    g.setLineDash([]); g.restore();
+    g.save(); g.beginPath(); g.arc(gx, gy, gr - 6, 0, TAU); g.clip(); girado(g, gx, gy, 62, fase, op, (c) => rotorGde(c, -t * 30 * f)); g.restore();
     /* fem induzida na bobina de cima: proporcional a sen(fase) — os elétrons na bobina vão para um lado e para o outro */
-    g.fillStyle = s >= 0 ? '#86efac' : '#fca5a5'; const ex = s * 18; for (let i = 0; i < 5; i++) { g.beginPath(); g.arc(gx - 20 + i * 10 + ex * 0.6, gy - gr + 18, 2.2, 0, TAU); g.fill(); }
+    g.fillStyle = muito ? '#fde68a' : s >= 0 ? '#86efac' : '#fca5a5'; const ex = s * 18; if (sq) { g.globalAlpha = 0.7; g.fillRect(gx - 22 + sq.mn * 10.8, gy - gr + 16, 44 + (sq.mx - sq.mn) * 10.8, 4); g.globalAlpha = 1; } else for (let i = 0; i < 5; i++) { g.beginPath(); g.arc(gx - 20 + i * 10 + ex * 0.6, gy - gr + 18, 2.2, 0, TAU); g.fill(); }
     D_seta(g, gx - 30, gy - gr - 6, gx - 30 + 60 * s, gy - gr - 6, s >= 0 ? '#86efac' : '#fca5a5');
-    rot('Gerador: o rotor (eletroímã) gira ' + (f === 60 ? '3600' : '3000') + ' rpm (2 polos) — o fluxo corta as espiras', gx, gy + gr + 22, '#cbd5e1', 10.5);
-    rot('e empurra os elétrons ora para um lado, ora para o outro', gx, gy + gr + 36, '#94a3b8', 10);
+    rot('Gerador: o rotor (eletroímã) gira ' + (f === 60 ? '3600' : '3000') + ' rpm (2 polos) — o fluxo corta as espiras', 8, gy + gr + 22, '#cbd5e1', 10, 'left');
+    rot('e empurra os elétrons ora para um lado, ora para o outro', 8, gy + gr + 36, '#94a3b8', 10, 'left');
     /* onda */
     const ox = 230, oy = 300, ow = 150, oh = 40;
     g.strokeStyle = '#334155'; g.beginPath(); g.moveTo(ox, oy); g.lineTo(ox + ow, oy); g.stroke();
     g.strokeStyle = '#facc15'; g.lineWidth = 1.6; g.beginPath(); for (let i = 0; i <= ow; i++) { const ph = (i / ow) * TAU * 2; g.lineTo(ox + i, oy - Math.sin(ph) * oh); } g.stroke(); g.lineWidth = 1;
-    const mx = ox + ((fase % (TAU * 2)) / (TAU * 2)) * ow; g.fillStyle = '#f87171'; g.beginPath(); g.arc(mx, oy - Math.sin(fase) * oh, 4, 0, TAU); g.fill();
-    rot('tensão: ' + (f === 60 ? '60' : '50') + ' ciclos por segundo', ox + ow / 2, oy + oh + 18, '#cbd5e1', 10.5); rot('agora: ' + Math.round(s * 100) + '% (' + (s >= 0 ? '+' : '−') + ')', ox + ow / 2, oy + oh + 32, '#94a3b8', 10);
+    const mx = ox + ((fase % (TAU * 2)) / (TAU * 2)) * ow; if (muito) { g.fillStyle = 'rgba(248,113,113,.18)'; g.fillRect(ox, oy - oh, ow, oh * 2); } else { g.fillStyle = '#f87171'; g.beginPath(); g.arc(mx, oy - Math.sin(fase) * oh, 4, 0, TAU); g.fill(); }
+    rot('tensão: ' + (f === 60 ? '60' : '50') + ' ciclos por segundo', ox + ow / 2, oy + oh + 18, '#cbd5e1', 10.5); rot(muito ? (op.passo / TAU).toFixed(1).replace('.', ',') + ' ciclo por quadro da tela' : 'agora: ' + Math.round(s * 100) + '% (' + (s >= 0 ? '+' : '−') + ')', ox + ow / 2, oy + oh + 32, '#94a3b8', 10);
     /* ── visão dos elétrons (embaixo à direita) ── */
     if (op.eletrons !== false) {
       const vx = 400, vy = 236, vw = 228, vh = 150;
       g.fillStyle = '#0b1324'; g.fillRect(vx, vy, vw, vh); g.strokeStyle = '#334155'; g.strokeRect(vx, vy, vw, vh);
       g.save(); g.beginPath(); g.rect(vx, vy, vw, vh); g.clip();
       for (let j = 0; j < 6; j++) for (let i = 0; i < 10; i++) { const x = vx + 14 + i * 22, y = vy + 18 + j * 23; g.fillStyle = '#b45309'; g.beginPath(); g.arc(x, y, 6, 0, TAU); g.fill(); g.fillStyle = '#fde68a'; g.font = '8px system-ui'; g.fillText('+', x - 2.5, y + 3); }
-      for (let n = 0; n < 34; n++) { const bx = (n * 53.7) % vw, by = (n * 37.3) % vh, jx = Math.sin(t * 7 * 60 + n * 1.7) * 3 * Math.min(1, f * 0.05 + 0.5) , jy = Math.cos(t * 9 * 60 + n * 2.3) * 3; const x = vx + ((bx + s * 16 + jx + vw) % vw), y = vy + ((by + jy + vh) % vh); g.fillStyle = '#7dd3fc'; g.beginPath(); g.arc(x, y, 2.6, 0, TAU); g.fill(); }
+      for (let n = 0; n < 34; n++) { const bx = (n * 53.7) % vw, by = (n * 37.3) % vh, jx = Math.sin(t * 7 * 60 + n * 1.7) * 3 * Math.min(1, f * 0.05 + 0.5) , jy = Math.cos(t * 9 * 60 + n * 2.3) * 3; const x = vx + ((bx + s * 16 + jx + vw) % vw), y = vy + ((by + jy + vh) % vh); if (sq) { const a = (sq.mn - s) * 16, b = (sq.mx - s) * 16; g.strokeStyle = 'rgba(125,211,252,.45)'; g.lineWidth = 5; g.lineCap = 'round'; g.beginPath(); g.moveTo(x + a, y); g.lineTo(x + b, y); g.stroke(); g.lineCap = 'butt'; g.lineWidth = 1; continue; } g.fillStyle = '#7dd3fc'; g.beginPath(); g.arc(x, y, 2.6, 0, TAU); g.fill(); }
       g.restore();
       D_seta(g, vx + vw / 2, vy - 10, vx + vw / 2 + s * 70, vy - 10, s >= 0 ? '#86efac' : '#fca5a5');
-      rot('Visão dos elétrons (fio de cobre ampliado ~10 milhões ×)', vx + vw / 2, vy + vh + 14, '#cbd5e1', 10.5);
-      rot('íons ⊕ parados; elétrons livres vibrando e indo/voltando', vx + vw / 2, vy + vh + 28, '#94a3b8', 10);
-      rot('(o "vai e vem" é de micrômetros — a energia viaja pelo campo)', vx + vw / 2, vy + vh + 41, '#94a3b8', 9.5);
+      rot('Visão dos elétrons (fio de cobre ampliado ~10 milhões ×)', W - 6, vy + vh + 14, '#cbd5e1', 9, 'right');
+      rot('íons ⊕ parados; elétrons livres vibrando e indo/voltando', W - 6, vy + vh + 28, '#94a3b8', 9, 'right');
+      rot('(o "vai e vem" é de micrômetros — a energia viaja pelo campo)', W - 6, vy + vh + 41, '#94a3b8', 9, 'right');
     }
     rot('A TV usa a mesma frequência: ' + f + ' campos por segundo = ' + f + ' Hz da tomada', W / 2, H - 10, '#fde68a', 11.5);
   }
@@ -247,7 +274,7 @@
   /* ═══════════════════════════════ 50/60 Hz — 3D ═══════════════════════════════ */
   function rede3D(palco, st0) {
     const MM = window.Mini3D; if (!MM) return null;
-    const P = MM.criar(palco, { fundo: 0x0a1222, alvo: [0, 3, 0], dist: 64, yaw: 0.12, pitch: 0.34 }); if (!P) return null;
+    const P = MM.criar(palco, { fundo: 0x0a1222, alvo: [0, 3, 0], dist: 64 * Math.max(1, 1.75 * (palco.clientHeight || 1) / (palco.clientWidth || 1)), yaw: 0.12, pitch: 0.34 }); if (!P) return null;
     const T = P.T, M = MM.M, g = new T.Group(); P.cena.add(g);
     const chao = new T.Mesh(new T.PlaneGeometry(90, 30), M.mat(T, 0x1f3b26, { roughness: 1 })); chao.rotation.x = -Math.PI / 2; g.add(chao);
     /* usina: gerador (estator com 2 bobinas, rotor = ímã girando) */
@@ -258,6 +285,11 @@
     rotor.add(M.caixa(T, 0.6, 1.4, 0.6, M.mat(T, 0xdc2626), 0, 0.7, 0)); rotor.add(M.caixa(T, 0.6, 1.4, 0.6, M.mat(T, 0x2563eb), 0, -0.7, 0));
     const fluxo = new T.Group(); rotor.add(fluxo);
     for (let k = -1; k <= 1; k += 2) for (let j = 1; j <= 3; j++) { const pts = []; for (let i = 0; i <= 24; i++) { const a = i / 24 * Math.PI; pts.push(new T.Vector3(k * Math.sin(a) * (0.6 + j * 0.35), Math.cos(a) * 1.4, 0)); } fluxo.add(M.linha(T, pts, 0xfacc15, { transparent: true, opacity: 0.7 })); }
+    /* [375ª I] giro rápido no 3D: o volume varrido pelo rotor (um tambor) com o borrão do 2D nas duas faces; o ímã some enquanto isso */
+    const cvB = document.createElement('canvas'); cvB.width = cvB.height = 256; const gB = cvB.getContext('2d'), texB = new T.CanvasTexture(cvB); if (T.SRGBColorSpace) texB.colorSpace = T.SRGBColorSpace;
+    const tambor = new T.Group(); tambor.visible = false; ger.add(tambor); const matB = new T.MeshBasicMaterial({ map: texB, transparent: true, depthWrite: false, side: T.DoubleSide });
+    [-0.3, 0.3].forEach((z) => { const d = new T.Mesh(new T.CircleGeometry(1.62, 48), matB); d.position.z = z; tambor.add(d); });
+    const lat = new T.Mesh(new T.CylinderGeometry(1.4, 1.4, 0.6, 48, 1, true), new T.MeshBasicMaterial({ color: 0x8b3a8f, transparent: true, opacity: 0.22, depthWrite: false, side: T.DoubleSide })); lat.rotation.x = Math.PI / 2; tambor.add(lat);
     const casaG = M.caixa(T, 6, 4, 4, M.mat(T, 0x334155), -30, 2, -4.5); g.add(casaG);
     P.rotulo(ger, 'gerador (rotor = eletroímã; o fluxo corta as bobinas)'); P.rotulo(fluxo.children[0], 'fluxo magnético', 'rgba(250,204,21,.9)');
     /* transformador (núcleo em anel + duas bobinas) */
@@ -276,21 +308,25 @@
     fio([[13, 2.6, 0], [15.5, 7.6, 1.6], [18, 8.6, 2.5], [21, 8.2, 2.5], [24, 8.6, 2.5]]);
     const casa = new T.Group(); casa.position.set(31, 0, 4); g.add(casa);
     casa.add(M.caixa(T, 5, 3.2, 4, M.mat(T, 0xe5e7eb), 0, 1.6, 0)); const tel = new T.Mesh(new T.ConeGeometry(3.8, 1.8, 4), M.mat(T, 0x991b1b)); tel.rotation.y = Math.PI / 4; tel.position.y = 4.1; casa.add(tel);
-    const tvM = M.caixa(T, 0.9, 0.7, 0.1, M.basico(T, 0x93c5fd), -2.55, 1.4, 0); tvM.rotation.y = Math.PI / 2; casa.add(tvM); P.rotulo(casa, 'casa: medidor → tomada → TV');
+    /* [375ª I] a TV mostra a mesma imagem da aba Varredura; fica na frente da casa e maior que o real, para dar para ver */
+    const tvM = new T.Group(); tvM.position.set(0, 1.55, 2.3); casa.add(tvM); tvM.add(M.caixa(T, 2.9, 2.3, 0.5, M.mat(T, 0x5b4030, { roughness: 0.6 }), 0, 0, 0)); tvM.add(M.caixa(T, 2.5, 1.9, 0.06, M.mat(T, 0x0f172a), 0, 0, 0.26));
+    const cvTV = document.createElement('canvas'); cvTV.width = 320; cvTV.height = 240; const texTV = new T.CanvasTexture(cvTV); if (T.SRGBColorSpace) texTV.colorSpace = T.SRGBColorSpace;
+    const telaT = new T.Mesh(new T.PlaneGeometry(2.36, 1.77), new T.MeshBasicMaterial({ map: texTV, toneMapped: false })); telaT.position.z = 0.3; tvM.add(telaT); P.rotulo(tel, 'casa: medidor → tomada → TV');
     fio([[24, 7.2, 3.2], [27, 6.0, 3.6], [29, 3.2, 4]]);
     /* elétrons (pontos) indo e voltando ao longo de cada fio */
-    const elet = []; fios.forEach((c) => { const L = c.getLength(); for (let d = 0.6; d < L; d += 1.6) { const m = new T.Mesh(new T.SphereGeometry(0.09, 8, 6), M.basico(T, 0x7dd3fc)); g.add(m); elet.push({ m, c, u0: d / L, L }); } });
+    const elet = []; fios.forEach((c) => { const L = c.getLength(); for (let d = 0.6; d < L; d += 1.6) { const m = new T.Mesh(new T.SphereGeometry(0.09, 8, 6), M.basico(T, 0x7dd3fc)); g.add(m); m.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), c.getTangentAt(d / L)); elet.push({ m, c, u0: d / L, L }); } });
     const api = {
       P,
-      atualizar(t, f) {
-        const fase = TAU * f * t, s = Math.sin(fase);
-        rotor.rotation.z = fase;
-        elet.forEach((e) => { const u = Math.max(0, Math.min(1, e.u0 + s * 0.55 / e.L)); e.c.getPointAt(u, e.m.position); e.m.material.color.setHex(s >= 0 ? 0x86efac : 0xfca5a5); });
-        [tE, tA].forEach((x) => { x.userData.nuc.material.emissiveIntensity = 0.15 + 0.6 * Math.abs(s); });
-        latao.material.emissiveIntensity = 0.1 + 0.5 * Math.abs(s);
-        tvM.material.color.setRGB(0.45 + 0.3 * Math.abs(s), 0.6 + 0.2 * Math.abs(s), 0.95);
+      atualizar(t, f, op) {
+        const fase = TAU * f * t, bor = borrar(op), sq = bor ? senoNoQuadro(fase, op.passo) : null, muito = bor && op.passo > Math.PI, s = muito ? 0 : Math.sin(fase), brilho = sq ? sq.m : Math.abs(s);
+        rotor.rotation.z = fase; rotor.visible = !bor; tambor.visible = bor;
+        if (bor) { gB.setTransform(1, 0, 0, 1, 0, 0); gB.clearRect(0, 0, 256, 256); gB.setTransform(1.62, 0, 0, 1.62, 128, 128); borraoGiro(gB, 78, -fase + op.passo, op.passo, (c) => { c.save(); c.scale(48.8, 48.8); c.fillStyle = '#dc2626'; c.fillRect(-0.3, -1.4, 0.6, 1.4); c.fillStyle = '#2563eb'; c.fillRect(-0.3, 0, 0.6, 1.4); c.strokeStyle = 'rgba(250,204,21,.7)'; c.lineWidth = 0.03; for (let k = -1; k <= 1; k += 2) for (let j = 1; j <= 3; j++) { c.beginPath(); for (let i = 0; i <= 24; i++) { const a = i / 24 * Math.PI; c.lineTo(k * Math.sin(a) * (0.6 + j * 0.35), -Math.cos(a) * 1.4); } c.stroke(); } c.restore(); }); texB.needsUpdate = true; }
+        if (op && op.tv) { cvTV.getContext('2d').drawImage(op.tv, 0, 0); texTV.needsUpdate = true; }
+        elet.forEach((e) => { const c0 = sq ? (sq.mn + sq.mx) / 2 : s, u = Math.max(0, Math.min(1, e.u0 + c0 * 0.55 / e.L)); e.c.getPointAt(u, e.m.position); e.m.scale.z = sq ? 1 + (sq.mx - sq.mn) * 0.55 / 0.18 : 1; e.m.material.color.setHex(muito ? 0x7dd3fc : s >= 0 ? 0x86efac : 0xfca5a5); });
+        [tE, tA].forEach((x) => { x.userData.nuc.material.emissiveIntensity = 0.15 + 0.6 * brilho; });
+        latao.material.emissiveIntensity = 0.1 + 0.5 * brilho;
       },
-      destruir() { P.destruir(); },
+      destruir() { [texB, texTV].forEach((x) => { try { x.dispose(); } catch (e) { /* ignora */ } }); P.destruir(); },
     };
     void st0; return api;
   }

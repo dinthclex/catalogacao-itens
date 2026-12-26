@@ -260,6 +260,12 @@
     return '';
   }
 
+  /* [377ª] a mesma regra das pilhas vale na janela e nas teclas do controle 3D (E na tecla) */
+  function apertar(ctl, k) {
+    const c = ctl ? Object.assign({ pilhas: true, carga: 100 }, (objPorId(ctl.id) || ctl).controle350 || {}) : { pilhas: true, carga: 100 };
+    if (!c.pilhas || c.carga <= 0) return 'Nada acontece: o controle está sem pilhas.'; return tecla(projetorAlvo(ctl), k) || '';
+  }
+
   /* ─────────────────────────── janela do controle remoto ("aproximar da tela") ─────────────────────────── */
   let jan = null;
   const CSS = `.ctl350-f{position:fixed;left:50%;bottom:-460px;transform:translateX(-50%);z-index:10095;transition:bottom .35s cubic-bezier(.2,.9,.3,1.2);display:flex;gap:14px;align-items:flex-end}
@@ -283,14 +289,15 @@
     const proj = projObj || projetorAlvo(controleObj); const C0 = controleObj ? Object.assign({ pilhas: true, carga: 100 }, controleObj.controle350 || {}) : { pilhas: true, carga: 100 };
     jan = document.createElement('div'); jan.className = 'ctl350-f';
     const B = (k, t, tit, cls) => `<button type="button" data-k="${k}"${cls ? ' class="' + cls + '"' : ''} title="${esc(tit)}">${t}</button>`;
-    jan.innerHTML = `<div class="ctl350" title="Controle remoto do projetor (teclas de borracha). Aponte para o projetor e aperte as teclas."><div class="ir" title="Janela do infravermelho"></div>
+    const T7 = window.Teclas377, S7 = T7 && T7.plantaDe({ tipo: 'controle-projetor' });   /* [377ª] mesma planta (teclas e símbolos) do controle 3D */
+    jan.innerHTML = `${S7 ? T7.corpoHtml(S7) + '<!--' : ''}<div class="ctl350" title="Controle remoto do projetor (teclas de borracha). Aponte para o projetor e aperte as teclas."><div class="ir" title="Janela do infravermelho"></div>
       <div class="lin">${B('power', '⏻', 'Liga / desliga (para desligar, aperte 2 vezes)', 'pw')}<span style="flex:1"></span>${B('fonte', 'FONTE', 'Troca a entrada (HDMI 1, HDMI 2, VGA)')}</div>
       <div class="lin">${B('mudo', 'A/V MUTE', 'Apaga a imagem sem desligar')}${B('congelar', 'CONGELAR', 'Congela a imagem')}</div>
       <div class="cruz"><span></span>${B('cima', '▲', 'Para cima (menu)')}<span></span>${B('esq', '◀', 'Esquerda (menu: diminui)')}${B('ok', 'OK', 'Confirma (menu)', 'ok')}${B('dir', '▶', 'Direita (menu: aumenta)')}<span></span>${B('baixo', '▼', 'Para baixo (menu)')}<span></span></div>
       <div class="lin">${B('menu', 'MENU', 'Abre o menu na imagem')}${B('voltar', 'VOLTAR', 'Fecha o menu')}</div>
       <div class="lin">${B('vol-', 'VOL −', 'Volume do alto-falante interno')}${B('vol+', 'VOL +', 'Volume do alto-falante interno')}</div>
       <div class="lin">${B('keystone-', '⏢ −', 'Keystone (corrige o trapézio)')}${B('keystone+', '⏢ +', 'Keystone (corrige o trapézio)')}</div>
-      <div class="marca">VISOR · RC-35</div><div class="tampa" title="Tampa das pilhas (embaixo, atrás)"></div></div>
+      <div class="marca">VISOR · RC-35</div><div class="tampa" title="Tampa das pilhas (embaixo, atrás)"></div></div>${S7 ? '-->' : ''}
       <div class="ctl350-lado"><b>🎛️ Controle remoto</b><div style="opacity:.8;margin:4px 0" data-alvo>${proj ? 'Projetor: ' + esc(proj.nome || 'Projetor') + ' — ' + esc(P().modeloDe(proj).nome) : 'Nenhum projetor no mapa.'}</div>
       <div><b>Pilhas</b> (2 × AAA 1,5 V)${controleObj ? '' : ' — controle de mão (sem objeto no mapa)'}</div><div class="pilhas"><span class="pilha" style="--c:${C0.pilhas ? C0.carga : 0}%"></span><span class="pilha" style="--c:${C0.pilhas ? C0.carga : 0}%"></span></div>
       ${controleObj ? '<button type="button" class="btn secondary sm" data-pilhas>' + (C0.pilhas ? '🔋 Abrir a tampa e tirar as pilhas' : '🔋 Colocar 2 pilhas novas') + '</button>' : ''}
@@ -306,9 +313,8 @@
         let novo; if (c.pilhas) { novo = { pilhas: false, carga: c.carga }; if (P352) { P352.soltar(ctlO, 2, 'aaa', c.carga); msg352 = 'As 2 pilhas AAA foram tiradas e estão ao lado do controle.'; } }
         else { const r = P352 ? P352.pegar(ctlO, 2, 'aaa') : { n: 0 }; novo = { pilhas: true, carga: r.n ? r.carga : 100 }; msg352 = r.n ? 'Colocadas as 2 pilhas AAA que estavam perto (' + Math.round(r.carga) + ' % de carga).' : '2 pilhas AAA novas colocadas.'; } mapas().forEach((m) => { const o = (m.objects || []).find((x) => x.id === controleObj.id); if (o) o.controle350 = Object.assign({}, o.controle350 || {}, novo); }); try { const v = V(); if (v && v._engine && v._map) { const o = (v._map.objects || []).find((x) => x.id === controleObj.id); if (o) v._engine.rebuildObjectIncremental(o); } if (v && v._saveMap) v._saveMap('pilhas'); } catch (e) { /* ignora */ } abrirControle(objPorId(controleObj.id) || controleObj, proj); if (msg352) setTimeout(() => { const j = document.querySelectorAll('[data-msg]'); const el = j[j.length - 1]; if (el) el.textContent = msg352; }, 0); return; }
       const k = b.dataset.k; if (!k) return;
-      const c = controleObj ? Object.assign({ pilhas: true, carga: 100 }, (objPorId(controleObj.id) || controleObj).controle350 || {}) : { pilhas: true, carga: 100 };
-      if (!c.pilhas || c.carga <= 0) { msgEl.textContent = 'Nada acontece: o controle está sem pilhas.'; return; }
-      msgEl.textContent = tecla(projetorAlvo(controleObj) || proj, k) || '';
+      if (T7) T7.pisca(jan);
+      msgEl.textContent = controleObj ? (T7 ? T7.apertar(objPorId(controleObj.id) || controleObj, k) : apertar(controleObj, k)) : tecla(projetorAlvo(controleObj) || proj, k) || '';
     });
     return jan;
   }
@@ -316,25 +322,18 @@
   /* ─────────────────────────── objeto 'controle-projetor' (3D) ─────────────────────────── */
   const SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><rect x="8" y="2" width="8" height="20" rx="3"/><circle cx="12" cy="6" r="1.2" fill="#ef4444" stroke="#ef4444"/><circle cx="12" cy="12" r="2"/><path d="M10 17h4M10 19h4"/></svg>';
   if (window.OBJECT3D_PROFILES) OBJECT3D_PROFILES['controle-projetor'] = { shape: 'box', w: 0.048, d: 0.165, h: 0.022, y0: 0.75, color: 0x2b2e33 };
-  if (window.Icons && Icons.MAP_OBJECT_EXTRAS) Icons.MAP_OBJECT_EXTRAS['controle-projetor'] = { label: 'Controle remoto do projetor (pilhas AAA, teclas de borracha) — 350ª', svg: SVG };
+  if (window.Icons && Icons.MAP_OBJECT_EXTRAS) Icons.MAP_OBJECT_EXTRAS['controle-projetor'] = { label: 'Controle remoto do projetor (pilhas AAA, teclas de borracha)', svg: SVG };
   if (window.ObjCategorias) { ObjCategorias.definir('controle-projetor', 'escritorio'); if (ObjCategorias.definirTipoUso) ObjCategorias.definirTipoUso('controle-projetor', 'basico'); }
   function construirControle(engine, obj, perfil, baseY, wf, cw) {
     const T = engine.THREE, g = new T.Group(), c = Object.assign({ pilhas: true }, obj.controle350 || {});
     baseY += (perfil && perfil.y0) || 0;
     const mat = (cor, ex) => wf ? new T.MeshBasicMaterial({ color: cw, wireframe: true }) : new T.MeshStandardMaterial(Object.assign({ color: cor, roughness: 0.55, metalness: 0.05 }, ex || {}));
     const add = (m, x, y, z, parte) => { m.position.set(x, y, z); if (parte) m.userData.parte = parte; g.add(m); return m; };
-    const W = 0.048, L = 0.165, H = 0.018;
-    add(new T.Mesh(new T.BoxGeometry(W, H, L - 0.02), mat(0x2b2e33)), 0, H / 2, 0, 'corpo');
-    [-1, 1].forEach((sg) => { const cp = add(new T.Mesh(new T.CylinderGeometry(W / 2, W / 2, H, 16, 1, false, 0, Math.PI), mat(0x2b2e33)), 0, H / 2, sg * (L / 2 - 0.02 + 0.0)); cp.rotation.y = sg > 0 ? -Math.PI / 2 : Math.PI / 2; cp.scale.set(1, 1, 0.42); });
-    add(new T.Mesh(new T.BoxGeometry(W * 0.55, H * 0.45, 0.004), wf ? mat(0) : new T.MeshStandardMaterial({ color: 0x1a0606, roughness: 0.05, metalness: 0.2 })), 0, H * 0.55, L / 2 - 0.006, 'ir');
-    const borr = mat(0x5b6069, { roughness: 0.9 }), top = H + 0.0015;
-    add(new T.Mesh(new T.CylinderGeometry(0.0055, 0.0055, 0.003, 14), mat(0xc0262d, { roughness: 0.8 })), -0.012, top, L / 2 - 0.028, 'tecla');
-    add(new T.Mesh(new T.BoxGeometry(0.011, 0.003, 0.007), borr), 0.012, top, L / 2 - 0.028, 'tecla');
-    [-0.012, 0.012].forEach((x) => add(new T.Mesh(new T.BoxGeometry(0.014, 0.003, 0.007), borr), x, top, L / 2 - 0.045, 'tecla'));
-    const cz = 0.0; add(new T.Mesh(new T.CylinderGeometry(0.0085, 0.0085, 0.003, 18), mat(0x2f62d9, { roughness: 0.85 })), 0, top, cz, 'tecla');
-    [[0, 0.015], [0, -0.015], [0.015, 0], [-0.015, 0]].forEach(([x, z]) => add(new T.Mesh(new T.BoxGeometry(0.009, 0.003, 0.009), borr), x, top, cz + z, 'tecla'));
-    for (let i = 0; i < 3; i++) [-0.012, 0.012].forEach((x) => add(new T.Mesh(new T.BoxGeometry(0.014, 0.003, 0.006), borr), x, top, -0.03 - i * 0.012, 'tecla'));
-    add(new T.Mesh(new T.BoxGeometry(W * 0.84, 0.0008, 0.06), mat(0x24272b)), 0, 0.0004, -0.04, 'tampaPilhas');   /* tampa das pilhas, embaixo */
+    const W = 0.048, L = 0.165, H = 0.018, T7 = window.Teclas377;
+    /* [377ª] "todos devem ser funcionais e ter os símbolos nas teclas e na carcaça do controle": carcaça, teclas em relevo e símbolos numa peça
+       só (controles-teclas-377.js). Antes: 13 caixinhas lisas, menos teclas que a janela do controle. */
+    if (T7) T7.montar(T, T7.plantaDe(obj), obj, (m) => g.add(m), wf ? mat(0) : null);
+    add(new T.Mesh(new T.BoxGeometry(W * 0.84, 0.0008, 0.06), mat(0x24272b)), 0, -0.0002, -0.04, 'tampaPilhas');   /* tampa das pilhas, embaixo */
     if (c.pilhas) [-0.009, 0.009].forEach((x) => { const p = add(new T.Mesh(new T.CylinderGeometry(0.0052, 0.0052, 0.0445, 12), mat(0x1f6feb, { metalness: 0.3 })), x, 0.0065, -0.04, 'pilha'); p.rotation.x = Math.PI / 2; });
     g.position.set(obj.x, baseY, obj.y); g.rotation.y = window.objAnguloToRotY ? objAnguloToRotY(obj.angulo || 0) : -(obj.angulo || 0);
     engine._group.add(g);
@@ -380,7 +379,7 @@
         <label class="map-panel-field" title="Corpo de cabeça para baixo (é como se instala no teto; o menu do projetor tem a mesma opção em Montagem)"><span>Invertido</span><input type="checkbox" data-pj="invertido"${inv ? ' checked' : ''}></label>
         <label class="map-panel-field"><span>Ligado</span><input type="checkbox" data-pj="ligado"${d.ligado ? ' checked' : ''}></label>
         <label class="map-panel-field" title="Entrada de vídeo escolhida"><span>Entrada</span><select data-pj="fonte">${E.map((t, i) => `<option value="${i}"${(+d.fonte || 0) === i ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
-        <button type="button" class="btn sm" data-pj-ctl>🎛️ Controle remoto</button> <button type="button" class="btn sm" data-pj-acessar title="[352ª] Acessar o PC ligado nesta entrada: a câmera vai até a imagem projetada e o sistema abre nela (Ver em 3D aberto)">🖥️ Acessar o PC pela projeção</button>${painelSinal(obj)}</div>`;
+        <button type="button" class="btn sm" data-pj-ctl>🎛️ Controle remoto</button> <button type="button" class="btn sm" data-pj-acessar title="Acessar o PC ligado nesta entrada: a câmera vai até a imagem projetada e o sistema abre nela (Ver em 3D aberto)">🖥️ Acessar o PC pela projeção</button>${painelSinal(obj)}</div>`;
     };
     def.wirePanel = function (panel, obj, ctx) {
       panel.querySelectorAll('[data-pj]').forEach((el) => el.addEventListener('change', () => { const k = el.dataset.pj, v = el.type === 'checkbox' ? el.checked : (k === 'haste' ? Math.max(0.05, +el.value || 0.3) : k === 'fonte' ? +el.value : el.value); if (k === 'ligado' && v) est(obj.id).t0Liga = performance.now(); gravar(obj.id, { [k]: v }); }));
@@ -405,5 +404,5 @@
   }
   let n2 = 0; const iv2 = setInterval(() => { if (ganchoE() || ++n2 > 60) clearInterval(iv2); }, 300);
 
-  window.ProjetorControle350 = { abrirControle, tecla, projetorAlvo, estado: est, telas: TELAS, itensMenu, portas: portasProjetor, sinalDe, PORTA_DA_ENTRADA, acessarPC, energizado };
+  window.ProjetorControle350 = { abrirControle, tecla, apertar, projetorAlvo, estado: est, telas: TELAS, itensMenu, portas: portasProjetor, sinalDe, PORTA_DA_ENTRADA, acessarPC, energizado };
 })();

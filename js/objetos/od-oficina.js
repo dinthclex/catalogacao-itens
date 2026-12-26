@@ -109,7 +109,7 @@
     /* pilares da frente e enroladeiras abertas (tambor em cima) */
     [-W / 2 + 0.2, -3 * sx, xo].forEach((x) => P.caixa(0.4, hT, 0.4, x, hT / 2, z1 - 0.2, K.pintado(0xa8a29e)));
     boxesOficina(W, D).forEach((b, i) => {
-      P.cilDeitado(0.32, 6.3 * sx, 'x', b.x, hT - 0.5, z1 - 0.15, K.pintado(0x9ca3af));
+      P.cilDeitado(0.32, 6.3 * sx, 'x', b.x, hT - 0.5, z1 - 0.15, K.pintado(0x9ca3af)); [-1, 1].forEach((k) => P.caixa(0.05, 0.75, 0.3, b.x + k * 3.14 * sx, hT - 0.375, z1 - 0.15, cinza));   /* [378ª] mancais do tambor, presos à laje */
       P.caixa(6.3 * sx, 0.5, 0.04, b.x, hT - 0.95, z1 - 0.1, K.textura('ofc_enrolar', desEnrolar, 128, 128));
       /* faixas amarelas do box e seta */
       [-1, 1].forEach((k) => P.caixa(0.12, 0.006, 6.2 * sz, b.x + k * 1.6, 0.125, b.z, amar));
@@ -120,7 +120,7 @@
           P.caixa(0.1, 0.5, 0.2, b.x + k * 1.48, 3.2, b.z, K.pintado(0x1e40af)); P.caixa(0.22, 0.4, 0.2, b.x + k * 1.62, 3.95, b.z, K.pintado(0x111827));   /* motor/bomba e chave */
         });
         P.caixa(3.6, 0.12, 0.2, b.x, 3.85, b.z, K.pintado(0x2563eb));                                                 /* travessa superior */
-        P.sub(b.x, 0, b.z, { parte: 'elevador' }, (E) => { [-1, 1].forEach((k) => { E.caixa(0.22, 0.28, 0.34, k * 1.45, 0.4, 0, K.pintado(0x1d4ed8)); [-1, 1].forEach((s) => { E.caixa(0.09, 0.07, 0.9, k * 1.15, 0.33, s * 0.55, K.metal(0x9ca3af, 0.4), { ry: k * s * 0.35 }); E.cil(0.07, 0.07, 0.06, k * 0.85, 0.37, s * 0.9, preto); }); }); });
+        P.sub(b.x, 0, b.z, { parte: 'elevador' }, (E) => { [-1, 1].forEach((k) => { E.caixa(0.22, 0.28, 0.34, k * 1.45, 0.4, 0, K.pintado(0x1d4ed8)); [-1, 1].forEach((s) => { E.caixa(0.09, 0.07, 0.96, k * 1.105, 0.33, s * 0.51, K.metal(0x9ca3af, 0.4), { ry: Math.atan2(-k * 0.51, s * 0.78) });   /* [378ª] do carro da coluna até a sapata (o braço apontava para o outro lado) */ E.cil(0.07, 0.07, 0.06, k * 0.85, 0.37, s * 0.9, preto); }); }); });
       }
       /* dois braços robóticos por box (funilaria/solda na frente, polimento atrás) */
       braco(P, c, b.x - 2.65 * sx, b.z + 1.9 * sz, 0, 0xf97316, 'solda');
@@ -163,7 +163,7 @@
     [-1, 1].forEach((k) => { P.caixa(9 * sx, 0.006, 0.1, 0, 0.125, k * 2.15, K.pintado(0xfacc15)); P.caixa(9 * sx, 0.12, 0.12, 0, 0.16, k * 1.2, K.pintado(0xfde047)); });   /* faixas e guias das rodas */
     /* cobertura (4 colunas) com testeira azul */
     [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => P.caixa(0.3, hT, 0.3, a * 4.7 * sx, hT / 2, b * 2.8 * sz, azul));
-    P.caixa(10 * sx, 0.2, 6.2 * sz, 0, hT + 0.1, 0, K.pintado(0xe2e8f0)); [-1, 1].forEach((k) => P.caixa(10 * sx + 0.2, 0.7, 0.1, 0, hT - 0.15, k * (3.1 * sz + 0.05), azul));
+    P.caixa(10 * sx, 0.2, 6.2 * sz, 0, hT + 0.1, 0, K.pintado(0xe2e8f0)); [-1, 1].forEach((k) => P.caixa(10 * sx + 0.2, 0.72, 0.1, 0, hT - 0.14, k * (3.1 * sz + 0.05), azul));   /* [367ª] testeira 2 cm acima do telhado (o topo dos dois no mesmo plano dava z-fighting) */
     if (!K.wf) [-1, 1].forEach((k) => P.caixa(5.2 * sx, 0.5, 0.02, 0, hT - 0.15, k * (3.1 * sz + 0.11), letreiro(c, 'lavajato', 'LAVA-JATO  ·  LAVAGEM AUTOMÁTICA', '#0369a1', '#ffffff'), { ry: k > 0 ? 0 : Math.PI }));
     /* trilhos do pórtico */
     [-1, 1].forEach((k) => P.caixa(9 * sx, 0.08, 0.16, 0, 0.16, k * 2.45, cinza));
@@ -171,8 +171,8 @@
     P.sub(-3.4 * sx, 0, 0, { parte: 'portico' }, (Q) => {
       [-1, 1].forEach((k) => { Q.caixa(0.32, 3.0, 0.4, 0, 1.6, k * 2.45, branco, { r: 0.05 }); Q.caixa(0.5, 0.18, 0.5, 0, 0.2, k * 2.45, K.pintado(0x1e293b)); Q.caixa(0.34, 0.9, 0.06, 0, 1.9, k * 2.66, azul); });
       Q.caixa(0.5, 0.42, 5.3, 0, 3.15, 0, branco, { r: 0.06 }); Q.caixa(0.52, 0.12, 5.32, 0, 3.4, 0, azul);
-      Q.caixa(0.06, 0.06, 4.6, 0.32, 2.9, 0, K.metal(0xcbd5e1, 0.3)); for (let i = 0; i < 12; i++) Q.cil(0.02, 0.014, 0.06, 0.32, 2.85, -2.1 + i * 0.38, K.metal(0x94a3b8, 0.3));   /* barra de enxágue */
-      Q.caixa(0.06, 0.06, 4.6, -0.32, 2.9, 0, K.pintado(0xec4899));                                                 /* barra de espuma */
+      Q.caixa(0.06, 0.06, 4.6, 0.32, 2.915, 0, K.metal(0xcbd5e1, 0.3)); for (let i = 0; i < 12; i++) Q.cil(0.02, 0.014, 0.06, 0.32, 2.865, -2.1 + i * 0.38, K.metal(0x94a3b8, 0.3));   /* barra de enxágue */
+      Q.caixa(0.06, 0.06, 4.6, -0.32, 2.915, 0, K.pintado(0xec4899));   /* [367ª] encostada na viga (ficava 1 cm abaixo, voando) */                                                 /* barra de espuma */
       Q.caixa(0.5, 0.25, 3.0, 0.45, 2.75, 0, K.pintado(0x334155), { r: 0.05 });                                      /* secador (bocal) */
       [-1, 1].forEach((k) => Q.sub(0, 0.25, k * 1.55, { parte: 'escova_v' }, (E) => { E.cil(0.04, 0.04, 2.7, 0, 1.35, 0, cinza); E.cil(0.48, 0.48, 2.2, 0, 1.25, 0, K.textura('ofc_escova_a', desEscova('#1d4ed8', '#93c5fd'), 128, 128), { seg: 20 }); E.cil(0.12, 0.12, 0.2, 0, 2.55, 0, K.pintado(0x1e293b)); }));
       Q.sub(0, 2.4, 0, { parte: 'escova_h' }, (E) => { E.cilDeitado(0.04, 4.6, 'z', 0, 0, 0, cinza); E.cilDeitado(0.45, 3.4, 'z', 0, 0, 0, K.textura('ofc_escova_b', desEscova('#dc2626', '#fca5a5'), 128, 128), { seg: 20 }); });
@@ -188,7 +188,7 @@
     if (c.wf) return; const T = c.T, br = achaBracos(g); let portico = null, escH = null; const escV = [];
     g.traverse((x) => { const p = x.userData && x.userData.parte; if (p === 'portico') portico = x; else if (p === 'escova_h') escH = x; else if (p === 'escova_v') escV.push(x); });
     const st = { tipo: 'lava', obj: c.obj, g, boxes: [{ b: { x: 0, z: 0, lava: true }, robos: br, srv: null, f: 0 }], portico, escH, escV, x0: -3.4 * c.W / 14, agua: particulas(T, 420, 0xbfe3ff, 0.06, false), espuma: particulas(T, 220, 0xffffff, 0.13, false) };
-    const p = painelLed(T, 2.0, 0.5); p.mesh.position.set(0, 3.7, 3.1 * c.D / 10 + 0.12); g.add(p.mesh); st.boxes[0].painel = p; p.escrever('LIVRE', 'pare no centro');
+    const p = painelLed(T, 2.0, 0.5); p.mesh.position.set(0, 3.7, 3.1 * c.D / 10 + 0.12); g.add(p.mesh); { const cx = new T.Mesh(new T.BoxGeometry(2.06, 0.56, 0.05), c.K.pintado(0x1f2937)); cx.position.set(0, 3.7, 3.1 * c.D / 10 + 0.094); g.add(cx); [-0.8, 0.8].forEach((x) => { const h = new T.Mesh(new T.BoxGeometry(0.05, 0.3, 0.05), c.K.pintado(0x1f2937)); h.position.set(x, 4.1, 3.1 * c.D / 10 + 0.094); g.add(h); }); }   /* [378ª] caixa do letreiro pendurada na viga */ st.boxes[0].painel = p; p.escrever('LIVRE', 'pare no centro');
     br.forEach((R, k) => { R.fase = k * 1.3; poseBraco(R, 0, 0, R.fase); });
     g.add(st.agua); g.add(st.espuma);
     registrarPosto(c.engine, g, st);
@@ -201,7 +201,7 @@
   function carroNoBox(map, st, bx) {
     const o = st.obj; let melhor = null;
     ((map && map.objects) || []).forEach((q) => {
-      if (q.tipo !== 'carro' || (q.piso || 0) !== (o.piso || 0)) return; if (Math.hypot(q.x - o.x, q.y - o.y) > 25) return;
+      if (q.tipo !== 'carro' || !(window.Mapping && Mapping.mesmoAndar ? Mapping.mesmoAndar(q, o) : (q.piso || 0) === (o.piso || 0))) return; if (Math.hypot(q.x - o.x, q.y - o.y) > 25) return;
       const l = localDe(o, q.x, q.y), dx = Math.abs(l.x - bx.b.x), dz = Math.abs(l.z - bx.b.z);
       const ok = st.tipo === 'lava' ? dx < 2.6 && dz < 0.9 : dx < 1.0 && dz < 2.4; if (ok) melhor = q;
     });
@@ -211,7 +211,7 @@
   function duracao(st, q) { const v = q.veiculo || {}; if (st.tipo === 'lava') return 14; return v.queimado ? 18 : 4 + cl(+v.dano || 0, 0, 100) * 0.1; }
   const FASES_LAVA = [[0, 2.5, 'PRÉ-LAVAGEM'], [2.5, 5, 'ESPUMA ATIVA'], [5, 10, 'ESCOVAS'], [10, 12.5, 'ENXÁGUE'], [12.5, 14, 'SECAGEM']];
   function quadroPostos(dt, view, eng) {
-    if (!eng || !eng._odPostos || !eng._odPostos.size) return; dt = Math.min(dt || 0.016, 0.05);
+    if (!eng || !eng._odPostos || !eng._odPostos.size) return; dt = Math.min(dt || 0.016, 0.1);   /* [378ª] real até 10 quadros por segundo (o limite de 0,05 s deixava tudo em câmera lenta abaixo de 20) */
     const map = view && view._map, cam = view && view._camera, t = performance.now() / 1000;
     eng._odPostos.forEach((g) => {
       let p = g; while (p && p !== eng._group && p.parent) p = p.parent; if (p !== eng._group) { eng._odPostos.delete(g); return; }
@@ -219,7 +219,8 @@
       if (cam && Math.hypot(cam.x - o.x, cam.z - o.y) > 120) return;
       let ativo = false;
       st.boxes.forEach((bx) => {
-        const q = carroNoBox(map, st, bx), ctrl = view && view._carroControlado, parado = q && Math.abs(q._vx != null ? q._vx : (q._velocidade || 0)) < 0.3;
+        const real = carroNoBox(map, st, bx), q = real || bx.demo378, ctrl = view && view._carroControlado; if (real && bx.demo378) { bx.demo378 = null; if (bx.srv && bx.srv.o.demo378) parar378(bx); }
+        const parado = q && Math.abs(q._vx != null ? q._vx : (q._velocidade || 0)) < 0.3;
         if (bx.srv && (!q || q.id !== bx.srv.id || !parado)) { cancelar(st, bx, bx.srv.o); }
         if (!bx.srv && q && parado && precisa(st, q) && bx.feito !== q.id) { bx.srv = { id: q.id, o: q, t: 0, dur: duracao(st, q) }; toast(st.tipo === 'lava' ? '🧽 Lava-jato: lavagem automática iniciada — fique parado' : '🔧 Oficina: robôs ' + (q.veiculo && q.veiculo.queimado ? 'reconstruindo a carcaça' : 'reparando a lataria e o motor') + ' — fique parado', 2400); }
         if (bx.feito && (!q || q.id !== bx.feito)) bx.feito = null;
@@ -241,8 +242,17 @@
     });
   }
   function esconder(pts) { if (!pts || pts.userData.oculto) return; const a = pts.geometry.attributes.position; for (let i = 0; i < a.count; i++) a.setY(i, -50); a.needsUpdate = true; pts.userData.oculto = true; }
-  function cancelar(st, bx, q) { if (q) { q._servico = null; if (bx.elev) { q._ergue = 0; bx.elev.position.y = 0; } } bx.srv = null; toast(st.tipo === 'lava' ? '🧽 Lavagem interrompida (o carro saiu do lugar)' : '🔧 Reparo interrompido (o carro saiu do box)', 1800); }
+  /** [378ª] demonstração sem carro (E no posto): "Para objetos que deveriam ter algum funcionamento mecânico ou outro tipo, porém não tem": pórtico, escovas,
+   *  braços e elevador só trabalhavam com um carro parado no lugar certo. O "carro" da demonstração não existe no mapa e nada é gravado. */
+  function parar378(bx) { bx.demo378 = null; bx.srv = null; bx.feito = null; if (bx.elev) bx.elev.position.y = 0; }
+  function demonstrar(st, bx) { if (bx.srv) { if (bx.srv.o.demo378) parar378(bx); return; } const o = st.obj, p = mundoDe(o, bx.b.x, bx.b.z); bx.demo378 = { id: 'demo378', demo378: true, tipo: 'carro', x: p.x, y: p.z, veiculo: { dano: 60, sujeira: 100 }, largura: 4, profundidade: 1.8, altura: 1.5, _vx: 0 }; bx.srv = { id: 'demo378', o: bx.demo378, t: 0, dur: st.tipo === 'lava' ? 14 : 12 }; toast(st.tipo === 'lava' ? '🧽 Demonstração: o pórtico faz o ciclo de 14 s sem carro.' : '🔧 Demonstração: braços e elevador trabalham 12 s sem carro.', 2400); }
+  (function interagir() { const I = window.Interacao; if (!I || !I.registrar) { setTimeout(interagir, 400); return; }
+    I.registrar({ id: 'posto378', prioridade: 7, alvo(m, view) { const o = m.obj; if (!o || !/^(lava-jato|oficina-mecanica)$/.test(o.tipo) || m.dist > 9) return null; const eng = view && view._engine, P = eng && eng._odPostos; if (!P) return null; let st = null; P.forEach((g) => { const s = g.userData.odPosto; if (s && s.obj.id === o.id) st = s; }); if (!st) return null;
+      const l = m.ponto ? localDe(o, m.ponto.x, m.ponto.z) : { x: 0, z: 0 }, bx = st.boxes.slice().sort((a, b) => Math.hypot(a.b.x - l.x, a.b.z - l.z) - Math.hypot(b.b.x - l.x, b.b.z - l.z))[0]; if (!bx || (bx.srv && !bx.srv.o.demo378)) return null;
+      return { rotulo: bx.srv ? 'parar a demonstração' : st.tipo === 'lava' ? 'ligar a lavagem (demonstração)' : 'ligar os robôs do box (demonstração)', executar: () => demonstrar(st, bx) }; } }); })();
+  function cancelar(st, bx, q) { if (q && q.demo378) { parar378(bx); return; } if (q) { q._servico = null; if (bx.elev) { q._ergue = 0; bx.elev.position.y = 0; } } bx.srv = null; toast(st.tipo === 'lava' ? '🧽 Lavagem interrompida (o carro saiu do lugar)' : '🔧 Reparo interrompido (o carro saiu do box)', 1800); }
   function concluir(st, bx, q, ctrl) {
+    if (q.demo378) { parar378(bx); return; }
     q._servico = null; if (bx.elev) { q._ergue = 0; bx.elev.position.y = 0; } bx.srv = null; bx.feito = q.id;
     const gv = (patch, refazer) => (CS() ? CS().gravarVeic(q, patch, refazer) : (q.veiculo = Object.assign({}, q.veiculo || {}, patch)));
     if (st.tipo === 'lava') { gv({ sujeira: 0, lavadoEm: Date.now() }, false); toast('✨ Lava-jato: carro limpo (sujeira 0 %)', 2400); }

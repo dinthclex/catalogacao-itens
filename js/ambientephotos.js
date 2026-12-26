@@ -500,11 +500,14 @@ const AmbientePhotos = {
               <span id="ambphotos-caption-text">Sem nome</span>
               <span class="ic">✏️</span>
             </button>
+            <!-- [377ª] "Verifique o melhor lugar e o melhor jeito de apresentação para a quantidade de fotos": posição e total ao lado do nome,
+                 como nos visualizadores de fotos; não cobre a foto nem as miniaturas e continua à vista ao rolar a faixa -->
+            <span class="ambphotos-cont377 hidden" id="ambphotos-cont377"></span>
           </div>
           <button class="icon-btn" id="ambphotos-download-current" title="Baixar esta foto (arquivo de imagem)">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M6 11l6 6 6-6"/><path d="M5 21h14"/></svg>
           </button>
-          <!-- [304ª] "Deve ser ter um botão para exportar o json de uma foto específica (já há um botão para download da foto, porém é só a foto
+          <!-- "Deve ser ter um botão para exportar o json de uma foto específica (já há um botão para download da foto, porém é só a foto
                sem as informações nela)" — js/foto-json.js -->
           <button class="icon-btn" id="ambphotos-export-json" title="Exportar esta foto COM as informações dela (.json): nome, setor, marcações (📍) e os patrimônios marcados, medidas, traços e posição no mapa. Volta pelo 📁 Adicionar foto (aqui ou noutro aparelho).">⬇️<span style="font-size:11px;font-weight:700">.json</span></button>
           <!-- NOVO (03/09/2026), pedido verbatim: "Deve ser possível editar
@@ -956,6 +959,8 @@ const AmbientePhotos = {
     // vínculo de item pendente está ativo, então isto na prática nunca
     // deveria disparar — mas mantido como segunda trava, defensivo.
     if (this._pendingOrbItemId) return;
+    /* [362ª] "Os botões 'Apagar orb' e 'Mover orb' não devem ficar ativos ao mesmo tempo": ligar Adicionar/Apagar desliga Mover/Editar orb. */
+    try { const F = window.FotosEditar354; if (F && F.ST && /^orb/.test(F.ST.modo || '')) { F.ST.modo = null; F.ST.orbMovendo = null; F.marcar && F.marcar(); } } catch (er) { /* ignora */ }
     if (mode === 'orb') {
       this._placingOrb = !this._placingOrb;
       this._deletingOrb = false;
@@ -1160,6 +1165,7 @@ const AmbientePhotos = {
     const show = this._marcacoesPatrimonioVisiveis;
     this._overlayEl?.querySelector('#ambphotos-mode-orb')?.classList.toggle('hidden', !show);
     this._overlayEl?.querySelector('#ambphotos-mode-del')?.classList.toggle('hidden', !show);
+    try { window.FotosEditar354 && FotosEditar354.montar(); } catch (er) { /* ignora */ }   /* [362ª] Mover/Editar orb seguem o mesmo switch, na hora */
     if (!show && (this._placingOrb || this._deletingOrb)) {
       this._placingOrb = false;
       this._deletingOrb = false;
@@ -1535,11 +1541,41 @@ const AmbientePhotos = {
     el.id = 'ambphotos-pending-orb-banner';
     el.className = 'map-photo-placement-banner';
     el.innerHTML = `
-      <span>📍 Toque na foto onde este patrimônio está</span>
+      <span>📍 Toque na foto onde este patrimônio está (arraste para mover, roda ou pinça para zoom)</span>
+      <button type="button" class="btn sm" id="ambphotos-pending-orb-ok362" disabled title="Grava o orb no último ponto tocado na foto">✓ Confirmar posição</button>
       <button type="button" class="btn secondary sm" id="ambphotos-pending-orb-cancel" title="Cancelar a marcação — o patrimônio vai para um lugar de reserva na periferia do mapa, igual a 'deixar sem vínculo'">Cancelar</button>
     `;
     this._overlayEl.appendChild(el);
     el.querySelector('#ambphotos-pending-orb-cancel').onclick = () => this._cancelPendingOrbPlacement();
+    this._orbProposto362 = null;
+    el.querySelector('#ambphotos-pending-orb-ok362').onclick = () => this._confirmarOrbProposto362();
+  },
+
+  /** [362ª] liga o "✓ Confirmar posição" quando já há um ponto proposto. */
+  _atualizarBotaoConfirmar362() {
+    const b = this._overlayEl?.querySelector('#ambphotos-pending-orb-ok362');
+    if (b) b.disabled = !this._orbProposto362;
+  },
+
+  /** [362ª] grava o orb no último ponto tocado (o mesmo caminho de antes, em _placeOrbAt). */
+  async _confirmarOrbProposto362() {
+    const p = this._orbProposto362; if (!p || !this._pendingOrbItemId) return;
+    const s = this.worldToScreen(p.xNorm * this._imgW, p.yNorm * this._imgH);
+    this._confirmandoOrb362 = true;
+    try { await this._placeOrbAt(s.x, s.y); } finally { this._confirmandoOrb362 = false; this._orbProposto362 = null; }
+  },
+
+  /** [362ª] alfinete tracejado do ponto proposto (ainda não gravado). */
+  _drawOrbProposto362() {
+    const p = this._orbProposto362; if (!p || !this._pendingOrbItemId || !this._ctx) return;
+    const ctx = this._ctx, s = this.worldToScreen(p.xNorm * this._imgW, p.yNorm * this._imgH);
+    const k = this._canvas.width / (this._canvas.getBoundingClientRect().width || this._canvas.width);
+    ctx.save(); ctx.lineWidth = 2.5 * k; ctx.setLineDash([5 * k, 4 * k]); ctx.strokeStyle = '#fbbf24'; ctx.fillStyle = 'rgba(251,191,36,.28)';
+    ctx.beginPath(); ctx.arc(s.x, s.y, 14 * k, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
+    ctx.beginPath(); ctx.moveTo(s.x - 22 * k, s.y); ctx.lineTo(s.x - 8 * k, s.y); ctx.moveTo(s.x + 8 * k, s.y); ctx.lineTo(s.x + 22 * k, s.y);
+    ctx.moveTo(s.x, s.y - 22 * k); ctx.lineTo(s.x, s.y - 8 * k); ctx.moveTo(s.x, s.y + 8 * k); ctx.lineTo(s.x, s.y + 22 * k); ctx.stroke();
+    ctx.font = '600 ' + Math.round(12 * k) + 'px system-ui,sans-serif'; ctx.fillStyle = '#fde68a'; ctx.textAlign = 'center';
+    ctx.fillText('posição proposta', s.x, s.y - 28 * k); ctx.restore();
   },
 
   _hidePendingOrbBanner() {
@@ -1586,13 +1622,14 @@ const AmbientePhotos = {
       // de tentar carregar um <img> sem src.
       const src = p.thumbDataUrl || p.dataUrl || '';
       return `
-      <div class="ambphoto-thumb ${p.id === this._current?.id ? 'active' : ''}" data-id="${p.id}" title="${Utils.escapeHtml(p.nome || 'Sem nome')}${src ? '' : ' (sem foto anexada ainda)'}">
+      <div class="ambphoto-thumb ${p.id === this._current?.id ? 'active' : ''}${String(p.id) === this._baixada377 ? ' ambphoto-thumb--baixada' : ''}" data-id="${p.id}" title="${Utils.escapeHtml(p.nome || 'Sem nome')}${src ? '' : ' (sem foto anexada ainda)'}">
         ${src ? `<img src="${src}" alt="${Utils.escapeHtml(p.nome || 'Foto do ambiente')}">` : `<div class="ambphoto-thumb-placeholder" aria-label="Câmera sem foto anexada">📷</div>`}
         ${p.orbs?.length ? `<span class="ambphoto-thumb-count">📍${p.orbs.length}</span>` : ''}
         <button type="button" class="ambphoto-thumb-del" data-id="${p.id}" title="Excluir esta foto (e os orbs marcados nela)">✕</button>
       </div>
     `;
     }).join('');
+    this._atualizarContagem377();
     empty?.classList.toggle('hidden', this._photos.length > 0);
     strip.classList.toggle('hidden', this._photos.length === 0);
     this._overlayEl?.querySelector('#ambphotos-controls')?.classList.toggle('hidden', this._photos.length === 0);
@@ -1869,10 +1906,22 @@ const AmbientePhotos = {
     const text = this._overlayEl?.querySelector('#ambphotos-caption-text');
     if (!caption || !text) return;
     caption.classList.toggle('hidden', !this._current);
+    this._atualizarContagem377();
     if (!this._current) return;
     const temNome = !!this._current.nome;
     text.textContent = temNome ? this._current.nome : 'Sem nome — toque para nomear';
     caption.classList.toggle('is-empty', !temNome);
+  },
+
+  _atualizarContagem377() {
+    const c = this._overlayEl?.querySelector('#ambphotos-cont377'); if (!c) return;
+    const A = this._photos || [], P = this._photosPatrimonio || [], id = this._current && this._current.id;
+    let i = A.findIndex((p) => p.id === id), n = A.length, de = 'deste ambiente';
+    if (i < 0) { const j = P.findIndex((p) => p.id === id); if (j >= 0) { i = j; n = P.length; de = 'de patrimônio'; } }
+    c.classList.toggle('hidden', !n); if (!n) return;
+    const nf = (x) => x.toLocaleString('pt-BR'), tx = i >= 0 ? `${nf(i + 1)} / ${nf(n)}` : nf(n);
+    if (c.textContent !== tx) c.textContent = tx;
+    c.title = (i >= 0 ? `Foto ${nf(i + 1)} de ${nf(n)} ${de}` : `${nf(n)} fotos ${de}`) + (P.length && de === 'deste ambiente' ? ` (e mais ${nf(P.length)} de patrimônio)` : '');
   },
 
   /** NOVO (03/09/2026) — troca o rótulo/título do botão "🗺️" conforme a
@@ -1957,10 +2006,21 @@ const AmbientePhotos = {
    *  padrão, para ambos, é JPG." `ext` já vem validado por `MapConfig`
    *  (sempre 'jpg'|'png'|'webp' — ver DEFAULTS lá). */
   _photoFileName(photo, index, ext = 'jpg') {
-    const base = (photo.nome || `foto-${index + 1}`).trim()
-      .normalize('NFD').replace(/[\u0300-\u036f]/g, '') // remove acentos
-      .replace(/[^a-zA-Z0-9\- _]/g, '').replace(/\s+/g, '-') || `foto-${index + 1}`;
-    return `${base}.${ext}`;
+    return `${this._nomeArquivo377(photo.nome, `foto-${index + 1}`)}.${ext}`;
+  },
+
+  /** [377ª] "Ao se definir um nome para uma foto, por exemplo, 'bios, ESC', está sendo baixado como 'bios-ESC'. Deve ser conforme o nome dado
+   *  [...] com as devidas adaptações sobre caracteres reservados (como '\\', '/', '|' etc)." — CAUSA: tudo que não fosse letra sem acento, número,
+   *  hífen ou espaço era apagado, e os espaços viravam hífen. Agora só mudam os caracteres que o Windows não aceita em nome de arquivo
+   *  (\\ / : * ? " < > | e os de controle), o ponto ou espaço no fim e os nomes reservados do sistema (CON, NUL, COM1…).
+   *  Configurações 2D › Fotos › "Nome do arquivo": fotoNome377 'igual' (padrão) ou 'simples' (sem acento, com hífens) e fotoSubst377. */
+  _nomeArquivo377(nome, reserva) {
+    const c = (typeof MapConfig !== 'undefined' && MapConfig._cache) || {}, sb = ['-', '_', ' ', ''].includes(c.fotoSubst377) ? c.fotoSubst377 : '-';
+    let s = String(nome || '').trim(); if (!s) return reserva;
+    if (c.fotoNome377 === 'simples') return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9\- _]/g, '').replace(/\s+/g, '-') || reserva;
+    s = s.replace(/[\u0000-\u001f\u007f\u200e\u200f\u202a-\u202e]/g, '').replace(/[\\/:*?"<>|]/g, sb).replace(/ {2,}/g, ' ').slice(0, 180).replace(/[. ]+$/, '').trim();
+    if (/^(con|prn|aux|nul|com\d|lpt\d)$/i.test(s.split('.')[0])) s = '_' + s;
+    return s || reserva;
   },
 
   /** Reconverte um dataURL (sempre gravado como JPEG no banco, ver captura
@@ -2005,6 +2065,19 @@ const AmbientePhotos = {
     document.body.appendChild(a);
     a.click();
     a.remove();
+    this._marcarBaixada377(this._current.id);
+  },
+
+  /** [377ª] "Logo que a foto selecionada é baixada, deve receber um destaque especial suave a sua miniatura (indicando que foi baixada). Ao clicar
+   *  dentro da tela do navegador ou ao perder o foco, o destaque deve ser desfeito." */
+  _marcarBaixada377(id) {
+    if (this._soltarBaixada377) this._soltarBaixada377();
+    const pintar = (on) => this._overlayEl?.querySelectorAll('.ambphoto-thumb').forEach((t) => t.classList.toggle('ambphoto-thumb--baixada', on && t.dataset.id === String(id)));
+    this._baixada377 = String(id); pintar(true);
+    const tirar = () => { clearTimeout(t0); document.removeEventListener('pointerdown', tirar, true); window.removeEventListener('blur', tirar); this._baixada377 = null; this._soltarBaixada377 = null; pintar(false); };
+    /* o próprio clique em baixar e a barra de downloads que abre em seguida não contam */
+    const t0 = setTimeout(() => { document.addEventListener('pointerdown', tirar, true); window.addEventListener('blur', tirar); }, 350);
+    this._soltarBaixada377 = tirar;
   },
 
   async _downloadAllPhotosZip() {
@@ -2020,9 +2093,11 @@ const AmbientePhotos = {
         const p = this._photos[i];
         let nome = this._photoFileName(p, i, ext);
         // evita sobrescrever se duas fotos tiverem o mesmo nome
-        let n = 2;
-        while (usados.has(nome)) { nome = nome.replace(new RegExp(`\\.${ext}$`), `-${n}.${ext}`); n++; }
-        usados.add(nome);
+        /* [377ª] "bios-Advanced-2-3-4.jpg [...] Deveria seguir o padrão 'bios-Advanced (2).jpg'" — o sufixo era somado ao nome que já tinha
+           sufixo; agora sai sempre do nome da foto. Maiúsculas e minúsculas contam como iguais (é assim no Windows). */
+        const raiz = nome.slice(0, -(ext.length + 1)); let n = 2;
+        while (usados.has(nome.toLowerCase())) { nome = `${raiz} (${n}).${ext}`; n++; }
+        usados.add(nome.toLowerCase());
         const outDataUrl = await this._reencodePhotoDataUrl(p.dataUrl, ext);
         const base64 = (outDataUrl || '').split(',')[1] || '';
         if (base64) zip.file(nome, base64, { base64: true });
@@ -2031,7 +2106,7 @@ const AmbientePhotos = {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `fotos-${(this._map?.nome || 'ambiente').trim().replace(/\s+/g, '-')}.zip`;
+      a.download = `${this._nomeArquivo377('Fotos - ' + ((this._map?.nome || '').trim() || 'ambiente'), 'fotos')}.zip`;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -2255,6 +2330,7 @@ const AmbientePhotos = {
 
     this._drawResolutionLabel();
     (this._current?.orbs || []).forEach((orb) => this._drawOrb(orb));
+    this._drawOrbProposto362();   /* [362ª] ponto proposto do vínculo pendente */
     // "📏 Medidas" (pedido do usuário, 26/08/2026) — só desenha (medidas
     // salvas + rascunho em progresso) com a ferramenta ligada; desligada,
     // nem os botões nem as retas aparecem (ver _toggleMedidasVisiveis).
@@ -2873,6 +2949,15 @@ const AmbientePhotos = {
     }
     const xNorm = Utils.clamp(world.x / this._imgW, 0, 1);
     const yNorm = Utils.clamp(world.y / this._imgH, 0, 1);
+    /* [362ª] NOVO — pedido verbatim: "Atualmente o primeiro clique já define a posição do orb. Deve ter algum botão de confirmação para o
+       último ponto clicado na foto (que será a posição definitiva do orb)." No vínculo pendente, cada toque só MOSTRA o ponto proposto
+       (alfinete tracejado); o "✓ Confirmar posição" da faixa grava o último ponto tocado. */
+    if (this._pendingOrbItemId && !this._confirmandoOrb362) {
+      this._orbProposto362 = { xNorm, yNorm };
+      this._atualizarBotaoConfirmar362();
+      this.render();
+      return;
+    }
     // Vínculo pendente de um item recém-cadastrado (ver
     // enterOrbPlacementForItem): usa o item JÁ DECIDIDO direto, sem abrir o
     // seletor normal — é um fluxo de "marcar UM orb pra ESTE item e sair".
@@ -3003,6 +3088,7 @@ const AmbientePhotos = {
     const pointers = new Map();
     let dragging = false, lastX = 0, lastY = 0;
     let pinchStartDist = 0, pinchStartZoom = 1;
+    let panMoveu362 = false;   /* [362ª] o dedo/mouse moveu além da tolerância (arraste/pinça) desde o pointerdown */
     // Toque e segure num orb (sem mover o dedo) abre as opções de trocar/
     // remover a associação — mesma ideia de "long press" comum em apps de
     // fotos/mapas. Só é armado com 1 dedo só, e é cancelado assim que o dedo
@@ -3129,7 +3215,11 @@ const AmbientePhotos = {
       // não deve também mover a foto. Mas o botão do MEIO do mouse sempre
       // move a foto (pan), mesmo com "Adicionar/Apagar orb" ativo — sem essa
       // exceção, dava pra mover a foto só saindo do modo de marcar orb.
-      if ((this._placingOrb || this._deletingOrb) && e.button !== 1) return;
+      /* [362ª] MUDADO — pedido verbatim: "ao 'vincular em uma posição em uma foto', já com a foto selecionada, deve ser possível dar zoom com a
+         pinça de dedos (no celular). Tanto no pc quanto na versão para celular, deve ser possível mover e dar zoom na foto." Antes, com
+         "Adicionar/Apagar orb" ligado, o toque/clique esquerdo saía daqui (só o botão do meio movia a foto) e a pinça nunca começava.
+         Agora arrastar move a foto e dois dedos dão zoom também nesses modos; só um toque PARADO marca/apaga (o arraste liga
+         `_suppressNextClick` ao soltar — ver `panMoveu362` em endPointer). */
       if (e.button !== 0 && e.button !== 1 && e.pointerType !== 'touch') return;
       if (e.button === 1) e.preventDefault();
       canvas.setPointerCapture(e.pointerId);
@@ -3138,8 +3228,10 @@ const AmbientePhotos = {
         dragging = true; lastX = e.clientX; lastY = e.clientY;
         pressStartX = e.clientX; pressStartY = e.clientY; pressPointerId = e.pointerId;
         cancelLongPress();
-        pressTimer = setTimeout(() => { pressTimer = null; this._triggerLongPress(pressStartX, pressStartY); }, LONG_PRESS_MS);
+        panMoveu362 = false;
+        if (!(this._placingOrb || this._deletingOrb)) pressTimer = setTimeout(() => { pressTimer = null; this._triggerLongPress(pressStartX, pressStartY); }, LONG_PRESS_MS);
       } else if (pointers.size === 2) {
+        panMoveu362 = true;   /* [362ª] pinça nunca vira toque de marcar orb */
         dragging = false;
         cancelLongPress(); // 2º dedo chegou — não é mais um toque e segure com 1 dedo só
         const pts = [...pointers.values()];
@@ -3269,6 +3361,7 @@ const AmbientePhotos = {
         return;
       }
       if (!dragging) return;
+      if (Math.hypot(e.clientX - pressStartX, e.clientY - pressStartY) > MOVE_TOLERANCE_PX) panMoveu362 = true;
       const dx = e.clientX - lastX, dy = e.clientY - lastY;
       lastX = e.clientX; lastY = e.clientY;
       this._view.cx -= dx / this._view.zoom;
@@ -3330,8 +3423,20 @@ const AmbientePhotos = {
         this.render();
         return;
       }
+      /* [368ª] pedido: "na versão de celular, está tendo que tocar duas vezes na tela para inserir cada ponto da medida [...] deveria ser no
+         primeiro toque". O ponto só era marcado no "click" que o navegador gera depois do toque — e o celular não gera esse click quando o
+         dedo escorrega uns pixels (vira arraste; e o arraste ainda deixava um aviso "ignorar o próximo clique" preso, que engolia o toque
+         seguinte). Agora, com uma ferramenta de marcar ligada, o toque parado (até 24 px) marca NA HORA, aqui no soltar do dedo. */
+      if (e.type === 'pointerup' && e.pointerType === 'touch' && e.pointerId === pressPointerId && pointers.size === 1 && !this._suppressNextClick
+        && (this._placingMedida || this._placingTraco || this._placingOrb || this._deletingMedida || this._deletingTraco || this._deletingOrb)
+        && Math.hypot(e.clientX - pressStartX, e.clientY - pressStartY) <= 24) {
+        panMoveu362 = false;
+        try { this._onCanvasClick({ clientX: pressStartX, clientY: pressStartY }); } catch (er) { console.warn(er); }
+        this._suppressNextClick = true;   /* (o click do navegador, se vier, não marca de novo) */
+      }
       if (e.pointerId === pressPointerId) cancelLongPress();
       pointers.delete(e.pointerId);
+      if (panMoveu362 && pointers.size === 0) { this._suppressNextClick = true; panMoveu362 = false; }   /* [362ª] arrastou/pinçou: não marca orb ao soltar */
       pinchStartDist = 0;
       if (pointers.size === 1) {
         const [p] = pointers.values();
@@ -3373,4 +3478,12 @@ const AmbientePhotos = {
   },
 };
 
+/* [368ª] "ignorar o próximo clique" vale só para o clique que vem logo em seguida (até 0,7 s): antes ficava preso quando o navegador não gerava
+   o clique (arraste no celular) e engolia o toque seguinte — "tem que tocar duas vezes". */
+Object.defineProperty(AmbientePhotos, '_suppressNextClick', {
+  configurable: true, enumerable: false,
+  get() { return !!this.__sup368 && (performance.now() - (this.__supT368 || 0)) < 700; },
+  set(v) { this.__sup368 = !!v; this.__supT368 = performance.now(); },
+});
+document.addEventListener('pointerup', () => { if (AmbientePhotos.__sup368) AmbientePhotos.__supT368 = performance.now(); }, true);   /* (conta a partir do soltar) */
 window.AmbientePhotos = AmbientePhotos;

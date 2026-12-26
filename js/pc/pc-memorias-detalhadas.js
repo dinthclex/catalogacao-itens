@@ -15,6 +15,8 @@
  *   DDR3      240    120       1,00 mm   30,00 mm  1,5 V    1 entalhe (48–49) — mesmo nº de pinos do DDR2, chave em outro lugar
  *   DDR4      288    144       0,85 mm   31,25 mm  1,2 V    1 entalhe perto do centro; borda dos contatos CURVA (o meio desce ~0,5 mm)
  *   DDR5      288    144       0,85 mm   31,25 mm  1,1 V    1 entalhe perto do centro, em outro ponto; PMIC (regulador) soldado no pente
+ *   DDR5 SO-  262    131       0,50 mm   30,00 mm  1,1 V    o pente curto dos notebooks e mini PCs: 69,6 mm de comprimento ([378ª])
+ *   DIMM
  *   (* SIMM: os contatos dos dois lados são o mesmo sinal — "single in-line")
  * O pente: placa de circuito (1,27 mm) com o contorno de verdade (entalhe da chave, chanfros de baixo, recortes das travas nas pontas), os
  * contatos dourados contados um a um (textura com cada dedo), os chips de memória (TSOP-II com as perninhas nos SDRAM/DDR; FBGA sem pernas
@@ -36,11 +38,12 @@
     DDR4: { C: 133.35, H: 31.25, porLado: 144, passo: 0.85, ent: [72], desloc: -1.6, curva: 0.5, travas: 'quadrada', contato: 3.3, chip: 'fbga', ouro: true, v: '1,2 V' },
     DDR5: { C: 133.35, H: 31.25, porLado: 144, passo: 0.85, ent: [72], desloc: 0.9, curva: 0.5, travas: 'quadrada', contato: 3.3, chip: 'fbga', ouro: true, pmic: true, v: '1,1 V' },
   };
+  GEN['DDR5 SO-DIMM'] = { C: 69.6, H: 30.0, porLado: 131, passo: 0.5, ent: [77], travas: 'meia', contato: 2.6, chip: 'fbga', ouro: true, pmic: true, v: '1,1 V', chips: 4 };   /* [378ª] */
   const ESP = 1.27;   /* espessura da placa (mm) */
   const _tx = {}, _mt = {};
   function tex(T, chave, w, h, desenhar) { if (_tx[chave] && _tx[chave]._T === T) return _tx[chave]; const cv = document.createElement('canvas'); cv.width = w; cv.height = h; desenhar(cv.getContext('2d'), w, h); const t = new T.CanvasTexture(cv); if (T.SRGBColorSpace) t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; t.userData = { compartilhado: true }; t._T = T; _tx[chave] = t; return t; }
   function mat(T, chave, criar) { if (_mt[chave] && _mt[chave]._T === T) return _mt[chave]; const m = criar(); m.userData.compartilhado = true; m._T = T; _mt[chave] = m; return m; }
-  const geracao = (it) => GEN[it && it.tipo] || GEN.DDR4;
+  const geracao = (it) => GEN[it && it.forma === 'sodimm' ? 'DDR5 SO-DIMM' : it && it.tipo] || GEN.DDR4;
   /** posição (mm, a partir do centro do pente; + = lado do último contato) de cada entalhe */
   function entalhes(G) {
     const vao = 2.0, n = G.porLado, larg = (n - 1) * G.passo + G.ent.length * vao, ini = -larg / 2;
@@ -125,11 +128,11 @@
     const hC = G.contato * MM;
     [0, 1].forEach((lado) => { const k = lado ? -1 : 1, pl = new T.Mesh(new T.PlaneGeometry(C - 1.6 * MM, Hh - hC - 1.4 * MM), new T.MeshLambertMaterial({ map: texPlaca(T, G, it, lado) })); pl.rotation.z = Math.PI / 2; if (lado) pl.rotation.y = Math.PI; pl.position.set(-(hC + (Hh - hC - 1.4 * MM) / 2 + 0.2 * MM), 0, k * (e / 2 + 0.03 * MM)); g.add(pl); });
     /* contatos dos dois lados (cada dedo desenhado; vãos dos entalhes transparentes) */
-    const tc = texContatos(T, G, it.tipo), mc = new T.MeshPhongMaterial({ map: tc, alphaTest: 0.5, transparent: false, specular: G.ouro ? 0xffe9a8 : 0xffffff, shininess: 70, side: T.DoubleSide });
+    const tc = texContatos(T, G, it.forma === 'sodimm' ? 'DDR5S' : it.tipo), mc = new T.MeshPhongMaterial({ map: tc, alphaTest: 0.5, transparent: false, specular: G.ouro ? 0xffe9a8 : 0xffffff, shininess: 70, side: T.DoubleSide });
     [-1, 1].forEach((k) => { const pl = new T.Mesh(new T.PlaneGeometry(C, hC), mc); pl.rotation.z = Math.PI / 2; if (k < 0) pl.rotation.y = Math.PI; pl.position.set(-hC / 2 - (G.curva ? 0 : 0), 0, k * (e / 2 + 0.04 * MM)); g.add(pl); });
     if (opc.semChips) return G;
     /* chips de memória: lado de cima (z+) e, nos pentes de dupla face, também o de baixo */
-    const nLados = ladosDe(it), n = it.chips || (G.chip === 'soj' ? (it.tipo === 'SIMM30' ? 3 : 8) : 8), ecc = !!it.ecc, nT = n + (ecc ? 1 : 0);
+    const nLados = ladosDe(it), n = it.chips || G.chips || (G.chip === 'soj' ? (it.tipo === 'SIMM30' ? 3 : 8) : 8), ecc = !!it.ecc, nT = n + (ecc ? 1 : 0);
     const dims = G.chip === 'tsop' ? [22.2, 10.2, 1.0] : it.tipo === 'SIMM30' ? [8.5, 17.1, 2.6] : it.tipo === 'SIMM72' ? [9.5, 10.5, 2.6] : (it.tipo === 'DDR2' ? [11.5, 10.0, 1.1] : [10.5, 9.0, 1.1]);
     const yC = -(hC + 2.0 * MM + dims[0] * MM / 2 + (G.chip === 'tsop' ? 0 : 1.5 * MM)), corpo = [], leads = [];
     const largura = (C - 14 * MM), passoC = nT > 1 ? largura / (nT - 1) : 0;

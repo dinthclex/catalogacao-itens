@@ -31,6 +31,17 @@
   }
   function descartarProxy(pr) { if (!pr) return; (pr.malhas || []).forEach((m) => { if (m.parent) m.parent.remove(m); try { m.geometry.dispose(); } catch (e) { /* ignora */ } }); pr.malhas = []; pr.pronto = false; }
 
+  /* [378ª] "verificar se estão funcionando": a célula distante que ficava sem nenhuma peça (o último objeto grande dela excluído) saía da conta e
+     a malha fundida continuava desenhada: excluir de longe uma laje, uma torre ou um tanque deixava a imagem dele no lugar. A malha sai junto; a
+     de peças só descarregadas pela distância (SceneStreamer) fica, porque é ela que as mostra de longe. */
+  function soltarVazia(cache, k) {
+    const pr = cache.get(k); if (!pr || !pr.pronto) return; let excluida = false;
+    pr.membros.forEach((t) => { if (!t.parent && !(t.userData && t.userData.descarregado378)) excluida = true; });
+    if (excluida) { descartarProxy(pr); cache.delete(k); }
+  }
+
+  R.soltarVazias = (eng) => { const c = eng._hlodCache; if (c) [...c.keys()].forEach((k) => soltarVazia(c, k)); };
+
   /** portas/janelas (nós de topo) da célula e a assinatura delas (muda quando entra/sai uma peça) */
   function detsDe(ce) {
     if (ce._dets) return ce._dets; const L = []; let h = 7;
@@ -47,10 +58,14 @@
   R.quadro = function (eng, G, rd, camera) {
     const RC = G.RC; if (!eng._group) return null;
     if (!RC.hlod || !RC.ativo || !window.Assador || !Assador._fusao) { if (eng._hlodCache) eng._hlodCache.forEach((pr) => pr.malhas.forEach((m) => { m.visible = false; })); return null; }
+    /* [378ª] com a célula única (js/celula-unica-378.js) o que está longe já sai fundido e simplificado: a malha daqui desenhava as mesmas portas e janelas
+       DE NOVO (18 chamadas e 14 mil triângulos por quadro no mapa grande) e ainda gastava o processador para montá-la */
+    if (window.CelulaUnica378 && CelulaUnica378.ativa(eng)) { if (eng._hlodCache && eng._hlodCache.size) R.descartarTudo(eng); if (eng._hlodFila) eng._hlodFila.length = 0; return null; }
     raiz(eng); const cache = eng._hlodCache, fila = eng._hlodFila;
     let prontas = 0, nm = 0, longe = 0;
+    if (eng._hlodGrade !== G) { eng._hlodGrade = G; if (cache.size) { const vivas = new Set(G.cels.map((c) => c.k)); [...cache.keys()].forEach((k) => { if (!vivas.has(k)) soltarVazia(cache, k); }); } }
     for (let i = 0; i < G.cels.length; i++) {
-      const ce = G.cels[i], dets = detsDe(ce); if (!dets.length) { ce.proxy = null; continue; }
+      const ce = G.cels[i], dets = detsDe(ce); if (!dets.length) { ce.proxy = null; soltarVazia(cache, ce.k); continue; }
       let pr = cache.get(ce.k);
       /* entrou/saiu peça na célula (o cenário ainda chegando em lotes, objeto novo/apagado): a malha fundida atual continua valendo para as
          peças que ela já tem (as novas aparecem pelos originais) e a célula é refeita em segundo plano; a troca é feita de uma vez */
@@ -148,22 +163,51 @@
      desenho só durante o render. O número de luzes não muda mais → nenhum shader recompila por causa de luz. (Sombra de luz pontual
      não é copiada: a pontual faz 6 passadas de sombra.) */
   const cfg = () => (window.MapConfig && MapConfig._cache) || {};
-  function poolAplicar(eng, camera) {
+  /* [378ª] O MESMO PARA OS FOCOS (faróis, refletores, holofotes). Medido no mapa dos objetos animados: ao escurecer, 6 caminhões acendiam 12 faróis, e CADA
+   * PIXEL da cena passava a somar 12 luzes de foco (uma célula ia de 12 para 36 ms) — além de recompilar todos os shaders a cada farol que acendia. Só entram
+   * na cena os focos mais perto da câmera: 4, ou 2 no desenho por software (0 = todos). Foco com sombra ou com imagem projetada continua como está. */
+  function nFocos(eng) { const c = cfg().poolFocos378; if (c != null && c !== '' && Number.isFinite(+c)) return Math.max(0, Math.min(12, Math.round(+c))); try { return window.CelulaUnica378 && CelulaUnica378.ativa(eng) ? 2 : 4; } catch (e) { return 4; } }
+  /* [378ª] "travadinhas": o número de luzes ainda mudava, e cada mudança recompila todos os shaders que estão à vista (medido: até 1,7 s parado na primeira
+   * volta da câmera no mapa com um de cada objeto). Três causas: (1) luz com intensidade 0 continuava na cena — LED, pisca-pisca e lâmpada que apaga mudavam
+   * a conta, e cada uma ainda custava uma volta do laço de luzes por pixel; (2) a luz de um objeto recém-montado, ou de um bloco que voltava a aparecer, só
+   * entrava na lista na varredura seguinte (até 2 s); (3) o aquecedor de shaders compilava com TODAS as luzes da cena e o quadro desenhava com as do pool: o
+   * trabalho dele não servia. Agora toda luz listada sai do desenho, acesa ou não; nó novo é examinado no mesmo quadro; e renderer.compile usa o pool. */
+  function guardarLuz(P, x) { if (x.isPointLight) { if (!x.userData.poolLuz) P.pts.add(x); } else if (x.isSpotLight && !x.userData.poolLuz) P.fcs.add(x); }
+  function luzesNovas(P, pai) {
+    const ch = pai && pai.children; if (!ch || !ch.length) return; const k = ch.length + ':' + ch[ch.length - 1].id; if (P.chaves.get(pai) === k) return; P.chaves.set(pai, k);
+    for (let i = ch.length - 1; i >= 0; i--) { const n = ch[i]; if (P.vistos.has(n)) continue; P.vistos.add(n); if (n !== P.grupo) n.traverse((x) => { if (x.isLight) guardarLuz(P, x); }); }
+  }
+  function poolFocos(P, T, sc, cp, vis) {
+    const esc = []; if (!P.nf) return esc; const F = P.listaF, cand = []; for (let i = 0; i < F.length; i++) { const l = F[i]; if (l.castShadow || l.map || !vis(l)) continue; l.visible = false; esc.push(l); if (!(l.intensity > 0)) continue; l.getWorldPosition(P.wp); cand.push({ l, x: P.wp.x, y: P.wp.y, z: P.wp.z, d: (P.wp.x - cp.x) ** 2 + (P.wp.y - cp.y) ** 2 + (P.wp.z - cp.z) ** 2 }); }
+    if (cand.length && !P.focos.length) for (let i = 0; i < P.nf; i++) { const s = new T.SpotLight(0xffffff, 0, 10, 0.5, 0.5, 2); s.name = 'poolFoco'; s.userData.poolLuz = true; s.target.name = 'poolFocoAlvo'; sc.add(s, s.target); P.focos.push(s); }
+    cand.sort((a, b) => a.d - b.d); for (let i = 0; i < P.focos.length; i++) { const p = P.focos[i], c = cand[i]; if (!c) { p.intensity = 0; continue; } const l = c.l; p.position.set(c.x, c.y, c.z); l.target.getWorldPosition(p.target.position); p.color.copy(l.color); p.intensity = l.intensity; p.distance = l.distance; p.angle = l.angle; p.penumbra = l.penumbra; p.decay = l.decay; }
+    R.estat.focosPool = Math.min(P.nf, cand.length); R.estat.focosCandidatos = cand.length; return esc;
+  }
+  function poolAplicar(eng, camera, outra) {   /* [378ª] outra = desenho feito por outra câmera (CFTV, drone, robô): valem as luzes perto DELA */
     const N = Math.max(0, Math.min(16, Math.round(cfg().poolLuzes != null ? +cfg().poolLuzes : 6) || 0)), T = eng.THREE, sc = eng.scene;
     let P = eng._pool;
-    if (P && (P.n !== N || P.sc !== sc)) { P.luzes.forEach((l) => { if (l.parent) l.parent.remove(l); }); P = eng._pool = null; }
+    if (P && (P.n !== N || P.sc !== sc || P.nf !== nFocos(eng))) { P.luzes.concat(P.focos).forEach((l) => { if (l.target && l.target.parent) l.target.parent.remove(l.target); if (l.parent) l.parent.remove(l); }); P = eng._pool = null; }
     if (!N || !sc || !T) return null;
-    if (!P) { P = eng._pool = { n: N, sc, luzes: [], lista: [], t: 0, wp: new T.Vector3() }; for (let i = 0; i < N; i++) { const l = new T.PointLight(0xffffff, 0, 10, 2); l.name = 'poolLuz'; l.userData.poolLuz = true; l.castShadow = false; sc.add(l); P.luzes.push(l); } }
-    const ag = performance.now();
-    if (ag - P.t > 2000) { P.t = ag; const L = []; sc.traverseVisible((x) => { if (x.isPointLight && !x.userData.poolLuz) L.push(x); }); P.lista = L; }
-    const vis = (n) => { for (let a = n; a; a = a.parent) if (a.visible === false) return false; return true; };
-    const cp = (eng.camera3 && eng.camera3.position) || camera; const cand = [];
-    for (let i = 0; i < P.lista.length; i++) { const l = P.lista[i]; if (!(l.intensity > 0) || !vis(l)) continue; l.getWorldPosition(P.wp); cand.push({ l, x: P.wp.x, y: P.wp.y, z: P.wp.z, d: (P.wp.x - cp.x) ** 2 + (P.wp.y - cp.y) ** 2 + (P.wp.z - cp.z) ** 2 }); }
-    if (!cand.length && !P.usadas) return null;   /* nenhuma luz pontual: as N do pool ficam com intensidade 0 (o número não muda) */
+    if (!P) { P = eng._pool = { n: N, nf: nFocos(eng), sc, luzes: [], focos: [], lista: [], listaF: [], t: 0, nD: 0, wp: new T.Vector3(), pts: new Set(), fcs: new Set(), vistos: new WeakSet(), chaves: new WeakMap(), grupo: eng._group }; for (let i = 0; i < N; i++) { const l = new T.PointLight(0xffffff, 0, 10, 2); l.name = 'poolLuz'; l.userData.poolLuz = true; l.castShadow = false; sc.add(l); P.luzes.push(l); } }
+    /* [378ª] CAUSA de 319 programas de shader compilados ao entrar num andar da torre (10,5 s dos 40 s medidos): a lista era refeita só a cada 2 s,
+       então toda luminária que ENTRAVA na cena (montagem por quadro) ficava até 2 s fora do pool e mudava o número de luzes (7, 9, 15… 35), e as
+       luzes com brilho 0 nunca saíam. Agora o que entra no grupo é olhado no mesmo quadro (só os nós novos) e a luz apagada também sai do desenho. */
+    const ag = performance.now(), nD = (eng._dynamicLights || []).length;
+    P.grupo = eng._group; const np0 = P.pts.size, nf0 = P.fcs.size; luzesNovas(P, sc); luzesNovas(P, eng._group);
+    if (ag - P.t > 2000 || nD !== P.nD) { P.t = ag; P.nD = nD; sc.traverse((x) => { if (x.isLight) guardarLuz(P, x); }); const fora = (l) => { let r = l; while (r.parent) r = r.parent; return r !== sc; }; [P.pts, P.fcs].forEach((S) => S.forEach((l) => { if (fora(l)) S.delete(l); })); P.lista = [...P.pts]; P.listaF = [...P.fcs]; }
+    else if (P.pts.size !== np0 || P.fcs.size !== nf0) { P.lista = [...P.pts]; P.listaF = [...P.fcs]; }
+    /* [376ª] "alguns renders ficaram com a luz da vela": a lista de luzes só é refeita a cada 2 s; na Galeria a cena seguinte já estava montada e a
+       vela da cena anterior (Vela vem logo antes de Verdura na ordem alfabética), fora da cena mas ainda na lista, continuava iluminando. Só vale a
+       luz que ainda está pendurada NESTA cena. */
+    const vis = (n) => { let r = n; for (let a = n; a; a = a.parent) { if (a.visible === false) return false; r = a; } return r === sc; };
+    const cp = (outra && camera && camera.position) || (eng.camera3 && eng.camera3.position) || camera; const cand = [], escondidas = [];
+    for (let i = 0; i < P.lista.length; i++) { const l = P.lista[i]; if (!vis(l)) continue; if (!(l.intensity > 0)) { l.visible = false; escondidas.push(l); continue; } l.getWorldPosition(P.wp); cand.push({ l, x: P.wp.x, y: P.wp.y, z: P.wp.z, d: (P.wp.x - cp.x) ** 2 + (P.wp.y - cp.y) ** 2 + (P.wp.z - cp.z) ** 2 }); }
+    const focos = poolFocos(P, T, sc, cp, vis); for (let i = 0; i < focos.length; i++) escondidas.push(focos[i]);
+    if (!cand.length && !P.usadas) return escondidas.length ? escondidas : null;   /* nenhuma luz pontual: as N do pool ficam com intensidade 0 (o número não muda) */
     cand.sort((a, b) => a.d - b.d);
     for (let i = 0; i < N; i++) { const p = P.luzes[i], c = cand[i]; if (c) { p.position.set(c.x, c.y, c.z); p.color.copy(c.l.color); p.intensity = c.l.intensity; p.distance = c.l.distance; p.decay = c.l.decay; } else p.intensity = 0; }
     P.usadas = cand.length;
-    const escondidas = []; for (let i = 0; i < cand.length; i++) { const l = cand[i].l; l.visible = false; escondidas.push(l); }
+    for (let i = 0; i < cand.length; i++) { const l = cand[i].l; l.visible = false; escondidas.push(l); }
     R.estat.luzesPool = Math.min(N, cand.length); R.estat.luzesCandidatas = cand.length;
     return escondidas;
   }
@@ -183,15 +227,39 @@
     }
   }
   R.raizesEstaticas = raizesEstaticas;
+  /** [378ª] roda fn com a cena no mesmo estado de luzes em que o quadro é desenhado (js/desempenho.js: primeiro desenho de cada combinação) */
+  R.comPool = function (eng, fn) { let esc = null; try { esc = poolAplicar(eng, eng.camera3); } catch (e) { /* segue com as luzes da cena */ } const q = eng._poolDentro; eng._poolDentro = true; try { return fn(); } finally { eng._poolDentro = q; if (esc) for (let i = 0; i < esc.length; i++) esc[i].visible = true; } };
   function instalarPool() {
     const E = window.Engine3D; if (!E || !E.prototype || typeof E.prototype._presentFrame !== 'function') return false;
     if (E.prototype._poolInst) return true; E.prototype._poolInst = true;
     const f = E.prototype._presentFrame;
     E.prototype._presentFrame = function () {
       try { raizesEstaticas(this); } catch (e) { /* ignora */ }
+      embrulharRender(this);
       let esc = null; try { esc = poolAplicar(this, arguments[0]); } catch (e) { console.warn('[Pool de luzes]', e); }
-      try { return f.apply(this, arguments); } finally { if (esc) for (let i = 0; i < esc.length; i++) esc[i].visible = true; }
+      this._poolDentro = true;
+      try { return f.apply(this, arguments); } finally { this._poolDentro = false; if (esc) for (let i = 0; i < esc.length; i++) esc[i].visible = true; }
     };
+    /* [378ª] CAUSA da outra metade dos shaders repetidos: o vídeo das câmeras do CFTV (e do drone e do robô) desenha a mesma cena por fora do
+       _presentFrame, com TODAS as luminárias acesas: outro número de luzes, e todos os materiais compilados de novo para ele. */
+    function embrulharRender(eng) {
+      const r = eng.renderer; if (!r || r._pool378 === eng) return; r._pool378 = eng; const g = r.render;
+      r.render = function (cena, cam) {
+        if (cena !== eng.scene || eng._poolDentro || r._pool378 !== eng) return g.apply(this, arguments);
+        let esc = null; try { esc = poolAplicar(eng, cam, true); } catch (e) { /* desenha com as luzes como estão */ }
+        eng._poolDentro = true;
+        try { return g.apply(this, arguments); } finally { eng._poolDentro = false; if (esc) for (let i = 0; i < esc.length; i++) esc[i].visible = true; }
+      };
+      /* a compilação antecipada (js/desempenho.js, transições) também contava as luminárias todas, e as da própria peça duas vezes: o programa que ela
+         deixava pronto nunca servia, e o quadro seguinte compilava outro */
+      const h = r.compile;
+      if (h) r.compile = function (raiz2, cam, alvo) {
+        if ((alvo || raiz2) !== eng.scene || eng._poolDentro || r._pool378 !== eng) return h.apply(this, arguments);
+        let esc = null; try { esc = poolAplicar(eng, cam || eng.camera3) || []; if (raiz2 !== eng.scene) raiz2.traverse((x) => { if ((x.isPointLight || (x.isSpotLight && eng._pool && eng._pool.nf && !x.castShadow && !x.map)) && x.visible && !x.userData.poolLuz) { x.visible = false; esc.push(x); } }); } catch (e) { /* compila com as luzes como estão */ }
+        eng._poolDentro = true;
+        try { return h.apply(this, arguments); } finally { eng._poolDentro = false; if (esc) for (let i = 0; i < esc.length; i++) esc[i].visible = true; }
+      };
+    }
     return true;
   }
   if (!instalarPool()) { const t = setInterval(() => { if (instalarPool()) clearInterval(t); }, 400); setTimeout(() => clearInterval(t), 30000); }

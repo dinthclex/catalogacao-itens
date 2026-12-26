@@ -99,7 +99,7 @@
   setInterval(() => {
     const ref = document.querySelector('[data-a="baixar-completo"]'); if (!ref || ref.parentNode.querySelector('[data-a347="como-esta"]')) return;
     const b = document.createElement('button'); b.type = 'button'; b.className = 'btn sm'; b.dataset.a347 = 'como-esta'; b.textContent = '📦 Baixar completo como está';
-    b.title = '[347ª] O mapa como está no 3D, com todos os detalhes: cada peça de cada objeto, porta e janela vira uma caixa (monta o mapa inteiro no 3D antes, sem limite de distância). Os controles adaptativos do visualizador cuidam do fps.';
+    b.title = 'O mapa como está no 3D, com todos os detalhes: cada peça de cada objeto, porta e janela vira uma caixa (monta o mapa inteiro no 3D antes, sem limite de distância). Os controles adaptativos do visualizador cuidam do fps.';
     b.addEventListener('click', async (e) => { e.stopPropagation(); b.disabled = true; const t0 = b.textContent; try { await baixarComoEsta((a, t) => { b.textContent = '⏳ ' + Math.round(100 * (t ? a / t : 0)) + ' %'; }); } finally { b.disabled = false; b.textContent = t0; } });
     ref.insertAdjacentElement('afterend', b);
   }, 900);

@@ -1,0 +1,210 @@
+{
+ "id": "map_ex361h",
+ "nome": "Exemplo 361 — robôs limpador e copeiro, varal, cesto, escada para o 1º andar",
+ "modo": "manual",
+ "walls": [
+  {
+   "id": "w1",
+   "x1": -6,
+   "y1": -5,
+   "x2": 8,
+   "y2": -5,
+   "height": 3,
+   "espessura": 0.15,
+   "layerId": "layer_ex361h",
+   "piso": 0
+  }
+ ],
+ "portas": [],
+ "janelas": [
+  {
+   "id": "j1",
+   "tipo": "padrao",
+   "parentWallId": "w1",
+   "posAoLongoDaParede": 4,
+   "x": 0,
+   "y": 0,
+   "angulo": 0,
+   "largura": 1.2,
+   "altura": 1.2,
+   "alturaPeitoril": 1,
+   "layerId": "layer_ex361h",
+   "piso": 0
+  }
+ ],
+ "objects": [
+  {
+   "id": "lim",
+   "tipo": "robo-limpador361",
+   "x": 0,
+   "y": 0,
+   "layerId": "layer_ex361h",
+   "piso": 0,
+   "angulo": 0,
+   "modelo": "humanoide",
+   "nome": "Limpador"
+  },
+  {
+   "id": "lim2",
+   "tipo": "robo-limpador361",
+   "x": 1,
+   "y": 0,
+   "layerId": "layer_ex361h",
+   "piso": 0,
+   "angulo": 0,
+   "modelo": "base",
+   "nome": "Limpador de base"
+  },
+  {
+   "id": "cop",
+   "tipo": "robo-copeiro361",
+   "x": 2,
+   "y": 0,
+   "layerId": "layer_ex361h",
+   "piso": 0,
+   "angulo": 0,
+   "modelo": "humanoide",
+   "nome": "Copeiro"
+  },
+  {
+   "id": "cop2",
+   "tipo": "robo-copeiro361",
+   "x": 3,
+   "y": 0,
+   "layerId": "layer_ex361h",
+   "piso": 0,
+   "angulo": 0,
+   "modelo": "base",
+   "nome": "Copeiro de base"
+  },
+  {
+   "id": "vs",
+   "tipo": "vaso-sanitario",
+   "x": 4,
+   "y": 4,
+   "layerId": "layer_ex361h",
+   "piso": 0,
+   "angulo": 0
+  },
+  {
+   "id": "va",
+   "tipo": "varal361",
+   "x": -3,
+   "y": 2,
+   "layerId": "layer_ex361h",
+   "piso": 0,
+   "angulo": 0,
+   "roupas361": 6
+  },
+  {
+   "id": "ce",
+   "tipo": "cesto-roupa361",
+   "x": -3,
+   "y": 4,
+   "layerId": "layer_ex361h",
+   "piso": 0,
+   "angulo": 0
+  },
+  {
+   "id": "mq",
+   "tipo": "maquina-lavar",
+   "x": -4.5,
+   "y": 5,
+   "layerId": "layer_ex361h",
+   "piso": 0,
+   "angulo": 0,
+   "modelo": "superior_digital"
+  },
+  {
+   "id": "ro",
+   "tipo": "armario",
+   "x": -5,
+   "y": 1,
+   "layerId": "layer_ex361h",
+   "piso": 0,
+   "angulo": 0,
+   "nome": "Roupeiro"
+  },
+  {
+   "id": "cf",
+   "tipo": "cafeteira",
+   "x": 4,
+   "y": -2,
+   "layerId": "layer_ex361h",
+   "piso": 0,
+   "angulo": 0,
+   "elevacao": 0.9
+  },
+  {
+   "id": "bc",
+   "tipo": "mesa",
+   "x": 4,
+   "y": -2,
+   "layerId": "layer_ex361h",
+   "piso": 0,
+   "angulo": 0,
+   "nome": "Bancada"
+  },
+  {
+   "id": "me",
+   "tipo": "mesa",
+   "x": 6.5,
+   "y": 0,
+   "layerId": "layer_ex361h",
+   "piso": 0,
+   "angulo": 0
+  },
+  {
+   "id": "pi",
+   "tipo": "pia",
+   "x": 5.5,
+   "y": -3,
+   "layerId": "layer_ex361h",
+   "piso": 0,
+   "angulo": 0
+  },
+  {
+   "id": "ar",
+   "tipo": "armario",
+   "x": 3,
+   "y": -3.5,
+   "layerId": "layer_ex361h",
+   "piso": 0,
+   "angulo": 0
+  },
+  {
+   "id": "esc",
+   "tipo": "escada",
+   "x": 9,
+   "y": 0,
+   "layerId": "layer_ex361h",
+   "piso": 0,
+   "angulo": 0,
+   "profundidade": 4,
+   "largura": 1,
+   "altura": 3
+  },
+  {
+   "id": "m1",
+   "tipo": "mesa",
+   "x": 9,
+   "y": 4,
+   "layerId": "layer_ex361h",
+   "piso": 1,
+   "angulo": 0,
+   "nome": "Mesa do 1º andar"
+  }
+ ],
+ "textos": [],
+ "points": [],
+ "trilha": [],
+ "layers": [
+  {
+   "id": "layer_ex361h",
+   "nome": "Exemplo 361 H",
+   "visivel": true,
+   "bloqueada": false,
+   "opacidade": 255
+  }
+ ]
+}

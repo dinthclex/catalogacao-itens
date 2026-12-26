@@ -44,7 +44,7 @@
     ['monitor', /^(pc_monitor|monitor\w*|monitor-crt\w*|crt\w*)$/],
     ['teclado', /^(pc_teclado|teclado\w*)$/],
     ['mouse', /^(pc_mouse|mouse\w*)$/],
-    ['impressora', /^(impressora\w*|multifuncional\w*)$/],
+    ['impressora', /^(impressora(?!3d)\w*|multifuncional\w*)$/],
   ];
   /* [352ª] "No título 'Nível de detalhe dos objetos (LOD)' deve ser possível colocar outros objetos" — tipos a mais (cada um é o próprio grupo) */
   /* [353ª] Modo leve: "todos os tipos" — qualquer objeto que não seja estrutura (piso, parede, viga, pilar, telhado, escada, rampa, terreno,
@@ -76,7 +76,15 @@
       return { tam: new T.Vector3(Math.max(t.x, 0.01), Math.max(t.y, 0.01), Math.max(t.z, 0.01)), centro: c };
     },
     /* impostor: renderiza o grupo de 6 lados (câmera ortográfica) num atlas 4×2 e devolve { geo, mat } */
-    assar(eng, g, cx) {
+    assar(eng, g, cx, opc) {   /* [375ª C] opc.vazado: fundo transparente (árvores e grades não viram um bloco cheio) */
+      /* [375ª C] opc.copia: a foto usa uma CÓPIA leve (mesmas geometrias). Tirar o original da cena e devolver fazia o assado entender que a peça saiu — e os objetos de perto sumiam */
+      if (opc && opc.copia) {
+        const T0 = eng.THREE, orig = g, raiz = new T0.Group(), inv = new T0.Matrix4(); orig.updateMatrixWorld(true); inv.copy(orig.matrixWorld).invert(); raiz.scale.copy(orig.scale);
+        orig.traverse((m) => { if (!m.isMesh || !m.geometry || !m.material) return; const oculto = opc.oculto || ((n) => n.visible === false); for (let n = m; n && n !== orig; n = n.parent) if (oculto(n)) return;
+          let c; if (m.isInstancedMesh) { c = new T0.InstancedMesh(m.geometry, m.material, m.count); c.instanceMatrix = m.instanceMatrix; if (m.instanceColor) c.instanceColor = m.instanceColor; } else c = new T0.Mesh(m.geometry, m.material);
+          c.matrixAutoUpdate = false; c.matrix.multiplyMatrices(inv, m.matrixWorld); c.frustumCulled = false; raiz.add(c); });
+        g = raiz;
+      }
       const T = eng.THREE, R = eng.renderer, TL = 128, rt = new T.WebGLRenderTarget(TL * 4, TL * 2, { depthBuffer: true });
       rt.texture.generateMipmaps = true; rt.texture.minFilter = T.LinearMipmapLinearFilter; rt.texture.anisotropy = 2;
       const cena = new T.Scene(); cena.add(new T.AmbientLight(0xffffff, 2.2)); const sol = new T.DirectionalLight(0xffffff, 0.9); sol.position.set(0.4, 1, 0.6); cena.add(sol);
@@ -91,13 +99,19 @@
         g.traverse((m) => { if (!m.isMesh || !m.material) return; const um = (k) => { const B = new T.MeshBasicMaterial({ color: k.color ? k.color.clone() : 0xffffff, map: k.map || null, vertexColors: !!k.vertexColors, transparent: !!k.transparent, opacity: k.opacity != null ? k.opacity : 1, side: k.side, alphaTest: k.alphaTest || 0 });
             if (k.emissive && (k.emissive.r + k.emissive.g + k.emissive.b) > 0.3) B.color.copy(k.emissive).multiplyScalar(Math.max(0.6, k.emissiveIntensity || 1)); return B; };
           trocados.push([m, m.material]); m.material = Array.isArray(m.material) ? m.material.map(um) : um(m.material); });
-        R.setRenderTarget(rt); R.setClearColor(0x6b7280, 1); R.autoClear = false; R.shadowMap.autoUpdate = false; R.clear(true, true, true); R.setScissorTest(true);
+        R.setRenderTarget(rt); R.setClearColor(0x6b7280, opc && opc.vazado ? 0 : 1); R.autoClear = false; R.shadowMap.autoUpdate = false; rt.viewport.set(0, 0, TL * 4, TL * 2); rt.scissorTest = false; R.setRenderTarget(rt); R.clear(true, true, true); rt.scissorTest = true;
         /* ordem das faces da BoxGeometry: +x, -x, +y, -y, +z, -z */
+        /* [375ª M] no nível Caixa do monitor a coluna e o pé sumiam da foto: a caixa é fina (só a tela) e a câmera cortava tudo o que passava da frente e de
+           trás dela. A foto agora alcança o objeto inteiro (fol = quanto ele passa da caixa); o enquadramento é o mesmo. */
+        const bo = new T.Box3().setFromObject(g), fol = bo.isEmpty() ? 0 : Math.max(0, bo.max.x - h.x, -h.x - bo.min.x, bo.max.y - h.y, -h.y - bo.min.y, bo.max.z - h.z, -h.z - bo.min.z);
         const F = [[[1, 0, 0], [0, 1, 0], s.z, s.y, h.x], [[-1, 0, 0], [0, 1, 0], s.z, s.y, h.x], [[0, 1, 0], [0, 0, -1], s.x, s.z, h.y], [[0, -1, 0], [0, 0, 1], s.x, s.z, h.y], [[0, 0, 1], [0, 1, 0], s.x, s.y, h.z], [[0, 0, -1], [0, 1, 0], s.x, s.y, h.z]];
         F.forEach(([d, up, w, hh, prof], i) => {
-          const cam = new T.OrthographicCamera(-w / 2, w / 2, hh / 2, -hh / 2, 0.001, prof * 2 + 0.02);
-          cam.position.set(d[0] * (prof + 0.01), d[1] * (prof + 0.01), d[2] * (prof + 0.01)); cam.up.set(up[0], up[1], up[2]); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(true);
-          const x = (i % 4) * TL, y = Math.floor(i / 4) * TL; R.setViewport(x, y, TL, TL); R.setScissor(x, y, TL, TL); R.render(cena, cam);
+          const cam = new T.OrthographicCamera(-w / 2, w / 2, hh / 2, -hh / 2, 0.001, (prof + fol) * 2 + 0.02);
+          cam.position.set(d[0] * (prof + fol + 0.01), d[1] * (prof + fol + 0.01), d[2] * (prof + fol + 0.01)); cam.up.set(up[0], up[1], up[2]); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(true);
+          const x = (i % 4) * TL, y = Math.floor(i / 4) * TL; rt.viewport.set(x, y, TL, TL); rt.scissor.set(x, y, TL, TL); R.setRenderTarget(rt); R.render(cena, cam);
+          /* [375ª F] "a face norte ok e com a face sul diferente": o recorte de cada foto era pedido ao renderizador (setViewport), que multiplica a posição
+             pela resolução da janela (pixelRatio ≠ 1: tela com escala do Windows, resolução dinâmica). As fotos caíam em cima umas das outras e as faces da
+             2ª fileira do atlas (norte e sul) saíam trocadas. O recorte agora é o da própria textura, sempre em pixels dela. */
         });
       } finally {
         trocados.forEach(([m, mt]) => { const tmp = m.material; m.material = mt; (Array.isArray(tmp) ? tmp : [tmp]).forEach((x) => { try { x.dispose(); } catch (e) { /* ignora */ } }); });
@@ -108,7 +122,8 @@
       const geo = new T.BoxGeometry(1, 1, 1), uv = geo.attributes.uv;
       for (let f = 0; f < 6; f++) for (let k = 0; k < 4; k++) { const i = f * 4 + k; uv.setXY(i, ((f % 4) + uv.getX(i)) / 4, (Math.floor(f / 4) + uv.getY(i)) / 2); }
       uv.needsUpdate = true;
-      const mat = new T.MeshLambertMaterial({ map: rt.texture }); mat.userData.oh350 = true;
+      rt.viewport.set(0, 0, TL * 4, TL * 2); rt.scissorTest = false;
+      const mat = new T.MeshLambertMaterial({ map: rt.texture, alphaTest: opc && opc.vazado ? 0.45 : 0 }); mat.userData.oh350 = true;   /* vãos (treliça, grade) ficam vazados, não cinza */
       return { geo, mat, rt, tam: s.clone(), centro: c.clone() };
     },
     /* auto_mesh: funde as malhas (cor do material nos vértices) e reduz por agrupamento de vértices */
@@ -138,7 +153,7 @@
     obter(eng, obj, g, modo) {
       const T = eng.THREE, cx = this.caixaLocal(T, g); if (!cx) return null;
       const k = this.chave(obj, modo, cx.tam); let it = this.itens.get(k);
-      if (!it) { it = modo === 'auto_mesh' ? this.reduzir(eng, g, cx, GOC.get().reductionRatio) : this.assar(eng, g, cx); if (!it) return null; it.chave = k; it.modo = modo; this.itens.set(k, it); }
+      if (!it) { it = modo === 'auto_mesh' ? this.reduzir(eng, g, cx, GOC.get().reductionRatio) : this.assar(eng, g, cx, { vazado: true }); if (!it) return null; it.chave = k; it.modo = modo; this.itens.set(k, it); }
       return { it, cx };
     },
     limpar() { this.itens.forEach((it) => { try { it.geo.dispose(); it.mat.dispose(); if (it.rt) it.rt.dispose(); } catch (e) { /* ignora */ } }); this.itens.clear(); },
@@ -283,7 +298,7 @@
   setInterval(() => {
     try {
       const gal = document.querySelector('.map2d-acessarmodelos-confinado');
-      if (gal && !gal.querySelector('[' + BOT + ']')) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn secondary sm'; b.setAttribute(BOT, '1'); b.textContent = '📉 LOD'; b.title = 'Controle de LOD dos objetos (caixa impostora / malha reduzida longe, detalhado perto)'; b.style.cssText = 'position:sticky;top:6px;float:right;margin:6px 8px 0 0;z-index:5'; b.onclick = () => abrirLOD(null); gal.prepend(b); }
+      if (gal && !gal.querySelector('[' + BOT + ']')) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn secondary sm'; b.setAttribute(BOT, '1'); b.textContent = '📉 LOD'; b.title = 'Controle de LOD dos objetos (caixa impostora / malha reduzida longe, detalhado perto)'; b.style.cssText = 'position:sticky;top:6px;float:right;margin:6px 8px 0 0;z-index:5'; b.onclick = () => C.abrirLOD(null); gal.prepend(b); }   /* [374ª E] a janela do LOD é a MESMA das Configurações 3D (js/lod-objetos-351.js troca C.abrirLOD): o botão chamava a antiga, com a lista fixa de PCs */
     } catch (e) { /* ignora */ }
   }, 1200);
 })();

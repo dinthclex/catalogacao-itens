@@ -42,7 +42,8 @@
       const vivo = () => (((ctx && ctx._map && ctx._map.objects) || []).find((o) => o.id === obj.id)) || obj;
       const esp = () => num((vivo().patamar282 || {}).espessura, 0.12), alt = () => num(vivo().altura, 0.9);
       const info = () => { const t = Math.min(esp(), alt()), H = alt(), ch = !!(vivo().patamar282 || {}).cheio; let el = panel.querySelector('.pt360-info'); const sec = panel.querySelector('.pat282'); if (!sec) return; if (!el) { el = document.createElement('div'); el.className = 'pt360-info'; el.style.cssText = 'font-size:11px;margin:2px 0 4px;padding:3px 6px;border-radius:6px;background:rgba(56,189,248,.1)'; const f = panel.querySelector('#pt-esp'); (f && f.closest('label') ? f.closest('label') : sec.firstElementChild).after(el); }
-        el.textContent = '↕ Laje de ' + (t * 100).toFixed(1).replace('.', ',') + ' cm: de ' + ((H - t) * 100).toFixed(1).replace('.', ',') + ' a ' + (H * 100).toFixed(1).replace('.', ',') + ' cm do chão' + (ch ? ' (preenchido até o chão)' : ' · vão livre embaixo: ' + ((H - t) * 100).toFixed(1).replace('.', ',') + ' cm'); };
+        el.textContent = '↕ Laje de ' + (t * 100).toFixed(1).replace('.', ',') + ' cm: de ' + ((H - t) * 100).toFixed(1).replace('.', ',') + ' a ' + (H * 100).toFixed(1).replace('.', ',') + ' cm do chão' + (ch ? (((vivo().patamar282 || {}).blocoAlt != null) ? ' · bloco embaixo: ' + (Math.min(H - t, +vivo().patamar282.blocoAlt) * 100).toFixed(1).replace('.', ',') + ' cm' : ' · bloco embaixo até o chão') : ' · vão livre embaixo: ' + ((H - t) * 100).toFixed(1).replace('.', ',') + ' cm'); };
+      panel._info375 = info;   /* [375ª] refeito a cada mudança do objeto (js/guias-forma-375.js) */
       const fE = panel.querySelector('#pt-esp');
       if (fE) fE.addEventListener('change', () => { const v = Math.min(1, pf(fE.value) / 100); if (!Number.isFinite(v)) return; if (v > alt() + 1e-6) { salvar({ altura: +v.toFixed(4) }); const fa = panel.querySelector('#obj-altura'); if (fa && document.activeElement !== fa) fa.value = String(+v.toFixed(4)); toast('⬛ A espessura passou da Altura: o patamar subiu para ' + (v * 100).toFixed(1).replace('.', ',') + ' cm (a laje começa no chão).'); } setTimeout(info, 50); });
       const fA = panel.querySelector('#obj-altura');
@@ -141,6 +142,11 @@
     const tel = OD().texMetro ? OD().texMetro(c, 'telha360', (g, w, h) => { g.fillStyle = '#a4533e'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += h / 4) { const gr = g.createLinearGradient(0, y, 0, y + h / 4); gr.addColorStop(0, 'rgba(255,255,255,.12)'); gr.addColorStop(1, 'rgba(0,0,0,.28)'); g.fillStyle = gr; g.fillRect(0, y, w, h / 4); } for (let x = 0; x < w; x += w / 4) { g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(x, 0, 2, h); } }, 0.4, 0.4, { roughness: 0.75 }) : K.pintado(0xa4533e);
     if (s.cone) {
       const R = Math.min(W, D) / 2; P.add(new T.ConeGeometry(R, H, 32, 1, true), tel, 0, H / 2, 0, { tinta: true });
+      /* [363ª D] "Sobre o telhado cônico, olhando pela parte de baixo, está invisível." — o cone era uma casca só de fora. Agora a telha tem
+       * espessura: um cone interno (forro de madeira, faces para dentro) 3,5 cm abaixo e um anel fechando a borda de baixo. */
+      const ri = Math.max(0.02, R - et), hi = Math.max(0.02, H * ri / R), forro = K.madeira(0x9a6a3c).clone ? K.madeira(0x9a6a3c).clone() : K.madeira(0x9a6a3c);
+      forro.side = T.BackSide; P.add(new T.ConeGeometry(ri, hi, 32, 1, true), forro, 0, hi / 2, 0, {});
+      P.add(new T.RingGeometry(ri, R, 32, 1), K.madeira(0x8a5a33), 0, 0.0005, 0, { rx: Math.PI / 2 });
       P.add(new T.TorusGeometry(R - 0.05, 0.03, 8, 32), mad, 0, 0.04, 0, { rx: Math.PI / 2 });   /* frechal por DENTRO (não encosta na telha) */
       P.esfera(0.06, 0, H + 0.02, 0, cap); return;
     }

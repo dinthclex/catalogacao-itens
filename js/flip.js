@@ -120,6 +120,7 @@ const Flip = {
     };
 
     const cancelDrag = () => {
+      container.classList.remove('flip374-arrastando');
       if (dragState) {
         const { el } = dragState;
         if (opts.draggingClass) el.classList.remove(opts.draggingClass);
@@ -140,6 +141,12 @@ const Flip = {
           if (Math.hypot(dx, dy) <= threshold) return;
           moved = true;
           dragState = { el };
+          /* [374ª E] "ao se clicar em um botão (para reposicioná-lo), ele fica tremendo em relação à posição do cursor do mouse, durante o
+             arraste" — CAUSA: os botões da grade têm transition: transform .1s (o efeito de clique); a cada movimento o arraste zera e
+             reaplica o transform e a transição animava do valor antigo, atrasando e tremendo. Durante o arraste a grade fica sem transição de
+             transform (a animação de troca de lugar é a do próprio JS). */
+          if (!document.getElementById('flip374-css')) { const st = document.createElement('style'); st.id = 'flip374-css'; st.textContent = '.flip374-arrastando>*{transition:none!important}'; (document.head || document.documentElement).appendChild(st); }
+          container.classList.add('flip374-arrastando');
           if (opts.draggingClass) el.classList.add(opts.draggingClass);
           el.style.zIndex = '5'; // sempre por cima dos outros, mesmo passando visualmente por cima deles
           el.style.pointerEvents = 'none'; // sem isto, elementFromPoint (abaixo) acharia o PRÓPRIO elemento em vez do que está embaixo dele

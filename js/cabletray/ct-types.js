@@ -57,9 +57,9 @@
   /** [150ª] Material "de fábrica" do objeto (para o painel mostrar a cor/rugosidade/metálico REAIS quando o usuário ainda não mudou nada). */
   function materialPadrao(obj) {
     const fam = familiaDe(obj.tipo), base = Object.assign({}, obj, { cor: undefined }), R = CAT.resolver(cfgDe(base)), hex = (n) => '#' + ((n >>> 0) & 0xffffff).toString(16).padStart(6, '0');
-    if (fam === 'fixacao') return { cor: '#a3aab2', rugosidade: 0.42, metalico: 0.55, titleCor: 'Cor do MATERIAL da peça de fixação (aço galvanizado = #a3aab2). Trocar a cor aplica um material novo com essa cor em toda a peça.' };
+    if (fam === 'fixacao') return { cor: '#a3aab2', rugosidade: 0.5, metalico: 0.28, titleCor: 'Cor do MATERIAL da peça de fixação (aço galvanizado = #a3aab2). Trocar a cor aplica um material novo com essa cor em toda a peça.' };
     const metal = R.tubo ? R.material === 'metal' : fam !== 'canaleta';
-    return { cor: hex(R.cor), rugosidade: metal ? (R.tubo ? 0.38 : 0.42) : (R.material === 'ppr' ? 0.45 : 0.6), metalico: metal ? (R.tubo ? 0.6 : 0.55) : 0,
+    return { cor: hex(R.cor), rugosidade: metal ? (R.tubo ? 0.38 : 0.5) : (R.material === 'ppr' ? 0.45 : 0.6), metalico: metal ? (R.tubo ? 0.6 : 0.28) : 0,
       titleCor: `Cor do MATERIAL do corpo (${R.tubo ? 'tubo e suas conexões' : (CAT.FAMILIAS[fam] || {}).rotulo || 'peça'}): trocar a cor aplica um material novo com essa cor. A cor que já vem marcada é a do tipo comercial escolhido (${R.rotuloSubtipo || ''}: ${hex(R.cor)}). Suportes, caixas, conduletes, abraçadeiras e registros mantêm os seus materiais. Rugosidade, metálico, opacidade e textura (🧪 Material 3D) também valem só para o corpo.` };
   }
   /** [150ª] Gancho do Engine3D (_applyObjMaterialOverride): aplica cor/rugosidade/metálico/opacidade/textura só aos materiais do CORPO (userData.ctCorpo). */
@@ -85,10 +85,11 @@
   function mbPeca(obj) {
     if (ehPecaFixa(obj.tipo)) return mbPecaFixa(obj);   // [150ª] peça de rota "solta" (roteamento desligado)
     const e = CAT.porChave(obj.tipo); if (!e) return null;
-    const calha = cfgDe(obj), sig = obj.tipo + '|' + JSON.stringify(calha);
+    const ab378 = obj.abertos || {}, vivo378 = {}; if (ab378.tampa378) vivo378.tampaAberta = true; if (ab378.registro364 === false) vivo378.fechado = true;   // [378ª] tampa da caixa d'água e alavanca/volante do registro mudam com o E
+    const calha = cfgDe(obj), sig = obj.tipo + '|' + JSON.stringify(calha) + (vivo378.tampaAberta ? '|t' : '') + (vivo378.fechado ? '|f' : '');
     let mb = _cacheMB.get(sig);
     if (!mb) {
-      mb = P.construirAvulsa(e.peca.kind, CAT.resolver(calha), Object.assign({}, e.peca.p || {}, (obj.calha && obj.calha.p) || {}));
+      mb = P.construirAvulsa(e.peca.kind, CAT.resolver(calha), Object.assign({}, e.peca.p || {}, (obj.calha && obj.calha.p) || {}, vivo378));
       if (calha.emPe) {   // peça avulsa "em pé": o eixo X da peça vira o Y (ex.: trecho reto vertical, curva de subida virada)
         mb.transformar([0, 1, 0], [-1, 0, 0], [0, 0, 1], [0, 0, 0]);
         const cx = (mb.min[0] + mb.max[0]) / 2, cz = (mb.min[2] + mb.max[2]) / 2; mb.transformar([1, 0, 0], [0, 1, 0], [0, 0, 1], [-cx, -mb.min[1], -cz]);
@@ -129,7 +130,7 @@
     if (v && typeof v === 'object') { if (v.$c) return Object.assign({}, base, v.$c); const o = {}; Object.keys(v).forEach((k) => { o[k] = desArgs(v[k], base); }); return o; }
     return v;
   }
-  const CAMPOS_ROTA = ['pontos', 'nv', 'nn', 'bitolas', 'receita', 'rotaOrigem', 'contornar'];
+  const CAMPOS_ROTA = ['pontos', 'nv', 'nn', 'bitolas', 'receita', 'rotaOrigem', 'contornar', 'bocas', 'mont'];
   function calhaBaseDe(calha) { const c = Object.assign({}, calha || {}); CAMPOS_ROTA.forEach((k) => delete c[k]); return c; }
   /** Malha (centrada, chão em y = 0) de uma peça fixa — reprodução exata da receita gravada. */
   function mbPecaFixa(obj) {
@@ -139,7 +140,7 @@
     if (!mb) {
       const base = CAT.resolver(cfgDe(Object.assign({}, obj, { calha: calhaBaseDe(cal) })));
       mb = new K.MeshBuilder();
-      try { P.reproduzir(mb, rc.f, desArgs(rc.a || [], base)); } catch (e) { console.warn('[CableTray] peça fixa:', e); }
+      [rc].concat(rc.mais || []).forEach((x) => { try { P.reproduzir(mb, x.f, desArgs(x.a || [], base)); } catch (e) { console.warn('[CableTray] peça fixa:', e); } });   // [377ª] rc.mais = o que vem junto da peça montada (pontas retas de encaixe e tala)
       const t = rc.t || [0, 0, 0]; if (isFinite(mb.min[0])) mb.transformar([1, 0, 0], [0, 1, 0], [0, 0, 1], t);
       if (_cacheMB.size > 300) _cacheMB.clear();
       _cacheMB.set(sig, mb);
@@ -280,9 +281,14 @@
     };
   }
   /** [148ª] Mapa que contém o objeto (2D aberto, 3D aberto ou o do motor). */
+  /* [378ª] "meça gargalos": numa planta com 330 rotas e 8.000 objetos, cada quadro do mapa 2D procurava cada rota na lista inteira (6 vezes por
+   *  rota) e refazia a assinatura de TODAS as rotas para cada uma: 0,4 s por quadro. Agora a posição do objeto na lista fica guardada e as relações são
+   *  calculadas uma vez por quadro (quadro2D, no fim deste arquivo). */
+  const _onde = new WeakMap(); let _q2d = null;
   function mapaDe(obj) {
     const cands = [window.MapView && window.MapView._map, window.View3D && window.View3D._map, window.View3D && window.View3D._engine && window.View3D._engine.mapData];
-    for (const m of cands) if (m && Array.isArray(m.objects) && m.objects.some((o) => o === obj || (o && obj && o.id === obj.id))) return m;
+    const g = obj && typeof obj === 'object' ? _onde.get(obj) : null; if (g && cands.indexOf(g[0]) >= 0 && g[0].objects && g[0].objects[g[1]] === obj) return g[0];
+    for (const m of cands) if (m && Array.isArray(m.objects)) { const i = m.objects.indexOf(obj); if (i >= 0) { _onde.set(obj, [m, i]); return m; } if (m.objects.some((o) => o && obj && o.id === obj.id)) return m; }
     return null;
   }
   /** [148ª rodada] DICAS de abertura dos trechos VERTICAIS — pedido: "a parte aberta [...] deve ficar voltada para outro lado para poder abrir/fechar a
@@ -292,7 +298,7 @@
     const out = [], c = obj.calha || {}, a = obj.angulo || 0, co = Math.cos(a), si = Math.sin(a);
     (Array.isArray(c.nv) ? c.nv : []).forEach((h) => { if (Array.isArray(h) && h.length >= 4) out.push({ p: [+h[0], 0, +h[1]], n: [+h[2], 0, +h[3]] }); });
     const map = mapaDe(obj); if (!map) return out;
-    const W = pontosMundo(obj), pl = pontosLocais(obj), piso = obj.piso || 0;
+    const W = pontosMundo(obj), pl = pontosLocais(obj), piso = (window.Mapping && Mapping.andarEfetivo ? Mapping.andarEfetivo(obj) : (obj.piso || 0));   /* [378ª] andar de verdade: nos prédios de peças o objeto tem piso 0 e a parede tem o número do andar */
     for (let i = 0; i < W.length - 1; i++) {
       const A = W[i], B = W[i + 1];
       if (Math.hypot(A.x - B.x, A.z - B.z) > 0.03 || Math.abs(A.y - B.y) < 0.05) continue;
@@ -305,7 +311,7 @@
         if (d <= 0.6 && d > -0.05 && (!melhor || d < melhor.d)) { const l = Math.hypot(A.x - qx, A.z - qz) || 1; melhor = { d, n: [(A.x - qx) / l, (A.z - qz) / l] }; }
       });
       (map.objects || []).forEach((o) => {
-        if (!/^(pilar|coluna)$/.test(o.tipo || '') || (o.piso || 0) !== piso) return;
+        if (!/^(pilar|coluna)$/.test(o.tipo || '') || (window.Mapping && Mapping.andarEfetivo ? Mapping.andarEfetivo(o) : (o.piso || 0)) !== piso) return;
         const ca = Math.cos(o.angulo || 0), sa = Math.sin(o.angulo || 0), lx = (A.x - o.x) * ca + (A.z - o.y) * sa, lz = -(A.x - o.x) * sa + (A.z - o.y) * ca;
         const hx = (o.largura || o.raio * 2 || 0.3) / 2, hz = (o.profundidade || o.raio * 2 || 0.3) / 2, cx = Math.max(-hx, Math.min(hx, lx)), cz = Math.max(-hz, Math.min(hz, lz));
         const ddx = lx - cx, ddz = lz - cz, d = Math.hypot(ddx, ddz); if (d > 0.6 || d < 1e-6) return;
@@ -328,8 +334,13 @@
   const _rel = new WeakMap();
   const MARGEM_TE = 0.3;   // distância mínima de um tê/cruzeta até as pontas do trecho (espaço das curvas)
   function relacoesDoMapa(map) {
+    if (_q2d) { const r = _q2d.get(map); if (r) return r; const v = calcularRelacoes(map); _q2d.set(map, v); return v; }
+    return calcularRelacoes(map);
+  }
+  function calcularRelacoes(map) {
     const rotas = (map.objects || []).filter((o) => ehRota(o.tipo));
-    const sig = JSON.stringify(rotas.map((o) => [o.id, o.x, o.y, o.elevacao, o.angulo, o.piso, o.calha]));
+    const MN = window.CTMontarN, montadas = MN ? (map.objects || []).filter((o) => o.calha && o.calha.bocas && ehPecaFixa(o.tipo)) : [];   // [377ª] peças montadas uma a uma: a rota que começa ou termina numa boca delas fica ligada (sem terminal)
+    const sig = JSON.stringify(rotas.map((o) => [o.id, o.x, o.y, o.elevacao, o.angulo, o.piso, o.calha]).concat(montadas.map((o) => [o.id, o.x, o.y, o.elevacao, o.angulo, o.piso])));
     const c0 = _rel.get(map); if (c0 && c0.sig === sig) return c0.res;
     const res = new Map();
     const info = rotas.map((o) => { const c = cfgDe(o), R = CAT.resolver(c); return { o, R, fam: R.familia, piso: o.piso || 0, contornar: !R.tubo && !!(o.calha || {}).contornar, W: pontosMundo(o), tubo: !!R.tubo, instalacao: c.instalacao || (R.flexivel ? 'embutido' : 'aparente') }; });
@@ -392,6 +403,17 @@
         });
       });
     });
+    // 2b) [377ª] PONTA numa boca aberta de peça montada (mesmo ponto, de frente) → ligada
+    if (montadas.length) {
+      const bocas = []; montadas.forEach((o) => MN.bocasDe(o, map).forEach((b) => bocas.push({ b, fam: familiaDe(o.tipo) })));
+      info.forEach((B) => {
+        const n = B.W.length; if (B.tubo || n < 2) return; const y0 = B.piso * MN.altDe(map), rB = res.get(B.o.id);
+        [[0, 1, 'Inicio'], [n - 1, n - 2, 'Fim']].forEach(([iE, iN, qual]) => {
+          if (rB['ponta' + qual]) return; const E = B.W[iE], M = B.W[iN], d = V.norm([E.x - M.x, E.y - M.y, E.z - M.z]);
+          if (bocas.some((q) => q.fam === B.fam && V.dist(q.b.p, [E.x, E.y + y0, E.z]) < 0.03 && V.dot(q.b.t, d) < -0.95)) { rB[qual === 'Inicio' ? 'inicioLigado' : 'fimLigado'] = true; rB['ponta' + qual] = true; }
+        });
+      });
+    }
     // 3) CRUZAMENTOS no mesmo plano (sem contorno): cruzeta na rota de id menor, vão na outra
     for (let i = 0; i < info.length; i++) for (let k = i + 1; k < info.length; k++) {
       const A0 = info[i], B0 = info[k]; if (A0.fam !== B0.fam || A0.piso !== B0.piso || A0.tubo || B0.tubo) continue;
@@ -432,7 +454,7 @@
   /** [149ª] Normal da SUPERFÍCIE em cada ponto do tubo (frente da caixa/tampa do condulete, lado das abraçadeiras): (1) gravada na criação pela mira do
    *  3D (calha.nn[i] = [nx, ny, nz] no mundo); (2) parede/pilar do mapa a ≤ 35 cm do ponto → para fora dela. Coordenadas LOCAIS. */
   function normaisDosNos(obj) {
-    const c = obj.calha || {}, W = pontosMundo(obj), pl = pontosLocais(obj), out = [], map = mapaDe(obj), piso = obj.piso || 0;
+    const c = obj.calha || {}, W = pontosMundo(obj), pl = pontosLocais(obj), out = [], map = mapaDe(obj), piso = (window.Mapping && Mapping.andarEfetivo ? Mapping.andarEfetivo(obj) : (obj.piso || 0));
     W.forEach((A, i) => {
       const nn = Array.isArray(c.nn) ? c.nn[i] : null;
       if (Array.isArray(nn) && nn.length >= 3) { out.push({ p: pl[i], n: dirLocal(obj, nn) }); return; }
@@ -648,7 +670,7 @@
     const classe = (hit, dirY) => {
       const k = hit.object.userData.pick; if (!k) return null;
       if (k.type === 'wall') return 'parede';
-      if (k.type === 'floor') return 'piso';
+      if (k.type === 'floor') return dirY > 0.5 ? 'laje' : 'piso';   // [377ª] visto de baixo, o piso do andar de cima é a laje: antes o raio passava e a eletrocalha do térreo de um prédio ficava com suporte "no ar"
       const t = (k.ref && k.ref.tipo) || '';
       if (/^(pilar|coluna)$/.test(t)) return 'pilar';
       if (t === 'viga') return 'viga';
@@ -666,7 +688,7 @@
         const o = new THREE.Vector3(...oLoc).applyMatrix4(mats), d = new THREE.Vector3(...dLoc).transformDirection(mats);
         ray.set(o, d); ray.far = max; ray.near = 0;
         const hits = ray.intersectObjects(alvos, false);
-        for (const h of hits) { const c = classe(h, d.y); if (c && tipos.indexOf(c) >= 0) { const pl = h.point.clone().applyMatrix4(inv); return { dist: h.distance, tipo: c, ponto: [pl.x, pl.y, pl.z] }; } }
+        for (const h of hits) { const c = classe(h, d.y); if (c && tipos.indexOf(c) >= 0) { const pl = h.point.clone().applyMatrix4(inv), nf = h.face ? h.face.normal.clone().transformDirection(h.object.matrixWorld) : null; return { dist: h.distance, tipo: c, ponto: [pl.x, pl.y, pl.z], frente: nf ? Math.abs(nf.dot(d)) : 1 }; } }   // [377ª] frente: 1 = o raio bate de frente na superfície
         return null;
       },
       andar(yLoc) { const yW = new THREE.Vector3(0, yLoc, 0).applyMatrix4(mats).y, idx = Math.floor((yW + 1e-6) / andarAlt); const topoW = (idx + 1) * andarAlt; return { pisoY: idx * andarAlt - (mats.elements[13] || 0), tetoY: topoW - (mats.elements[13] || 0) }; },
@@ -790,14 +812,18 @@
   // ─────────────────────────── painel de propriedades ───────────────────────────
   /** [150ª] Painel: + "Desligar roteamento" (rotas) / "Religar roteamento" (peças soltas que vieram de uma rota). */
   function panelHtml(obj) {
+    const botoesMontar = window.CTMontar377 ? `<div style="display:flex;gap:6px;margin:2px 0 6px"><button type="button" class="btn secondary sm" id="obj-ct-mont3d" style="flex:1" title="Escolher as peças numa barra e encaixar uma na outra a partir das bocas desta">🧩 Montar no 3D</button><button type="button" class="btn secondary sm" id="obj-ct-mont2d" style="flex:1" title="O mesmo, clicando no mapa">🧩 Montar no mapa 2D</button></div>` : '';   // [377ª]
     if (ehPecaFixa(obj.tipo)) {
       const rc = (obj.calha || {}).receita || {}, org = (obj.calha || {}).rotaOrigem, R = CAT.resolver(cfgDe(obj)), F = CAT.FAMILIAS[familiaDe(obj.tipo)] || {};
+      // [377ª] peça da montagem "peça por peça": tampa e continuar a montagem daqui
+      if ((obj.calha || {}).mont) return `<div class="map-panel-field" style="font-size:12px;color:var(--text-dim)">${F.icone || '🔩'} ${window.Utils && Utils.escapeHtml ? Utils.escapeHtml(obj.nome || '') : (ROTULO_PECA[rc.f] || 'Peça')}. Faz parte de uma montagem peça por peça: move, gira e apaga sozinha; as outras estão no mesmo grupo 🔗.</div>
+        ${obj.calha.sup ? '' : `<label class="map-panel-field" title="Tampa de encaixe nesta peça"><span>Tampa</span><input type="checkbox" id="obj-ct-mtampa" ${R.tampa ? 'checked' : ''}></label>`}${botoesMontar}`;
       return `<div class="map-panel-field" style="font-size:12px;color:var(--text-dim)">${F.icone || '🔩'} ${ROTULO_PECA[rc.f] || 'Peça'} — peça SOLTA (veio de uma rota de ${(F.rotulo || '').toLowerCase()} ${R.rotuloBitola || String(R.medida || '').replace('x', '×')} com o roteamento desligado). Move, gira e apaga como qualquer objeto; as outras peças da rota estão no mesmo grupo 🔗.</div>
-        ${org ? `<button type="button" class="btn secondary sm" id="obj-ct-religar" style="width:100%;margin:2px 0 6px" title="Apaga as peças soltas desta rota (as do mesmo grupo que vieram da mesma rota) e devolve a ROTA automática original, com curvas, conexões e suportes recalculados. Ctrl+Z desfaz.">🔗 Religar roteamento (voltar à rota automática)</button>` : ''}`;
+        ${org ? `<button type="button" class="btn secondary sm" id="obj-ct-religar" style="width:100%;margin:2px 0 6px" title="Apaga as peças soltas desta rota (as do mesmo grupo que vieram da mesma rota) e devolve a ROTA automática original, com curvas, conexões e suportes recalculados. Ctrl+Z desfaz.">🔗 Religar roteamento (voltar à rota automática)</button>` : ''}${ehTuboFam(familiaDe(obj.tipo)) ? '' : botoesMontar}`;
     }
     const h = panelHtmlBase(obj);
-    if (!ehRota(obj.tipo) || !h) return h;
-    return `<button type="button" class="btn secondary sm" id="obj-ct-desligar" style="width:100%;margin:2px 0 6px" title="Deixa de ser um sistema ROTEADO: a rota é trocada pelas suas peças (barras, curvas, conexões, emendas, caixas, suportes, abraçadeiras), cada uma como um objeto solto do cenário, no mesmo lugar — como se tivessem sido colocadas uma a uma. Elas ficam num grupo 🔗 e podem ser movidas/apagadas individualmente; mudar a rota depois não mexe mais nelas. 'Religar roteamento' (no painel de uma peça) ou Ctrl+Z desfazem.">⛓️ Desligar roteamento (virar peças soltas)</button>` + h;
+    if (!ehRota(obj.tipo) || !h) return h && !ehTuboFam(familiaDe(obj.tipo)) && familiaDe(obj.tipo) !== 'fixacao' ? h + botoesMontar : h;
+    return (ehTuboFam(familiaDe(obj.tipo)) ? '' : botoesMontar) + `<button type="button" class="btn secondary sm" id="obj-ct-desligar" style="width:100%;margin:2px 0 6px" title="Deixa de ser um sistema ROTEADO: a rota é trocada pelas suas peças (barras, curvas, conexões, emendas, caixas, suportes, abraçadeiras), cada uma como um objeto solto do cenário, no mesmo lugar — como se tivessem sido colocadas uma a uma. Elas ficam num grupo 🔗 e podem ser movidas/apagadas individualmente; mudar a rota depois não mexe mais nelas. 'Religar roteamento' (no painel de uma peça) ou Ctrl+Z desfazem.">⛓️ Desligar roteamento (virar peças soltas)</button>` + h;
   }
   function panelHtmlBase(obj) {
     const fam = familiaDe(obj.tipo), e = CAT.porChave(obj.tipo); if (!e) return '';
@@ -843,6 +869,9 @@
     return h;
   }
   function wirePanel(panel, obj, ctx, salvarCampo) {
+    panel.querySelector('#obj-ct-mont3d')?.addEventListener('click', () => { if (CTMontar377.abrir3D(obj.id) && ctx._closePanel) ctx._closePanel(); });   // [377ª]
+    panel.querySelector('#obj-ct-mont2d')?.addEventListener('click', () => CTMontar377.abrir2D(obj.id));
+    panel.querySelector('#obj-ct-mtampa')?.addEventListener('change', (e) => { const o = (ctx._map.objects || []).find((x) => x.id === obj.id) || obj, calha = Object.assign({}, o.calha, { tampa: e.target.checked }); o.calha = calha; salvarCampo({ calha }); });
     panel.querySelector('#obj-ct-desligar')?.addEventListener('click', () => { const o = (ctx._map.objects || []).find((x) => x.id === obj.id) || obj; desligarRoteamento(ctx, o); });   // [150ª]
     panel.querySelector('#obj-ct-religar')?.addEventListener('click', () => { const o = (ctx._map.objects || []).find((x) => x.id === obj.id) || obj; religarRoteamento(ctx, o); });
     if (!panel.querySelector('#obj-ct-medida') && !panel.querySelector('#obj-ct-fix') && !panel.querySelector('#obj-tb-medida') && !panel.querySelector('#obj-ct-empe')) return;
@@ -955,6 +984,8 @@
   // [150ª] peças soltas de rotas com o roteamento desligado (não aparecem no catálogo: só nascem de uma rota)
   ['ec', 'pf', 'cn', 'ed', 'af', 'aq'].forEach((pre) => {
     const key = 'ct-' + pre + '-peca';
+    // [377ª] nome de gente no painel, na dica do mapa e nas listas (aparecia "ct-ec-peca"); não enumerável: continua fora do catálogo
+    if (window.Icons && Icons.MAP_OBJECT_EXTRAS && !Icons.MAP_OBJECT_EXTRAS[key]) Object.defineProperty(Icons.MAP_OBJECT_EXTRAS, key, { configurable: true, enumerable: false, value: { label: { ec: 'Peça de eletrocalha', pf: 'Peça de perfilado', cn: 'Peça de canaleta', ed: 'Peça de eletroduto', af: 'Peça de água fria', aq: 'Peça de água quente' }[pre], svg: iconePara(FAM_DE_PREFIXO[pre] || 'eletrocalha', 'reta', {}) } });
     if (window.OBJECT3D_PROFILES && !window.OBJECT3D_PROFILES[key]) window.OBJECT3D_PROFILES[key] = { shape: 'box', w: 0.2, d: 0.2, h: 0.1, y0: 0, color: 0xb7bec6 };
     window.ObjectTypes.register(key, {
       matchesMesh3D(obj) { return !!(obj && obj.tipo === key); }, malhaPropria(obj) { return !!(obj && obj.tipo === key); },
@@ -965,9 +996,12 @@
 
   window.CableTraySystem = {
     TITULOS: { geral: TITULO_MEDIDA_GERAL, medida: TITULO_MEDIDA, subtipo: TITULO_SUBTIPO },
+    serArgs, desArgs, calhaBaseDe, mapaMudou,   // [377ª] montagem peça por peça
     ESTADO, CATEGORIAS, ehCT, ehRota, ehPecaFixa, pecasDaRota, desligarRoteamento, religarRoteamento, ehTuboFam, novaRota, familiaDe, prefixoDe, cfgDe, mbPeca, opcRota, pontosLocais, pontosMundo, specDeRota, analise2D, desenharRota2D, desenharPeca2D,
     sincronizarCaixa, prepararNovo, ambienteDoMotor, acerta2D, poligonos2D, contem2D, geomRota2D, iconePara, simboloSuporte, suportes3D: _suportes3D, panelHtml, wirePanel,
     /** Esquece caches de um objeto (removido/editado). */
     esquecer(id) { _cache2D.delete(id); _suportes3D.delete(id); },
   };
+  /* [378ª] durante um quadro do mapa 2D nada muda no mapa: as relações calculadas para a primeira rota servem para todas */
+  (function quadro2D(n) { const R = window.Map2DRenderer; if (!R || !R.prototype || !R.prototype._renderFrame) { if (n < 200) setTimeout(() => quadro2D(n + 1), 300); return; } if (R.prototype._ct378) return; R.prototype._ct378 = true; const r0 = R.prototype._renderFrame; R.prototype._renderFrame = function () { const a = _q2d; _q2d = a || new Map(); try { return r0.apply(this, arguments); } finally { _q2d = a; } }; })(0);
 })();

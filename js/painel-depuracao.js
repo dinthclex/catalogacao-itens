@@ -110,7 +110,7 @@
       let pk = n.userData && n.userData.pick; if (!pk) n.traverse((x) => { if (!pk && x.userData && x.userData.pick) pk = x.userData.pick; });
       esc.push({ dist: +d.toFixed(2), tipo: (pk && pk.type) || (n.userData && n.userData.assadorMesh ? 'fundida' : '?'), nome: (pk && pk.ref && (pk.ref.nome || pk.ref.tipo)) || (n.userData && n.userData.assadorMesh ? 'célula ' + n.userData.celula + ' (' + (n.userData.partes || 0) + ' partes)' : ''), motivo, assada: !!assada }); };
     for (let i = 0; i < fs.length; i++) { const n = fs[i], u = n.userData || {};
-      if (u.assadorRaiz) { n.children.forEach((ms) => { if (!ms.visible) testa(ms, 'malha fundida escondida', false); else if ((ms.layers.mask & 1) === 0) testa(ms, 'malha fundida cortada pela oclusão das paredes', false); }); continue; }
+      if (u.assadorRaiz) { n.children.forEach((ms) => { if (ms.userData.celula378 || ms.userData.semAssar) return; if (!ms.visible) testa(ms, 'malha fundida escondida', false); else if ((ms.layers.mask & 1) === 0) testa(ms, 'malha fundida cortada pela oclusão das paredes', false); }); continue; }
       if (u.assadorMesh) continue;
       const semCamada = (n.layers.mask & 1) === 0 && !u.assadorUiFora;
       if (n.visible && !semCamada) continue;

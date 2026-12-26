@@ -15,18 +15,49 @@
   const MAX = 2000;
   const tipoDe = (el) => { const m = /toast--([a-z]+)/.exec(el.className || ''); return m ? m[1] : 'info'; };
   const textoDe = (el) => { const s = el.querySelector('.toast-txt'); return ((s ? s.textContent : el.textContent) || '').replace(/✕\s*$/, '').trim(); };
+  /* [375ª B] "Quando se clica no sinho, além da lista das últimas notificações, ficam flutuando as mesmas notificações (duplicatas delas)." — CAUSA: a
+     cópia que voa até o sininho (.notif374-saindo) também era vista por este observador como uma notificação nova: entrava na lista em dobro e, como
+     a classe dela é position:fixed, a "linha" dela na lista aparecia solta na tela, no lugar do voo. A cópia do voo não é mais registrada. */
   function registrar(el) {
-    if (!el || el.nodeType !== 1 || el._n361 || el.hasAttribute('data-n361') || (el.closest && el.closest('#notif361'))) return; el._n361 = true;   /* as cópias da própria lista não contam */
-    const c = el.cloneNode(true); c.setAttribute('data-n361', '1'); c.querySelectorAll('.toast-fechar, button').forEach((b) => b.remove());
+    if (!el || el.nodeType !== 1 || el._n361 || el.hasAttribute('data-n361') || el.classList.contains('notif374-saindo') || (el.closest && el.closest('#notif361'))) return; el._n361 = true;   /* as cópias da própria lista não contam */
+    const c = copiar370(el);
     const tx0 = textoDe(el), m0 = / x(\d+)$/.exec(tx0);   /* a mesma notificação pode já chegar com " x2" (repetida antes de o observador vê-la) */
-    const reg = { id: L.length + 1, t: new Date(), el: c, txt: m0 ? tx0.replace(/ x\d+$/, '') : tx0, tipo: tipoDe(el), n: m0 ? +m0[1] : 1 };
+    const reg = { id: L.length + 1, t: new Date(), el: c, orig: el, txt: m0 ? tx0.replace(/ x\d+$/, '') : tx0, tipo: tipoDe(el), n: m0 ? +m0[1] : 1 };
     L.push(reg); if (L.length > MAX) L.shift();
     /* o mesmo toast repetido (" x2", " x3"…) atualiza a contagem desta entrada */
     const alvo = el.querySelector('.toast-txt') || el;
     try { new MutationObserver(() => { const m = / x(\d+)$/.exec(textoDe(el)); if (m) { reg.n = +m[1]; reg.tUlt = new Date(); const s = reg.el.querySelector('.toast-txt') || reg.el; s.textContent = textoDe(el); } atualizarJanela(); }).observe(alvo, { childList: true, characterData: true, subtree: true }); } catch (e) { /* ignora */ }
+    /* [370ª] botões que entram depois (↗ Ir, botões de escolha) também vão para a cópia, enquanto a notificação estiver na tela */
+    try { const mb = new MutationObserver((ms) => { if (!el.isConnected) { mb.disconnect(); return; } if (!ms.some((m) => [...m.addedNodes, ...m.removedNodes].some((n) => n.nodeType === 1 && (n.tagName === 'BUTTON' || (n.querySelector && n.querySelector('button')))))) return; const nc = copiar370(el); const s0 = reg.el.querySelector('.toast-txt'), s1 = nc.querySelector('.toast-txt'); if (s0 && s1) s1.textContent = s0.textContent; reg.el = nc; atualizarJanela(); }); mb.observe(el, { childList: true, subtree: true }); setTimeout(() => mb.disconnect(), 120000); } catch (e) { /* ignora */ }
     atualizarJanela(); botaoContador();
   }
-  function varrer(n) { if (n.nodeType !== 1) return; if (n.classList && n.classList.contains('toast')) registrar(n); else if (n.querySelectorAll) n.querySelectorAll('.toast').forEach(registrar); }
+  /** [370ª] Pedido: "os registros das notificações devem ser como apareceram, ou seja, devem ficar com botões que estavam nela e tudo que
+   *  estava na notificação quando elas apareceram na tela" (ex.: o "↗ Ir" do aviso do teste de hardware). Antes a cópia tirava TODOS os
+   *  botões. Agora só o ✕ sai; os outros ficam, marcados com a posição, e o clique na lista aciona o botão original da notificação (o mesmo
+   *  código de quando ela estava na tela — funciona mesmo depois que ela sumiu, porque o botão original continua guardado na memória). */
+  function copiar370(el) {
+    const c = el.cloneNode(true); c.setAttribute('data-n361', '1'); c.querySelectorAll('.toast-fechar').forEach((b) => b.remove());
+    const orig = [...el.querySelectorAll('button')].filter((b) => !b.classList.contains('toast-fechar'));
+    [...c.querySelectorAll('button')].forEach((b, i) => { b.dataset.n370 = String(i); b.disabled = false; b.style.pointerEvents = 'auto'; b.style.cursor = 'pointer'; });
+    c.__orig370 = orig; return c;
+  }
+  function clicarCopia370(bt) {
+    const linha = bt.closest('[data-n361]'); const r = linha && L.find((x) => x.el === linha.__src370); if (!r) return;
+    const o = r.el.__orig370 && r.el.__orig370[+bt.dataset.n370]; if (!o) return;
+    try { o.click(); } catch (e) { console.warn('[notificações › botão]', e); }
+  }
+  /* [375ª B] "todas as notificações devem aparecer": avisos que não são .toast também entram na lista (atualização do app, campos adaptativos
+     concluídos), e o cartão de FPS baixo entra como uma linha com o botão que o reabre */
+  const OUTROS = '.aviso-atualizacao304, #ad374-fim';
+  /** anotar(texto, tipo, [[rótulo, função, título]]) — só na lista (nada aparece na tela) */
+  function anotar(txt, tipo, botoes) {
+    const e = document.createElement('div'); e.className = 'toast toast--' + (tipo || 'info'); const s = document.createElement('span'); s.className = 'toast-txt'; s.textContent = txt; e.appendChild(s);
+    (botoes || []).forEach(([rot, fn, tit]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'toast-ir369'; b.textContent = rot; if (tit) b.title = tit; b.style.cssText = 'margin-left:8px;padding:1px 8px;border:1px solid currentColor;border-radius:6px;background:rgba(255,255,255,.08);color:inherit;font:inherit;font-size:12px'; b.addEventListener('click', fn); e.appendChild(b); });
+    registrar(e);
+  }
+  function varrer(n) { if (n.nodeType !== 1) return;
+    if (n.matches && n.matches(OUTROS)) { registrar(n); return; }
+    if (n.classList && n.classList.contains('otf-card')) { const O = window.OtimizadorFPS, ctx = O && O._ctx; anotar('⚡ FPS baixo ' + (ctx === '2d' ? 'no mapa 2D' : 'no Ver em 3D') + ': o app ofereceu a otimização por etapas.', 'warn', O && O.mostrarCartao ? [['↗ Abrir o cartão', () => O.mostrarCartao(ctx), 'Reabre o cartão de otimização']] : []); return; } if (n.classList && n.classList.contains('toast')) registrar(n); else if (n.querySelectorAll) n.querySelectorAll('.toast').forEach(registrar); }
   const mo = new MutationObserver((lst) => lst.forEach((m) => m.addedNodes.forEach(varrer)));
   const ligar = () => { if (document.body) { mo.observe(document.body, { childList: true, subtree: true }); document.querySelectorAll('.toast').forEach(registrar); } else setTimeout(ligar, 50); };
   ligar();
@@ -45,7 +76,7 @@
     J.addEventListener('pointerdown', (e) => e.stopPropagation()); J.addEventListener('keydown', (e) => e.stopPropagation());
     J.querySelector('[data-f]').oninput = (e) => { filtro = e.target.value.toLowerCase(); atualizarJanela(); };
     J.querySelector('[data-tp]').onchange = (e) => { tipoF = e.target.value; atualizarJanela(); };
-    J.addEventListener('click', (e) => { const a = e.target.closest('[data-a]'); if (!a) return; const k = a.dataset.a;
+    J.addEventListener('click', (e) => { const bn = e.target.closest('button[data-n370]'); if (bn) { e.stopPropagation(); e.preventDefault(); clicarCopia370(bn); return; } const a = e.target.closest('[data-a]'); if (!a) return; const k = a.dataset.a;
       if (k === 'x') { J.remove(); J = null; } else if (k === 'limpar') { L.length = 0; atualizarJanela(); botaoContador(); }
       else if (k === 'copiar') { const t = visiveis().map((r) => hora(r.t) + '  [' + r.tipo + ']  ' + r.txt).join('\n'); try { navigator.clipboard.writeText(t); } catch (er) { /* ignora */ } } });
     /* arrastar pelo cabeçalho */
@@ -60,7 +91,7 @@
     V.slice(0, 400).forEach((r) => {
       const linha = document.createElement('div'); linha.style.cssText = 'display:flex;gap:8px;align-items:flex-start';
       const h = document.createElement('span'); h.textContent = hora(r.t) + (r.n > 1 ? ' ×' + r.n : ''); h.style.cssText = 'flex:0 0 auto;opacity:.6;font:11px ui-monospace,monospace;padding-top:6px;min-width:62px';
-      const c = r.el.cloneNode(true); c.classList.add('toast--show');
+      const c = r.el.cloneNode(true); c.classList.add('toast--show'); c.removeAttribute('id'); c.__src370 = r.el;
       /* o mesmo visual da notificação, mas parado dentro da lista */
       c.style.position = 'relative'; c.style.opacity = '1'; c.style.transform = 'none'; c.style.pointerEvents = 'auto'; c.style.margin = '0'; c.style.maxWidth = 'none'; c.style.left = c.style.right = c.style.top = c.style.bottom = 'auto'; c.style.animation = 'none'; c.style.transition = 'none'; c.style.flex = '1';
       linha.appendChild(h); linha.appendChild(c); lista.appendChild(linha);
@@ -72,7 +103,17 @@
     const cfg = document.getElementById('btn-settings-top'); if (!cfg || document.getElementById('btn-notif361')) return;
     const b = document.createElement('button'); b.className = cfg.className; b.id = 'btn-notif361'; b.type = 'button'; b.textContent = '🔔'; b.addEventListener('click', (e) => { e.stopPropagation(); abrir(); }); cfg.insertAdjacentElement('beforebegin', b); botaoContador();
   }, 800);
+  /* [362ª] "O botão 'Notificações desde que a página abriu' deve aparecer no cabeçalho em 'Mapa'->'Planta baixa' ao lado esquerdo do botão
+     'configurações do app', também." — o grupo .tbm-cab (cópias dos botões do cabeçalho do app, js/saveindicator.js) ganha o 🔔 antes do ⚙️. */
+  setInterval(() => {
+    document.querySelectorAll('.tbm-cab').forEach((g) => {
+      if (g.querySelector('[data-notif362]')) return; const cfg = g.querySelector('[data-alvo="btn-settings-top"]'); if (!cfg) return;
+      const b = document.createElement('button'); b.type = 'button'; b.className = cfg.className; b.dataset.notif362 = '1'; b.textContent = '🔔'; b.title = 'Notificações desde que a página abriu (' + L.length + ')';
+      b.addEventListener('click', (e) => { e.stopPropagation(); abrir(); }); cfg.insertAdjacentElement('beforebegin', b);
+    });
+    document.querySelectorAll('[data-notif362]').forEach((b) => { b.title = 'Notificações desde que a página abriu (' + L.length + ')'; });
+  }, 800);
   /* no menu ⇕ do canto (js/shell-ocultar-361.js) */
   setInterval(() => { const m = document.getElementById('sh361-menu'); if (!m || m.querySelector('[data-n361]')) return; const x = document.createElement('button'); x.type = 'button'; x.dataset.n361 = '1'; x.textContent = '🔔 Notificações (' + L.length + ')'; x.addEventListener('click', (e) => { e.stopPropagation(); m.remove(); abrir(); }); const cfg = m.querySelector('[data-a="cfg"]'); m.insertBefore(x, cfg || null); }, 150);
-  window.Notificacoes361 = { lista: () => L.slice(), abrir, registrar };
+  window.Notificacoes361 = { lista: () => L.slice(), abrir, registrar, anotar };
 })();

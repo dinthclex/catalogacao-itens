@@ -221,7 +221,7 @@
         + (refs ? '<button type="button" class="btn sm secondary" id="rap-reancorar" title="Refaz a rede seguindo os objetos/paredes onde os ganchos foram cravados (se algum deles foi movido)">📌 Reancorar</button>' : '')
         + (temGanchos(s) ? '<button type="button" class="btn sm secondary" id="rap-limpar" title="Apaga os ganchos: a rede volta a ser o retângulo da Forma">✖ Apagar ganchos</button>' : '')
         + '<button type="button" class="btn sm danger" id="rap-apagar" title="Remove esta rede do mapa">🗑️ Apagar a rede</button></div>'
-        + sel('rap-formato', 'Formato da malha', FORMATOS, s.formato, 'A mesma rede de malha quadrada, pendurada a 45° (losango, como na foto) ou alinhada')
+        + sel('rap-formato', 'Formato da malha', FORMATOS, s.formato, 'A mesma rede de malha quadrada, pendurada a 45° (losango) ou alinhada')
         + campo('Malha (cm)', 'rap-malha', s.malha, ' min="1" max="15" step="0.1"', 'Lado do quadrado da malha: 5 cm para pombos, 3 cm para pássaros médios, 1,9 cm para pardais')
         + campo('Espessura do fio (mm)', 'rap-esp', s.espessura, ' min="0.3" max="4" step="0.1"', 'Fio de PEAD torcido: 0,9–1,5 mm é o comum')
         + sel('rap-cor', 'Cor', CORES_REDE, s.cor, 'Preta (a mais discreta na fachada), branca ou translúcida (cristal)')

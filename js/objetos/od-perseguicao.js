@@ -248,7 +248,7 @@
   function atirar() {
     const st = PP.estado; if (!st || st.fim || PP.replay) return false; const agora = performance.now(); if (st.recarga > 0 || agora - (st.tTiro || 0) < 650) return false;
     if (st.pente <= 0) { if (st.reserva > 0) { st.recarga = 2.5; radio('Parceiro: recarregando!'); } else radio('Parceiro: sem munição!'); return false; }
-    st.tTiro = agora; st.pente--; PP.estat.tiros++; SOM.tiro(); if (st.pente <= 0 && st.reserva > 0) st.recarga = 2.5;
+    st.tTiro = agora; st.pente--; PP.estat.tiros++; if (window.Acess376) Acess376.som(st.pol, { rotulo: 'tiro', cat: 'impacto' }); SOM.tiro(); if (st.pente <= 0 && st.reserva > 0) st.recarga = 2.5;
     const a = alvoDoTiro(st); if (!a) return true; const d = Math.hypot(a.x - st.pol.x, a.y - st.pol.y); tracer(st.pol, a, d < 55);
     if (d > 55) return true;
     const p = cl((1 - d / 60) * DIFS[st.op.dif].mira, 0.12, 0.88);

@@ -204,8 +204,12 @@ const SearchView = {
   _loop() {
     const step = () => {
       if (!this._running) return;
-      if (this._renderer2d) this._renderer2d.render();
-      requestAnimationFrame(step);
+      /* [378ª] a prévia do mapa era redesenhada 60× por segundo mesmo parada (60 % da CPU desta tela). Agora: quadro a quadro enquanto a vista
+         muda (voo até o item, arrastar, roda) e até 1,5 s depois do último gesto; parada, 2× por segundo (relógios, imagens que chegam). */
+      const R = this._renderer2d, v = R && R.view, cv = R && R.canvas, ass = v ? v.cx + '|' + v.cy + '|' + v.zoom + '|' + (v.rot || 0) + '|' + (cv ? cv.width + 'x' + cv.height : '') + '|' + (R.map ? R.map.id : '') : '', t = performance.now();
+      const mexe = ass !== this._ass378; this._ass378 = ass;
+      if (R && (mexe || !window.Repouso378 || t - Repouso378.ultimoGesto() < 1500 || t - (this._des378 || 0) > 450)) { this._des378 = t; R.render(); }
+      if (window.Repouso378 && !mexe) Repouso378.quadroPreguicoso(step, 500); else requestAnimationFrame(step);
     };
     step();
   },

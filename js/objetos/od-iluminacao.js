@@ -129,7 +129,7 @@
     const pf = L.forma === 'vela' ? perfilVela(L.d, L.L, rb, bl) : perfilBulbo(L.d, L.L, rb, bl);
     if (L.claro) {   /* vidro transparente: filamento aparente (incandescente: espiral de tungstênio; LED: tiras de filamento) */
       P.torno(pf.pts, x, y, z, K.vidro(L.ambar ? 0xd99a4e : 0xf2f0ea, L.ambar ? 0.42 : 0.22), { seg: 24, rx, solta: true });
-      P.cil(0.0025, 0.004, pf.yc - bl - 0.004, x, Y((bl + pf.yc) / 2 - 0.002), z, K.vidro(0xeeeeee, 0.35), { seg: 8 });   /* haste de vidro */
+      P.torno([[rb * 0.96, bl - 0.002], [rb * 0.6, bl + 0.003], [0.004, bl + 0.008], [0.0025, pf.yc - 0.002], [0, pf.yc - 0.002]], x, y, z, K.vidro(0xeeeeee, 0.35), { seg: 10, rx });   /* haste de vidro — [378ª] com o pé soldado na rosca (o filamento e a haste flutuavam) */
       const quente = matLuz(c, corK(Math.min(lp.K, 2700), 0.25), 2.2);
       if (L.filLed) {
         const nF = 4, rf = pf.R * 0.38, y1 = pf.yc - pf.R * 0.45, y2 = pf.yc + pf.R * 0.35;
@@ -184,7 +184,7 @@
   function aletada(P, c) {
     const { K, W, H, D } = c, lp = lampadaDe(c.obj), e = 0.008, cp = branco(c), alu = K.metal(0xe3e6ea, 0.16);
     [-1, 1].forEach((k) => { P.caixa(W, e, 0.022, 0, e / 2, k * (D / 2 - 0.011), cp, { tinta: true }); P.caixa(0.022, e, D, k * (W / 2 - 0.011), e / 2, 0, cp, { tinta: true }); });   /* moldura (fica abaixo do forro) */
-    P.caixa(W - 0.02, H - e, D - 0.02, 0, e + (H - e) / 2, 0, K.pintado(0xd8dbdf));                        /* corpo embutido no forro */
+    { const mb = K.pintado(0xd8dbdf), hb = H - e; P.caixa(W - 0.02, 0.002, D - 0.02, 0, H - 0.001, 0, mb); [-1, 1].forEach((k) => { P.caixa(W - 0.02, hb, 0.002, 0, e + hb / 2, k * (D / 2 - 0.011), mb); P.caixa(0.002, hb, D - 0.02, k * (W / 2 - 0.011), e + hb / 2, 0, mb); }); }   /* corpo embutido no forro — [378ª] "faces invisíveis": era um bloco maciço que escondia as lâmpadas, o refletor e as aletas; agora é uma caixa aberta embaixo */
     const zs = [-D * 0.22, D * 0.22];
     zs.forEach((z) => {
       [-1, 1].forEach((k) => P.caixa(W - 0.05, 0.002, 0.05, 0, e + 0.022, z + k * 0.032, alu, { rx: k * 0.75 }));   /* refletor parabólico em V */
@@ -211,6 +211,7 @@
     const { K, W, H } = c, lp = lampadaDe(c.obj), R = W / 2, cp = branco(c), hb = 0.018;
     P.cil(R * 0.72, R * 0.72, hb, 0, H - hb / 2, 0, cp, { seg: 32, tinta: true });                        /* base metálica */
     [-1, 1].forEach((k) => { P.cil(0.017, 0.017, 0.025, k * R * 0.32, H - hb - 0.0125, 0, K.plastico(0xf2f1ee, 0.5), { seg: 14 }); lampada(P, c, lp, k * R * 0.32, H - hb - 0.025, 0, -1); });
+    P.cil(R * 0.985, R * 0.985, 0.004, 0, H - hb - 0.002, 0, cp, { seg: 36, tinta: true });   /* [378ª] prato onde o vidro se apoia (ele ficava solto da base) */
     const pts = []; for (let i = 0; i <= 12; i++) { const a = (Math.PI / 2) * i / 12; pts.push([R * Math.cos(a), (H - hb) * (1 - Math.sin(a)) * 0.98]); }
     P.torno(pts, 0, 0, 0, matLuz(c, corK(lp.K, 0.75), 0.45, 0.88), { seg: 36 });                         /* cúpula de vidro jateado */
     P.toro(R * 0.985, 0.004, 0, H - hb - 0.002, 0, K.metal(0xd7dadf, 0.3), { rx: Math.PI / 2, seg: 36 });
@@ -229,19 +230,19 @@
       setLuz(c, 0, rg, 0); return;
     }
     const yC = 0.27, cupula = K.pintado(c.cor || 0x1f2124);
-    fio(P, c, yC + 0.03, H - 0.025);
+    fio(P, c, yC + 0.015, H - 0.025);   /* [378ª] o fio entra no soquete (parava 1 cm acima) */
     const ext = [[0.03, yC + 0.01], [0.05, yC], [0.1, yC - 0.035], [0.145, yC - 0.13], [R * 0.97, yC - 0.24], [R, yC - 0.27]];
     P.torno(ext, 0, 0, 0, cupula, { seg: 40, tinta: true });                                              /* cúpula de alumínio pintado (fora) */
     P.torno(ext.slice().reverse().map(([r, y]) => [r * 0.985, y + 0.003]), 0, 0, 0, K.pintado(0xf1f1ef), { seg: 40 });   /* dentro branco */
     P.toro(R * 0.995, 0.003, 0, 0.0, 0, cupula, { rx: Math.PI / 2, seg: 40 });
-    P.cil(0.018, 0.02, 0.05, 0, yC - 0.005, 0, preto, { seg: 14 });                                       /* soquete */
+    P.cil(0.018, 0.02, 0.05, 0, yC - 0.005, 0, preto, { seg: 14 }); P.cil(0.031, 0.031, 0.006, 0, yC + 0.0095, 0, preto, { seg: 18 });   /* soquete e a arruela que segura a cúpula */
     lampada(P, c, lp, 0, yC - 0.03, 0, -1);
     setLuz(c, 0, 0.08, 0);
   }
   function bocal(P, c) {
     const { K, H } = c, lp = lampadaDe(c.obj), yS = 0.115;
     canopla(P, c, H, 0.035);
-    [-1, 1].forEach((k) => P.tubo([[k * 0.0025, yS + 0.05, 0], [k * 0.0025, H - 0.025, 0]], 0.0022, K.plastico(0xf2f2ee, 0.6), { seg: 6 }));   /* fio paralelo branco */
+    [-1, 1].forEach((k) => P.tubo([[k * 0.0025, yS + 0.05, 0], [k * 0.0025, H - 0.025, 0]], 0.0022, K.plastico(0xf2f2ee, 0.6), { cabo: 1, seg: 6 }));   /* fio paralelo branco */
     P.torno([[0.018, yS], [0.02, yS + 0.012], [0.019, yS + 0.045], [0.012, yS + 0.058], [0.006, yS + 0.062]], 0, 0, 0, K.plastico(0x2b2c2e, 0.35), { seg: 20 });   /* bocal de baquelite */
     lampada(P, c, lp, 0, yS, 0, -1);
     setLuz(c, 0, 0.04, 0);
@@ -270,6 +271,7 @@
     P.torno([[0.026, 0.055], [0.03, 0.03], [0.033, e]], 0, 0, 0, K.metal(0xc9ccd1, 0.25), { seg: 24 });                 /* cone interno */
     lampada(P, c, lp, 0, e + lp.L.L + 0.002, 0, -1);
     [-1, 1].forEach((k) => P.caixa(0.004, 0.035, 0.012, k * 0.036, e + 0.02, 0, K.metal(0xbfc3c8), { rz: k * 0.4 }));  /* molas */
+    [0, 1, 2].forEach((i) => { const a = i * TAU / 3 + 0.5; P.caixa(0.012, 0.003, 0.006, Math.cos(a) * 0.0285, e + 0.004, Math.sin(a) * 0.0285, K.metal(0xbfc3c8), { ry: -a }); });   /* [378ª] garras que prendem a dicroica no aro */
     setLuz(c, 0, -0.08, 0);
   }
   function trilho(P, c) {
@@ -295,10 +297,10 @@
     P.caixa(0.07, 0.11, 0.012, 0, H / 2, -D / 2 + 0.006, met, { r: 0.006, tinta: true });                  /* base presa na parede */
     const sz = (D - 0.012) / R, mt = matLuz(c, corK(lp.K, 0.75), 0.5, 0.88);
     P.add(new T.CylinderGeometry(R, R, H, 32, 1, true, -Math.PI / 2, Math.PI), mt, 0, H / 2, zb, { sz });   /* meia-lua de vidro jateado */
-    P.add(new T.CircleGeometry(R, 32, 0, Math.PI), met, 0, 0.002, zb, { rx: Math.PI / 2, sy: sz });                     /* tampa de baixo */
+    P.add(new T.CircleGeometry(R, 32, 0, Math.PI), met, 0, 0.002, zb, { rx: Math.PI / 2, sy: sz }); P.add(new T.CircleGeometry(R, 32, 0, Math.PI), met, 0, 0.0032, zb, { rx: -Math.PI / 2, rz: Math.PI, sy: sz });   /* tampa de baixo — [378ª] com o lado de cima, visto pelo vidro */
     P.add(new T.CircleGeometry(R, 32, 0, Math.PI), met, 0, H - 0.002, zb, { rx: -Math.PI / 2, rz: Math.PI, sy: sz });   /* tampa de cima */
     P.toro(R, 0.003, 0, H - 0.002, zb, met, { rx: Math.PI / 2, seg: 32, arco: Math.PI, sy: sz });
-    P.cil(0.016, 0.016, 0.03, 0, 0.025, zb + 0.045, K.plastico(0xf2f1ee), { seg: 14 });
+    P.caixa(0.03, 0.012, 0.05, 0, 0.012, zb + 0.022, met); P.cil(0.016, 0.016, 0.03, 0, 0.025, zb + 0.045, K.plastico(0xf2f1ee), { seg: 14 });   /* [378ª] braço do bocal até a base (o bocal e a tampa de baixo não encostavam nela) */
     lampada(P, c, lp, 0, 0.04, zb + 0.045, 1);
     setLuz(c, 0, H * 0.6, D / 2 + 0.15);
   }
@@ -306,8 +308,9 @@
     const { K, W, H, D } = c, lp = lampadaDe(c.obj), preto = K.pintado(c.cor || 0x24262a), a = 0.6, cs = Math.cos(a), sn = Math.sin(a);
     const zc = 0.02, yc = H * 0.5, n = [-sn, cs];   /* normal da frente (y, z) depois de girar a em x */
     P.caixa(0.06, 0.05, 0.012, 0, H - 0.04, -D / 2 + 0.006, preto, { r: 0.005 });                         /* base na parede */
-    P.caixa(0.03, 0.012, D * 0.55, 0, H - 0.04, -D / 2 + D * 0.27, preto);                               /* braço */
-    [-1, 1].forEach((k) => P.caixa(0.008, 0.07, 0.03, k * (W / 2 + 0.006), yc + 0.02, zc - 0.01, preto));   /* garfo */
+    /* [378ª] braço, travessa e garfo ligados (o garfo flutuava ao lado do corpo): a travessa passa atrás das aletas e as laterais descem dela até o pivô */
+    const zt = zc - 0.032, dy = H - 0.04 - yc, dz = zt - zc; P.caixa(0.03, 0.012, zt + D / 2, 0, H - 0.04, (zt - D / 2) / 2, preto); P.caixa(W + 0.02, 0.012, 0.02, 0, H - 0.04, zt, preto);
+    [-1, 1].forEach((k) => P.caixa(0.008, Math.hypot(dy, dz) + 0.02, 0.022, k * (W / 2 + 0.006), yc + dy / 2, zc + dz / 2, preto, { rx: Math.atan2(dz, dy) }));   /* garfo */
     P.caixa(W, 0.16, 0.03, 0, yc, zc, preto, { rx: a, r: 0.006, tinta: true });                             /* corpo de alumínio */
     for (let i = 0; i < 9; i++) P.caixa(0.003, 0.14, 0.018, -W / 2 + 0.02 + i * (W - 0.04) / 8, yc - n[0] * 0.024, zc - n[1] * 0.024, preto, { rx: a });   /* aletas de dissipação (atrás) */
     P.caixa(W - 0.024, 0.135, 0.003, 0, yc + n[0] * 0.016, zc + n[1] * 0.016, matLuz(c, corK(lp.K, 0.5), 1.1), { rx: a });   /* placa de LED / vidro */
@@ -324,7 +327,7 @@
       lampada(P, c, lp, 0, 0.3, 0, 1);
       P.add(new c.T.CylinderGeometry(0.1, 0.14, 0.2, 36, 1, true), matLuz(c, 0xf3e6c8, 0.3, 0.97), 0, 0.37, 0, {});   /* cúpula (tecido iluminado por dentro) */
       for (let i = 0; i < 3; i++) { const a = i * TAU / 3; P.tubo([[0, 0.39, 0], [Math.cos(a) * 0.098, 0.465, Math.sin(a) * 0.098]], 0.0012, K.metal(0xb08d57), { seg: 4 }); }
-      P.tubo([[0.05, 0.02, -0.05], [0.12, 0.004, -0.12], [0.3, 0.004, -0.2]], 0.0025, K.plastico(0xf2f2ee), { curvo: true, seg: 5 });   /* fio */
+      P.tubo([[0.05, 0.02, -0.05], [0.12, 0.004, -0.12], [0.3, 0.004, -0.2]], 0.0025, K.plastico(0xf2f2ee), { cabo: 1, curvo: true, seg: 5 });   /* fio */
       setLuz(c, 0, 0.38, 0); return;
     }
     P.torno([[0, 0], [0.14, 0], [0.145, 0.008], [0.135, 0.022], [0.03, 0.03], [0.014, 0.035], [0, 0.035]], 0, 0, 0, met, { seg: 36, tinta: true });   /* base pesada */
@@ -335,7 +338,7 @@
     P.add(new c.T.CylinderGeometry(0.15, 0.2, 0.28, 40, 1, true), matLuz(c, 0xf1e7d0, 0.28, 0.97), 0, H - 0.15, 0, {});   /* cúpula de tecido */
     [H - 0.29, H - 0.01].forEach((y, i) => P.toro(i ? 0.15 : 0.2, 0.002, 0, y, 0, K.metal(0xd0d3d7), { rx: Math.PI / 2, seg: 40 }));
     for (let i = 0; i < 3; i++) { const a = i * TAU / 3; P.tubo([[0, H - 0.2, 0], [Math.cos(a) * 0.148, H - 0.01, Math.sin(a) * 0.148]], 0.0015, K.metal(0xd0d3d7), { seg: 4 }); }
-    P.tubo([[0.02, 0.02, -0.12], [0.1, 0.004, -0.3], [0.35, 0.004, -0.35]], 0.0028, K.plastico(0x1b1c1e), { curvo: true, seg: 5 });
+    P.tubo([[0.02, 0.02, -0.12], [0.1, 0.004, -0.3], [0.35, 0.004, -0.35]], 0.0028, K.plastico(0x1b1c1e), { cabo: 1, curvo: true, seg: 5 });
     P.caixa(0.06, 0.02, 0.04, 0.12, 0.01, -0.29, K.plastico(0x1b1c1e), { r: 0.006 });                        /* interruptor de pé */
     setLuz(c, 0, H - 0.17, 0);
   }

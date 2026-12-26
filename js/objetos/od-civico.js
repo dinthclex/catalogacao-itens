@@ -72,12 +72,25 @@
     o.connect(bp); o2.connect(bp); bp.connect(am); am.connect(g); g.connect(dest); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.16, t + 0.03); g.gain.setValueAtTime(0.16, t + T); g.gain.linearRampToValueAtTime(0.0001, t + T + 0.25);
     [o, o2, lfo].forEach((x) => { x.start(t); x.stop(t + T + 0.3); }); return T + 0.3;
   };
-  /** Sirene escolar (motor): sobe e desce entre 500 e 1100 Hz. */
-  C.sirene = function (ctx, dest, seg) {
-    const t = ctx.currentTime + 0.02, T = seg || 5, o = ctx.createOscillator(), g = ctx.createGain(), lp = ctx.createBiquadFilter(); o.type = 'sawtooth'; lp.type = 'lowpass'; lp.frequency.value = 2400;
-    o.frequency.setValueAtTime(380, t); o.frequency.linearRampToValueAtTime(1100, t + T * 0.35); o.frequency.setValueAtTime(1100, t + T * 0.7); o.frequency.linearRampToValueAtTime(420, t + T);
-    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.12, t + 0.4); g.gain.setValueAtTime(0.12, t + T * 0.8); g.gain.linearRampToValueAtTime(0.0001, t + T);
-    o.connect(lp); lp.connect(g); g.connect(dest); o.start(t); o.stop(t + T + 0.1); return T + 0.1;
+  /** [363ª G] "Detalhe e torne-as funcionais com toque de sirene de verdade (som)." — antes era uma dente-de-serra com rampa LINEAR (soava como
+   *  um sintetizador). Uma sirene de motor real é um ROTOR com furos girando diante de um ESTATOR com furos: o ar sai em pulsos, a altura do
+   *  som = furos × rotação ÷ 60 e o motor tem INÉRCIA — acelera em exponencial (≈1 s), fica no máximo e, desligado, desacelera devagar (≈1,6 s,
+   *  o "uivo" descendente). Síntese: (1) onda de pulsos com ciclo de trabalho 40 % (série de Fourier de um trem de pulsos — o som "rasgado" do
+   *  ar cortado); (2) 2º anel do rotor com 12/10 dos furos (sirene de dois tons, intervalo de terça menor); (3) sopro de ar (ruído em
+   *  passa-faixa que acompanha a rotação); (4) ressonância da corneta (filtro de pico ~1,1 kHz) e leve desbalanceamento do rotor (vibrato
+   *  5,5 Hz, 0,4 %). O volume segue a rotação (sirene parada não soa). seg = tempo com o motor ligado. Devolve a duração total. */
+  C.sirene = function (ctx, dest, seg, opc) {
+    const o2 = opc || {}, t = ctx.currentTime + 0.02, T = seg || 5, fMax = o2.fMax || 980, tSob = 1.0, tDes = 1.6, tFim = t + T, dur = T + tDes * 3;
+    const N = 24, re = new Float32Array(N), im = new Float32Array(N), duty = 0.4; for (let n = 1; n < N; n++) im[n] = Math.sin(n * Math.PI * duty) / n;
+    const onda = ctx.createPeriodicWave(re, im), mk = (mult, vol) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.setPeriodicWave(onda); o.frequency.setValueAtTime(fMax * mult * 0.06, t); o.frequency.setTargetAtTime(fMax * mult, t, tSob); o.frequency.setTargetAtTime(fMax * mult * 0.05, tFim, tDes); g.gain.value = vol; o.connect(g); return { o, g }; };
+    const A = mk(1, 0.55), B = mk(1.2, 0.33), vib = ctx.createOscillator(), vg = ctx.createGain(); vib.frequency.value = 5.5; vg.gain.value = fMax * 0.004; vib.connect(vg); vg.connect(A.o.frequency); vg.connect(B.o.frequency);
+    const n = Math.floor(ctx.sampleRate * 2), b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    const ru = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), gr = ctx.createGain(); ru.buffer = b; ru.loop = true; bp.type = 'bandpass'; bp.Q.value = 1.2; bp.frequency.setValueAtTime(fMax * 0.15, t); bp.frequency.setTargetAtTime(fMax * 2, t, tSob); bp.frequency.setTargetAtTime(fMax * 0.1, tFim, tDes); gr.gain.value = 0.25; ru.connect(bp); bp.connect(gr);
+    const pico = ctx.createBiquadFilter(), lp = ctx.createBiquadFilter(), env = ctx.createGain(); pico.type = 'peaking'; pico.frequency.value = 1100; pico.Q.value = 1.4; pico.gain.value = 6; lp.type = 'lowpass'; lp.frequency.value = 4500;
+    [A.g, B.g, gr].forEach((x) => x.connect(pico)); pico.connect(lp); lp.connect(env); env.connect(dest);
+    env.gain.setValueAtTime(0.0001, t); env.gain.setTargetAtTime(0.13, t, tSob * 0.8); env.gain.setTargetAtTime(0.0001, tFim, tDes * 0.8);
+    [A.o, B.o, vib, ru].forEach((x) => { x.start(t); x.stop(t + dur); });
+    setTimeout(() => { try { env.disconnect(); } catch (e) { /* ignora */ } }, (dur + 0.5) * 1000); return dur;
   };
   /** Sinal musical (3 notas descendentes, como nas escolas com "sinal eletrônico"). */
   C.sinalMusical = function (ctx, dest) { [[784, 0], [659, 0.55], [523, 1.1], [784, 2.0], [659, 2.55], [523, 3.1]].forEach(([f, dt]) => { const t = ctx.currentTime + 0.02 + dt, o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.14, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.2); o.connect(g); g.connect(dest); o.start(t); o.stop(t + 1.3); }); return 4.5; };

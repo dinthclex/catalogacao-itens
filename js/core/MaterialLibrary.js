@@ -32,6 +32,7 @@
   'use strict';
   const cfg = () => (window.MapConfig && MapConfig._cache) || {};
   const _cache = new Map();        /* chave do perfil → material compartilhado */
+  const _copias = new Set();       /* [378ª] cópias feitas pelo Assador (cor por vértice / por instância) */
   let _normalRiscos = null, _env = null, _envChave = '', _envT = 0, _pmrem = null;
 
   /** Normal map de ranhuras lineares (escovado): faixas finas aleatórias em X, repetidas. 256×8 px → custo de memória desprezível. */
@@ -45,6 +46,10 @@
     _normalRiscos = new T.CanvasTexture(cv); _normalRiscos.wrapS = _normalRiscos.wrapT = T.RepeatWrapping; _normalRiscos.repeat.set(2, 60); return _normalRiscos;
   }
 
+  /** [378ª] o que o metal reflete, quase sem cor: em volta de uma janela há parede, chão, rua e nuvens, não só céu limpo. Com o céu puro, a esquadria de
+   *  alumínio ficava azul-clara, como se fosse pintada. (js/celula-unica-378.js usa a mesma conta na malha da célula.) */
+  function neutro(c) { const l = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b, k = 0.7; c.r += (l - c.r) * k; c.g += (l - c.g) * k; c.b += (l - c.b) * k; return c; }
+
   /** Gancho de ambiente: devolve o envMap atual (gera/atualiza conforme o céu e o clima). */
   function envMap(engine) {
     const eng = engine || (window.View3D && View3D._engine); if (!eng || !eng.renderer || !eng.scene) return null;
@@ -55,7 +60,7 @@
     const chave = bg.toString(16) + ':' + Math.round(intens * 10) + ':' + Math.round(nub * 10) + ':' + (sol ? sol.position.clone().normalize().toArray().map((v) => Math.round(v * 5)).join(',') : '');
     const agora = performance.now(); if (_env && (chave === _envChave || agora - _envT < 3000)) return _env.texture;
     _envChave = chave; _envT = agora;
-    const cena = new T.Scene(), ceu = new T.Color(bg), zenite = ceu.clone().lerp(new T.Color(0x2a5aa0), 0.35 * (1 - nub)), chao = new T.Color(0x2a2b2d).lerp(ceu, 0.15);
+    const cena = new T.Scene(), ceu = new T.Color(bg), zenite = ceu.clone().lerp(new T.Color(0x2a5aa0), 0.35 * (1 - nub)), chao = new T.Color(0x2a2b2d).lerp(ceu, 0.15); [ceu, zenite, chao].forEach(neutro);
     const geo = new T.SphereGeometry(10, 32, 16), mat = new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, uniforms: { z: { value: zenite }, h: { value: ceu }, c: { value: chao } },
       vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
       fragmentShader: 'uniform vec3 z; uniform vec3 h; uniform vec3 c; varying vec3 vP; void main(){ float y = vP.y; vec3 col = y > 0.0 ? mix(h, z, pow(y, 0.6)) : mix(h, c, pow(-y, 0.35)); gl_FragColor = vec4(col, 1.0); }' });
@@ -69,23 +74,23 @@
     const novo = _pmrem.fromScene(cena, 0.02);
     geo.dispose(); mat.dispose(); if (discoGeo) { discoGeo.dispose(); discoMat.dispose(); }
     const velho = _env; _env = novo;
-    _cache.forEach((m) => { m.envMap = novo.texture; m.needsUpdate = true; });
+    [_cache, _copias].forEach((L) => L.forEach((m) => { m.envMap = novo.texture; m.needsUpdate = true; }));   /* [378ª] as cópias das malhas fundidas também: elas ficavam com o mapa antigo, já descartado, e a esquadria escurecia */
     if (velho) velho.dispose();
     return novo.texture;
   }
 
   /** Alumínio anodizado (MeshStandardMaterial): leve, para replicar em massa (eletrocalhas, perfilados, esquadrias). */
   function getAnodizedAluminum(opc) {
-    const T = window.THREE, cor = (opc && opc.cor != null) ? opc.cor : 0xcccccc, k = 'anod:' + cor.toString(16);
+    const T = window.THREE, cor = (opc && opc.cor != null) ? opc.cor : 0xcccccc, vc = !!(opc && opc.vc), k = 'anod:' + cor.toString(16) + (vc ? ':vc' : '');
     if (_cache.has(k)) return _cache.get(k);
-    const m = new T.MeshStandardMaterial({ color: cor, metalness: 1.0, roughness: 0.32, envMap: envMap(), envMapIntensity: 1.2 });
+    const m = new T.MeshStandardMaterial({ color: cor, metalness: 1.0, roughness: 0.32, envMap: envMap(), envMapIntensity: 1.2, vertexColors: vc });
     m.userData.biblioteca = k; _cache.set(k, m); return m;
   }
   /** Alumínio/inox escovado (MeshPhysicalMaterial com anisotropia + normalMap de ranhuras): pias, mictórios, gabinetes de PC. */
   function getBrushedAluminum(opc) {
-    const T = window.THREE, cor = (opc && opc.cor != null) ? opc.cor : 0xdddddd, k = 'esc:' + cor.toString(16);
+    const T = window.THREE, cor = (opc && opc.cor != null) ? opc.cor : 0xdddddd, vc = !!(opc && opc.vc), k = 'esc:' + cor.toString(16) + (vc ? ':vc' : '');
     if (_cache.has(k)) return _cache.get(k);
-    const m = new T.MeshPhysicalMaterial({ color: cor, metalness: 1.0, roughness: 0.22, anisotropy: 0.7, anisotropyRotation: 0, normalMap: (opc && opc.normalMap) || normalRiscos(T), normalScale: new T.Vector2(0.35, 0.35), envMap: envMap(), envMapIntensity: 1.2 });
+    const m = new T.MeshPhysicalMaterial({ color: cor, metalness: 1.0, roughness: 0.22, anisotropy: 0.7, anisotropyRotation: 0, normalMap: (opc && opc.normalMap) || normalRiscos(T), normalScale: new T.Vector2(0.35, 0.35), envMap: envMap(), envMapIntensity: 1.2, vertexColors: vc });
     m.userData.biblioteca = k; _cache.set(k, m); return m;
   }
 
@@ -104,19 +109,24 @@
   function aplicarNaCena(engine) {
     const eng = engine || (window.View3D && View3D._engine); if (!eng || !eng._group) return 0;
     const modo = cfg().aluminio3D || 'realista'; let n = 0;
-    eng._group.traverse((mesh) => {
-      if (!mesh.isMesh || !mesh.material || Array.isArray(mesh.material)) return;
-      if (mesh.userData && mesh.userData._bk) return;   /* [215ª] peça assada (BuildingBakingManager): o material já foi aplicado antes de assar; a malha fundida o desenha */
-      if (modo === 'basico') { if (mesh.userData._matOrig) { mesh.material = mesh.userData._matOrig; delete mesh.userData._matOrig; n++; } return; }
-      const orig = mesh.userData._matOrig || mesh.material, alvo = alvoDe(mesh); if (!alvo) return;
-      const metal = ehMetal(orig) || (alvo === 'janela' && (orig.isMeshLambertMaterial || orig.isMeshStandardMaterial) && !orig.transparent && orig.color && orig.color.getHSL({}).s < 0.12 && orig.color.getHSL({}).l > 0.45);   /* caixilho cinza-claro */
-      if (!metal) return;
-      const cor = orig.color ? orig.color.getHex() : 0xcccccc;
-      const novo = (alvo === 'escovado' && modo === 'realista') ? getBrushedAluminum({ cor }) : getAnodizedAluminum({ cor });
-      if (mesh.material !== novo) { mesh.userData._matOrig = orig; mesh.material = novo; n++; }
-    });
+    eng._group.traverse((mesh) => { if (naPeca(mesh, modo)) n++; });
     return n;
   }
+  /** [378ª] uma malha. O Assador chama antes de fundir: sem isto a esquadria era fundida com o material de antes (cinza-escuro) e só virava alumínio
+   *  quando a célula fosse refeita por outro motivo — a mesma janela mudava de cor sozinha. */
+  function naPeca(mesh, modo) {
+      if (!mesh.isMesh || !mesh.userData || !mesh.material || Array.isArray(mesh.material)) return false; modo = modo || cfg().aluminio3D || 'realista';
+      if (mesh.userData && mesh.userData._bk) return false;   /* [215ª] peça assada (BuildingBakingManager): o material já foi aplicado antes de assar; a malha fundida o desenha */
+      if (modo === 'basico') { if (mesh.userData._matOrig) { mesh.material = mesh.userData._matOrig; delete mesh.userData._matOrig; return true; } return false; }
+      const orig = mesh.userData._matOrig || mesh.material; if (!orig.isMeshStandardMaterial && !orig.isMeshLambertMaterial) return false; if (orig.map || orig.alphaMap || orig.alphaTest > 0) return false;   /* [378ª] grade perfurada, etiqueta: o desenho está na textura (virava uma chapa branca lisa) */ const alvo = alvoDe(mesh); if (!alvo) return false;
+      const metal = ehMetal(orig) || (alvo === 'janela' && (orig.isMeshLambertMaterial || orig.isMeshStandardMaterial) && !orig.transparent && orig.color && orig.color.getHSL({}).s < 0.12 && orig.color.getHSL({}).l > 0.45);   /* caixilho cinza-claro */
+      if (!metal) return false;
+      const cor = orig.color ? orig.color.getHex() : 0xcccccc, vc = !!(orig.vertexColors && mesh.geometry && mesh.geometry.attributes.color);   /* [378ª] peças de várias cores numa malha só (gabinete de PC): sem a cor dos vértices, a chapa preta virava alumínio branco */
+      const novo = (alvo === 'escovado' && modo === 'realista') ? getBrushedAluminum({ cor, vc }) : getAnodizedAluminum({ cor, vc });
+      if (mesh.material !== novo) { mesh.userData._matOrig = orig; mesh.material = novo; return true; }
+      return false;
+  }
+  const copia = (m) => { _copias.add(m); return m; };
   /** Por quadro: aplica de novo quando a cena muda (objetos refeitos) ou a opção muda, e mantém o envMap em dia com o céu/clima. */
   let _ultimo = '', _t = 0;
   function passo(dt, view, eng) {
@@ -128,9 +138,9 @@
   if (window.EnvironmentTimeSystem && EnvironmentTimeSystem.porQuadro) EnvironmentTimeSystem.porQuadro.push((dt, view, eng) => { try { passo(dt, view, eng); } catch (e) { /* ignora */ } });
 
   window.MaterialLibrary = {
-    getAnodizedAluminum, getBrushedAluminum, envMap, aplicarNaCena, normalRiscos,
+    getAnodizedAluminum, getBrushedAluminum, envMap, neutro, aplicarNaCena, naPeca, copia, normalRiscos,
     get tamanhoCache() { return _cache.size; },
     /** Libera materiais, texturas e o mapa de ambiente (troca de cena). */
-    dispose() { _cache.forEach((m) => m.dispose()); _cache.clear(); if (_normalRiscos) { _normalRiscos.dispose(); _normalRiscos = null; } if (_env) { _env.dispose(); _env = null; } if (_pmrem) { _pmrem.dispose(); _pmrem = null; } _ultimo = ''; },
+    dispose() { _cache.forEach((m) => m.dispose()); _cache.clear(); if (_normalRiscos) { _normalRiscos.dispose(); _normalRiscos = null; } if (_env) { _env.dispose(); _env = null; _envChave = ''; _copias.forEach((m) => { m.envMap = null; m.needsUpdate = true; }); } if (_pmrem) { _pmrem.dispose(); _pmrem = null; } _ultimo = ''; },
   };
 })();

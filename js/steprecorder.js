@@ -164,6 +164,15 @@
         if (window.Interacao && Interacao.resolverTodos && ev && ev.code === 'KeyE') o.acoesE = Interacao.resolverTodos(V).map((r) => r.id + ': ' + r.rotulo).slice(0, 5);
         const G = window.GrapplingHookEngine; if (G && (G.viagem || G.ultimoMotivo354)) o.gancho = { emViagem: !!G.viagem, ultimoMotivo: G.ultimoMotivo354 || undefined };
         const R = V._engine && V._engine.renderer; if (R && R.info) o.render = { chamadas: R.info.render.calls, triangulos: R.info.render.triangles, programas: (R.info.programs || []).length, geometrias: R.info.memory.geometries, texturas: R.info.memory.textures };
+        /* [366ª] "o FPS varia muito andando numa estrada extensa com curvas — adicione mais informações no gravador de passos, se precisar":
+           posição da câmera, FPS suavizado, tempo dos quadros (média / pior / quantos passaram de 33 ms nos últimos ~2 s) e, perto de uma
+           estrada, qual é, em que metro dela a câmera está e quantos pontos o traçado tem. */
+        try {
+          const cam = V._camera; if (cam) o.camera = { x: +(+cam.x || 0).toFixed(1), y: +(+cam.y || 0).toFixed(1), z: +(+cam.z || 0).toFixed(1) };
+          if (V._fpsSmoothed) o.fps = Math.round(V._fpsSmoothed);
+          quadros366(); const q = _q366.t.slice(-120); if (q.length > 4) { let sm = 0, pior = 0, lentos = 0; q.forEach((d) => { sm += d; if (d > pior) pior = d; if (d > 33) lentos++; }); o.quadrosMs = { media: +(sm / q.length).toFixed(1), pior: Math.round(pior), acima33ms: lentos, n: q.length }; }
+          const mp = V._map, TR = window.Tracado; if (cam && mp && TR && TR.maisProximoMundo) { let mel = null; (mp.objects || []).forEach((ob) => { if (ob.tipo !== 'estrada') return; try { const r = TR.maisProximoMundo(ob, cam.x, cam.z); if (r && (!mel || r.d < mel.d)) mel = { d: r.d, s: r.s, nome: ob.nome || ob.id, pts: (TR.amostrar(ob, 2).pts || []).length }; } catch (e) { /* ignora */ } }); if (mel && mel.d < 60) o.estrada = { nome: cutId(mel.nome), metro: Math.round(mel.s || 0), dist: +(+mel.d || 0).toFixed(1), pontos: mel.pts }; }
+        } catch (e) { /* ignora */ }
       } else if (M && M._renderer) {
         const R = M._renderer; o.modo2D = M._navMode ? 'Navegação' : 'Desenho'; o.ferramenta = M._ptool || undefined; o.zoom = R.view && R.view.zoom ? +(+R.view.zoom).toFixed(3) : undefined;
         const sel = { objeto: cutId(R.selectedObjectId || M._selectedObjectId), parede: cutId(R.selectedWallId), porta: cutId(R.selectedDoorId), janela: cutId(R.selectedWindowId), texto: cutId(R.selectedTextId), varios: (M._toolSelection && M._toolSelection.size) || undefined };
@@ -175,6 +184,13 @@
     } catch (e) { o.erro = String((e && e.message) || e).slice(0, 120); }
     return o;
   }
+  /* [366ª] amostrador de tempo dos quadros (só enquanto o 3D está aberto; para sozinho fora dele) */
+  const _q366 = { t: [], on: false, ult: 0 };
+  function quadros366() {
+    if (_q366.on) return; _q366.on = true; _q366.ult = performance.now();
+    const passo = (agora) => { const V = window.View3D; if (!(V && V._running)) { _q366.on = false; _q366.t.length = 0; return; } _q366.t.push(agora - _q366.ult); _q366.ult = agora; if (_q366.t.length > 240) _q366.t.splice(0, 120); requestAnimationFrame(passo); };
+    requestAnimationFrame(passo);
+  }
   function medirResposta354(r) {
     if (!r) return; const t0 = performance.now();
     requestAnimationFrame(() => setTimeout(() => { r.respostaMs = Math.round(performance.now() - t0); if (r.respostaMs > 300) salvar(); }, 0));
@@ -184,8 +200,9 @@
   } catch (e) { /* navegador sem longtask */ }
   (function quadros() {
     let ult = performance.now(), avisos = 0, tA = 0;
-    const f = (t) => { const dt = t - ult; ult = t; const V = window.View3D; if (S.on && dt >= 700 && V && V._running && !document.hidden) { const ag = performance.now(); if (ag - tA > 3000) avisos = 0; if (avisos < 5) { avisos++; tA = ag; const E = V._engine, ss = E && E._ss; reg('quadro-lento', { ms: Math.round(dt), filaMontagem: ss && ss.fila ? ss.fila.length : undefined, chamadas: E && E.renderer && E.renderer.info ? E.renderer.info.render.calls : undefined }); } } requestAnimationFrame(f); };
-    requestAnimationFrame(f);
+    const f = (t) => { const dt = t - ult; ult = t; const V = window.View3D; if (S.on && dt >= 700 && V && V._running && !document.hidden) { const ag = performance.now(); if (ag - tA > 3000) avisos = 0; if (avisos < 5) { avisos++; tA = ag; const E = V._engine, ss = E && E._ss; reg('quadro-lento', { ms: Math.round(dt), filaMontagem: ss && ss.fila ? ss.fila.length : undefined, chamadas: E && E.renderer && E.renderer.info ? E.renderer.info.render.calls : undefined }); } } if (!window.Repouso378) requestAnimationFrame(f); };
+    /* [378ª] só com o gravador ligado e o Ver em 3D na tela: antes este laço (e os quadros da página inteira que ele obriga) nunca parava */
+    if (window.Repouso378) Repouso378.laco('gravador: quadro lento', (t) => { if (t - ult > 5000) ult = t; f(t); }, () => S.on && window.View3D && View3D._running); else requestAnimationFrame(f);
   })();
   setInterval(() => {
     if (!S.on) return; const o = {};
@@ -236,7 +253,7 @@
     return { url: location.href, navegador: navigator.userAgent, janela: [innerWidth, innerHeight], tela: [screen.width, screen.height], pixelRatio: devicePixelRatio, idioma: navigator.language, classesBody: cut(document.body.className, 160), script: versao };
   }
   const API = {
-    start() { if (S.on) return; S.on = true; if (!S.t0 || !S.ev.length) { S.t0 = Date.now(); S.inicio = new Date().toISOString(); } reg('inicio-gravacao', contexto()); atualizarPilula(); salvar(); },
+    start() { if (S.on) return; S.on = true; if (!S.t0 || !S.ev.length) { S.t0 = Date.now(); S.inicio = new Date().toISOString(); } reg('inicio-gravacao', contexto()); try { const pv = window.RenderBudget373 && RenderBudget373.placa(); if (pv) reg('diagnostico-placa-de-video', pv); } catch (e) { /* ignora */ } atualizarPilula(); salvar(); },   /* [373ª] placa de vídeo usada pelo navegador (software = SwiftShader/WARP) */
     stop() { if (!S.on) return; flushWheel(); reg('fim-gravacao', {}); S.on = false; atualizarPilula(); salvar(); },
     toggle() { S.on ? API.stop() : API.start(); },
     clear() { S.ev = []; S.n = 0; S.t0 = Date.now(); S.inicio = new Date().toISOString(); atualizarPilula(); salvar(); },
@@ -252,7 +269,7 @@
     controlsHtml(idp) {
       return '<p style="font-size:12.5px; color:var(--text-dim)">Grava, na ordem, cada botão, campo, tecla e tela que você usa (com hora), para baixar um arquivo JSON e enviar para análise de problemas. Desligado por padrão. Nada sai do aparelho; senhas nunca são gravadas e textos longos são cortados. Atalho: Ctrl+Alt+R. Para problemas no painel de propriedades do 3D, ligue ANTES de abri-lo. <b>Abertura do app:</b> recarregue a página com a gravação ligada — o passo "abertura-do-app" guarda os tempos da abertura (scripts, tarefas longas, leituras do banco, memória) para análise de lentidão.</p>' +
         '<label class="radio-opt"><input type="checkbox" id="' + idp + '-pilula"' + (pilulaOn() ? ' checked' : '') + '><span><span class="t">Mostrar a pílula do gravador (canto inferior esquerdo)</span><br><span class="d">Desmarcado (padrão): a pílula fica escondida; a gravação continua podendo ser ligada pelos botões abaixo ou por Ctrl+Alt+R.</span></span></label>' +
-        '<label class="radio-opt"><input type="checkbox" id="' + idp + '-mapa"' + (mapaOn() ? ' checked' : '') + '><span><span class="t">Incluir o mapa em uso, embutido no JSON</span><br><span class="d">[312ª] Junta ao arquivo o mapa aberto (o do 3D, senão o do 2D, senão o mapa atual), no mesmo formato de “Exportar mapa” — dá para reproduzir o problema com o mesmo mapa. Fotos de ambiente não vão (o arquivo ficaria enorme).</span></span></label>' +
+        '<label class="radio-opt"><input type="checkbox" id="' + idp + '-mapa"' + (mapaOn() ? ' checked' : '') + '><span><span class="t">Incluir o mapa em uso, embutido no JSON</span><br><span class="d">Junta ao arquivo o mapa aberto (o do 3D, senão o do 2D, senão o mapa atual), no mesmo formato de “Exportar mapa” — dá para reproduzir o problema com o mesmo mapa. Fotos de ambiente não vão (o arquivo ficaria enorme).</span></span></label>' +
         '<div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:8px"><button type="button" class="btn secondary sm" id="' + idp + '-toggle">⏺ Gravar</button><button type="button" class="btn secondary sm" id="' + idp + '-baixar">💾 Baixar JSON</button><button type="button" class="btn secondary sm" id="' + idp + '-limpar">🗑 Limpar</button><span id="' + idp + '-info" style="font-size:11.5px; color:var(--text-dim)"></span></div>';
     },
     wireControls(raiz, idp) {
@@ -274,6 +291,7 @@
       flushWheel();
       const fim = new Date();
       const dados = { app: 'catalogacao-itens', formato: 'step-events/1', gravacao: Object.assign({ inicio: S.inicio, exportadoEm: fim.toISOString(), totalPassos: S.ev.length }, contexto()), passos: S.ev };
+      try { if (window.Quebra376) dados.quebras = await Quebra376.paraArquivo(); } catch (e) { /* ignora */ }   /* [376ª] o que se sabe das vezes em que a página quebrou */
       /* [312ª] mapa embutido (opcional): { versao, exportadoEm, maps: [mapa] } — o mesmo formato que o app importa */
       const comMapa = opc && opc.mapa != null ? !!opc.mapa : mapaOn();
       if (comMapa) {

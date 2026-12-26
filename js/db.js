@@ -1253,6 +1253,8 @@ const DBApi = {
   async ressuscitarMapa(id) { await this._carregarLapides(); if (this._lapides.delete(id)) await this._gravarLapides(); },
 
   async saveMap(mapObj, opts = {}) {
+    /* [362ª] mapas de estúdio (galeria, apresentação, exportar objeto) nunca vão para o banco — eram o "mapa 'Estúdio'" que surgia */
+    if (mapObj && /^(objdocs-estudio|exp325)$/.test(String(mapObj.id || ''))) { console.warn('[DB] saveMap ignorado: mapa de estúdio ' + mapObj.id); return cloneRec(mapObj); }
     const id = mapObj.id || uuid();
     if (mapObj.id) { await this._carregarLapides(); if (this._lapides.has(mapObj.id)) { if (opts.ressuscitar) await this.ressuscitarMapa(mapObj.id); else { console.warn('[DB] saveMap ignorado: o mapa ' + mapObj.id + ' foi excluído'); return cloneRec({ ...mapObj, id }); } } }   /* [243ª] */
     // [26/09/2026] NOVO -- opts.preservarCarimbo: usado só por importMaps (mapa NOVO vindo de backup), pra o mapa

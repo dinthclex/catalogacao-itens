@@ -16,9 +16,10 @@
   'use strict';
   const IC = {
     /** zonas: [{ nome, g }] (grupos já na cena). Devolve o controlador { zonas, passo(view, forcar), mostrarTudo() }. */
-    criar(zonas) {
+    criar(zonas, opc) {
       /* [236ª] antes de tudo, corta as malhas mescladas grandes de cada zona em blocos espaciais (ChunkCulling) para o frustum culling agir dentro da zona */
-      if (window.ChunkCulling && IC.blocosChunk !== false) zonas.forEach((z) => { try { ChunkCulling.particionar(z.g, { cel: 8 }); } catch (e) { console.warn('[InteriorCulling] blocos:', e); } });
+      if (window.ChunkCulling && IC.blocosChunk !== false && !(opc && opc.blocos === false))   /* [367ª] opc.blocos=false: interior compacto já assado (biblioteca rotunda) */
+      zonas.forEach((z) => { try { ChunkCulling.particionar(z.g, { cel: 8 }); } catch (e) { console.warn('[InteriorCulling] blocos:', e); } });
       const C = { zonas: zonas.map((z) => ({ nome: z.nome, g: z.g, caixa: null })), t: 0, rd: 0,
         caixas() { C.zonas.forEach((z) => { const T = window.THREE || (window.View3D && View3D._engine && View3D._engine.THREE); if (!T) return; z.g.updateWorldMatrix(true, true); const vis = z.g.visible; z.g.visible = true; z.caixa = new T.Box3().setFromObject(z.g); z.g.visible = vis; }); },
         /** Aplica o corte; devolve quantas zonas ficaram visíveis. */

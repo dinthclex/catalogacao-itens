@@ -964,14 +964,15 @@
       const T = this.THREE, r = this.rack, F = RACK_CATALOGO.FURO_MM;
       const MAX = 4 * RACK_CATALOGO.FUROS_POR_U_MM.length * 52;
       if (!this.furos) {
-        this.furos = new T.InstancedMesh(new T.BoxGeometry(F * this.k, F * this.k, 1.2 * this.k), this.mat.furo, MAX);
+        /* [378ª] cada furo era um bloco de 6 faces com 1,2 mm de fundo; só a da frente aparece. Uma face por furo: 5.760 → 960 triângulos por rack */
+        this.furos = new T.InstancedMesh(new T.PlaneGeometry(F * this.k, F * this.k), this.mat.furo, MAX);
         this.furos.name = 'furos_trilhos'; this.furos.userData.rackParte = 'armadura';
         this.grupo.add(this.furos);
       }
       const ys = r.furosTrilhoY(), M = new T.Matrix4();
       let n = 0;
       r.partes.filter((p) => p.id.startsWith('trilho_')).forEach((tr) => {
-        const zFace = tr.pos.z + tr.faceFuros * (tr.tam.z / 2);
+        const zFace = tr.pos.z + tr.faceFuros * (tr.tam.z / 2 + 0.6); M.makeRotationY(tr.faceFuros < 0 ? Math.PI : 0);
         ys.forEach((y) => { M.setPosition(tr.pos.x * this.k, y * this.k, zFace * this.k); this.furos.setMatrixAt(n++, M); });
       });
       this.furos.count = n;

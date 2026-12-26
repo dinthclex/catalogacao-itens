@@ -97,6 +97,9 @@
     const a0 = vao ? vao[0] + vao[1] : 0, aL = vao ? TAU - vao[1] : TAU, seg = 40;
     P.add(new T.LatheGeometry(V([[r1, y], [r0, y]]), seg, a0, aL), m, 0, 0, 0);
     P.add(new T.LatheGeometry(V([[r0, y - esp], [r1, y - esp]]), seg, a0, aL), m, 0, 0, 0);
+    /* [378ª] a beirada: o piso era só a face de cima e a de baixo — a da galeria, vista de lado, mostrava o céu entre as duas */
+    P.add(new T.LatheGeometry(V([[r1, y - esp], [r1, y]]), seg, a0, aL), m, 0, 0, 0);
+    if (vao) [[a0, 1], [a0 + aL, -1]].forEach(([f, s]) => { const sn = Math.sin(f), cs = Math.cos(f), A = [r0 * sn, y - esp, r0 * cs], B = [r1 * sn, y - esp, r1 * cs], C = [r1 * sn, y, r1 * cs], D = [r0 * sn, y, r0 * cs], q = s > 0 ? [A, C, B, A, D, C] : [A, B, C, A, C, D], g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(q.flat(), 3)); g.setAttribute('uv', new T.Float32BufferAttribute(new Array(12).fill(0), 2)); g.computeVertexNormals(); P.add(g, m, 0, 0, 0); });
   }
 
   /* ═════════════════════════════ 3. MODELO ═════════════════════════════ */
@@ -104,7 +107,7 @@
   /** a escada: lista de degraus { phi, y, rC, rO } da base ao topo */
   function degraus(G) {
     const out = []; let phi = PHI0, y = G.y0b;
-    while (y + H_DEG <= G.topo - 0.05) { y += H_DEG; const rC = G.colDe(y) + 0.04, rO = Math.max(rC + 0.5, G.rDentro(y) - 0.04), rm = (rC + rO) / 2; out.push({ phi, y, rC, rO }); phi += PISADA / rm; }
+    while (y + H_DEG <= G.topo - 0.05) { y += H_DEG; const rC = G.colDe(y) - 0.02 /* [378ª] o degrau entra na coluna (ficava 4 cm no ar) */, rO = Math.max(rC + 0.5, G.rDentro(y) - 0.04), rm = (rC + rO) / 2; out.push({ phi, y, rC, rO }); phi += PISADA / rm; }
     /* [325ª] "a porta deve ficar no plano após o fim da escada, não antes." — a escada inteira gira para o último degrau terminar logo ANTES
        da porta da galeria (+z, φ = 2π): saindo do último degrau, a porta está à frente, no mesmo sentido da subida */
     if (out.length) { const ult = out[out.length - 1].phi, alvo = TAU - 0.32, giro = alvo - (((ult % TAU) + TAU) % TAU); out.forEach((d) => { d.phi += giro; }); }
@@ -119,14 +122,14 @@
     if (S.base === 'caixao') {
       P.cil(7, 7.4, S.deck - 0.4, 0, (S.deck - 0.4) / 2, 0, K.pintado(0x6b7280), { seg: 40 });
       P.cil(7.6, 7.6, 0.4, 0, S.deck - 0.2, 0, K.pintado(0x52525b), { seg: 40 });
-      P.toro(7.4, 0.04, 0, S.deck + 1.0, 0, metal, { seg: 48 }); for (let i = 0; i < 24; i++) { const a = i / 24 * TAU; P.cil(0.03, 0.03, 1.0, Math.sin(a) * 7.4, S.deck + 0.5, Math.cos(a) * 7.4, metal, { seg: 6 }); }
+      P.toro(7.4, 0.04, 0, S.deck + 1.0, 0, metal, { seg: 48, rx: PI / 2 });   /* [378ª] o corrimão estava em pé: um aro de 15 m atravessando a torre */ for (let i = 0; i < 24; i++) { const a = i / 24 * TAU; P.cil(0.03, 0.03, 1.0, Math.sin(a) * 7.4, S.deck + 0.5, Math.cos(a) * 7.4, metal, { seg: 6 }); }
     }
     if (S.base === 'estacas') {
       const pts = [[0, 0]]; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; pts.push([Math.sin(a) * 6.2, Math.cos(a) * 6.2]); } for (let i = 0; i < 2; i++) { const a = (i + 0.5) * PI; pts.push([Math.sin(a) * 3.2, Math.cos(a) * 3.2]); }
       pts.forEach(([x, z]) => { P.cil(0.16, 0.16, S.deck, x, S.deck / 2, z, ferro, { seg: 12 }); P.cil(0.75, 0.75, 0.04, x, 0.6, z, ferro, { seg: 20 }); P.cil(0.75, 0.75, 0.04, x, 0.9, z, ferro, { seg: 20, rx: 0.12 }); });
       for (let i = 0; i < 6; i++) { const a = i / 6 * TAU, b = (i + 1) / 6 * TAU; [4, 9].forEach((yy) => P.tubo([[Math.sin(a) * 6.2, yy, Math.cos(a) * 6.2], [Math.sin(b) * 6.2, yy + 2.5, Math.cos(b) * 6.2]], 0.06, ferro)); P.tubo([[Math.sin(a) * 6.2, 3, Math.cos(a) * 6.2], [0, 6, 0]], 0.05, ferro); }
       P.cil(7, 7, 0.3, 0, S.deck - 0.15, 0, madeira, { seg: 6 });
-      P.toro(6.9, 0.04, 0, S.deck + 1.0, 0, metal, { seg: 6 });
+      P.toro(6.9, 0.04, 0, S.deck + 1.0, 0, metal, { seg: 6, rx: PI / 2, rz: PI / 2 }); for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) { const a = i / 6 * TAU, b = (i + 1) / 6 * TAU, u = j / 4; P.cil(0.03, 0.03, 1.0, (Math.sin(a) * (1 - u) + Math.sin(b) * u) * 6.9, S.deck + 0.5, (Math.cos(a) * (1 - u) + Math.cos(b) * u) * 6.9, metal, { seg: 6 }); }   /* [378ª] corrimão deitado e com montantes */
     }
     if (S.mar) { P.cil(14, 14, S.mar, 0, S.mar / 2, 0, aguaM(T), { seg: 48, aberto: true }); P.add(new T.CircleGeometry(14, 48), aguaM(T), 0, S.mar, 0, { rx: -PI / 2 }); P.cil(14, 14, 0.2, 0, 0.1, 0, K.pintado(0xc2b280), { seg: 48 }); }
     /* torre */
@@ -141,7 +144,8 @@
     const D = degraus(G), mDeg = S.tiers[0].col > 1 ? K.pintado(0xbfb59a) : K.metal(0x4b5563, 0.6);
     D.forEach((d) => { const rm = (d.rC + d.rO) / 2, w = d.rO - d.rC, prof = PISADA * d.rO / rm * 1.08; P.caixa(w, 0.06, prof, Math.sin(d.phi) * rm, d.y - 0.03, Math.cos(d.phi) * rm, mDeg, { ry: d.phi - PI / 2, semArred: true }); });
     /* corrimão helicoidal junto da parede (só onde a escada é estreita) */
-    if (S.tiers[0].col < 1) { const pts = []; for (let i = 0; i < D.length; i += 4) { const d = D[i], r = d.rO - 0.06; pts.push([Math.sin(d.phi) * r, d.y + 0.9, Math.cos(d.phi) * r]); } if (pts.length > 2) P.tubo(pts, 0.025, latao, { curvo: true }); }
+    if (S.tiers[0].col < 1) { const pts = []; for (let i = 0; i < D.length; i += 4) { const d = D[i], r = d.rO - 0.06; pts.push([Math.sin(d.phi) * r, d.y + 0.9, Math.cos(d.phi) * r]); } if (pts.length > 2) P.add(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map((q) => new T.Vector3(q[0], q[1], q[2]))), (pts.length - 1) * 3, 0.025, 6, false), latao, 0, 0, 0);   /* [378ª] eram 8 × 8 faces por trecho: 16 mil triângulos só no corrimão */
+      for (let i = 0; i < D.length; i += 8) { const d = D[i], r = d.rO - 0.01; P.caixa(0.012, 0.012, 0.13, Math.sin(d.phi) * r, d.y + 0.885, Math.cos(d.phi) * r, latao, { ry: d.phi, semArred: true }); }   /* suportes na parede */ }
     /* pisos com alçapão nas mudanças de andar e no topo */
     const vaoEm = (y) => { const d = D.reduce((a, b) => (Math.abs(b.y - y) < Math.abs(a.y - y) ? b : a), D[0]); const rm = (d.rC + d.rO) / 2, L = (2.3 / H_DEG) * PISADA / rm; return [d.phi - L, L]; };
     G.tiers.forEach((t, i) => { const y = t.y1, rIn = i < G.tiers.length - 1 ? G.rDentro(y + 0.1) : G.rDentro(y - 0.1); anel(P, T, K.pintado(0x9ca3af), y, t.col, t.forma === 'cone' ? rIn + 0.03 : rIn + t.esp * 0.8, 0.18, vaoEm(y)); if (i < G.tiers.length - 1) { const nl = t.forma === 'quad' ? 4 : t.forma === 'oct' ? 8 : 48; poli(P, T, mPar(t), y + 0.02, apotema(G.tiers[i + 1].forma, G.tiers[i + 1].r0), t.r1 - t.esp / Math.cos(PI / nl) + 0.05, nl); } });
@@ -162,7 +166,7 @@
     P.esfera(lr * 1.04, 0, yv1, 0, mL, { thetaL: PI / 2, seg: 24 }); P.esfera(0.22, 0, yv1 + lr * 1.04 + 0.1, 0, mL, { seg: 12 }); P.cil(0.012, 0.012, 1.4, 0, yv1 + lr * 1.04 + 0.8, 0, latao, { seg: 6 });
     const wP = 2 * lr * Math.sin(PI / nM) * 0.92;
     P.sub(-wP / 2, yT + 0.02, lr * Math.cos(PI / nM) - 0.02, { parte: 'porta-galeria', movel: { chave: 'porta:1', tipo: 'porta', eixo: 'y', angulo: -1.6, rotulos: ['abrir a porta da galeria', 'fechar a porta da galeria'] } }, (Q) => { Q.caixa(wP, yv1 - yT - 0.1, 0.04, wP / 2, (yv1 - yT - 0.1) / 2, 0, mL, { semArred: true }); Q.caixa(wP * 0.8, (yv1 - yT) * 0.6, 0.045, wP / 2, (yv1 - yT) * 0.55, 0, vidro, { semArred: true }); });
-    if (S.estatua) { P.cil(1.2, 1.4, 1.2, 0, yv1 + lr + 0.8, 0, K.pintado(0xcbbd98), { seg: 16 }); P.cil(0.5, 0.6, 3.6, 0, yv1 + lr + 3.2, 0, K.metal(0x8a7a55, 0.4), { seg: 12 }); P.esfera(0.45, 0, yv1 + lr + 5.3, 0, K.metal(0x8a7a55, 0.4)); }
+    if (S.estatua) { const yb = yv1 + lr * 1.04 - 0.3;   /* [378ª] pedestal cravado na cúpula */ P.cil(1.2, 1.4, 1.2, 0, yb + 0.6, 0, K.pintado(0xcbbd98), { seg: 16 }); P.cil(0.5, 0.6, 3.6, 0, yb + 3.0, 0, K.metal(0x8a7a55, 0.4), { seg: 12 }); P.esfera(0.45, 0, yb + 5.1, 0, K.metal(0x8a7a55, 0.4)); }
     /* porta de entrada (+z) */
     if (porta) { const w = 1.3; P.sub(-0.65, G.y0b, porta.z + 0.02, { parte: 'porta', movel: { chave: 'porta:0', tipo: 'porta', eixo: 'y', angulo: -1.75,   /* [324ª] "a porta deve abrir e fechar sem entrar para dentro da estrutura": abre para FORA (o +1,75 girava a folha para dentro da parede) */ rotulos: ['abrir a porta do farol', 'fechar a porta do farol'] } }, (Q) => { Q.caixa(w, 2.38, 0.07, w / 2, 1.19, 0, madeira, { semArred: true }); for (let i = 0; i < 4; i++) Q.caixa(w * 0.9, 0.04, 0.08, w / 2, 0.4 + i * 0.55, 0.01, K.madeira(0x5a3820), { semArred: true }); Q.cil(0.04, 0.04, 0.04, w - 0.12, 1.1, 0.05, latao, { seg: 8, rx: PI / 2 }); }); }
     /* ── equipamento da ERA ── */
@@ -181,10 +185,12 @@
         Q.cil(rl * 0.8, rl * 0.8, 0.12, 0, 0.0, 0, latao, { seg: 32 });
         for (let k = 0; k < 4; k++) { const a = k * PI / 2; Q.sub(Math.sin(a) * rl, hl / 2 + 0.1, Math.cos(a) * rl, { ry: a }, (R) => { R.caixa(rl * 1.35, hl * 0.5, 0.05, 0, 0, 0, lente(T), { semArred: true }); for (let j = 1; j <= 4; j++) R.toro(j * rl * 0.13, 0.012, 0, 0, 0.03, lente(T), { seg: 28 }); R.esfera(rl * 0.1, 0, 0, 0.02, lente(T), { seg: 12 }); }); }
         for (let j = 0; j < 5; j++) { Q.toro(rl * (0.98 - j * 0.04), 0.03, 0, hl * 0.82 + j * 0.08, 0, lente(T), { seg: 40, rx: PI / 2 }); Q.toro(rl * (0.98 - j * 0.04), 0.03, 0, hl * 0.18 - j * 0.06 + 0.1, 0, lente(T), { seg: 40, rx: PI / 2 }); }
-        for (let k = 0; k < 4; k++) Q.cil(0.015, 0.015, hl, Math.sin(k * PI / 2 + PI / 4) * rl, hl / 2 + 0.1, Math.cos(k * PI / 2 + PI / 4) * rl, latao, { seg: 6 });
+        /* [378ª] a armação de latão acompanha o contorno da lente e segura tudo: os anéis e os olhos-de-boi pairavam em volta das hastes */
+        for (let k = 0; k < 4; k++) { const a = k * PI / 2 + PI / 4, s = Math.sin(a) * rl, z = Math.cos(a) * rl; Q.tubo([[0.76, 0.04], [0.84, hl * 0.18 - 0.14], [1.0, hl * 0.18 + 0.1], [1.0, hl * 0.82], [0.84, hl * 0.82 + 0.32]].map(([f, y]) => [s * f, y, z * f]), 0.018, latao, { seg: 6 }); }
+        [-1, 1].forEach((k) => Q.toro(rl, 0.02, 0, hl / 2 + 0.1 + k * hl * 0.25, 0, latao, { seg: 32, segT: 4, rx: PI / 2 }));
         for (let k = 0; k < 4; k++) Q.sub(0, hl / 2 + 0.1, 0, { ry: k * PI / 2 }, (R) => feixe(R, T, 0xfff2c0, rl * 0.6, 6, 60, 0));
       });
-      P.cil(0.08, 0.1, hl * 0.5, 0, yE + 1.2 + hl * 0.25, 0, latao, { seg: 10 });
+      P.cil(0.08, 0.1, hl * 0.5 + 0.06, 0, yE + 1.17 + hl * 0.25, 0, latao, { seg: 10 });
       P.sub(0, yE + 1.1 + hl / 2 + 0.1, 0, { parte: 'lampada' }, (Q) => Q.esfera(0.12 * esc0 + 0.04, 0, 0, 0, brilhoM(T, 0xfff1c2), { seg: 12 }));
       /* [327ª] a caixa solta virou o pedestal com a relojoaria dentro (relojoaria327) */
       /* contrapeso: desce ao lado da coluna central (no poço da escada) */
@@ -195,7 +201,7 @@
       const rl = 0.42 * Math.max(0.8, esc0), hl = 0.9;
       P.cil(0.22, 0.28, 0.9, 0, yE + 0.45, 0, K.pintado(0xe5e7eb), { seg: 16 });
       P.sub(0, yE + 0.92, 0, { parte: 'motor' }, (Q) => { Q.cil(0.16, 0.16, 0.14, 0, 0.07, 0, K.metal(0x111827, 0.4), { seg: 20 }); Q.cil(0.17, 0.17, 0.02, 0, 0.15, 0, K.metal(0x9ca3af, 0.3), { seg: 20 }); });
-      P.sub(0, yE + 1.08, 0, { parte: 'pmma' }, (Q) => { Q.cil(rl, rl, hl, 0, hl / 2, 0, lente(T), { seg: 32, aberto: true }); for (let j = 0; j < 7; j++) Q.toro(rl + 0.01, 0.012, 0, 0.1 + j * hl / 7, 0, lente(T), { seg: 32, rx: PI / 2 }); Q.cil(rl * 0.8, rl * 0.8, 0.03, 0, hl, 0, K.metal(0x111827, 0.4), { seg: 24 }); [0, PI].forEach((a) => Q.sub(0, hl / 2, 0, { ry: a }, (R) => { R.caixa(0.12, hl * 0.6, 0.03, 0, 0, rl * 0.55, K.metal(0x9ca3af, 0.4), { semArred: true }); feixe(R, T, 0xf0f6ff, 0.25, 5, 55, 0, true); })); });
+      P.sub(0, yE + 1.08, 0, { parte: 'pmma' }, (Q) => { Q.cil(rl, rl, hl, 0, hl / 2, 0, lente(T), { seg: 32, aberto: true }); for (let j = 0; j < 7; j++) Q.toro(rl + 0.01, 0.012, 0, 0.1 + j * hl / 7, 0, lente(T), { seg: 32, rx: PI / 2 }); /* [378ª] tampas da largura do tambor e haste central: o tambor, a tampa e os LEDs pairavam */ Q.cil(rl + 0.008, rl + 0.008, 0.03, 0, hl, 0, K.metal(0x111827, 0.4), { seg: 24 }); Q.cil(rl + 0.008, rl + 0.008, 0.03, 0, 0.012, 0, K.metal(0x111827, 0.4), { seg: 24 }); Q.cil(0.03, 0.03, hl, 0, hl / 2, 0, K.metal(0x9ca3af, 0.4), { seg: 8 }); [0, PI].forEach((a) => Q.sub(0, hl / 2, 0, { ry: a }, (R) => { R.caixa(0.12, hl * 0.6, 0.03, 0, 0, rl * 0.62, K.metal(0x9ca3af, 0.4), { semArred: true }); feixe(R, T, 0xf0f6ff, 0.25, 5, 55, 0, true); })); });
       P.sub(0, yE + 1.08 + hl / 2, 0, { parte: 'led' }, (Q) => Q.cil(rl * 0.6, rl * 0.6, hl * 0.62, 0, 0, 0, brilhoM(T, 0xf8fbff), { seg: 16 }));
       const nP = 4; for (let i = 0; i < nP; i++) { const a = PI + (i - 1.5) * 0.42; P.sub(Math.sin(a) * (rGal - 0.12), yT + 1.2, Math.cos(a) * (rGal - 0.12), { parte: 'solar', ry: a }, (Q) => { Q.caixa(0.9, 0.04, 0.6, 0, 0, 0.18, K.metal(0x1e3a8a, 0.15), { rx: -0.7, semArred: true }); Q.cil(0.02, 0.02, 0.5, 0, -0.25, 0, metal, { seg: 6 }); }); }
       P.caixa(0.6, 0.7, 0.4, -lr - 0.35, yE + 0.35, -0.2, K.pintado(0x6b7280));

@@ -106,17 +106,19 @@
         const geo = new T.ExtrudeGeometry(forma, { depth: 0.001, bevelEnabled: false, curveSegments: 6 }); geo.rotateX(dir * ang); S.add(geo, aco, 0, 0, dir < 0 ? -0.001 : 0);
         S.add(new T.ShapeGeometry(forma), K.plastico(0x2b2a26, 0.9), 0, 0.0002, dir * 0.0001, dir < 0 ? { ry: Math.PI } : {});   /* o vão do recorte */
       });
-      if (tem) chave(Q, c, x, yG0 + 0.0125, z0 + dir * 0.0035, dir, g, tem, yFundo);
+      if (tem) chave(Q, c, x, yG0 + 0.0125, z0 + dir * 0.0035, dir, g, tem, yFundo, cx);
     });
   }
   /** chave pendurada no gancho (argola + chave + etiqueta opcional), grupo com parte 'chave:id' */
-  function chave(Q, c, x, yTopo, z, dir, g, ch, yFundo) {
+  function chave(Q, c, x, yTopo, z, dir, g, ch, yFundo, cx) {
     const { T, K } = c, met = K.metal(0xc9ccd1, 0.3), lat = K.metal(0xc9a85a, 0.35), r = rnd(g.n * 31 + 7);
     /* chave comprida demais para o espaço até o fundo: encosta no fundo e inclina para fora (como nas fotos da caixa menor) */
-    const precisa = 0.017 + (ch.c === 'bege' || ch.c === 'azul' ? 0.062 : 0.05), cabe = yFundo != null ? yTopo - yFundo - 0.002 : 1, inc = cabe < precisa ? Math.acos(Math.max(0.2, cabe / precisa)) : 0;
-    Q.sub(x, yTopo, z, { parte: 'chave:' + g.id, rx: -dir * inc }, (S) => {
+    const precisa = 0.017 + (ch.c === 'bege' || ch.c === 'azul' ? 0.062 : 0.05), cabe = yFundo != null ? yTopo - yFundo - 0.002 : 1, inc = cabe < precisa ? Math.min(Math.asin(0.042 / precisa), Math.acos(Math.max(0.2, cabe / precisa))) : 0;
+    /* [378ª] inclinada só para fora, a etiqueta das chaves de baixo da tampa atravessava o fundo da caixa menor: agora inclina até 4,2 cm e o resto deita de lado, para o meio da chapa */
+    const vert = precisa * Math.cos(inc), deita = cabe < vert - 1e-6 ? Math.acos(Math.max(0.2, cabe / vert)) * (x < (cx || 0) ? 1 : -1) : 0;
+    Q.sub(x, yTopo, z, { parte: 'chave:' + g.id, rx: -dir * inc, rz: deita }, (S) => {
       /* argola (no plano perpendicular à chapa, pendurada na ponta do gancho) */
-      const ra = 0.0085; S.add(new T.TorusGeometry(ra, 0.0006, 6, 24), met, 0, -ra + 0.001, 0, c._deitada ? {} : { ry: Math.PI / 2 });   /* [278ª] chave avulsa deitada: a argola deita junto */
+      const ra = 0.0085; S.add(new T.TorusGeometry(ra, 0.0006, 6, 24), met, 0, -ra + 0.001, 0, c._deitada ? {} : { ry: 0.33 });   /* [378ª] "partes incoerentes": de topo para a chapa, a argola (17 mm) furava o fundo da caixa; no gancho de 3 mm ela encosta quase de face */   /* [278ª] chave avulsa deitada: a argola deita junto */
       const yA = -2 * ra + 0.001, rot = (r() - 0.5) * 0.35;
       /* etiqueta (porta-chaves plástico): bege translúcida com o papel, azul, ou nenhuma */
       if (ch.c === 'bege' || ch.c === 'azul') {

@@ -32,7 +32,7 @@
       + '<ul style="margin:6px 0 0;padding-left:18px">' + lista.map((it) => '<li data-id="' + esc(it.id) + '" style="cursor:pointer;margin:2px 0"><b>' + esc(it.rot) + '</b>: ' + esc(it.a) + ' → <b>' + esc(it.d) + '</b></li>').join('') + '</ul>';
     document.body.appendChild(cartao);
     cartao.querySelector('[data-x]').onclick = () => { cartao.remove(); cartao = null; };
-    cartao.addEventListener('click', (e) => { const li = e.target.closest('li[data-id]'); if (!li) return; const x = document.getElementById(li.dataset.id); if (x) { try { x.scrollIntoView({ block: 'center', behavior: 'smooth' }); x.focus({ preventScroll: true }); } catch (er) { /* ignora */ } } });
+    cartao.addEventListener('click', (e) => { const li = e.target.closest('li[data-id]'); if (!li) return; const x = document.getElementById(li.dataset.id); if (x) { try { if (window.Blindagem378) Blindagem378.rolarAte(x); else x.scrollIntoView({ block: 'center' }); x.focus({ preventScroll: true }); } catch (er) { /* ignora */ } } });
     let em = false; cartao.addEventListener('mouseenter', () => { em = true; }); cartao.addEventListener('mouseleave', () => { em = false; tSome = performance.now() + 4000; });
     tSome = performance.now() + 10000; const c = cartao;
     const iv = setInterval(() => { if (!c.isConnected) { clearInterval(iv); return; } if (!em && performance.now() > tSome) { c.remove(); if (cartao === c) cartao = null; clearInterval(iv); } }, 500);

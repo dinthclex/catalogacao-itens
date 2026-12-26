@@ -90,7 +90,9 @@
   async function abrirEstudo(tipo) {
     fecharEstudo();
     const lista = (window.ObjDocsEstudos && ObjDocsEstudos[tipo]) || [];
-    const ent = lista.find((x) => x && !x.roteiro && typeof x.abrir === 'function' && !/tela do pc|teclado/i.test(x.rotulo || '')) || lista.find((x) => x && !x.roteiro && typeof x.abrir === 'function');
+    /* [378ª] o estudo pode dizer por qual aba a TV começa (tv378) e quais viram capítulos (data-tv378 na janela): os sete programas de cinema
+       partiam das quatro primeiras abas da mesma janela e saíam iguais, e o de sala começava pela aba em 3D, a mais pesada de copiar para a tela */
+    const ent = lista.find((x) => x && x.tv378 && typeof x.abrir === 'function') || lista.find((x) => x && !x.roteiro && typeof x.abrir === 'function' && !/tela do pc|teclado/i.test(x.rotulo || '')) || lista.find((x) => x && !x.roteiro && typeof x.abrir === 'function');
     if (!ent) return null;
     const antes = new Set(document.body.children);
     window.__canalSaberAbrindo = true;
@@ -110,7 +112,8 @@
     el.dataset.canalSaber322 = '1';
     esconder(el); el.style.setProperty('opacity', '1', 'important');   /* fora da tela, mas desenhando (o canvas continua sendo lido para a TV) */
     E.janela = el; E.fonte = null;
-    E.abas = [...el.querySelectorAll('[data-aba]')].filter((b) => !/pc3d/.test(b.dataset.aba || '')).slice(0, 4);
+    const todas = [...el.querySelectorAll('[data-aba]')].filter((b) => !/pc3d/.test(b.dataset.aba || '')), quer = (el.dataset.tv378 || '').split(',').filter(Boolean);
+    E.abas = (quer.length ? quer.map((id) => todas.find((b) => b.dataset.aba === id)).filter(Boolean) : todas).slice(0, 4);
     return el;
   }
   function fecharEstudo() {
@@ -124,7 +127,7 @@
   const _sonda = document.createElement('canvas'); _sonda.width = _sonda.height = 8;
   function fonte() {
     const el = E.janela; if (!el || !el.isConnected) return null;
-    if (E.fonte && E.fonte.isConnected && E.fonte.width > 40 && agora() - (E.fonteChecada || 0) < 4000) return E.fonte;
+    if (E.fonte && E.fonte.isConnected && E.fonte.offsetParent !== null && E.fonte.width > 40 && agora() - (E.fonteChecada || 0) < 4000) return E.fonte;
     E.fonteChecada = agora();
     const cvs = [...el.querySelectorAll('canvas')].filter((c) => c.width > 60 && c.height > 40 && c.offsetParent !== null).sort((a, b) => b.width * b.height - a.width * a.height);
     const sx = _sonda.getContext('2d', { willReadFrequently: true });
@@ -135,10 +138,12 @@
   }
   function textoDaAba() {
     const el = E.janela; if (!el) return '';
-    const alvo = el.querySelector('[data-txt]') || el.querySelector('.txt, .texto, .explica, .explicacao, [data-texto]');
-    if (alvo) return alvo.innerText || alvo.textContent || '';
+    /* [378ª] cada aba do estudo guarda o seu painel, só escondido (375ª H): pegava-se o texto do primeiro painel, e todos os capítulos do programa
+       repetiam a narração da 1ª aba. Vale só o que está à vista. */
+    const vis = (d) => d.getClientRects().length > 0, alvo = [...el.querySelectorAll('[data-txt]')].find(vis) || [...el.querySelectorAll('.txt, .texto, .explica, .explicacao, [data-texto]')].find(vis);
+    if (alvo) { const c = alvo.cloneNode(true); c.querySelectorAll('button, input, select, script, style').forEach((x) => x.remove()); c.querySelectorAll('br').forEach((x) => x.replaceWith(' ')); c.querySelectorAll('p, div, li, td, h3, h4').forEach((x) => x.append(' ')); return c.textContent || ''; }   /* [378ª] o narrador lia o rótulo dos botões ("Abrir no 3D") */
     let melhor = null, n = 0;
-    el.querySelectorAll('p, div').forEach((d) => { if (d.closest('header, button, .abas')) return; const t = (d.innerText || '').trim(); if (t.length > n && t.length < 4000 && d.children.length < 12) { n = t.length; melhor = t; } });
+    el.querySelectorAll('p, div').forEach((d) => { if (!vis(d) || d.closest('header, button, .abas, .ctl, .cab')) return; const t = (d.innerText || '').trim(); if (t.length > n && t.length < 4000 && d.children.length < 12) { n = t.length; melhor = t; } });
     return melhor || '';
   }
 
@@ -183,7 +188,7 @@
     E.comI++; const c = E.comerciais[E.comI];
     if (!c) { E.legenda = ''; fase('vinheta'); setTimeout(() => { if (E.fase === 'vinheta') comecarPrograma(); }, 2500); return; }
     E.comDesde = agora(); jingle(c.notas, E.vol);
-    setTimeout(() => falar(c.fala, 'anuncio', () => setTimeout(proximoComercial, 900)), 900);
+    setTimeout(() => { if (E.fase === 'intervalo') falar(c.fala, 'anuncio', () => setTimeout(proximoComercial, 900)); }, 900);   /* [378ª] desligando a TV nesse 0,9 s, o anúncio falava mesmo assim */
   }
   function pausar() {
     if (E.fase === 'parado') return;

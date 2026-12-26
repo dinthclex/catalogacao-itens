@@ -180,10 +180,10 @@
 
   /** Peça avulsa "Curva de inversão 90°" (SEM torção): trecho horizontal → desce → segue noutra direção (90° em planta), montada como a rota faz:
    *  junção vertical no topo (vão na base + terminal) e curva vertical interna embaixo, com o trecho vertical virado para a nova direção. */
-  function inversao(mb, c, f, angGraus = 90, opc = {}) {
+  function inversao(mb, c, f, angGraus = 90, opc = {}) {   // [377ª] opc.lado = -1: segue para a esquerda (antes só existia para a direita)
     const RT = raiz.CTRoute; if (!RT) return torcao(mb, c, f, angGraus, opc);
     const A = Math.max(0.3, c.W * 1.5), B = Math.max(0.35, c.H * 3 + 0.2), C = Math.max(0.3, c.W * 1.5);
-    const s = s_(f), pts = [V.sub(f.p, V.mul(f.t, A)), f.p, V.sub(f.p, V.mul(f.n, B)), V.add(V.sub(f.p, V.mul(f.n, B)), V.mul(s, C))];
+    const s = V.mul(s_(f), opc.lado === -1 ? -1 : 1), pts = [V.sub(f.p, V.mul(f.t, A)), f.p, V.sub(f.p, V.mul(f.n, B)), V.add(V.sub(f.p, V.mul(f.n, B)), V.mul(s, C))];
     const r = new RT.InfrastructureRoute(null, { calha: Object.assign({}, c.calhaJSON || {}, { familia: c.familia, subtipo: c.subtipo, medida: c.medida, tampa: c.tampa, curvas: c.curvas }), pontos: pts, suportes: false, terminais: false, emendas: false, hintsV: [{ p: f.p, n: s }] });
     r.gerarGeometria(); mb.juntar(r.mbCalha);
     return [];
@@ -376,7 +376,7 @@
     const onde = opc.onde || 'final', D = (opc.diamPol || 0.75) * 0.0254 + 0.008, M = chavesMat(c), Ltubo = 0.15;
     let base, dir;
     if (onde === 'final') { terminal(mb, c, f); base = P(f, 0.002, 0, c.H / 2); dir = f.t; }
-    else if (onde === 'lateral') { reta(mb, c, quadro(P(f, -0.08, 0, 0), f.t, f.n), 0.16, {}); base = P(f, 0, c.W / 2 + 0.001, c.H / 2); dir = s_(f); }
+    else if (onde === 'lateral') { reta(mb, c, quadro(P(f, -0.08, 0, 0), f.t, f.n), 0.16, {}); const ld = opc.lado === -1 ? -1 : 1; base = P(f, 0, ld * (c.W / 2 + 0.001), c.H / 2); dir = V.mul(s_(f), ld); }   // [377ª] saída lateral também para a esquerda
     else { reta(mb, c, quadro(P(f, -0.08, 0, 0), f.t, f.n), 0.16, { semTampa: true }); mb.caixa(M.tampa, P(f, 0, 0, c.H + c.t / 2), f.t, s_(f), f.n, 0.08, c.W / 2 + c.t, c.t / 2); base = P(f, 0, 0, c.H + c.t); dir = f.n; }
     mb.cilindro('ct:paraf', base, V.add(base, V.mul(dir, 0.02)), D / 2 + 0.004, 6);   // luva/arruela sextavada
     mb.cilindro('ct:tubo', V.add(base, V.mul(dir, 0.02)), V.add(base, V.mul(dir, Ltubo)), D / 2, 14);
@@ -595,7 +595,7 @@
     }
     // centraliza: centro da caixa em XZ na origem, chão (y mínimo) em 0
     const cx = (mb.min[0] + mb.max[0]) / 2, cz = (mb.min[2] + mb.max[2]) / 2, y0 = mb.min[1];
-    if (isFinite(cx)) mb.transformar([1, 0, 0], [0, 1, 0], [0, 0, 1], [-cx, -y0, -cz]);
+    if (isFinite(cx)) { mb.transformar([1, 0, 0], [0, 1, 0], [0, 0, 1], [-cx, -y0, -cz]); mb._desloc = [-cx, -y0, -cz]; }   // [377ª] _desloc: onde ficaram as bocas da peça (montagem peça por peça)
     return mb;
   }
 
@@ -621,7 +621,7 @@
     //   não entram no shader — bem mais leve); `semFuros` = sem as texturas de furação/recorte (chapa lisa: sem alphaTest, que também custa no fragment shader).
     const Base = opc.barato ? THREE.MeshLambertMaterial : THREE.MeshStandardMaterial;
     const limpa = (o) => { if (opc.barato) { delete o.metalness; delete o.roughness; } if (opc.semFuros) { delete o.alphaMap; delete o.alphaTest; } return o; };
-    const metal = (cor, extra) => new Base(limpa(Object.assign({ color: cor, metalness: 0.55, roughness: 0.42, side: THREE.DoubleSide }, extra || {})));
+    const metal = (cor, extra) => new Base(limpa(Object.assign({ color: cor, metalness: 0.28, roughness: 0.5, side: THREE.DoubleSide }, extra || {})));
     const pvc = (cor, extra) => new Base(limpa(Object.assign({ color: cor, metalness: 0.0, roughness: 0.62, side: THREE.DoubleSide }, extra || {})));
     const M = {}, F = c.F || {}, cor = c.cor;
     // eletrocalha: furos 25×7 a cada 50 mm × 30 mm (U em metros ao longo da barra, V = posição lateral em metros)
@@ -656,7 +656,7 @@
   function materiaisBase(THREE, opc = {}, tPF) {
     const Base = opc.barato ? THREE.MeshLambertMaterial : THREE.MeshStandardMaterial;
     const limpa = (o) => { if (opc.barato) { delete o.metalness; delete o.roughness; } if (opc.semFuros) { delete o.alphaMap; delete o.alphaTest; } return o; };
-    const metal = (cor, extra) => new Base(limpa(Object.assign({ color: cor, metalness: 0.55, roughness: 0.42, side: THREE.DoubleSide }, extra || {})));
+    const metal = (cor, extra) => new Base(limpa(Object.assign({ color: cor, metalness: 0.28, roughness: 0.5, side: THREE.DoubleSide }, extra || {})));
     const pvc = (cor, extra) => new Base(limpa(Object.assign({ color: cor, metalness: 0.0, roughness: 0.62, side: THREE.DoubleSide }, extra || {})));
     if (tPF === undefined) tPF = texAlpha(THREE, 'pf', 128, 64, (g, w, h) => oblongo(g, w / 2, h / 2, w * 0.26, h * 0.62), 1 / 0.05, 1);
     const M = {};

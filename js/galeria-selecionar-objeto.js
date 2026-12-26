@@ -44,7 +44,7 @@
       M._objectStampType = sel.tipo; M._objectGhostAngulo = 0;
       if (sel.modelo) M._objectStampModelo = Object.assign({}, M._objectStampModelo || {}, { [sel.tipo]: sel.modelo });
       M._pendente334 = 'objects';
-      if (mapaNaTela()) { try { armarObjeto(M); M._pendente334 = null; } catch (e) { /* ignora */ } }
+      if (mapaNaTela()) { try { armarObjeto(M); } catch (e) { /* ignora */ } }
     }
     try { Utils.toast('✅ Selecionado: ' + sel.titulo + ' — clique no mapa 2D para colocar.' + (saiu ? ' (passou para o ✏️ Modo Desenho)' : ''), { type: 'ok', duration: 3200 }); } catch (e) { /* ignora */ }
   }
@@ -76,12 +76,19 @@
     /* [337ª] "'Selecionar este objeto' deve deixar o objeto pronto para clicar e inserir na grade 2D" — o objeto do catálogo também: ao voltar para o mapa a
      *  ferramenta Objetos fica armada com o tipo e o modelo escolhidos (antes só porta/janela voltavam com a ferramenta) */
     const m0 = M.mountAfterModelos3D; if (typeof m0 === 'function') M.mountAfterModelos3D = async function () { const r = await m0.apply(this, arguments); try { const k = this._pendente334; this._pendente334 = null; if (k) sairDaNavegacao(this); if (k === 'porta' || k === 'janela') this._setPTool(k); else if (k === 'objects') armarObjeto(this); } catch (e) { /* ignora */ } return r; };
+    /* [377ª] "Testei com o novo objeto 'janela 19' [...] porém não ficou selecionado" — CAUSA: ao fechar "Acessar modelos" aberto por cima do mapa, o
+       mapa sempre voltava para a ferramenta Objetos, desfazendo a ferramenta Janela (ou Porta) que o botão tinha acabado de escolher. */
+    const c0 = M._closeAcessarModelosConfinado; if (typeof c0 === 'function') M._closeAcessarModelosConfinado = function () {
+      const k = this._pendente334, r = c0.apply(this, arguments);
+      try { if (k) { this._pendente334 = null; sairDaNavegacao(this); } if (k === 'porta' || k === 'janela') { this._setPTool(k); this._closeObjectPickerPanel && this._closeObjectPickerPanel(false); this._updateToolCtx && this._updateToolCtx(); } else if (k === 'objects') armarObjeto(this); this._redrawDirty = true; } catch (e) { console.warn('[377ª] ferramenta escolhida na Galeria', e); }
+      return r;
+    };
     return true;
   }
   (function tentar(n) { if (!instalar() && n < 80) setTimeout(() => tentar(n + 1), 300); })(0);
   /* [337ª] "A notificação aparece por baixo da janela do objeto; deve aparecer por cima." — com a janela grande da Galeria aberta (z-index 99999) os avisos
    *  sobem acima dela */
-  (function css() { if (document.getElementById('gm337-css')) return; const st = document.createElement('style'); st.id = 'gm337-css'; st.textContent = 'body:has(#gm-fechar) #toast-host{z-index:100050}body:has(.apres-rod) #toast-host{z-index:100050}'; document.head.appendChild(st); })();
+  (function css() { if (document.getElementById('gm337-css')) return; const st = document.createElement('style'); st.id = 'gm337-css'; st.textContent = 'body.galeria374 #toast-host{z-index:100050}body.apres374 #toast-host{z-index:100050}';   /* [374ª A] sem :has() no <body> (classes de js/app-374.js) */ document.head.appendChild(st); })();
 
   /* [337ª] "O cabeçalho do mapa 2D deve permitir escolher o tipo/modelo do objeto (para os que têm mais de um)." Os objetos com modelos já tinham o "Modelo"
    *  no cabeçalho; as ferramentas Porta e Janela ganham o "Tipo" (o mesmo da Galeria: a peça nasce naquele tipo, com as medidas dele). */
@@ -90,7 +97,7 @@
     if (kind === 'porta') ks.sort((a, b) => ((TT[a] && TT[a]._num329) || 999) - ((TT[b] && TT[b]._num329) || 999));
     const atual = (M._tipoNovaPeca334 && M._tipoNovaPeca334[kind]) || '', esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     return '<label class="map2d-toolctx-info" style="display:inline-flex;gap:4px;align-items:center" title="Tipo da próxima ' + kind + ' colocada (a já colocada muda o tipo no painel dela)">Tipo <select id="toolctx-peca337" style="max-width:240px">'
-      + '<option value="">padrão (como antes)</option>' + ks.map((k) => '<option value="' + esc(k) + '"' + (k === atual ? ' selected' : '') + '>' + esc((TT[k] && TT[k].label) || k) + '</option>').join('') + '</select></label>';
+      + '<option value="">Padrão</option>' + ks.map((k) => '<option value="' + esc(k) + '"' + (k === atual ? ' selected' : '') + '>' + esc((TT[k] && TT[k].label) || k) + '</option>').join('') + '</select></label>';
   }
   (function instalarCab(n) {
     const M = window.MapView; if (!M || typeof M._updateToolCtx !== 'function') { if (n < 80) setTimeout(() => instalarCab(n + 1), 300); return; }

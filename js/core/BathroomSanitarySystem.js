@@ -454,7 +454,7 @@
   const _avisados = {};
   function construir(engine, obj, baseY, wf, cw) {
     const I = IT(), K = kit(engine, wf, cw), g = I.grupo(engine, obj, baseY), c = CAT[obj.tipo], d = dados(obj), D = profDe(obj), W = larguraDe(obj);
-    g.userData.T = K.T; g.userData.bss = obj.tipo;
+    g.userData.T = K.T; g.userData.bss = obj.tipo; g.userData.odObjId = obj.id;   /* [378ª] o piso lajotado não tem malha clicável: sem este id ele continuava na cena depois de excluído ou editado */
     try { B[obj.tipo](K, adder(g), obj, d, D, g); } catch (e) { console.warn('[Banheiro] malha', obj.tipo, e); }
     /* [253ª] partes móveis (tampa/pedal da lixeira, barra articulada): mesmo mecanismo das gavetas/portas do ObjDet (userData.odMovel) —
        a Interacao (E / duplo clique) alterna obj.abertos[chave] e anima a pose a cada quadro */
@@ -522,7 +522,7 @@
     const c = obj && CAT[obj.tipo]; if (!c || (c.classe !== 'vaso' && obj.tipo !== 'mictorio_coletivo') || !engine || !engine._bss) return null;   /* [253ª] + mictório coletivo (válvula) */
     const reg = engine._bss.get(obj.id); if (!reg || !reg.g) return null;
     const T = engine.THREE, rc = new T.Raycaster(new T.Vector3(origem.x, origem.y, origem.z), new T.Vector3(dir.x, dir.y, dir.z).normalize(), 0, 30);
-    const visivel = (n) => { for (let q = n; q; q = q.parent) { if (q.visible === false) return false; if (q === reg.g) break; } return true; };
+    const visivel = (n) => { for (let q = n; q; q = q.parent) { if (q.visible === false && !(q.userData && (q.userData.assadorUiFolha || q.userData.assadorUiFora))) return false; if (q === reg.g) break; } return true; };   /* [363ª E] peça ASSADA (fundida na célula): as folhas ficam com visible=false mas continuam lá — antes o duplo clique não achava a tampa/o assento */
     const hits = rc.intersectObject(reg.g, true).filter((h) => h.object.isMesh && visivel(h.object) && !/^(agua|aguaGiro|alertaNBR)$/.test(h.object.userData.parte || ''));
     if (!hits.length) return null;
     const h = hits[0], parte = h.object.userData.parte || '', loc = reg.g.worldToLocal(h.point.clone());
@@ -561,8 +561,9 @@
     if (o.semEsgoto && /^(vaso|mictorio|pia)$/.test(c.classe)) return '🚫 Sem esgoto: a queda (tubo de esgoto) do prédio está interrompida — não use a peça';   /* [213ª] */
     if (c.classe === 'vaso') { tocar(o, o.tipo === 'vaso_valvula' ? 'valvula' : 'caixa'); try { if (window.VasoDetalhado) VasoDetalhado.descarga(o); } catch (e) { /* ignora */ } const p = map && consumivelPerto(map, o, 'papel'); if (p) usar(p.id, null, quem); return 'Descarga'; }
     if (EXT.acionar[o.tipo]) { const r = EXT.acionar[o.tipo](o, d, quem); if (r != null) return r; }   /* [253ª] acionamento próprio (mictório coletivo, lixeira) — js/objetos/od-banheiro-pecas.js */
-    if (c.classe === 'mictorio') { tocar(o, 'valvula'); return 'Descarga do mictório'; }
-    if (c.classe === 'pia') { tocar(o, 'pia', d.acionamento === 'sensor' ? 3 : 4.5); const s = map && consumivelPerto(map, o, 'sabonete'); if (s) usar(s.id, null, quem); return d.acionamento === 'sensor' ? 'Torneira com sensor (fecha sozinha)' : 'Torneira aberta'; }
+    const agua = (nome, v) => { try { return !!(window.Agua378 && Agua378.evento && Agua378.evento(o, nome, v)); } catch (e) { return false; } };   /* [378ª] a água de verdade (volume contado em js/agua-378.js) */
+    if (c.classe === 'mictorio') { tocar(o, 'valvula'); agua('descarga', 1); return 'Descarga do mictório'; }
+    if (c.classe === 'pia') { tocar(o, 'pia', d.acionamento === 'sensor' ? 3 : 4.5); agua('torneira', d.acionamento === 'sensor' ? 3 : 4.5); const s = map && consumivelPerto(map, o, 'sabonete'); if (s) usar(s.id, null, quem); return d.acionamento === 'sensor' ? 'Torneira com sensor (fecha sozinha)' : 'Torneira aberta'; }
     if (o.tipo === 'secador_maos') { tocar(o, 'secador'); return 'Secador ligado'; }
     if (c.classe === 'consumivel') { const n = usar(id, null, quem); return n == null ? null : (n > 0 ? c.insumo + ': ' + n + ' %' : 'Acabou o ' + c.insumo + '!'); }
     return null;

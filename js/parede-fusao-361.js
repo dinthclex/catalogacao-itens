@@ -43,7 +43,7 @@
   const uid = (p) => (window.Utils && Utils.uid ? Utils.uid(p) : p + '_' + Math.random().toString(36).slice(2, 9));
   const vg = (v) => String(+(+v).toFixed(3)).replace('.', ',');
   const EPS = 1e-6;
-  const inclinada = (w) => (w.alturaFim359 != null && w.alturaFim359 !== '' && Math.abs(+w.alturaFim359 - num(w.height, 2.6)) > 1e-4) || Math.abs(num(w.baseIni360, 0)) > 1e-4 || Math.abs(num(w.baseFim360, 0)) > 1e-4;
+  const inclinada = (w) => !!(w.perfil375 || w.faces375 || +w.inclinacao367) || (w.alturaFim359 != null && w.alturaFim359 !== '' && Math.abs(+w.alturaFim359 - num(w.height, 2.6)) > 1e-4) || Math.abs(num(w.baseIni360, 0)) > 1e-4 || Math.abs(num(w.baseFim360, 0)) > 1e-4;
 
   /* ═════════════ geometria ═════════════ */
   function eixoDe(w) { const L = Math.hypot(w.x2 - w.x1, w.y2 - w.y1) || 1; return { L, ux: (w.x2 - w.x1) / L, uy: (w.y2 - w.y1) / L }; }

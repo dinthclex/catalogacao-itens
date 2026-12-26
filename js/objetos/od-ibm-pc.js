@@ -199,7 +199,7 @@
     /* cabo espiralado do teclado até a frente do gabinete (hélice em volta de uma curva Catmull-Rom) */
     { const base = [[-0.2, 0.02, kz - kd / 2], [-0.22, 0.03, kz - kd / 2 - 0.06], [-0.24, 0.025, D / 2 + 0.05], [-0.23, 0.02, D / 2 + 0.005]], pts = [], n = 140; let ant = null;
       for (let i = 0; i <= n; i++) { const t = i / n, f = t * (base.length - 1), k = Math.min(base.length - 2, Math.floor(f)), u = f - k, a = base[k], b = base[k + 1], p = a.map((v, j) => v + (b[j] - v) * u), ang = t * 22 * TAU; pts.push([p[0] + Math.cos(ang) * 0.006, p[1] + Math.sin(ang) * 0.006, p[2]]); ant = p; } void ant;
-      P.tubo(pts, 0.0018, preto, { curvo: true, seg: 6 }); }
+      P.tubo(pts, 0.0018, preto, { cabo: 1, curvo: true, seg: 6 }); }
     /* IMPRESSORA 5152 à direita */
     const ix = W / 2 + 0.26, iw = 16 * IN, id = 15 * IN, ih = 4 * IN;
     P.caixa(iw, ih, id, ix, ih / 2, 0, bege);
@@ -208,6 +208,7 @@
     [-1, 1].forEach((s) => P.sub(ix + s * iw * 0.42, ih + 0.01, -id * 0.05, { parte: 'tracao' + (s < 0 ? 'E' : 'D') }, (Q) => { Q.cil(0.016, 0.016, 0.02, 0, 0, 0, preto, { rz: PI / 2, seg: 16 }); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; Q.cil(0.0012, 0.0012, 0.004, 0, Math.cos(a) * 0.018, Math.sin(a) * 0.018, aco, { rx: a, seg: 5 }); } }));
     P.sub(ix - iw * 0.36, ih - 0.006, -id * 0.16, { parte: 'cabeca' }, (Q) => { Q.caixa(0.04, 0.03, 0.045, 0, 0, 0, K.plastico(0x111111, 0.5)); Q.caixa(0.012, 0.012, 0.012, 0, -0.006, 0.026, K.metal(0x6b7280, 0.4)); });
     P.cil(0.004, 0.004, iw * 0.84, ix, ih - 0.004, -id * 0.13, aco, { rz: PI / 2, seg: 10 });
+    P.tubo([[ix - iw * 0.2, ih * 0.4, -id / 2 + 0.01], [ix - iw * 0.3, 0.02, -id / 2 - 0.07], [W / 2 + 0.03, 0.02, -id / 2 - 0.09], [W / 2 - 0.08, 0.05, -id / 2 + 0.02]], 0.005, K.plastico(0xc9c2ae, 0.6), { curvo: true, seg: 6 });   /* [378ª] cabo paralelo até o computador */
   }
 
   /* ═════════════ 4. runtime ═════════════ */
@@ -239,14 +240,14 @@
       const tex = new T.CanvasTexture(cv); tex.colorSpace = T.SRGBColorSpace; this.texs.push(tex);
       const mTopo = new T.MeshStandardMaterial({ map: tex, roughness: 0.65 }), mCorpo = new T.MeshStandardMaterial({ color: 0xcfc8b6, roughness: 0.7 }); this.mats.push(mTopo, mCorpo);
       const D = 16 * IN, kz = D / 2 + 0.17, kd = 8 * IN, u = 0.019, x0 = -0.235, z0 = kz - kd / 2 + 0.03;
-      const grp = new T.Group(); grp.rotation.x = 0.08; grp.position.set(0, 0.044, 0); this.g.add(grp); this.grpTeclas = grp;
+      const grp = new T.Group(); grp.rotation.x = 0.08; grp.position.set(0, 0.0465, kz);   /* [378ª] "faces invisíveis": o grupo girava em volta de um ponto 37 cm atrás do teclado, e as 83 teclas afundavam 3 cm para dentro dele */ this.g.add(grp); this.grpTeclas = grp;
       TECLADO.forEach((t, i) => {
         const w = t.w * u - 0.002, gb = new T.BoxGeometry(w, 0.009, u - 0.002); this.geos.push(gb);
         const gt = new T.PlaneGeometry(w * 0.9, (u - 0.002) * 0.85); const uv = gt.attributes.uv, cx = (i % 10) / 10, cy = 1 - (Math.floor(i / 10) + 1) / Math.ceil(TECLADO.length / 10), sw = 0.1, sh = 1 / Math.ceil(TECLADO.length / 10);
         for (let j = 0; j < uv.count; j++) uv.setXY(j, cx + uv.getX(j) * sw, cy + uv.getY(j) * sh); this.geos.push(gt);
         const m = new T.Mesh(gb, mCorpo), top = new T.Mesh(gt, mTopo); top.rotation.x = -PI / 2; top.position.y = 0.0046; m.add(top);
         const x = t.k.startsWith('N') ? x0 + 0.38 + (t.x - 0.3) : (t.k.startsWith('F') && /^F\d+$/.test(t.k) ? x0 + t.x : x0 + 0.045 + t.x);
-        m.position.set(x, 0, z0 + t.y * u); m.userData.y0 = 0; m.userData.parte = 'tecla'; grp.add(m);
+        m.position.set(x, 0, z0 + t.y * u - kz); m.userData.y0 = 0; m.userData.parte = 'tecla'; grp.add(m);
         const k = t.k.toLowerCase(); this.teclas.set(k.startsWith('n') && k.length > 1 && t.k.startsWith('N') ? t.k : k, m);
       });
     }
@@ -340,7 +341,7 @@
   CC.reg('ibm-pc-5150', { rotulo: 'IBM PC 5150 (1981) — monitor 5151, teclado Model F, impressora 5152, PC DOS e BASIC simulados', icone: '🖥️', cat: 'eletronica',
     modelos: { completo: { rotulo: 'IBM PC 5150 com monitor 5151, teclado de 83 teclas e impressora 5152', w: 1.12, d: 0.72, h: 0.45, build: (P, c) => construir(P, c), depois: (g, c) => depois(g, c) } },
     painelExtra: (obj) => '<div class="map-panel-section"><div class="map-panel-section-title">🖥️ IBM PC 5150</div>'
-      + '<div style="display:flex;gap:4px;flex-wrap:wrap"><button type="button" class="btn primary sm" id="pc-liga">⏻ Ligar/desligar</button><button type="button" class="btn secondary sm" id="pc-disco">💾 Disquete na A:</button><button type="button" class="btn secondary sm" id="pc-dig" title="Digitar no monitor do 3D sem sair da cena (Esc sai)">⌨️ Digitar no 3D</button><button type="button" class="btn secondary sm" id="pc-tela324" title="[324ª] Abre a tela do 5151 numa janela, como os PCs simulados (a mesma máquina)">🖥️ Abrir a tela</button><button type="button" class="btn secondary sm" id="pc-cmd324" title="[324ª] Todos os comandos do PC DOS com descrição, testáveis numa tela de época (nesta máquina)">📚 Comandos do DOS</button></div>'
+      + '<div style="display:flex;gap:4px;flex-wrap:wrap"><button type="button" class="btn primary sm" id="pc-liga">⏻ Ligar/desligar</button><button type="button" class="btn secondary sm" id="pc-disco">💾 Disquete na A:</button><button type="button" class="btn secondary sm" id="pc-dig" title="Digitar no monitor do 3D sem sair da cena (Esc sai)">⌨️ Digitar no 3D</button><button type="button" class="btn secondary sm" id="pc-tela324" title="Abre a tela do 5151 numa janela, como os PCs simulados (a mesma máquina)">🖥️ Abrir a tela</button><button type="button" class="btn secondary sm" id="pc-cmd324" title="Todos os comandos do PC DOS com descrição, testáveis numa tela de época (nesta máquina)">📚 Comandos do DOS</button></div>'
       + '<label class="map-panel-field"><span>Desenho pixel a pixel (pontos/s)</span><select id="pc-vel">' + [[60, '60 (bem devagar)'], [400, '400'], [4000, '4 000'], [1e6, 'instantâneo']].map(([v, t]) => '<option value="' + v + '"' + ((+obj.pcVel || 400) === v ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></label>'
       + '<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="pc-som"' + (obj.pcSom !== false ? ' checked' : '') + '> sons (bipe, teclas, drive, impressora)</label>'
       + '<div style="font-size:11px;opacity:.75;margin-top:4px">No 3D: E na chave vermelha (lateral) liga; E na tela/teclado abre a tela do 5151 (como os PCs simulados; Esc fecha); E no trinco e na fenda do drive A:. Comandos: DIR, TYPE README.TXT, BASIC, BRESENHAM, BEZIER, RUN PLOTTER, PRINT README.TXT.</div>'
@@ -358,5 +359,5 @@
     },
   });
   CC.reg('disquete-525', { rotulo: 'Disquete de 5¼" (160 KB, 1981)', icone: '💾', cat: 'eletronica', modelos: { padrao: { rotulo: 'Disquete de 5¼" com etiqueta', w: 0.1334, d: 0.1334, h: 0.002, build: (P, c) => disquete(P, c) } } });
-  window.IBMPC321 = { RTS, DOS, materialTela, capturar, soltar, PROGS, README, TECLADO };
+  window.IBMPC321 = { RTS, DOS, materialTela, capturar, soltar, get capturado() { return CAP; }, PROGS, README, TECLADO };
 })();

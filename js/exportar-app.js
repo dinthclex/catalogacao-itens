@@ -68,7 +68,10 @@
     },
 
     async abrir() {
-      if (this._modal) return;
+      /* [375ª B] "as modificações e interações devem ser preservadas, não ficar reconstruindo a janela sempre": fechar só ESCONDE; reabrir
+         mostra a mesma janela, com as marcas, a aba, a rolagem e os botões escondidos. A prévia (o app rodando num quadro) é descarregada
+         1 minuto depois de fechar, para não gastar memória, e volta sozinha com as mesmas escolhas. */
+      if (this._modal) { clearTimeout(this._tGuardar); this._modal.style.display = ''; if (this._previaSolta) { this._previaSolta = false; if (this._aba === 'detalhada') this._montarPrevia(); } this._escalarPrevia(); return; }
       const M = window.ModulosApp;
       if (!M) { Utils.toast('Mapa de módulos (js/modulos-app.js) não carregado.', { type: 'danger' }); return; }
       const lista = await this._lista();
@@ -105,7 +108,7 @@
           <div class="handle"></div>
           <div class="expapp-topo">
             <h3 style="margin:0">📦 Exportar versão do app</h3>
-            <!-- [303ª] "deve haver a versão simples (que é a atual) e a versão detalhada (em que se pode ativar/desativar todos os
+            <!-- "deve haver a versão simples (que é a atual) e a versão detalhada (em que se pode ativar/desativar todos os
                  botões de todas as telas do app e poder ter uma pré-visualização de como vai ficar o app com o que foi marcado [...])" -->
             <div class="expapp-abas" role="tablist">
               <button type="button" class="expapp-aba" data-aba="simples" role="tab" title="Escolher só as funcionalidades (a janela de sempre)">⚡ Simples</button>
@@ -116,7 +119,9 @@
             <div class="expapp-col-esq">
               <p class="expapp-resumo">Escolha o que vai na versão. Só os arquivos das funcionalidades marcadas entram no .zip —
                 as que ficarem de fora nem são carregadas. Descompacte e abra o <b>index.html</b> (funciona em file:///).</p>
-              <!-- [313ª] pedido: opção de exportar o app INTEIRO, sem faltar nada (como compactar a pasta) -->
+              ${location.protocol === 'file:' ? `<p class="expapp-resumo" style="border-left:3px solid #3b82f6;padding-left:8px">📁 <b>Ao gerar, o app vai pedir uma pasta: escolha a pasta do próprio app</b>${this._pastaDoApp374() ? ` (<code style="user-select:all">${this._pastaDoApp374().replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))}</code>)` : ''} — os arquivos dela é que montam a exportação. Nada nela é alterado.</p>` : ''}
+              ${window.ExportarPC377 ? '<p class="expapp-resumo"><button type="button" class="btn secondary sm" id="expapp-pc377" title="Uma página web só com o PC da janela Ferramentas, ou só com o simulador de BIOS">💻 Só o PC simulado ou o simulador de BIOS…</button></p>' : ''}   <!-- [377ª] -->
+              <!-- pedido: opção de exportar o app INTEIRO, sem faltar nada (como compactar a pasta) -->
               <label class="expapp-item expapp-inteiro"><input type="checkbox" id="expapp-inteiro">
                 <span><span class="t">🗂️ App inteiro, sem faltar nada (como compactar a pasta)</span><br><span class="d">Vão todas as pastas e arquivos do app como estão — assets (exemplos, modelos, pesquisas, demonstrações), css, js, lib, ruidario, vanishcam, server, node_modules… Só a pasta .git fica de fora. As escolhas abaixo (funcionalidades, botões, padrões) não se aplicam.</span></span></label>
               <div class="expapp-h4">Funcionalidades</div>
@@ -127,21 +132,21 @@
               <div class="expapp-lista">
                 <label class="expapp-item"><input type="checkbox" id="expapp-dados">
                   <span><span class="t">💾 Incluir meus dados (backup .json)</span><br><span class="d">Patrimônios, fotos e mapas deste aparelho, em dados/ — na versão nova, importe em Configurações → ⬆️ Importar backup.</span></span></label>
-                <!-- [304ª] "deve ter uma opção para que, na versão exportada, só apareça os recursos disponíveis. [...] Por padrão, deve
+                <!-- "deve ter uma opção para que, na versão exportada, só apareça os recursos disponíveis. [...] Por padrão, deve
                      aparecer (como é atualmente)." -->
                 <label class="expapp-item"><input type="checkbox" id="expapp-so-disponiveis">
                   <span><span class="t">🙈 Na versão exportada, mostrar aqui só o que ela tem</span><br><span class="d">Nesta janela (📦 Exportar versão do app) da versão nova, as funcionalidades que ficaram de fora não aparecem — nem desabilitadas. Desmarcado (padrão): aparecem desabilitadas, "(não está nesta cópia)".</span></span></label>
                 <label class="expapp-item"><input type="checkbox" id="expapp-max">
                   <span><span class="t">🗜️ Compressão máxima</span><br><span class="d">Arquivo um pouco menor, demora mais para gerar.</span></span></label>
               </div>
-              <div class="expapp-resumo" id="expapp-padroes"></div><!-- [305ª] 📌 padrões do app capturados da prévia -->
+              <div class="expapp-resumo" id="expapp-padroes"></div><!-- 📌 padrões do app capturados da prévia -->
               <div class="expapp-resumo" id="expapp-ocultos-resumo"></div>
               <div class="expapp-so-det" id="expapp-botoes"></div>
             </div>
             <div class="expapp-col-dir expapp-so-det" id="expapp-previa"></div>
           </div>
           <div class="expapp-resumo" id="expapp-total"></div>
-          <div class="expapp-rodape-inteiro" id="expapp-rodape-inteiro"></div><!-- [313ª] indicativo: o app inteiro vai junto -->
+          <div class="expapp-rodape-inteiro" id="expapp-rodape-inteiro"></div><!-- indicativo: o app inteiro vai junto -->
           <div class="expapp-barra hidden" id="expapp-barra"><div></div></div>
           <div class="expapp-status" id="expapp-status"></div>
           <div class="expapp-acoes">
@@ -160,9 +165,10 @@
       this._trocarAba(this._aba);
       const fechar = () => {
         if (this._gerando) return;
-        window.removeEventListener('message', this._ouvirPrevia); window.removeEventListener('resize', this._aoRedimensionar);
-        clearTimeout(this._tRecarregar); modal.remove(); this._modal = null; this._iframe = null;
+        modal.style.display = 'none'; clearTimeout(this._tGuardar);
+        this._tGuardar = setTimeout(() => { if (!this._iframe || modal.style.display !== 'none') return; clearTimeout(this._tRecarregar); const cx = modal.querySelector('#expapp-previa'); if (cx) cx.innerHTML = ''; this._iframe = null; this._previaSolta = true; }, 60000);
       };
+      { const x377 = modal.querySelector('#expapp-pc377'); if (x377) x377.onclick = () => { fechar(); ExportarPC377.abrir(); }; }   /* [377ª] "exportar o sistema simulado de PCs como página web" */
       modal.querySelector('#expapp-fechar').onclick = fechar;
       modal.addEventListener('mousedown', (e) => { if (e.target === modal) fechar(); });
       modal.querySelector('#expapp-so-disponiveis').checked = !!window.EXPORTAR_SO_DISPONIVEIS;   // [304ª] a versão exportada repassa a escolha
@@ -321,7 +327,7 @@
             </span>
             <select id="expapp-previa-tela" title="Ir para uma tela da prévia"><option value="">Ir para a tela…</option></select>
             <button type="button" class="btn secondary sm" id="expapp-previa-recarregar" title="Abrir a prévia de novo, como se fosse carregada agora no navegador">🔄</button>
-            <button type="button" class="btn sm" id="expapp-definir-padroes" title="[305ª] Pega TODOS os estados atuais da prévia (Configurações do app, do mapa e do 3D, modo de operação, opções ligadas/desligadas, escolhas das telas) e define como os padrões da versão exportada — ela já abre assim, e &quot;Configurações de fábrica&quot; volta para eles">📌 Definir padrões</button>
+            <button type="button" class="btn sm" id="expapp-definir-padroes" title="Pega TODOS os estados atuais da prévia (Configurações do app, do mapa e do 3D, modo de operação, opções ligadas/desligadas, escolhas das telas) e define como os padrões da versão exportada — ela já abre assim, e &quot;Configurações de fábrica&quot; volta para eles">📌 Definir padrões</button>
           </div>
           <div class="expapp-previa-caixa"><iframe id="expapp-previa-iframe" title="Pré-visualização da versão do app"></iframe></div>
           <div class="expapp-previa-nota">A prévia é o próprio app com o que está marcado, aberto como numa instalação nova: os dados e as
@@ -508,7 +514,11 @@
         let dir = null; const AA = window.ArquivosApp;
         try { const g = AA && await AA.pastaGuardada(); if (g && await AA.permissao(g, true) && await AA.ehRaiz(g)) dir = g; } catch (e) { dir = null; }
         if (!dir) {
-          try { dir = await window.showDirectoryPicker({ id: 'catalogo-app', mode: 'read' }); } catch (e) { if (e && e.name === 'AbortError') return null; throw e; }
+          /* [374ª D] "Deve ter a informação que a pasta que deve ser escolhida é a pasta do próprio app para que os arquivos contidos ali sejam usados
+             para montar a exportação." — antes do seletor, uma janelinha diz QUAL pasta escolher (o caminho do app aberto agora) e para quê; o
+             seletor abre no clique do botão dela (o navegador só abre o seletor logo depois de um clique) */
+          try { dir = await window.ExportarApp._pedirPasta374((dd) => window.showDirectoryPicker({ id: 'catalogo-app', mode: 'read' }).then(dd)); } catch (e) { if (e && e.name === 'AbortError') return null; throw e; }
+          if (!dir) return null;
           try { if (AA && await AA.ehRaiz(dir)) await AA.guardarPasta(dir); } catch (e) { /* ignora */ }
         }
         /* [313ª] só a pasta .git fica de fora da leitura (o resto é filtrado depois, conforme o tipo de exportação) */
@@ -521,18 +531,18 @@
         this._status('Lendo a lista de arquivos da pasta…');
         await andar(dir, dir.name + '/', 0);
       } else {
-        const files = await new Promise((ok) => {
+        const files = await window.ExportarApp._pedirPasta374((dd) => new Promise((ok) => {   /* [374ª D] mesma explicação antes do seletor comum */
           const inp = document.createElement('input'); inp.type = 'file'; inp.webkitdirectory = true; inp.multiple = true;
           inp.onchange = () => ok([...(inp.files || [])]); inp.oncancel = () => ok([]);
           inp.click();
-        });
+        }).then(dd)) || [];
         if (!files.length) return null;
         files.forEach((f) => { const p = f.webkitRelativePath || f.name; if (!/(^|\/)\.git\//.test(p)) arquivos.set(p, f); });
       }
       // raiz = a pasta (escolhida ou uma dentro dela) que tem o index.html e o js/modulos-app.js
       const raizes = [...arquivos.keys()].filter((k) => k.endsWith('/index.html')).map((k) => k.slice(0, -'index.html'.length))
         .filter((r) => arquivos.has(r + 'js/modulos-app.js')).sort((a, b) => a.length - b.length);
-      if (!raizes.length) throw new Error('Essa pasta não é a do app: não achei o index.html junto com js/modulos-app.js.');
+      if (!raizes.length) throw new Error('Essa pasta não é a do app: não achei o index.html junto com js/modulos-app.js. Escolha a pasta do próprio app' + (window.ExportarApp._pastaDoApp374() ? ' (' + window.ExportarApp._pastaDoApp374() + ')' : '') + ' — a que tem o index.html que está aberto agora.');
       const raiz = raizes[0];
       const caminhos = [...arquivos.keys()].filter((k) => k.startsWith(raiz)).map((k) => k.slice(raiz.length));
       return {
@@ -540,6 +550,31 @@
         caminhos,
         ler: async (p) => { const h = arquivos.get(raiz + p); const f = h.getFile ? await h.getFile() : h; return new Uint8Array(await f.arrayBuffer()); },
       };
+    },
+
+    /** [374ª D] caminho da pasta do app aberto agora (em file:///), para dizer qual pasta escolher. */
+    _pastaDoApp374() {
+      try { if (location.protocol !== 'file:') return ''; let p = decodeURIComponent(location.pathname).replace(/\/[^/]*$/, ''); if (/^\/[A-Za-z]:\//.test(p)) p = p.slice(1).replace(/\//g, '\\'); return p; } catch (e) { return ''; }
+    },
+    /** [374ª D] janelinha "escolha a pasta do próprio app" antes do seletor de pasta; abrir(dd) abre o seletor e chama dd(resultado). */
+    _pedirPasta374(abrir) {
+      return new Promise((ok, ko) => {
+        const pasta = this._pastaDoApp374(), esc2 = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+        const d = document.createElement('div'); d.className = 'pasta374'; d.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;font:13px system-ui,sans-serif';
+        d.innerHTML = '<div role="dialog" style="background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:12px;padding:16px 18px;width:min(560px,94vw);box-shadow:0 12px 40px rgba(0,0,0,.6)">'
+          + '<b style="font-size:15px">📁 Escolha a pasta do próprio app</b>'
+          + '<p style="margin:8px 0">Para montar a exportação, o app copia os <b>arquivos dele mesmo</b> (index.html, js/, css/, lib/, assets/…). Aberto direto do computador (file:///), o navegador só deixa ler esses arquivos se você escolher a pasta do app.</p>'
+          + (pasta ? '<p style="margin:8px 0">Escolha esta pasta (a que tem o <code>index.html</code> que está aberto agora):<br><code style="display:block;margin-top:4px;padding:6px 8px;background:#020617;border:1px solid #334155;border-radius:6px;user-select:all;word-break:break-all">' + esc2(pasta) + '</code></p>' : '<p style="margin:8px 0">Escolha a pasta que tem o <code>index.html</code> do app (e as pastas <code>js</code>, <code>css</code>, <code>lib</code>, <code>assets</code>).</p>')
+          + '<p style="margin:8px 0;opacity:.8">Nada na pasta é alterado: o app só lê. Se o navegador perguntar, permita a leitura.</p>'
+          + '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px"><button type="button" data-n style="padding:6px 12px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:inherit">Cancelar</button><button type="button" data-s style="padding:6px 12px;border-radius:8px;border:1px solid #3b82f6;background:#2563eb;color:#fff;font-weight:600">📁 Escolher a pasta…</button></div></div>';
+        document.body.appendChild(d);
+        ['pointerdown', 'mousedown', 'keydown', 'wheel', 'click'].forEach((t) => d.addEventListener(t, (e) => e.stopPropagation()));
+        const fim = (v, er) => { d.remove(); if (er) ko(er); else ok(v); };
+        d.querySelector('[data-n]').onclick = () => fim(null);
+        d.addEventListener('keydown', (e) => { if (e.key === 'Escape') fim(null); });
+        d.querySelector('[data-s]').onclick = () => { d.style.display = 'none'; try { abrir((r) => fim(r)).catch((er) => fim(null, er)); } catch (er) { fim(null, er); } };
+        setTimeout(() => { try { d.querySelector('[data-s]').focus(); } catch (e) { /* ignora */ } }, 30);
+      });
     },
 
     _texto(bytes) { return new TextDecoder('utf-8').decode(bytes); },

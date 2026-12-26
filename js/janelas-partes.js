@@ -190,7 +190,7 @@
     const bt = (id, f) => { const e = box.querySelector(id); if (e) e.addEventListener('click', () => { f(); rodarDepois(); }); };
     bt('#jp348-mais', () => { const c = C(); c.partes.push({ larg: 0.6, tipo: 'vidro', papel: false }); gravar(c, '🪟 Mais uma parte'); });
     bt('#jp348-menos', () => { const c = C(); c.partes.pop(); gravar(c, '🪟 Uma parte a menos'); });
-    bt('#jp348-foto', () => { const c = PAD(); c.modo = C().modo; salvarJ(pn, j, { partes348: c, largura: c.modo === 'vao' ? 2.18 : 2.285, altura: c.modo === 'vao' ? 0.51 : 0.58 }, '🪟 Medidas da foto'); });
+    bt('#jp348-foto', () => { const c = PAD(); c.modo = C().modo; salvarJ(pn, j, { partes348: c, largura: c.modo === 'vao' ? 2.18 : 2.285, altura: c.modo === 'vao' ? 0.51 : 0.58 }, '🪟 Medidas de referência'); });
   }
   const rodarDepois = () => setTimeout(rodar, 50);
   setInterval(() => { try { rodar(); } catch (e) { /* ignora */ } }, 600);

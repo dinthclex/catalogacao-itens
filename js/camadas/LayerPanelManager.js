@@ -401,7 +401,9 @@
         const br = barra.getBoundingClientRect(), v = st.x < br.left + 24 ? -8 : st.x > br.right - 24 ? 8 : 0;
         if (v && barra.scrollWidth > barra.clientWidth) { barra.scrollLeft += v; st.raf = requestAnimationFrame(rolar); }
       };
+      const destacada = () => { try { const e2 = SegurarArrastar347._estado(); return !!e2 && e2.fase !== 'contando'; } catch (er) { return false; } };   /* [375ª H] segurada até destacar: quem cuida é o motor dos grupos (região 'camadas-abas', abaixo) */
       const mover = (ev) => {
+        if (destacada()) return;
         if (!st.ativo) { if (Math.hypot(ev.clientX - st.x0, ev.clientY - st.y0) < 6) return; st.ativo = true; btn.classList.add('camadas-aba-arrastando'); if (this._layersPanelEl) this._layersPanelEl.style.userSelect = 'none'; }
         st.x = ev.clientX; limpar(); st.alvo = alvoEm(ev.clientX, ev.clientY);
         if (st.alvo) st.alvo.el.classList.add(st.alvo.modo === 'antes' ? 'camadas-aba-alvo-antes' : 'camadas-aba-alvo-depois');
@@ -412,20 +414,24 @@
         if (st.raf) cancelAnimationFrame(st.raf); limpar(); btn.classList.remove('camadas-aba-arrastando'); if (this._layersPanelEl) this._layersPanelEl.style.userSelect = '';
         if (!st.ativo) return;
         this._camadasSuprimir = true; setTimeout(() => { this._camadasSuprimir = false; }, 0);
-        const a = st.alvo; if (!a) return;
+        const a = st.alvo; if (!a) return; this._camadasAbaPara(id, a.id, a.modo, barra);
+      }, 'soltar aba');
+      document.addEventListener('pointermove', mover); document.addEventListener('pointerup', soltar); document.addEventListener('pointercancel', soltar);
+    },
+    /** põe a aba `id` antes/depois da aba `alvoId` ('' = "Todas") e grava no mapa — usado pelo arraste e pelo botão destacado [375ª H] */
+    _camadasAbaPara(id, alvoId, modo, barra) {
+        const m = this._map;
         /* [294ª] ordem visual com "Todas" (''): tira a arrastada, põe antes/depois do alvo; daí sai a posição de "Todas" e a ordem das abas */
         const reais = T.filhos(m, null).filter((f) => f.tipo === 'aba').map((f) => f.id), pT = Math.max(0, Math.min(reais.length, Math.round(+m.camadasPosTodas || 0)));
         const vis = reais.slice(); vis.splice(pT, 0, '');
-        const semIt = vis.filter((x) => x !== id), j = semIt.indexOf(a.id); if (j < 0) return;
-        semIt.splice(a.modo === 'antes' ? j : j + 1, 0, id);
+        const semIt = vis.filter((x) => x !== id), j = semIt.indexOf(alvoId); if (j < 0) return;
+        semIt.splice(modo === 'antes' ? j : j + 1, 0, id);
         const novaPos = semIt.indexOf(''), novasReais = semIt.filter((x) => x !== '');
         this._camadasAbasScroll = barra.scrollLeft;
         if (!id) { if (novaPos === pT) return; this._camadasAplicar('Aba "Todas" reposicionada', () => { m.camadasPosTodas = novaPos; }); return; }
         const n = T.no(m, id); if (!n) return;
         const k = novasReais.indexOf(id), ref = k < novasReais.length - 1 ? { modo: 'antes', id: novasReais[k + 1] } : { modo: 'depois', id: novasReais[k - 1] };
         this._camadasAplicar(`Aba "${n.nome}" reposicionada`, () => { if (ref.id && novasReais.join() !== reais.join()) T.mover(m, { tipo: 'aba', id }, ref.modo, { tipo: 'aba', id: ref.id }); m.camadasPosTodas = novaPos; });
-      }, 'soltar aba');
-      document.addEventListener('pointermove', mover); document.addEventListener('pointerup', soltar); document.addEventListener('pointercancel', soltar);
     },
     _camadasSelecionar(id) { this._activeLayerId = id; this._camadasSel = null; this._camadasNada = false; this._saveMap(); this._renderLayersPanel(); },
     /** [235ª] clicar na área da linha do grupo/aba (fora do olho e da ⚙️) seleciona o grupo inteiro: o destaque das camadas de dentro some e só

@@ -55,7 +55,13 @@
       madeira: (cor, tipo) => { const c = hex(cor, 0x8a5a33); return mat('ma' + c + (tipo || ''), () => new T.MeshStandardMaterial({ color: 0xffffff, map: texMadeira(T, c, tipo), roughness: 0.62, metalness: 0 })); },
       tecido: (cor) => { const c = hex(cor, 0x3b4048); return mat('tc' + c, () => new T.MeshStandardMaterial({ color: 0xffffff, map: texTecido(T, c), roughness: 0.95, metalness: 0 })); },
       papel: (cor) => { const c = hex(cor, 0xf7f7f2); return mat('pa' + c, () => std(c, 0.9, 0)); },
-      textura: (chave, desenhar, w, h, ex) => mat('tx' + chave, () => new T.MeshStandardMaterial(Object.assign({ map: canvasTex(T, chave, w || 256, h || 256, desenhar), roughness: 0.5, metalness: 0 }, ex || {}))),
+      textura: (chave, desenhar, w, h, ex) => mat('tx' + chave, () => {
+        const p = Object.assign({ map: canvasTex(T, chave, w || 256, h || 256, desenhar), roughness: 0.5, metalness: 0 }, ex || {});
+        /* [378ª] letreiro, visor e tela acesos: o brilho era uma luz branca por igual em cima do desenho, e o texto quase sumia ("ABERTO 24h" ficava branco).
+           Agora quem brilha é o próprio desenho. Brilhos fracos (só um tom) continuam por igual. */
+        if (p.emissive != null && !p.emissiveMap && p.map) { const c = new T.Color(p.emissive), l = (0.3 * c.r + 0.59 * c.g + 0.11 * c.b) * (p.emissiveIntensity == null ? 1 : p.emissiveIntensity); if (l > 0.05) p.emissiveMap = p.map; }
+        return new T.MeshStandardMaterial(p);
+      }),
       planta: (cor) => { const c = hex(cor, 0x2f7d32); return mat('pl_v' + c, () => std(c, 0.7, 0, { side: T.DoubleSide })); },
       terra: () => mat('terra', () => std(0x3b2a1e, 0.98, 0)),
     };
@@ -64,7 +70,7 @@
   const _tex = {};
   function canvasTex(T, chave, w, h, desenhar) {
     if (_tex[chave]) return _tex[chave];
-    const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d'); desenhar(g, w, h);
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d'); desenhar(g, w, h); if (window.TexturasSoltas379) TexturasSoltas379.anotar(cv);   /* [379ª] este depósito nunca é esvaziado: sem uso, o desenho fica compactado */
     const t = new T.CanvasTexture(cv); t.wrapS = t.wrapT = T.RepeatWrapping; if (T.SRGBColorSpace) t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; t.userData = { odCompartilhado: true };
     _tex[chave] = t; return t;
   }
@@ -201,9 +207,132 @@
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
     return g;
   }
+  /* [368ª] "os objetos 'pneu' estão com partes invisíveis [...] não tem as faces internas" · "Poste vitoriano: os detalhes em metal [...] estão com
+     as extremidades invisíveis [...] olhando de baixo para cima e de cima para baixo também" · "a parte de tronco de pirâmide invertido em baixo
+     das partes de vidro [...] partes invisíveis, dependendo do ângulo" — os materiais dos objetos detalhados desenham só a FRENTE das faces;
+     cascas ABERTAS (torno com o perfil que não fecha no eixo: pneu, bacia da lanterna, suportes; cilindros sem tampa) e as pontas dos tubos
+     (TubeGeometry não tem tampa) mostravam o "avesso" — que não é desenhado — e sumiam. Agora: casca aberta ganha o verso (mesma superfície
+     com as faces viradas, só onde precisa — os sólidos fechados continuam com um lado só) e todo tubo ganha tampa nas pontas. */
+  function comVerso(T, g) {
+    if (!g || !g.attributes || !g.attributes.position) return g;
+    const pos = g.attributes.position, n = pos.count, nor = g.attributes.normal, uv = g.attributes.uv;
+    const P = new Float32Array(n * 6); P.set(pos.array.subarray ? pos.array.subarray(0, n * 3) : pos.array, 0); P.set(pos.array.subarray ? pos.array.subarray(0, n * 3) : pos.array, n * 3);
+    const out = new T.BufferGeometry(); out.setAttribute('position', new T.Float32BufferAttribute(P, 3));
+    if (nor) { const N = new Float32Array(n * 6); for (let i = 0; i < n * 3; i++) { N[i] = nor.array[i]; N[n * 3 + i] = -nor.array[i]; } out.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); }
+    if (uv) { const U = new Float32Array(n * 4); U.set(uv.array.subarray(0, n * 2), 0); U.set(uv.array.subarray(0, n * 2), n * 2); out.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); }
+    let idx; if (g.index) idx = g.index.array; else { idx = new Uint32Array(n); for (let i = 0; i < n; i++) idx[i] = i; }
+    const m = idx.length, I = new Uint32Array(m * 2); I.set(idx, 0);
+    for (let t = 0; t < m; t += 3) { I[m + t] = idx[t] + n; I[m + t + 1] = idx[t + 2] + n; I[m + t + 2] = idx[t + 1] + n; }
+    out.setIndex(new T.BufferAttribute(I, 1)); out.userData = Object.assign({}, g.userData || {}, { comVerso368: true });
+    try { g.dispose(); } catch (e) { /* ignora */ }
+    return out;
+  }
+  /* [378ª] "Busque por z-fighting, faces invertidas, faces invisíveis" — medido no catálogo inteiro (2.888 modelos, 18 vistas cada): pilhas, cestos,
+     frascos e outras peças de torno estavam do AVESSO. CAUSA: o torno do three.js só aponta as faces para fora quando o perfil é dado de baixo para
+     cima; com o perfil de cima para baixo o sólido fecha virado para dentro (via-se o fundo da peça através da frente). E a peça espelhada com escala
+     negativa (sx: −1) era juntada sem trocar a ordem dos vértices. Os três casos são corrigidos aqui, para todos os objetos:
+       • torno com perfil fechado e volume negativo → virado;  • escala negativa → ordem dos vértices trocada ao juntar;
+       • malha própria (BufferGeometry) fechada com volume negativo → virada. Casca aberta e material de dois lados não são tocados. */
+  function trocarOrdem(g) {
+    if (g.index) { const a = g.index.array; for (let i = 0; i + 2 < a.length; i += 3) { const t = a[i + 1]; a[i + 1] = a[i + 2]; a[i + 2] = t; } g.index.needsUpdate = true; return g; }
+    Object.keys(g.attributes).forEach((k) => { const at = g.attributes[k], n = at.itemSize, arr = at.array; for (let i = 0; i + 2 < at.count; i += 3) for (let j = 0; j < n; j++) { const t = arr[(i + 1) * n + j]; arr[(i + 1) * n + j] = arr[(i + 2) * n + j]; arr[(i + 2) * n + j] = t; } at.needsUpdate = true; }); return g;
+  }
+  /** [378ª] QUINA VIVA. "Busque por […] partes incoerentes": numa arruela, na borda de um prato ou na cornija de uma torre, a normal do canto é a média de
+   *  faces que se olham quase de costas; a face pegava a luz da vizinha e ficava manchada (medido: 224 modelos). Só nos triângulos com um canto a mais de
+   *  60° da própria face a normal é refeita, com as faces em volta a menos de 50°. Geometria sem índice, de um lado só. */
+  function quinas378(g) {
+    const N = g.attributes.normal && g.attributes.normal.array; if (!N || g.index) return 0; const P = g.attributes.position.array, n = (P.length / 9) | 0; if (n < 3 || n > 60000) return 0; let ruins = null;
+    const face = (t, o) => { const i = t * 9, ux = P[i + 3] - P[i], uy = P[i + 4] - P[i + 1], uz = P[i + 5] - P[i + 2], vx = P[i + 6] - P[i], vy = P[i + 7] - P[i + 1], vz = P[i + 8] - P[i + 2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx, l = Math.sqrt(x * x + y * y + z * z); if (l < 1e-14) { o[0] = o[1] = o[2] = 0; return false; } o[0] = x / l; o[1] = y / l; o[2] = z / l; return true; };
+    const f = [0, 0, 0]; for (let t = 0; t < n; t++) { if (!face(t, f)) continue; const i = t * 9; for (let k = 0; k < 9; k += 3) if (f[0] * N[i + k] + f[1] * N[i + k + 1] + f[2] * N[i + k + 2] < 0.5) { (ruins || (ruins = [])).push(t); break; } }
+    if (!ruins) return 0; if (ruins.length > n * 0.8) { let x = 0, y = 0, z = 0; for (let i = 0; i < N.length; i += 3) { x += N[i]; y += N[i + 1]; z += N[i + 2]; } if (Math.hypot(x, y, z) > N.length / 3 * 0.85) return 0; }   /* todas as normais para o mesmo lado: é de propósito (folhagem) */
+    const M = new Map(), ch = (o) => Math.round(P[o] * 2e4) + ',' + Math.round(P[o + 1] * 2e4) + ',' + Math.round(P[o + 2] * 2e4), F = new Float32Array(n * 3); for (let t = 0; t < n; t++) { face(t, f); F[t * 3] = f[0]; F[t * 3 + 1] = f[1]; F[t * 3 + 2] = f[2]; }
+    const pos = new Set(); ruins.forEach((t) => { for (let k = 0; k < 3; k++) pos.add(ch(t * 9 + k * 3)); }); for (let v = 0; v < n * 3; v++) { const q = ch(v * 3); if (!pos.has(q)) continue; const l = M.get(q); if (l) l.push((v / 3) | 0); else M.set(q, [(v / 3) | 0]); }
+    ruins.forEach((t) => { const a = F[t * 3], b = F[t * 3 + 1], c = F[t * 3 + 2]; for (let k = 0; k < 3; k++) { let x = 0, y = 0, z = 0; M.get(ch(t * 9 + k * 3)).forEach((q) => { if (F[q * 3] * a + F[q * 3 + 1] * b + F[q * 3 + 2] * c > 0.64) { x += F[q * 3]; y += F[q * 3 + 1]; z += F[q * 3 + 2]; } }); const l = Math.sqrt(x * x + y * y + z * z); if (l < 1e-6) continue; const o = t * 9 + k * 3; N[o] = x / l; N[o + 1] = y / l; N[o + 2] = z / l; } });
+    g.attributes.normal.needsUpdate = true; return ruins.length;
+  }
+  function virar(g) { trocarOrdem(g); const N = g.attributes.normal; if (N) { for (let i = 0; i < N.array.length; i++) N.array[i] = -N.array[i]; N.needsUpdate = true; } return g; }
+  /** volume com sinal (faces para fora → positivo) */
+  function volume378(g) {
+    const P = g.attributes.position.array, I = g.index && g.index.array, n = I ? I.length : P.length / 3; let v = 0;
+    for (let i = 0; i + 2 < n; i += 3) { const a = (I ? I[i] : i) * 3, b = (I ? I[i + 1] : i + 1) * 3, c = (I ? I[i + 2] : i + 2) * 3; v += P[a] * (P[b + 1] * P[c + 2] - P[b + 2] * P[c + 1]) + P[a + 1] * (P[b + 2] * P[c] - P[b] * P[c + 2]) + P[a + 2] * (P[b] * P[c + 1] - P[b + 1] * P[c]); }
+    return v / 6;
+  }
+  /** toda aresta é de dois triângulos, em sentidos opostos? (sólido fechado e coerente) */
+  function fechado378(g) {
+    const P = g.attributes.position.array, I = g.index && g.index.array, n = I ? I.length : P.length / 3; if (n > 60000) return false; const ids = new Map(), id = (i) => { const o = (I ? I[i] : i) * 3, k = Math.round(P[o] * 1e5) + ',' + Math.round(P[o + 1] * 1e5) + ',' + Math.round(P[o + 2] * 1e5); let q = ids.get(k); if (q == null) { q = ids.size; ids.set(k, q); } return q; };
+    const A = new Map(); for (let i = 0; i + 2 < n; i += 3) { const v = [id(i), id(i + 1), id(i + 2)]; if (v[0] === v[1] || v[1] === v[2] || v[0] === v[2]) continue; for (let k = 0; k < 3; k++) { const a = v[k], b = v[(k + 1) % 3], ch = a < b ? a * 1e6 + b : b * 1e6 + a; A.set(ch, (A.get(ch) || 0) + (a < b ? 1 : -1)); } } for (const x of A.values()) if (x !== 0) return false; return true;
+  }
+  /* [378ª] FACES COPLANARES E FACES QUE NINGUÉM VÊ. Pedidos (literais): "Busque por z-fighting" e "verifique se há faces desnecessárias. Por exemplo, duas
+     faces coplanares da mesma malha se sobrepondo internamente. Objetos se sobrepondo sem necessidade. Para isso, avalie a funcionalidade e o propósito
+     das partes de cada objeto para ter a certeza dessa simplificação."
+     Vale para as peças retas (caixas, planos e tampas de cilindro paralelos aos eixos) de UM mesmo conjunto rígido — o que abre, gira ou sai é outro
+     conjunto (sub) e não entra na conta:
+       1. duas faces de materiais diferentes no mesmo plano (≤ 0,2 mm) que se cobrem brigavam na tela: a menor (o detalhe) sai 0,5 mm para fora;
+       2. a face de uma caixa que está inteira encostada em outra caixa opaca, ou enfiada dentro dela, não é desenhada (a ponta da prateleira dentro da
+          lateral, a base da peça apoiada no tampo): não aparece de lugar nenhum. Vidro, material recortado e caixa arredondada não escondem nada. */
+  const AF378 = { ligado: true, briga: 0, faces: 0, rotulos: 0 };
+  /* [378ª] rótulo, faixa ou anel em volta de um cilindro com quase o mesmo raio (≤ 0,1 mm ou 0,6 %): brigava com o corpo — ou, com outro número de lados,
+     entrava e saía dele. Passa a ter os mesmos lados do corpo e uma folga pequena; por dentro (encostado no corpo) a face não é desenhada. */
+  function arrumarRotulos378(T, porMat) {
+    const C = []; porMat.forEach((g) => g.itens.forEach((it) => { const u = it.geo.userData && it.geo.userData.tubo378; if (!u) return; const e = it.m.elements, sx = Math.hypot(e[0], e[1], e[2]), sy = Math.hypot(e[4], e[5], e[6]), sz = Math.hypot(e[8], e[9], e[10]); if (Math.abs(sx - sz) > 1e-4 * sx || sy < 1e-9) return; C.push({ it, g, u, sx, r: u[0] * sx, h: u[1] * sy, d: [e[4] / sy, e[5] / sy, e[6] / sy], c: [e[12], e[13], e[14]] }); })); if (C.length < 2 || C.length > 900) return;
+    C.sort((a, b) => a.r - b.r); for (let i = 0; i < C.length; i++) for (let j = i + 1; j < C.length; j++) {
+      const a = C[i], b = C[j], fr = Math.max(1e-4, a.r * 0.006); if (b.r - a.r > fr) break; if (a.g.mat === b.g.mat) continue; const dt = a.d[0] * b.d[0] + a.d[1] * b.d[1] + a.d[2] * b.d[2]; if (Math.abs(dt) < 0.9999) continue; const q = [b.c[0] - a.c[0], b.c[1] - a.c[1], b.c[2] - a.c[2]], t = q[0] * a.d[0] + q[1] * a.d[1] + q[2] * a.d[2]; if (Math.hypot(q[0] - a.d[0] * t, q[1] - a.d[1] * t, q[2] - a.d[2] * t) > Math.min(1e-4, a.r * 0.02)) continue;
+      const ini = Math.max(-a.h / 2, t - b.h / 2), fim = Math.min(a.h / 2, t + b.h / 2); if (fim - ini < Math.min(1e-3, a.h * 0.2)) continue; const fino = (x) => (x.u[3] ? 2 : 0) + (x.g.mat.map ? 1 : 0) + (x.g.mat.transparent ? 1 : 0), aDet = Math.abs(a.h - b.h) > 1e-5 ? a.h < b.h : fino(a) >= fino(b), D = aDet ? a : b, B = aDet ? b : a; if (B.u[3] && !D.u[3]) continue;
+      const R = B.r + Math.max(1.2e-4, B.r * 0.004) * (B.r < 0.006 ? 0.5 : 1), dentro = !B.u[3] && fim - ini > D.h - 1e-5, novo = new T.CylinderGeometry(R / D.sx, R / D.sx, D.u[1], B.u[2], 1, D.u[3]); novo.userData.tubo378 = [R / D.sx, D.u[1], B.u[2], D.u[3]]; D.it.geo = D.u[3] && !dentro && !(D.g.mat.side === T.DoubleSide) ? comVerso(T, novo) : novo; D.r = R; D.u = novo.userData.tubo378; AF378.rotulos++;
+    }
+  }
+  /** a geometria ainda é a que os `parameters` descrevem? Devolve o deslocamento [x, y, z] (peça só transladada) ou null (girada/deformada).
+      CAUSA de um erro desta própria rodada: a barra, o caibro e a ripa que nascem caixa e são girados na própria geometria (applyMatrix4) continuam
+      com type BoxGeometry e as medidas de antes do giro — a folga entre faces era aplicada no lugar errado e o madeiramento saía do telhado. */
+  function desvio378(geo, tipo, h) {
+    const P = geo.attributes.position; if (!P || !P.count) return null; if (!geo.boundingBox) geo.computeBoundingBox(); const b = geo.boundingBox, c = [(b.max.x + b.min.x) / 2, (b.max.y + b.min.y) / 2, (b.max.z + b.min.z) / 2], d = [b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z], E = 1e-5 + 1e-4 * Math.max(h[0], h[1], h[2]);
+    if (tipo === 'cil') { const pr = geo.parameters; if (Math.abs(d[1] - h[1] * 2) > E || d[0] > h[0] * 2 + E || d[2] > h[2] * 2 + E) return null; const t = [P.getX(0), P.getY(0) - h[1], P.getZ(0) - pr.radiusTop]; return pr.thetaStart || Math.abs(t[1] - c[1]) > E || Math.abs(t[0] - c[0]) > h[0] * 0.5 + E || Math.abs(t[2] - c[2]) > h[0] * 0.5 + E ? null : t; }
+    /* plano ou caixa deitados na própria geometria (rotateX(−90°)…): valem pela caixa que os envolve, se todos os vértices estão nela */
+    const reta = () => { for (let i = 0; i < P.count; i++) for (let k = 0; k < 3; k++) { const v = k === 0 ? P.getX(i) : k === 1 ? P.getY(i) : P.getZ(i); if (Math.abs(v - c[k]) < d[k] / 2 - E) return false; } return true; }, giro = () => { if (!reta()) return null; const q = c.slice(); q.h = [d[0] / 2, d[1] / 2, d[2] / 2]; if (tipo === 'plano') { const N = geo.attributes.normal; if (!N) return null; const n = [N.getX(0), N.getY(0), N.getZ(0)], a = n.findIndex((x) => Math.abs(x) > 0.99); if (a < 0) return null; q.n = a; q.s = Math.sign(n[a]); } return q; };
+    for (let k = 0; k < 3; k++) if (Math.abs(d[k] - h[k] * 2) > E) return giro();
+    if (tipo === 'caixa' && (Math.abs(P.getX(0) - b.max.x) > E || Math.abs(P.getY(0) - b.max.y) > E || Math.abs(P.getZ(0) - b.max.z) > E)) return giro(); if (tipo === 'plano' && (Math.abs(P.getX(0) - b.min.x) > E || Math.abs(P.getY(0) - b.max.y) > E || (geo.attributes.normal && geo.attributes.normal.getZ(0) < 0.99))) return giro();
+    if (tipo === 'caixa' && geo.attributes.normal && geo.attributes.normal.getX(0) < 0.99) return giro(); return c;
+  }
+  function caixaDe378(it, g) {
+    const geo = it.geo, u = geo.userData && geo.userData.caixa378, pr = geo.parameters, e = it.m.elements; let h, pl, tipo, r = 0, o = null, ge = null;
+    if (u) { h = [u[0] / 2, u[1] / 2, u[2] / 2]; pl = [1, 1, 1]; tipo = 'arred'; r = u[3] || 0; } else if (geo.type === 'BoxGeometry' && pr && (pr.widthSegments || 1) === 1 && (pr.heightSegments || 1) === 1 && (pr.depthSegments || 1) === 1) { h = [pr.width / 2, pr.height / 2, pr.depth / 2]; pl = [1, 1, 1]; tipo = 'caixa'; }
+    else if (geo.type === 'CylinderGeometry' && pr && !pr.openEnded) { const q = Math.max(pr.radiusTop, pr.radiusBottom); h = [q, pr.height / 2, q]; pl = [0, 1, 0]; tipo = 'cil'; } else if (geo.type === 'PlaneGeometry' && pr) { h = [pr.width / 2, pr.height / 2, 0]; pl = [0, 0, 1]; tipo = 'plano'; }
+    else if (geo.type === 'ExtrudeGeometry' && pr && pr.options && !pr.options.extrudePath) { if (!geo.boundingBox) geo.computeBoundingBox(); const b = geo.boundingBox; h = [(b.max.x - b.min.x) / 2, (b.max.y - b.min.y) / 2, (b.max.z - b.min.z) / 2]; o = [(b.max.x + b.min.x) / 2, (b.max.y + b.min.y) / 2, (b.max.z + b.min.z) / 2]; const nn = geo.attributes.normal, an = nn ? [nn.getX(0), nn.getY(0), nn.getZ(0)].findIndex((x) => Math.abs(x) > 0.99) : -1; if (an < 0 || !(h[an] > 0)) return null; pl = [0, 0, 0]; pl[an] = 1; tipo = 'extr'; } else return null;   /* chapa recortada: as duas faces planas (o contorno vale pelo retângulo que o envolve) */
+    if (tipo !== 'extr') { const t = desvio378(geo, tipo, h); if (!t) return null; if (Math.abs(t[0]) + Math.abs(t[1]) + Math.abs(t[2]) > 1e-7) o = t; if (t.h) { h = t.h; ge = t; if (tipo === 'plano') { pl = [0, 0, 0]; pl[t.n] = 1; } else tipo = 'girada'; } }
+    const eixo = [-1, -1, -1]; for (let l = 0; l < 3; l++) { let mx = 0, k = -1; for (let c = 0; c < 3; c++) { const v = Math.abs(e[l * 4 + c]); if (v > mx) { mx = v; k = c; } } if (k < 0 || mx < 1e-9) return null; for (let c = 0; c < 3; c++) if (c !== k && Math.abs(e[l * 4 + c]) > mx * 1e-5) return null; if (eixo[k] >= 0) return null; eixo[k] = l; }
+    const C = { it, g, tipo, eixo, r, plana: [0, 0, 0], a: [0, 0, 0], b: [0, 0, 0], sai: [0, 0, 0, 0, 0, 0] }; for (let k = 0; k < 3; k++) { const l = eixo[k], s = Math.abs(e[l * 4 + k]) * h[l], c0 = e[12 + k] + (o ? e[l * 4 + k] * o[l] : 0); C.a[k] = c0 - s; C.b[k] = c0 + s; C.plana[k] = pl[l]; } if (o) C.o = o; if (tipo === 'plano') { const la = ge ? ge.n : 2, k = eixo.indexOf(la); C.kn = k; C.sn = Math.sign(e[la * 4 + k]) * (ge ? ge.s : 1); } return C;
+  }
+  function arrumarFaces378(T, porMat) {
+    if (!AF378.ligado) return; if (porMat.size > 1) arrumarRotulos378(T, porMat); const L = []; porMat.forEach((g) => { const m = g.mat; g.opaco378 = !!m && !(m.transparent || m.alphaTest > 0 || m.alphaMap || m.transmission > 0 || m.wireframe || m.visible === false); g.itens.forEach((it) => { const c = caixaDe378(it, g); if (c) L.push(c); }); }); if (L.length < 2 || L.length > 6000) return;
+    /* a folga segue o tamanho da peça: 0,06 mm num componente eletrônico, 0,5 mm num móvel, 1,5 cm numa torre de 100 m (de longe, o buffer de profundidade não separa menos que isso) */
+    let ext = 0; for (let k = 0; k < 3; k++) { let p = Infinity, q = -Infinity; L.forEach((c) => { if (c.a[k] < p) p = c.a[k]; if (c.b[k] > q) q = c.b[k]; }); ext = Math.max(ext, q - p); } const D0 = ext < 0.3333 ? Math.max(6e-5, ext * 0.0015) : Math.max(5e-4, ext * 1.5e-4);
+    /* 1. brigas */
+    const MIN = Math.min(0.0012, ext * 0.01); if (porMat.size > 1) {
+      const B = new Map(), Q = ext < 0.3333 ? D0 * 0.4 : Math.max(2e-4, ext * 1e-5), y0 = L.reduce((m, c) => Math.min(m, c.a[1]), Infinity); L.forEach((c, i) => { for (let k = 0; k < 3; k++) if (c.plana[k]) for (let s = 0; s < 2; s++) { if (k === 1 && !s && c.a[1] - y0 < 3e-4) continue;   /* a base da peça: encostada no chão, ninguém vê */ if (c.tipo === 'plano' && (s ? 1 : -1) !== c.sn) continue; const n = Math.round((s ? c.b[k] : c.a[k]) / Q), ch = (k * 2 + s) + '|' + n; let q = B.get(ch); if (!q) B.set(ch, q = []); q.push(i); } });
+      B.forEach((q, ch) => {
+        const [ks, n] = ch.split('|').map(Number), viz = B.get(ks + '|' + (n + 1)), todos = viz ? q.concat(viz) : q; if (todos.length < 2) return; const k = ks >> 1, s = ks & 1, u = (k + 1) % 3, v = (k + 2) % 3, area = (i) => (L[i].b[u] - L[i].a[u]) * (L[i].b[v] - L[i].a[v]); const ord = todos.length > 80 ? todos.slice(0, 80) : todos.slice(); ord.sort((x, y) => area(y) - area(x) || x - y); const nv = new Map();
+        for (let i = 1; i < ord.length; i++) { const c = L[ord[i]]; let lv = nv.get(ord[i]) || 0; for (let j = 0; j < i; j++) { const d = L[ord[j]]; if (d.g.mat === c.g.mat || d === c) continue; if (Math.min(c.b[u], d.b[u]) - Math.max(c.a[u], d.a[u]) > MIN && Math.min(c.b[v], d.b[v]) - Math.max(c.a[v], d.a[v]) > MIN) lv = Math.max(lv, (nv.get(ord[j]) || 0) + 1); } if (lv) { nv.set(ord[i], lv); if (c.sai[ks] < lv) c.sai[ks] = lv; } }
+      });
+      L.forEach((c) => { for (let ks = 0; ks < 6; ks++) { const lv = Math.min(4, c.sai[ks]); if (!lv) continue; const k = ks >> 1, s = ks & 1 ? 1 : -1, d = lv * D0, l = c.eixo[k], e = c.it.m.elements, tam = c.b[k] - c.a[k]; AF378.briga++; if (c.tipo === 'plano') { e[12 + k] += s * d; c.a[k] += s * d; c.b[k] += s * d; } else if (tam > 1e-6) { const f = (tam + d) / tam, c1 = c.o ? e[l * 4 + k] * c.o[l] * (f - 1) : 0; for (let q = 0; q < 3; q++) e[l * 4 + q] *= f; e[12 + k] += s * d / 2 - c1; if (s > 0) c.b[k] += d; else c.a[k] -= d; } } });
+    }
+    /* 2. faces cobertas */
+    const vol = (c) => (c.b[0] - c.a[0]) * (c.b[1] - c.a[1]) * (c.b[2] - c.a[2]), G = L.filter((c) => c.g.opaco378 && (c.tipo === 'caixa' || c.tipo === 'arred')).sort((x, y) => vol(y) - vol(x)).slice(0, 90), E1 = 2e-5;
+    L.forEach((c) => {
+      if (c.tipo !== 'caixa' || !c.it.geo.index || c.it.geo.index.count !== 36) return; let fora = 0;
+      for (let k = 0; k < 3; k++) { const u = (k + 1) % 3, v = (k + 2) % 3; for (let s = 0; s < 2; s++) { const p = s ? c.b[k] : c.a[k]; for (let i = 0; i < G.length; i++) { const d = G[i]; if (d === c) continue; const r = d.r; if (s ? !(d.a[k] <= p + E1 && d.b[k] >= p + 3e-4 + r) : !(d.b[k] >= p - E1 && d.a[k] <= p - 3e-4 - r)) continue; if (d.a[u] + r > c.a[u] + E1 || d.b[u] - r < c.b[u] - E1 || d.a[v] + r > c.a[v] + E1 || d.b[v] - r < c.b[v] - E1) continue; if (r && (s ? d.a[k] + r > p : d.b[k] - r < p) && Math.abs((s ? d.a[k] : d.b[k]) - p) > E1) continue;
+        const l = c.eixo[k], sg = Math.sign(c.it.m.elements[l * 4 + k]) * (s ? 1 : -1); fora |= 1 << (l * 2 + (sg > 0 ? 0 : 1)); break; } } }
+      if (!fora || fora === 63) return; const ix = c.it.geo.index.array, out = []; for (let f = 0; f < 6; f++) { if (fora & (1 << f)) { AF378.faces++; continue; } for (let i = 0; i < 6; i++) out.push(ix[f * 6 + i]); } c.it.geo.setIndex(out); if (c.it.geo.groups) c.it.geo.clearGroups();
+    });
+  }
   // ─────────────────────────── coletor de peças (junta por material) ───────────────────────────
+  /* [378ª] "faces invertidas": ao extrudar um contorno dado no sentido horário, o three.js não confere o sentido dos FUROS — com os dois no mesmo sentido, as
+     paredes do furo (aro da cuba, quadro da cadeira, moldura) olhavam para dentro da peça e sumiam. Contorno e furos saem sempre em sentidos opostos. */
+  function furos378(T) {
+    const P = T.Shape && T.Shape.prototype; if (!P || P.__furos378 || !T.ShapeUtils) return; P.__furos378 = true; const ep = P.extractPoints;
+    P.extractPoints = function (d) { const r = ep.call(this, d); if (r.holes && r.holes.length && T.ShapeUtils.isClockWise(r.shape)) for (let i = 0; i < r.holes.length; i++) if (T.ShapeUtils.isClockWise(r.holes[i])) r.holes[i] = r.holes[i].slice().reverse(); return r; };
+  }
   class Pecas {
-    constructor(T, K) { this.T = T; this.K = K; this.porMat = new Map(); this.soltas = []; this._m = new T.Matrix4(); this._q = new T.Quaternion(); this._e = new T.Euler(); this._v = new T.Vector3(); this._s = new T.Vector3(1, 1, 1); }
+    constructor(T, K) { furos378(T); this.T = T; this.K = K; this.porMat = new Map(); this.soltas = []; this._m = new T.Matrix4(); this._q = new T.Quaternion(); this._e = new T.Euler(); this._v = new T.Vector3(); this._s = new T.Vector3(1, 1, 1); }
     /** Acrescenta uma geometria com posição/rotação/escala; opc: { rx, ry, rz, sx, sy, sz, tinta, solta, parte } */
     add(geo, mat, x, y, z, opc) {
       opc = opc || {};
@@ -226,27 +355,48 @@
       /* [252ª] "Chanfrado junto com 'Cantos arredondados'": com a forma das quinas = chanfrada, as quinas verticais levam um corte reto do mesmo tamanho */
       if (r > 0.0005 && this.chanfroCantos && !opc.todasArestas) return this.add(prismaArred(this.T, w, h, d, [r, r, r, r], true), mat, x, y, z, opc);
       if (r > 0.0005 && this.coplanar === false && !opc.todasArestas) return this.add(prismaArred(this.T, w, h, d, [r, r, r, r], !!opc.chanfro), mat, x, y, z, opc);   /* [243ª] "Cantos" sem faces coplanares: arestas de cima/baixo vivas */
-      return this.add(r > 0.0005 ? caixaArred(this.T, w, h, d, r, opc.chanfro) : new this.T.BoxGeometry(w, h, d), mat, x, y, z, opc);
+      /* [378ª] chapa muito comprida e fina (a aba de uma eletrocalha de 45,6 m tem 1,5 mm): em dois triângulos só, a conta de profundidade não cabe na precisão
+         da placa e alguns pontos dela saíam na frente das paredes, já com a cor da neblina — os pontinhos claros vistos nas salas da torre. Sai em trechos de 3 m. */
+      const lam = Math.min(w, h, d) < 0.006, tr = (v) => (lam && v > 8 ? Math.min(16, Math.ceil(v / 3)) : 1);
+      const g378 = r > 0.0005 ? caixaArred(this.T, w, h, d, r, opc.chanfro) : new this.T.BoxGeometry(w, h, d, tr(w), tr(h), tr(d)); if (r > 0.0005 && g378.userData) g378.userData.caixa378 = [w, h, d, r];   /* [378ª] é uma caixa (para arrumarFaces378) */
+      return this.add(g378, mat, x, y, z, opc);
     }
-    cil(rt, rb, h, x, y, z, mat, opc) { opc = opc || {}; return this.add(new this.T.CylinderGeometry(rt, rb, h, opc.seg || 18, 1, !!opc.aberto), mat, x, y, z, opc); }
+    cil(rt, rb, h, x, y, z, mat, opc) { opc = opc || {}; let g = new this.T.CylinderGeometry(rt, rb, h, opc.seg || 18, 1, !!opc.aberto); if (opc.aberto && !opc.umLado && !(mat && mat.side === this.T.DoubleSide)) g = comVerso(this.T, g); if (rt === rb && h > 0) { g.userData = Object.assign({}, g.userData, { tubo378: [rt, h, opc.seg || 18, !!opc.aberto] }); } return this.add(g, mat, x, y, z, opc); }   /* [368ª] sem tampa: com o verso */
     /** Cilindro deitado no eixo X (eixo = 'x') ou Z (eixo = 'z'). */
     cilDeitado(r, comp, eixo, x, y, z, mat, opc) { opc = Object.assign({}, opc || {}); if (eixo === 'x') opc.rz = Math.PI / 2; else opc.rx = Math.PI / 2; return this.cil(r, r, comp, x, y, z, mat, opc); }
-    esfera(r, x, y, z, mat, opc) { opc = opc || {}; return this.add(new this.T.SphereGeometry(r, opc.seg || 16, opc.segV || 10, 0, TAU, opc.theta0 || 0, opc.thetaL || Math.PI), mat, x, y, z, opc); }
+    esfera(r, x, y, z, mat, opc) { opc = opc || {}; let g = new this.T.SphereGeometry(r, opc.seg || 16, opc.segV || 10, opc.phi0 || 0, opc.phiL || TAU, opc.theta0 || 0, opc.thetaL || Math.PI); if (opc.verso) g = comVerso(this.T, g); return this.add(g, mat, x, y, z, opc); }   /* [378ª] verso: calota vista também por dentro (para-brisa) */
     toro(r, tubo, x, y, z, mat, opc) { opc = opc || {}; return this.add(new this.T.TorusGeometry(r, tubo, opc.segT || 8, opc.seg || 24, opc.arco || TAU), mat, x, y, z, opc); }
     /** Torno: perfil [[raio, y], …] girado no eixo Y. */
-    torno(perfil, x, y, z, mat, opc) { opc = opc || {}; return this.add(new this.T.LatheGeometry(perfil.map(([r, yy]) => new this.T.Vector2(Math.max(0, r), yy)), opc.seg || 24), mat, x, y, z, opc); }
+    torno(perfil, x, y, z, mat, opc) {
+      opc = opc || {}; if (opc.suave) { const T0 = this.T, n0 = perfil.length; perfil = new T0.SplineCurve(perfil.map(([r, yy]) => new T0.Vector2(r, yy))).getPoints(Math.max(n0, opc.suave)).map((q) => [Math.max(0, q.x), q.y]); }   /* [378ª] perfil arredondado: a curva passa pelos pontos dados (bulbos e legumes saíam facetados) */
+      let g = new this.T.LatheGeometry(perfil.map(([r, yy]) => new this.T.Vector2(Math.max(0, r), yy)), opc.seg || 24);
+      /* [368ª] perfil que não fecha no eixo (casca aberta: pneu, bacia, suporte) → com o verso, para não sumir visto por dentro/de cima/de baixo */
+      const a = perfil[0], b = perfil[perfil.length - 1], fechaNoEixo = a && b && a[0] <= 1e-4 && b[0] <= 1e-4, laco = a && b && Math.abs(a[0] - b[0]) < 1e-6 && Math.abs(a[1] - b[1]) < 1e-6;
+      if (!fechaNoEixo && !laco && !opc.umLado && !(mat && mat.side === this.T.DoubleSide)) g = comVerso(this.T, g);
+      else if ((fechaNoEixo || laco) && !opc.umLado && !(mat && mat.side === this.T.BackSide)) { let v = 0; for (let i = 1; i < perfil.length; i++) { const p = Math.max(0, perfil[i - 1][0]), q = Math.max(0, perfil[i][0]); v += (p * p + p * q + q * q) * (perfil[i][1] - perfil[i - 1][1]); } if (v < 0) virar(g); }   /* [378ª] perfil dado de cima para baixo: estava do avesso */
+      return this.add(g, mat, x, y, z, opc);
+    }
     /** Tubo passando pelos pontos [[x,y,z]…] (cantos vivos) ou curvo (opc.curvo). */
     tubo(pts, r, mat, opc) {
       opc = opc || {}; const T = this.T, V = pts.map((p) => new T.Vector3(p[0], p[1], p[2]));
       let curva; if (opc.curvo) curva = new T.CatmullRomCurve3(V); else { curva = new T.CurvePath(); for (let i = 0; i < V.length - 1; i++) curva.add(new T.LineCurve3(V[i], V[i + 1])); }
-      return this.add(new T.TubeGeometry(curva, Math.max(4, (pts.length - 1) * (opc.curvo ? 8 : 2)), r, opc.seg || 8, false), mat, 0, 0, 0, opc);
+      /* [378ª] opc.cabo: é um cabo (não um cano): no desenho simples dos cabos vira um fio de 3 faces, sem tampas e só com os trechos que mudam de direção (js/cabos-simples-378.js) */
+      if (opc.cabo && window.Cabos378 && Cabos378.embutidos()) { const gc = Cabos378.fio(T, opc.curvo ? curva : V, r, Math.max(24, (pts.length - 1) * 8)); if (gc) return this.add(gc, mat, 0, 0, 0, opc); }
+      const r0 = this.add(new T.TubeGeometry(curva, Math.max(4, (pts.length - 1) * (opc.curvo ? 8 : 2)), r, opc.seg || 8, false), mat, 0, 0, 0, opc);
+      /* [368ª] tampas nas pontas (o tubo é aberto: visto pela ponta, sumia) */
+      if (!opc.semTampa && V.length >= 2) [[0, 0.0001], [1, 0.9999]].forEach(([u, u2]) => {
+        const p = curva.getPointAt(u), q = curva.getPointAt(u2), d = new T.Vector3().subVectors(p, q).normalize();   /* para fora do tubo, nas duas pontas */
+        const cg = new T.CircleGeometry(r, opc.seg || 8); const qt = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 0, 1), d.lengthSq() > 0 ? d : new T.Vector3(0, 0, 1));
+        cg.applyQuaternion(qt); cg.translate(p.x, p.y, p.z); this.add(cg, mat, 0, 0, 0, Object.assign({}, opc, { rx: 0, ry: 0, rz: 0, sx: 0, sy: 0, sz: 0 }));
+      });
+      return r0;
     }
     /** [282ª] Tubo DOBRADO pelos pontos [[x,y,z]…]: seção circular CONSTANTE de uma ponta à outra ("as extremidades do corrimão vão se afinando,
      *  devem permanecer com sua seção transversal de extremidade a extremidade"). O TubeGeometry amostrava a poligonal por comprimento e, nos
      *  cantos vivos e nos trechos curtos das pontas (a descida de 10 cm), os anéis ficavam tortos e o tubo "afinava". Aqui cada canto vira uma
      *  curva de raio opc.raio (padrão 2,5 × r, como um tubo calandrado) e os anéis ficam sempre perpendiculares ao eixo (transporte paralelo);
      *  as pontas levam tampa. */
-    tuboDobrado(pts, r, mat, opc) { opc = opc || {}; const g = tuboDobradoGeo(this.T, pts, r, opc.seg || 12, opc.raio != null ? opc.raio : r * 2.5); return g ? this.add(g, mat, 0, 0, 0, opc) : null; }
+    tuboDobrado(pts, r, mat, opc) { opc = opc || {}; if (opc.cabo && window.Cabos378 && Cabos378.embutidos()) { const gc = Cabos378.fio(this.T, pts, r); if (gc) return this.add(gc, mat, 0, 0, 0, opc); } const g = tuboDobradoGeo(this.T, pts, r, opc.seg || 12, opc.raio != null ? opc.raio : r * 2.5); return g ? this.add(g, mat, 0, 0, 0, opc) : null; }
     /** Extrusão de um Shape (no plano XY) com profundidade em Z, centrada em z. */
     extrudar(shape, prof, x, y, z, mat, opc) { opc = opc || {}; const g = new this.T.ExtrudeGeometry(shape, { depth: prof, bevelEnabled: !!opc.bisel, bevelThickness: opc.bisel || 0, bevelSize: opc.bisel || 0, bevelSegments: 2, curveSegments: opc.curva || 10 }); g.translate(0, 0, -prof / 2); return this.add(g, mat, x, y, z, opc); }
     plano(w, h, x, y, z, mat, opc) { return this.add(new this.T.PlaneGeometry(w, h), mat, x, y, z, opc); }
@@ -255,6 +405,7 @@
     sub(x, y, z, opc, fn) {
       opc = opc || {}; const Q = new Pecas(this.T, this.K); fn(Q); const g = new this.T.Group(); Q.finalizar(g);
       g.position.set(x || 0, y || 0, z || 0); g.rotation.set(opc.rx || 0, opc.ry || 0, opc.rz || 0); if (opc.gira) g.userData.odGira = opc.gira; if (opc.parte) g.userData.parte = opc.parte;
+      if (opc.parte || opc.gira || opc.giro) g.userData._pose0 = g.rotation.x.toFixed(4) + ',' + g.rotation.y.toFixed(4) + ',' + g.rotation.z.toFixed(4) + '|' + g.position.x.toFixed(4) + ',' + g.position.y.toFixed(4) + ',' + g.position.z.toFixed(4) + '|1.000,1.000,1.000|1';   /* [365ª] pose de montagem: o assado congela esta pose (js/assado-partes-365.js) */
       /* [282ª] parte giratória com nome (opc.giro): guarda a pose de partida para congelar/retomar a rotação (obj.giros282[nome]) */
       if (opc.giro) { g.userData.giro282 = opc.giro; g.userData.giroEixo282 = (opc.gira && opc.gira.eixo) || opc.giroEixo || 'y'; g.userData.giroBase282 = g.rotation[g.userData.giroEixo282]; }
       /* [222ª] parte MÓVEL (gaveta que desliza, porta que gira): { chave: 'gaveta:0', tipo: 'gaveta'|'porta', curso: [dx,dy,dz] | eixo: 'y', angulo: rad,
@@ -265,9 +416,9 @@
     }
     /** Junta tudo: 1 malha por material (+ as peças "soltas", que precisam de malha própria — animação, emissão…). */
     finalizar(grupo) {
-      const T = this.T, saida = [];
+      const T = this.T, saida = []; try { arrumarFaces378(T, this.porMat); } catch (e) { console.warn('[ObjDet] faces', e); }
       this.porMat.forEach(({ mat, tinta, itens }) => {
-        const geo = juntar(T, itens); if (!geo) return;
+        const geo = juntar(T, itens, mat); if (!geo) return;
         const m = new T.Mesh(geo, mat); m.castShadow = true; m.receiveShadow = true; if (tinta) m.userData.tinta = true; if (mat.userData && mat.userData.odLampada) { m.userData.odLampada = true; m.castShadow = false; }   /* [189ª] parte que acende (bulbo, tubo, difusor) */
         grupo.add(m); saida.push(m);
       });
@@ -320,15 +471,18 @@
     /* [293ª] 'enrolar' (porta de aço de enrolar): o trecho sobe rígido mv.subida × k e para no topo (mv.topo, no eixo y do pai); entrando todo
        na caixa do rolo, some (o trecho de cima entra primeiro — como as lâminas enrolando no tubo) */
     else if (mv.tipo === 'enrolar') { const y = Math.min(mv.topo, b.y + (mv.subida || 0) * k); g.position.set(b.x, y, b.z); g.visible = y < mv.topo - 1e-4; }
-    else { const c = mv.curso || [0, 0, 0], kk = mv.suave ? k * k * (3 - 2 * k) : k;   /* [297ª] mv.suave: partida e chegada suaves (escada de descida) */
+    else { const c = mv.curso || [0, 0, 0], kk = mv.curvaK === 'cos' ? 1 - Math.cos(k * Math.PI / 2) : mv.curvaK === 'sin' ? Math.sin(k * Math.PI / 2) : mv.suave ? k * k * (3 - 2 * k) : k;   /* [297ª] mv.suave: partida e chegada suaves (escada de descida); [374ª] mv.curvaK 'cos'/'sin': deslocamento que acompanha um giro de 90° da mesma chave (portão basculante: o pivô sobe enquanto a folha gira e o topo corre no trilho) */
       g.position.set(b.x + c[0] * kk, b.y + c[1] * kk, b.z + c[2] * kk); }
   }
   /** Junta geometrias (com matriz) num BufferGeometry só (posição, normal, uv). */
-  function juntar(T, itens) {
+  function juntar(T, itens, mat) {
+    const umLado = !mat || mat.side === 0 || mat.side === undefined;
     let n = 0; const prep = itens.map(({ geo, m }) => {
       let g = geo.index ? geo.toNonIndexed() : geo; if (g === geo) g = geo.clone();
       if (!g.attributes.normal) g.computeVertexNormals();
-      g.applyMatrix4(m); n += g.attributes.position.count; return g;
+      if (umLado && geo.type === 'BufferGeometry' && !(geo.userData && geo.userData.comVerso368) && volume378(g) < -1e-10 && fechado378(g)) virar(g);   /* [378ª] sólido do avesso */
+      if (m.determinant() < 0) trocarOrdem(g);   /* [378ª] peça espelhada: a face da frente continua para fora */
+      g.applyMatrix4(m); if (umLado) quinas378(g); n += g.attributes.position.count; return g;
     });
     if (!n) return null;
     const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2); let o = 0;
@@ -353,7 +507,15 @@
     ativo: true, mapa: new WeakMap(), estat: { montados: 0, reaproveitados: 0, chaves: 0 },
     IGNORA: { id: 1, x: 1, y: 1, angulo: 1, nome: 1, layerId: 1, criadoEm: 1, atualizadoEm: 1, itemIds: 1, classes: 1, assado: 1, _elevAuto: 1, semY0: 1, elevacao: 1, piso: 1, components: 1, fusaoId: 1, naoAssar341: 1, carga352: 1, origem352: 1 },
     porMotor(engine) { let c = this.mapa.get(engine); if (!c) { c = new Map(); this.mapa.set(engine, c); } return c; },
-    limpar(engine) { if (engine) this.mapa.delete(engine); },
+    /* [375ª A] "Está ocupando 2995 MB de RAM" (Galeria) e as travadas "no simples andar para a frente em um cenário que está vazio" (arquivo de passos:
+       0 objetos no mapa, mas 1.293 geometrias, 446 texturas e 595 MB presos). CAUSA: o dispose() das geometrias de protótipo é anulado (uma cópia não
+       pode liberar o que as outras usam) e, ao esvaziar o cache, ninguém as liberava de verdade: cada lote de miniaturas da Galeria deixava as malhas
+       dele na memória e na placa de vídeo para sempre. Agora, ao esvaziar o cache, as geometrias são liberadas. */
+    limpar(engine) {
+      const c = engine && this.mapa.get(engine); if (!c) return; this.mapa.delete(engine); if (this._ultimo === c) this._ultimo = null;
+      const gs = new Set(); c.forEach((mod) => { (mod || []).forEach((r) => { if (r && r.traverse) r.traverse((x) => { if (x.geometry) gs.add(x.geometry); }); }); });
+      gs.forEach((ge) => { try { if (Object.prototype.hasOwnProperty.call(ge, 'dispose')) delete ge.dispose; ge.userData.compartilhada = false; ge.dispose(); } catch (e) { /* ignora */ } });
+    },
     chave(engine, obj, def, mid, m, W, H, D, cor, P, wf) {
       if (!this.ativo || wf || !engine || (engine._config && engine._config.prototipos353 === false) || m.depois || def.semProto353 || m.semProto353) return null;
       if (this.excluirLattice && engine.mapData && this.excluirLattice(engine, obj)) return null;   /* a lattice deforma a geometria da própria peça */
@@ -362,7 +524,7 @@
       let resto = ''; try { const o = {}; Object.keys(obj).sort().forEach((k) => { if (!this.IGNORA[k]) o[k] = obj[k]; }); resto = JSON.stringify(o); } catch (e) { return null; }
       const cf = engine._config || {};
       return [obj.tipo, mid, W.toFixed(4), H.toFixed(4), D.toFixed(4), cor == null ? '' : cor, P.arred || 0, P.chanfroCantos ? 1 : 0, P.coplanar ? 1 : 0, ObjDet._lod351 || 0, window.PCPecasSimples352 ? 1 : 0,
-        cf.vidroJanela3D || '', cf.refracaoVidros3D ? 1 : 0, cf.semTexturas3D ? 1 : 0, resto].join('|');
+        cf.vidroJanela3D || '', cf.refracaoVidros3D ? 1 : 0, cf.semTexturas3D ? 1 : 0, window.LimiteObjeto378 ? LimiteObjeto378.chave(engine, obj) : '', resto].join('|');
     },
     /* cópia de um nó (malha/grupo) apontando para a MESMA geometria e o MESMO material; userData copiado em profundidade (partes móveis
        e giratórias ficam independentes por objeto). null = não dá para copiar com segurança (luz, sprite, malha instanciada, userData com
@@ -399,10 +561,20 @@
       const E = window.Engine3D; if (!E || !E.prototype || E.prototype._proto353) return !!E;
       E.prototype._proto353 = true; const s0 = E.prototype.setScene;
       if (typeof s0 === 'function') E.prototype.setScene = function () { Proto353.limpar(this); return s0.apply(this, arguments); };
+      const d0 = E.prototype.dispose; if (typeof d0 === 'function') E.prototype.dispose = function () { const r = d0.apply(this, arguments); Proto353.limpar(this); return r; };   /* [375ª A] fechar a tela também libera */
       return true;
     },
   };
   if (!Proto353.gancho()) document.addEventListener('DOMContentLoaded', () => Proto353.gancho());
+  /* [378ª] modelos cujo ponto mais baixo passa do chão (medidos um a um, só as malhas visíveis): o esqui do helicóptero entrava 4 cm no piso, a telha
+     americana 4 cm na mesa. A peça inteira sobe essa medida. Ficam de fora os que entram no chão de propósito: raiz, fundação, tampa de bueiro. */
+  /* [379ª] saíram da lista: a balista escorpião (refeita, já encosta no chão) e os animatrônicos de dinossauro e monstro (remedidos parados e em
+     movimento: os pés já estão no chão e a correção os deixava 3,4 e 1,2 cm no ar) */
+  const APOIO378 = {
+    'aviao|lilienthal1894': 0.06, 'telha361|americana': 0.044, 'telha361|portuguesa': 0.01, 'helicoptero|uh1_1956': 0.039, 'helicoptero|moderno_fenestron': 0.022, 'helicoptero|bell47_1946': 0.018,
+    'templo374|arca': 0.021, 'aquecedor-solar-363|pvt': 0.02, 'cinematografo|lumiere_projetor': 0.02, 'tanque-guerra364|romboide': 0.02, 'helice361|axial6': 0.019, 'macaneta361|kit': 0.018,
+    'canhao364|campanha12': 0.015, 'canhao364|colubrina': 0.015, 'canhao364|obus': 0.015, 'robo-copeiro361|humanoide': 0.015, 'robo-limpador361|humanoide': 0.015, 'robo-secretaria|padrao': 0.014, 'caminhao-lixo|compactador_10': 0.013, 'caminhao-lixo|compactador_15': 0.013, 'caminhao-lixo|poliguindaste': 0.013, 'cadeira|interlocutor': 0.011
+  };
   function construir(engine, obj, perfil, baseY, wf, cw) {
     const def = REG[obj.tipo]; if (!def) return false;
     const T = engine.THREE, K = kit(engine, wf, cw), mid = modeloDe(obj), m = def.modelos[mid], { W, H, D } = medidas(obj, perfil, m);
@@ -417,6 +589,7 @@
     let yExtra = (typeof obj.elevacao === 'number') ? 0 : (m.y0 || 0);
     /* [189ª] modelo preso no TETO (luminárias): a elevação é a do teto e a peça fica pendurada abaixo dela (pendura = true → altura inteira; número → só essa parte fica abaixo do forro, o resto é embutido) */
     if (m.pendura) yExtra -= (typeof m.pendura === 'number' ? m.pendura : H);
+    yExtra += APOIO378[obj.tipo + '|' + mid] || 0;
     const g = new T.Group(); g.position.set(obj.x, baseY + (perfil && perfil.y0 || 0) + yExtra, obj.y);
     g.rotation.y = window.objAnguloToRotY ? objAnguloToRotY(obj.angulo) : -(obj.angulo || 0);
     g.userData.odTipo = obj.tipo; g.userData.odModelo = mid; g.userData.infraTipo = obj.tipo;
@@ -435,7 +608,7 @@
     const pronto353 = chave353 ? Proto353.usar(chave353, T, g) : null;
     if (!pronto353) { try { m.build(P, ctx); } catch (e) { console.warn('[ObjDet] ' + obj.tipo + '/' + mid, e); P.caixa(W, H, D, 0, H / 2, 0, K.plastico(cor || 0x8a92a3), { tinta: true }); } }
     const malhas = pronto353 || P.finalizar(g);
-    if (chave353 && !pronto353) Proto353.guardar(chave353, g, malhas);
+    if (chave353 && !pronto353) { if (window.LimiteObjeto378) LimiteObjeto378.noPrototipo(engine, obj, g); Proto353.guardar(chave353, g, malhas); }   /* [378ª] limite de triângulos por objeto: a cópia guardada já é a leve */
     /* [272ª] mesa em L com pontas diferentes: "deve ser possível selecionar o lado" — obj.ladoL = 'espelhado' troca o lado (espelho em x feito
        na geometria, sem escala negativa, para não inverter as faces em quem junta malhas depois) */
     if (m.ladoL && obj.ladoL === 'espelhado') try { espelharX(T, g); } catch (e) { console.warn('[ObjDet] espelhar', e); }
@@ -723,13 +896,13 @@
   /** painel do objeto apoiado: "Apoiado em" (só quando há um objeto com apoios internos sob o centro dele) */
   function baseComApoios(map, obj) {
     if (!map || !obj) return null; let best = null;
-    (map.objects || []).forEach((o) => { if (o.id === obj.id || (o.piso || 0) !== (obj.piso || 0) || !modeloApoios(o)) return; if (apoiosSob(o, obj.x, obj.y).length) best = o; });
+    (map.objects || []).forEach((o) => { if (o.id === obj.id || !(window.Mapping && Mapping.mesmoAndar ? Mapping.mesmoAndar(o, obj) : (o.piso || 0) === (obj.piso || 0)) || !modeloApoios(o)) return; if (apoiosSob(o, obj.x, obj.y).length) best = o; });
     return best;
   }
   function apoioPainelHtml(map, obj) {
     const b = baseComApoios(map, obj); if (!b) return '';
     const l = apoiosSob(b, obj.x, obj.y), at = obj.apoioNivel || (l[0] && l[0].k), esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
-    return '<label class="map-panel-field" title="[273ª] Superfície de dentro de ' + esc(b.nome || b.tipo) + ' onde este objeto fica (fundo ou prateleira); Topo = em cima dele"><span>Apoiado em</span><select id="obj-apoio-nivel">'
+    return '<label class="map-panel-field" title="Superfície de dentro de ' + esc(b.nome || b.tipo) + ' onde este objeto fica (fundo ou prateleira); Topo = em cima dele"><span>Apoiado em</span><select id="obj-apoio-nivel">'
       + l.map((q) => '<option value="' + esc(q.k) + '"' + (q.k === at ? ' selected' : '') + '>' + esc(q.rotulo) + ' — ' + (q.y * 100).toFixed(1).replace('.', ',') + ' cm</option>').join('')
       + '<option value="topo"' + (obj.apoioNivel === 'topo' ? ' selected' : '') + '>Topo (em cima)</option></select></label>';
   }
@@ -775,8 +948,11 @@
       if (!eng || !eng._odGiro || !eng._odGiro.size) return;
       eng._odGiro.forEach((g) => {
         let p = g; while (p && p !== eng._group && p.parent) p = p.parent; if (p !== eng._group) { eng._odGiro.delete(g); return; }
-        const o = g.userData.odObj, gi = g.userData.odGira; if (o && o.ligado === false) return;
-        g.rotation[gi.eixo || 'y'] += (gi.vel || 6) * (o && o.velocidade != null ? Math.max(0, +o.velocidade) : 1) * Math.min(dt || 0.016, 0.05);   /* [250ª] velocidade (variador do ventilador) */
+        /* [378ª] "torne realista com movimentação […] convincentes": ventilador, hélice e motor paravam e partiam de uma vez. Agora têm embalo (gi.inercia,
+           em segundos); as peças de um mesmo mecanismo usam o mesmo tempo, então a relação entre as engrenagens não muda no arranque. */
+        const q = g.userData, o = q.odObj, gi = q.odGira, alvo = o && o.ligado === false ? 0 : (gi.vel || 6) * (o && o.velocidade != null ? Math.max(0, +o.velocidade) : 1);   /* [250ª] velocidade (variador do ventilador) */
+        let v = q.v378; if (v == null) v = alvo; else if (v !== alvo) { v += (alvo - v) * (1 - Math.exp(-(dt || 0.016) / (gi.inercia || 0.45))); if (Math.abs(v - alvo) < 0.02 * Math.abs(gi.vel || 6)) v = alvo; }
+        q.v378 = v; if (v) g.rotation[gi.eixo || 'y'] += v * Math.min(dt || 0.016, 0.25);   /* tempo real mesmo com poucos quadros por segundo */
       });
     });
   }
@@ -788,7 +964,7 @@
     eng._group.children.forEach((r) => { if (!r.userData || r.userData.odObjId !== obj.id) return; r.traverse((x) => { const k = x.userData && x.userData.giro282; if (!k) return; const a = x.rotation[x.userData.giroEixo282 || 'y'] - (x.userData.giroBase282 || 0); (out = out || {})[k] = Math.round((((a % TAU) + TAU) % TAU) * 1e5) / 1e5; }); });
     return out;
   }
-  window.ObjDet = { Proto353, texMetro, uvMetros, anisoMax, K_VIVO, chaveViva, capturarGiros, tuboDobradoGeo, apoiosSob, alturaApoio, apoioPainelHtml, apoioLigarPainel, semCantosGlobal, prismaArred, poseAberta, aplicarPose, registrar, REG, medidaModelo, kit, Pecas, juntar, caixaArred, retArred, canvasTex, modeloDe, medidas, TAU, arredDe, ARRED_TIPOS,
+  window.ObjDet = { virar378: virar, quinas378, espelharX, Proto353, texMetro, uvMetros, anisoMax, K_VIVO, chaveViva, capturarGiros, tuboDobradoGeo, apoiosSob, alturaApoio, apoioPainelHtml, apoioLigarPainel, semCantosGlobal, prismaArred, poseAberta, aplicarPose, registrar, REG, medidaModelo, kit, Pecas, juntar, caixaArred, retArred, canvasTex, modeloDe, medidas, TAU, arredDe, ARRED_TIPOS,
     /** Textura de canvas compartilhada (rótulos, telas, teclas…). */
     tex: canvasTex,
     corPropria,   /* [296ª] "materiais, texturas e cores [...] organizado quanto a todos os objetos": a biblioteca de materiais usa a mesma regra de cor escolhida × cor do catálogo */

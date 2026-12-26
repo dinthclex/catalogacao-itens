@@ -20,7 +20,7 @@
   const FORMATO = 'catalogacao-foto';
   const LS = 'fotoCopiada304';
   const toast = (m, t, d) => { try { Utils.toast(m, { type: t || 'ok', duration: d || 3500 }); } catch (e) { /* ignora */ } };
-  const nomeArq = (s) => String(s || 'foto').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w.-]+/g, '_').slice(0, 60) || 'foto';
+  const nomeArq = (s) => window.AmbientePhotos && AmbientePhotos._nomeArquivo377 ? AmbientePhotos._nomeArquivo377(s, 'foto') : String(s || 'foto').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w.-]+/g, '_').slice(0, 60) || 'foto';
   const limpar = (f) => { const c = Object.assign({}, f); Object.keys(c).forEach((k) => { if (k[0] === '_') delete c[k]; }); return c; };
 
   const FotoJson = {
@@ -49,7 +49,7 @@
     async exportar(fotoId) {
       const p = await this.pacote([fotoId]);
       if (!p.fotos.length) { toast('Foto não encontrada.', 'warn'); return; }
-      const f = p.fotos[0], nome = 'foto-' + nomeArq(f.nome || f.id) + '.json';
+      const f = p.fotos[0], nome = (f.nome ? nomeArq(f.nome) : 'foto-' + nomeArq(f.id)) + '.json';
       const blob = new Blob([JSON.stringify(p)], { type: 'application/json' });
       if (window.Utils && Utils.downloadBlob) Utils.downloadBlob(blob, nome);
       else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); }

@@ -48,7 +48,8 @@ const FlashcardsView = {
     }, 200);
 
     const scroll = container.querySelector('#fc-scroll');
-    scroll.addEventListener('scroll', this._onScroll = () => { this._scrollTop = scroll.scrollTop; this._renderWindow(); });
+    /* [378ª] rolar só põe as fileiras que entram e tira as que saem, uma vez por quadro (antes todas eram refeitas a cada evento de rolagem) */
+    scroll.addEventListener('scroll', this._onScroll = () => { this._scrollTop = scroll.scrollTop; if (this._rolaRaf378) return; this._rolaRaf378 = requestAnimationFrame(() => { this._rolaRaf378 = 0; this._renderWindow(true); }); }, { passive: true });
     window.addEventListener('resize', this._onResize = () => { this._recalcGrid(); this._renderWindow(); });
 
     await this.refresh();
@@ -105,7 +106,7 @@ const FlashcardsView = {
     this._rowH = colW + 78 + this._gap;
   },
 
-  _renderWindow() {
+  _renderWindow(soRolou) {
     if (!this._container) return;
     const scroll = this._container.querySelector('#fc-scroll');
     const spacer = this._container.querySelector('#fc-spacer');
@@ -129,19 +130,24 @@ const FlashcardsView = {
     const firstRow = Math.max(0, Math.floor((scrollTop - this._padTop) / this._rowH) - 2);
     const lastRow = Math.min(totalRows - 1, Math.ceil((scrollTop - this._padTop + viewH) / this._rowH) + 2);
 
-    let html = '';
+    let html = ''; const vivas = this._vivas378 || (this._vivas378 = new Map()), rolou = soRolou === true && this._spacer378 === spacer && this._lista378 === list && this._cols378 === this._cols;
+    if (rolou) vivas.forEach((el, r) => { if (r < firstRow || r > lastRow || !el.isConnected) { el.remove(); vivas.delete(r); } }); else { vivas.clear(); spacer.textContent = ''; }
+    this._spacer378 = spacer; this._lista378 = list; this._cols378 = this._cols; const novas = [];
     for (let r = firstRow; r <= lastRow; r++) {
+      if (vivas.has(r)) continue;
       const start = r * this._cols;
       const rowItems = list.slice(start, start + this._cols);
-      if (!rowItems.length) continue;
+      if (!rowItems.length) continue; novas.push(r);
       html += `<div class="vgrid-row" style="top:${this._padTop + r * this._rowH}px; grid-template-columns: repeat(${this._cols}, 1fr)">`;
       rowItems.forEach((it) => { html += this._cardHtml(it); });
       html += `</div>`;
     }
-    spacer.innerHTML = html;
-    spacer.querySelectorAll('.flashcard').forEach((el) => {
+    if (!novas.length) return;
+    const molde = document.createElement('template'); molde.innerHTML = html; [...molde.content.querySelectorAll('.vgrid-row')].forEach((el, k) => vivas.set(novas[k], el));
+    molde.content.querySelectorAll('.flashcard').forEach((el) => {
       el.onclick = () => App.showItemDetail(el.dataset.id);
     });
+    spacer.appendChild(molde.content);
   },
 
   _cardHtml(it) {

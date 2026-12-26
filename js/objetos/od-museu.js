@@ -48,7 +48,7 @@
   }
 
   /* ═════════════════════════════ modelos (exterior) ═════════════════════════════ */
-  function colunaD(P, x, y, z, h, r, mat) { P.cil(r * 1.3, r * 1.35, r * 0.5, x, y + r * 0.25, z, mat, { seg: 14 }); P.cil(r * 0.86, r, h - r * 1.2, x, y + r * 0.5 + (h - r * 1.2) / 2, z, mat, { seg: 16 }); P.caixa(r * 2.6, r * 0.5, r * 2.6, x, y + h - r * 0.25, z, mat); }
+  function colunaD(P, x, y, z, h, r, mat) { P.cil(r * 1.3, r * 1.35, r * 0.5, x, y + r * 0.25, z, mat, { seg: 14 }); P.cil(r * 0.86, r, h - r, x, y + r * 0.5 + (h - r) / 2, z, mat, { seg: 16 });   /* [378ª] o fuste chega ao capitel (faltavam 10 cm) */ P.caixa(r * 2.6, r * 0.5, r * 2.6, x, y + h - r * 0.25, z, mat); }
   const DEF = {
     organico: { rot: 'Museu da Tecnologia — orgânico paramétrico (curvas de Bézier)', W: 72, D: 54, H: 22, porta: [0, 25],
       build(P, c) {
@@ -59,10 +59,14 @@
         trechos(parede).forEach((tr) => { const pp = tr.map((i) => pts[i]); const pr = pts[(tr[tr.length - 1] + 1) % pts.length]; pp.push(pr); const g = fita(T, pp, 0.2, Hparam, false); P.add(g, tiD, 0, 0, 0); });
         trechos(vidro).forEach((tr) => { const pp = tr.map((i) => pts[i]).filter((p) => Math.abs(p[0]) > 2.6); const esq = pp.filter((p) => p[0] < 0), dir = pp.filter((p) => p[0] > 0); [esq, dir].forEach((q) => { if (q.length > 1) P.add(fita(T, q, 0.2, Hparam, false), vid, 0, 0, 0); }); const top = tr.map((i) => pts[i]); P.add(fita(T, top, 4.2, Hparam, false), vid, 0, 0, 0); });
         for (let i = 0; i < pts.length; i += 2) { const p = pts[i]; if (p[1] > 17 && Math.abs(p[0]) < 15) P.cil(0.08, 0.08, Hparam(p[0], p[1]) - 0.2, p[0], 0.2 + (Hparam(p[0], p[1]) - 0.2) / 2, p[1], K.metal(0x52525b), { seg: 6 }); }
-        P.add(malhaRecortada(T, pts, 74, 56, 48, 36, (x, z) => Hparam(x, z)), tiD, 0, 0, 0);                                   /* cobertura ondulada */
+        /* [367ª] "Certifique-se de que o telhado cobre até para além das paredes." — a cobertura era recortada pelo próprio contorno das paredes
+           em células de 1,5 m: na borda ficavam frestas em dente de serra entre o telhado e o topo das fitas. Agora o recorte usa o contorno
+           afastado 1,4 m para fora (beiral) numa grade mais fina (0,8 m): o telhado passa das paredes em toda a volta. */
+        const ptsBeiral = pts.map(([x, z]) => { const r = Math.hypot(x, z) || 1, k = (r + 1.4) / r; return [x * k, z * k]; });
+        P.add(malhaRecortada(T, ptsBeiral, 80, 62, 100, 78, (x, z) => Hparam(x, z)), tiD, 0, 0, 0);                                   /* cobertura ondulada com beiral */
         P.add(malhaRecortada(T, pts, 74, 56, 24, 18, () => 0.2), K.pintado(0xd6d3d1), 0, 0, 0);                               /* piso */
         P.caixa(8, 0.25, 4, 0, 4.4, 26.2, ti); [-3.6, 3.6].forEach((x) => P.cil(0.12, 0.12, 4.2, x, 2.2, 27.8, K.metal(0x52525b), { seg: 8 }));   /* marquise */
-        P.caixa(6.5, 0.2, 3, 0, 0.1, 26.6, K.pintado(0x9ca3af)); P.add(new T.PlaneGeometry(7, 0.9), placa(K, 'MUSEU DA TECNOLOGIA', '#111827'), 0, 5.2, 28.2);
+        P.caixa(6.5, 0.2, 3, 0, 0.1, 26.6, K.pintado(0x9ca3af)); P.caixa(7.1, 1.0, 0.1, 0, 5.0, 28.13, K.pintado(0x111827), { semArred: true }); P.add(new T.PlaneGeometry(7, 0.9), placa(K, 'MUSEU DA TECNOLOGIA', '#111827'), 0, 5.0, 28.19);   /* [378ª] letreiro apoiado na marquise (pairava 22 cm acima dela e sumia por trás) */
       } },
     classico: { rot: 'Museu da Tecnologia — neoclássico (pórtico, rotunda e galerias)', W: 60, D: 44, H: 22, porta: [0, 20],
       build(P, c) {
@@ -72,7 +76,7 @@
         const fr = new T.Shape(); fr.moveTo(-W / 2, 0); fr.lineTo(W / 2, 0); fr.lineTo(W / 2, H); fr.lineTo(-W / 2, H); fr.closePath(); const h = new T.Path(); h.moveTo(-2.2, 0); h.lineTo(-2.2, 4.4); h.absarc(0, 4.4, 2.2, Math.PI, 0, true); h.lineTo(2.2, 0); h.closePath(); fr.holes.push(h);
         for (let i = 0; i < 6; i++) { const x = -22 + i * 8.8; if (Math.abs(x) < 4) continue; const w = new T.Path(); w.moveTo(x - 1.2, 3); w.lineTo(x - 1.2, 7.5); w.absarc(x, 7.5, 1.2, Math.PI, 0, true); w.lineTo(x + 1.2, 3); w.closePath(); fr.holes.push(w); }
         P.extrudar(fr, 0.6, 0, 0.8, -2 + D / 2 - 0.3, ped);
-        for (let i = 0; i < 8; i++) colunaD(P, -10.5 + i * 3, 0.8, 21.5, 9, 0.5, ped); P.caixa(24, 1.2, 4, 0, 10.4, 20.4, ped2); const tri = new T.Shape(); tri.moveTo(-12.4, 0); tri.lineTo(12.4, 0); tri.lineTo(0, 3.4); tri.closePath(); P.extrudar(tri, 1.2, 0, 11, 21.6, ped2);
+        for (let i = 0; i < 8; i++) colunaD(P, -10.5 + i * 3, 0.8, 21.5, 9, 0.5, ped); P.caixa(24, 1.2, 5.5, 0, 10.4, 19.65, ped2); const tri = new T.Shape(); tri.moveTo(-12.4, 0); tri.lineTo(12.4, 0); tri.lineTo(0, 3.4); tri.closePath(); P.extrudar(tri, 5.3, 0, 11, 19.55, ped2);   /* [378ª] o pórtico inteiro chega à fachada (havia 1,4 m de vão atrás dele) */
         P.caixa(W + 0.6, 0.8, D + 0.6, 0, 0.8 + H + 0.4, -2, ped2); P.cil(9.5, 9.5, 3, 0, 0.8 + H + 1.5 + 0.4, -4, ped, { seg: 40 }); P.esfera(9.5, 0, 0.8 + H + 3.4, -4, K.pintado(0x5f9e8f), { seg: 40, segV: 14, thetaL: Math.PI / 2, sy: 0.55 });
         P.add(new T.PlaneGeometry(9, 0.8), placa(K, 'MUSEU DA TECNOLOGIA', '#3f3a33'), 0, 10.4, 22.45);
       } },
@@ -82,7 +86,7 @@
         [-1, 1].forEach((s) => P.caixa(0.5, H, D, s * (W / 2 - 0.25), H / 2, 0, br)); P.caixa(W, H, 0.5, 0, H / 2, -D / 2 + 0.25, br); P.caixa(W, 0.6, D, 0, H, 0, br);
         P.caixa(W - 20, H - 5, 0.5, 10, 5 + (H - 5) / 2, D / 2 - 0.25, br); P.caixa(20, H - 5, 0.12, -18, 5 + (H - 5) / 2, D / 2 - 0.1, vid); P.caixa(W, 5, 0.12, 0, 2.5, D / 2 - 0.1, vid);
         for (let k = 0; k <= 14; k++) P.caixa(0.1, 5, 0.25, -W / 2 + k * 4, 2.5, D / 2 - 0.05, K.metal(0x52525b));
-        P.caixa(24, 0.4, 8, -16, H - 1, D / 2 + 3.6, br); P.caixa(24, 7, 0.12, -16, H - 4.8, D / 2 + 7.5, vid);
+        P.caixa(24, 0.4, 8, -16, H - 1, D / 2 + 3.6, br); P.caixa(24, 7.12, 0.12, -16, H - 4.76, D / 2 + 7.5, vid);
         for (let i = 0; i < 6; i++) P.caixa(1.2, 1.4, 30, -20 + i * 8, H + 0.9, -2, vid);   /* lanternins */
         P.add(new P.T.PlaneGeometry(10, 1), placa(K, 'MUSEU DA TECNOLOGIA', '#0f172a'), 10, 9.5, D / 2 + 0.01);
       } },
@@ -104,10 +108,11 @@
   ];
   function expoGeo(P, K, id) {
     const mad = K.madeira(0x7c4a24), met = K.metal(0x9ca3af), lat = K.metal(0xb8860b, 0.35), preto = K.pintado(0x111827);
-    if (id === 'pascalina') { P.caixa(0.5, 0.12, 0.2, 0, 1.1, 0, lat); for (let i = 0; i < 6; i++) { P.cil(0.03, 0.03, 0.01, -0.2 + i * 0.08, 1.165, 0.03, K.pintado(0x1f2937), { seg: 14 }); P.cil(0.012, 0.012, 0.02, -0.2 + i * 0.08, 1.17, -0.06, K.pintado(0xf5f5f4), { seg: 8 }); } }
-    else if (id === 'diferencial') { P.caixa(1.0, 0.06, 0.7, 0, 0.96, 0, met); P.caixa(1.0, 0.06, 0.7, 0, 2.2, 0, met); [[-0.45, -0.3], [0.45, -0.3], [-0.45, 0.3], [0.45, 0.3]].forEach(([x, z]) => P.cil(0.025, 0.025, 1.24, x, 1.58, z, met, { seg: 8 })); for (let c2 = 0; c2 < 7; c2++) for (let k = 0; k < 14; k++) P.cil(0.06, 0.06, 0.03, -0.36 + c2 * 0.12, 1.02 + k * 0.085, 0, lat, { seg: 14 }); }
-    else if (id === 'hollerith') { P.caixa(1.2, 0.8, 0.6, 0, 0.4 + 0.6, 0, mad); P.caixa(1.3, 0.9, 0.12, 0, 1.9, -0.25, mad); for (let r = 0; r < 4; r++) for (let k = 0; k < 10; k++) { P.cil(0.04, 0.04, 0.01, -0.54 + k * 0.12, 1.6 + r * 0.17, -0.18, K.pintado(0xf5f5f4), { rx: Math.PI / 2, seg: 14 }); } P.caixa(0.3, 0.2, 0.3, 0.3, 1.5, 0.1, met); P.caixa(0.08, 0.3, 0.08, 0.3, 1.7, 0.2, preto); }
-    else if (id === 'telegrafo') { P.caixa(1.0, 0.05, 0.5, 0, 1.0, 0, mad); P.caixa(0.18, 0.03, 0.08, -0.25, 1.04, 0, lat); P.caixa(0.12, 0.02, 0.03, -0.25, 1.07, 0.02, lat, { rx: -0.15 }); P.caixa(0.2, 0.1, 0.12, 0.05, 1.08, -0.1, lat); P.cil(0.05, 0.08, 0.02, 0.32, 1.035, 0, preto, { seg: 14 }); P.cil(0.012, 0.012, 0.28, 0.32, 1.18, 0, preto, { seg: 8 }); P.cil(0.04, 0.025, 0.06, 0.32, 1.33, 0, preto, { seg: 12 }); }
+    if (id === 'pascalina') { P.caixa(0.5, 0.12, 0.2, 0, 1.0, 0, lat); for (let i = 0; i < 6; i++) { P.cil(0.03, 0.03, 0.01, -0.2 + i * 0.08, 1.065, 0.03, K.pintado(0x1f2937), { seg: 14 }); P.cil(0.012, 0.012, 0.02, -0.2 + i * 0.08, 1.07, -0.06, K.pintado(0xf5f5f4), { seg: 8 }); } }
+    else if (id === 'diferencial') { P.caixa(1.0, 0.06, 0.7, 0, 0.96, 0, met); P.caixa(1.0, 0.06, 0.7, 0, 2.2, 0, met); [[-0.45, -0.3], [0.45, -0.3], [-0.45, 0.3], [0.45, 0.3]].forEach(([x, z]) => P.cil(0.025, 0.025, 1.24, x, 1.58, z, met, { seg: 8 })); for (let c2 = 0; c2 < 7; c2++) P.cil(0.014, 0.014, 1.22, -0.36 + c2 * 0.12, 1.58, 0, met, { seg: 8 });   /* [378ª] eixo de cada coluna de rodas */
+      for (let c2 = 0; c2 < 7; c2++) for (let k = 0; k < 14; k++) P.cil(0.06, 0.06, 0.03, -0.36 + c2 * 0.12, 1.02 + k * 0.085, 0, lat, { seg: 14 }); }
+    else if (id === 'hollerith') { P.caixa(1.2, 0.8, 0.6, 0, 0.4 + 0.6, 0, mad); P.caixa(1.3, 0.9, 0.12, 0, 1.9, -0.25, mad); for (let r = 0; r < 4; r++) for (let k = 0; k < 10; k++) { P.cil(0.04, 0.04, 0.01, -0.54 + k * 0.12, 1.6 + r * 0.17, -0.186, K.pintado(0xf5f5f4), { rx: Math.PI / 2, seg: 14 }); } P.caixa(0.3, 0.2, 0.3, 0.3, 1.5, 0.1, met); P.caixa(0.08, 0.3, 0.08, 0.3, 1.7, 0.2, preto); }
+    else if (id === 'telegrafo') { P.caixa(1.0, 0.09, 0.5, 0, 0.98, 0, mad); P.caixa(0.18, 0.03, 0.08, -0.25, 1.04, 0, lat); P.caixa(0.12, 0.02, 0.03, -0.25, 1.07, 0.02, lat, { rx: -0.15 }); P.caixa(0.2, 0.1, 0.12, 0.05, 1.08, -0.1, lat); P.cil(0.05, 0.08, 0.02, 0.32, 1.035, 0, preto, { seg: 14 }); P.cil(0.012, 0.012, 0.28, 0.32, 1.18, 0, preto, { seg: 8 }); P.cil(0.04, 0.025, 0.06, 0.32, 1.33, 0, preto, { seg: 12 }); }
     else if (id === 'radio') { P.caixa(0.6, 0.55, 0.3, 0, 0.95 + 0.275, 0, mad, { r: 0.05 }); P.caixa(0.36, 0.3, 0.01, -0.06, 1.25, 0.152, K.tecido(0xb59a6a)); for (let k = 0; k < 4; k++) { P.cil(0.03, 0.03, 0.1, 0.45 + (k % 2) * 0.1, 1.0, -0.1 + Math.floor(k / 2) * 0.12, K.vidro(0xfde68a, 0.5), { seg: 10 }); P.esfera(0.03, 0.45 + (k % 2) * 0.1, 1.06, -0.1 + Math.floor(k / 2) * 0.12, K.emissor(0xffb347, 1.2), { seg: 8, segV: 6 }); } }
     else if (id === 'eniac') { for (let k = 0; k < 3; k++) { const a = -0.6 + k * 0.6, x = Math.sin(a) * 1.6, z = -Math.cos(a) * 1.6 + 1.0; P.caixa(1.0, 2.2, 0.4, x, 1.1, z, preto, { ry: -a }); } }
     else if (id === 'univac') { for (let k = 0; k < 3; k++) { const x = -1.0 + k * 1.0; P.caixa(0.8, 1.9, 0.6, x, 0.95, 0, K.pintado(0x9aa3ad)); P.caixa(0.6, 0.5, 0.02, x, 1.45, 0.31, K.vidro(0xcfe8f5, 0.25)); } P.caixa(1.4, 0.8, 0.7, 0, 0.4, 1.3, K.pintado(0x6b7280)); P.caixa(1.3, 0.3, 0.3, 0, 0.95, 1.15, K.pintado(0x1f2937), { rx: -0.5 }); }
@@ -141,6 +146,8 @@
       g.fillStyle = '#f5e7c4'; g.textAlign = 'center'; g.font = 'bold ' + Math.round(h * 0.065) + 'px Georgia, serif'; g.fillText(nome, w / 2, h * 0.895); g.font = Math.round(h * 0.05) + 'px Georgia, serif'; g.fillText(anos, w / 2, h * 0.96);
     }, 256, 320, { roughness: 0.7 });
   }
+  /** [378ª] altura do teto por dentro, para pendurar luminárias, anel e estandartes nele (as hastes terminavam no ar) */
+  const tetoEm = (mid, x, z) => (mid === 'organico' ? Hparam(x, z) : mid === 'classico' ? 12.8 : 11.7);
   function ornamentar(P, T, K, R, d, y0, ex) {
     const latao = K.metal(0xc9a227), veludo = K.tecido(0x8b1a1a), mad = K.madeira(0x6b3f1f), madC = K.madeira(0x8a5a33), dourado = K.metal(0xd4af37), verde = K.pintado(0x2f6b3a), vaso = K.pintado(0xd6cfc2);
     /* catenárias de veludo em volta das peças */
@@ -154,9 +161,9 @@
     const div = [[[-10, 6], [-4, 9], [4, 9], [10, 6]], [[-10, -9], [-4, -12], [4, -12], [10, -9]]]; let ip = 0;
     div.forEach((sg, j) => [0.18, 0.39, 0.61, 0.82].forEach((t) => {
       const a = bez(sg, t), b = bez(sg, Math.min(1, t + 0.01)), tx = b[0] - a[0], tz = b[1] - a[1], n = Math.hypot(tx, tz) || 1; let nx = -tz / n, nz = tx / n; if ((j === 0 && nz > 0) || (j === 1 && nz < 0)) { nx = -nx; nz = -nz; }
-      const ry = Math.atan2(nx, nz), x = a[0] + nx * 0.14, z = a[1] + nz * 0.14, pi = PIONEIROS[ip % PIONEIROS.length];
+      const ry = Math.atan2(nx, nz), x = a[0] + nx * 0.05, z = a[1] + nz * 0.05, pi = PIONEIROS[ip % PIONEIROS.length];
       P.caixa(1.12, 1.42, 0.06, x, y0 + 1.75, z, dourado, { ry }); P.add(new T.PlaneGeometry(0.96, 1.26), texRetrato(K, pi[0], pi[1], ip), x + nx * 0.035, y0 + 1.75, z + nz * 0.035, { ry }); ip++;
-      P.cil(0.012, 0.012, 0.2, x + nx * 0.02, y0 + 2.6, z + nz * 0.02, latao, { seg: 6 }); P.cil(0.06, 0.03, 0.08, x + nx * 0.12, y0 + 2.55, z + nz * 0.12, K.emissor(0xfff1c8, 1.2), { seg: 10 });   /* luminária de quadro */
+      P.tubo([[x - nx * 0.05, y0 + 2.54, z - nz * 0.05], [x + nx * 0.02, y0 + 2.62, z + nz * 0.02], [x + nx * 0.12, y0 + 2.58, z + nz * 0.12]], 0.01, latao, { seg: 6 });   /* [378ª] braço da luminária da parede até a cúpula, e quadros encostados na divisória (pairavam 11 cm na frente dela) */ P.cil(0.06, 0.03, 0.08, x + nx * 0.12, y0 + 2.55, z + nz * 0.12, K.emissor(0xfff1c8, 1.2), { seg: 10 });   /* luminária de quadro */
     }));
     /* linha do tempo embutida no piso: da entrada ao centro */
     const porta = d.porta, zc = R.mid === 'organico' ? -1 : -3, comp = Math.max(4, porta[1] - 3 - (zc + 3));
@@ -169,7 +176,7 @@
     [[-W2, -D2], [W2, -D2], [-W2, D2 - 1], [W2, D2 - 1], [-W2, zc], [W2, zc]].forEach(([x, z]) => { P.cil(0.32, 0.24, 0.62, x, y0 + 0.31, z, vaso, { seg: 16 }); P.esfera(0.62, x, y0 + 1.25, z, verde, { seg: 12, segV: 8 }); P.esfera(0.42, x + 0.2, y0 + 1.75, z - 0.1, K.pintado(0x3f7d4a), { seg: 10, segV: 6 }); });
     /* estandartes */
     const band = K.textura('museuArte:estandarte', (g, w, h) => { g.fillStyle = '#7f1d1d'; g.fillRect(0, 0, w, h); g.fillStyle = '#f5e7c4'; g.textAlign = 'center'; g.font = 'bold 34px Georgia, serif'; g.save(); g.translate(w / 2, h / 2); g.rotate(-Math.PI / 2); g.fillText('MUSEU DA TECNOLOGIA', 0, 12); g.restore(); g.strokeStyle = '#c9a227'; g.lineWidth = 8; g.strokeRect(10, 10, w - 20, h - 20); }, 128, 512);
-    [-8, 8].forEach((x) => { P.add(new T.PlaneGeometry(1.1, 4.4), band, x, y0 + 5.6, zc + 4.5, {}); P.cil(0.02, 0.02, 1.3, x, y0 + 7.85, zc + 4.5, latao, { rz: Math.PI / 2, seg: 6 }); });
+    [-8, 8].forEach((x) => { P.add(new T.PlaneGeometry(1.1, 4.4), band, x, y0 + 5.6, zc + 4.5, {}); P.cil(0.02, 0.02, 1.3, x, y0 + 7.8, zc + 4.5, latao, { rz: Math.PI / 2, seg: 6 }); [-0.5, 0.5].forEach((dx) => { const t = tetoEm(R.mid, x + dx, zc + 4.5) + 0.05; P.cil(0.01, 0.01, t - y0 - 7.8, x + dx, (t + y0 + 7.8) / 2, zc + 4.5, latao, { seg: 4 }); }); });
     if (R.mid === 'classico') {
       const W = 56, D = 38, zcc = -2, xi = W / 2 - 0.3, zi0 = zcc - D / 2 + 0.3, zi1 = zcc + D / 2 - 0.3, H = 11.6;
       /* piso de mármore xadrez */
@@ -183,25 +190,29 @@
       for (let k = 0; k <= 12; k++) P.caixa(0.25, 0.35, D - 0.6, -W / 2 + 0.3 + k * (W - 0.6) / 12, H - 0.15, zcc, K.pintado(0xeee6d4));
       for (let k = 0; k <= 8; k++) P.caixa(W - 0.6, 0.35, 0.25, 0, H - 0.15, zi0 + k * (D - 0.6) / 8, K.pintado(0xeee6d4));
       /* lustres */
-      [-12, 0, 12].forEach((x) => { P.cil(0.015, 0.015, 2.6, x, H - 1.3, zcc, latao, { seg: 6 }); P.toro(0.9, 0.04, x, H - 2.7, zcc, dourado, { rx: Math.PI / 2, seg: 32 }); P.toro(0.55, 0.03, x, H - 2.4, zcc, dourado, { rx: Math.PI / 2, seg: 24 }); for (let i = 0; i < 12; i++) { const a = i * Math.PI * 2 / 12; P.esfera(0.07, x + Math.cos(a) * 0.9, H - 2.6, zcc + Math.sin(a) * 0.9, K.emissor(0xfff1c8, 1.8), { seg: 8, segV: 6 }); } });
+      [-12, 0, 12].forEach((x) => { P.cil(0.015, 0.015, 2.6, x, H - 1.3, zcc, latao, { seg: 6 }); P.toro(0.9, 0.04, x, H - 2.7, zcc, dourado, { rx: Math.PI / 2, seg: 32 }); P.toro(0.55, 0.03, x, H - 2.4, zcc, dourado, { rx: Math.PI / 2, seg: 24 }); P.cil(0.02, 0.02, 0.2, x, H - 2.65, zcc, dourado, { seg: 6 }); [[1.8, 2.7], [1.1, 2.4]].forEach(([l, q]) => { P.caixa(l, 0.03, 0.03, x, H - q, zcc, dourado); P.caixa(0.03, 0.03, l, x, H - q, zcc, dourado); });   /* [378ª] braços dos aros */ for (let i = 0; i < 12; i++) { const a = i * Math.PI * 2 / 12; P.esfera(0.07, x + Math.cos(a) * 0.9, H - 2.6, zcc + Math.sin(a) * 0.9, K.emissor(0xfff1c8, 1.8), { seg: 8, segV: 6 }); } });
     } else if (R.mid === 'contemporaneo') {
       const W = 56, D = 40, H = 11.6;
-      P.caixa(W - 3, 0.012, D - 6, 0, y0 + 0.01, 0, K.textura('museuArte:concreto', (g, w, h) => { g.fillStyle = '#b8b8b4'; g.fillRect(0, 0, w, h); for (let i = 0; i < 3000; i++) { const v = 160 + Math.random() * 50 | 0; g.fillStyle = 'rgba(' + v + ',' + v + ',' + v + ',0.25)'; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); } g.strokeStyle = 'rgba(90,90,90,0.35)'; g.lineWidth = 2; g.strokeRect(0, 0, w, h); }, 256, 256));
-      for (let k = -2; k <= 2; k++) { const z = k * 6 - 2; P.caixa(30, 0.06, 0.1, 0, y0 + 7.5, z, K.metal(0x1f2937)); for (let i = 0; i < 8; i++) { const x = -13 + i * 3.7; P.cil(0.06, 0.08, 0.18, x, y0 + 7.35, z, K.metal(0x111827), { seg: 10 }); P.cil(0.05, 0.05, 0.01, x, y0 + 7.25, z, K.emissor(0xffffff, 1.6), { seg: 10 }); } [-12, 12].forEach((x) => P.cil(0.01, 0.01, H - 7.5 - y0, x, (H + y0 + 7.5) / 2, z, K.metal(0x6b7280), { seg: 4 })); }
-      P.add(new T.PlaneGeometry(24, 3.2), K.textura('museuArte:painel', (g, w, h) => { g.fillStyle = '#0f172a'; g.fillRect(0, 0, w, h); g.fillStyle = '#e2e8f0'; g.font = 'bold 34px sans-serif'; g.fillText('LINHA DO TEMPO DA COMPUTAÇÃO', 24, 46); g.strokeStyle = '#38bdf8'; g.lineWidth = 4; g.beginPath(); g.moveTo(20, 110); g.lineTo(w - 20, 110); g.stroke(); [['1642', 'Pascal'], ['1837', 'Babbage'], ['1890', 'Hollerith'], ['1936', 'Turing'], ['1941', 'Z3'], ['1944', 'Mark I'], ['1946', 'ENIAC'], ['1951', 'UNIVAC'], ['1971', '4004'], ['1981', 'IBM PC']].forEach(([a, n], k, arr) => { const x = 40 + k * (w - 80) / (arr.length - 1); g.fillStyle = '#38bdf8'; g.beginPath(); g.arc(x, 110, 8, 0, 7); g.fill(); g.fillStyle = '#f8fafc'; g.font = 'bold 22px sans-serif'; g.fillText(a, x - 24, 150); g.font = '18px sans-serif'; g.fillText(n, x - 24, 174); }); }, 1024, 200), 0, y0 + 4.2, -D / 2 + 0.35, {});
+      P.caixa(W - 3, 0.17, D - 6, 0, y0 + 0.016 - 0.085, 0, K.textura('museuArte:concreto', (g, w, h) => { g.fillStyle = '#b8b8b4'; g.fillRect(0, 0, w, h); for (let i = 0; i < 3000; i++) { const v = 160 + Math.random() * 50 | 0; g.fillStyle = 'rgba(' + v + ',' + v + ',' + v + ',0.25)'; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); } g.strokeStyle = 'rgba(90,90,90,0.35)'; g.lineWidth = 2; g.strokeRect(0, 0, w, h); }, 256, 256));
+      for (let k = -2; k <= 2; k++) { const z = k * 6 - 2; P.caixa(30, 0.06, 0.1, 0, y0 + 7.5, z, K.metal(0x1f2937)); for (let i = 0; i < 8; i++) { const x = -13 + i * 3.7; P.cil(0.06, 0.08, 0.18, x, y0 + 7.385, z, K.metal(0x111827), { seg: 10 }); P.cil(0.05, 0.05, 0.01, x, y0 + 7.292, z, K.emissor(0xffffff, 1.6), { seg: 10 }); } [-12, 12].forEach((x) => P.cil(0.01, 0.01, H - 7.5 - y0, x, (H + y0 + 7.5) / 2, z, K.metal(0x6b7280), { seg: 4 })); }
+      P.add(new T.PlaneGeometry(24, 3.2), K.textura('museuArte:painel', (g, w, h) => { g.fillStyle = '#0f172a'; g.fillRect(0, 0, w, h); g.fillStyle = '#e2e8f0'; g.font = 'bold 34px sans-serif'; g.fillText('LINHA DO TEMPO DA COMPUTAÇÃO', 24, 46); g.strokeStyle = '#38bdf8'; g.lineWidth = 4; g.beginPath(); g.moveTo(20, 110); g.lineTo(w - 20, 110); g.stroke(); [['1642', 'Pascal'], ['1837', 'Babbage'], ['1890', 'Hollerith'], ['1936', 'Turing'], ['1941', 'Z3'], ['1944', 'Mark I'], ['1946', 'ENIAC'], ['1951', 'UNIVAC'], ['1971', '4004'], ['1981', 'IBM PC']].forEach(([a, n], k, arr) => { const x = 40 + k * (w - 80) / (arr.length - 1); g.fillStyle = '#38bdf8'; g.beginPath(); g.arc(x, 110, 8, 0, 7); g.fill(); g.fillStyle = '#f8fafc'; g.font = 'bold 22px sans-serif'; g.fillText(a, x - 24, 150); g.font = '18px sans-serif'; g.fillText(n, x - 24, 174); }); }, 1024, 200), 0, y0 + 4.2, -D / 2 + 0.515, {});   /* [378ª] "faces invisíveis": o painel estava 15 cm para dentro da parede do fundo */
     } else {
-      P.toro(9, 0.12, 0, y0 + 9.5, zc, K.emissor(0xdbeafe, 1.3), { rx: Math.PI / 2, seg: 64 }); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; P.cil(0.01, 0.01, 3.2, Math.cos(a) * 9, y0 + 11.1, zc + Math.sin(a) * 9, K.metal(0x6b7280), { seg: 4 }); }
-      [-14, 14].forEach((x) => { P.add(new T.PlaneGeometry(1.1, 4.4), band, x, y0 + 4.6, zc - 6, {}); });
+      P.toro(9, 0.12, 0, y0 + 9.5, zc, K.emissor(0xdbeafe, 1.3), { rx: Math.PI / 2, seg: 64 }); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; const px = Math.cos(a) * 9, pz = zc + Math.sin(a) * 9, t = tetoEm('organico', px, pz) + 0.05; P.cil(0.01, 0.01, t - y0 - 9.5, px, (t + y0 + 9.5) / 2, pz, K.metal(0x6b7280), { seg: 4 }); }
+      [-14, 14].forEach((x) => { P.add(new T.PlaneGeometry(1.1, 4.4), band, x, y0 + 4.6, zc - 6, {}); P.cil(0.02, 0.02, 1.3, x, y0 + 6.8, zc - 6, latao, { rz: Math.PI / 2, seg: 6 }); [-0.5, 0.5].forEach((dx) => { const t = tetoEm('organico', x + dx, zc - 6) + 0.05; P.cil(0.01, 0.01, t - y0 - 6.8, x + dx, (t + y0 + 6.8) / 2, zc - 6, latao, { seg: 4 }); }); });
     }
   }
   function construirInterior(R) {
     const eng = R.eng, T = eng.THREE, K = OD.kit(eng, false), d = DEF[R.mid], g = new T.Group(); g.name = 'museuPlaca:interior'; R.g.add(g); const zonas = [], ex = layoutExpos(R.mid), mats = [];
     const zEst = new T.Group(); zEst.name = 'museuPlaca:zona:estrutura'; g.add(zEst); zonas.push({ nome: 'estrutura', g: zEst }); const Pe = new OD.Pecas(T, K);
     if (R.mid !== 'organico') Pe.caixa(d.W - 3, 0.05, d.D - 6, 0, (R.mid === 'classico' ? 0.82 : 0.03), R.mid === 'classico' ? -2 : 0, K.pintado(0xe7e5e4));
-    /* divisórias curvas (Bézier) que formam as galerias, com bancos */
-    const y0 = R.mid === 'classico' ? 0.8 : 0.2; [[[-10, 6], [-4, 9], [4, 9], [10, 6]], [[-10, -9], [-4, -12], [4, -12], [10, -9]]].forEach((s) => { const pts = []; for (let i = 0; i <= 16; i++) pts.push(bez(s, i / 16)); Pe.add(fita(T, pts, y0, () => y0 + 3.2, false), K.pintado(0xf5f5f4), 0, 0, 0); });
+    /* divisórias curvas (Bézier) que formam as galerias, com bancos
+       [367ª] "As paredes internas [...] onde estão os quadros, devem aparecer [...] Logo que se entra no museu, olhando a parede por trás, ela fica
+       sem aparecer" — a fita das divisórias tinha uma face só (a de dentro da galeria); por trás o descarte de faces escondia a parede inteira.
+       Agora o material dela é de DOIS LADOS (com a normal invertida atrás: iluminação certa dos dois lados). */
+    const divD = K.pintado(0xf5f5f4).clone(); divD.side = T.DoubleSide; divD.userData = Object.assign({}, divD.userData, { odCompartilhado: false }); mats.push({ dispose: () => divD.dispose() });
+    const y0 = R.mid === 'classico' ? 0.8 : 0.2; [[[-10, 6], [-4, 9], [4, 9], [10, 6]], [[-10, -9], [-4, -12], [4, -12], [10, -9]]].forEach((s) => { const pts = []; for (let i = 0; i <= 16; i++) pts.push(bez(s, i / 16)); Pe.add(fita(T, pts, y0, () => y0 + 3.2, false), divD, 0, 0, 0); });
     Pe.caixa(2.4, 0.45, 0.5, 0, y0 + 0.225, -1, K.madeira(0x8a5a33));
-    const lum = K.emissor(0xfff4dc, 1.6); ex.forEach((e) => { Pe.cil(0.55, 0.55, 0.05, e.x, y0 + 7.2, e.z, lum, { seg: 18 }); Pe.cil(0.02, 0.02, 1.6, e.x, y0 + 8.0, e.z, K.metal(0x52525b), { seg: 4 }); });   /* [234ª] luminárias pendentes sobre cada peça (emissivas, sem luz dinâmica) */
+    const lum = K.emissor(0xfff4dc, 1.6); ex.forEach((e) => { Pe.cil(0.55, 0.55, 0.05, e.x, y0 + 7.2, e.z, lum, { seg: 18 }); const t = tetoEm(R.mid, e.x, e.z) + 0.05; Pe.cil(0.02, 0.02, t - y0 - 7.2, e.x, (t + y0 + 7.2) / 2, e.z, K.metal(0x52525b), { seg: 4 }); });   /* [234ª] luminárias pendentes sobre cada peça (emissivas, sem luz dinâmica) */
     try { ornamentar(Pe, T, K, R, d, y0, ex); } catch (err) { console.warn('[Museu] ornamentos', err); }   /* [235ª] interior completo e ornamentado */
     Pe.finalizar(zEst);
     const pick = (eng.pickables || []).find((p) => p.id === R.id); R.pickMeshes = [];
@@ -209,8 +220,9 @@
       const gz = new T.Group(); gz.name = 'museuPlaca:zona:' + e.id; gz.position.set(e.x, y0, e.z); gz.rotation.y = e.ry; g.add(gz); zonas.push({ nome: e.id, g: gz });
       if (e.rele && window.ODRele) { R.expoRele = ODRele.montarExposicao(T, eng, gz, { id: R.id + ':z3', modelo: 'zuse_z3', estado: (R.obj.museu && R.obj.museu.rele) || null, gravar: (st) => { const m = Object.assign({}, R.obj.museu || {}, { rele: st }); if (window.Interacao && Interacao.gravarObj) Interacao.gravarObj(R.id, { museu: m }); } }); }
       else { const P = new OD.Pecas(T, K); P.caixa(1.6, 0.9, 1.2, 0, 0.45, 0, K.pintado(0xe7e5e4)); P.caixa(1.66, 0.04, 1.26, 0, 0.92, 0, K.pintado(0x1f2937)); expoGeo(P, K, e.id); P.finalizar(gz); }
+      { const Pp = new OD.Pecas(T, K), px = e.rele ? 2.6 : 1.15, pz = e.rele ? 1.6 : 0.62, pt = K.metal(0x374151); Pp.cil(0.02, 0.02, 1.06, px, 0.53, pz - 0.03, pt, { seg: 8 }); Pp.cil(0.15, 0.17, 0.025, px, 0.0125, pz - 0.03, pt, { seg: 14 }); Pp.caixa(0.84, 0.44, 0.02, px, 1.0885, pz - 0.0085, pt, { rx: -0.5, semArred: true }); Pp.finalizar(gz); }   /* [378ª] a plaquinha de cada peça pairava ao lado do pedestal: ganhou poste, base e chapa de trás */
       const tx = placaExpo(T, e), mt = new T.MeshBasicMaterial({ map: tx }); mats.push(mt); const pl = new T.Mesh(new (T.PlaneGeometry)(0.8, 0.4), mt); pl.position.set(e.rele ? 2.6 : 1.15, 1.1, e.rele ? 1.6 : 0.62); pl.rotation.x = -0.5; gz.add(pl);
-      if (e.id === 'eniac') { const n = 3 * 8 * 14, im = new T.InstancedMesh(new (T.CylinderGeometry)(0.025, 0.025, 0.09, 8), new T.MeshBasicMaterial({ color: 0xffffff }), n), m4 = new T.Matrix4(), cor = new T.Color(); let k = 0; for (let p = 0; p < 3; p++) { const a = -0.6 + p * 0.6, cx = Math.sin(a) * 1.6, cz2 = -Math.cos(a) * 1.6 + 1.0; for (let r = 0; r < 14; r++) for (let j = 0; j < 8; j++) { const lx = -0.42 + j * 0.12, px = cx + Math.cos(a) * lx + Math.sin(a) * 0.22, pz = cz2 - Math.sin(a) * lx + Math.cos(a) * 0.22; m4.makeTranslation(px, 0.3 + r * 0.14, pz); im.setMatrixAt(k, m4); cor.setHSL(0.08, 1, 0.4 + 0.25 * Math.random()); im.setColorAt(k, cor); k++; } } gz.add(im); R.valvulas = im; }
+      if (e.id === 'eniac') { const n = 3 * 8 * 14, im = new T.InstancedMesh(new (T.CylinderGeometry)(0.025, 0.025, 0.09, 8), new T.MeshBasicMaterial({ color: 0xffffff }), n), m4 = new T.Matrix4(), cor = new T.Color(); let k = 0; for (let p = 0; p < 3; p++) { const a = -0.6 + p * 0.6, cx = Math.sin(a) * 1.6, cz2 = -Math.cos(a) * 1.6 + 1.0; for (let r = 0; r < 14; r++) for (let j = 0; j < 8; j++) { const lx = -0.42 + j * 0.12, px = cx + Math.cos(a) * lx - Math.sin(a) * 0.22, pz = cz2 + Math.sin(a) * lx + Math.cos(a) * 0.22;   /* [378ª] as válvulas dos painéis laterais seguiam o ângulo espelhado e pairavam longe deles */ m4.makeTranslation(px, 0.3 + r * 0.14, pz); im.setMatrixAt(k, m4); cor.setHSL(0.08, 1, 0.4 + 0.25 * Math.random()); im.setColorAt(k, cor); k++; } } gz.add(im); R.valvulas = im; }
       if (e.id === 'univac') { R.carreteis = []; for (let k2 = 0; k2 < 3; k2++) [-0.15, 0.15].forEach((dy) => { const c2 = new T.Mesh(new (T.CylinderGeometry)(0.13, 0.13, 0.03, 20), new T.MeshStandardMaterial({ color: 0x9ca3af, metalness: 0.7, roughness: 0.3 })); c2.rotation.x = Math.PI / 2; c2.position.set(-1.0 + k2 * 1.0 + dy * 1.2, 1.45 + 0.08, 0.3); gz.add(c2); mats.push(c2.material); R.carreteis.push(c2); }); }
     });
     /* grafo interno: entrada → anel de pontos de observação → centro */

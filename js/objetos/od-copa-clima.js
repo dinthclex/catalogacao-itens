@@ -14,34 +14,59 @@
   const TAU = Math.PI * 2;
 
   // ─────────────────────────── BEBEDOUROS ───────────────────────────
+  /* [374ª G] "Todos os bebedouros deve ser possível abrir e fechar a água e com um copo." — as teclas das torneiras viram partes móveis (E ou
+     duplo clique), a água cai na bandeja ou no copo (que enche), e as ligações (galão/rede, dreno, tomada) seguem o estado de obj.beb374
+     (js/objetos/bebedouros-374.js; peças comuns em js/objetos/objetos-369.js). Os bicos ficavam soltos abaixo das torneiras (1 a 2 cm de vão)
+     e o bico do purificador ficava escondido dentro da caixa: agora encostam no corpo e saem para a frente. */
   function bebedouro(P, c, s) {
     const { K, W, H, D, cor, T } = c, corpo = s.inox ? K.metal(0xc3c8cd, 0.32) : K.plastico(cor || 0xf1f2f0, 0.45), cinza = K.plastico(0x2b2d31, 0.5);
+    const O = window.Objetos369, B = window.Bebedouros374, st = B ? B.estado(c.obj) : { entrada: true, dreno: true, energia: true };
+    const cfg = Object.assign({ copo: true, mangueiras: true, registroAlt: 0.55, ralo: 0.35 }, (c.obj && c.obj.beb369) || {}), comCopo = cfg.copo !== false, vivo = !!(O && B);
     if (s.parede) {   /* purificador de parede */
       P.caixa(W, H, D, 0, H / 2, 0, corpo, { r: 0.03, tinta: true });
       P.caixa(W * 0.75, H * 0.28, 0.01, 0, H * 0.62, D / 2 + 0.003, cinza, { r: 0.01 });
-      [-0.04, 0.04].forEach((x, i) => { P.caixa(0.03, 0.01, 0.012, x, H * 0.62, D / 2 + 0.01, K.led(i ? 0x60a5fa : 0xf8fafc)); });
-      P.cil(0.012, 0.012, 0.05, 0, H * 0.32, D / 2 - 0.03, K.cromo()); P.caixa(W * 0.6, 0.02, 0.12, 0, H * 0.06 - 0.01, D / 2 + 0.03, cinza, { r: 0.008 });
+      const yS = H * 0.36, yB = H * 0.06;   /* bico e topo da bandeja */
+      P.caixa(0.03, 0.02, 0.045, 0, yS + 0.02, D / 2 + 0.0225, K.cromo()); P.cil(0.01, 0.01, 0.03, 0, yS, D / 2 + 0.04, K.cromo(), { seg: 12 });
+      P.caixa(W * 0.6, 0.02, 0.12, 0, yB - 0.01, D / 2 + 0.03, cinza, { r: 0.008 });
+      [[-0.04, 0xf8fafc, 'natural'], [0.04, 0x60a5fa, 'gelada']].forEach(([x, cl, ch], i) => {
+        if (!vivo) { P.caixa(0.03, 0.01, 0.012, x, H * 0.62, D / 2 + 0.01, K.led(cl)); return; }
+        O.bicaBeb(P, T, K, st, { x, y: H * 0.62, z: D / 2 + 0.011, chave: ch, curso: [0, 0, -0.003], desenho: (Q) => Q.caixa(0.03, 0.012, 0.006, 0, 0, 0, K.led(cl)),
+          boca: { x: 0, y: yS - 0.015, z: D / 2 + 0.04 }, yFundo: yB + 0.001, poca: { cx: 0, cz: D / 2 + 0.04, rx: 0.05, rz: 0.04 },
+          copo: comCopo && i === 0 ? { x: 0, y: yB, z: D / 2 + 0.04, chaves: ['natural', 'gelada'] } : null, noCopo: comCopo && i === 1 ? { y: yB } : null });
+      });
+      if (vivo && cfg.mangueiras !== false) O.mangueiras(P, K, { c: cfg, st, xDir: W / 2, xEsq: -W / 2, zTras: -D / 2, zParede: -D / 2 - 0.004, yr: H * 0.5, yCabo: H * 0.25, yTomada: H * 0.75, semDreno: true, pendurado: true });
       return;
     }
     const hc = s.garrafao ? H - 0.5 : H;
     P.caixa(W, hc - 0.02, D, 0, 0.02 + (hc - 0.02) / 2, 0, corpo, { r: 0.02, tinta: true });
     [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => P.cil(0.015, 0.015, 0.02, sx * (W / 2 - 0.04), 0.01, sz * (D / 2 - 0.04), K.borracha(), { seg: 10 }));
     // nicho das torneiras, torneiras (azul = natural, vermelha/branca = gelada), bandeja de respingos com grade
-    const yN = hc * 0.72; P.caixa(W * 0.78, hc * 0.18, 0.06, 0, yN, D / 2 - 0.028, cinza, { r: 0.01 });
-    (s.torneiras || [0x1e88e5, 0xf8fafc]).forEach((cc, i, a) => { const x = (i - (a.length - 1) / 2) * 0.08; P.caixa(0.03, 0.035, 0.04, x, yN + hc * 0.06, D / 2 + 0.006, K.plastico(cc, 0.35), { r: 0.008 }); P.cil(0.006, 0.006, 0.025, x, yN + hc * 0.02, D / 2 + 0.012, K.plastico(cc)); });
-    P.caixa(W * 0.7, 0.015, 0.08, 0, yN - hc * 0.08, D / 2 + 0.01, cinza, { r: 0.006 });
+    const yN = hc * 0.72, yT = yN + hc * 0.06, ySp = yN + hc * 0.02, yB = yN - hc * 0.13, yBt = yB + 0.0075;
+    P.caixa(W * 0.78, hc * 0.18, 0.06, 0, yN, D / 2 - 0.028, cinza, { r: 0.01 });
+    (s.torneiras || [0x1e88e5, 0xf8fafc]).forEach((cc, i, a) => {
+      const x = (i - (a.length - 1) / 2) * 0.08, yb = ySp - 0.0125, yc = yT - 0.0175;   /* o bico vai da boca até encostar na torneira */
+      P.caixa(0.03, 0.035, 0.05, x, yT, D / 2 + 0.024, K.plastico(cc, 0.35), { r: 0.008 }); P.cil(0.006, 0.006, yc - yb + 0.003, x, (yb + yc) / 2, D / 2 + 0.035, K.plastico(cc), { seg: 10 });
+      if (vivo) O.bicaBeb(P, T, K, st, { x, y: yT - 0.003, z: D / 2 + 0.052, chave: 't' + (i + 1), curso: [0, 0, -0.005], rotulos: ['empurrar a tecla (abrir a água)', 'soltar a tecla (fechar a água)'],
+        desenho: (Q) => Q.caixa(0.022, 0.02, 0.006, 0, 0, 0, K.plastico(0xf8fafc, 0.35), { r: 0.003 }),
+        boca: { x, y: yb, z: D / 2 + 0.035 }, yFundo: yBt + 0.001, poca: { cx: x, cz: D / 2 + 0.035, rx: 0.03, rz: 0.03 }, copo: comCopo && i === 0 ? { x, y: yBt, z: D / 2 + 0.037 } : null });
+    });
+    P.caixa(W * 0.7, 0.015, 0.08, 0, yB, D / 2 + 0.04, cinza, { r: 0.006 });
     if (s.inox) { P.cil(0.02, 0.02, 0.03, W * 0.25, hc + 0.015, 0.0, K.cromo()); P.torno([[0.11, 0], [0.13, 0.04], [0.12, 0.045], [0, 0.02]], 0, hc, 0, corpo, { seg: 24 }); }   /* jato + cuba no topo */
-    if (s.garrafao) {   /* garrafão de 20 L de cabeça para baixo (policarbonato azul translúcido) */
-      P.torno([[0.0, 0], [0.03, 0], [0.03, 0.06], [0.13, 0.13], [0.135, 0.42], [0.11, 0.48], [0.0, 0.49]], 0, hc + 0.0, 0, K.vidro(0x5fa8e0, 0.45), { seg: 28, solta: true });
-      P.toro(0.1, 0.006, 0, hc + 0.42, 0, K.vidro(0x5fa8e0, 0.5), { rx: Math.PI / 2 });
+    if (s.garrafao) {   /* garrafão de 20 L de cabeça para baixo (policarbonato azul translúcido); sem ele ("tirar o galão"), a base fica à mostra */
+      if (st.entrada) {
+        P.torno([[0.0, 0], [0.03, 0], [0.03, 0.06], [0.13, 0.13], [0.135, 0.42], [0.11, 0.48], [0.0, 0.49]], 0, hc + 0.0, 0, K.vidro(0x5fa8e0, 0.45), { seg: 28, solta: true });
+        P.toro(0.1345, 0.004, 0, hc + 0.42, 0, K.vidro(0x5fa8e0, 0.5), { rx: Math.PI / 2 });
+      }
       P.cil(0.135, 0.12, 0.03, 0, hc - 0.005, 0, corpo, { seg: 28 });
     }
-    for (let i = 0; i < 10; i++) P.caixa(W * 0.6, 0.004, 0.003, 0, 0.08 + i * 0.03, -D / 2 - 0.002, K.metal(0x333));   /* serpentina (atrás) */
+    for (let i = 0; i < 10; i++) P.caixa(W * 0.6, 0.004, 0.003, 0, 0.08 + i * 0.03, -D / 2 - 0.0015, K.metal(0x333));   /* serpentina (atrás), encostada no corpo */
+    if (vivo && cfg.mangueiras !== false) O.mangueiras(P, K, { c: cfg, st, xDir: W / 2, xEsq: -W / 2, zTras: -D / 2, semRede: !!s.garrafao, semDreno: !!s.garrafao, yDreno: 0.1, yCabo: 0.15 });
   }
+  const depBeb = (g, c) => { if (window.Bebedouros374) Bebedouros374.depois(g, c && c.obj); };   /* [374ª G] água, copo e som */
   registrar('bebedouro', { padrao: 'garrafao', modelos: {
-    garrafao: { rotulo: 'Bebedouro de garrafão 20 L (coluna, água gelada e natural) — 31 × 33 × 147 cm', info: 'Coluna de ~97 cm + garrafão de 20 L', w: 0.31, d: 0.33, h: 1.47, build: (P, c) => bebedouro(P, c, { garrafao: true }) },
-    industrial_inox: { rotulo: 'Bebedouro industrial de inox 25 L, 2 torneiras — 32 × 54 × 125 cm', info: '350 W, 7 níveis de temperatura, filtro externo', w: 0.32, d: 0.54, h: 1.25, build: (P, c) => bebedouro(P, c, { inox: true, torneiras: [0x1e88e5, 0xe53935] }) },
-    purificador: { rotulo: 'Purificador de água de parede — 27 × 32 × 42 cm', w: 0.27, d: 0.32, h: 0.42, y0: 1.1, build: (P, c) => bebedouro(P, c, { parede: true }) },
+    garrafao: { rotulo: 'Bebedouro de garrafão 20 L (coluna, água gelada e natural) — 31 × 33 × 147 cm', info: 'Coluna de ~97 cm + garrafão de 20 L', w: 0.31, d: 0.33, h: 1.47, build: (P, c) => bebedouro(P, c, { garrafao: true }), depois: depBeb },
+    industrial_inox: { rotulo: 'Bebedouro industrial de inox 25 L, 2 torneiras — 32 × 54 × 125 cm', info: '350 W, 7 níveis de temperatura, filtro externo', w: 0.32, d: 0.54, h: 1.25, build: (P, c) => bebedouro(P, c, { inox: true, torneiras: [0x1e88e5, 0xe53935] }), depois: depBeb },
+    purificador: { rotulo: 'Purificador de água de parede — 27 × 32 × 42 cm', w: 0.27, d: 0.32, h: 0.42, y0: 1.1, build: (P, c) => bebedouro(P, c, { parede: true }), depois: depBeb },
   } });
 
   // ─────────────────────────── GELADEIRAS ───────────────────────────
@@ -86,17 +111,22 @@
       return;
     }
     if (s.tipo === 'espresso') {
-      P.caixa(W, H, D * 0.85, 0, H / 2, -D * 0.075, K.metal(0xb9bec4, 0.3), { r: 0.02 });
-      P.caixa(W * 0.9, 0.02, D * 0.3, 0, 0.012, D * 0.32, K.metal(0x8a8f96, 0.3));                 /* bandeja */
-      P.cil(0.036, 0.036, 0.05, 0, H * 0.6, D * 0.2, K.metal(0x2d2f33, 0.4)); P.caixa(0.022, 0.022, 0.15, 0, H * 0.58, D * 0.38, K.plastico(0x1b1c1f), { rx: 0.1 });   /* porta-filtro e cabo */
-      P.tubo([[W * 0.38, H * 0.7, D * 0.25], [W * 0.42, H * 0.4, D * 0.3]], 0.004, K.cromo());        /* bico vaporizador */
-      P.cilDeitado(0.022, 0.012, 'z', -W * 0.22, H * 0.82, D / 2 - 0.06, K.plastico(0xf1f1f1)); P.cilDeitado(0.016, 0.004, 'z', -W * 0.22, H * 0.82, D / 2 - 0.052, K.tela(0x101010));   /* manômetro */
-      P.add(new T.CylinderGeometry(0.035, 0.03, 0.06, 18, 1, true), K.papel(0xfbfbf8), 0, 0.05, D * 0.24, { solta: true });   /* xícara */
+      /* [378ª] "faces invisíveis, partes incoerentes": o corpo era um bloco maciço que escondia o porta-filtro, o vaporizador, o manômetro e a xícara.
+         Agora tem base com bandeja, coluna atrás e o grupo saindo do cabeçote, com o vão da xícara de verdade. */
+      const inox = K.metal(0xb9bec4, 0.3), zf = D * 0.36, esc = K.metal(0x2d2f33, 0.4);
+      P.caixa(W, H * 0.16, D * 0.9, 0, H * 0.08, 0, inox, { r: 0.012 }); P.caixa(W, H * 0.9, D * 0.42, 0, H * 0.55, -D * 0.24, inox, { r: 0.012 }); P.caixa(W, H * 0.36, D * 0.79, 0, H * 0.82, -D * 0.035, inox, { r: 0.012 });
+      P.caixa(W * 0.86, 0.006, D * 0.36, 0, H * 0.16 + 0.002, D * 0.22, K.metal(0x5b6066, 0.4)); for (let i = 0; i < 9; i++) P.caixa(0.006, 0.004, D * 0.33, (i - 4) * W * 0.095, H * 0.16 + 0.006, D * 0.22, K.cromo(), { semArred: true });   /* bandeja com grelha */
+      P.cil(0.038, 0.038, 0.022, 0, H * 0.64 - 0.01, D * 0.18, esc, { seg: 22 }); P.cil(0.034, 0.028, 0.026, 0, H * 0.64 - 0.034, D * 0.18, K.cromo(), { seg: 22 }); P.caixa(0.022, 0.022, 0.13, 0, H * 0.64 - 0.034, D * 0.18 + 0.092, K.plastico(0x1b1c1f), { r: 0.008, rx: 0.1 });   /* grupo, porta-filtro e cabo */
+      [-0.011, 0.011].forEach((x) => P.cil(0.005, 0.004, 0.016, x, H * 0.64 - 0.053, D * 0.18, K.cromo(), { seg: 8 }));   /* bico duplo */
+      P.tubo([[W * 0.4, H * 0.66, D * 0.2], [W * 0.42, H * 0.5, D * 0.3], [W * 0.4, H * 0.3, D * 0.33]], 0.004, K.cromo(), { curvo: true }); P.esfera(0.009, W * 0.4, H * 0.645, D * 0.2, esc, { seg: 10, segV: 6 });   /* bico vaporizador */
+      P.cilDeitado(0.022, 0.012, 'z', -W * 0.26, H * 0.84, zf + 0.004, K.cromo(), { seg: 20 }); P.cilDeitado(0.018, 0.002, 'z', -W * 0.26, H * 0.84, zf + 0.0112, K.plastico(0xf5f5f2, 0.3), { seg: 20 }); P.caixa(0.0016, 0.015, 0.001, -W * 0.26 + 0.004, H * 0.84 + 0.005, zf + 0.0126, K.plastico(0xc62828, 0.4), { rz: -0.7, semArred: true });   /* manômetro */
+      [0, 1, 2].forEach((i) => P.cilDeitado(0.0095, 0.006, 'z', W * (0.02 + i * 0.13), H * 0.84, zf + 0.003, i ? K.plastico(0x1b1c1f, 0.4) : K.led(0xf59e0b), { seg: 14 }));   /* botões */
+      P.add(new T.CylinderGeometry(0.033, 0.026, 0.055, 18, 1, true), K.papel(0xfbfbf8), 0, H * 0.16 + 0.036, D * 0.18, { solta: true }); P.cil(0.026, 0.026, 0.003, 0, H * 0.16 + 0.0095, D * 0.18, K.papel(0xfbfbf8), { seg: 18 }); P.cil(0.0305, 0.03, 0.003, 0, H * 0.16 + 0.05, D * 0.18, K.plastico(0x3b2414, 0.2), { seg: 18 });   /* xícara com café */
       return;
     }
     if (s.tipo === 'capsula') {
-      P.caixa(W, H, D, 0, H / 2, 0, corpo, { r: W * 0.4, tinta: true }); P.caixa(W * 0.9, 0.012, D * 0.35, 0, 0.08, D * 0.35, K.metal(0x8a8f96));
-      P.caixa(W * 0.8, 0.04, D * 0.3, 0, H - 0.02, D * 0.1, K.metal(0xaeb3b9, 0.3), { r: 0.01 }); P.cil(0.012, 0.012, 0.02, 0, H * 0.62, D / 2 - 0.02, K.cromo());
+      /* [378ª] coluna atrás, cabeçote com o bico e bandeja embaixo: o corpo era um bloco inteiro e escondia o bico */ P.caixa(W, H, D * 0.6, 0, H / 2, -D * 0.2, corpo, { r: W * 0.25, tinta: true }); P.caixa(W, H * 0.4, D * 0.85, 0, H * 0.8, D * 0.065, corpo, { r: W * 0.2, tinta: true }); P.caixa(W * 0.86, 0.03, D * 0.44, 0, 0.015, D * 0.28, corpo, { r: 0.006, tinta: true }); P.caixa(W * 0.76, 0.004, D * 0.34, 0, 0.0315, D * 0.3, K.metal(0x8a8f96));
+      P.caixa(W * 0.8, 0.04, D * 0.3, 0, H - 0.018, D * 0.1, K.metal(0xaeb3b9, 0.3), { r: 0.01 }); P.caixa(0.05, 0.03, 0.05, 0, H * 0.6 - 0.008, D * 0.32, corpo, { r: 0.008 }); P.cil(0.012, 0.01, 0.018, 0, H * 0.6 - 0.03, D * 0.32, K.cromo());
       return;
     }
     // garrafa térmica com bomba (airpot)
@@ -169,7 +199,7 @@
       P.cil(0.06, 0.06, 0.02, 0, H - 0.01, 0, corpo, { seg: 20 }); P.cil(0.012, 0.012, s.haste, 0, H - 0.02 - s.haste / 2, 0, K.metal(0xd9dcdf, 0.3));
       const ym = H - 0.02 - s.haste - 0.06; P.torno([[0.0, 0.08], [0.08, 0.08], [0.1, 0.05], [0.1, 0.02], [0.07, 0]], 0, ym - 0.02, 0, corpo, { seg: 24, tinta: true });
       P.sub(0, ym - 0.03, 0, { gira: { eixo: 'y', vel: 7 }, parte: 'pas' }, (Q) => { Q.cil(0.04, 0.04, 0.02, 0, 0, 0, corpo); pas(Q, K, s.nPas || 3, W / 2 - 0.02, 0.14, s.pasMadeira ? K.madeira(0x7a5230) : corpo, 0.1); });
-      if (s.luz) { P.torno([[0.0, 0], [0.09, 0.0], [0.11, -0.06], [0.08, -0.12], [0, -0.13]], 0, ym - 0.05, 0, K.vidro(0xfffaf0, 0.55), { seg: 22, solta: true }); P.esfera(0.035, 0, ym - 0.12, 0, K.emissor(0xfff1d0, 1.3)); }
+      if (s.luz) { P.torno([[0.0, 0], [0.09, 0.0], [0.11, -0.06], [0.08, -0.12], [0, -0.13]], 0, ym - 0.05, 0, K.vidro(0xfffaf0, 0.55), { seg: 22, solta: true }); P.cil(0.014, 0.014, 0.05, 0, ym - 0.07, 0, K.plastico(0xf2f1ee), { seg: 12 }); P.esfera(0.035, 0, ym - 0.12, 0, K.emissor(0xfff1d0, 1.3)); }
       return;
     }
     const R = s.grade / 2, yC = H - R - 0.02;
@@ -180,6 +210,8 @@
       [0x1e88e5, 0x43a047, 0xfdd835].forEach((cc, i) => P.caixa(0.03, 0.01, 0.02, -0.04 + i * 0.04, 0.04, s.base / 2 - 0.08, K.plastico(cc)));   /* botões de velocidade */
     }
     P.caixa(0.11, 0.11, 0.14, 0, yC, -0.07, corpo, { r: 0.04, tinta: true });   /* motor */
+    P.cilDeitado(0.005, 0.05, 'z', 0, yC, 0.02, K.cromo(), { seg: 10 });   /* [378ª] eixo do motor até o cubo da hélice (ela girava solta no ar) */
+    for (let i = 0; i < 4; i++) { const a = TAU / 8 + i * TAU / 4; P.caixa(0.012, 0.016, 0.082, Math.cos(a) * R, yC + Math.sin(a) * R, 0.055, corpo, { rz: a, semArred: true }); }   /* [378ª] presilhas que unem as duas metades da grade (a da frente não encostava em nada) */
     // grade (aros + raios), hélice girando e emblema central
     const gr = K.metal(cor || s.cor || 0xe8e8e6, 0.35); [0, 1].forEach((k) => { const z = 0.02 + k * 0.07; P.toro(R, 0.004, 0, yC, z, gr, { seg: 40 }); P.toro(R * 0.62, 0.002, 0, yC, z + (k ? 0.015 : -0.015), gr, { seg: 32 }); for (let i = 0; i < 24; i++) { const a = i * TAU / 24; P.tubo([[Math.cos(a) * R * 0.15, yC + Math.sin(a) * R * 0.15, k ? 0.11 : -0.01], [Math.cos(a) * R, yC + Math.sin(a) * R, z]], 0.0018, gr); } });
     P.sub(0, yC, 0.055, { gira: { eixo: 'z', vel: 14 }, parte: 'helice' }, (Q) => { Q.cilDeitado(0.035, 0.03, 'z', 0, 0, 0, corpo); for (let i = 0; i < (s.nPas || 6); i++) { const a = i * TAU / (s.nPas || 6); /* [354ª] "Sobre o objeto Ventilador ('Ventilador de parede 50 cm (oscilante)'), refaça a movimentação de suas pás para que girem
@@ -265,7 +297,7 @@
       P.torno([[0.0, 0.0], [0.08, 0.0], [0.085, 0.02], [0.07, 0.14], [0.05, 0.2], [0, 0.21]], 0, H - 0.3, zc, corpo, { seg: 28, tinta: true });
       P.cil(0.08, 0.08, 0.006, 0, H - 0.302, zc, K.plastico(0xd8d8d4)); for (let i = 0; i < 18; i++) { const a = i * 2.4, r = 0.012 + (i / 18) * 0.06; P.cil(0.0025, 0.0025, 0.003, Math.cos(a) * r, H - 0.306, zc + Math.sin(a) * r, K.plastico(0x9aa0a6), { seg: 6 }); }   /* crivo */
       P.caixa(0.03, 0.02, 0.012, 0.06, H - 0.2, zc + 0.05, K.plastico(0x1e88e5), { ry: -0.6 });   /* seletor inverno/verão */
-      P.tubo([[0.04, H - 0.12, zc], [0.04, H - 0.05, -D / 2 + 0.05], [0.04, H, -D / 2 + 0.01]], 0.003, K.borracha(0xb71c1c), { curvo: true });   /* fiação (vermelho) */
+      P.tubo([[0.04, H - 0.12, zc], [0.04, H - 0.05, -D / 2 + 0.05], [0.04, H, -D / 2 + 0.01]], 0.003, K.borracha(0xb71c1c), { cabo: 1, curvo: true });   /* fiação (vermelho) */
     } else if (s.tipo === 'ducha') {
       P.caixa(0.12, 0.05, 0.2, 0, H - 0.12, zc, corpo, { r: 0.02, tinta: true }); P.caixa(0.1, 0.004, 0.17, 0, H - 0.146, zc, K.plastico(0x9aa0a6));
     } else {   /* chuveiro de teto (rain) quadrado de inox */
@@ -284,8 +316,13 @@
     [-1, 1].forEach((sx) => P.caixa(0.04, yc - R * 0.6, D * 0.6, sx * W * 0.25, (yc - R * 0.6) / 2 + 0.02, 0, corpo));   /* pés */
     P.cilDeitado(R, W * 0.6, 'x', -W * 0.05, yc, 0, corpo, { tinta: true });
     for (let i = 0; i < 14; i++) { const a = i * TAU / 14; P.caixa(W * 0.58, 0.012, 0.03, -W * 0.05, yc + Math.sin(a) * (R + 0.012), Math.cos(a) * (R + 0.012), corpo, { rx: -a }); }   /* aletas */
-    P.cilDeitado(R * 1.05, W * 0.18, 'x', -W * 0.41, yc, 0, corpo); for (let i = 0; i < 8; i++) P.cilDeitado(R * 0.95 * (1 - i * 0.1), 0.002, 'x', -W / 2, yc, 0, K.plastico(0x111111));   /* tampa defletora do ventilador */
-    P.cilDeitado(R * 0.25, W * 0.12, 'x', W * 0.33, yc, 0, K.metal(0x9aa0a6)); P.cilDeitado(R * 0.12, W * 0.18, 'x', W * 0.45, yc, 0, K.metal(0xc0c4c8, 0.3));   /* flange + eixo */
+    /* [378ª] "Todas as engrenagens e mecanismos devem funcionar": tampa defletora oca, com a ventoinha girando atrás da grade (eram 8 discos pretos no mesmo plano), chaveta no eixo e, na motobomba, a luva entre o motor e a bomba */
+    { const Rt = R * 1.05, xt = -W * 0.5, preto = K.plastico(0x15171a), Lt = W * 0.18; P.torno([[Rt, 0], [Rt, Lt], [Rt - 0.005, Lt], [Rt - 0.005, 0], [Rt, 0]], xt, yc, 0, corpo, { rz: -Math.PI / 2, seg: 28 });
+      [0.42, 0.68, 0.94].forEach((f) => P.toro(Rt * f, 0.0016, xt + 0.002, yc, 0, preto, { ry: Math.PI / 2, seg: 24, segT: 4 })); for (let i = 0; i < 6; i++) { const a = i * TAU / 6; P.caixa(0.003, Rt * 0.54, 0.004, xt + 0.002, yc + Math.cos(a) * Rt * 0.68, Math.sin(a) * Rt * 0.68, preto, { rx: a }); }
+      P.sub(xt + Lt * 0.36, yc, 0, { parte: 'f378:eixo' }, (Q) => { Q.cilDeitado(R * 0.2, 0.03, 'x', 0, 0, 0, K.plastico(0x2563eb, 0.5), { seg: 14 }); for (let i = 0; i < 7; i++) { const a = i * TAU / 7; Q.caixa(0.026, R * 0.68, 0.005, 0, Math.cos(a) * R * 0.53, Math.sin(a) * R * 0.53, K.plastico(0x2563eb, 0.5), { rx: a, ry: 0 }); } }); }
+    P.cilDeitado(R * 0.25, W * 0.16, 'x', W * 0.31, yc, 0, K.metal(0x9aa0a6));
+    P.sub(s.bomba ? W * 0.41 : W * 0.45, yc, 0, { parte: 'f378:eixo' }, (Q) => { const L = s.bomba ? W * 0.1 : W * 0.18; Q.cilDeitado(R * 0.12, L, 'x', 0, 0, 0, K.metal(0xc0c4c8, 0.3), { seg: 16 });   /* flange + eixo */
+      if (s.bomba) { Q.cilDeitado(R * 0.24, L * 0.5, 'x', -L * 0.2, 0, 0, K.metal(0x30343a, 0.4), { seg: 16 }); for (let i = 0; i < 3; i++) { const a = i * TAU / 3; Q.caixa(L * 0.2, 0.012, 0.012, -L * 0.2, Math.cos(a) * R * 0.25, Math.sin(a) * R * 0.25, K.pintado(0xfacc15), { rx: a }); } } else Q.caixa(L * 0.62, 0.007, 0.007, L * 0.14, R * 0.12, 0, K.metal(0x5a6068, 0.4)); });
     P.caixa(W * 0.22, R * 0.6, R * 0.6, 0, yc + R + R * 0.25, 0, corpo, { r: 0.01 });   /* caixa de ligação */
     P.caixa(0.06, 0.04, 0.002, -W * 0.05, yc, R + 0.013, K.metal(0xd6d9dc, 0.3));   /* placa de identificação */
     if (s.bomba) { P.cilDeitado(R * 1.1, W * 0.18, 'x', W * 0.48, yc, 0, K.metal(0x2a4e86, 0.4)); P.cil(0.03, 0.03, R * 0.9, W * 0.48, yc + R * 1.1, 0, K.metal(0x2a4e86)); P.cilDeitado(0.03, 0.12, 'x', W * 0.62, yc, 0, K.metal(0x2a4e86)); }

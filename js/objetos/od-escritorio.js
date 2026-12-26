@@ -131,18 +131,25 @@
       const fr = new T2.BoxGeometry(W, hp, esp * 0.45, 48, 1, 1); fr.translate(0, 0, -esp * 0.225); dobrar(fr); P.add(fr, carc, 0, yP + hp / 2, zP + esp, { tinta: true });
       const tr = new T2.BoxGeometry(W * 0.86, hp * 0.8, esp * 0.5, 40, 1, 1); tr.translate(0, 0, -esp * 0.7); dobrar(tr); P.add(tr, carc, 0, yP + hp * 0.48, zP + esp, { tinta: true });
       const tl = new T2.PlaneGeometry(W - bz * 2, hp - bz - bb, 48, 1); tl.translate(0, 0, 0.0006); dobrar(tl); P.add(tl, tela, 0, yP + bb + (hp - bz - bb) / 2, zP + esp, { parte: 'tela' });
+      const ta = new T2.PlaneGeometry(W - bz * 2, hp - bz - bb, 48, 1); ta.translate(0, 0, 0.0011); dobrar(ta); P.sub(0, yP + bb + (hp - bz - bb) / 2, zP + esp, { parte: 'f378:acesa' }, (Q) => Q.add(ta, K.plastico(0x0f3d6e, 0.3), 0, 0, 0)).visible = false;   /* [379ª] tela ligada (E) */
     } else {
       P.caixa(W, hp, esp * 0.45, 0, yP + hp / 2, zP + esp * 0.775, carc, { r: 0.004, tinta: true });                                    /* moldura fina */
       P.caixa(W * 0.86, hp * 0.82, esp * 0.6, 0, yP + hp * 0.48, zP + esp * 0.25, carc, { r: 0.02 * k, tinta: true });                  /* tampa traseira */
       P.plano(W - bz * 2, hp - bz - bb, 0, yP + bb + (hp - bz - bb) / 2, zP + esp + 0.0005, tela, { parte: 'tela' });
+      P.sub(0, yP + bb + (hp - bz - bb) / 2, zP + esp + 0.001, { parte: 'f378:acesa' }, (Q) => Q.plano(W - bz * 2, hp - bz - bb, 0, 0, 0, K.plastico(0x0f3d6e, 0.3))).visible = false;   /* [379ª] tela ligada (E) */
       P.caixa(0.03 * k, 0.003, 0.002, 0, yP + bb * 0.45, zP + esp + 0.0004, K.plastico(0x2b2d31));                                     /* faixa inferior */
       P.cilDeitado(0.0022, 0.002, 'z', W / 2 - 0.03 * k, yP + bb * 0.45, zP + esp + 0.0004, K.led(0xf5f5f5));                          /* LED de liga/desliga */
     }
     // pé: coluna + base
     const bw = s.bw * k, bd = s.bd * k, col = K.plastico(0x2a2c30, 0.4);
     P.caixa(bw, 0.016, bd, 0, 0.008, 0, col, { r: 0.03 * k });
-    P.caixa(0.07 * k, Math.max(0.05, yP + hp * 0.45 - 0.016), 0.025 * k, 0, 0.016 + Math.max(0.05, yP + hp * 0.45 - 0.016) / 2, Math.min(zP - 0.01, -bd * 0.18), col, { r: 0.008 });
-    P.caixa(0.03 * k, 0.02, 0.02 * k, 0, 0.016 + 0.01, Math.min(zP - 0.01, -bd * 0.18) + 0.013 * k, K.plastico(0x0e0e0f));   /* passa-cabo */
+    /* [367ª] "verificar partes voando": a coluna ficava 4,5 cm atrás da tampa traseira (a tela flutuava). Agora a coluna encosta na tampa
+       (4 mm para dentro) e uma placa VESA faz a ligação. */
+    const zTras = s.curvo ? zP + esp * 0.05 : zP - esp * 0.05, zCol = zTras - 0.0125 * k + 0.004;
+    const hCol = Math.max(0.05, yP + hp * 0.45 - 0.016);
+    P.caixa(0.07 * k, hCol, 0.025 * k, 0, 0.016 + hCol / 2, zCol, col, { r: 0.008 });
+    P.caixa(0.1 * k, 0.1 * k, 0.008, 0, yP + hp * 0.45, zTras + 0.002, col, { r: 0.004 });   /* placa VESA */
+    P.caixa(0.03 * k, 0.02, 0.006, 0, 0.016 + 0.012, zCol - 0.0125 * k - 0.002, K.plastico(0x0e0e0f));   /* passa-cabo (atrás da coluna) */
   }
   const MON = {
     p24: { rotulo: '24" Full HD IPS — 53,8 × 18 × 49,6 cm', info: 'Moldura 5,4 mm nas laterais/topo, 16,7 mm embaixo; VESA 100', w: 0.538, d: 0.18, h: 0.496, build: (P, c) => monitor(P, c, { id: 'p24', w: 0.538, hp: 0.3185, esp: 0.052, bz: 0.0054, bb: 0.0167, bw: 0.24, bd: 0.18 }) },
@@ -200,11 +207,14 @@
     const z0 = -prof / 2 + (D - prof) * 0.1, base = s.base;
     // corpo levemente em cunha (frente mais baixa) + pés
     P.caixa(W, base, D, 0, base / 2, 0, corpo, { r: s.redondo ? 0.012 : 0.008, tinta: true, rx: s.cunha || 0 });
-    const tecla = (x, z, wU, hU, leg) => {
+    /* [379ª] "digitar" (E): doze letras em três grupos descem alternadas; as outras continuam numa peça só */
+    const GT = { A: 0, F: 0, K: 0, O: 0, S: 1, R: 1, I: 1, M: 1, D: 2, U: 2, P: 2, E: 2 }, moveis = [[], [], []];
+    const tecla = (x, z, wU, hU, leg, Q) => {
+      if (!Q && leg in GT) { moveis[GT[leg]].push([x, z, wU, hU, leg]); return; } const P1 = Q || P;
       const wk = wU * u - u * 0.12, dk = (hU || 1) * u - u * 0.12, y = base + s.hTecla / 2 + (z - z0) * -(s.cunha || 0);
-      if (s.redondo && wU <= 1.01) P.cil(wk / 2, wk / 2, s.hTecla, x, y, z, tec, { seg: 14 });
-      else P.caixa(wk, s.hTecla, dk, x, y, z, tec, { r: Math.min(wk, dk) * 0.18, chanfro: s.hTecla * 0.3 });
-      if (leg) legenda350(P, A, leg, x, y + s.hTecla / 2 + 0.0002, z, wk * (s.redondo && wU <= 1.01 ? 0.72 : 0.8), dk * 0.8);
+      if (s.redondo && wU <= 1.01) P1.cil(wk / 2, wk / 2, s.hTecla, x, y, z, tec, { seg: 14 });
+      else P1.caixa(wk, s.hTecla, dk, x, y, z, tec, { r: Math.min(wk, dk) * 0.18, chanfro: s.hTecla * 0.3 });
+      if (leg) legenda350(P1, A, leg, x, y + s.hTecla / 2 + 0.0002, z, wk * (s.redondo && wU <= 1.01 ? 0.72 : 0.8), dk * 0.8);
     };
     const xIni = -W / 2 + s.margem;
     L_PRINC.forEach((lin, r) => { let x = xIni, k = 0; const z = z0 + (r === 0 ? 0 : 0.5 * u) + r * u + u / 2; lin.forEach((wU) => { if (wU < 0) { x += -wU * u; return; } tecla(x + wU * u / 2, z, wU, 1, (LEG350[r] || [])[k++]); x += wU * u; }); });
@@ -222,7 +232,8 @@
       }
       [0, 1, 2].forEach((i) => P.cilDeitado(0.0018, 0.002, 'y', xp + (0.8 + i * 1.1) * u, base + 0.0006, z0 + u * 0.4, K.led(0x58e06a)));
     }
-    if (s.cabo) P.tubo([[0, base * 0.6, -D / 2], [0, base * 0.5, -D / 2 - 0.04], [0.02, 0.003, -D / 2 - 0.12]], 0.0022, K.borracha(), { curvo: true });
+    moveis.forEach((L, i) => P.sub(0, 0, 0, { parte: 'f378:tk' + i }, (Q) => L.forEach((t) => tecla(t[0], t[1], t[2], t[3], t[4], Q))));
+    if (s.cabo) P.tubo([[0, base * 0.6, -D / 2], [0, base * 0.5, -D / 2 - 0.04], [0.02, 0.003, -D / 2 - 0.12]], 0.0022, K.borracha(), { cabo: 1, curvo: true });
   }
   const TEC = {
     abnt2: { rotulo: 'Completo ABNT2 com teclado numérico — 45 × 15,5 × 2,35 cm', info: '104/107 teclas, membrana, cabo USB', w: 0.45, d: 0.155, h: 0.0235, build: (P, c) => teclado(P, c, { margem: 0.012, nav: true, num: true, base: 0.014, hTecla: 0.008, cunha: -0.03, cabo: true }) },
@@ -239,7 +250,7 @@
     if (s.vertical) {
       P.esfera(0.5, 0, H * 0.5, 0, corpo, { sx: W * 0.9, sy: H, sz: D, rz: -0.55, tinta: true, seg: 24, segV: 16 });
       P.esfera(0.5, W * 0.32, 0.018, D * 0.05, corpo, { sx: W * 0.35, sy: 0.03, sz: D * 0.55, seg: 16 });   /* apoio do polegar */
-      P.cilDeitado(0.0085, 0.006, 'x', -W * 0.18, H * 0.82, -D * 0.22, K.borracha(0x2c2d30));
+      P.sub(-W * 0.18, H * 0.82, -D * 0.22, { parte: 'f378:roda' }, (Q) => Q.cilDeitado(0.0085, 0.006, 'x', 0, 0, 0, K.borracha(0x2c2d30)));
       P.caixa(0.002, H * 0.3, D * 0.35, -W * 0.05, H * 0.72, -D * 0.25, K.plastico(0x0a0a0a), { rz: -0.55 });
       return;
     }
@@ -252,10 +263,12 @@
     P.tuboDobrado(sulco, 0.0007, K.plastico(0x050505), { raio: 0.02 });
     const zR = -D * 0.2, yR = sup(zR) - 0.006;
     P.caixa(0.0085, 0.004, 0.022, 0, sup(zR) - 0.0016, zR, K.plastico(0x050505));                          /* rasgo da roda */
-    P.cilDeitado(0.0095, 0.0065, 'x', 0, yR, zR, K.borracha(0x3a3b3e), { seg: 20 });                        /* roda de rolagem */
-    for (let k = 0; k < 18; k++) { const a = k * Math.PI * 2 / 18; P.caixa(0.0066, 0.0008, 0.0012, 0, yR + Math.sin(a) * 0.0096, zR + Math.cos(a) * 0.0096, K.borracha(0x2a2b2e), { rx: -a }); }   /* estrias */
-    if (s.rgb) { P.esfera(0.5, 0, H * 0.64, D * 0.22, K.emissor(0xff2a6d, 1.4), { sx: W * 0.18, sy: 0.006, sz: D * 0.12 }); [-1, 1].forEach((sx) => P.caixa(0.004, 0.01, D * 0.12, sx * W * 0.47, H * 0.45, -D * 0.05, K.plastico(0x2b2c30))); }
-    if (s.cabo) P.tubo([[0, H * 0.3, -D / 2], [0, 0.006, -D / 2 - 0.05], [0.03, 0.003, -D / 2 - 0.2]], 0.0016, K.borracha(), { curvo: true });
+    P.sub(0, yR, zR, { parte: 'f378:roda' }, (Q) => {   /* [379ª] a roda gira (E) */
+      Q.cilDeitado(0.0095, 0.0065, 'x', 0, 0, 0, K.borracha(0x3a3b3e), { seg: 20 });                        /* roda de rolagem */
+      for (let k = 0; k < 18; k++) { const a = k * Math.PI * 2 / 18; Q.caixa(0.0066, 0.0008, 0.0012, 0, Math.sin(a) * 0.0096, Math.cos(a) * 0.0096, K.borracha(0x2a2b2e), { rx: -a }); }   /* estrias */
+    });
+    if (s.rgb) { P.esfera(0.5, 0, sup(D * 0.22) - 0.0008, D * 0.22, K.emissor(0xff2a6d, 1.4), { sx: W * 0.18, sy: 0.005, sz: D * 0.12, rx: 0.33 });   /* [378ª] o logotipo aceso estava dentro da casca */ [-1, 1].forEach((sx) => P.caixa(0.004, 0.01, D * 0.12, sx * W * 0.47, H * 0.45, -D * 0.05, K.plastico(0x2b2c30))); }
+    if (s.cabo) P.tubo([[0, H * 0.3, -D / 2], [0, 0.006, -D / 2 - 0.05], [0.03, 0.003, -D / 2 - 0.2]], 0.0016, K.borracha(), { cabo: 1, curvo: true });
   }
   const MOU = {
     padrao: { rotulo: 'Óptico com fio, ambidestro — 6,2 × 11,3 × 3,8 cm', w: 0.062, d: 0.113, h: 0.038, build: (P, c) => mouse(P, c, { cabo: true }) },
@@ -279,16 +292,16 @@
       P.plano(W * 0.85, 0.052, 0, H * 0.4, -D / 2 - 0.0008, ttom, { ry: Math.PI });
     } else {
       P.plano(W * 0.86, 0.05 * Math.min(1, W / (0.064 * s.tomadas)), 0, H * 0.55, D / 2 + 0.0008, ttom);   /* tomadas na frente (NBR 14136) */
-      P.caixa(0.022, 0.014, 0.008, -W * 0.28, H * 0.22, D / 2 + 0.004, K.plastico(0x9b1c1c));          /* chave liga/desliga */
-      [0x22c55e, 0xf59e0b, 0xef4444].forEach((cc, i) => P.cilDeitado(0.0025, 0.002, 'z', W * 0.05 + i * 0.016, H * 0.22, D / 2 + 0.001, K.led(cc)));
+      P.sub(-W * 0.28, H * 0.22, D / 2 + 0.004, { parte: 'f378:chave' }, (Q) => Q.caixa(0.022, 0.014, 0.008, 0, 0, 0, K.plastico(0x9b1c1c)));          /* chave liga/desliga — [378ª] funciona (js/objetos/funcoes-378.js) */
+      [0x22c55e, 0xf59e0b, 0xef4444].forEach((cc, i) => { P.cilDeitado(0.0025, 0.0015, 'z', W * 0.05 + i * 0.016, H * 0.22, D / 2 + 0.0007, K.plastico([0x14532d, 0x5a3a08, 0x5a1414][i], 0.4), { seg: 8 }); P.sub(W * 0.05 + i * 0.016, H * 0.22, D / 2 + 0.0018, { parte: 'f378:led' + i }, (Q) => Q.cilDeitado(0.0025, 0.001, 'z', 0, 0, 0, K.led(cc), { seg: 8 })).visible = false; });
       P.cilDeitado(0.006, 0.012, 'z', W * 0.32, H * 0.22, D / 2 + 0.006, K.plastico(0x111111));          /* porta-fusível */
     }
-    P.tubo([[-W * 0.3, 0.03, -D / 2], [-W * 0.3, 0.015, -D / 2 - 0.05], [-W * 0.1, 0.004, -D / 2 - 0.3]], 0.003, K.borracha(), { curvo: true });   /* cabo de força */
+    P.tubo([[-W * 0.3, 0.03, -D / 2], [-W * 0.3, 0.015, -D / 2 - 0.05], [-W * 0.1, 0.004, -D / 2 - 0.3]], 0.003, K.borracha(), { cabo: 1, curvo: true });   /* cabo de força */
   }
   registrar('estabilizador', { padrao: 'speedy_1000', modelos: {
     speedy_1000: { rotulo: 'Estabilizador 1000 VA, 6 tomadas NBR 14136 — 12,1 × 15 × 19,5 cm', info: 'Microprocessado, LEDs de rede/sobrecarga, fusível externo', w: 0.121, d: 0.15, h: 0.195, build: (P, c) => estab(P, c, { tomadas: 6 }) },
     nobreak_600: { rotulo: 'Nobreak 600 VA com display, 6 tomadas atrás — 10 × 30 × 16 cm', info: 'Medidas aproximadas de nobreaks de 600 VA de mesa', w: 0.1, d: 0.3, h: 0.16, build: (P, c) => estab(P, c, { tomadas: 6, nobreak: true }) },
-    filtro_linha: { rotulo: 'Filtro de linha / régua 5 tomadas — 30 × 5,5 × 4,5 cm', w: 0.3, d: 0.055, h: 0.045, build: (P, c) => { const { K, W, H, D, T } = c; P.caixa(W, H, D, 0, H / 2, 0, K.plastico(c.cor || 0x1e2023, 0.5), { r: 0.01, tinta: true }); P.plano(W * 0.82, D * 0.82, 0.01, H + 0.0006, 0, K.textura('tomadas_5', (g, w, h) => { g.drawImage(texTomadas(T, 5).image, 0, 0, w, h); }, 320, 64), { rx: -Math.PI / 2 }); P.caixa(0.02, 0.008, 0.014, -W / 2 + 0.02, H + 0.004, 0, K.emissor(0xef4444, 0.7)); P.tubo([[W / 2, H / 2, 0], [W / 2 + 0.06, 0.004, 0], [W / 2 + 0.4, 0.003, 0.05]], 0.003, K.borracha(), { curvo: true }); } },
+    filtro_linha: { rotulo: 'Filtro de linha / régua 5 tomadas — 30 × 5,5 × 4,5 cm', w: 0.3, d: 0.055, h: 0.045, build: (P, c) => { const { K, W, H, D, T } = c; P.caixa(W, H, D, 0, H / 2, 0, K.plastico(c.cor || 0x1e2023, 0.5), { r: 0.01, tinta: true }); P.plano(W * 0.82, D * 0.82, 0.01, H + 0.0006, 0, K.textura('tomadas_5', (g, w, h) => { g.drawImage(texTomadas(T, 5).image, 0, 0, w, h); }, 320, 64), { rx: -Math.PI / 2 }); P.caixa(0.02, 0.008, 0.014, -W / 2 + 0.02, H + 0.004, 0, K.emissor(0xef4444, 0.7)); P.tubo([[W / 2, H / 2, 0], [W / 2 + 0.06, 0.004, 0], [W / 2 + 0.4, 0.003, 0.05]], 0.003, K.borracha(), { cabo: 1, curvo: true }); } },
   } });
 
   // ─────────────────────────── TELEFONES ───────────────────────────
@@ -306,15 +319,19 @@
     for (let r = 0; r < 4; r++) for (let k = 0; k < 3; k++) { const z = D / 2 - 0.025 - r * 0.018 - (s.ip ? 0 : 0), x = (k - 1) * 0.024 + (s.ip ? W * 0.18 : 0); P.caixa(0.017, 0.006, 0.012, x, yTopo(z) + 0.003, z, tec, { r: 0.003, rx: inc }); }
     if (s.ip) {   /* display + teclas de função */
       P.caixa(W * 0.55, 0.004, 0.05, -W * 0.12, yTopo(-0.02) + 0.002, -0.02, K.plastico(0x0e0f11, 0.25), { rx: inc });
-      P.plano(W * 0.5, 0.042, -W * 0.12, yTopo(-0.02) + 0.0045, -0.02, K.textura('lcd_ip', (g, w, h) => { g.fillStyle = '#b8c9b0'; g.fillRect(0, 0, w, h); g.fillStyle = '#28331f'; g.font = 'bold 22px monospace'; g.fillText('Ramal 2010', 8, 30); g.fillText('10:42', 8, 60); }, 160, 80), { rx: -Math.PI / 2 + inc });
+      P.plano(W * 0.5, 0.042, -W * 0.12, yTopo(-0.02) + 0.0058, -0.02, K.textura('lcd_ip', (g, w, h) => { g.fillStyle = '#b8c9b0'; g.fillRect(0, 0, w, h); g.fillStyle = '#28331f'; g.font = 'bold 22px monospace'; g.fillText('Ramal 2010', 8, 30); g.fillText('10:42', 8, 60); }, 160, 80), { rx: -Math.PI / 2 + inc });
       for (let i = 0; i < 4; i++) P.caixa(0.016, 0.005, 0.008, -W * 0.3 + i * 0.022, yTopo(0.025) + 0.003, 0.025, K.plastico(0x3a3d42), { rx: inc });
     }
     // monofone sobre o gancho (lado esquerdo) + cordão espiral
+    /* [367ª] "fone no gancho encostando nas duas partes e virado para a base, sem partes voando": o fone ficava inclinado e a cápsula da
+       frente flutuava 3 cm acima do tampo (que desce para a frente). Agora o lado esquerdo é um berço plano na altura de trás e o fone
+       fica deitado nele, com as duas cápsulas (para baixo) apoiadas. */
     const xm = -W / 2 + 0.035, ym = ht + 0.012;
-    P.caixa(0.05, 0.03, D * 0.92, xm, ym, -0.002, corpo, { r: 0.012, tinta: true, rx: inc * 0.6 });
+    P.caixa(0.062, ht - 0.011 - 0.003, D * 0.9, xm, 0.003 + (ht - 0.014) / 2, 0, corpo, { r: 0.006, tinta: true });   /* berço plano */
+    P.caixa(0.05, 0.03, D * 0.92, xm, ym + 0.004, -0.002, corpo, { r: 0.012, tinta: true });
     [-1, 1].forEach((sz) => P.cil(0.024, 0.026, 0.026, xm, ym - 0.01, sz * (D / 2 - 0.03), corpo, { tinta: true }));
     const pts = []; for (let i = 0; i <= 60; i++) { const t = i / 60, a = t * 20 * Math.PI; pts.push([xm - 0.03 - t * 0.03 + Math.cos(a) * 0.006, 0.02 + Math.sin(a) * 0.006 + (1 - t) * 0.02, D / 2 - 0.03 - t * 0.08]); }
-    P.tubo(pts, 0.0016, K.plastico(cor || s.cor || 0x2b2e33, 0.5), { curvo: true });
+    P.tubo(pts, 0.0016, K.plastico(cor || s.cor || 0x2b2e33, 0.5), { cabo: 1, curvo: true });
   }
   registrar('telefone', { padrao: 'pleno', modelos: {
     pleno: { rotulo: 'Telefone com fio de mesa/parede — 14,5 × 20 × 9 cm', info: 'Teclado de 12 teclas, flash/redial/mute, monofone com cordão espiral', w: 0.145, d: 0.2, h: 0.09, build: (P, c) => telefone(P, c, {}) },
@@ -327,8 +344,8 @@
     P.caixa(W, H * 0.2, D, 0, H * 0.1, 0, corpo, { r: W * 0.4, tinta: true });                           /* base */
     P.caixa(W * 0.55, 0.002, D * 0.16, 0, H * 0.205, -D * 0.38, met);                                      /* bigorna */
     const ang = s.aberto ? 0.35 : 0.06;
-    P.caixa(W * 0.9, H * 0.42, D * 0.92, 0, H * 0.62, -D * 0.02, corpo, { r: W * 0.35, tinta: true, rx: ang });   /* braço */
-    P.caixa(W * 0.7, H * 0.25, D * 0.7, 0, H * 0.5, -D * 0.05, met, { rx: ang });                           /* trilho dos grampos */
+    P.sub(0, H * 0.32, D / 2 - D * 0.08, { parte: 'f378:braco' }, (Q) => { const y0 = H * 0.32, z0 = D / 2 - D * 0.08; Q.caixa(W * 0.9, H * 0.42, D * 0.92, 0, H * 0.62 - y0, -D * 0.02 - z0, corpo, { r: W * 0.35, tinta: true, rx: ang });   /* braço — [378ª] gira no eixo de trás (E: grampear) */
+      Q.caixa(W * 0.7, H * 0.25, D * 0.7, 0, H * 0.5 - y0, -D * 0.05 - z0, met, { rx: ang }); });                           /* trilho dos grampos */
     P.cilDeitado(H * 0.18, W * 1.02, 'x', 0, H * 0.32, D / 2 - D * 0.08, met);                            /* eixo traseiro */
   }
   registrar('grampeador', { padrao: 'mesa_26_6', modelos: {
@@ -340,7 +357,7 @@
     P.caixa(W, H, D, 0, H / 2, 0, corpo, { r: 0.008, tinta: true, rx: inc });
     const yS = (z) => H / 2 + (H / 2) * Math.cos(inc) - z * Math.sin(inc) + 0.0006;   /* topo da caixa girada (rx = inc) em torno do centro */
     P.caixa(W * 0.82, 0.003, D * 0.2, 0, yS(-D * 0.32), -D * 0.32, K.plastico(0x111), { rx: inc });
-    P.plano(W * 0.78, D * 0.17, 0, yS(-D * 0.32) + 0.0018, -D * 0.32, K.textura('lcd_calc', (g, w, h) => { g.drawImage(texTela(T, 'lcd', 'lcd').image, 0, 0, w, h); }, 256, 100, { roughness: 0.3 }), { rx: -Math.PI / 2 + inc });
+    P.sub(0, yS(-D * 0.32) + 0.0018, -D * 0.32, { parte: 'f378:lcd', rx: -Math.PI / 2 + inc }, (Q) => Q.plano(W * 0.78, D * 0.17, 0, 0, 0, K.textura('lcd_calc', (g, w, h) => { g.drawImage(texTela(T, 'lcd', 'lcd').image, 0, 0, w, h); }, 256, 100, { roughness: 0.3 })));
     if (s.solar) P.caixa(W * 0.35, 0.0015, D * 0.06, W * 0.2, yS(-D * 0.45), -D * 0.45, K.plastico(0x3a2a20, 0.2), { rx: inc });
     const cols = s.cols || 5, rows = s.rows || 5, kw = W * 0.82 / cols, kd = D * 0.62 / rows;
     for (let r = 0; r < rows; r++) for (let k = 0; k < cols; k++) { const z = -D * 0.15 + (r + 0.5) * kd, x = -W * 0.41 + (k + 0.5) * kw; const cc = k === cols - 1 ? 0xd9822b : (r === 0 ? 0x5c6168 : 0xe6e7e8); P.caixa(kw * 0.8, 0.005, kd * 0.75, x, yS(z) + 0.0025, z, K.plastico(cc, 0.45), { r: 0.002, rx: inc }); }
@@ -351,20 +368,30 @@
   } });
 
   // ─────────────────────────── ARQUIVO / GAVETEIRO ───────────────────────────
+  /* [375ª K] caixa oca com gavetas de verdade (E abre; o conteúdo fica em obj.conteudo375 — js/conter-375.js). Antes era um bloco maciço com
+     frentes coladas: nada abria e não havia onde guardar. */
   function arquivo(P, c, s) {
-    const { K, W, H, D, cor } = c, corpo = s.madeira ? K.madeira(cor || 0x9a7653, 'mdf') : K.pintado(cor || 0x8f959c), puxa = s.madeira ? K.metal(0x2a2b2e, 0.4) : K.cromo();
-    const rod = s.rodizios ? 0.06 : 0.01, hc = H - rod;
-    P.caixa(W, hc - 0.03, D - 0.02, 0, rod + (hc - 0.03) / 2, -0.01, corpo, { tinta: !s.madeira });
-    P.caixa(W + 0.004, 0.03, D, 0, H - 0.015, 0, corpo, { r: 0.003, tinta: !s.madeira });   /* tampo */
-    const n = s.gavetas, alturas = s.alturas || Array(n).fill((hc - 0.04) / n);
+    const { K, W, H, D, cor } = c, corpo = s.madeira ? K.madeira(cor || 0x9a7653, 'mdf') : K.pintado(cor || 0x8f959c), puxa = s.madeira ? K.metal(0x2a2b2e, 0.4) : K.cromo(), tn = !s.madeira, e = s.madeira ? 0.015 : 0.004;
+    const rod = s.rodizios ? 0.06 : 0.01, hc = H - rod, zF = D / 2 - 0.018, prof = D - 0.022;
+    [-1, 1].forEach((k) => P.caixa(e, hc - 0.03, prof, k * (W / 2 - e / 2), rod + (hc - 0.03) / 2, zF - prof / 2, corpo, { tinta: tn }));
+    P.caixa(W - 2 * e, hc - 0.03, e, 0, rod + (hc - 0.03) / 2, zF - prof + e / 2, corpo, { tinta: tn }); P.caixa(W - 2 * e, e, prof - e, 0, rod + e / 2, zF - (prof - e) / 2, corpo, { tinta: tn });
+    P.caixa(W + 0.004, 0.03, D, 0, H - 0.015, 0, corpo, { r: 0.003, tinta: tn });   /* tampo */
+    const n = s.gavetas, alturas = s.alturas || Array(n).fill((hc - 0.04) / n), chapa = K.metal(0x9aa0a6, 0.5);
     let y = rod + 0.01;
     alturas.forEach((hg, i) => {
-      P.caixa(W - 0.012, hg - 0.006, 0.018, 0, y + hg / 2, D / 2 - 0.009, corpo, { r: 0.002, tinta: !s.madeira });
-      if (s.madeira) P.caixa(W * 0.35, 0.012, 0.012, 0, y + hg - 0.035, D / 2 + 0.006, puxa, { r: 0.004 });
-      else { P.caixa(W * 0.42, 0.02, 0.022, 0, y + hg * 0.62, D / 2 + 0.008, puxa, { r: 0.006 }); P.caixa(0.08, 0.035, 0.003, 0, y + hg * 0.78, D / 2 + 0.002, K.plastico(0xf3f3ef)); }   /* puxador concha + porta-etiqueta */
+      if (i) P.caixa(W - 2 * e, 0.003, 0.03, 0, y - 0.003, zF - 0.016, corpo, { tinta: tn });   /* travessa entre as gavetas */
+      const wi = W - 2 * e - 0.026, pg = prof - e - 0.02, hp = Math.max(0.05, Math.min(hg * 0.55, 0.16)), curso = pg * 0.86;
+      [-1, 1].forEach((k) => P.caixa(0.008, 0.02, pg, k * (W / 2 - e - 0.005), y + 0.03, zF - pg / 2 - 0.004, chapa));   /* corrediças */
+      P.sub(0, y, zF, { movel: { chave: 'gaveta:' + i, tipo: 'gaveta', curso: [0, 0, curso], rotulos: ['abrir a gaveta', 'fechar a gaveta'], interior: [-wi / 2, wi / 2, y + 0.012, y + hg - 0.02, zF - pg, zF - 0.01] } }, (Q) => {
+        Q.caixa(W - 0.012, hg - 0.006, 0.018, 0, hg / 2, 0.009, corpo, { r: 0.002, tinta: tn });
+        if (s.madeira) Q.caixa(W * 0.35, 0.012, 0.012, 0, hg - 0.035, 0.024, puxa, { r: 0.004 });
+        else { Q.caixa(W * 0.42, 0.02, 0.022, 0, hg * 0.62, 0.029, puxa, { r: 0.006 }); Q.caixa(0.08, 0.035, 0.003, 0, hg * 0.78, 0.0195, K.plastico(0xf3f3ef)); }   /* puxador concha + porta-etiqueta */
+        Q.caixa(wi, 0.002, pg, 0, 0.011, -pg / 2, chapa); [-1, 1].forEach((k) => Q.caixa(0.002, hp, pg, k * (wi / 2 - 0.001), 0.012 + hp / 2, -pg / 2, chapa)); Q.caixa(wi - 0.004, hp, 0.002, 0, 0.012 + hp / 2, -pg + 0.001, chapa);
+        if (window.Pastas375) Pastas375.naGaveta({ caixa: (w, h, d, x, yy, z, m, o) => Q.caixa(w, h, d, x, yy + 0.012, z, m, o) }, c, 'gaveta:' + i, wi - 0.012, hg - 0.04, -pg, pg - 0.02);
+      });
       y += hg;
     });
-    P.cilDeitado(0.009, 0.01, 'z', W / 2 - 0.04, H - 0.06, D / 2 + 0.004, K.cromo());   /* fechadura */
+    P.cilDeitado(0.009, 0.01, 'z', W / 2 - 0.04, H - 0.015, D / 2 + 0.004, K.cromo());   /* fechadura (no tampo: a frente anda com a gaveta) */
     if (s.rodizios) [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => { const x = sx * (W / 2 - 0.05), z = sz * (D / 2 - 0.06); P.cil(0.012, 0.012, 0.02, x, rod - 0.01, z, K.metal(0x333)); P.cilDeitado(0.022, 0.016, 'x', x, 0.022, z + 0.012, K.borracha()); });
   }
   registrar('arquivo', { padrao: 'aco4', modelos: {
@@ -378,7 +405,7 @@
   function quadroBranco(P, c, s) {
     const { K, W, H, D, T } = c, alu = K.metal(0xc4c8cd, 0.32), y0 = s.cavalete ? 0.85 : 0, hq = s.cavalete ? H - 0.85 : H;
     P.caixa(W, hq, 0.012, 0, y0 + hq / 2, 0, s.cortica ? K.textura('cortica', (g, w, h) => g.drawImage(texCortica(T).image, 0, 0, w, h), 256, 256, { roughness: 0.95 }) : K.brilho(0xf7f8f9), { parte: 'superficie' });
-    const m = 0.022; [[0, hq - m / 2, W, m], [0, m / 2, W, m]].forEach(([x, y, w, h]) => P.caixa(w, h, 0.02, x, y0 + y, 0.002, alu, { r: 0.004 })); [-1, 1].forEach((sx) => P.caixa(m, hq, 0.02, sx * (W / 2 - m / 2), y0 + hq / 2, 0.002, alu, { r: 0.004 }));
+    const m = 0.022; [hq - m / 2 + 0.001, m / 2 - 0.001].forEach((y) => P.caixa(W + 0.002, m, 0.02, 0, y0 + y, 0.002, alu, { r: 0.004 })); [-1, 1].forEach((sx) => P.caixa(m, hq - 2 * m + 0.01, 0.02, sx * (W / 2 - m / 2 + 0.001), y0 + hq / 2, 0.002, alu, { r: 0.004 }));   /* [378ª] moldura 1 mm além da chapa (as laterais ficavam no mesmo plano) e montantes entre as travessas */
     if (s.cortica) {
       [[-0.25, 0.6, 0], [0.05, 0.55, 1], [0.3, 0.62, 2], [-0.1, 0.25, 3]].forEach(([fx, fy, i]) => { const x = fx * W, y = y0 + fy * hq; P.plano(0.15, 0.19, x, y, 0.0072, K.textura('anot_' + i, (g, w, h) => g.drawImage(texPapelAnot(T, i).image, 0, 0, w, h), 128, 160), { rz: (i - 1.5) * 0.06 }); P.esfera(0.006, x, y + 0.08, 0.012, K.plastico([0xe53935, 0x1e88e5, 0x43a047, 0xfdd835][i], 0.3)); });
     } else {
@@ -412,8 +439,8 @@
     const hh = H / Math.cos(inc), lar = s.digital ? 0.012 : 0.015, zc = 0;
     P.caixa(W, hh, 0.012, 0, H / 2, zc, mold, { rx: -inc, r: 0.003 });
     P.plano(W - lar * 2, hh - lar * 2, 0, H / 2 + Math.sin(inc) * 0.001, zc + 0.0065, arte, { rx: -inc });
-    P.caixa(W * 0.25, H * 0.8, 0.004, 0, H * 0.4, zc - H * 0.25, mold, { rx: 0.35 });   /* pé traseiro */
-    if (s.digital) P.cilDeitado(0.002, 0.002, 'z', W / 2 - 0.02, H * 0.08, zc + 0.012, K.led(0x3b82f6));
+    P.caixa(W * 0.25, H * 0.8, 0.004, 0, H * 0.392, zc - H * 0.182, mold, { rx: 0.3 });   /* pé traseiro */
+    if (s.digital) P.cilDeitado(0.002, 0.002, 'z', W / 2 - 0.02, H * 0.08, zc + 0.0068 + H * 0.42 * Math.tan(inc), K.led(0x3b82f6));
   }
   registrar('quadro-mesa', { padrao: 'r10x15', modelos: {
     r10x15: { rotulo: 'Porta-retrato de mesa 10 × 15 cm (madeira)', w: 0.13, d: 0.08, h: 0.18, build: (P, c) => retrato(P, c, { seed: 4 }) },

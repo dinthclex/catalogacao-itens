@@ -690,6 +690,16 @@ if ($acao322 === 'salvar-padroes') {
   if (!gravar322($raiz . '/js/padroes-app.js', $txt)) { http_response_code(500); echo json_encode(['ok' => false, 'erro' => 'não consegui gravar js/padroes-app.js']); exit; }
   echo json_encode(['ok' => true, 'acao' => 'salvar-padroes', 'caminho' => 'js/padroes-app.js'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); exit;
 }
+/* [363ª] "📌 Definir padrões" em arquivos separados (js/padroes/*.js: config do app, 2D, 3D, Planta baixa, Ver em 3D) — só do próprio PC */
+if ($acao322 === 'salvar-padroes363') {
+  $ip = $_SERVER['REMOTE_ADDR'] ?? ''; $txt = (string) ($data['texto'] ?? ''); $arq = (string) ($data['arquivo'] ?? ''); $raiz = raizDoApp322();
+  $OK363 = ['padroes-config-app.js', 'padroes-config-2d.js', 'padroes-config-3d.js', 'padroes-planta-baixa.js', 'padroes-ver-em-3d.js'];
+  if (!in_array($ip, ['127.0.0.1', '::1'], true) && strpos($ip, '::ffff:127.') !== 0) { http_response_code(403); echo json_encode(['ok' => false, 'erro' => 'só pelo próprio PC do servidor (localhost)']); exit; }
+  if ($raiz === null || !in_array($arq, $OK363, true) || strlen($txt) > 4000000 || strpos($txt, '/* js/padroes/' . $arq) !== 0 || strpos($txt, 'window.PADROES_ARQ363') === false || preg_match('#</?script#i', $txt)) { http_response_code(400); echo json_encode(['ok' => false, 'erro' => 'conteúdo inválido']); exit; }
+  if (!is_dir($raiz . '/js/padroes')) @mkdir($raiz . '/js/padroes', 0775, true);
+  if (!gravar322($raiz . '/js/padroes/' . $arq, $txt)) { http_response_code(500); echo json_encode(['ok' => false, 'erro' => 'não consegui gravar js/padroes/' . $arq]); exit; }
+  echo json_encode(['ok' => true, 'acao' => 'salvar-padroes363', 'caminho' => 'js/padroes/' . $arq], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); exit;
+}
 if ($acao322 === 'info-servidor') {
   $uri = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
   $base = rtrim(str_replace('\\', '/', dirname(dirname($uri))), '/') . '/';

@@ -98,3 +98,6 @@ h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: v
 /* [349ª] barra Fluidez ⇄ Detalhe na barra de cima do mapa */
 .det349 { display: inline-flex; align-items: center; gap: 4px; background: var(--painel); border: 1px solid var(--borda, #3a4250); border-radius: 6px; padding: 2px 8px; font-size: 12px; }
 .det349 input[type=range] { width: 110px; }
+
+/* [375ª H] botões que não se aplicam no momento (ex.: andares no modo Voar sem corte) ficam esmaecidos */
+button:disabled { opacity: .38; cursor: not-allowed; filter: saturate(.4); }

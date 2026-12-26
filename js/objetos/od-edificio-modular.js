@@ -205,11 +205,14 @@
       const qd = obj(k, 'quadro', 'quadro-distribuicao', ESC.u1 + 0.09, 0.6, -Math.PI / 2, { nome: 'QD-' + String(k).padStart(2, '0') + ' (' + rotAndar(k, N) + ')', eletrica: { nomeQuadro: 'QD-' + String(k).padStart(2, '0'), geralA: 63, sistema: 'tri', fn: 127, ff: 220, ligado: true } });
       if (!mob(k)) continue;
       // ── FIT-OUT do andar (instalações + sanitários) ──
-      const cid = (s) => 'c_mb' + id.slice(-5) + '_' + k + s, cA = cid('a'), cB = cid('b'), cT = cid('t'), cAr = cid('ar');
-      circuitos.push({ id: cA, quadroId: qd.id, nome: 'Iluminação A (oeste)', tipo: 'iluminacao', esquema: 'mono', fase: 'R', disjuntorA: 10, ligado: true, desarmado: false, rotas: [] },
-        { id: cB, quadroId: qd.id, nome: 'Iluminação B (leste)', tipo: 'iluminacao', esquema: 'mono', fase: 'S', disjuntorA: 10, ligado: true, desarmado: false, rotas: [] },
-        { id: cT, quadroId: qd.id, nome: 'Tomadas (TUG)', tipo: 'tug', esquema: 'mono', fase: 'T', disjuntorA: 20, ligado: true, desarmado: false, rotas: [] },
-        { id: cAr, quadroId: qd.id, nome: 'Ar-condicionado (TUE)', tipo: 'tue', esquema: 'bi', fase: 'RS', disjuntorA: 40, ligado: true, desarmado: false, rotas: [] });
+      const cid = (s) => 'c_mb' + id.slice(-5) + '_' + k + s, cA = cid('a'), cB = cid('b'), cT = cid('t'), cAr = cid('ar'), cAe = cid('ae');
+      /* [378ª] fases divididas (e trocadas de andar em andar) e um circuito para cada fancoil. CAUSA: os dois fancoils (15,9 A cada) dividiam um disjuntor de 40 A nas fases R e S, a fase T ficava sem carga e o quadro de todo andar avisava "Desequilíbrio de fases de 100 %" (NBR 5410: equipamento acima de 10 A tem circuito próprio). */
+      const f3 = ['RST', 'STR', 'TRS'][k % 3];
+      circuitos.push({ id: cA, quadroId: qd.id, nome: 'Iluminação A (oeste)', tipo: 'iluminacao', esquema: 'mono', fase: f3[0], disjuntorA: 10, ligado: true, desarmado: false, rotas: [] },
+        { id: cB, quadroId: qd.id, nome: 'Iluminação B (leste)', tipo: 'iluminacao', esquema: 'mono', fase: f3[2], disjuntorA: 10, ligado: true, desarmado: false, rotas: [] },
+        { id: cT, quadroId: qd.id, nome: 'Tomadas (TUG)', tipo: 'tug', esquema: 'mono', fase: f3[0], disjuntorA: 20, ligado: true, desarmado: false, rotas: [] },
+        { id: cAr, quadroId: qd.id, nome: 'Fancoil oeste (TUE)', tipo: 'tue', esquema: 'bi', fase: f3[0] + f3[1], disjuntorA: 20, ligado: true, desarmado: false, rotas: [] },
+        { id: cAe, quadroId: qd.id, nome: 'Fancoil leste (TUE)', tipo: 'tue', esquema: 'bi', fase: f3[1] + f3[2], disjuntorA: 20, ligado: true, desarmado: false, rotas: [] });
       const intA = obj(k, 'interruptor', 'interruptor', ESC.u1 + 0.09, 2.1, -Math.PI / 2, { nome: 'Interruptor iluminação oeste — ' + rotAndar(k, N), eletrica: { circuitoId: cA, ligado: true } });
       const intB = obj(k, 'interruptor', 'interruptor', ESC.u1 + 0.09, 1.6, -Math.PI / 2, { nome: 'Interruptor iluminação leste — ' + rotAndar(k, N), eletrica: { circuitoId: cB, ligado: true } });
       /* luminárias: painel LED 60 × 60 a cada ≈ 4,2 m fora do núcleo */
@@ -229,7 +232,7 @@
       });
       /* HVAC: 2 fancoils (piso-teto 36.000 BTU/h) nas laterais do núcleo, troncos de duto isolado até a fachada, difusores a cada 3,6 m */
       [-1, 1].forEach((s) => {
-        obj(k, 'fancoil', 'ar-condicionado', s * (NUCLEO.u1 + 1.0), 0, s > 0 ? -Math.PI / 2 : Math.PI / 2, { modelo: 'pisoteto36', elevacao: r3(H - 0.3), nome: 'Fancoil ' + (s < 0 ? 'oeste' : 'leste') + ' — ' + rotAndar(k, N), eletrica: { circuitoId: cAr, potencia: 3500, esquema: 'bi', ligado: true }, hvac: { lado: s } });
+        obj(k, 'fancoil', 'ar-condicionado', s * (NUCLEO.u1 + 1.0), 0, s > 0 ? -Math.PI / 2 : Math.PI / 2, { modelo: 'pisoteto36', elevacao: r3(H - 0.3), nome: 'Fancoil ' + (s < 0 ? 'oeste' : 'leste') + ' — ' + rotAndar(k, N), eletrica: { circuitoId: s < 0 ? cAr : cAe, potencia: 3500, esquema: 'bi', ligado: true }, hvac: { lado: s } });
         const u0 = NUCLEO.u1 + 1.8, u1 = L / 2 - 1.5; if (u1 - u0 < 1) return;
         const nSeg = Math.ceil((u1 - u0) / 6), ls = (u1 - u0) / nSeg;
         for (let q = 0; q < nSeg; q++) obj(k, 'duto', 'duto-hvac', s * (u0 + (q + 0.5) * ls), 0, 0, { modelo: 'isolado_50x30', largura: r3(ls), profundidade: 0.55, altura: 0.35, elevacao: r3(H - 0.5), hvac: { lado: s, seg: q } });
@@ -273,9 +276,10 @@
     el.circuitos = (el.circuitos || []).concat(circuitos); el.ligacoes = (el.ligacoes || []).concat(ligacoes); if (circuitos.length) el.ativo = true;
     // ── totem na frente da entrada ──
     const pt = frente || P(0, D / 2 + 3.2); mk.x = pt.x; mk.y = pt.y; mk.angulo = b.ang; mk.piso = 0; mk.elevacao = 0;
-    mk.modular = Object.assign({}, mk.modular, { gerado: true, ver: 1, ocultos: [], pecas: cont, alturaAndar: alt(map) }, meta || {});   /* [213ª] altura do andar com que as peças foram montadas (ver Mapping.ensureNewFields) */
+    mk.modular = Object.assign({}, mk.modular, { gerado: true, ver: 1, ocultos: [], pecas: cont, alturaAndar: alt(map), luz378: 0 }, meta || {});   /* [213ª] altura do andar com que as peças foram montadas (ver Mapping.ensureNewFields) */
     if (mk.modular.ocultos && mk.modular.ocultos.length) aplicarVisibilidade(map, mk);
     reavaliar(map, { semEfeitos: true });
+    if (circuitos.length && window.Eletrica && Eletrica.afinar) try { Eletrica.afinar(map, new Set(circuitos.map((c) => c.quadroId))); } catch (e) { console.warn('[Prédio de peças] fios e fases:', e); }   /* [378ª] o prédio já nasce com o fio e as fases certos (ver Eletrica.afinar) */
     if (!opc.semAtualizar) depoisDeMudar(map, 'predio-modular');
     return cont;
   }
@@ -290,6 +294,17 @@
     limparEletrica(map);
     if (!opc.semAtualizar) depoisDeMudar(map, 'predio-modular');
     return n;
+  }
+  /** [378ª] Disjuntor da iluminação pelo que o circuito acende (o fio acompanha, ver secaoParaDisjuntor em js/eletrica/el-nucleo.js). Feito uma vez por prédio, também nos que já
+   *  estavam salvos; depois disso, o valor que a pessoa escolher fica. CAUSA: era sempre 10 A. O pavimento do hospital tem 38 a 44 painéis de 36 W por lado (10,8 e 12,5 A), então o
+   *  disjuntor desarmava sozinho assim que a conta elétrica rodava e o andar ficava às escuras. */
+  function dimensionarLuz(map, mk, p) {
+    const el = map.eletrica; if (mk.modular.luz378 || !el || !(el.circuitos || []).length) return false; mk.modular.luz378 = 1;
+    const qd = new Set(), chave = new Map(), pot = {}; let mudou = false;
+    p.objects.forEach((o) => { if (o.tipo === 'quadro-distribuicao') qd.add(o.id); else if (o.eletrica && o.eletrica.circuitoId) chave.set(o.id, o.eletrica.circuitoId); });
+    (el.ligacoes || []).forEach((l) => { const c = chave.get(l.de); if (c) pot[c] = (pot[c] || 0) + 36; });
+    el.circuitos.forEach((c) => { if (c.tipo !== 'iluminacao' || c.disjuntorA !== 10 || !qd.has(c.quadroId)) return; const I = (pot[c.id] || 0) / 127; if (I <= 9) return; c.disjuntorA = I <= 14.4 ? 16 : I <= 18 ? 20 : 25; c.desarmado = false; mudou = true; });
+    return mudou;
   }
   function limparEletrica(map) {
     const ids = new Set((map.objects || []).map((o) => o.id)), el = map.eletrica;
@@ -354,8 +369,8 @@
       const I = (k) => k + S;
       est.energia = energia; est.link = link; est.agua = temAgua; est.esgoto = temEsgoto; est.aguaGelada = temAG;
       // efeitos nas peças: quadro sem energia, peças sem água/esgoto, tomadas de rede sem link, difusores sem ar, fan coils sem água gelada
-      const qds = por('quadro'); let mudouEl = false;
-      Object.keys(qds).forEach((k) => qds[k].forEach((q) => { const e = q.eletrica || (q.eletrica = {}); const deve = !!energia[I(+k)]; if (!deve && e.ligado !== false) { e.ligado = false; e._semBusway = true; mudouEl = true; } else if (deve && e._semBusway) { e.ligado = true; delete e._semBusway; mudouEl = true; } }));
+      const qds = por('quadro'); let mudouEl = dimensionarLuz(map, mk, p);
+      Object.keys(qds).forEach((k) => qds[k].forEach((q) => { const e = q.eletrica || (q.eletrica = {}); const deve = !!energia[I(Math.min(+k, N - 1))];   /* [378ª] a cobertura recebe a barra que chega ao último andar. CAUSA: a conta ia só até o último andar, e o quadro da cobertura (casa de máquinas e chillers) ficava sempre desligado */ if (!deve && e.ligado !== false) { e.ligado = false; e._semBusway = true; mudouEl = true; } else if (deve && e._semBusway) { e.ligado = true; delete e._semBusway; mudouEl = true; } }));
       ['vaso', 'mictorio', 'bancada', 'pia'].forEach((papel) => { const m = por(papel); Object.keys(m).forEach((k) => m[k].forEach((o) => {
         const sem = !(temAgua[I(+k)] && (ramal[k] || []).length > 0); if (sem) o.semAgua = true; else delete o.semAgua;
         if (temEsgoto[I(+k)] === false) o.semEsgoto = true; else delete o.semEsgoto;
@@ -562,8 +577,11 @@
   // ═════════════════════════════ CONVERSÃO dos prédios monolíticos ═════════════════════════════
   const CONVERTIVEIS = {
     'predio-comercial': (o) => ({ uso: 'corporativo', andares: Math.min(30, (o.predio && +o.predio.andares) || 30), fachada: 'vidro', nome: (o.predio && o.predio.nome) || (o.nome && !/^Pr[eé]dio/.test(o.nome) ? o.nome : 'TORRE CORPORATIVA') }),
-    'predio-residencial': (o) => ({ uso: 'residencial', andares: o.modelo === 'sobrado' ? 2 : o.modelo === 'bloco_8' ? 8 : 16 }),
-    hospital: (o) => ({ uso: 'hospital', andares: o.modelo === 'ubs' ? 1 : o.modelo === 'geral' ? 6 : 3 }),
+    /* [378ª] "O objetivo é usar todos os itens do catálogo de objetos para testá-los e verificar se estão funcionando": o "Bloco de apartamentos — 4 andares" saía
+       com 16 andares e o "Pronto-socorro — 2 andares" com 3; o sobrado (lote de 10 × 20 m) virava um prédio de 22 × 20 m com fachada de vidro, porque 22 m é a
+       menor largura deste gerador: ele fica como é no catálogo, com garagem e jardim (null = não converte). */
+    'predio-residencial': (o) => (o.modelo === 'sobrado' ? null : { uso: 'residencial', andares: o.modelo === 'bloco_4' ? 4 : o.modelo === 'bloco_8' ? 8 : 16 }),
+    hospital: (o) => ({ uso: 'hospital', andares: o.modelo === 'ubs' ? 1 : o.modelo === 'geral' ? 6 : 2 }),
     'delegacia-policia': (o) => ({ uso: 'publico', andares: o.modelo === 'batalhao' ? 4 : 2, nome: o.modelo === 'batalhao' ? 'DEPARTAMENTO DE POLÍCIA' : 'DELEGACIA DE POLÍCIA' }),
     'quartel-bombeiros': () => ({ uso: 'publico', andares: 2, nome: 'CORPO DE BOMBEIROS' }),
   };
@@ -571,9 +589,9 @@
   const autoConverter = { get() { try { return localStorage.getItem(PREF_AUTO) !== '0'; } catch (e) { return true; } }, set(v) { try { localStorage.setItem(PREF_AUTO, v ? '1' : '0'); } catch (e) { /* ignora */ } } };
   /** Converte o objeto monolítico NO LUGAR (mesmo id): vira o totem e as peças são geradas em volta. Guarda o original para "voltar". */
   function converter(map, o, opc) {
-    const f = CONVERTIVEIS[o.tipo]; if (!f) return 0; const m0 = OD.REG[o.tipo] && OD.REG[o.tipo].modelos[OD.modeloDe(o)];
+    const f = CONVERTIVEIS[o.tipo], pf = f && f(o); if (!pf) return 0; const m0 = OD.REG[o.tipo] && OD.REG[o.tipo].modelos[OD.modeloDe(o)];
     const W = +o.largura || (m0 && m0.w) || 30, Dd = +o.profundidade || (m0 && m0.d) || 22.5, origem = JSON.parse(JSON.stringify(o)); delete origem.id;
-    const p = Object.assign({ largura: cl(W, 22, 60), profundidade: cl(Dd, 16, 45), mobiliados: 2, cx: o.x, cy: o.y, ang: o.angulo || 0 }, f(o));
+    const p = Object.assign({ largura: cl(W, 22, 60), profundidade: cl(Dd, 16, 45), mobiliados: 2, cx: o.x, cy: o.y, ang: o.angulo || 0 }, pf);
     Object.keys(o).forEach((k) => { if (['id', 'x', 'y', 'piso', 'layerId', 'criadoEm'].indexOf(k) < 0) delete o[k]; });
     Object.assign(o, { tipo: 'edificio-modular', modelo: 'totem', largura: 1.6, profundidade: 0.5, altura: 2.6, elevacao: 0, angulo: p.ang, nome: 'Totem — ' + (p.nome || USOS[p.uso].nome), classes: ['edificio-modular'], modular: Object.assign({ origem }, p) });
     return gerar(map, o, opc);
@@ -592,7 +610,7 @@
       try {
         if (o && !ex.geradoPor && !ex._monolitico && !ex.edificioId) {
           let gerou = false;
-          if (CONVERTIVEIS[tipo] && autoConverter.get() && !M._mbGerando) { M._mbGerando = true; try { (M.emLote ? (f) => M.emLote(f) : (f) => f())(() => converter(map, o, { semAtualizar: true })); gerou = true; } finally { M._mbGerando = false; } }   /* [223ª] em lote */
+          if (CONVERTIVEIS[tipo] && autoConverter.get() && !M._mbGerando) { M._mbGerando = true; try { let np = 0; (M.emLote ? (f) => M.emLote(f) : (f) => f())(() => { np = converter(map, o, { semAtualizar: true }) || 0; }); gerou = np > 0; } finally { M._mbGerando = false; } }   /* [223ª] em lote */
           else if (tipo === 'edificio-modular' && !(ex.modular && ex.modular.gerado) && !M._mbGerando) { o.modular = Object.assign({}, BASE, ex.modular || {}, { cx: x, cy: y }); M._mbGerando = true; try { (M.emLote ? (f) => M.emLote(f) : (f) => f())(() => gerar(map, o, { semAtualizar: true })); gerou = true; } finally { M._mbGerando = false; } }
           /* colocado pelo 3D: quem chamou só desenha o totem (incremental) — a cena inteira é refeita logo depois para mostrar as peças */
           if (gerou && window.View3D && View3D._engine && View3D._map === map) setTimeout(() => depoisDeMudar(map, 'predio-modular'), 60);
@@ -672,7 +690,7 @@
     panel.querySelectorAll('[data-mb]').forEach((el) => el.addEventListener('change', () => { const k = el.dataset.mb, v = el.type === 'number' ? +el.value : el.value; const o = live(); o.modular = Object.assign({}, o.modular, { [k]: v }); salvarCampo({ modular: o.modular }); if (/^(nome|slogan|corMarca)$/.test(k) && window.IdentidadeCorporativa) setTimeout(() => IdentidadeCorporativa.aplicar(map, o.id), 50); }));   /* [214ª] letreiros e robô acompanham o totem */
     const q = (s) => panel.querySelector(s);
     let conf = 0;
-    q('[data-mb-gerar]')?.addEventListener('click', (ev) => { if (!conf) { conf = 1; ev.target.textContent = '⚠️ Clique de novo para confirmar'; setTimeout(() => { conf = 0; ev.target.textContent = '🏗️ Refazer as peças com estes parâmetros'; }, 3500); return; } const n = gerar(map, live()); toast('🏗️ ' + n + ' peças geradas.'); });
+    q('[data-mb-gerar]')?.addEventListener('click', (ev) => { if (!conf) { conf = 1; { const l = live(); ev.target.textContent = l && l.modular && l.modular.travado378 ? '⚠️ Apaga TODAS as salas deste projeto e refaz o prédio de fábrica. Clique de novo para confirmar' : '⚠️ Clique de novo para confirmar'; } setTimeout(() => { conf = 0; ev.target.textContent = '🏗️ Refazer as peças com estes parâmetros'; }, 3500); return; } const n = gerar(map, live()); toast('🏗️ ' + n + ' peças geradas.'); });
     panel.querySelectorAll('[data-mb-vis]').forEach((bt) => bt.addEventListener('click', () => { const o = live(), k = +bt.dataset.mbVis, s = new Set((o.modular && o.modular.ocultos) || []); if (s.has(k)) s.delete(k); else s.add(k); o.modular = Object.assign({}, o.modular, { ocultos: [...s] }); aplicarVisibilidade(map, o); bt.classList.toggle('primary', !s.has(k)); bt.classList.toggle('secondary', s.has(k)); depoisDeMudar(map, 'predio-modular'); }));
     q('[data-mb-excluir-andar]')?.addEventListener('click', () => { const k = +q('[data-mb-andar]').value; excluirAndar(map, live(), k); toast('🗑️ ' + rotAndar(k, norm(live().modular).andares) + ' excluído — grafos refeitos.'); });
     q('[data-mb-desagrupar]')?.addEventListener('click', () => { desagrupar(map, live()); toast('🔓 Peças desagrupadas.'); });
@@ -686,7 +704,7 @@
   function ganchoPaineisMonoliticos() {
     Object.keys(CONVERTIVEIS).forEach((t) => {
       const d = OD.REG[t]; if (!d || d._mb) return; d._mb = true; const pe = d.painelExtra, we = d.wireExtra;
-      d.painelExtra = (o) => (pe ? (pe(o) || '') : '') + '<div class="map-panel-section"><button type="button" class="btn sm primary" data-mb-converter style="width:100%" title="Troca este objeto único por um agrupamento de peças individuais (lajes, pilares, paredes, portas, instalações…), editáveis uma a uma.">🧩 Converter em prédio de peças individuais</button></div>';
+      d.painelExtra = (o) => (pe ? (pe(o) || '') : '') + (!CONVERTIVEIS[t](o) ? '' : '<div class="map-panel-section"><button type="button" class="btn sm primary" data-mb-converter style="width:100%" title="Troca este objeto único por um agrupamento de peças individuais (lajes, pilares, paredes, portas, instalações…), editáveis uma a uma.">🧩 Converter em prédio de peças individuais</button></div>');
       d.wireExtra = (panel, o, ctx, salvar) => { if (we) we(panel, o, ctx, salvar); panel.querySelector('[data-mb-converter]')?.addEventListener('click', () => { const map = mapaDoPainel(ctx), live = (map && (map.objects || []).find((x) => x.id === o.id)) || o; const n = converter(map, live); toast('🧩 Convertido: ' + n + ' peças.'); }); };
     });
   }

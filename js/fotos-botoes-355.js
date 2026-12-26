@@ -42,30 +42,39 @@
     b.dataset.fb355 = '1'; if (!b.title) b.title = t.trim();
     b.textContent = ''; b.appendChild(document.createTextNode(m[1])); const s = document.createElement('span'); s.className = 'fb355-txt'; s.textContent = m[2]; b.appendChild(s);
   }
+  /* [366ª] classList.remove() de uma classe que nem está lá ainda conta como mudança no DOM (o navegador recalcula o estilo da fileira):
+     era o que fazia a linha "atualizar a todo momento" — só mexe se a classe estiver/faltar de fato */
+  const rmC = (el, ...cs) => cs.forEach((c) => { if (el.classList.contains(c)) el.classList.remove(c); });
+  const tgC = (el, c, on) => { if (el.classList.contains(c) !== !!on) el.classList.toggle(c, !!on); };
   function ajustar() {
     const ov = window.AmbientePhotos && AmbientePhotos._overlayEl; if (!ov || !ov.isConnected) return;
     const md = modo();
     ov.querySelectorAll('#ambphotos-controls-wrap .camera-controls').forEach((row) => {
       /* [357ª] "Os botões de 'Ocultar'/'Exibir' devem ser o que fica mais a direita." — o botão do olho (data-olho, js/ambientephotos-extras.js)
          vai para o fim da fileira, depois do "✏️ Editar" e dos outros */
-      { const olho = row.querySelector(':scope > button[data-olho]'); if (olho) { const bs0 = [...row.querySelectorAll(':scope > button')]; if (bs0[bs0.length - 1] !== olho) { row.appendChild(olho); row._sig356 = null; } } }
+      /* [366ª] "os botões 'Ocultar' e 'Baixar todas (.zip)' ficam 'brigando' (trocando de posição entre eles rapidamente)" — este laço punha o
+         👁 por último e o de js/cabecalho-363.js punha o "⬇️ Baixar todas" por último: um desfazia o outro a cada ~0,4 s (a fileira era
+         remontada sem parar, piscava ao passar o mouse e os botões trocavam de lugar). Ordem única agora: …, 👁 Ocultar, ⬇️ Baixar todas. */
+      { const olho = row.querySelector(':scope > button[data-olho]'); if (olho) { const bs0 = [...row.querySelectorAll(':scope > button')].filter((b) => b.id !== 'ambphotos-download-all'), dl = row.querySelector(':scope > #ambphotos-download-all');
+        if (bs0[bs0.length - 1] !== olho) { if (dl) row.insertBefore(olho, dl); else row.appendChild(olho); row._sig356 = null; }
+        if (dl && row.lastElementChild !== dl) { row.appendChild(dl); row._sig356 = null; } } }
       row.querySelectorAll(':scope > button').forEach((b) => { if (!b.dataset.fb355) { const ob = b._fb355obs || (b._fb355obs = new MutationObserver(() => { if (!b.querySelector('.fb355-txt')) { delete b.dataset.fb355; } })); ob.observe(b, { childList: true, characterData: true, subtree: true }); } separar(b); });
-      row.classList.toggle('fb355-rolar', md === 'rolar'); if (md === 'rolar') { row.setAttribute('data-bordas-rolagem', ''); row.classList.remove('fb355-icones', 'fb356-grad'); row.querySelectorAll('.fb356-sem').forEach((b) => b.classList.remove('fb356-sem')); return; }
-      row.removeAttribute('data-bordas-rolagem');
+      tgC(row, 'fb355-rolar', md === 'rolar'); if (md === 'rolar') { if (!row.hasAttribute('data-bordas-rolagem')) row.setAttribute('data-bordas-rolagem', ''); rmC(row, 'fb355-icones', 'fb356-grad'); row.querySelectorAll('.fb356-sem').forEach((b) => b.classList.remove('fb356-sem')); return; }
+      if (row.hasAttribute('data-bordas-rolagem')) row.removeAttribute('data-bordas-rolagem');
       if (row.classList.contains('hidden') || !row.clientWidth) return;
       if (md === 'gradual') {
-        row.classList.remove('fb355-icones'); row.classList.add('fb356-grad');
+        rmC(row, 'fb355-icones'); tgC(row, 'fb356-grad', true);
         const bs = [...row.querySelectorAll(':scope > button')], sig = row.clientWidth + '|' + bs.map((b) => b.textContent).join('|'); if (row._sig356 === sig) return; row._sig356 = sig;
         row.classList.add('fb356-medir'); bs.forEach((b) => b.classList.remove('fb356-sem'));
         const cabe = () => row.scrollWidth <= row.clientWidth + 1, tam = (b) => { const t = b.querySelector('.fb355-txt'); return t ? t.offsetWidth : 0; };
         bs.slice().sort((a, b) => tam(b) - tam(a)).forEach((b) => { if (!cabe() && b.querySelector('.fb355-txt')) b.classList.add('fb356-sem'); });
         row.classList.remove('fb356-medir'); return;
       }
-      row.classList.remove('fb356-grad'); row.querySelectorAll('.fb356-sem').forEach((b) => b.classList.remove('fb356-sem'));
+      rmC(row, 'fb356-grad'); row.querySelectorAll('.fb356-sem').forEach((b) => b.classList.remove('fb356-sem'));
       /* mede com texto; se não cabe, só ícone */
-      row.classList.remove('fb355-icones');
+      const tinhaIc = row.classList.contains('fb355-icones'); if (row._sig366 === row.clientWidth + '|' + tinhaIc) return; rmC(row, 'fb355-icones');
       const precisa = [...row.querySelectorAll(':scope > button')].some((b) => b.scrollWidth > b.clientWidth + 1);
-      row.classList.toggle('fb355-icones', precisa);
+      row.classList.toggle('fb355-icones', precisa); row._sig366 = row.clientWidth + '|' + precisa;
     });
   }
   /* Configurações 2D › "📷 Botões das fotos" (logo depois de "🧱 Piso no 2D") */

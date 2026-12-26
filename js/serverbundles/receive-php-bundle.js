@@ -651,7 +651,7 @@ function leiaMeStorage322() {
     . "  3d/importados/       os .obj/.mtl originais dos objetos importados (o objeto instalado fica em assets/modelos/js/)\\r\\n"
     . "  3d/exportados/       objetos exportados do app (.glb, .obj, .stl, .json…)\\r\\n"
     . "  raw/                 planilhas (.csv)\\r\\n"
-    . "  aparelhos/           [323ª] o que cada celular/outro PC enviou — uma pasta por aparelho (itens/ = patrimônios, mapas/, fotos/, aparelho.json)\\r\\n"
+    . "  aparelhos/           o que cada celular/outro PC enviou — uma pasta por aparelho (itens/ = patrimônios, mapas/, fotos/, aparelho.json)\\r\\n"
     . "  lixeira/             mapas e fotos apagados no app (o servidor nunca apaga de vez — apague você, se quiser)\\r\\n";
 }
 function slug322($s, $max = 60) {

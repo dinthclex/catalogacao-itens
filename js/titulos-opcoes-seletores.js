@@ -256,11 +256,15 @@
     const rot = rotuloDe(sel), txt = limpa(op.textContent);
     return rot ? 'Escolhe "' + txt + '" para "' + rot + '".' : 'Opção: ' + txt + '.';
   }
+  const aberto375 = (sel) => { try { return sel.matches(':open'); } catch (e) { return document.activeElement === sel; } };   /* [375ª A] lista aberta: não mexer nas opções dela */
   function aplicarEm(sel) {
+    if (aberto375(sel)) return;
     const chave = chaveDe(sel);
-    [...sel.options].forEach((op) => { if (!op.title || op.dataset.tituloAuto === '1') { op.title = tituloOpcao(chave, op, sel); op.dataset.tituloAuto = '1'; } });
+    /* [370ª] só escreve quando muda: antes, cada volta reescrevia title/data-titulo-auto de TODAS as opções (milhares de mudanças a cada
+       segundo nas Configurações 3D) — o navegador recalculava o estilo da janela inteira e a lista do seletor aberta se fechava sozinha */
+    [...sel.options].forEach((op) => { if (!op.title || op.dataset.tituloAuto === '1') { const t = tituloOpcao(chave, op, sel); if (op.title !== t) op.title = t; if (op.dataset.tituloAuto !== '1') op.dataset.tituloAuto = '1'; } });
     /* o title do seletor fechado = a opção atual + o title próprio do seletor (ou o do campo em volta, que deixaria de aparecer) */
-    const atual = () => { const op = sel.options[sel.selectedIndex]; if (!op) return; if (sel.dataset.tituloBase == null) sel.dataset.tituloBase = sel.getAttribute('title') || ''; const anc = sel.parentElement && sel.parentElement.closest('[title]'); const base = sel.dataset.tituloBase || (anc ? anc.getAttribute('title') : ''); sel.title = 'Opção atual: ' + limpa(op.textContent) + ' — ' + op.title + (base ? '\n\n' + base : ''); };
+    const atual = () => { const op = sel.options[sel.selectedIndex]; if (!op) return; if (sel.dataset.tituloBase == null) sel.dataset.tituloBase = sel.getAttribute('title') || ''; const anc = sel.parentElement && sel.parentElement.closest('[title]'); const base = sel.dataset.tituloBase || (anc ? anc.getAttribute('title') : ''); const t = 'Opção atual: ' + limpa(op.textContent) + ' — ' + op.title + (base ? '\n\n' + base : ''); if (sel.title !== t) sel.title = t; };
     atual(); if (!sel._tituloOuvinte300) { sel._tituloOuvinte300 = true; sel.addEventListener('change', atual); }
   }
   function aplicar(raiz) {

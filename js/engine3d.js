@@ -358,56 +358,34 @@ window.Cam3DMath = { rotY, rotX, cameraForward, cameraForwardFlat, cameraRightFl
 // comportamento de sempre, sem nenhum atributo `color` (objeto sem cor por
 // face customizada continua exatamente como era antes).
 function buildSmoothedTriGeometry(THREE, verts, faces, faceColorsRGB) {
-  const tris = [];
-  const triFaceIdx = [];
-  (faces || []).forEach((face, fi) => {
-    if (!face || face.length < 3) return;
-    for (let k = 1; k < face.length - 1; k++) {
-      const ia = face[0], ib = face[k], ic = face[k + 1];
-      if (!verts[ia] || !verts[ib] || !verts[ic]) continue;
-      tris.push([ia, ib, ic]);
-      triFaceIdx.push(fi);
+  /* [375ª C] mesma conta com vetores tipados (antes: um array por triângulo, um por normal e um Map por vértice). Uma malha de texto 3D
+     grande custava ~250 ms num quadro só — um dos picos da "inconstância dos quadros" medida no IF-mapa. */
+  const geo = new THREE.BufferGeometry(), F = faces || []; let n = 0;
+  for (let i = 0; i < F.length; i++) { const f = F[i]; if (!f || f.length < 3) continue; for (let k = 1; k < f.length - 1; k++) if (verts[f[0]] && verts[f[k]] && verts[f[k + 1]]) n++; }
+  if (!n) return geo;
+  const T = new Uint32Array(n * 3), tf = new Uint32Array(n), N = new Float64Array(n * 3), ini = new Uint32Array(verts.length + 1); let t = 0;
+  for (let i = 0; i < F.length; i++) {
+    const f = F[i]; if (!f || f.length < 3) continue;
+    for (let k = 1; k < f.length - 1; k++) {
+      const ia = f[0], ib = f[k], ic = f[k + 1], a = verts[ia], b = verts[ib], c = verts[ic]; if (!a || !b || !c) continue;
+      const abx = b[0] - a[0], aby = b[1] - a[1], abz = b[2] - a[2], acx = c[0] - a[0], acy = c[1] - a[1], acz = c[2] - a[2];
+      const nx = aby * acz - abz * acy, ny = abz * acx - abx * acz, nz = abx * acy - aby * acx, len = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1, o = t * 3;
+      T[o] = ia; T[o + 1] = ib; T[o + 2] = ic; tf[t] = i; N[o] = nx / len; N[o + 1] = ny / len; N[o + 2] = nz / len; ini[ia + 1]++; ini[ib + 1]++; ini[ic + 1]++; t++;
     }
-  });
-  const geo = new THREE.BufferGeometry();
-  if (!tris.length) return geo;
-  const triNormals = tris.map(([ia, ib, ic]) => {
-    const a = verts[ia], b = verts[ib], c = verts[ic];
-    const abx = b[0] - a[0], aby = b[1] - a[1], abz = b[2] - a[2];
-    const acx = c[0] - a[0], acy = c[1] - a[1], acz = c[2] - a[2];
-    const nx = aby * acz - abz * acy, ny = abz * acx - abx * acz, nz = abx * acy - aby * acx;
-    const len = Math.hypot(nx, ny, nz) || 1;
-    return [nx / len, ny / len, nz / len];
-  });
-  const trisPorVertice = new Map();
-  tris.forEach((t, ti) => t.forEach((vi) => {
-    if (!trisPorVertice.has(vi)) trisPorVertice.set(vi, []);
-    trisPorVertice.get(vi).push(ti);
-  }));
-  const limiarCos = Math.cos(40 * Math.PI / 180);
-  const positions = [];
-  const normals = [];
-  const colors = faceColorsRGB ? [] : null;
-  tris.forEach((t, ti) => {
-    const nEste = triNormals[ti];
-    const corFace = colors ? (faceColorsRGB[triFaceIdx[ti]] || faceColorsRGB.__default || [1, 1, 1]) : null;
-    t.forEach((vi) => {
-      let sx = 0, sy = 0, sz = 0;
-      trisPorVertice.get(vi).forEach((tj) => {
-        const nOutro = triNormals[tj];
-        const dot = nEste[0] * nOutro[0] + nEste[1] * nOutro[1] + nEste[2] * nOutro[2];
-        if (dot >= limiarCos) { sx += nOutro[0]; sy += nOutro[1]; sz += nOutro[2]; }
-      });
-      const len = Math.hypot(sx, sy, sz) || 1;
-      normals.push(sx / len, sy / len, sz / len);
-      const p = verts[vi];
-      positions.push(p[0], p[1], p[2]);
-      if (colors) colors.push(corFace[0], corFace[1], corFace[2]);
-    });
-  });
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
-  if (colors) geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  }
+  for (let i = 0; i < verts.length; i++) ini[i + 1] += ini[i];
+  const lst = new Uint32Array(n * 3), pos = ini.slice(); for (let i = 0; i < n * 3; i++) lst[pos[T[i]]++] = (i / 3) | 0;   /* triângulos de cada vértice */
+  const lim = Math.cos(40 * Math.PI / 180), P = new Float32Array(n * 9), Q = new Float32Array(n * 9), C = faceColorsRGB ? new Float32Array(n * 9) : null;
+  for (let i = 0, o = 0; i < n; i++) {
+    const ex = N[i * 3], ey = N[i * 3 + 1], ez = N[i * 3 + 2], cor = C ? (faceColorsRGB[tf[i]] || faceColorsRGB.__default || [1, 1, 1]) : null;
+    for (let j = 0; j < 3; j++, o += 3) {
+      const vi = T[i * 3 + j]; let sx = 0, sy = 0, sz = 0;
+      for (let q = ini[vi]; q < ini[vi + 1]; q++) { const u = lst[q] * 3, x = N[u], y = N[u + 1], z = N[u + 2]; if (ex * x + ey * y + ez * z >= lim) { sx += x; sy += y; sz += z; } }
+      const len = Math.sqrt(sx * sx + sy * sy + sz * sz) || 1, p = verts[vi]; Q[o] = sx / len; Q[o + 1] = sy / len; Q[o + 2] = sz / len; P[o] = p[0]; P[o + 1] = p[1]; P[o + 2] = p[2];
+      if (C) { C[o] = cor[0]; C[o + 1] = cor[1]; C[o + 2] = cor[2]; }
+    }
+  }
+  geo.setAttribute('position', new THREE.BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(Q, 3)); if (C) geo.setAttribute('color', new THREE.BufferAttribute(C, 3));
   return geo;
 }
 
@@ -518,7 +496,7 @@ const THREE_GLOBAL_URL = './lib/three.global.js';
 const RECTAREA_UNIFORMS_URL = './lib/RectAreaLightUniformsLib.global.js';
 
 /* [252ª] tipos que andam pelo mapa: o corte (por bloco, setor e distância) usa a posição atual deles, não a de quando a malha nasceu. */
-const ENGINE_MOVEL_RE = /^(carro|onibus|robo|pedestre|humanoide|elevador|trem|locomotiva|vagao|caminhao|moto|bicicleta|aviao|helicoptero|barco|drone|cachorro|gato|npc|mascote)/;
+const ENGINE_MOVEL_RE = /^(carro|onibus|robo|pedestre|humanoide|elevador|trem|locomotiva|vagao|caminhao|moto|bicicleta|aviao|helicoptero|dirigivel|barco|drone|cachorro|gato|npc|mascote|animal361|ave361|inseto361|aranha361|cao376|pomba376)/;   /* [377ª] fauna: "Sobre a fauna… refaça todos os modelos" — CAUSA de sumirem: os bichos não estavam nesta lista e ficavam presos ao setor onde foram colocados; quando esse setor saía da tela, o bicho sumia, mesmo estando na frente da câmera */   // [363ª G] + dirigivel: pilotado, ele sai do setor onde nasceu — o corte relê a posição a cada quadro (antes sumia ao se afastar)
 
 class Engine3D {
   // cfg.resolucao3D -> teto de devicePixelRatio usado pelo renderer. Maior
@@ -1019,7 +997,8 @@ class Engine3D {
       const offscreenCanvas = document.createElement('canvas');
       offscreenCanvas.width = 1;
       offscreenCanvas.height = 1;
-      Engine3D._sharedRenderer = new THREE.WebGLRenderer({ canvas: offscreenCanvas, antialias: false, alpha: true, powerPreference: 'high-performance' });
+      /* [377ª] "Deve ter uma opção para powerPreference: "low-power"" — a preferência (e a precisão) vem de js/renderizador-377.js (Configurações 3D › 🔋 Placa de vídeo, luz e sombra) */
+      { const op = { canvas: offscreenCanvas, antialias: false, alpha: true, powerPreference: 'high-performance' }; Engine3D._sharedRenderer = new THREE.WebGLRenderer(window.Renderizador377 ? Renderizador377.opcoes(op) : op); }
       /* [223ª] sem a checagem síncrona de erros de shader (getProgramInfoLog a cada programa novo travava a thread — maior custo medido na galeria de modelos e na 1ª abertura do 3D); ?shaderdebug=1 na URL religa */
       try { if (Engine3D._sharedRenderer.debug && !/[?&]shaderdebug=1/.test(location.search)) Engine3D._sharedRenderer.debug.checkShaderErrors = false; } catch (e) { /* ignora */ }
       Engine3D._sharedRenderer.setClearColor(0x000000, 0);
@@ -1067,7 +1046,7 @@ class Engine3D {
     // `_resize()` na primeira vez que o tamanho CSS do canvas for conhecido).
     const renderer = this._eye
       ? Engine3D._ensureSharedRenderer(THREE)
-      : new THREE.WebGLRenderer({ canvas: this.canvas, antialias: this._config.antialiasing3D !== false, powerPreference: 'high-performance' });
+      : new THREE.WebGLRenderer(((op) => (window.Renderizador377 ? Renderizador377.opcoes(op) : op))({ canvas: this.canvas, antialias: this._config.antialiasing3D !== false, powerPreference: 'high-performance' }));   /* [377ª] energia e precisão das configurações */
     if (!this._eye) {
       renderer.setPixelRatio(this._pixelRatioCap());
       renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -1243,7 +1222,7 @@ class Engine3D {
     // ausente/inválido cai no 0.1 de sempre; `cameraZFar` ausente/null (o
     // padrão — "automático") cai no MESMO cálculo dinâmico de sempre —
     // nenhuma mudança de comportamento pra quem nunca mexeu nesses campos.
-    const nearInicial = (Number.isFinite(this._config.cameraZNear) && this._config.cameraZNear > 0) ? this._config.cameraZNear : 0.1;
+    const nearInicial = (Number.isFinite(this._config.cameraZNear) && this._config.cameraZNear > 0) ? this._config.cameraZNear : 0.01;
     const farInicial = (Number.isFinite(this._config.cameraZFar) && this._config.cameraZFar > 0) ? this._config.cameraZFar : Math.max(rd * 2.4, 60);
     this.camera3 = new THREE.PerspectiveCamera(72, 1, nearInicial, farInicial);
     this.camera3.up.set(0, 1, 0);
@@ -1348,6 +1327,27 @@ class Engine3D {
    *  vez de centenas de quadrados desenhados um a um. */
   /** [222ª] Tufos de grama (chão "Grama"): 1 InstancedMesh com 2 planos cruzados por tufo, num raio de ~14 m em volta da câmera. As posições
    *  vêm de um sorteio fixo por célula de 1 m (mesmo lugar sempre que se volta) e são refeitas só quando a câmera muda de célula. */
+  /** [365ª, lote 9] plantas (caixas orientadas no chão) onde não nasce tufo de grama: construções e salas com piso */
+  _tufosBloqueios365() {
+    const out = [], add = (cx, cz, hx, hz, rot) => { const c = Math.cos(rot || 0), s = Math.sin(rot || 0), ex = Math.abs(c) * hx + Math.abs(s) * hz, ez = Math.abs(s) * hx + Math.abs(c) * hz; out.push({ cx, cz, hx: hx + 0.15, hz: hz + 0.15, c, s, x0: cx - ex - 0.2, x1: cx + ex + 0.2, z0: cz - ez - 0.2, z1: cz + ez + 0.2 }); };
+    (this.pickables || []).forEach((p) => {
+      if (!p || p.type !== 'object' || !p.obb || !p.obb.half || !p.pos) return; const h = p.obb.half;
+      if (h.x * h.z * 4 < 2.5 || h.y * 2 < 1.8) return; if (p.pos.y - h.y > 0.6) return;   /* só o que nasce no chão */
+      add(p.pos.x, p.pos.z, h.x, h.z, p.obb.rotY || 0);
+    });
+    /* [378ª] a grama do cenário nascia por cima de piso, calçada, rua e tapete (só saía de dentro das construções com 1,8 m de altura ou mais).
+       Aqui entram os revestimentos de chão: a caixa do objeto e, nas estradas e ferrovias, uma faixa por trecho do traçado (a caixa de uma estrada em curva cobre o gramado inteiro). */
+    try {
+      const md = this.mapData, M = window.Mapping, Tr = window.Tracado, CHAO = /^(piso|piso[-_].+|calcada|via-urbana|meio-fio|lombada|vaga-estacionamento|patamar|palete|tapete|colchao|tampa-visita362|tampao.*|grelha.*|bueiro.*|quadra.*|deck.*|rampa.*|escada.*|laje.*|estrada|ferrovia.*|ariete364|roda-dagua-363)$/;
+      (md && md.objects || []).forEach((o) => {
+        if (!o || !CHAO.test(o.tipo || '') || (o.piso || 0) !== 0) return; const y = M && M.yGlobalObjeto ? M.yGlobalObjeto(md, o) : +o.elevacao || 0; if (!(y < 0.3) || y < -0.3) return;
+        if (Tr && Tr.ehTracado && Tr.ehTracado(o)) { const P = Tr.amostrar(o, 2).pts, m = Math.max(0.2, (window.Estradas && Estradas.larguraDe ? Estradas.larguraDe(o) : +o.profundidade || 5) / 2); for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i]; if (Math.min(a.y || 0, b.y || 0) > 0.6) continue; const A = Tr.paraMundo(o, a.x, a.z), B = Tr.paraMundo(o, b.x, b.z), dx = B.x - A.x, dz = B.z - A.z; add((A.x + B.x) / 2, (A.z + B.z) / 2, Math.hypot(dx, dz) / 2, m, -Math.atan2(dz, dx)); } return; }
+        const w = +o.largura || 0, d = +o.profundidade || 0; if (w * d >= 0.3) add(+o.x || 0, +o.y || 0, w / 2, d / 2, -(+o.angulo || 0));
+      });
+    } catch (e) { /* objeto sem medida não tira grama */ }
+    try { const md = this.mapData; (md && (md.rooms || md.salas || md.floors) || []).forEach((r) => { if (!r || (r.piso || 0) !== 0) return; const pts = r.pontos || r.points || r.polygon; if (Array.isArray(pts) && pts.length >= 3) { let a = Infinity, b = -Infinity, c = Infinity, d = -Infinity; pts.forEach((q) => { const x = q.x != null ? q.x : q[0], z = q.y != null ? q.y : q[1]; a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, z); d = Math.max(d, z); }); if (b - a > 0.5 && d - c > 0.5) add((a + b) / 2, (c + d) / 2, (b - a) / 2, (d - c) / 2, 0); } }); } catch (e) { /* ignora */ }
+    return out;
+  }
   _atualizarTufos(camera) {
     const T = this.THREE; if (!T) return;
     const quer = (this._config.chaoMundo3D === 'grama') && !!this._floorMesh && this.mode !== 'wireframe';
@@ -1365,12 +1365,19 @@ class Engine3D {
       this._tufos = new T.InstancedMesh(geo, mat, 900); this._tufos.frustumCulled = false; this._tufos.userData.semPick = true; this._tufos.name = 'chao:tufos';
       this._group.add(this._tufos); this._tufosCel = null;
     }
+    /* [365ª, lote 9] "se alguma construção for colocada ali, os tufos de grama devem ser sobrepostos [...] Olhando por dentro da construção, os
+       tufos ainda ficavam aparecendo" — nenhum tufo dentro da planta das construções (objetos com caixa de ≥ 2,5 m² de chão e ≥ 1,8 m de altura:
+       igrejas, casas, galpões, quiosques…) nem dentro das salas com piso. A lista é refeita quando a cena muda. */
+    const assin = (this.pickables ? this.pickables.length : 0) + '|' + ((this.mapData && this.mapData.objects) ? this.mapData.objects.length : 0) + '|' + (this._sceneVersion || 0);
+    if (this._tufosAssin365 !== assin || this._tufosRef365 !== this.pickables) { this._tufosAssin365 = assin; this._tufosRef365 = this.pickables; this._tufosCel = null; this._tufosBloq365 = this._tufosBloqueios365(); }
     const cx = Math.floor(cp.x), cz = Math.floor(cp.z), chave = cx + ',' + cz; if (this._tufosCel === chave) return; this._tufosCel = chave;
+    const BQ = (this._tufosBloq365 || []).filter((q) => q.x1 > cx - 15 && q.x0 < cx + 16 && q.z1 > cz - 15 && q.z0 < cz + 16), dentroBQ = (x, z) => { for (let b = 0; b < BQ.length; b++) { const q = BQ[b]; if (x < q.x0 || x > q.x1 || z < q.z0 || z > q.z1) continue; const dx = x - q.cx, dz = z - q.cz, lx = dx * q.c - dz * q.s, lz = dx * q.s + dz * q.c; if (Math.abs(lx) <= q.hx && Math.abs(lz) <= q.hz) return true; } return false; };
     const M = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), sc = new T.Vector3(); let n = 0, R = 14;
     const hash = (i, j, k) => { let h = (i * 73856093) ^ (j * 19349663) ^ (k * 83492791); h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
     for (let i = cx - R; i <= cx + R && n < 900; i++) for (let j = cz - R; j <= cz + R && n < 900; j++) {
       if ((i - cx) * (i - cx) + (j - cz) * (j - cz) > R * R) continue;
       for (let k = 0; k < 2 && n < 900; k++) { if (hash(i, j, k + 7) > 0.55) continue; const x = i + hash(i, j, k), z = j + hash(j, i, k + 3), s2 = 0.7 + hash(i, k, j) * 0.8;
+        if (BQ.length && dentroBQ(x, z)) continue;
         e.set(0, hash(k, i, j) * Math.PI, 0); q.setFromEuler(e); v.set(x, 0, z); sc.set(s2, s2, s2); M.compose(v, q, sc); this._tufos.setMatrixAt(n++, M); }
     }
     this._tufos.count = n; this._tufos.instanceMatrix.needsUpdate = true;
@@ -2755,7 +2762,7 @@ class Engine3D {
     const esc = this._config.resolucaoAdaptativa3D ? (this._escalaAdaptativa || 1) : 1;   /* [221ª] resolução adaptativa */
     /* [350ª] "setPixelRatio(1) (0,75 no 'Desempenho Máximo') como opção de desempenho do 3D": pixelRatio350 > 0 fixa o pixel ratio do
        renderizador (1 = um pixel do canvas por pixel CSS, mesmo em tela de alta densidade; 0,75 = 75 % disso) no lugar do automático. */
-    const pr = +this._config.pixelRatio350; if (pr > 0) return Math.max(0.25, Math.min(2, pr)) * esc;
+    const pr = +this._config.pixelRatio350; if (pr > 0) return Math.max(0.05, Math.min(4, pr)) * esc;   /* [371ª] 0,1 e "Outro valor…" (0,05 a 4): antes travava em 0,25–2 */
     return Math.min(window.devicePixelRatio || 1, 2) * fat * esc;
   }
   /** [221ª] Resolução adaptativa (Configurações 3D › Desempenho 3D › Mais controles).
@@ -2842,7 +2849,7 @@ class Engine3D {
     const v = this._config.anisotropia3D; if (!this.scene || v == null || v === 'auto') return;
     const max = (this.renderer && this.renderer.capabilities && this.renderer.capabilities.getMaxAnisotropy) ? this.renderer.capabilities.getMaxAnisotropy() : 16;
     const a = Math.max(1, Math.min(max, +v || 1)), vistos = new Set();
-    this.scene.traverse((o) => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; ms.forEach((m) => ['map', 'normalMap', 'roughnessMap', 'aoMap'].forEach((k) => { const tx = m && m[k]; if (!tx || vistos.has(tx)) return; vistos.add(tx); if (tx.anisotropy !== a) { tx.anisotropy = a; tx.needsUpdate = true; } })); });
+    this.scene.traverse((o) => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; ms.forEach((m) => ['map', 'normalMap', 'roughnessMap', 'aoMap'].forEach((k) => { const tx = m && m[k]; if (!tx || vistos.has(tx)) return; vistos.add(tx); if (tx.anisotropy !== a) { tx.anisotropy = a; if (window.Ritmo375 && Ritmo375.filtrar) Ritmo375.filtrar(this.renderer, tx, true); /* [379ª] muda na placa, sem mandar a imagem de novo */ else tx.needsUpdate = true; } })); });
   }
 
   /** NOVO (07/09/2026) — ver "⚙️ Configurações 3D › Efeitos de tela" no
@@ -3000,7 +3007,7 @@ class Engine3D {
    *  devem ser recriados/apagados a cada `setScene` (troca de andar/edição),
    *  só uma vez por sessão 3D (ver dispose() pra a limpeza no fim). */
   _buildCelestialBodies(THREE) {
-    const sunGeo = new THREE.SphereGeometry(1, 16, 12);
+    const sunGeo = new (THREE.SphereGeometry._original || THREE.SphereGeometry)(1, 16, 12);   // [378ª] o astro não é objeto do cenário: não vira poliedro com "Low poly"
     const sunMat = new THREE.MeshBasicMaterial({ color: 0xfff6d8, fog: false, toneMapped: false });
     this._sunMesh = new THREE.Mesh(sunGeo, sunMat);
     this._sunMesh.visible = false; // _updateSky decide visibilidade real (acima/abaixo do horizonte) antes do 1º render
@@ -3018,7 +3025,7 @@ class Engine3D {
     this._sunMesh.renderOrder = -2000;
     this.scene.add(this._sunMesh);
 
-    const moonGeo = new THREE.SphereGeometry(1, 16, 12);
+    const moonGeo = new (THREE.SphereGeometry._original || THREE.SphereGeometry)(1, 16, 12);   // [378ª] o astro não é objeto do cenário: não vira poliedro com "Low poly"
     const moonMat = new THREE.MeshBasicMaterial({ color: 0xd7deed, fog: false, toneMapped: false });
     this._moonMesh = new THREE.Mesh(moonGeo, moonMat);
     this._moonMesh.visible = false;
@@ -3253,7 +3260,7 @@ class Engine3D {
       const cfgNearUser = (Number.isFinite(this._config.cameraZNear) && this._config.cameraZNear > 0) ? this._config.cameraZNear : null;
       this.camera3.far = (this._clipFarOverride != null) ? this._clipFarOverride : (cfgFarUser ?? Math.max(rd * 2.4, 60));
       if ((this._distAdaptativa || 1) < 1 || this._config.adaptNeblina3D === false) this._aplicarNeblinaCorte();   /* [260ª] não perde o corte encurtado (nem a neblina na distância cheia) ao mudar outra config */
-      this.camera3.near = (this._clipNearOverride != null) ? this._clipNearOverride : (cfgNearUser ?? 0.1);
+      this.camera3.near = (this._clipNearOverride != null) ? this._clipNearOverride : (cfgNearUser ?? 0.01);   // [366ª] padrão 0,01
       this.camera3.updateProjectionMatrix();
       // NOVO (01/09/2026), item "Sol e Lua": a posição dos dois depende do
       // `far` da câmera (ver _updateSky, R = far*0.85) — sem isto, mudar a
@@ -3471,7 +3478,7 @@ class Engine3D {
     const FLOOR_RENDER_SPAN = 900;
     const floorLargura = Math.max(largura, FLOOR_RENDER_SPAN);
     const floorProfundidade = Math.max(profundidade, FLOOR_RENDER_SPAN);
-    const floorGeo = new THREE.PlaneGeometry(floorLargura, floorProfundidade);
+    const floorGeo = wireframe ? new THREE.PlaneGeometry(floorLargura, floorProfundidade) : this._malhaChao(floorLargura, floorProfundidade);
     let floorMat;
     if (wireframe) {
       floorMat = new THREE.MeshBasicMaterial({ color: colWireframe, wireframe: true });
@@ -3594,7 +3601,7 @@ class Engine3D {
        (sem chaoSolido3D) continuam como antes: sólido sempre que chaoMundo3D não for 'referencia'. */
     const _cs = this._config.chaoSolido3D, _cmS = this._config.chaoMundo3D || 'referencia';
     this._chaoSolido = !wireframe && (typeof _cs === 'boolean' ? _cs : (_cmS !== 'referencia' && _cmS !== 'tipo'));
-    if (this._chaoSolido && !(this.mapData && this.mapData.subsolo && Array.isArray(this.mapData.subsolo.celulas) && this.mapData.subsolo.celulas.some((k) => String(k).split(',')[1] === '-1'))) floor.material.depthWrite = true;
+    if (this._chaoSolido && !(this.mapData && this.mapData.subsolo && Array.isArray(this.mapData.subsolo.celulas) && this.mapData.subsolo.celulas.some((k) => String(k).split(',')[1] === '-1'))) { floor.material.depthWrite = true; floor.material.polygonOffset = true; floor.material.polygonOffsetFactor = 2; floor.material.polygonOffsetUnits = 4; }   /* [378ª] o chão são dois triângulos de 900 m: a profundidade deles erra 1 a 2 mm, e uma folha de papel no chão (1 mm) saía em pedaços. Recuado na profundidade, sem sair do lugar */
     // [13/09/2026] NOVO — pedido verbatim: "Confirmado, não precisa
     // aparecer mais o chão quando está marcado 'Trás'." Guarda a
     // referência pra `_updateFloorMaskUniform` (ver `onBeforeCompile` do
@@ -4736,12 +4743,21 @@ class Engine3D {
     this._applyObjectExtraTransform(obj, baseYExtra, childrenBefore);
     // [01/10/2026] NOVO (37ª rodada) — sombras: em QUALQUER builder, as malhas novas (lambert/standard/phong, não Basic/vidro) projetam e recebem sombra.
     if (this._sombrasAtivas() && !wireframe) {
+      /* [367ª lote 9] "small object shadow culling": peça com raio (no mundo) até sombraPequenas367 m (padrão 4 cm) só RECEBE sombra. Medido
+         na sala de PCs de teste (30 postos): 1.752 das 1.968 malhas das tomadas e quase todas as do gabinete (parafusos, LEDs, bornes) entravam
+         na passada da sombra, onde nem apareciam (1 pixel do mapa de sombra = 2–5 cm). */
+      const lim = this._config.sombraPequenas367 != null ? +this._config.sombraPequenas367 || 0 : 0.04;
       for (let i = childrenBefore; i < this._group.children.length; i++) {
-        this._group.children[i].traverse?.((n) => {
+        const top = this._group.children[i]; if (lim > 0 && top.updateMatrixWorld) top.updateMatrixWorld(true);
+        top.traverse?.((n) => {
           if (!n.isMesh || !n.material) return;
           const m0 = Array.isArray(n.material) ? n.material[0] : n.material;
           if (!m0 || m0.isMeshBasicMaterial || m0.transparent) return;
-          n.castShadow = true; n.receiveShadow = true;
+          n.receiveShadow = true; n.castShadow = true;
+          if (lim > 0 && !n.isInstancedMesh && n.geometry) {
+            try { const g = n.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); const e = n.matrixWorld.elements, sc = Math.sqrt(Math.max(e[0] * e[0] + e[1] * e[1] + e[2] * e[2], e[4] * e[4] + e[5] * e[5] + e[6] * e[6], e[8] * e[8] + e[9] * e[9] + e[10] * e[10]));
+              if (g.boundingSphere && g.boundingSphere.radius * sc <= lim) { n.castShadow = false; n.userData.semSombraPequena367 = true; } } catch (e) { /* ignora */ }
+          }
         });
       }
     }
@@ -5283,7 +5299,7 @@ class Engine3D {
     if (!wireframe) {
       // [88ª] desenho de referência escolhido no painel (Piso/Teto): ver PisoCustom.padraoDe/kindDe
       const PCx = window.PisoCustom, kindPad = PCx && (obj.tipo === 'piso' || obj.tipo === 'teto-modular') ? PCx.kindDe(PCx.padraoDe(obj), obj) : null;
-      if (kindPad) mapaProcedural = this._getProceduralFloorTexture(kindPad, perfil.w, perfil.d);
+      if (kindPad) { try { mapaProcedural = this._getProceduralFloorTexture(kindPad, perfil.w, perfil.d); } catch (e) { mapaProcedural = null; console.warn('[375ª] textura do piso', kindPad, e); } }   /* [375ª B] sem a textura, o piso aparece na cor dele */
     }
     const mat = wireframe
       ? new THREE.MeshBasicMaterial({ color: colWireframe, wireframe: true })
@@ -5794,6 +5810,18 @@ class Engine3D {
           ? new THREE.MeshBasicMaterial({ color: colWireframe, wireframe: true })
           : new THREE.MeshLambertMaterial({ color: corHex });
         partsLocal.push({ mesh: new THREE.Mesh(geo, mat), lx: 0, ly: 0, lz: 0 });
+        /* [365ª] tipo LOWPOLY: "Porta (com a(s) maçaneta(s))" — folha (12 triângulos) + maçaneta de alavanca nas duas faces (espelho + alavanca,
+           caixas: 48 triângulos), do lado oposto à dobradiça, a 1 m do chão; abre/fecha como as outras (as peças giram juntas com a folha) */
+        if (el.tipo === 'lowpoly365') {
+          const hs = el.abertura === 'esquerda' ? -1 : 1, xm = -hs * (largura / 2 - 0.07), ym = Math.min(1.0, altura * 0.48) - altura / 2;
+          const matM = wireframe ? mat : new THREE.MeshLambertMaterial({ color: 0xc9ced3 });
+          [-1, 1].forEach((f) => {
+            partsLocal.push({ mesh: new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.16, 0.012), matM), lx: xm, ly: ym - 0.03, lz: f * (espMesh / 2 + 0.005) });   /* espelho (entra 1 mm na folha) */
+            partsLocal.push({ mesh: new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.022, 0.022), matM), lx: xm + hs * 0.05, ly: ym, lz: f * (espMesh / 2 + 0.035) });   /* alavanca */
+            partsLocal.push({ mesh: new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.02, 0.04), matM), lx: xm, ly: ym, lz: f * (espMesh / 2 + 0.02) });   /* haste que liga a alavanca ao espelho */
+          });
+          partsLocal.slice(1).forEach((q) => { q.mesh.userData.macModelo375 = 'alavanca'; });   /* [375ª F] trocar a maçaneta tira a do modelo */
+        }
       } else {
         // 5cm de moldura (ou menos, se a janela for pequena o bastante pra
         // isso não caber — min() de segurança) — tipos genéricos não têm
@@ -7338,12 +7366,18 @@ class Engine3D {
       const pk = top.userData && top.userData.pick;
       if (pk) { if (set.has(pk.ref)) rem.push(top); return; }
       if (top.userData && top.userData.alteracaoObjId != null && ids.has(top.userData.alteracaoObjId)) { rem.push(top); return; }
+      /* [372ª] "cidades com várias estradas (kilômetros)": objeto detalhado (OD/ObjDet) é um grupo de topo com odObjId e SEM pick no topo —
+         caía no "lote agrupado" abaixo, que tirava só as partes com pick e deixava o grupo e as outras peças (janelas, fachada) na cena;
+         ao voltar, o objeto era montado de novo ao lado das sobras. Andando 2,8 km pela cidade de teste os grupos de topo iam de 698 para
+         1.099 e as geometrias na placa de 184 para 2.485 (11 mil geometrias só nos prédios comerciais). Agora o grupo do objeto sai inteiro. */
+      const u372 = top.userData || {};
+      if ((u372.odObjId != null && ids.has(u372.odObjId)) || (u372.objRef && set.has(u372.objRef))) { rem.push(top); return; }
       if (top.isGroup && !(top.userData && (top.userData.bkChunk || top.userData.bkPool || top.userData.assadorRaiz || top.userData.hlodRaiz)) && top.children.length && top.children.length < 400 && dentro(top)) {
         /* lote agrupado: tira só os filhos deste conjunto */
         top.children.slice().forEach((ch) => { if (dentro(ch)) { top.remove(ch); this._descartarNo(ch); } });
       }
     });
-    rem.forEach((n) => { gr.remove(n); this._descartarNo(n); });
+    rem.forEach((n) => { gr.remove(n); if (n.userData) n.userData.descarregado378 = true; this._descartarNo(n); });   /* [378ª] saiu pela distância, não foi excluído: a malha fundida da célula (js/residencia-chunks.js) continua valendo */
     this._pickMeshes = this._pickMeshes.filter((m) => !(m.userData && m.userData.pick && set.has(m.userData.pick.ref)));
     this.pickables = this.pickables.filter((p) => !(p && set.has(p.ref)));
     if (this._liveBase) objs.forEach((o) => { try { this._liveBase.delete(o); } catch (e) { /* ignora */ } });
@@ -7351,21 +7385,37 @@ class Engine3D {
     this._setupCullMeshes();
     return rem.length;
   }
+  /** [378ª] texturas próprias de uma malha descartada. Antes só saía o map: a textura de emissão (camarotes dos teatros), a de relevo (teclados da
+   *  lan house) e a dos ossos dos bonecos com esqueleto (árvores ao vento, robôs, gatos) ficavam na placa a cada exclusão ou ao sair de perto. */
+  _soltarTexturas378(n) {
+    if (n.isSkinnedMesh && n.skeleton && n.skeleton.boneTexture && n.skeleton.dispose) { n.skeleton.dispose(); }
+    const ms = Array.isArray(n.material) ? n.material : [n.material];
+    for (const m of ms) { if (!m || m.userData?.compartilhado) continue; for (const k of ['map', 'emissiveMap', 'normalMap']) { const t = m[k]; if (t && t.isCanvasTexture && !t.userData?.compartilhado) t.dispose(); } }
+  }
   _descartarNo(node) {
     node.traverse?.((n) => {
       if (n.isMesh && this._glassMeshesAtivos) { const gi = this._glassMeshesAtivos.indexOf(n); if (gi >= 0) this._glassMeshesAtivos.splice(gi, 1); }
       if (n.userData?._inst) { const pool = this._instancedPools?.[n.userData._inst.poolKey]; if (pool) { if (!this._zeroInstMatrix) this._zeroInstMatrix = new this.THREE.Matrix4().makeScale(0, 0, 0); pool.mesh.setMatrixAt(n.userData._inst.index, this._zeroInstMatrix); pool.mesh.instanceMatrix.needsUpdate = true; } }
-      if (!n.isMesh) return;
-      if (n.material && n.material.map && n.material.map.isCanvasTexture && !n.material.map.userData?.compartilhado) n.material.map.dispose();
+      if (!n.isMesh) { if (n.isLine || n.isPoints) { n.geometry?.dispose?.(); if (!Array.isArray(n.material) && !n.material?.userData?.compartilhado) n.material?.dispose?.(); } return; }   /* [378ª] contornos (linhas) também saem da placa: o piano deixava 4 por exclusão */
+      this._soltarTexturas378(n);
       n.geometry?.dispose?.();
       if (Array.isArray(n.material)) n.material.forEach((mt) => { if (!mt?.userData?.compartilhado) mt?.dispose?.(); });
       else if (!n.material?.userData?.compartilhado) n.material?.dispose?.();
     });
   }
 
+  /** [378ª] a peça não está mais no mapa aberto no Ver em 3D (nem na cópia do motor)? Fora do Ver em 3D (estúdio, estudos) responde sempre não. */
+  _foiExcluido378(obj) {
+    const V = window.View3D, m = V && V._engine === this ? V._map : null; if (!m || !obj || obj.id == null) return false;
+    const tem = (l) => Array.isArray(l) && l.some((o) => o === obj || (o && o.id === obj.id)), D = this.mapData || {};
+    return ![D.objects, m.objects, D.portas, m.portas, D.janelas, m.janelas, D.walls, m.walls].some(tem);
+  }
+
   _rebuildObjectIncrementalCore(obj) {
     if (!this._ready || !this._group || !this.mapData || !obj) return false;
-    const eDeste = (n) => n?.userData?.pick?.ref === obj;
+    /* [378ª] teste de todos os tipos: objeto feito só de linhas (teia de aranha) não tem malha com pick e ficava na cena depois de excluído; o grupo
+       do objeto detalhado se identifica por odObjId/objRef */
+    const eDeste = (n) => { const u = n?.userData; return !!u && (u.pick?.ref === obj || u.objRef === obj || (u.odObjId != null && obj.id != null && u.odObjId === obj.id)); };
     const topoParaRemover = this._group.children.filter((node) => {
       if (eDeste(node)) return true;
       let achou = false;
@@ -7398,8 +7448,8 @@ class Engine3D {
             pool.mesh.instanceMatrix.needsUpdate = true;
           }
         }
-        if (!n.isMesh) return;
-        if (n.material && n.material.map && n.material.map.isCanvasTexture && !n.material.map.userData?.compartilhado) n.material.map.dispose();   // serigrafia dos equipamentos de rede
+        if (!n.isMesh) { if (n.isLine || n.isPoints) { n.geometry?.dispose?.(); if (!Array.isArray(n.material) && !n.material?.userData?.compartilhado) n.material?.dispose?.(); } return; }   /* [378ª] contornos (linhas) também saem da placa: o piano deixava 4 por exclusão */
+        this._soltarTexturas378(n);   // serigrafia dos equipamentos de rede
         n.geometry?.dispose?.();
         if (Array.isArray(n.material)) n.material.forEach((mt) => { if (!mt?.userData?.compartilhado) mt?.dispose?.(); });
         else if (!n.material?.userData?.compartilhado) n.material?.dispose?.();
@@ -7431,6 +7481,9 @@ class Engine3D {
       this._setupCullMeshes();
       return true;
     }
+    /* [378ª] "testá-los e verificar se estão funcionando": quem manda refazer a peça às vezes chega depois de ela ter sido excluída (o cálculo
+       da água, da energia, um temporizador). Ela era montada de novo e ficava na cena, sem clique, até a próxima reconstrução. */
+    if (this._foiExcluido378(obj)) { this._setupCullMeshes(); return true; }
     this._buildOneObjectMesh(obj, wireframe, colWireframe);
     this._applyObjMaterialOverride(obj, childrenBefore);
     if (wireframe) this._addWireframeOcclusion();
@@ -7820,6 +7873,18 @@ class Engine3D {
     if (g.position.z !== z) g.position.z = z;
   }
 
+  /** [378ª] Chão do mundo em faixas que crescem a partir do meio (8, 16, 32, 64 m… até a borda), em vez de dois triângulos do tamanho do mapa.
+   *  "Sobre essas coisas que você está identificando nos testes, já use para aplicar correções no renderizador." CAUSA: num mapa de 1,8 × 4,6 km o chão eram
+   *  dois triângulos de quilômetros; a conta da profundidade de um triângulo desse tamanho erra perto da câmera e, com o chão sólido, ele tampava o que fica
+   *  rente a ele: os tufos de grama sumiam (só as pontas apareciam) e a pintura do chão também. São de 200 a 800 triângulos, num desenho só, e o chão continua
+   *  acompanhando a câmera (_segueChao). Mesma orientação e mesmo UV do PlaneGeometry. */
+  _malhaChao(L, P) {
+    const T = this.THREE, cortes = (tam) => { const h = tam / 2, m = []; for (let v = 8; v < h * 0.75; v *= 2) m.push(v); m.push(h); return m.slice().reverse().map((v) => -v).concat([0], m).map((v) => (Math.abs(v) === h ? v : v + 0.137)); };   /* 0,137: nenhuma emenda cai numa coordenada redonda; com a câmera exatamente em cima de uma emenda a profundidade voltava a errar */
+    const X = cortes(L), Y = cortes(P), nx = X.length, pos = [], nor = [], uv = [], idx = [];
+    for (const y of Y) for (const x of X) { pos.push(x, y, 0); nor.push(0, 0, 1); uv.push(x / L + 0.5, y / P + 0.5); }
+    for (let j = 0; j + 1 < Y.length; j++) for (let i = 0; i + 1 < nx; i++) { const a = j * nx + i, c = a + nx; idx.push(a, a + 1, c + 1, a, c + 1, c); }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); return g;
+  }
   /** [223ª] "Ao clicar em 'Buscar' e digitar '1000,1000' [...] mesmo tendo marcado que o chão estivesse como grama, lá, acaba ficando
    *  cinza." CAUSA: o chão do mundo é um quad de 900 m centrado no mapa; a 1000 m dele não há chão (só o fundo/neblina). Agora o quad
    *  acompanha a câmera em passos de 20 m quando ela se afasta mais de 120 m do centro dele — a textura é deslocada junto (mesma fase
@@ -7827,12 +7892,12 @@ class Engine3D {
   _segueChao(camera) {
     const f = this._floorMesh, inf = this._floorSegue;
     const cp = (this.camera3 && this.camera3.position) || (camera && camera.position);
-    if (!f || !inf || !cp || !f.material || !f.material.map) return;
+    if (!f || !inf || !cp || !f.material) return;   /* [378ª] exigia uma textura no material: com "Texturas desligadas" o chão não acompanhava ninguém, e no canto de um mapa de 1,8 km via-se o fim dele a 6 m, com tufos de grama no ar */
     if (Math.abs(cp.x - f.position.x) < 120 && Math.abs(cp.z - f.position.z) < 120) return;
     const cx = Math.round(cp.x / 20) * 20, cz = Math.round(cp.z / 20) * 20;
     f.position.x = cx; f.position.z = cz;
     const mod1 = (x) => ((x % 1) + 1) % 1, tex = f.material.map;
-    tex.offset.set(mod1((cx - inf.L / 2) / inf.tile), mod1(-(cz + inf.P / 2) / inf.tile));
+    if (tex) tex.offset.set(mod1((cx - inf.L / 2) / inf.tile), mod1(-(cz + inf.P / 2) / inf.tile));
     f.updateMatrix(); f.updateMatrixWorld(true);
   }
 
@@ -7848,7 +7913,7 @@ class Engine3D {
 
   _updateDistanceCulling(camera) {
     const lista = this._cullMeshes;
-    if (!lista?.length) return;
+    if (!lista?.length) { if (this._hlodCache?.size && window.Residencia) Residencia.soltarVazias(this); return; }   /* [378ª] excluída a última peça do mapa */
     this._atualizarCorteMoveis();
     // [13/09/2026] NOVO — pedido verbatim (revisão de performance): "objetos
     // além do plano de corte distante (z_far) nunca precisam ser
@@ -7909,7 +7974,7 @@ class Engine3D {
         // ramo 'chunk' acima ("Ocultar()... não está funcionando no 3D o
         // piso"): `visibility===false` tem prioridade absoluta, igual `forcado`.
         const escondidoPorVisibility = c.mesh.userData?.pick?.ref?.visibility === false;
-        if (c.mesh.userData && c.mesh.userData.assadorUiFora) { c.mesh.visible = false; return; }   /* [241ª] peça assada: quem desenha é a malha fundida */
+        if (c.mesh.userData && (c.mesh.userData.assadorUiFora || c.mesh.userData.lod375Fora)) { c.mesh.visible = false; return; }   /* [241ª] peça assada: quem desenha é a malha fundida */
         c.mesh.visible = (escondidoPorVisibility || (forcado && forcado.has(c.mesh))) ? false : visivel;
         this._syncInstanceVisibility(c.mesh);
       });
@@ -8009,14 +8074,16 @@ class Engine3D {
   _cfgRes() {
     const c = this._config || {}, dm = this._distObrigatoria299 ? this._distObrigatoria299() : 0;
     /* [341ª] "com os 13 prédios [...] mais de 11000 objetos em cena. [...] implemente tudo que conheces a respeito de renderização de modo que fique fluido rodando a pelo menos 30 fps, mesmo olhando todos os objetos": com a distância mandando (299ª) o raio dos chunks ativos virava a própria distância (1000 m = tudo "perto") e o HLOD nunca entrava — medido: 20.305 chamadas de desenho na rua do IF-mapa grande. Agora (hlodDentroDistancia341, padrão ligado) o raio dos chunks ativos volta a valer para a FUSÃO: além dele portas, janelas e objetos grandes são desenhados pela malha fundida da célula (HLOD), e `visTudo` mantém os objetos pequenos desenhados até a distância de renderização — nada some, só passa a ser desenhado junto. */
-    const hl341 = dm > 0 && c.hlodDentroDistancia341 !== false && c.hlodPortasJanelas !== false;
-    return { ativo: c.chunksAtivos !== false, raio: hl341 ? Math.max(4, +c.raioChunksAtivos || 32) : Math.max(4, +c.raioChunksAtivos || 32, dm), grande: Math.max(0.25, +c.raioObjetoGrande || 2), hlod: c.hlodPortasJanelas !== false, hcel: Math.max(8, +c.hlodCelula || 48), cabos: Math.max(2, +c.raioCabos || 10, dm), manda: dm > 0, visTudo: hl341 };   /* [299ª] a distância manda */
+    const sup375 = !!(window.Superficie375 && Superficie375.cfg().modo !== 'padrao');   /* [375ª C] superfícies juntas: o buffer único já faz o papel do HLOD */
+    const hl341 = dm > 0 && !sup375 && c.hlodDentroDistancia341 !== false && c.hlodPortasJanelas !== false;
+    return { ativo: c.chunksAtivos !== false, raio: hl341 ? Math.max(4, +c.raioChunksAtivos || 32) : Math.max(4, +c.raioChunksAtivos || 32, dm), grande: Math.max(0.25, +c.raioObjetoGrande || 2), hlod: c.hlodPortasJanelas !== false && !sup375, hcel: Math.max(8, +c.hlodCelula || 48), cabos: Math.max(2, +c.raioCabos || 10, dm), manda: dm > 0, visTudo: hl341 };   /* [299ª] a distância manda */
   }
   _corteSetores(camera, rd, forcado, lista) {
     const T = this.THREE, tam = Math.max(2, Number(this._config.objetoChunkTamanho) || 10), RC = this._cfgRes(), C4 = this._cfgChunks(), sigR = [RC.ativo, RC.raio, RC.grande, RC.hlod, RC.hcel, RC.cabos, C4.c3d, C4.tamY, C4.sigEst].join('|');   /* [244ª] + chunks 3D e tipos de estrutura */
     let G = this._corteBlocos;
     const extras = this._extrasOrcamento ? this._extrasOrcamento() : [];
-    if (!G || G.lista !== lista || G.tam !== tam || G.extras !== extras || G.n !== lista.length || G.sigR !== sigR) {
+    /* [378ª] andando com o quadro lento, a grade só é refeita a cada 3 s (o que chega nesse meio-tempo aparece por inteiro; refazer aloca ~10 MB e leva 20 a 40 ms) */
+    if (!G || G.tam !== tam || G.sigR !== sigR || ((G.lista !== lista || G.extras !== extras || G.n !== lista.length) && !(this._andando378 && this._andando378() && performance.now() - (this._tGrade378 || 0) < 3000))) { this._tGrade378 = performance.now();
       const Gv = G;   /* [242ª] grade velha: no fim, só o que ficou de fora da nova volta ao normal (antes: TUDO era mostrado e escondido de novo a cada lote do cenário) */
       const blocos = new Map(), v = new T.Vector3();
       const tamY = C4.tamY, c3d = C4.c3d;   /* [244ª] chunks VOLUMÉTRICOS (3D): a chave do bloco inclui a faixa de altura (Configurações 3D › "Blocos em 3D") */
@@ -8077,7 +8144,7 @@ class Engine3D {
     }
     /* [242ª] peça refeita com o mesmo nº de filhos (ex.: os cabos dos PCs são reconstruídos quando algo muda): 1×/s confere se algum nó da
        grade saiu da cena — se saiu, a grade é refeita no próximo quadro (os nós novos ainda não estão em bloco nenhum) */
-    { const ag = performance.now(); if (!G.tVivo || ag - G.tVivo > 1000) { G.tVivo = ag; let morto = false; for (let i = 0; i < G.blocos.length && !morto; i++) { const b = G.blocos[i]; const gr = this._group, fora = (n) => !n.parent || (n.parent !== gr && n.parent.parent !== gr); for (let j = 0; j < b.nosCabo.length; j++) if (fora(b.nosCabo[j])) { morto = true; break; } if (!morto) for (let j = 0; j < b.nos.length; j++) if (fora(b.nos[j])) { morto = true; break; } } if (morto) G.n = -1; } }
+    { const ag = performance.now(); if (!G.tVivo || ag - G.tVivo > (this._andando378 && this._andando378() ? 4000 : 1000)) { G.tVivo = ag; let morto = false; for (let i = 0; i < G.blocos.length && !morto; i++) { const b = G.blocos[i]; const gr = this._group, fora = (n) => !n.parent || (n.parent !== gr && n.parent.parent !== gr); for (let j = 0; j < b.nosCabo.length; j++) if (fora(b.nosCabo[j])) { morto = true; break; } if (!morto) for (let j = 0; j < b.nos.length; j++) if (fora(b.nos[j])) { morto = true; break; } } if (morto) G.n = -1; } }
     const cam = this.camera3; G.pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); G.fr.setFromProjectionMatrix(G.pm);
     /* [290ª] PRÉ-CARGA DOS SETORES — pedido: "no 3D, ao olhar em volta (possivelmente, no carregamento dos setores). Deve haver alguns setores
        pré-carregados e outro jeito para não dar estas travadas ao recompor o leque de setores daquela perspectiva. Para isto, deve haver opções
@@ -8136,7 +8203,7 @@ class Engine3D {
       const L = (modo === 2 || RC.visTudo) ? b.itens : b.grandes, prx = (modo === 1 && b.cel && !b.cel.perto && b.cel.proxy && b.cel.proxy.pronto) ? b.cel.proxy : null;
       for (let j = 0; j < L.length; j++) {
         const c = L[j], m = c.mesh;
-        if (m.userData && (m.userData.assadorUiFora || m.userData.assadorUiFolha || m.userData.oh350Fora)) { m.visible = false; continue; }   /* [350ª] oh350Fora: objeto desenhado pela caixa impostora/malha reduzida (js/otimizacao-hibrida-350.js) */   /* [341ª] malha já fundida pelo Assador (peça assada em parte): mostrar de novo fazia a célula ser refeita e a peça ser desenhada duas vezes */
+        if (m.userData && (m.userData.assadorUiFora || m.userData.assadorUiFolha || m.userData.oh350Fora || m.userData.lod375Fora)) { m.visible = false; continue; }   /* [378ª] lod375Fora: malha original de peça simplificada (js/lod-aberturas-375.js) — voltava a aparecer aqui e brigava com a simplificada (listras no gabinete). [350ª] oh350Fora: objeto desenhado pela caixa impostora/malha reduzida (js/otimizacao-hibrida-350.js) */   /* [341ª] malha já fundida pelo Assador (peça assada em parte): mostrar de novo fazia a célula ser refeita e a peça ser desenhada duas vezes */
         if (prx && c.topoGrupo && prx.membros.has(c.topoGrupo)) { m.visible = false; continue; }   /* [242ª] objeto grande distante já desenhado pela malha fundida (HLOD) */
         /* [350ª] pedido verbatim: "Os setores devem ser selecionados de forma robusta (setores atrás da câmera estavam ativos)". CAUSA (prints do
            'Corte visto de fora', olhando para o nada: 7 blocos ativos, 0 no frustum, 24.534 faces desenhadas): a pré-carga da 290ª põe "dentro"
@@ -8145,12 +8212,12 @@ class Engine3D {
            shaders e texturas já na GPU), mas com os itens invisíveis; ao entrar na tela aparecem no mesmo quadro. Configurações 3D:
            precargaDesenha350 = true volta ao comportamento antigo. */
         const ok = !(m.userData?.pick?.ref?.visibility === false || (forcado && forcado.has(m))) && (b.tela350 !== false || this._config.precargaDesenha350 === true);
-        m.visible = ok; this._syncInstanceVisibility(m); if (ok) vis.push(c);
+        m.visible = ok; this._syncInstanceVisibility(m); if (ok) { vis.push(c); if (m.userData.corte372) delete m.userData.corte372; } else if (m.userData && !(m.userData.pick?.ref?.visibility === false || (forcado && forcado.has(m)))) m.userData.corte372 = true;   /* [372ª] escondida só pela vista (frustum/pré-carga): o 🔥 Assar pode fundi-la */
       }
     }
     for (let j = 0; j < G.moveis.length; j++) {   /* veículos, robôs, pessoas: posição ATUAL da malha */
-      const c = G.moveis[j], m = c.mesh; if (m.userData && (m.userData.assadorUiFora || m.userData.oh350Fora)) { m.visible = false; continue; }
-      const mw = m.matrixWorld.elements, px = mw[12], pz = mw[14], r = Math.max(c.radius || 0, 0.5); G.sf.center.set(px, mw[13], pz);   /* [251ª] posição no MUNDO (as malhas do carro são filhas do grupo dele: a posição local é ~0 e o carro sumia longe da origem) */ G.sf.radius = r + 1;
+      const c = G.moveis[j], m = c.mesh; if (m.userData && (m.userData.assadorUiFora || m.userData.assadorUiFolha || m.userData.oh350Fora || m.userData.lod375Fora)) { m.visible = false; continue; }   /* [378ª] folha já fundida na célula (caminhão de lixo e barco assados em parte): faltava aqui — eram 295 malhas desenhadas DUAS vezes a cada quadro */
+      const mw = m.matrixWorld.elements, px = mw[12], pz = mw[14], r = Math.max(c.radius || 0, 0.5, (m.userData && m.userData.raioMovel377) || 0); G.sf.center.set(px, mw[13], pz);   /* [377ª] raioMovel377: grupo de insetos espalhado em volta do ponto */   /* [251ª] posição no MUNDO (as malhas do carro são filhas do grupo dele: a posição local é ~0 e o carro sumia longe da origem) */ G.sf.radius = r + 1;
       const dd = Math.max(0, Math.hypot(px - camera.x, pz - camera.z) - r);
       const missao = !!(m.userData && m.userData.pick && m.userData.pick.ref && m.userData.pick.ref.temporarioPerseguicao);   /* [252ª] carros da perseguição: vistos até o fim da câmera (não somem na distância de renderização nem fora dos chunks ativos) */
       const ok = (missao ? dd <= Math.max(rd, (this.camera3 && this.camera3.far) || rd) : (dd <= rd && (!RC.ativo || r >= RC.grande || dd <= RC.raio))) && G.fr.intersectsSphere(G.sf) && !(m.userData?.pick?.ref?.visibility === false || (forcado && forcado.has(m)));
@@ -8168,7 +8235,7 @@ class Engine3D {
     /* congelar = o three.js para de recompor/descer nesta árvore (matrixWorldAutoUpdate = false); antes calcula a matriz uma vez (peça que
        acabou de chegar ainda não tem matrixWorld) — o que está num chunk distante é estático; perto (modo 2) tudo volta a atualizar */
     const cong = (n) => { if (!n.matrixWorldAutoUpdate) return; n.updateMatrixWorld(true); n.matrixWorldAutoUpdate = false; };
-    const esc = (c) => { const m = c.mesh; m.visible = false; m.matrixWorldAutoUpdate = false; this._syncInstanceVisibility(m); };
+    const esc = (c) => { const m = c.mesh; m.visible = false; m.matrixWorldAutoUpdate = false; if (m.userData && !(m.userData.pick?.ref?.visibility === false)) m.userData.corte372 = true; this._syncInstanceVisibility(m); };   /* [372ª] corte372: escondida só por estar fora da vista */
     const mos = (c) => { const m = c.mesh; if (m.userData && m.userData.assadorUiFora) return; m.matrixWorldAutoUpdate = true; m.matrixWorldNeedsUpdate = true; };
     const escN = (n) => { if (n.userData.vivoCorte == null) n.userData.vivoCorte = n.visible; n.visible = false; n.matrixWorldAutoUpdate = false; };
     const mosN = (n) => { if (n.userData.vivoCorte != null) { if (!n.userData.assadorUiFora) n.visible = n.userData.vivoCorte; delete n.userData.vivoCorte; } if (!n.userData.assadorUiFora) { n.matrixWorldAutoUpdate = true; n.matrixWorldNeedsUpdate = true; } };
@@ -8235,6 +8302,8 @@ class Engine3D {
     this._ext = { sig, lista, cab }; return lista;
   }
 
+  /** [378ª] a câmera se mexeu há menos de 0,35 s e o quadro médio passa de 45 ms */
+  _andando378() { return this._ms378 > 45 && !!this._mv378 && performance.now() - this._mv378.t < 350; }
   _updateFrameBudgetCulling(camera) {
     /* [216ª] CORRIGIDO — pedido verbatim: "Há uma opção de limitação de quantidade de objetos no cenário 3D [...] ('Limite de objetos por
        quadro'). Porém, mesmo deixando em 200, apareceu que estava renderizando mais de 2800 objetos, no cenário, para o mapa do arranha-céu."
@@ -8247,7 +8316,7 @@ class Engine3D {
     if (this._group) {
       const fs = this._group.children; let sig = fs.length;
       for (let i = 0; i < fs.length; i++) { const f = fs[i]; if (f.isGroup && !(f.userData && f.userData.pick)) sig += f.children.length * 7919; }
-      if (sig !== this._cullNFilhos && (!this._tCullUlt || performance.now() - this._tCullUlt > 400)) { this._cullNFilhos = sig; this._tCullUlt = performance.now(); try { this._setupCullMeshes(); } catch (e) { /* ignora */ } }   /* [241ª] no máximo a cada 0,4 s durante a montagem em lotes */
+      if (sig !== this._cullNFilhos && (!this._tCullUlt || performance.now() - this._tCullUlt > (this._andando378() ? 4000 : 400))) { this._cullNFilhos = sig; this._tCullUlt = performance.now(); try { this._setupCullMeshes(); } catch (e) { /* ignora */ } }   /* [241ª] no máximo a cada 0,4 s durante a montagem em lotes */
     }
     const lista = ((this._config.objetoRenderModo === 'chunk') && this._visiveisLista && this._corteBlocos) ? this._visiveisLista : (this._cullMeshes || []);   /* [241ª] por setor/chunk: só os itens dos blocos dentro do frustum */
     this._objetosDesenhados = 0; this._orcMexeuChunk = false;
@@ -8263,7 +8332,7 @@ class Engine3D {
     /* [242ª] a câmera não andou 1 m e a lista de candidatos é a mesma: reaplica a decisão do último cálculo (até 1 s) em vez de montar e
        ordenar as ~10 mil unidades de novo a cada quadro (dentro do prédio: ~8 ms por quadro só nisso, medido) */
     const chaveO = this._config.objetoRenderModo === 'chunk' && (limAtivo || modoA) ? (Math.round(camera.x) + ',' + Math.round(camera.y || 0) + ',' + Math.round(camera.z) + '|' + (this.camera3 ? Math.round(this.camera3.rotation.x * 6) + ':' + Math.round(this.camera3.rotation.y * 6) + ':' + Math.round(this.camera3.rotation.z * 6) : '') + '|' + lista.length + '|' + (this._ext ? this._ext.lista.length : 0) + '|' + (limObjAtivo ? (this._config.objetoLimitePorFrame || 1200) : '-') + '|' + (limDcAtivo ? C4.dc : '-') + '|' + (modoA ? 'A' : 'B') + '|' + (this._bk && !this._bk.suspenso && this._bk.chunks ? this._bk.chunks.size : 0)) : null;
-    { const C = this._orcC; if (chaveO && C && C.chave === chaveO && performance.now() - C.t < 1000) {
+    { const C = this._orcC, idade = C ? performance.now() - C.t : 1e9; if (chaveO && C && C.chave === chaveO && (idade < 1000 || (C.sig === this._cullNFilhos && idade < 5000))) {   /* [365ª, lote 10] mesma câmera e mesma lista de candidatos: a decisão vale até 5 s — refazer e ordenar tudo a cada 1 s era um pico periódico (travada cíclica) com a câmera parada */
       for (let i = 0; i < C.itens.length; i++) { const m = C.itens[i].mesh; m.visible = false; this._syncInstanceVisibility(m); }
       const oc = this._orcOcultos || (this._orcOcultos = []); for (let i = 0; i < C.nos.length; i++) { const n = C.nos[i]; if (n.visible) { n.visible = false; oc.push(n); } }
       this._objetosDesenhados = C.acc; this._chamadasEstimadas = C.dc || 0; this._orcMexeuChunk = C.mexeu; this._ativosChunks = C.ativos || null; return;
@@ -8334,7 +8403,7 @@ class Engine3D {
     if (total <= limite && totalDc <= limiteDc) {   /* dentro dos dois limites — nada a esconder */
       for (let i = 0; i < unidades.length; i++) { const u = unidades[i]; for (let j = 0; j < u.itens.length; j++) descongela(u.itens[j]); admitir(u); }
       this._dcEstUlt = totalDc; this._ativosChunks = ativos;
-      this._orcC = chaveO ? { chave: chaveO, t: performance.now(), itens: [], nos: [], acc: total, dc: totalDc, mexeu: false, ativos } : null; return;
+      this._orcC = chaveO ? { chave: chaveO, t: performance.now(), sig: this._cullNFilhos, itens: [], nos: [], acc: total, dc: totalDc, mexeu: false, ativos } : null; return;
     }
     unidades.sort((a, b) => (b.est - a.est) || (a.d2 - b.d2));   /* ESTRUTURAS primeiro, depois DETALHES; dentro de cada um, do mais perto ao mais longe */
     let acc = 0, accDc = 0, i0 = unidades.length; const foraOrc = [], escItens = [], escNos = [];
@@ -8354,7 +8423,7 @@ class Engine3D {
       if (u.nos) u.nos.forEach((n) => { if (n.visible) { n.visible = false; ocultos.push(n); escNos.push(n); } });
     }
     this._objetosDesenhados = acc; this._chamadasEstimadas = accDc; this._dcEstUlt = accDc; this._ativosChunks = ativos;
-    this._orcC = chaveO ? { chave: chaveO, t: performance.now(), itens: escItens, nos: escNos, acc, dc: accDc, mexeu: this._orcMexeuChunk, ativos } : null;
+    this._orcC = chaveO ? { chave: chaveO, t: performance.now(), sig: this._cullNFilhos, itens: escItens, nos: escNos, acc, dc: accDc, mexeu: this._orcMexeuChunk, ativos } : null;
     /* [242ª] objeto que ficou fora do limite neste quadro e não tem nada visível no mesmo nó de topo: a matriz congela até voltar ao orçamento */
     if (foraOrc.length && this._config.objetoRenderModo === 'chunk') {
       const gr = this._group, vivo = (t) => { let v = false; t.traverse((n) => { if (!v && n.isMesh && n.visible) { let a = n; while (a && a !== t && a.visible !== false) a = a.parent; if (a === t) v = true; } }); return v; };
@@ -9838,8 +9907,10 @@ class Engine3D {
     // elas na lista serviria só pra apontar pra lixo; os novos vidros (se
     // a cena reconstruída tiver algum) se registram de novo sozinhos.
     this._glassMeshesAtivos = [];
-    this._group.children.slice().forEach((obj) => {
-      this._group.remove(obj);
+    this._descartando375 = true;   /* [375ª A] "Otimize a saída": a cena inteira vai embora — não soltar peça por peça das malhas fundidas (era 1,4 s dos 2,3 s da saída) */
+    const filhos375 = this._group.children.slice(); this._group.children.length = 0;   /* sem procurar cada peça na lista (O(n²)) */
+    filhos375.forEach((obj) => {
+      obj.parent = null; obj.dispatchEvent({ type: 'removed' });
       // NOVO (01/09/2026), item GRANDE #5 — um THREE.LOD (ver
       // _buildTypeMoldeMesh) não tem `geometry`/`material` PRÓPRIOS, só os
       // filhos (um Mesh por nível) têm — sem este ramo, o loop normal
@@ -9862,9 +9933,12 @@ class Engine3D {
          a dos filhos ficava na GPU a cada troca de cena (a galeria de "Acessar modelos" acumulava ~35 mil geometrias depois dos
          arranha-céus e o navegador travava). Agora os descendentes também são liberados (materiais/geometrias marcados como
          compartilhados ficam; as texturas não são tocadas aqui — podem vir de caches). */
+      /* [379ª] VAZAMENTO: cada boneco com esqueleto (gente, bichos, corcunda) guarda na placa uma textura com a posição dos ossos, e ela ficava lá a cada cena refeita ou
+         fechada: ~18 por vez no mapa dos objetos animados. A de quem sai sozinho já era liberada em _soltarTexturas378 */
+      const ossos379 = (n) => { if (n.isSkinnedMesh && n.skeleton && n.skeleton.boneTexture && n.skeleton.dispose) n.skeleton.dispose(); }; ossos379(obj);
       if (!obj.isLOD && obj.children && obj.children.length) {
         obj.traverse((n) => {
-          if (n === obj) return;
+          if (n === obj) return; ossos379(n);
           if (n.geometry && !(n.geometry.userData && n.geometry.userData.compartilhada)) n.geometry.dispose?.();
           const ms = Array.isArray(n.material) ? n.material : (n.material ? [n.material] : []);
           ms.forEach((m) => { if (m && !(m.userData && m.userData.compartilhado)) m.dispose?.(); });
@@ -9905,6 +9979,7 @@ class Engine3D {
       if (obj.userData?._solidMat && obj.userData._solidMat !== obj.material) obj.userData._solidMat.dispose?.();
       if (obj.userData?._wireMat && obj.userData._wireMat !== obj.material) obj.userData._wireMat.dispose?.();
     });
+    this._descartando375 = false;
   }
 
   _resize() {
@@ -9947,7 +10022,11 @@ class Engine3D {
       const custom = this._customRes;
       const escAd = (custom && this._config.resolucaoAdaptativa3D) ? (this._escalaAdaptativa || 1) : 1;   /* [258ª] a adaptativa também reduz a resolução personalizada */
       const w = custom ? Math.max(32, Math.round(custom.w * escAd)) : cw, h = custom ? Math.max(18, Math.round(custom.h * escAd)) : ch;
-      const effDpr = custom ? 1 : dpr;
+      /* [374ª B] "O setPixelRatio deve funcionar para qualquer uma das opções do campo 'Resolução de renderização'" — com a resolução
+         personalizada o pixel ratio era ignorado (sempre 1): agora o "Pixel ratio 3D" multiplica também a personalizada (500 × 300 com
+         pixel ratio 2 desenha 1000 × 600; com 0,5, 250 × 150). Sem pixel ratio escolhido (automático) a personalizada continua 1:1. */
+      const pr374 = +this._config.pixelRatio350;
+      const effDpr = custom ? (pr374 > 0 ? Math.max(0.05, Math.min(4, pr374)) : 1) : dpr;
       if (w === this._lastW && h === this._lastH && effDpr === this._lastDpr && cw === this._lastCw && ch === this._lastCh) return;
       this._lastW = w; this._lastH = h; this._lastDpr = effDpr;
       this._lastCw = cw; this._lastCh = ch;
@@ -10573,7 +10652,10 @@ class Engine3D {
     const R = this.renderer; if (!R || !R.shadowMap || !R.shadowMap.enabled) return false;
     const t = performance.now(), st = this._sb || (this._sb = { n: 0, ms: 16, t, atualizacoes: 0 });
     const dt = t - st.t; st.t = t; if (dt > 0) st.ms = st.ms * 0.8 + Math.min(dt, 1000) * 0.2;
-    st.k = Engine3D.sombraAdaptativa === false ? 1 : (st.ms < 22 ? 1 : st.ms < 40 ? 2 : 4);
+    /* [365ª, lote 10] travadas cíclicas: a cadência (1, 2 ou 4 quadros) era decidida a cada quadro pela média; com o tempo do quadro perto de
+       22 ou 40 ms ela trocava sem parar (1 ↔ 2 ↔ 4) e os quadros com sombra caíam em intervalos irregulares. Agora a cadência nova só vale
+       depois de ficar ~1,5 s pedida (histerese), e a sombra é redesenhada em ritmo constante. */
+    { const kq = Engine3D.sombraAdaptativa === false ? 1 : (st.ms < 22 ? 1 : st.ms < 40 ? 2 : 4); if (st.kFixo == null) st.kFixo = kq; if (kq !== st.kFixo) { if (st.kPedido !== kq) { st.kPedido = kq; st.kDesde = t; } else if (t - st.kDesde > 1500) { st.kFixo = kq; st.kPedido = null; } } else st.kPedido = null; st.k = st.kFixo; }
     if (this._ad && this._config.adaptSombras3D && this._ad.sombra) st.k = Math.max(st.k, [1, 2, 4, 8, 30][this._ad.sombra]);   /* [260ª] campo adaptativo 'sombras' */
     st.n++;
     const precisa = (st.n % st.k) === 0 || this._sombraForcar;
@@ -10858,20 +10940,28 @@ class Engine3D {
     (this._lodObjects || []).forEach((lod) => lod.update(this.camera3));
     this._updateRefGrid(camera);
     try { window.FolhaAtlas && window.FolhaAtlas.updateLOD(this, this.camera3); } catch (e) { /* ignora */ }   // [51ª] LOD das folhas de papel (célula alta quando perto)
-    if (this._orcOcultos && this._orcOcultos.length) { this._orcOcultos.forEach((n) => { n.visible = true; }); this._orcOcultos.length = 0; }   /* [216ª] devolve o que o orçamento escondeu no quadro anterior */
-    this._updateDistanceCulling(camera);
+    /* [378ª] com a célula única, quase tudo já está numa malha só (com o seu próprio corte por bloco): os três cortes das peças soltas — distância,
+       setor e limite por quadro — não precisam ser refeitos a cada quadro (custavam ~9 ms de cada um). Refeitos quando a câmera anda 1,2 m ou gira
+       15° (a margem de pré-carga dos setores é de 25°), ou a cada 0,35 s; no meio, vale a decisão anterior. */
+    { const tq = performance.now(), dq = tq - (this._tq378 || tq); this._tq378 = tq; if (dq > 0 && dq < 1500) this._ms378 = this._ms378 ? this._ms378 * 0.85 + dq * 0.15 : dq; }   /* [378ª] tempo médio entre quadros (ms): usado pela mira, pelos cortes, pelo orçamento de fundo e pela degradação ao mover */
+    /* [378ª] `_andando378`: a câmera está em movimento e o quadro é lento — os serviços de manutenção (listas de corte, descarregar, medidas, orçamento de
+       fundo) esperam a pessoa parar ou se espaçam: refazer as listas leva 30 a 50 ms e acontecia várias vezes por segundo ao andar */
+    { const q = this._mv378 || (this._mv378 = { t: 0 }), y0 = camera.y || 0, p0 = camera.pitch || 0; if (Math.abs(camera.x - q.x) + Math.abs(camera.z - q.z) + Math.abs(y0 - q.y) > 0.002 || Math.abs((camera.yaw || 0) - q.a) + Math.abs(p0 - q.b) > 0.0008) q.t = performance.now(); q.x = camera.x; q.z = camera.z; q.y = y0; q.a = camera.yaw || 0; q.b = p0; }
+    let pula378 = false; { const A = this._ct378 || (this._ct378 = { t: 0 }), ag = performance.now(); if (window.CelulaUnica378 && this._ms378 > 30 && CelulaUnica378.est.ativa) { const dq = Math.abs((camera.yaw || 0) - A.a), dg = Math.min(dq % 6.283, 6.283 - dq % 6.283); pula378 = ag - A.t < (this._mv378 && ag - this._mv378.t > 600 ? 1200 : 350) && Math.abs(camera.x - A.x) + Math.abs(camera.z - A.z) + Math.abs((camera.y || 0) - A.y) < 1.2 && dg < 0.26 && Math.abs((camera.pitch || 0) - A.b) < 0.26; } if (!pula378) { A.t = ag; A.x = camera.x; A.y = camera.y || 0; A.z = camera.z; A.a = camera.yaw || 0; A.b = camera.pitch || 0; } }
+    if (!pula378 && this._orcOcultos && this._orcOcultos.length) { this._orcOcultos.forEach((n) => { n.visible = true; }); this._orcOcultos.length = 0; }   /* [216ª] devolve o que o orçamento escondeu no quadro anterior */
+    if (!pula378) this._updateDistanceCulling(camera);
     // [13/09/2026 UTC] NOVO — ver comentário grande de _buildOcclusionSectors
     // (mais acima) pro sistema completo. Roda DEPOIS de
     // _updateDistanceCulling de propósito: só ESCONDE em cima do que a
     // distância já decidiu, nunca reexibe nada.
-    this._updateSectorOcclusionCulling(camera);
+    if (!pula378) this._updateSectorOcclusionCulling(camera);
     if (window.CullingPredial) try { window.CullingPredial.aplicar(this, camera); } catch (e) { /* ignora */ }   /* [213ª] corte por andar do prédio de peças */
     if (window.SceneStreamer) try { window.SceneStreamer.quadro(this, camera); } catch (e) { /* ignora */ }   /* [214ª] próximo lote do cenário */
     if (window.BuildingBakingManager) try { window.BuildingBakingManager.quadro(this, camera); } catch (e) { console.warn('[Baking]', e); }   /* [215ª] fusão de geometria dos prédios de peças (visibilidade dos chunks, assar/reassar) */
     /* [216ª] o orçamento roda DEPOIS da fusão (a fusão decide o que assar com a visibilidade real, sem o corte transitório do limite) e,
        se esconder peças de andares fundidos, a visibilidade dos pedaços/instâncias é sincronizada de novo — assim um andar fundido também
        respeita o "Limite de objetos por quadro" */
-    { const n0 = this._orcOcultos ? this._orcOcultos.length : 0; this._updateFrameBudgetCulling(camera);
+    if (!pula378) { const n0 = this._orcOcultos ? this._orcOcultos.length : 0; this._updateFrameBudgetCulling(camera);
       if (this._bk && window.BuildingBakingManager && (this._orcMexeuChunk || (this._orcOcultos && this._orcOcultos.length !== n0))) try { window.BuildingBakingManager.sincronizar(this); } catch (e) { /* ignora */ } }
     // [13/09/2026 UTC] NOVO — ver comentário grande de
     // _updateFrameBudgetCulling (mais abaixo) pro sistema completo/pedido.
@@ -11049,7 +11139,7 @@ class Engine3D {
    *  distância/setor — 74 ms por quadro no campus. */
   _malhasOclusao() {
     const pm = this._pickMeshes || [], ag = performance.now(); let C = this._ocl;
-    if (C && C.arr === pm && C.n === pm.length && ag - C.t < 1000) return C.lista;   /* [242ª] 1 s (era 0,3 s) */
+    if (C && C.arr === pm && C.n === pm.length && ag - C.t < (this._ms378 > 45 ? 4000 : 1000)) return C.lista;   /* [242ª] 1 s (era 0,3 s); [378ª] 4 s com o quadro lento (refazer a lista passa por todas as malhas clicáveis: era uma travadinha por segundo) */
     const vis = (n) => { for (let a = n; a; a = a.parent) { if (a.visible === false && !(a.userData && (a.userData.assadorUiFora || a.userData.assadorUiFolha))) return false; } return true; };
     const lista = pm.filter((m) => vis(m)), T = this.THREE, v = new T.Vector3();
     /* [242ª] as malhas fundidas visíveis (HLOD dos chunks distantes) também tapam: as paredes originais de lá saíram do desenho */
@@ -11579,6 +11669,7 @@ class Engine3D {
         // ser desativado".
         if (this._isPickExcluded(t, pick.id)) return false;
         if (this._foraDoDesenho(m)) return false;   /* [241ª] peça assada: sem raycaster por malha (a caixa orientada responde, abaixo) */
+        if (!this._soVisual365(m)) return false;   /* [365ª, lote 9] só malhas visuais (a hitbox é da física) */
         return true;
       });
       const hits = this._raycaster.intersectObjects(alvos, false);
@@ -11615,7 +11706,11 @@ class Engine3D {
     // [04/10/2026, 150ª rodada] `pickPorMalha` (eletrocalhas, perfilados, canaletas, eletrodutos, tubulações): o teste é contra as MALHAS reais do
     //   objeto (o trajeto), nunca contra a caixa envolvente — uma rota em L não "engole" o que está dentro do L.
     if (p.pickPorMalha) return this._rayMalhasT(p, origin, dir);
-    if (p.obb) return this._rayBoxT(origin, dir, p.pos, p.obb.rotY || 0, p.obb.half);
+    /* [365ª, lote 9] "Quando há objetos grandes e se está dentro deles, mesmo sem ser em uma parte sólida (como em baixo de uma árvore), ao
+       apontar para um outro objeto, o objeto em que se está dentro acaba capturando o clique." — com a câmera DENTRO da caixa, o teste devolvia a
+       SAÍDA da caixa (tmax), quase sempre mais perto que o objeto mirado. Dentro da caixa, a caixa não conta (só as malhas de verdade, no modo
+       pixel perfect / peças assadas, ver _pickAssados). */
+    if (p.obb) { if (!this._permitirDentro365 && this._dentroObb365(origin, p.pos, p.obb)) return null; return this._rayBoxT(origin, dir, p.pos, p.obb.rotY || 0, p.obb.half); }
     return this._raySphereT(origin, dir, p.pos, p.radius);
   }
 
@@ -11629,6 +11724,14 @@ class Engine3D {
     return h ? h.distance : null;
   }
 
+  /** [365ª, lote 9] a malha desenha algo de verdade (não é caixa de colisão/hitbox nem material invisível)? */
+  _soVisual365(m) { const u = m.userData || {}; if (u.cliqueSo) return true;   /* peça só de clique de objetos feitos de linhas (od-elementos-cena) */ if (u.hitbox || u.colisor || u.ehColisor || u.fantasma365 || u.semColisao === 'hitbox' || /^(hitbox|colisor|colisao)/i.test(m.name || '')) return false; const ms = Array.isArray(m.material) ? m.material : [m.material]; return ms.some((x) => x && x.visible !== false && x.colorWrite !== false && !(x.transparent && x.opacity <= 0.01)); }
+  /** [365ª] o ponto `o` está dentro da caixa orientada? */
+  _dentroObb365(o, center, obb) {
+    if (!center || !obb || !obb.half) return false; const r = obb.rotY || 0, c = Math.cos(r), s = Math.sin(r), h = obb.half;
+    const ox = o.x - center.x, oy = o.y - center.y, oz = o.z - center.z, lx = ox * c - oz * s, lz = ox * s + oz * c;
+    return Math.abs(lx) <= h.x + 1e-3 && Math.abs(oy) <= h.y + 1e-3 && Math.abs(lz) <= h.z + 1e-3;
+  }
   _raySphereT(o, d, c, radius) {
     const oc = { x: o.x - c.x, y: o.y - c.y, z: o.z - c.z };
     const b = oc.x * d.x + oc.y * d.y + oc.z * d.z;
@@ -11698,7 +11801,10 @@ class Engine3D {
     // um hit excluído em 1º lugar esconderia o que está atrás dele).
     const malhasBase = window.Desempenho ? Desempenho.malhasDoRaio(this, this._pickMeshes, ray, Math.max(60, Math.min(400, this._renderDistance() * 1.5))) : this._pickMeshes;   /* [241ª] só as malhas dos itens das células do raio */
     const sc = this.scene, visivel = (m) => { for (let a = m; a && a !== sc; a = a.parent) if (a.visible === false) return false; return true; };   /* [242ª] a mira só testa o que está sendo DESENHADO (o raycaster ignora visible: antes testava também os milhares de peças escondidas pelo corte por chunk/limite de objetos) */
-    const pickMeshes = malhasBase.filter((m) => visivel(m) && !(this._pickExclude && this._isPickExcluded(m.userData?.pick?.type, m.userData?.pick?.id)) && !this._foraDoDesenho(m));   /* [241ª] peças assadas fora do raycaster por malha */
+    /* [365ª, lote 9] "passe apenas as malhas visuais reais no array do raycaster [...] E não a caixa de colisão. A hit box deve ser usada para a
+       física." — fora do raycaster: caixas de colisão/hitbox (userData.semColisao 'hitbox', colisor, hitbox, fantasma) e malhas que não desenham
+       nada (material invisível, opacidade 0 ou sem escrever cor). */
+    const pickMeshes = malhasBase.filter((m) => visivel(m) && this._soVisual365(m) && !this._isPickExcluded(m.userData?.pick?.type, m.userData?.pick?.id) && !this._foraDoDesenho(m));   /* [241ª] peças assadas fora do raycaster por malha */
     const hits = this._raycaster.intersectObjects(pickMeshes, false);
     const hit0 = hits.length ? (this._ordenarIntersecoes(hits) || hits[0]) : null;
     { const pa = this._pickAssados(ray, hit0 ? hit0.distance : Infinity), pw = this._pickParedesAssadas(ray, pa ? pa.t : (hit0 ? hit0.distance : Infinity));   /* [241ª] peças e paredes assadas (fora do desenho): caixa orientada */
@@ -11734,10 +11840,35 @@ class Engine3D {
   _foraDoDesenho(m) { for (let a = m; a && a !== this._group; a = a.parent) { const u = a.userData; if (u && (u.assadorUiFora || u.assadorUiFolha)) return true; } return false; }
   /** [241ª] Clique/mira nas peças assadas no modo pixel perfect: caixa orientada da peça, só entre os itens das células do raio. */
   _pickAssados(ray, tMax) {
-    if (!this._as || !this._as.celulas || !this._as.celulas.size) return null; let best = null, bt = tMax;   /* só há peça fora do desenho com células assadas */
+    if (!this._as || !this._as.celulas || !this._as.celulas.size) return null;   /* só há peça fora do desenho com células assadas */
+    /* [365ª] REFINADO — pedido: "teste de raycaster para pegar as peças cortadas — refinamento geral do raycaster" e "o raycaster só nas
+       malhas visuais (a caixa de colisão só para a física)". A peça assada era mirada pela CAIXA (OBB): a caixa da serra de fita engolia a
+       barra cortada sobre a mesa (a serra ganhava a mira mesmo com a barra na frente), e uma peça grande engolia tudo o que estivesse dentro
+       dela. Agora as caixas só escolhem as candidatas (até 12, da mais perto para a mais longe); para cada uma o raio é testado nas
+       MALHAS de verdade da peça (as originais, escondidas pelo assado, que o raycaster ainda enxerga), só as que desenham algo — vence o
+       ponto de impacto mais próximo. Sem malha encontrada, vale a caixa (como antes). */
+    const cand = [];
     for (const p of (this._candidatosPick ? this._candidatosPick(ray) : this.pickables)) {
       if (!p || !p.ref || !p.ref.assado || this._isPickExcluded(p.type, p.id)) continue;
-      const t = this._rayPickableT(p, ray.origin, ray.dir); if (t !== null && t < bt) { bt = t; best = p; }
+      /* [365ª, lote 9] com a câmera dentro da caixa da peça, ela entra como candidata com t = 0, mas só vale se o raio bater numa MALHA dela */
+      const dentro = !!(p.obb && this._dentroObb365(ray.origin, p.pos, p.obb));
+      this._permitirDentro365 = true; let t; try { t = this._rayPickableT(p, ray.origin, ray.dir); } finally { this._permitirDentro365 = false; }
+      if (t !== null && t < tMax) cand.push({ p, t: dentro ? 0 : t, dentro });
+    }
+    if (!cand.length) return null;
+    cand.sort((a, b) => a.t - b.t); if (cand.length > 12) cand.length = 12;
+    const T = this.THREE, rc = this._rcAss365 || (this._rcAss365 = new T.Raycaster()); rc.set(new T.Vector3(ray.origin.x, ray.origin.y, ray.origin.z), new T.Vector3(ray.dir.x, ray.dir.y, ray.dir.z).normalize()); rc.far = Number.isFinite(tMax) ? tMax : Infinity;
+    /* [378ª] índice id → raiz (antes: todos os filhos do grupo — milhares — × candidatos, a cada mira) */
+    const fil = this._group ? this._group.children : []; let I378 = this._topIdx378; if (!I378 || I378.n !== fil.length || performance.now() - I378.t > 4000) { const mp = new Map(); for (let i = 0; i < fil.length; i++) { const id = fil[i].userData && fil[i].userData.odObjId; if (id) mp.set(id, fil[i]); } I378 = this._topIdx378 = { n: fil.length, mp, t: performance.now() }; }
+    const tops = I378.mp;
+    const desenha = (m) => { const ms = Array.isArray(m.material) ? m.material : [m.material]; return ms.some((x) => x && x.visible !== false && !(x.transparent && x.opacity === 0) && !(x.userData && (x.userData.fantasma365 || x.userData.asFantasma))); };
+    let best = null, bt = tMax;
+    for (const c of cand) {
+      if (c.t >= bt) break;   /* a caixa já começa depois do melhor impacto: nenhuma malha dela pode ganhar */
+      const top = tops.get(c.p.id); let tPreciso = null;
+      if (top) { const ms = []; top.traverse((m) => { if (m.isMesh && !m.isInstancedMesh && !(m.userData && (m.userData.fantasma365 || m.userData.semColisao === 'hitbox')) && desenha(m)) ms.push(m); });
+        if (ms.length) { const h = rc.intersectObjects(ms, false); tPreciso = h.length ? h[0].distance : -1; } }
+      const t = tPreciso == null ? (c.dentro ? -1 : c.t) : tPreciso; if (t >= 0 && t < bt) { bt = t; best = c.p; }
     }
     return best ? { p: best, t: bt } : null;
   }
@@ -11910,10 +12041,10 @@ class Engine3D {
       const agora = performance.now(), n = this._hoverScreenNdc, h = this._hov || (this._hov = { t: -1e9, x: NaN, y: NaN, z: NaN, a: NaN, b: NaN, nx: NaN, ny: NaN });
       const cx = camera && camera.x, cy = camera && camera.y, cz = camera && camera.z, ca = camera && camera.yaw, cb = camera && camera.pitch, nx = n ? n.x : null, ny = n ? n.y : null;
       const igual = cx === h.x && cy === h.y && cz === h.z && ca === h.a && cb === h.b && nx === h.nx && ny === h.ny;
-      const lento = (this._sb && this._sb.ms > 33);
+      const lento = (this._sb && this._sb.ms > 33) || this._ms378 > 33;
       /* [340ª] "Implemente novas otimização no 2D e no 3D para maior fluidez e desempenho": com a câmera andando e quadros rápidos a mira era refeita a CADA quadro (1,6 ms no IF-mapa). Config `miraIntervaloMs340`: 'auto' (padrão) = 33 ms em cenas com 1500 malhas clicáveis ou mais (30 testes por segundo, não se nota), 0 nas pequenas; ou um valor fixo em ms. */
       const mi340 = this._config.miraIntervaloMs340, min340 = (mi340 == null || mi340 === 'auto' || mi340 === '') ? ((this._pickMeshes && this._pickMeshes.length >= 1500) ? 33 : 0) : Math.max(0, Math.min(500, +mi340 || 0));
-      const espera = igual ? 250 : (lento ? Math.max(100, min340) : min340);
+      const espera = igual ? 250 : (lento ? Math.max(this._ms378 > 66 ? 260 : 100, min340) : min340);   /* [378ª] abaixo de 15 quadros por segundo: 4 vezes por segundo (a mira tomava 8 a 16 ms de cada quadro) */
       if (this._config.raycastEnabled && agora - h.t < espera && !this._hoverForcar) return;
       Object.assign(h, { t: agora, x: cx, y: cy, z: cz, a: ca, b: cb, nx, ny }); this._hoverForcar = false;
     }
@@ -12151,6 +12282,11 @@ class Engine3D {
     const THREE = this.THREE;
     const w = this._outlineCanvas.width, hgt = this._outlineCanvas.height;
     if (!w || !hgt) return;
+    /* [374ª F] "Sobre o objeto Parede, no 'Ver em 3D', ao apontar para uma parede que tem uma forma alterada, o contorno deve seguir essa forma. Por
+       exemplo, uma parede com uma inclinação em cima." — o contorno era o da CAIXA da parede (retângulo), qualquer que fosse a forma. Agora, para
+       parede, os vértices das malhas DELA (as que o 3D desenhou: com topo inclinado, perfil editado, recortes) são projetados na tela e o
+       contorno é a envoltória deles (poucas dezenas de vértices; o índice parede → malhas é refeito só quando a cena muda). */
+    if (hit.type === 'wall' && hit.ref && this._contornoParede374(hit.ref, camera, w, hgt)) return;
     const { half, rotY, shape, segments } = hit.obb;
     const c = Math.cos(rotY || 0), s = Math.sin(rotY || 0);
     const dir = cameraForward(camera);
@@ -12178,6 +12314,28 @@ class Engine3D {
     ctx.closePath();
     ctx.stroke();
     ctx.restore();
+  }
+
+  _contornoParede374(ref, camera, w, hgt) {
+    const THREE = this.THREE, PM = this._pickMeshes || [];
+    let C = this._paredeMalhas374;
+    if (!C || C.n !== PM.length || C.arr !== PM) { const map = new Map(); for (const m of PM) { const p = m && m.userData && m.userData.pick; if (p && p.type === 'wall' && p.ref) { let l = map.get(p.ref); if (!l) map.set(p.ref, l = []); l.push(m); } } C = this._paredeMalhas374 = { n: PM.length, arr: PM, map }; }
+    const ms = C.map.get(ref); if (!ms || !ms.length) return false;
+    const dir = cameraForward(camera), v = this._v374 || (this._v374 = new THREE.Vector3()), pts = []; let total = 0;
+    for (const m of ms) {
+      const g = m.geometry, P = g && g.attributes && g.attributes.position; if (!P) continue; total += P.count; if (total > 6000) return false;
+      m.updateMatrixWorld(); const M = m.matrixWorld;
+      for (let i = 0; i < P.count; i++) {
+        v.fromBufferAttribute(P, i).applyMatrix4(M);
+        if ((v.x - camera.x) * dir.x + (v.y - camera.y) * dir.y + (v.z - camera.z) * dir.z <= 0.05) return false;   /* vértice atrás da câmera: fica a caixa */
+        v.project(this.camera3); pts.push({ x: (v.x + 1) / 2 * w, y: (1 - v.y) / 2 * hgt });
+      }
+    }
+    if (pts.length < 3) return false;
+    const hull = this._convexHull2D(pts); if (hull.length < 3) return false;
+    const ctx = this._outlineCtx; ctx.save(); ctx.strokeStyle = 'rgba(255,242,117,0.85)'; ctx.lineWidth = Math.max(1, Math.min(2, w / 480)); ctx.setLineDash([5, 4]);
+    ctx.beginPath(); ctx.moveTo(hull[0].x, hull[0].y); for (let i = 1; i < hull.length; i++) ctx.lineTo(hull[i].x, hull[i].y); ctx.closePath(); ctx.stroke(); ctx.restore();
+    return true;
   }
 
   /** [22/09/2026] NOVO — pedido verbatim (retomado): "Sobre o pontilhado na
@@ -12558,7 +12716,7 @@ Engine3D._contagemGeometria = function (R) {
         c.v += Math.round(pos.count * frac) * inst;
         if (object && object.isMesh) {
           const f = (cnt / 3 | 0); c.f += f * inst; let a = geometry.userData && geometry.userData._arestas;
-          if (a == null) { c.aprox = true; a = Math.round(tot / 3 * 1.5); if (!geometry.userData._naFila && fila.length < 4000) { geometry.userData._naFila = true; fila.push(geometry); } }
+          if (a == null) { c.aprox = true; a = Math.round(tot / 3 * 1.5); if (!geometry.userData._naFila && fila.length < 4000) { geometry.userData._naFila = true; fila.push(geometry); if (!tFila) tFila = requestAnimationFrame(passo); } }
           c.a += Math.round(a * frac) * inst;
         } else if (object && (object.isLineSegments)) c.a += (cnt / 2 | 0) * inst; else if (object && object.isLine) c.a += Math.max(0, cnt - 1) * inst;
       } catch (e) { /* contagem nunca interrompe o desenho */ }
@@ -12566,8 +12724,8 @@ Engine3D._contagemGeometria = function (R) {
     return orig.apply(this, arguments);
   };
   /* arestas únicas: aos poucos, fora do desenho */
-  const passo = () => { const t0 = performance.now(); while (fila.length && performance.now() - t0 < 3) { const g = fila.shift(); const n = g.index ? g.index.count : (g.attributes.position ? g.attributes.position.count : 0); if (n > 900000) { g.userData._arestas = Math.round(n / 3 * 1.5); continue; } try { g.userData._arestas = Engine3D._arestasDe(g); } catch (e) { g.userData._arestas = 0; } } tFila = requestAnimationFrame(passo); };
-  tFila = requestAnimationFrame(passo); void tFila;
+  const passo = () => { const t0 = performance.now(); while (fila.length && performance.now() - t0 < 3) { const g = fila.shift(); const n = g.index ? g.index.count : (g.attributes.position ? g.attributes.position.count : 0); if (n > 900000 || (n > 90000 && !g.index) || n > 240000) { g.userData._arestas = Math.round(n / 3 * 1.5); g.userData._arestasAprox = true; continue; }   /* [364ª D] malha grande sem índice (chaves em texto) travava o quadro por centenas de ms: fica na conta aproximada */ try { g.userData._arestas = Engine3D._arestasDe(g); } catch (e) { g.userData._arestas = 0; } } tFila = fila.length ? requestAnimationFrame(passo) : 0; };   /* [378ª] só enquanto houver malha na fila: antes pedia um quadro para sempre, até depois de sair do 3D (60 por segundo na Tabela, achado pelo painel de testes) */
+  void passo;
 };
 /* [236ª] apresentação rápida (sem readPixels) ligada por padrão; ?readpixels=1 na URL usa o caminho antigo */
 Engine3D.apresentacaoRapida = !(typeof location !== 'undefined' && /[?&]readpixels=1/.test(location.search));

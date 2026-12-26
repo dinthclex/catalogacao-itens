@@ -20,17 +20,44 @@
   const ativo = () => !(window.MapConfig && MapConfig._cache && MapConfig._cache.hitFormato361 === false);
   const num = (v, d) => (v !== '' && v != null && Number.isFinite(+v) ? +v : d);
   const est = { paredesIgnoradas: 0, objetosIgnorados: 0, testes: 0 };
-  function comForma(w) { return w && ((w.alturaFim359 != null && w.alturaFim359 !== '' && Number.isFinite(+w.alturaFim359)) || num(w.baseIni360, 0) !== 0 || num(w.baseFim360, 0) !== 0 || (Array.isArray(w.aberturas359) && w.aberturas359.length)); }
+  const extra375 = (w) => !!(w && w.perfil375 && window.Paredes359 && Paredes359.temExtras375 && Paredes359.temExtras375(w));   /* [375ª] vértices a mais no topo/base */
+  function comForma(w) { return w && (extra375(w) || (w.alturaFim359 != null && w.alturaFim359 !== '' && Number.isFinite(+w.alturaFim359)) || num(w.baseIni360, 0) !== 0 || num(w.baseFim360, 0) !== 0 || (Array.isArray(w.aberturas359) && w.aberturas359.length)); }
   /** o ponto (mundo) cai no perfil da parede? */
   function dentroDoPerfil(eng, w, px, py, pz) {
     const md = eng.mapData || {}, aP = md.alturaPiso || 2.8, base = (w.piso || 0) * aP + (+w.elevacaoBase || 0), dx = w.x2 - w.x1, dz = w.y2 - w.y1, len = Math.hypot(dx, dz) || 1;
     const u = ((px - w.x1) * dx + (pz - w.y1) * dz) / len, y = py - base, f = Math.max(0, Math.min(1, u / len));
     const h0 = +w.height || 2.6, h1 = w.alturaFim359 != null && w.alturaFim359 !== '' && Number.isFinite(+w.alturaFim359) ? Math.max(0, +w.alturaFim359) : h0;
-    const b0 = num(w.baseIni360, 0), b1 = num(w.baseFim360, 0), baixo = b0 + (b1 - b0) * f, topo = h0 + (h1 - h0) * f;
+    const b0 = num(w.baseIni360, 0), b1 = num(w.baseFim360, 0), ex = extra375(w), baixo = ex ? Paredes359.em375(Paredes359.linha375(w, 'base'), f * len) : b0 + (b1 - b0) * f, topo = ex ? Paredes359.em375(Paredes359.linha375(w, 'topo'), f * len) : h0 + (h1 - h0) * f;
     if (y < baixo - 0.01 || y > topo + 0.01) return false;
     for (const a of (Array.isArray(w.aberturas359) ? w.aberturas359 : [])) { const t = num(a.t, 0), l = num(a.l, 0), ay = num(a.y, 0), ah = num(a.h, 0); if (Math.abs(u - t) <= l / 2 && y >= ay && y <= ay + ah) return false; }
     return true;
   }
+  /** [367ª] a caixa de mira da parede usava a Altura da ponta 1: numa parede que SOBE até a ponta 2, a parte acima dessa altura (até a Altura no
+   *  fim) não era acertada. Durante a busca, as paredes que sobem ficam com a maior altura (a caixa cobre a parede inteira); o perfil (abaixo)
+   *  descarta o que fica acima do topo inclinado. */
+  function alto(eng, fn, rej) {
+    const walls = (eng && eng.mapData && eng.mapData.walls) || [];
+    const maior = (w) => Math.max(w.alturaFim359 != null && w.alturaFim359 !== '' && Number.isFinite(+w.alturaFim359) ? +w.alturaFim359 : 0, extra375(w) ? Math.max(0, ...Paredes359.linha375(w, 'topo').map((q) => q[1])) : 0);
+    const L = walls.filter((w) => w && (w.alturaFim359 != null || w.perfil375) && maior(w) > (+w.height || 2.6) + 1e-4);
+    /* paredes já descartadas nesta busca: fora também da mira das paredes ASSADAS (que não consulta a exclusão) */
+    const F = rej && rej.size ? walls.filter((w) => w && rej.has('wall:' + w.id)) : [];
+    if (!L.length && !F.length) return fn();
+    const ant = L.map((w) => w.height); const alt375 = L.map(maior); L.forEach((w, i) => { w.height = alt375[i]; });
+    const antF = F.map((w) => [w.assado, w.visibility]); F.forEach((w) => { w.assado = undefined; w.visibility = false; });
+    try { return fn(); } finally { L.forEach((w, i) => { w.height = ant[i]; }); F.forEach((w, i) => { w.assado = antF[i][0]; w.visibility = antF[i][1]; if (w.assado === undefined) delete w.assado; if (w.visibility === undefined) delete w.visibility; }); }
+  }
+  /** [367ª] "o raycaster deve atingir apenas a malha do objeto, não sua hit box [...] quando passo o cursor acima de uma parede inclinada, a parede é
+   *  destacada. Não deveria" — o destaque da mira (hoverPick) e o clique (pickFromRay) aceitavam a CAIXA da parede: só pickParedeDoRaio conferia o
+   *  perfil. Agora os três conferem: o raio atravessa a caixa (entra e sai) e só vale se algum ponto desse trecho cai dentro do perfil
+   *  (topo inclinado, base das pontas, aberturas); assim a parede vista de cima, pelo topo inclinado, também é acertada onde ela existe. */
+  function paredeConfere(eng, r, o, d) {
+    const w = r.ref; if (!w || !comForma(w)) return true;
+    const t0 = Number.isFinite(+r.t) ? +r.t : null; if (t0 == null) return true;
+    const e = Math.max(0.02, +w.espessura || 0.12) * 2.5;   /* o raio percorre no máximo ~a espessura dentro da caixa (ou mais, se rasante) */
+    for (let i = 0; i <= 8; i++) { const t = t0 + e * i / 8; if (dentroDoPerfil(eng, w, o.x + d.x * t, o.y + d.y * t, o.z + d.z * t) && dentroDaEspessura(eng, w, o.x + d.x * t, o.z + d.z * t)) return true; }
+    return false;
+  }
+  function dentroDaEspessura(eng, w, px, pz) { const dx = w.x2 - w.x1, dz = w.y2 - w.y1, len = Math.hypot(dx, dz) || 1; const n = Math.abs(((px - w.x1) * dz - (pz - w.y1) * dx) / len); return n <= Math.max(0.02, +w.espessura || 0.12) / 2 + 0.01; }
   /** tenta de novo excluindo quem foi descartado (sem mexer na exclusão do próprio motor) */
   function comExclusoes(eng, fn) {
     const rej = new Set(), iso = eng._isPickExcluded, propria = Object.prototype.hasOwnProperty.call(eng, '_isPickExcluded');
@@ -50,19 +77,21 @@
     const pp0 = E.pickParedeDoRaio;
     E.pickParedeDoRaio = function (o, d) {
       if (!ativo()) return pp0.call(this, o, d);
-      return comExclusoes(this, (rej) => { for (let k = 0; k < 8; k++) { const r = pp0.call(this, o, d); if (!r || !r.hit || !comForma(r.hit.ref)) return r; const t = r.t, px = o.x + d.x * t, py = o.y + d.y * t, pz = o.z + d.z * t; if (dentroDoPerfil(this, r.hit.ref, px, py, pz)) return r; est.paredesIgnoradas++; rej.add('wall:' + r.hit.ref.id); } return null; });
+      return comExclusoes(this, (rej) => { for (let k = 0; k < 8; k++) { const r = alto(this, () => pp0.call(this, o, d), rej); if (!r || !r.hit || !comForma(r.hit.ref)) return r; if (paredeConfere(this, { ref: r.hit.ref, t: r.t }, o, d)) return r; est.paredesIgnoradas++; rej.add('wall:' + r.hit.ref.id); } return null; });
     };
     const pf0 = E.pickFromRay;
     E.pickFromRay = function (o, d) {
-      if (!ativo() || (this._config && this._config.raycastPrecision === 'pixelperfect')) return pf0.call(this, o, d);
-      return comExclusoes(this, (rej) => { for (let k = 0; k < 6; k++) { const r = pf0.call(this, o, d); if (!r || r.type !== 'object') return r; if (confereObjeto(this, r, o, d)) return r; est.objetosIgnorados++; rej.add(r.type + ':' + r.id); } return null; });
+      if (!ativo()) return pf0.call(this, o, d);
+      const pp = this._config && this._config.raycastPrecision === 'pixelperfect';   /* [367ª] pixel perfect: as paredes ASSADAS são caixas (_pickParedesAssadas) — conferidas também */
+      return comExclusoes(this, (rej) => { for (let k = 0; k < 6; k++) { const r = alto(this, () => pf0.call(this, o, d), rej); if (!r) return r; if (r.type === 'wall') { if (paredeConfere(this, r, o, d)) return r; est.paredesIgnoradas++; rej.add('wall:' + (r.id != null ? r.id : r.ref && r.ref.id)); continue; } if (r.type !== 'object' || pp) return r; if (confereObjeto(this, r, o, d)) return r; est.objetosIgnorados++; rej.add(r.type + ':' + r.id); } return null; });
     };
     if (E.hoverPick) {
       const hp0 = E.hoverPick;
       E.hoverPick = function (camera, ray0) {
-        if (!ativo() || (this._config && this._config.raycastPrecision === 'pixelperfect')) return hp0.call(this, camera, ray0);
+        if (!ativo()) return hp0.call(this, camera, ray0);
+        const pp = this._config && this._config.raycastPrecision === 'pixelperfect';
         const ray = ray0 || (this.centerRay ? this.centerRay(camera) : null); if (!ray) return hp0.call(this, camera, ray0);
-        return comExclusoes(this, (rej) => { for (let k = 0; k < 4; k++) { const r = hp0.call(this, camera, ray); if (!r || r.type !== 'object') return r; if (confereObjeto(this, r, ray.origin, ray.dir)) return r; rej.add(r.type + ':' + r.id); } return null; });
+        return comExclusoes(this, (rej) => { for (let k = 0; k < 6; k++) { const r = alto(this, () => hp0.call(this, camera, ray), rej); if (!r) return r; if (r.type === 'wall') { if (paredeConfere(this, r, ray.origin, ray.dir)) return r; est.paredesIgnoradas++; rej.add('wall:' + (r.id != null ? r.id : r.ref && r.ref.id)); continue; } if (r.type !== 'object' || pp) return r; if (confereObjeto(this, r, ray.origin, ray.dir)) return r; rej.add(r.type + ':' + r.id); } return null; });
       };
     }
     return true;
@@ -79,5 +108,5 @@
   }
   (function tentar(n) { if (!instalar() && n < 200) setTimeout(() => tentar(n + 1), 300); })(0);
   setInterval(opcao, 800);
-  window.HitFormato361 = { comForma, dentroDoPerfil, est, ativo };
+  window.HitFormato361 = { comForma, dentroDoPerfil, paredeConfere, alto, est, ativo };
 })();

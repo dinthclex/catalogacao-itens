@@ -151,13 +151,16 @@
         <label title="Distância máxima entre suportes (m)" style="display:inline-flex;gap:4px;align-items:center;font-size:12px">a cada <input type="number" step="0.1" min="0.5" max="3" id="${pre}-esp" value="${E.rota.espacamento}" style="width:52px"> m</label>
         <span class="map2d-toolctx-info" style="font-size:11px">✏️ ${this.sessao.ativa ? (this.sessao.pts.length ? this.sessao.pts.length + ' ponto(s) · ' : '') + 'clique ponto a ponto · + / − altura · V sobe/desce · Enter, Esc ou duplo clique finalizam · Backspace desfaz' : 'clique na grade para começar a rota'}</span>`;
       } else h += `<span class="map2d-toolctx-info" style="font-size:11px">clique para colocar a peça avulsa</span>`;
+      // [377ª] encaixar uma peça na outra, boca com boca (ct-montar-377.js)
+      if (window.CTMontar377) h += `<button type="button" class="btn secondary sm" id="${pre}-montar" title="Escolher as peças numa barra e encaixar uma na outra, com subidas, descidas, andares e suportes">🧩 Montar peça por peça</button>`;
       return h + '</span>';
     },
     ligarCabecalho(raiz, chave, pre = 'ctx-ct', aoMudar) {
       const fam = this.familia(chave), E = CTS().ESTADO; if (fam === 'fixacao') return;
       if (this.ehTubo(chave)) { window.CTTubos.ligarCabecalho(raiz, fam, E, pre, aoMudar, this.sessao); return; }   // [149ª]
       const q = (s) => raiz.querySelector('#' + pre + '-' + s), para = (el) => ['click', 'mousedown', 'keydown', 'pointerdown'].forEach((ev) => el && el.addEventListener(ev, (e) => e.stopPropagation()));
-      ['sub', 'med', 'alt', 'fix', 'esp', 'curvas', 'sup'].forEach((k) => para(q(k)));
+      ['sub', 'med', 'alt', 'fix', 'esp', 'curvas', 'sup', 'montar'].forEach((k) => para(q(k)));
+      q('montar')?.addEventListener('click', (e) => { e.stopPropagation(); if (/^v3d/.test(pre)) CTMontar377.abrir3D(null, fam); else CTMontar377.abrir2D(null, fam); });   // [377ª]
       q('curvas')?.addEventListener('change', (e) => { E[fam].curvas = e.target.value; if (aoMudar) aoMudar('curvas'); });
       q('sup')?.addEventListener('change', (e) => { E.rota.suporte = e.target.value; if (aoMudar) aoMudar('sup'); });
       q('sub')?.addEventListener('change', (e) => { const lista = CAT.medidasDe(fam, e.target.value); E[fam].subtipo = e.target.value; if (lista.indexOf(E[fam].medida) < 0) E[fam].medida = lista[0]; if (fam === 'canaleta') E[fam].tampa = e.target.value === 'lisa'; if (aoMudar) aoMudar('sub'); });
@@ -222,6 +225,7 @@
     },
     _verticesExistentes(map, fam) {
       const out = []; ((map && map.objects) || []).forEach((o) => { if (CTS().ehRota(o.tipo) && CTS().familiaDe(o.tipo) === fam) CTS().pontosMundo(o).forEach((p) => out.push([p.x, p.z, p.y])); });
+      try { if (window.CTMontarN && CTMontarN.FAMILIAS.includes(fam) && map) CTMontarN.rede(map, fam).forEach((b) => { if (!b.com && !b.rota) out.push([b.p[0], b.p[2], b.p[1]]); }); } catch (_) { /* sem peças */ }   // [377ª] a rota também começa e termina nas bocas das peças montadas
       return out;
     },
     _mundoDoEvento2D(mv, e) {

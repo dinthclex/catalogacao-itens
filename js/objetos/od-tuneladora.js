@@ -34,7 +34,8 @@
     P.cilDeitado(R * 0.975, Ls * 0.25, 'x', xs0 - Ls * 0.875, R, 0, aco, { seg: 40 });
     [xs0 - 0.05, xs0 - Ls * 0.42, xs0 - Ls * 0.75].forEach((x) => P.toro(R * 0.995, Math.max(0.06, D * 0.012), x, R, 0, escuro, { ry: Math.PI / 2, seg: 40 }));
     /* faixa de identificação e escotilhas no escudo frontal */
-    [-1, 1].forEach((sg) => { P.caixa(Ls * 0.3, D * 0.07, 0.04, xs0 - Ls * 0.2, R + R * 0.55, sg * R * 0.84, verde, { rx: sg * 0.58 }); P.cilDeitado(D * 0.06, 0.06, 'z', xs0 - Ls * 0.32, R * 0.55, sg * R * 0.995, escuro); });
+    [-1, 1].forEach((sg) => { P.caixa(Ls * 0.3, D * 0.07, 0.04, xs0 - Ls * 0.2, R + R * 0.55, sg * R * 0.84, verde, { rx: sg * 0.58 }); P.cilDeitado(D * 0.06, 0.2, 'z', xs0 - Ls * 0.32, R, sg * R * 0.985, escuro); });   /* [378ª] escotilha rente ao casco (estava 38 cm para fora dele) */
+    P.cilDeitado(R * 0.5, 0.34, 'x', xF - 0.88, R, 0, escuro, { seg: 24 });   /* rolamento principal: liga a cabeça ao escudo */
     /* CABEÇA DE CORTE (grupo próprio: gira no eixo X) */
     P.sub(xF - 0.45, R, 0, { parte: 'cabeca', gira: opc.girar ? { eixo: 'x', vel: 0.45 } : null }, (Q) => {
       Q.cilDeitado(R * 0.985, 0.7, 'x', 0, 0, 0, escuro, { seg: 40 });
@@ -51,7 +52,7 @@
     });
     /* aduelas (anéis de concreto) saindo da cauda */
     const xT = xs0 - Ls;
-    if (opc.aneis) for (let k = 0; k < 3; k++) { const x = xT - 0.75 - k * 1.5; P.add(new K.T.CylinderGeometry(R * 0.93, R * 0.93, 1.42, 40, 1, true), conc, x, R, 0, { rz: Math.PI / 2 }); P.toro(R * 0.93, 0.05, x - 0.73, R, 0, K.pintado(0x6f7174), { ry: Math.PI / 2, seg: 40 }); }
+    if (opc.aneis) for (let k = 0; k < 3; k++) { const x = xT - 0.75 - k * 1.5; P.torno([[R * 0.88, 0], [R * 0.93, 0], [R * 0.93, 1.5], [R * 0.88, 1.5], [R * 0.88, 0]], x + 0.78, R, 0, conc, { rz: Math.PI / 2, seg: 40 });   /* [378ª] com espessura: a aduela era uma casca só de fora e sumia vista por trás */ P.toro(R * 0.93, 0.05, x - 0.73, R, 0, K.pintado(0x6f7174), { ry: Math.PI / 2, seg: 40 }); }
     /* GANTRY (trem de apoio) sobre trilhos */
     if (Lg > 0) {
       const gw = Math.min(D * 0.62, 6.4), gh = Math.min(D * 0.58, 5.4), x0 = xT - (opc.aneis ? 4.6 : 0.6), nC = Math.max(1, Math.round(Lg / 9)), Lc = Lg / nC;
@@ -66,13 +67,14 @@
         P.caixa(Lc - 0.4, 0.12, gw - 0.2, xc, yD, 0, aco);   /* piso do vagão */
         const eq = i % 3;
         if (eq === 0) { P.caixa(2.2, 1.5, gw * 0.42, xc - Lc * 0.2, yD + 0.81, -gw * 0.22, verde); P.caixa(1.4, 1.1, gw * 0.3, xc + Lc * 0.22, yD + 0.61, gw * 0.24, vermelho); }   /* transformador e bombas */
-        else if (eq === 1) { P.cilDeitado(Math.min(0.75, gw * 0.13), Lc * 0.55, 'x', xc, yD + 0.85, -gw * 0.2, branco, { seg: 16 }); P.cilDeitado(Math.min(0.75, gw * 0.13), Lc * 0.55, 'x', xc, yD + 0.85, gw * 0.2, branco, { seg: 16 }); }   /* tanques de argamassa */
+        else if (eq === 1) { const rq = Math.min(0.75, gw * 0.13); [-1, 1].forEach((sg) => { P.cilDeitado(rq, Lc * 0.55, 'x', xc, yD + 0.1 + rq, sg * gw * 0.2, branco, { seg: 16 }); [-1, 1].forEach((sx) => P.caixa(0.2, rq * 0.6, rq * 1.5, xc + sx * Lc * 0.18, yD + 0.06 + rq * 0.3, sg * gw * 0.2, escuro)); }); }   /* [378ª] nos berços */    /* tanques de argamassa */
         else { P.caixa(Lc * 0.5, 1.9, gw * 0.5, xc, yD + 1.0, 0, K.pintado(0x64748b)); P.caixa(Lc * 0.5 + 0.04, 0.5, 0.04, xc, yD + 1.4, gw * 0.25 + 0.02, K.vidro ? K.vidro(0x9ec5d8, 0.5) : branco); }   /* cabine de comando */
-        P.cilDeitado(0.16, gw - 0.6, 'z', xc, yP + gh + 0.2, 0, escuro, { seg: 8 });   /* rolete da correia */
+        P.cilDeitado(0.16, gw - 0.2, 'z', xc, yP + gh + 0.2, 0, escuro, { seg: 8 });   /* rolete da correia */
+        { const rd = Math.min(0.55, D * 0.07); [-0.3, 0.3].forEach((u) => { P.caixa(0.14, 0.14, gw, xc + Lc * u, yP + gh + 0.2, 0, amarelo); P.caixa(0.1, 0.87 - rd, 0.1, xc + Lc * u, yP + gh + 0.25 + (0.87 - rd) / 2, gw * 0.28, amarelo); }); }   /* [378ª] travessas e pés do duto de ventilação (pairava sobre o vagão) */
       }
       P.caixa(Lg + Ls * 0.7, 0.16, Math.min(1.1, gw * 0.2), x0 - Lg / 2 + Ls * 0.35, yP + gh + 0.4, 0, borr);   /* correia transportadora */
       P.cilDeitado(Math.min(0.55, D * 0.07), Lg, 'x', x0 - Lg / 2, yP + gh + 1.1, gw * 0.28, K.pintado(0xf5d90a), { seg: 14 });   /* duto de ventilação */
-      for (let x = x0 - 4; x > x0 - Lg; x -= 9) P.caixa(0.6, 0.08, 0.3, x, yP + gh - 0.18, 0, K.emissor ? K.emissor(0xfff3c4, 1.5) : branco);   /* luzes */
+      for (let x = x0 - 4; x > x0 - Lg; x -= 9) { P.caixa(0.6, 0.08, 0.3, x, yP + gh - 0.18, 0, K.emissor ? K.emissor(0xfff3c4, 1.5) : branco); [-0.25, 0.25].forEach((d) => P.cil(0.012, 0.012, 0.47, x + d, yP + gh + 0.09, 0, K.metal(0x6b7280, 0.5), { seg: 5 })); }   /* luzes — [378ª] penduradas na correia transportadora */
     }
     return { R, Ls, Lg, comprimento: (xF + 0.1) - (xT - (Lg > 0 ? Lg + (opc.aneis ? 4.6 : 0.6) : 0)) };
   }

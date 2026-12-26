@@ -34,8 +34,8 @@
   /* ═════════ ÁRVORE ═════════ */
   /** cone de galhos: anel de "pontas" (raio alterna) — ConeGeometry com os vértices da borda puxados para dentro/fora */
   function coneGalhos(T, r, h, n, seed) {
-    const g = new T.ConeGeometry(r, h, n * 2, 2, true), p = g.attributes.position, R = rnd(seed);
-    for (let i = 0; i < p.count; i++) { const y = p.getY(i); if (y < -h / 2 + 1e-4) { const x = p.getX(i), z = p.getZ(i), a = Math.atan2(z, x), k = (Math.round(a / (TAU / (n * 2))) % 2 === 0 ? 1.0 : 0.78) * (0.92 + R() * 0.16); p.setXYZ(i, Math.cos(a) * r * k, y - (k > 0.9 ? 0.04 * h : 0), Math.sin(a) * r * k); } }
+    const g = new T.ConeGeometry(r, h, n * 2, 1, false), p = g.attributes.position, R = rnd(seed), alt = [];   /* [378ª] com o lado de baixo (sumia olhando de baixo) e um anel a menos: os mesmos triângulos */
+    for (let i = 0; i < p.count; i++) { const y = p.getY(i); if (y < -h / 2 + 1e-4) { const x = p.getX(i), z = p.getZ(i); if (Math.hypot(x, z) < 1e-6) { p.setY(i, y + h * 0.3); continue; } const a = Math.atan2(z, x), qi = ((Math.round(a / (TAU / (n * 2))) % (n * 2)) + n * 2) % (n * 2), k = alt[qi] || (alt[qi] = (qi % 2 === 0 ? 1.0 : 0.78) * (0.92 + R() * 0.16)); p.setXYZ(i, Math.cos(a) * r * k, y - (k > 0.9 ? 0.04 * h : 0), Math.sin(a) * r * k); } }
     g.computeVertexNormals(); return g;
   }
   function arvore(P, c, s) {
@@ -46,19 +46,21 @@
     if (s.vaso) { P.cil(0.2, 0.15, 0.28, 0, 0.14, 0, K.plastico(0x8a3b23, 0.7), { seg: 16 }); P.cil(0.19, 0.19, 0.02, 0, 0.27, 0, K.plastico(0x3b2a1e, 0.95), { seg: 16 }); P.cil(0.05, 0.06, 0.25, 0, 0.36, 0, K.madeira(0x5a3d26), { seg: 8 }); }
     else if (s.mesa) { P.cil(0.08, 0.09, 0.05, 0, 0.025, 0, K.plastico(0xb22222, 0.5), { seg: 14 }); P.cil(0.012, 0.012, 0.1, 0, 0.08, 0, K.metal(0x3a3b3d, 0.4), { seg: 6 }); }
     else { const pe = K.metal(0x2b2c2e, 0.45); for (let i = 0; i < 3; i++) { const a = i * TAU / 3; P.caixa(0.32, 0.02, 0.025, Math.cos(a) * 0.14, 0.012, Math.sin(a) * 0.14, pe, { ry: -a }); } P.cil(0.018, 0.018, base + 0.25, 0, (base + 0.25) / 2, 0, pe, { seg: 8 }); }
-    if (s.natural) P.cil(0.035, 0.05, hCopa * 0.5, 0, base + hCopa * 0.25, 0, K.madeira(0x5a3d26), { seg: 8 });
+    /* [378ª] o tronco vai até a ponteira: as camadas de galhos de cima não se apoiavam em nada */
+    if (s.natural) P.cil(0.008, 0.05, hCopa + 0.05, 0, base + (hCopa + 0.05) / 2, 0, K.madeira(0x5a3d26), { seg: 8 }); else P.cil(s.mesa ? 0.003 : 0.006, s.mesa ? 0.008 : 0.016, hCopa + 0.05, 0, base + (hCopa + 0.05) / 2, 0, K.metal(0x2b2c2e, 0.45), { seg: 6 });
     /* camadas de galhos (de baixo para cima) */
-    const nC = s.mesa ? 4 : Math.max(5, Math.round(hCopa / 0.26)), Rr = rnd(354 + nC);
+    const nC = s.mesa ? 4 : Math.max(5, Math.round(hCopa / 0.26)), Rr = rnd(354 + nC), pontas = [];
     for (let i = 0; i < nC; i++) {
       const f = i / nC, rC = R * (1 - f * 0.92) * (s.natural ? 0.9 + Rr() * 0.2 : 1), hC = hCopa / nC * 1.75, y = base + hCopa * f + hC / 2 + 0.05;
-      P.add(coneGalhos(T, rC, hC, s.natural ? 7 : 9, 31 * i + 7), i % 2 ? verde2 : verde, 0, y, 0, { ry: i * 0.37 });
+      const gG = coneGalhos(T, rC, hC, s.natural ? 7 : 9, 31 * i + 7); { const p = gG.attributes.position, ry = i * 0.37, vis = new Set(); for (let k = 0; k < p.count; k++) { const X = p.getX(k), Z = p.getZ(k); if (Math.hypot(X, Z) < rC * 0.9 || p.getY(k) > 0) continue; const c0 = Math.round(Math.atan2(Z, X) * 50); if (vis.has(c0)) continue; vis.add(c0); pontas.push([X * Math.cos(ry) + Z * Math.sin(ry), y + p.getY(k), Z * Math.cos(ry) - X * Math.sin(ry)]); } }   /* [378ª] pontas dos galhos: é nelas que as bolas se penduram */
+      P.add(gG, i % 2 ? verde2 : verde, 0, y, 0, { ry: i * 0.37 });
       if (s.nevada) P.add(coneGalhos(T, rC * 0.985, hC * 0.12, 9, 31 * i + 7), neve, 0, y - hC * 0.44, 0, { ry: i * 0.37 });
     }
     P.cil(0.002, 0.012, 0.16, 0, base + hCopa + 0.08, 0, verde, { seg: 6 });   /* ponteira */
     /* bolas coloridas: 4 materiais (cores sortidas) ou um só, espalhadas na superfície do cone, em espiral */
     if (en.bolas) {
       const n = Math.round((s.mesa ? 12 : 26) * hCopa / 1.5) + 6, um = o.corBolas354 ? hexN(o.corBolas354, 0xd62828) : null, mats = (um != null ? [um] : CORES).map((cc) => K.metal ? K.metal(cc, 0.25) : K.plastico(cc, 0.2)), rb = s.mesa ? 0.018 : 0.03;
-      for (let i = 0; i < n; i++) { const f = 0.08 + 0.84 * (i / n), a = i * 2.4, rr = R * (1 - f * 0.92) * 0.86, y = base + hCopa * f + 0.05; P.esfera(rb, Math.cos(a) * rr, y, Math.sin(a) * rr, mats[i % mats.length], { seg: 8, segV: 6 }); }
+      for (let i = 0; i < n && pontas.length; i++) { const q = pontas[Math.floor((i + 0.5) / n * pontas.length) % pontas.length]; P.esfera(rb, q[0] * 0.95, q[1] - rb * 0.72, q[2] * 0.95, mats[i % mats.length], { seg: 8, segV: 6 }); }   /* [378ª] uma bola por ponta de galho (eram espalhadas numa espiral e parte flutuava) */
     }
     if (en.estrela) {
       const sh = new T.Shape(), ro = s.mesa ? 0.05 : 0.1, ri = ro * 0.45; for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + i * TAU / 10, rr = i % 2 ? ri : ro; if (i) sh.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); else sh.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); } sh.closePath();
@@ -66,7 +68,7 @@
     }
     if (en.presentes && !s.mesa) {
       const Rp = rnd(77), cores = [[0xc0392b, 0xf1c40f], [0x2563eb, 0xffffff], [0x16a34a, 0xdc2626], [0x7c3aed, 0xfde68a], [0xf59e0b, 0x16a34a]];
-      for (let i = 0; i < 5; i++) { const a = i * TAU / 5 + 0.4, d = R * 0.55 + Rp() * R * 0.25, w = 0.16 + Rp() * 0.14, h = 0.1 + Rp() * 0.14, x = Math.cos(a) * d, z = Math.sin(a) * d, [cp, cf] = cores[i];
+      for (let i = 0; i < 5; i++) { const a = i * TAU / 5 + 0.4, d = R * 0.74 + Rp() * R * 0.14, w = 0.16 + Rp() * 0.14, h = 0.1 + Rp() * 0.14, x = Math.cos(a) * d, z = Math.sin(a) * d, [cp, cf] = cores[i];
         P.caixa(w, h, w * (0.8 + Rp() * 0.4), x, h / 2, z, K.plastico(cp, 0.6), { ry: a });
         P.caixa(w + 0.004, h + 0.004, 0.02, x, h / 2, z, K.plastico(cf, 0.4), { ry: a }); P.caixa(0.02, h + 0.004, w + 0.004, x, h / 2, z, K.plastico(cf, 0.4), { ry: a });   /* fita */
         P.toro(0.03, 0.008, x, h + 0.012, z, K.plastico(cf, 0.4), { seg: 10, segT: 5, rx: Math.PI / 2 }); }
@@ -106,11 +108,11 @@
     const { T, K, obj, H } = c, o = obj || {}, pts = trajeto(c, s, o), N = Math.max(10, Math.min(400, +o.piscaQtd354 || s.n || 100));
     const curva = new T.CatmullRomCurve3(pts.map((p) => new T.Vector3(p[0], p[1], p[2]))), L = curva.getLength();
     /* fio (verde de pisca, Ø 4 mm, poucos lados) */
-    P.add(new T.TubeGeometry(curva, Math.min(300, Math.max(40, Math.round(L * 12))), s.mangueira ? 0.006 : 0.002, s.mangueira ? 6 : 4, false), s.mangueira ? K.vidro ? K.vidro(0xe8f2f6, 0.35) : K.plastico(0xe8f2f6) : K.plastico(0x1f5e2e, 0.6), 0, 0, 0);
+    P.add(!s.mangueira && window.Cabos378 ? Cabos378.tubo(T, curva, Math.min(300, Math.max(40, Math.round(L * 12))), 0.002, 4) /* [378ª] fio no desenho simples dos cabos */ : new T.TubeGeometry(curva, Math.min(300, Math.max(40, Math.round(L * 12))), s.mangueira ? 0.006 : 0.002, s.mangueira ? 6 : 4, false), s.mangueira ? K.vidro ? K.vidro(0xe8f2f6, 0.35) : K.plastico(0xe8f2f6) : K.plastico(0x1f5e2e, 0.6), 0, 0, 0);
     /* rabicho com o plugue: da 1ª ponta até o chão (−elevação do objeto), para ligar na tomada */
     const p0 = pts[0], yChao = -((typeof o.elevacao === 'number') ? o.elevacao : 0);
     const rab = new T.CatmullRomCurve3([new T.Vector3(p0[0], p0[1], p0[2]), new T.Vector3(p0[0] - 0.1, (p0[1] + yChao) / 2, p0[2] + 0.05), new T.Vector3(p0[0] - 0.15, yChao + 0.03, p0[2] + 0.1), new T.Vector3(p0[0] - 0.45, yChao + 0.005, p0[2] + 0.12)]);
-    P.add(new T.TubeGeometry(rab, 24, 0.0025, 4, false), K.plastico(0x1f5e2e, 0.6), 0, 0, 0);
+    P.add((window.Cabos378 ? Cabos378.tubo(T, rab, 24, 0.0025, 4) : new T.TubeGeometry(rab, 24, 0.0025, 4, false)), K.plastico(0x1f5e2e, 0.6), 0, 0, 0);
     P.caixa(0.03, 0.02, 0.05, p0[0] - 0.47, yChao + 0.012, p0[2] + 0.12, K.plastico(0x1f5e2e, 0.6)); [-1, 1].forEach((k) => P.cilDeitado(0.002, 0.02, 'x', p0[0] - 0.495, yChao + 0.012, p0[2] + 0.12 + k * 0.008, K.metal(0xd4b26a, 0.3)));   /* plugue de 2 pinos */
     /* lâmpadas: 4 grupos (um material sem luz por grupo) */
     const mats = [0, 1, 2, 3].map((i) => new T.MeshBasicMaterial({ color: CORES_PISCA[i] }));
@@ -119,7 +121,7 @@
     const porGrupo = [[], [], [], []];
     for (let i = 0; i < N; i++) {
       const t = (i + 0.5) / N, p = curva.getPointAt(t);
-      if (cascata) { const fios = 6, comp = (0.25 + ((i * 37) % 10) / 10 * (H * 0.8)); for (let k = 1; k <= fios && k * 0.1 < comp; k++) porGrupo[(i + k) % 4].push([p.x, p.y - k * comp / fios, p.z]); }
+      if (cascata) { const fios = 6, comp = (0.25 + ((i * 37) % 10) / 10 * (H * 0.8)); let ult = 0; for (let k = 1; k <= fios && k * 0.1 < comp; k++) { ult = k * comp / fios; porGrupo[(i + k) % 4].push([p.x, p.y - ult, p.z]); } if (ult) P.caixa(0.0022, ult, 0.0022, p.x, p.y - ult / 2, p.z, K.plastico(0x1f5e2e, 0.6), { semArred: true }); }   /* [378ª] o fio que desce com as lâmpadas (elas flutuavam) */
       else porGrupo[i % 4].push([p.x, p.y, p.z]);
     }
     porGrupo.forEach((L2, gi) => { if (!L2.length) return; const im = new T.InstancedMesh(geoL, mats[gi], L2.length), m4 = new T.Matrix4(); L2.forEach((q, k) => { m4.makeTranslation(q[0], q[1], q[2]); im.setMatrixAt(k, m4); }); im.instanceMatrix.needsUpdate = true; im.frustumCulled = false; grp.add(im); });

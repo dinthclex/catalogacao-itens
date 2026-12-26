@@ -53,7 +53,7 @@
     return out;
   };
   const DESENHOS = {
-    quadriculado9: { rotulo: 'Quadriculado 3 × 3 (9 furos) — o das fotos, 30 × 30 × 8 cm', w: 0.30, h: 0.30, d: 0.08, furos: grade(3, 3, 0.018, 0.015) },
+    quadriculado9: { rotulo: 'Quadriculado 3 × 3 (9 furos), 30 × 30 × 8 cm', w: 0.30, h: 0.30, d: 0.08, furos: grade(3, 3, 0.018, 0.015) },
     quadriculado16: { rotulo: 'Quadriculado 4 × 4 (16 furos) — 40 × 40 × 7 cm', w: 0.40, h: 0.40, d: 0.07, furos: grade(4, 4, 0.018, 0.012) },
     um_furo: { rotulo: 'Quadriculado 1 furo — 20 × 20 × 6,5 cm', w: 0.20, h: 0.20, d: 0.065, furos: grade(1, 1, 0.025, 0) },
     circulos: { rotulo: 'Círculos 2 × 2 ("bolinha") — 25 × 25 × 7 cm', w: 0.25, h: 0.25, d: 0.07,
@@ -202,7 +202,7 @@
     return '<div id="cob-sec" style="display:flex;flex-direction:column;gap:2px">'
       + '<label class="map-panel-field" title="' + (t6 ? 'Como o tijolo de 6 furos é assentado: deitado (face lisa de 19 × 9 cm) ou com os furos para fora (face de 14 × 9 com os 6 furos — passa ar e luz)' : 'Desenho do bloco vazado (os furos atravessam o bloco: passam luz e vista)') + '"><span>' + (t6 ? 'Disposição do tijolo' : 'Desenho do cobogó') + '</span><select id="cob-des">' + ops + '</select></label>'
       + '<label class="map-panel-field" title="Espessura da junta de argamassa entre os blocos (0 = blocos encostados)"><span>Junta (cm)</span><input type="number" id="cob-junta" min="0" max="6" step="0.1" value="' + +(s.junta * 100).toFixed(2) + '"></label>'
-      + '<label class="map-panel-field" style="flex-direction:row;align-items:center;gap:6px" title="Cor da junta (nas fotos, cinza-escuro)"><span style="flex:1">Cor da junta</span><input type="color" id="cob-cor-junta" value="' + (c.corJunta || (t6 ? '#b8b0a4' : COR_JUNTA)) + '"></label>'
+      + '<label class="map-panel-field" style="flex-direction:row;align-items:center;gap:6px" title="Cor da junta (padrão: cinza-escuro)"><span style="flex:1">Cor da junta</span><input type="color" id="cob-cor-junta" value="' + (c.corJunta || (t6 ? '#b8b0a4' : COR_JUNTA)) + '"></label>'
       + '<div style="font-size:11px;opacity:.75">Bloco de ' + Math.round(s.des.w * 1000) / 10 + ' × ' + Math.round(s.des.h * 1000) / 10 + ' × ' + Math.round(s.des.d * 1000) / 10 + ' cm · esta parede: ≈ ' + G.nx + ' × ' + G.ny + ' blocos (o bloco se ajusta para fechar o trecho sem sobra; portas e janelas cortam o vão normalmente). A "Cor" abaixo tinge os blocos.</div>'
       + '</div>';
   }
@@ -230,7 +230,7 @@
   }
 
   // ═══════════════════════════════════════ TESOURA DE TELHADO ═══════════════════════════════════════
-  const TIPOS_TES = { simples: 'Tesoura simples (pendural e escoras)', howe: 'Howe', pratt: 'Pratt', fink: 'Fink ("W")', paralela: 'Banzos paralelos (como na foto)' };
+  const TIPOS_TES = { simples: 'Tesoura simples (pendural e escoras)', howe: 'Howe', pratt: 'Pratt', fink: 'Fink ("W")', paralela: 'Banzos paralelos' };
   const PAD_TES = { paineis: 0, hBanzo: 0.16, hLinha: 0, hAlma: 0.12, beiral: 0, cobreJuntas: true, banzoDuplo: false, tabua: 0.025 };
   const PAD_TES_MOD = { simples: { hBanzo: 0.12, hAlma: 0.12 }, paralela: { hBanzo: 0.10, hAlma: 0.07, banzoDuplo: true, cobreJuntas: false } };
   const tesCfg = (o) => { const m = (o && o.modelo) || 'paralela'; return Object.assign({}, PAD_TES, PAD_TES_MOD[m] || {}, (o && o.tesoura) || {}); };
@@ -359,7 +359,7 @@
       howe: md('howe', 'Tesoura Howe — montantes e diagonais para a cumeeira (vão 6 m, 30 %, banzos 6 × 16, almas 6 × 12 cm)', 'A mais usada no Brasil em telhados de madeira', 6.0, Math.atan(0.30) * 180 / Math.PI, 0.16, 0.16, 0.06, 2.6),
       pratt: md('pratt', 'Tesoura Pratt — montantes e diagonais para fora (vão 6 m, 30 %, banzos 6 × 16, almas 6 × 12 cm)', 'Diagonais tracionadas, montantes comprimidos', 6.0, Math.atan(0.30) * 180 / Math.PI, 0.16, 0.16, 0.06, 2.6),
       fink: md('fink', 'Tesoura Fink ("W") — almas em W, sem montantes (vão 8 m, 30 %, banzos 6 × 16, almas 6 × 12 cm)', 'Pernas apoiadas no 1/4, linha dividida em terços', 8.0, Math.atan(0.30) * 180 / Math.PI, 0.16, 0.16, 0.06, 2.6),
-      paralela: md('paralela', 'Treliça de banzos paralelos — tábuas duplas, montantes e diagonais (como na foto: vão 4 m, 40 cm de altura)', 'Para telhas de fibrocimento com pouca inclinação (≥ 5°)', 4.0, 0, 0.10, 0.10, 0.102, 2.6, 0.40),
+      paralela: md('paralela', 'Treliça de banzos paralelos — tábuas duplas, montantes e diagonais (vão 4 m, 40 cm de altura)', 'Para telhas de fibrocimento com pouca inclinação (≥ 5°)', 4.0, 0, 0.10, 0.10, 0.102, 2.6, 0.40),
     },
     painelExtra: (obj) => {
       const s = tesCfg(obj), tipo = obj.modelo || 'paralela', m = (window.ObjDet.REG['tesoura-telhado'].modelos[tipo]) || {};
@@ -375,7 +375,7 @@
       h += campo('Número de painéis (0 = automático)', 'tes-n', Math.round(num(s.paineis, 0)), ' min="0" max="60" step="1"', tipo === 'paralela' ? 'Quantos painéis (entre montantes)' : 'Divisões da linha (par); o do meio leva o pendural')
         + campo('Altura (h) dos banzos (cm)', 'tes-hb', +(num(s.hBanzo, 0.16) * 100).toFixed(1), ' min="3" max="50"', 'Seção b × h das pernas e da linha: b = Profundidade do objeto, h = este valor (6 × 12, 6 × 16 cm…)')
         + campo('Altura (h) das almas — montantes e diagonais (cm)', 'tes-ha', +(num(s.hAlma, 0.12) * 100).toFixed(1), ' min="2" max="50"')
-        + (tipo === 'paralela' ? '<label class="map-panel-field" title="Cada banzo com 2 tábuas e as almas entre elas (como na foto)"><input type="checkbox" id="tes-duplo"' + (s.banzoDuplo !== false ? ' checked' : '') + '> Banzos de tábuas duplas</label>'
+        + (tipo === 'paralela' ? '<label class="map-panel-field" title="Cada banzo com 2 tábuas e as almas entre elas"><input type="checkbox" id="tes-duplo"' + (s.banzoDuplo !== false ? ' checked' : '') + '> Banzos de tábuas duplas</label>'
           : '<label class="map-panel-field" title="Chapas de tábua (2,5 cm) nas duas faces, nos apoios e na cumeeira"><input type="checkbox" id="tes-cj"' + (s.cobreJuntas !== false ? ' checked' : '') + '> Cobre-juntas nos nós</label>'
             + '<button type="button" class="btn secondary sm" id="tes-telhado" title="Usa a inclinação do objeto Telhado mais próximo e põe o topo das pernas, nos apoios, na base dele">⤓ Copiar inclinação e altura do telhado mais próximo</button>')
         + '<div style="font-size:11px;opacity:.75">Profundidade = espessura b da madeira. Espaçamento usual entre tesouras: 2,5–3 m (com terças) ou ~1 m (sem terças).</div></div>';

@@ -105,7 +105,16 @@
         + '<label class="map-panel-field" title="0° = deitadas (abertas), 90° = em pé (fechadas)"><span>Ângulo (°)</span><input type="range" class="j361-al" data-k="ang" min="-80" max="80" step="1" value="' + A.ang + '" style="flex:1"><b class="j361-alv">' + A.ang + '°</b></label>'
         + '<label class="map-panel-field" title="Vazio = automática (cabe no passo)"><span>Largura da aleta (cm)</span><input type="number" class="j361-al" data-k="larg" min="0.8" max="12" step="0.1" value="' + (A.larg != null ? +(A.larg * 100).toFixed(1) : '') + '" placeholder="auto"></label>'
         + '<label class="map-panel-field"><span>Espessura (mm)</span><input type="number" class="j361-al" data-k="esp" min="0.8" max="10" step="0.1" value="' + +(A.esp * 1000).toFixed(1) + '"></label>'
-        + '<label class="map-panel-field"><span>Formato</span><select class="j361-al" data-k="formato">' + op('reta', 'Reta (chapa)', A.formato) + op('z', 'Em Z (com abas)', A.formato) + op('curva', 'Curva (meia-cana)', A.formato) + '</select></label>';
+        + '<label class="map-panel-field"><span>Formato</span><select class="j361-al" data-k="formato">' + op('reta', 'Reta (chapa)', A.formato) + op('v', 'Em V (chapa vincada no meio)', A.formato) + op('z', 'Em Z (com abas)', A.formato) + op('curva', 'Curva (meia-cana)', A.formato) + '</select></label>'
+        /* [363ª D] mais controles das aletas */
+        + '<div class="j363-dob' + (A.formato === 'reta' || A.formato === 'v' ? '' : ' pvi363-off') + '" title="As dobras valem para as aletas retas e em V">'
+        + '<label class="map-panel-field" title="Aba dobrada ao longo da borda da aleta (frente = lado de fora)"><span>Dobra na borda</span><select class="j361-al" data-k="dobra">' + op('nenhuma', 'Sem dobra', A.dobra) + op('frente', 'Na borda da frente (fora)', A.dobra) + op('tras', 'Na borda de trás (dentro)', A.dobra) + op('ambas', 'Nas duas bordas', A.dobra) + '</select></label>'
+        + '<div class="' + (A.dobra === 'nenhuma' ? 'pvi363-off' : '') + '" style="display:flex;gap:6px;flex-wrap:wrap"><label class="map-panel-field" style="flex:1 1 40%"><span>Dobra para</span><select class="j361-al" data-k="dobraLado">' + op('baixo', 'Baixo', A.dobraLado) + op('cima', 'Cima', A.dobraLado) + '</select></label>'
+        + '<label class="map-panel-field" style="flex:1 1 40%"><span>Largura da dobra (mm)</span><input type="number" class="j361-al" data-k="dobraLarg" min="1" max="50" step="0.5" value="' + +(A.dobraLarg * 1000).toFixed(1) + '"></label>'
+        + '<label class="map-panel-field" style="flex:1 1 40%" title="0° = continua reta, 90° = em ângulo reto, 180° = dobrada sobre a aleta"><span>Ângulo da dobra (°)</span><input type="number" class="j361-al" data-k="dobraAng" min="0" max="180" step="1" value="' + A.dobraAng + '"></label></div></div>'
+        + '<label class="map-panel-field" title="Desloca todas as aletas para dentro (+) ou para fora (−), em cm"><span>Deslocamento (cm, + para dentro)</span><input type="number" class="j361-al" data-k="desloc" min="-10" max="10" step="0.1" value="' + +(A.desloc * 100).toFixed(1) + '"></label>'
+        + '<label class="map-panel-field" title="Espaço livre em cima e embaixo antes da primeira e da última aleta"><span>Margem em cima/embaixo (cm)</span><input type="number" class="j361-al" data-k="margem" min="0" max="20" step="0.1" value="' + +(A.margem * 100).toFixed(1) + '"></label>'
+        + '<label class="map-panel-field"><span>Cor das aletas</span><input type="color" class="j361-al" data-k="cor" value="' + (A.cor || '#e2ddcf') + '"></label>';
     }
     return h;
   }
@@ -119,7 +128,7 @@
     q('.j361-fundo')?.addEventListener('change', (e) => salvar(j, { fundo361: e.target.checked || null }, '🎚 Fundo da veneziana', ctx));
     box.querySelectorAll('.j361-al').forEach((inp) => inp.addEventListener(inp.type === 'range' ? 'input' : 'change', () => {
       const k = inp.dataset.k, a = Object.assign({}, j.aletas361 || {}); let v = inp.value;
-      if (k === 'formato') a.formato = v; else if (k === 'larg') { if (v === '') delete a.larg; else a.larg = num(String(v).replace(',', '.'), 3) / 100; } else if (k === 'esp') a.esp = num(String(v).replace(',', '.'), 1.5) / 1000; else a[k] = num(String(v).replace(',', '.'), 0);
+      if (k === 'formato' || k === 'dobra' || k === 'dobraLado' || k === 'cor') a[k] = v; else if (k === 'dobraLarg') a.dobraLarg = num(String(v).replace(',', '.'), 6) / 1000; else if (k === 'desloc' || k === 'margem') a[k] = num(String(v).replace(',', '.'), 0) / 100; else if (k === 'larg') { if (v === '') delete a.larg; else a.larg = num(String(v).replace(',', '.'), 3) / 100; } else if (k === 'esp') a.esp = num(String(v).replace(',', '.'), 1.5) / 1000; else a[k] = num(String(v).replace(',', '.'), 0);
       if (k === 'ang') { const b = box.querySelector('.j361-alv'); if (b) b.textContent = a.ang + '°'; }
       salvar(j, { aletas361: a }, '🎚 Aletas da veneziana', ctx, inp.type === 'range');
     }));

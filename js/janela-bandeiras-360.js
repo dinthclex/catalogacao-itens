@@ -16,8 +16,11 @@
   'use strict';
   const num = (v, d) => (v !== '' && v != null && Number.isFinite(+v) ? +v : d), cl = (v, a, b) => Math.max(a, Math.min(b, v));
   const TIPO = 'bandeiras_ac360';
-  const PAD = { cols: 4, linhas: 4, ac: true, acX: -0.25, acY: 0.04, fora: 'frente', maos: true, acW: 0.56, acH: 0.40, acD: 0.58 };
-  function cfg(j) { const c = Object.assign({}, PAD, (j && j.band360) || {}); c.cols = cl(Math.round(num(c.cols, 4)), 1, 8); c.linhas = cl(Math.round(num(c.linhas, 4)), 1, 6); return c; }
+  const PAD = { cols: 4, linhas: 4, ac: true, acX: -0.25, acY: 0.04, fora: 'frente', suporte: 'nenhum', acW: 0.56, acH: 0.40, acD: 0.58 };
+  /* [362ª] "aquela parte cinza escuro de baixo deve ser removida do modelo [...] era um peitoril, mas não faz parte da janela": as mãos-francesas
+     de cantoneira (cinza-escuro, penduradas sob a janela) saíram do padrão; o suporte do aparelho agora é escolhido: nenhum (padrão), laje de
+     concreto (como na foto 'janela 21, ar condicionado.jpg') ou mãos-francesas. Mapas antigos com maos: true explícito continuam com elas. */
+  function cfg(j) { const b = (j && j.band360) || {}, c = Object.assign({}, PAD, b); if (!b.suporte && b.maos === true) c.suporte = 'maos'; c.maos = c.suporte === 'maos'; c.cols = cl(Math.round(num(c.cols, 4)), 1, 8); c.linhas = cl(Math.round(num(c.linhas, 4)), 1, 6); return c; }
   /** retângulo do aparelho na janela (x do centro, y a partir da base) e a união das bandeiras que ele toca */
   function geometria(W, H, c) {
     const b = 0.04, mu = 0.025, wi = W - 2 * b, hi = H - 2 * b, cw = wi / c.cols, ch = hi / c.linhas;
@@ -73,6 +76,12 @@
     add(acW - 0.03, acH - 0.03, 0.006, xc, yc, zOut, escuro);                                                 /* traseira (fora): condensador */
     for (let i = 0; i < 18; i++) add(0.004, acH - 0.05, 0.012, xc - (acW - 0.06) / 2 + i * (acW - 0.06) / 17, yc, zOut + sF * 0.004, aleta);
     [-1, 1].forEach((sx) => { for (let i = 0; i < 6; i++) add(0.004, 0.012, D * 0.35, xc + sx * (acW / 2 + 0.002), yc - acH / 2 + 0.08 + i * 0.045, zc + sF * D * 0.22, escuro); });   /* entradas de ar laterais (do lado de fora) */
+    if (c.suporte === 'laje') {   /* [362ª] laje de concreto sob o aparelho, do lado de fora, com as abas laterais (foto 'janela 21, ar condicionado.jpg') */
+      const conc = M(0xa8a59d, 0.92), zW = sF * (esp / 2), prof = Math.abs(zc + sF * D / 2 - zW) + 0.04, eL = 0.06;
+      cx(acW + 0.12, eL, prof, xc, A.y0 - eL / 2 - 0.004, zW + sF * prof / 2, conc);
+      [-1, 1].forEach((sx) => cx(0.04, acH + 0.02, prof, xc + sx * (acW / 2 + 0.04), A.y0 + (acH + 0.02) / 2 - 0.004, zW + sF * prof / 2, conc));
+      return;
+    }
     if (!c.maos) return;
     /* mãos-francesas (cantoneira 1" × 1/8"): montante na parede, braço embaixo do aparelho, diagonal */
     const zW = sF * (esp / 2), Lb = Math.max(0.1, zc + sF * D / 2 - zW) * sF, hM = 0.32, t = 0.025, y0 = A.y0 - 0.012;
@@ -102,13 +111,15 @@
         + '<label style="display:flex;gap:6px;align-items:center;font-size:12px;margin:4px 0"><input type="checkbox" data-jb="ac"' + (c.ac ? ' checked' : '') + '> Ar-condicionado de janela passando pela grade</label>'
         + (c.ac ? '<div style="display:grid;grid-template-columns:1fr 1fr;gap:4px">' + campo('Posição (cm, do centro)', 'acX', cmTxt(c.acX), 'Centro do aparelho em relação ao centro da janela (+ = para a direita de quem olha a face da frente)') + campo('Altura do pé (cm)', 'acY', cmTxt(c.acY), 'Do pé do vão (por dentro do marco) até a base do aparelho') + '</div>'
           + '<label class="map-panel-field"><span>Lado de fora (rua)</span><select data-jb="fora"><option value="frente"' + (c.fora !== 'tras' ? ' selected' : '') + '>Face da frente</option><option value="tras"' + (c.fora === 'tras' ? ' selected' : '') + '>Face de trás</option></select></label>'
-          + '<label style="display:flex;gap:6px;align-items:center;font-size:12px"><input type="checkbox" data-jb="maos"' + (c.maos ? ' checked' : '') + '> Mãos-francesas (triângulos de cantoneira) por baixo</label>' : '')
-        + '<div style="font-size:10.5px;opacity:.7;margin-top:3px">Recorte na parede da foto: 197,5 × 89 cm. As bandeiras que o aparelho ocupa saem e o vão em volta é fechado com chapa.</div>';
+          + '<label class="map-panel-field"><span>Apoio do aparelho (fora)</span><select data-jb="suporte">' + [['nenhum', 'Nenhum (só a janela)'], ['laje', 'Laje de concreto com abas'], ['maos', 'Mãos-francesas de cantoneira']].map(([v, t]) => '<option value="' + v + '"' + (c.suporte === v ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></label>'
+          + '<button type="button" class="btn sm" data-jbfoto style="margin-top:4px">🪟 Conjunto 4 × 2, aparelho no alto à direita, na laje</button>' : '')
+        + '<div style="font-size:10.5px;opacity:.7;margin-top:3px">Recorte na parede: 197,5 × 89 cm. As bandeiras que o aparelho ocupa saem e o vão em volta é fechado com chapa.</div>';
       const ref = pn.querySelector('#janela-cor'), lr = ref && ref.closest('label'); if (lr && lr.parentNode) lr.parentNode.insertBefore(box, lr.nextSibling); else pn.appendChild(box);
       box.addEventListener('pointerdown', (e) => e.stopPropagation());
       const salvar = (patch) => { const v = Object.assign({}, (j.band360 || {}), patch); copias(j.id).concat([j]).forEach((x) => { x.band360 = JSON.parse(JSON.stringify(v)); }); try { ctx._saveMap && ctx._saveMap('🪟 Bandeiras da janela'); } catch (e) { /* ignora */ } if (ctx === window.MapView) ctx._redrawDirty = true;
         try { const E = window.View3D && View3D._engine; const je = E && ((E.mapData && E.mapData.janelas) || []).find((x) => x.id === j.id); if (je && E.rebuildAberturaIncremental) E.rebuildAberturaIncremental('janela', je, [je.parentWallId]); } catch (e) { /* ignora */ } queueMicrotask(painel); };
-      box.addEventListener('change', (e) => { const k = e.target.dataset.jb; if (!k) return; if (e.target.type === 'checkbox') return salvar({ [k]: e.target.checked }); if (k === 'fora') return salvar({ fora: e.target.value });
+      const bf = box.querySelector('[data-jbfoto]'); if (bf) bf.addEventListener('click', () => { const W = Math.max(0.4, +j.largura || 1.975), wi = W - 0.08, cw = wi / 4, H = Math.max(0.3, +j.altura || 0.89), acH = Math.min(0.36, H - 0.1); salvar({ cols: 4, linhas: 2, ac: true, acW: Math.min(0.48, cw - 0.01), acH, acX: wi / 2 - cw / 2, acY: H - 0.08 - acH - 0.01, suporte: 'laje', maos: false }); });
+      box.addEventListener('change', (e) => { const k = e.target.dataset.jb; if (!k) return; if (e.target.type === 'checkbox') return salvar({ [k]: e.target.checked }); if (k === 'fora' || k === 'suporte') return salvar({ [k]: e.target.value });
         const v = parseFloat(String(e.target.value).replace(',', '.')); if (!Number.isFinite(v)) return; salvar({ [k]: k === 'cols' || k === 'linhas' ? Math.round(v) : v / 100 }); });
     });
   }

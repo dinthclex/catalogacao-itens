@@ -87,11 +87,12 @@
     setTimeout(() => document.addEventListener('pointerdown', foraPop, true), 0);
   }
   function botao() {
-    const ref = document.getElementById('tbm-view3d-btn'); if (!ref || document.getElementById('tbm-sinc333')) return;
+    const ref = document.getElementById('tbm-view3d-btn'); if (!ref) return;
+    const ja = document.getElementById('tbm-sinc333'); if (ja) { if (!ja._sinc333) { ja._sinc333 = true; ja.addEventListener('click', (e) => { e.stopPropagation(); abrirPop(ja); }); } return; }   /* [363ª] já vem no modelo do cabeçalho (ordem fixa) */
     const b = document.createElement('button'); b.type = 'button'; b.id = 'tbm-sinc333'; b.className = 'icon-btn'; b.textContent = '🧍 2D⇄3D';
     b.title = 'Posição do personagem entre o mapa 2D e o "Ver em 3D": 2D → 3D, 3D → 2D (ligar/desligar) ou levar/trazer agora';
     b.addEventListener('click', (e) => { e.stopPropagation(); abrirPop(b); });
-    ref.insertAdjacentElement('afterend', b);
+    b._sinc333 = true; ref.insertAdjacentElement('beforebegin', b);   /* [363ª] antes do Ver em 3D */
   }
   (function tentar(n) { if (!instalar() && n < 80) setTimeout(() => tentar(n + 1), 300); })(0);
   setInterval(() => { try { botao(); if (pop && !document.getElementById('tbm-sinc333')) fecharPop(); } catch (e) { /* ignora */ } }, 600);

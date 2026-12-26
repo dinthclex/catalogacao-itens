@@ -225,6 +225,7 @@
    *  reinventado, só reaproveitado pro nobreak também ter saídas clicáveis/conectáveis. */
   function _especNobreak(T) {
     const n = T.tomadas || 0, portas = [];
+    if (!T.alturaU && window.Nobreak376) return { portas: Nobreak376.tomadas(), layout: {}, extras: {} };   /* [376ª] torre: as 4 tomadas ficam atrás, dentro da largura do gabinete */
     if (n > 0) {
       const H = T.altura || T.alturaU * U_MM, x0 = -170, passo = n > 1 ? 340 / (n - 1) : 0;
       for (let i = 0; i < n; i++) portas.push({ n: i + 1, tipo: 'tomada_energia', x: x0 + i * passo, y: H / 2, w: 18, h: 18, linha: 'meio', grupo: 1 });
@@ -369,7 +370,7 @@
   function portaLocal(tipo, n) {
     const s = especificar(tipo); const p = s && s.portaPorN[n];
     if (!p) return null;
-    return { x: p.x, y: p.y, z: s.profundidade / 2 };
+    return { x: p.x, y: p.y, z: (p.atras ? -1 : 1) * s.profundidade / 2 };
   }
 
   // ==========================================================================
@@ -866,7 +867,7 @@
   /** Ao COLOCAR um equipamento sobre um rack (2D ou 3D): encaixa magneticamente na U mais proxima. */
   function autoSnapAoColocar(map, obj) {
     if (!ehEquipRede(obj.tipo) || !ehRackavel(obj.tipo) || !_RM()) return null;
-    const racks = (map.objects || []).filter((o) => o.tipo === 'rack' && (o.piso || 0) === (obj.piso || 0) && pontoDentroDoRack(o, obj.x, obj.y));
+    const racks = (map.objects || []).filter((o) => o.tipo === 'rack' && (window.Mapping && Mapping.mesmoAndar ? Mapping.mesmoAndar(o, obj) : (o.piso || 0) === (obj.piso || 0)) && pontoDentroDoRack(o, obj.x, obj.y));
     for (const rack of racks) {
       const yRel = ((typeof obj.elevacao === 'number' ? obj.elevacao : (rack.elevacao || 0)) - (rack.elevacao || 0)) * 1000 + especificar(obj.tipo).alturaMm / 2;
       const res = instalarNoRack(map, obj, rack, 0, yRel);
@@ -1167,6 +1168,7 @@
      *  piso e abracadeiras. Mesma convencao de eixos (origem no centro da planta, base y=0, frente +z). */
     _construirPassivo() {
       const T = this.THREE, s = this.spec, W = s.largura, H = s.alturaMm, F = s.profundidade / 2, E = s.placaEsp, fam = s.familia;
+      if (fam === 'nobreak' && !s.rackavel && window.Nobreak376 && Nobreak376.construir(this)) return;   /* [376ª] no-break torre: modelo próprio */
       const zPlacaTras = F - E;
       const claro = fam === 'tomada' || fam === 'ap';
       const matPlaca = this._mat(claro ? 0xe9ebee : 0x2f343b, claro ? 0.05 : 0.5, claro ? 0.6 : 0.5);
@@ -1305,8 +1307,8 @@
         // já combinando "ligado+cabo" num estado só (`apAtivo`, ver `engine3d-rede-mesh.js`) -- virou 3
         // LEDs redondos (mais próximo do padrão real), cada um refletendo só o seu próprio estado.
         const ligado = !!(this.opt && this.opt.ligado);
-        const emiteSinal = !!(this.opt && this.opt.apAtivo); // já é "ligado E com cabo" (ver engine3d-rede-mesh.js)
-        const temCabo = emiteSinal; // AP só chega a `apAtivo` com energia + cabo — mesma condição aqui
+        const emiteSinal = !!(this.opt && this.opt.apAtivo); // ligado (ver engine3d-rede-mesh.js)
+        const temCabo = ligado && !!(this.opt && this.opt.apCabo); // [376ª] o LED de rede acende só com o cabo na RJ-45
         const matLed = (on, corOn) => this._mat(on ? corOn : 0x2c3034, on ? 0.1 : 0.3, on ? 0.35 : 0.75);
         const ledGeo = () => { const g = new T.CylinderGeometry(1.7, 1.7, 1.1, 14); g.rotateX(Math.PI / 2); return g; };
         this._mesh(ledGeo(), matLed(ligado, 0x3ecb6e), -11, 14, F + 0.6);       // Energia (verde)
@@ -1343,13 +1345,13 @@
     /** Numeracao/rotulos/linhas de grupo da placa (canvas). Sem `document` (Node) => null. */
     _serigrafia() {
       if (typeof document === 'undefined') return null;
-      const T = this.THREE, s = this.spec, k = 7, W = s.largura, H = s.alturaMm;
-      const cv = document.createElement('canvas'); cv.width = Math.round(W * k); cv.height = Math.round(H * k);
-      const c = cv.getContext('2d'); if (!c) return null;
-      c.clearRect(0, 0, cv.width, cv.height);
-      c.fillStyle = '#f4f6f8'; c.strokeStyle = '#f4f6f8'; c.textBaseline = 'middle';
-      const X = (x) => (x + W / 2) * k, Y = (y) => (H - y) * k;
-      if (s.familia === 'switch') { c.lineWidth = 0.5 * k; [-220.3, 220.3].forEach((x) => { c.beginPath(); c.moveTo(X(x), Y(0)); c.lineTo(X(x), Y(H)); c.stroke(); }); }
+      const T = this.THREE, s = this.spec, k = 7, H = s.alturaMm, md = document.createElement('canvas').getContext('2d'); if (!md) return null;
+      /* [378ª] ANTES a imagem tinha o tamanho da frente inteira do equipamento, quase toda vazia: 3.378 × 5.601 pontos num gaveteiro de discos (75 MB na
+         memória do vídeo), 700 × 12.600 num organizador de 42U (maior do que a placa aceita: saía encolhida e borrada). Num CPD de 8 racks eram uns 300 MB,
+         e o fundo transparente era pintado por cima de todo o equipamento. Agora cada texto é um retângulo do tamanho dele e a imagem só tem os textos,
+         lado a lado, nos mesmos 7 pontos por milímetro; texto repetido usa o mesmo lugar. */
+      const P = [], LUG = new Map(), cor = '#f4f6f8', risco = (x1, y1, x2, y2, e) => P.push({ x: (x1 + x2) / 2, y: (y1 + y2) / 2, l: Math.abs(x2 - x1) || e, a: Math.abs(y2 - y1) || e, q: null });
+      if (s.familia === 'switch') [-220.3, 220.3].forEach((x) => risco(x, 0, x, H, 0.5));
       // [19/09/2026 UTC] NOVO (RODADA 206) -- pedido verbatim: "ao tentar trocar o Keystone de cat6
       // para cat5e, o nome que fica aparecendo no patch panel, no 'Ver em 3D', continua sem mudança."
       // CAUSA RAIZ: o texto da chapa (`s.textos`, montado em `_textosDoPainel`) usa `s.modelo`, um
@@ -1365,18 +1367,30 @@
       const modeloEfetivo = (s.familia === 'patchpanel' && this.opt.categoria && CAT_ROTULO[this.opt.categoria])
         ? s.modelo.replace(/Cat\w+$/i, CAT_ROTULO[this.opt.categoria]) : null;
       s.textos.forEach((t) => {
-        if (t.linha) { c.lineWidth = 0.7 * k; c.beginPath(); c.moveTo(X(t.x1), Y(t.y)); c.lineTo(X(t.x2), Y(t.y)); c.stroke(); return; }
-        const txt = modeloEfetivo ? t.txt.replace(s.modelo, modeloEfetivo) : t.txt;
-        c.font = 'bold ' + Math.round(t.s * k * 1.15) + 'px Arial, Helvetica, sans-serif';
-        c.textAlign = t.align === 'left' ? 'left' : 'center';
-        c.fillText(txt, X(t.x), Y(t.y));
+        if (t.linha) { risco(t.x1, t.y, t.x2, t.y, 0.7); return; }
+        const txt = modeloEfetivo ? t.txt.replace(s.modelo, modeloEfetivo) : t.txt, px = Math.max(4, Math.round(t.s * k * 1.15)), ch = px + '|' + txt; if (!String(txt).trim()) return;
+        md.font = 'bold ' + px + 'px Arial, Helvetica, sans-serif'; let q = LUG.get(ch); if (!q) { q = { txt, fonte: md.font, w: Math.ceil(md.measureText(txt).width) + 6, h: Math.ceil(px * 1.32) + 2 }; LUG.set(ch, q); }
+        P.push({ x: t.align === 'left' ? t.x + (q.w / 2 - 3) / k : t.x, y: t.y, l: q.w / k, a: q.h / k, q });
       });
+      if (!P.length) return null;
+      /* arruma em prateleiras; no canto fica um quadrado cheio, usado pelas linhas */
+      const L = [...LUG.values()].sort((u, v) => v.h - u.h), area = L.reduce((n, q) => n + q.w * q.h, 64), LG = Math.min(4096, Math.max(64, L.reduce((n, q) => Math.max(n, q.w), 0) + 10, Math.ceil(Math.sqrt(area) * 1.5))); let px = 10, py = 0, ph = 10;
+      L.forEach((q) => { if (px + q.w > LG) { px = 0; py += ph; ph = 0; } q.x = px; q.y = py; px += q.w; ph = Math.max(ph, q.h); });
+      const cv = document.createElement('canvas'); cv.width = LG; cv.height = py + ph; const c = cv.getContext('2d'); c.fillStyle = cor; c.fillRect(0, 0, 8, 8); c.textBaseline = 'middle'; c.textAlign = 'left';
+      L.forEach((q) => { c.font = q.fonte; c.fillText(q.txt, q.x + 3, q.y + q.h / 2); });
       const tex = this._reg(new T.CanvasTexture(cv));
       if (T.SRGBColorSpace) tex.colorSpace = T.SRGBColorSpace;
       tex.anisotropy = 8;
       const mat = this._reg(new T.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
-      const m = new T.Mesh(this._reg(new T.PlaneGeometry(W, H)), mat);
-      m.position.set(0, H / 2, s.profundidade / 2 + 0.06);
+      const pos = [], nor = [], uv = [], ind = [], GL = LG, GH = cv.height;
+      P.forEach((p, i) => {
+        const q = p.q, u0 = q ? q.x / GL : 3 / GL, u1 = q ? (q.x + q.w) / GL : 5 / GL, v1 = 1 - (q ? q.y : 3) / GH, v0 = 1 - (q ? q.y + q.h : 5) / GH;
+        [[-1, -1, u0, v0], [1, -1, u1, v0], [1, 1, u1, v1], [-1, 1, u0, v1]].forEach(([a, b, u, v]) => { pos.push(p.x + a * p.l / 2, p.y + b * p.a / 2, 0); nor.push(0, 0, 1); uv.push(u, v); });
+        ind.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3);
+      });
+      const g = this._reg(new T.BufferGeometry()); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(ind);
+      const m = new T.Mesh(g, mat);
+      m.position.set(0, 0, s.profundidade / 2 + 0.06);
       m.name = 'serigrafia'; m.renderOrder = 2;
       return m;
     }

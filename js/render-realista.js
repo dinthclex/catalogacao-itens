@@ -1009,5 +1009,7 @@ void main(){
     b.title = 'Render realista desta vista ou de um objeto Câmera (path tracing com filtro de ruído, ou rasterizado acumulado) — numa janela, sem travar o 3D';
     b.addEventListener('click', (e) => { e.stopPropagation(); mostrarCfg(); }); ref.insertAdjacentElement('afterend', b);
   }, 1000);
+  /* [375ª B] já está de fábrica? → o botão ↺ fica esmaecido (js/fabrica-375.js) */
+  (window.FABRICA375 = window.FABRICA375 || []).push(['[data-rr2="pad"]', () => { const c = cfgLer(); return Object.keys(PADRAO).every((k) => JSON.stringify(c[k]) === JSON.stringify(PADRAO[k])); }]);
   window.RenderRealista = { abrir: mostrarCfg, iniciar, parar, cameraThree, camerasDoMapa, lerHDR, get sessao() { return S; }, PADRAO, definirHDRI: (h) => { HDRI = h; } };
 })();

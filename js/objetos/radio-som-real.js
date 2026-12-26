@@ -85,6 +85,7 @@
   /* por quadro: liga/desliga, volume pela distância */
   function quadro() {
     const V = V3(); if (!V || !V._map) { R.rt.forEach(destruir); R.rt.clear(); return; }
+    if (!R.rt.size && window.Desempenho && Desempenho.semTipo && Desempenho.semTipo(V._map, 'radio-receptor')) return;
     const cam = V._camera, vistos = new Set();
     (V._map.objects || []).forEach((o) => {
       if (o.tipo !== 'radio-receptor') return; const lig = !!(o.receptor && o.receptor.ligado);
@@ -97,6 +98,7 @@
       const d = cam ? Math.hypot(o.x - cam.x, o.y - cam.z) : 3, ac = ctx(); if (ac && ac.state === 'suspended') ac.resume().catch(() => {});
       const vol = R.mudo ? 0 : Math.max(0, 1 - d / 10) * 0.9;   /* [325ª] mudo com o estudo do rádio aberto (senão tocavam os dois) */
       if (e.efeitos && e.fonte) e.vol.gain.setTargetAtTime(vol, ac.currentTime, 0.1); else { e.vol.gain.setTargetAtTime(vol * 0.5, ac.currentTime, 0.1); e.audio.volume = Math.min(1, vol); }   /* sem efeitos: só o volume do elemento (e o chiado pelo Web Audio) */
+      if (!R.mudo) if (window.Acess376) Acess376.cont('rad:' + o.id, o, { rotulo: 'rádio tocando', cat: 'telecom', alcance: 10 }); 
       e.audio.muted = performance.now() < e.varreAte;   /* durante a varredura só o chiado */
     });
     R.rt.forEach((e, id) => { if (!vistos.has(id)) { destruir(e); R.rt.delete(id); } });
@@ -136,9 +138,9 @@
   function painel() {
     const d = window.ObjDet && ObjDet.REG['radio-receptor']; if (!d || d._real323) return !!(d && d._real323); d._real323 = true;
     const h0 = d.painelExtra, w0 = d.wireExtra;
-    d.painelExtra = (obj) => { const e = R.rt.get(obj.id), est = e && e.est; return (h0 ? (h0(obj) || '') : '') + '<div class="map-panel-section"><div class="map-panel-section-title">📡 Estações (323ª)</div><label class="map-panel-field"><span>De onde</span><select id="rr323-fonte"><option value="real"' + ((obj.radioFonte323 || 'real') === 'real' ? ' selected' : '') + '>De verdade (internet) — com chiado ao trocar</option><option value="mapa"' + (obj.radioFonte323 === 'mapa' ? ' selected' : '') + '>Do mapa (emissoras do cenário)</option></select></label>'
+    d.painelExtra = (obj) => { const e = R.rt.get(obj.id), est = e && e.est; return (h0 ? (h0(obj) || '') : '') + '<div class="map-panel-section"><div class="map-panel-section-title">📡 Estações</div><label class="map-panel-field"><span>De onde</span><select id="rr323-fonte"><option value="real"' + ((obj.radioFonte323 || 'real') === 'real' ? ' selected' : '') + '>De verdade (internet) — com chiado ao trocar</option><option value="mapa"' + (obj.radioFonte323 === 'mapa' ? ' selected' : '') + '>Do mapa (emissoras do cenário)</option></select></label>'
       + '<div style="font-size:11.5px;opacity:.8">' + (est ? 'Tocando: ' + est.banda + ' ' + est.fr + ' — ' + est.n + (e.efeitos ? '' : ' (sem filtros: a emissora não permite processar o som)') : R.falhou ? 'Sem acesso às rádios da internet agora — usando as do mapa.' : 'Ligue o rádio (E) — E de novo troca de estação.') + ' Som com o timbre da tecnologia do aparelho (' + ({ valvulado: 'válvulas, AM', portatil: 'transistor, alto-falante pequeno', relogio: 'alto-falante minúsculo' }[obj.modelo] || 'FM, quase limpo') + ').</div>'
-      + '<div style="display:flex;gap:4px;align-items:center;margin-top:6px" title="[325ª] Trocar de estação (com o chiado de sintonia)"><button type="button" class="btn secondary sm" id="rr325-ant" title="Estação anterior">⏮</button><select id="rr325-est" style="flex:1;min-width:0" title="Escolher a estação">' + (R.lista ? R.lista.map((x, i) => '<option value="' + i + '"' + (i === (obj.radioReal323 || 0) ? ' selected' : '') + '>' + x.banda + ' ' + String(x.fr).replace('.', ',') + ' — ' + esc325(x.n) + '</option>').join('') : '<option value="">(lista ainda não carregada)</option>') + '</select><button type="button" class="btn secondary sm" id="rr325-prox" title="Próxima estação">⏭</button></div>'
+      + '<div style="display:flex;gap:4px;align-items:center;margin-top:6px" title="Trocar de estação (com o chiado de sintonia)"><button type="button" class="btn secondary sm" id="rr325-ant" title="Estação anterior">⏮</button><select id="rr325-est" style="flex:1;min-width:0" title="Escolher a estação">' + (R.lista ? R.lista.map((x, i) => '<option value="' + i + '"' + (i === (obj.radioReal323 || 0) ? ' selected' : '') + '>' + x.banda + ' ' + String(x.fr).replace('.', ',') + ' — ' + esc325(x.n) + '</option>').join('') : '<option value="">(lista ainda não carregada)</option>') + '</select><button type="button" class="btn secondary sm" id="rr325-prox" title="Próxima estação">⏭</button></div>'
       + '<div style="font-size:11px;opacity:.7;margin-top:3px">Diretório aberto Radio Browser (radio-browser.info).</div></div>'; };
     d.wireExtra = (panel, obj, ctxP, salvar) => { if (w0) w0(panel, obj, ctxP, salvar);
       const sel = panel.querySelector('#rr325-est'), enche = () => { if (!sel || !R.lista) return; sel.innerHTML = R.lista.map((x, i) => '<option value="' + i + '"' + (i === (obj.radioReal323 || 0) ? ' selected' : '') + '>' + x.banda + ' ' + String(x.fr).replace('.', ',') + ' — ' + esc325(x.n) + '</option>').join(''); };

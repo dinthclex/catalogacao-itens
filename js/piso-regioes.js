@@ -30,7 +30,7 @@
     const c = cfgPil(obj); if (!c.ativo || !map || !PC.tem(obj)) return [];
     const w = Math.max(0.005, Math.min(2, +c.largura || 0.1)), a0 = obj.angulo || 0, faces = PC.faces(obj.pisoPoligono.contorno, obj.pisoPoligono.furos), out = [];
     (map.objects || []).forEach((p) => {
-      if (!p || p.tipo !== 'pilar' || (p.piso || 0) !== (obj.piso || 0) || p.visibility === false) return;
+      if (!p || p.tipo !== 'pilar' || !(window.Mapping && Mapping.mesmoAndar ? Mapping.mesmoAndar(p, obj) : (p.piso || 0) === (obj.piso || 0)) || p.visibility === false) return;
       const l = rot(p.x - obj.x, p.y - obj.y, -a0); if (!faces.some((f) => dentro(l[0], l[1], f.outer))) return;
       const W = Math.max(0.05, +p.largura || 0.3), D = Math.max(0.05, +p.profundidade || W), ang = (p.angulo || 0) - a0;
       let pts;

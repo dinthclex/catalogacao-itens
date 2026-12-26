@@ -70,20 +70,24 @@
   function buildIP(P, c, k) {
     const { K, W, H, D } = c, d = IPT[k], corpo = K.plastico(d.cor, 0.45), inc = 0.42;
     P.caixa(W, 0.035, D, 0, 0.0175, 0, corpo, { r: 0.015 });                                           /* base */
-    P.sub(0, 0.035, 0, { rx: -inc * 0.5 }, (Q) => {
+    /* [367ª] "inclinação invertida e fone virado para cima": o tampo girava com a FRENTE para cima (rx negativo levanta o +Z) e as cápsulas
+       do fone ficavam para cima. Agora o tampo gira pela borda da frente, subindo para trás (como nos aparelhos reais), um calço fecha o vão
+       embaixo da parte de trás e as cápsulas do fone ficam para baixo, apoiadas no berço. */
+    P.caixa(W * 0.98, 0.045, D * 0.46, 0, 0.035 + 0.0225, -D * 0.235, corpo, { r: 0.01 });                 /* calço de trás */
+    P.sub(0, 0.035, D * 0.46, { rx: inc * 0.5 }, (Q0) => Q0.sub(0, 0, -D * 0.46, {}, (Q) => {
       Q.caixa(W, 0.03, D * 0.92, 0, 0.012, 0, corpo, { r: 0.012 });                                   /* tampo inclinado */
       /* berço do fone (sulco de encaixe): duas abas laterais e o fundo rebaixado, à esquerda */
       const xF = -W / 2 + 0.045; Q.caixa(0.07, 0.006, D * 0.86, xF, 0.026, 0, K.plastico(0x111316, 0.7)); [-1, 1].forEach((s) => Q.caixa(0.008, 0.018, D * 0.86, xF + s * 0.039, 0.033, 0, corpo, { r: 0.003 }));
       Q.caixa(0.03, 0.012, 0.03, xF, 0.033, -D * 0.33, corpo, { r: 0.004 }); Q.caixa(0.03, 0.012, 0.03, xF, 0.033, D * 0.33, corpo, { r: 0.004 });   /* batentes do gancho */
-      Q.sub(xF, 0.05, 0, { parte: 'fone' }, (R) => { R.caixa(0.055, 0.03, D * 0.84, 0, 0, 0, corpo, { r: 0.012 }); [-1, 1].forEach((s) => R.caixa(0.06, 0.035, 0.05, 0, 0.004, s * (D * 0.42 - 0.025), corpo, { r: 0.015 })); });   /* fone encaixado no sulco */
-      const xT = W * 0.12; Q.add(new Q.T.PlaneGeometry(W * 0.34, D * 0.38).rotateX(-Math.PI / 2), texTeclado(K), xT, 0.0275, D * 0.2);   /* teclado com os símbolos */
-      Q.sub(xT, 0.028, -D * 0.2, { parte: 'tela' }, (R) => R.add(new R.T.PlaneGeometry(W * (d.video ? 0.55 : 0.42), D * 0.24).rotateX(-Math.PI / 2), K.tela(d.visor), 0, 0, 0));
+      Q.sub(xF, 0.0625, 0, { parte: 'fone' }, (R) => { R.caixa(0.055, 0.03, D * 0.84, 0, 0, 0, corpo, { r: 0.012 }); [-1, 1].forEach((s) => R.caixa(0.06, 0.035, 0.05, 0, -0.006, s * (D * 0.42 - 0.025), corpo, { r: 0.015 })); });   /* fone encaixado no sulco */
+      const xT = W * 0.12; Q.add(new Q.T.PlaneGeometry(W * 0.34, D * 0.38).rotateX(-Math.PI / 2), texTeclado(K), xT, 0.0288, D * 0.2);   /* [367ª] 0,5 mm acima do tampo dava z-fighting */   /* teclado com os símbolos */
+      Q.sub(xT, 0.0292, -D * 0.2, { parte: 'tela' }, (R) => R.add(new R.T.PlaneGeometry(W * (d.video ? 0.55 : 0.42), D * 0.24).rotateX(-Math.PI / 2), K.tela(d.visor), 0, 0, 0));
       for (let i = 0; i < d.linhas; i++) Q.caixa(0.012, 0.004, 0.008, W / 2 - 0.02, 0.029, -D * 0.32 + i * 0.016, K.plastico(0x9ca3af));   /* teclas de linha */
       [['viva', 0x1d4ed8], ['mudo', 0xb91c1c], ['transf', 0x374151]].forEach(([, cor], i) => Q.caixa(0.02, 0.005, 0.01, W / 2 - 0.035, 0.029, D * 0.1 + i * 0.022, K.plastico(cor)));
       Q.sub(W / 2 - 0.02, 0.03, -D * 0.42, { parte: 'led' }, (R) => R.caixa(0.008, 0.004, 0.006, 0, 0, 0, K.emissor(0xef4444, 1.2)));
-    });
-    if (d.video) { P.caixa(W * 0.62, 0.14, 0.016, W * 0.12, 0.11, -D / 2 + 0.03, corpo, { rx: -0.25, r: 0.008 }); P.cil(0.005, 0.005, 0.004, W * 0.12, 0.175, -D / 2 + 0.042, K.plastico(0x0b0b0b), { rx: Math.PI / 2 - 0.25, seg: 10 }); }
-    P.tubo([[-W / 2 + 0.01, 0.03, D * 0.3], [-W / 2 - 0.02, 0.02, D * 0.32], [-W / 2 - 0.03, 0.03, D * 0.1], [-W / 2 + 0.01, 0.03, 0]], 0.003, K.plastico(0x111111), { curvo: true });   /* cordão espiral (simplificado) */
+    }));
+    if (d.video) P.sub(W * 0.12, 0.14, -D / 2 + 0.03, { rx: -0.25 }, (Q) => { Q.caixa(W * 0.62, 0.14, 0.016, 0, 0, 0, corpo, { r: 0.008 }); Q.caixa(W * 0.56, 0.105, 0.002, 0, -0.006, 0.0085, K.tela(d.visor)); Q.cil(0.005, 0.005, 0.004, 0, 0.058, 0.0095, K.plastico(0x0b0b0b), { rx: Math.PI / 2, seg: 10 }); });   /* [367ª] tela de 7" com a câmera presa na moldura */
+    P.tubo([[-W / 2 + 0.01, 0.03, D * 0.3], [-W / 2 - 0.02, 0.02, D * 0.32], [-W / 2 - 0.03, 0.03, D * 0.1], [-W / 2 + 0.01, 0.03, 0]], 0.003, K.plastico(0x111111), { cabo: 1, curvo: true });   /* cordão espiral (simplificado) */
   }
 
   /* ═════ ramais ═════ */

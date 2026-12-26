@@ -50,6 +50,7 @@ class Map2DRendererRedeMixin {
     this.mapData.cabos.forEach((c) => {
       const A = objs.get(c.de.obj), B = objs.get(c.para.obj);
       if (!A || !B) return;
+      if (this._pisoVisible && !this._pisoVisible(A) && !this._pisoVisible(B)) return;   /* [378ª] cabo com as duas pontas em outros andares não aparece na planta deste (a torre do projeto mostrava os cabos dos 14 pavimentos em cada um) */
       const pa = { x: A.x, y: 0, z: A.y }, pb = { x: B.x, y: 0, z: B.y }; // Y (altura) colapsada em 0 de proposito
       // [19/09/2026 UTC] RODADA 192 -- preserva `.reto` (bézier/linha reta por trecho, ver "Moldar
       // cabo" em view3d-rede.js/tecla B) ao levar `pontosExtras` pra esta projeção 2D, e troca
@@ -113,8 +114,10 @@ class Map2DRendererRedeMixin {
   _drawApSinal2D(ctx) {
     const WS = window.WifiSignal;
     if (!WS || !this.mapData || !Array.isArray(this.mapData.objects)) return;
-    this.mapData.objects.forEach((obj) => {
+    let sig378 = null; const temAP = this.mapData.objects;
+    temAP.forEach((obj) => {
       if (!WS.ehAP(obj)) return;
+      if (this._pisoVisible && !this._pisoVisible(obj)) return;   /* [378ª] o sinal é do andar que está na tela */
       const apExistente = WS.instanciaExistente(obj.id);
       const opacidade = (apExistente && apExistente.opacidade2D != null) ? apExistente.opacidade2D
         : ((obj.rede && obj.rede.ap && obj.rede.ap.opacidade2D) != null ? obj.rede.ap.opacidade2D : 1);
@@ -146,7 +149,7 @@ class Map2DRendererRedeMixin {
       }
 
       // Fallback: nenhuma varredura 3D ainda -- física 2D simplificada (só paredes).
-      let corte; try { corte = WS.calcularCorte2D(obj, this.mapData); } catch (e) { corte = null; }
+      let corte; try { if (sig378 == null && WS.assinaturaObstaculos) sig378 = WS.assinaturaObstaculos(this.mapData); corte = WS.calcularCorte2D(obj, this.mapData, sig378); } catch (e) { corte = null; }
       if (corte) this._desenharApNiveis2D(ctx, corte.niveis, opacidade, 'pontos');
     });
   }
@@ -199,7 +202,7 @@ Object.assign(window.MapView, {
     let best = null, bestD = thresholdPx;
     this._map.cabos.forEach((c) => {
       const A = objs.get(c.de.obj), B = objs.get(c.para.obj);
-      if (!A || !B) return;
+      if (!A || !B) return; const R378 = this._renderer; if (R378 && R378._pisoVisible && !R378._pisoVisible(A) && !R378._pisoVisible(B)) return;   /* [378ª] cabo que não aparece neste andar não recebe o clique */
       const pa = { x: A.x, y: 0, z: A.y }, pb = { x: B.x, y: 0, z: B.y };
       const extras = (Array.isArray(c.pontosExtras) ? c.pontosExtras : []).map((p) => ({ x: p.x, y: 0, z: p.z, reto: !!p.reto }));
       const ctrl = [pa, ...extras, pb];

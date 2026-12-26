@@ -70,13 +70,19 @@
     const geral = (el.semMacaneta341 ? (/^(concha|alca|puxador)$/.test(el.macaneta334 || '') ? el.macaneta334 : 'nenhuma') : el.macaneta334) || 'modelo';
     const tipoLado = { 1: cf361.frente || geral, '-1': cf361.tras || geral };
     const T = engine.THREE; let tipo = geral;
+    /* [375ª F] fechadura de cada folha (js/fechadura-folha-375.js); a maçaneta do modelo é uma peça própria e some quando outra é escolhida */
+    const m375 = window.FechaduraFolha375 ? FechaduraFolha375.modo(el, idxFolha || 0) : '', doModelo = () => { let n = 0; folha.traverse((x) => { if (x.userData && x.userData.macModelo375) n++; }); return n; };
+    const tira375 = () => { const l = []; folha.traverse((x) => { if (x.userData && x.userData.macModelo375) l.push(x); }); if (!idxFolha) (engine._group.children || []).forEach((x) => { if (x.userData && x.userData.macModelo375 && x.userData.pick && x.userData.pick.id === el.id) l.push(x); }); l.forEach((x) => { x.parent.remove(x); }); };
+    if (m375 === 'lisa' || m375 === 'vazia' || m375 === 'sotrinco') { tipoLado[1] = tipoLado['-1'] = tipo = 'nenhuma'; }
+    else if (m375 === 'espelho') { tipoLado[1] = tipoLado['-1'] = tipo = 'so-espelho375'; }
+    else if (m375 === 'completa') { [1, -1].forEach((k) => { if (tipoLado[k] === 'nenhuma' || (tipoLado[k] === 'modelo' && idxFolha && !doModelo())) tipoLado[k] = 'alavanca'; }); if (tipoLado[1] !== 'modelo') tipo = tipoLado[1]; }
     if (tipoLado[1] !== 'modelo' || tipoLado['-1'] !== 'modelo') { if (tipo === 'modelo') tipo = 'alavanca'; } else if (!cf361.roseta) tipo = 'modelo';   /* [359ª] sem maçaneta, um puxador (concha, alça ou barra) pode ficar no lugar */ if (tipo === 'modelo' || !folha) return;   /* [341ª] "Sobre as portas ficarem sem a maçaneta e sem o trinco (deve haver as duas opções separadamente)" */
     const cx = caixasNaFolha(T, folha); if (!cx.length) return;
     const tot = new T.Box3(); cx.forEach((c) => tot.union(c.bb));
     const painel = cx.reduce((a, c) => { const s = c.bb.getSize(new T.Vector3()); const ar = s.x * s.y; return ar > a.ar ? { ar, c } : a; }, { ar: 0, c: null }).c; if (!painel) return;
     const pz0 = painel.bb.min.z, pz1 = painel.bb.max.z;
     /* tira as maçanetas do modelo: as registradas e as peças pequenas que saem das faces da folha */
-    (rt && rt.manetaMesh ? [].concat(rt.manetaMesh) : []).forEach((m) => { if (m) m.visible = false; });
+    tira375(); (rt && rt.manetaMesh ? [].concat(rt.manetaMesh) : []).forEach((m) => { if (m) m.visible = false; });
     cx.forEach(({ m, bb }) => { const s = bb.getSize(new T.Vector3()); if (s.x < 0.35 && s.y < 0.45 && (bb.min.z >= pz1 - 0.003 || bb.max.z <= pz0 + 0.003)) m.visible = false; });
     /* lado do trinco: a ponta da folha mais longe da dobradiça */
     /* [359ª] "na porta 16, ao colocar uma maçaneta 'Alavanca com roseta', o maçaneta ficou para fora da folha da porta. Verifique se isso está se
@@ -84,16 +90,19 @@
        que entram no batente — Porta 16 —, perfis do batente que giram junto — Portas 11, 12, 15) a borda ficava além da folha. Agora vale o
        painel principal (a maior peça) — conferido nas 25 portas. */
     const fb = painel.bb, W = fb.max.x - fb.min.x, centrada = Math.abs(Math.abs(fb.min.x) - Math.abs(fb.max.x)) < 0.05 * W;
-    const hinge = centrada ? (el.abertura === 'esquerda' ? -1 : 1) : (Math.abs(fb.min.x) < Math.abs(fb.max.x) ? -1 : 1);
+    const hinge = centrada ? (el.abertura === 'esquerda' ? -1 : 1) * (idxFolha ? -1 : 1) : (Math.abs(fb.min.x) < Math.abs(fb.max.x) ? -1 : 1);   /* [375ª F] a 2ª folha tem a dobradiça do outro lado */
     const xBorda = hinge > 0 ? fb.min.x : fb.max.x, sTr = -hinge, xH = xBorda - sTr * 0.055;   /* sTr = sentido do trinco; "máquina" de 55 mm (distância da borda ao eixo, a mais comum nas fechaduras daqui) */
     const pW = folha.localToWorld(new T.Vector3(0, 0, 0)); const yH = folha.worldToLocal(new T.Vector3(pW.x, baseYPorta + 1.0, pW.z)).y;
     const wf = engine.mode === 'wireframe', cor = hexNum(el.corMacaneta334, 0xc9cdd2);
     const mat = wf ? new T.MeshBasicMaterial({ color: 0x78c8ff, wireframe: true }) : new T.MeshStandardMaterial({ color: cor, roughness: 0.28, metalness: 0.85 });
     const escuro = wf ? mat : new T.MeshStandardMaterial({ color: 0x0d0d0e, roughness: 0.9, metalness: 0 });
-    const add = (geo, m, x, y, z, rx, ry, rz) => { const k = new T.Mesh(geo, m); k.position.set(x, y, z); if (rx) k.rotation.x = rx; if (ry) k.rotation.y = ry; if (rz) k.rotation.z = rz; k.userData.mac334 = true; if (folha.userData && folha.userData.pick) k.userData.pick = folha.userData.pick; folha.add(k); return k; };
+    let tipoAtual363 = '';   /* [363ª D] as peças que giram (alavancas/bolas) ganham o pivô para a animação de abrir/fechar (objetos-363d.js) */
+    const add = (geo, m, x, y, z, rx, ry, rz) => { const k = new T.Mesh(geo, m); k.position.set(x, y, z); if (rx) k.rotation.x = rx; if (ry) k.rotation.y = ry; if (rz) k.rotation.z = rz; k.userData.mac334 = true; if (/alavanca|bola|porcelana|cristal|cilindrica|banheiro|digital|espelho/.test(tipoAtual363)) k.userData.piv363 = { x: xH, y: yH, za: pz0, zb: pz1, giro: /bola|porcelana|cristal|cilindrica/.test(tipoAtual363) ? 'bola' : 'alavanca' }; if (folha.userData && folha.userData.pick) k.userData.pick = folha.userData.pick; folha.add(k); return k; };
     [1, -1].forEach((sz) => {
       const z0 = sz > 0 ? pz1 : pz0, Z = (d) => z0 + sz * d;
       let tipo = tipoLado[sz] === 'modelo' ? 'alavanca' : tipoLado[sz];   /* [361ª] cada lado com o seu tipo */
+      tipoAtual363 = tipo;
+      if (tipo === 'so-espelho375') { tipoAtual363 = ''; add(new T.BoxGeometry(0.05, 0.21, 0.006), mat, xH, yH - 0.06, Z(0.003)); add(new T.CylinderGeometry(0.0095, 0.0095, 0.002, 16), escuro, xH, yH, Z(0.0065), Math.PI / 2); add(new T.BoxGeometry(0.008, 0.02, 0.002), escuro, xH, yH - 0.13, Z(0.0065)); add(new T.CylinderGeometry(0.006, 0.006, 0.003, 10), escuro, xH, yH - 0.117, Z(0.0065), Math.PI / 2); return; }
       if (M361 && M361.montar(T, add, tipo, { xH, yH, Z, sz, hinge, sTr, mat, escuro, roseta: cf361.roseta || el.roseta361 || 'redonda', el })) return;
       if (M361 && tipo !== 'nenhuma' && tipo !== 'puxador' && tipo !== 'concha' && tipo !== 'alca' && tipo !== 'cilindrica' && tipo !== 'espelho' && (cf361.roseta || el.roseta361) && (cf361.roseta || el.roseta361) !== 'redonda') { M361.roseta(T, add, cf361.roseta || el.roseta361, { xH, yH, Z, mat, escuro }); if (tipo === 'bola') { add(new T.CylinderGeometry(0.009, 0.011, 0.04, 12), mat, xH, yH, Z(0.028), Math.PI / 2); add(new T.SphereGeometry(0.029, 18, 12), mat, xH, yH, Z(0.068)); return; } add(new T.CylinderGeometry(0.009, 0.009, 0.05, 12), mat, xH, yH, Z(0.03), Math.PI / 2); add(new T.BoxGeometry(0.125, 0.018, 0.014), mat, xH + hinge * 0.06, yH, Z(0.058)); return; }
       if (tipo === 'nenhuma') { if (el.furoTrinco334 && !window.PortasFuros341) add(new T.CylinderGeometry(0.027, 0.027, 0.003, 20), escuro, xH, yH, Z(0.0005), Math.PI / 2); return; }
@@ -264,8 +273,9 @@
         const { baseY } = posBase(this, el, mapData);
         aplicarAcabamento(this, el, folha); if (rt.folha2) aplicarAcabamento(this, el, rt.folha2);
         montarMacaneta(this, el, folha, rt, baseY, 0);
-        if (rt.folha2 && Array.isArray(el.macanetas361) && el.macanetas361[1]) { try { const f2 = rt.folha2.mesh || rt.folha2; if (f2 && f2.isObject3D) montarMacaneta(this, el, f2, null, baseY, 1); } catch (e) { console.warn('[Maçaneta 361] folha 2', e); } }   /* [361ª] cada folha com a sua */
-        if (window.PortasFuros341) { try { PortasFuros341.aplicar(this, el, folha, rt, baseY); } catch (e) { console.warn('[Furos 341]', e); } }   /* [341ª] "a abertura feita na madeira por dentro e os dois furos [...] devem ser modelados e existir de verdade" */
+        const FF = window.FechaduraFolha375, f2 = FF ? FF.folha2(rt) : (rt.folha2 && (rt.folha2.mesh || rt.folha2));   /* [375ª F] vale para a 2ª folha de todas as portas */
+        if (f2 && ((Array.isArray(el.macanetas361) && el.macanetas361[1]) || (FF && FF.modo(el, 1)))) { try { if (f2 && f2.isObject3D) montarMacaneta(this, el, f2, null, baseY, 1); } catch (e) { console.warn('[Maçaneta 361] folha 2', e); } }   /* [361ª] cada folha com a sua */
+        if (window.PortasFuros341) { try { PortasFuros341.aplicar(this, el, folha, rt, baseY, FF && FF.furos(el, 0)); if (f2 && FF && FF.modo(el, 1)) PortasFuros341.aplicar(this, el, f2, null, baseY, FF.furos(el, 1), true); } catch (e) { console.warn('[Furos 341]', e); } }   /* [341ª] "a abertura feita na madeira por dentro e os dois furos [...] devem ser modelados e existir de verdade" */
       } catch (e) { console.warn('[Maçaneta 334]', e); }
       return r;
     };
@@ -302,7 +312,7 @@
           + '<label class="map-panel-field"><span>Cor do marco</span><input type="color" class="mg334-c" data-k="corMarco334" value="' + esc(d.corMarco334 || '#5a3420') + '"></label>'
           /* [352ª] marco largo, grade por fora, variantes das fotos */
           + '<label class="map-panel-field" title="Profundidade do batente (m). Vazio = a espessura da parede, mas nunca menos do que cabe as duas folhas (13 cm; 6 cm com a grade por fora)"><span>Profundidade do marco (m)</span><input type="number" class="mg352-n" data-k="marcoProf352" min="0" max="0.6" step="0.01" value="' + (d.marcoProf352 || '') + '" placeholder="parede"></label>'
-          + '<label class="map-panel-field" title="Grade chumbada na face de fora da parede, cobrindo o marco, com as dobradiças (gonzos) por fora — como nas fotos"><span>Grade por fora (dobradiças por fora)</span><input type="checkbox" class="mg352-b" data-k="gradeFora352"' + (d.gradeFora352 ? ' checked' : '') + '></label>'
+          + '<label class="map-panel-field" title="Grade chumbada na face de fora da parede, cobrindo o marco, com as dobradiças (gonzos) por fora"><span>Grade por fora (dobradiças por fora)</span><input type="checkbox" class="mg352-b" data-k="gradeFora352"' + (d.gradeFora352 ? ' checked' : '') + '></label>'
           + '<label class="map-panel-field"><span>Modelo da grade</span><select class="mg352-s" data-k="gradeModelo352">' + op('', 'Só barras', d.gradeModelo352 || '') + op('painel', 'Barras sobre painel (chapa embaixo)', d.gradeModelo352 || '') + '</select></label>'
           + '<label class="map-panel-field"><span>Cor da porta de dentro (lisa)</span><input type="color" class="mg334-c" data-k="corDentro352" value="' + esc(d.corDentro352 || '#c9ccd0') + '"></label>'
           + '<label class="map-panel-field" title="Visor oval com vidro e barras na porta de dentro (lisa)"><span>Visor oval na porta de dentro</span><input type="checkbox" class="mg352-b" data-k="visorDentro352"' + (d.visorDentro352 ? ' checked' : '') + '></label>'
@@ -336,7 +346,7 @@
       box.querySelectorAll('.mg352-n').forEach((c) => c.addEventListener('change', () => { const v = parseFloat(String(c.value).replace(',', '.')); salvar({ [c.dataset.k]: Number.isFinite(v) && v > 0 ? v : null }, '🚪 Marco'); }));
       box.querySelectorAll('.mg352-b').forEach((c) => c.addEventListener('change', () => salvar({ [c.dataset.k]: c.checked || null }, '🚪 Porta 19')));
       box.querySelectorAll('.mg352-s').forEach((c) => c.addEventListener('change', () => salvar({ [c.dataset.k]: c.value || null }, '🚪 Porta 19')));
-      q('.mg352-foto') && q('.mg352-foto').addEventListener('click', () => salvar({ gradeFora352: true, corGrade334: '#2f5fa8', corDentro352: '#3f9c94', folhaFrente341: 'grade', folhaDentro341: 'lisa', corMarco334: '#3f9c94' }, '🚪 Porta 19 como nas fotos'));
+      q('.mg352-foto') && q('.mg352-foto').addEventListener('click', () => salvar({ gradeFora352: true, corGrade334: '#2f5fa8', corDentro352: '#3f9c94', folhaFrente341: 'grade', folhaDentro341: 'lisa', corMarco334: '#3f9c94' }, '🚪 Porta 19 com grade azul'));
       box.querySelectorAll('.mg334-f').forEach((r) => r.addEventListener('input', () => { definir(d.id, +r.dataset.i, (+r.value || 0) / 100); try { ctx._saveMap && ctx._saveMap('🚪 Abrir/fechar'); } catch (e) { /* ignora */ } }));
     });
   }

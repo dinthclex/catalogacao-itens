@@ -160,7 +160,7 @@
     if (p && p.contains(t)) {
       const ab = t.closest('[data-aba]'), no = t.closest('[data-no]'), cam = t.closest('[data-sub]') || t.closest('[data-id]');
       if (ab && ab.dataset.aba) MV._camadasFoco = { tipo: 'no', id: ab.dataset.aba };
-      else if (ab) MV._camadasFoco = null;
+      else if (ab) MV._camadasFoco = { tipo: 'todas', id: '' };   /* [367ª] "deve ser possível copiar a aba Todas": a aba Todas também recebe o foco (Ctrl+C copia o mapa inteiro de camadas) */
       else if (cam && T.camada(MV._map, cam.dataset.sub || cam.dataset.id)) MV._camadasFoco = { tipo: 'camada', id: cam.dataset.sub || cam.dataset.id };
       else if (no) MV._camadasFoco = { tipo: 'no', id: no.dataset.no };
       /* [337ª] "Clicar entre as camadas (nenhuma selecionada) deve deixar aquela aba ativa para criar camadas e colar." — clique numa área vazia da janela:
@@ -173,6 +173,12 @@
     if (t && t.closest && (t.closest('canvas') || t.closest('.map2d-wrap'))) { MV._selT295 = performance.now(); if (MV._camadasFoco) { MV._camadasFoco = null; decorar(); try { MV._updateTopbarMapaState && MV._updateTopbarMapaState(); } catch (er) { /* ignora */ } } }
   }, true);
   function copiarItem(m, foco) {
+    /* [367ª] aba "Todas": copia cada item da raiz (abas, pastas e camadas soltas, na ordem mostrada) com tudo o que há dentro */
+    if (foco.tipo === 'todas') {
+      const partes = T.filhos(m, null).map((f) => copiarItem(m, f.tipo === 'camada' ? { tipo: 'camada', id: f.id } : { tipo: 'no', id: f.id })).filter(Boolean);
+      if (!partes.length) return null;
+      return { foco: { tipo: 'todas' }, partes, nome: 'Todas', nos: [null].concat(...partes.map((x) => x.nos)), camadas: [].concat(...partes.map((x) => x.camadas)), nEl: partes.reduce((a, x) => a + (x.nEl || 0), 0), mapaId: m.id, el: {}, ordem: {} };
+    }
     const cols = colecoes(m), clip = { foco: copia(foco), nos: [], camadas: [], el: {}, ordem: {} };
     let layerIds;
     if (foco.tipo === 'camada') { const l = T.camada(m, foco.id); if (!l) return null; clip.camadas.push(copia(l)); layerIds = new Set([l.id]); clip.nome = l.nome; }
@@ -193,7 +199,7 @@
     let pai = null, depoisDe = null;
     const origNo = raizClip && T.no(m, raizClip.id), origL = clip.foco.tipo === 'camada' ? T.camada(m, clip.foco.id) : null;
     /* [337ª] sem seleção na janela (clique numa área vazia ou numa aba): cola no nível mostrado, não junto da camada ativa (que pode estar noutra aba) */
-    const semSel337 = !foco && ((mv._camadasSemSel && mv._camadasSemSel()) || (mv._camadasVazioT337 || 0) > (mv._selT295 || 0));
+    const semSel337 = (!foco || foco.tipo === 'todas') && ((mv._camadasSemSel && mv._camadasSemSel()) || (mv._camadasVazioT337 || 0) > (mv._selT295 || 0));
     const focoL = foco && foco.tipo === 'camada' ? T.camada(m, foco.id) : null, ativaL = !foco && !semSel337 && mv._activeLayerId ? T.camada(m, mv._activeLayerId) : null;
     const escopo = mv._camadasRaiz ? mv._camadasRaiz() : null;
     if (raizClip && raizClip.tipo === 'aba') {
@@ -256,6 +262,10 @@
      *  foi na janela Camadas (aba ou área vazia) depois do último clique no mapa — o destino é o nível mostrado */
     if (!foco && !(e.code === 'KeyV' && mv._camadasClip && ((mv._camadasVazioT337 || 0) > (mv._selT295 || 0) || (mv._camadasSemSel && mv._camadasSemSel())))) return;
     const a = document.activeElement; if (a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable)) return;
+    /* [362ª] CORRIGIDO — "Ao copiar um texto das 'configurações 2D' [...] colou [o JSON 'catalogacao-estrutura-324' da camada] em vez do texto
+       simples [...] O padrão deve ser colar o texto copiado": com texto selecionado na página (configurações, janelas, documentação), o Ctrl+C
+       é do NAVEGADOR — a camada em foco não é copiada e a área de transferência fica com o texto. */
+    if (e.code === 'KeyC') { try { const sel = window.getSelection && window.getSelection(); if (sel && !sel.isCollapsed && String(sel).trim()) return; } catch (er) { /* ignora */ } }
     /* [294ª] "Estando em uma camada e copiar um objeto nela, depois, clicar em outra camada e colar (CTRL+V), dá a notificação 'Nada copiado'.
        [...] O simples fato de clicar em outra camada e colar algo deve funcionar direto, sem ter que clicar na grade primeiro." — clicar numa
        camada da janela dá a ela o "foco de estrutura" (Ctrl+C/Ctrl+V copiam a CAMADA inteira); o Ctrl+V caía aqui mesmo sem camada copiada.
@@ -272,7 +282,7 @@
     e.preventDefault(); e.stopImmediatePropagation();
     if (e.code === 'KeyC') {
       const clip = copiarItem(m, foco); if (!clip) return; clip.t = Date.now(); mv._camadasClip = clip;
-      const qual = foco.tipo === 'camada' ? 'Camada' : ((T.no(m, foco.id) || {}).tipo === 'aba' ? 'Aba' : 'Pasta');   /* [313ª] só Aba e Pasta (não há mais "grupo") */
+      const qual = foco.tipo === 'todas' ? 'Aba' : foco.tipo === 'camada' ? 'Camada' : ((T.no(m, foco.id) || {}).tipo === 'aba' ? 'Aba' : 'Pasta');   /* [313ª] só Aba e Pasta (não há mais "grupo") */
       toast('📋 ' + qual + ' "' + clip.nome + '" copiada — ' + clip.camadas.length + ' camada(s), ' + clip.nEl + ' elemento(s). Ctrl+V cola uma cópia.');
       return;
     }
@@ -283,13 +293,25 @@
   function copiarEstrutura(mv) {
     const foco = mv._camadasFoco, m = mv._map; if (!foco || !m) return false;
     const clip = copiarItem(m, foco); if (!clip) return false; clip.t = Date.now(); mv._camadasClip = clip;
-    const qual = foco.tipo === 'camada' ? 'Camada' : ((T.no(m, foco.id) || {}).tipo === 'aba' ? 'Aba' : 'Pasta');
+    const qual = foco.tipo === 'todas' ? 'Aba' : foco.tipo === 'camada' ? 'Camada' : ((T.no(m, foco.id) || {}).tipo === 'aba' ? 'Aba' : 'Pasta');
     toast('📋 ' + qual + ' "' + clip.nome + '" copiada — ' + clip.camadas.length + ' camada(s), ' + Math.max(0, clip.nos.length - 1) + ' subpasta(s), ' + clip.nEl + ' elemento(s). Escolha o destino (aba, pasta ou camada) e cole.');
     try { mv._updateTopbarMapaState && mv._updateTopbarMapaState(); } catch (er) { /* ignora */ }
     return true;
   }
   function colarEstrutura(mv, clip) {
     let r = null;
+    if (clip.foco && clip.foco.tipo === 'todas') {   /* [367ª] cola cada parte da aba "Todas" (abas na raiz; pastas/camadas no nível mostrado) — um passo só no Ctrl+Z */
+      let n = 0, k = 0;
+      /* [374ª E] CORRIGIDO — "copiei a aba 'Todas' e colei em outro mapa [...] A ordem das pastas acabou ficando invertida." — cada parte entrava
+         na MESMA posição (início da lista, ou logo depois da mesma aba de referência), então a última colada ficava em cima. Agora cada parte vai
+         logo depois da anterior (no mesmo pai), mantendo a ordem de cima para baixo. */
+      mv._camadasAplicar('Colado: "Todas" (cópia)', () => { const f0 = mv._camadasFoco; let ant = null; try { clip.partes.forEach((pt) => { mv._camadasFoco = { tipo: 'todas', id: '' }; mv._camadasVazioT337 = performance.now(); const x = colarItem(mv, pt); if (x) { n += x.n; k++;
+        const kx = x.raiz.tipo === 'no' ? 'n:' + x.raiz.id : 'c:' + x.raiz.id;
+        if (ant && (ant.pai || null) === (x.pai || null)) { const lst = T.lista(mv._map, x.pai).filter((q) => q !== kx), j = lst.indexOf(ant.k); if (j >= 0) { lst.splice(j + 1, 0, kx); T.definirLista(mv._map, x.pai, lst); } }
+        ant = { k: kx, pai: x.pai }; } }); } finally { mv._camadasFoco = f0; } return k > 0; });
+      if (k) toast('📋 Colado: "Todas" — ' + k + ' item(ns) da raiz (abas, pastas e camadas) com ' + n + ' elemento(s), nas mesmas posições do mapa. Ctrl+Z desfaz.');
+      return;
+    }
     mv._camadasAplicar('Colado: "' + clip.nome + '" (cópia)', () => { r = colarItem(mv, clip); return !!r; });
     if (r) { mv._camadasFoco = r.raiz; if (r.raiz.tipo === 'camada') mv._activeLayerId = r.raiz.id; { const pn = r.pai ? (T.no(mv._map, r.pai) || {}).nome : null; toast('📋 Colado: "' + r.nome + '" com ' + r.n + ' elemento(s) — ' + (pn ? 'dentro de "' + pn + '"' : 'na raiz') + ', com os objetos na mesma posição do mapa; use "✥ Mover tudo junto" para levá-los a outra parte do mapa.'); } decorar(); }
   }
@@ -380,7 +402,7 @@
      Colar: a cópia mais recente (estrutura × objetos) decide. */
   const modoEstrutura = (mv) => !!(mv._camadasFoco && mv._map && (!(mv._toolSelection && mv._toolSelection.size) || (mv._camadasFocoT || 0) >= (mv._selT295 || 0)));
   const clipEstruturaMaisNovo = (mv) => !!(mv._camadasClip && (!(mv._clipboard && mv._clipboard.length) || (mv._camadasClip.t || 0) > (mv._clipboardT288 || 0)));
-  const nomeFoco = (mv) => { const f = mv._camadasFoco, m = mv._map; if (!f || !m) return null; if (f.tipo === 'camada') { const l = T.camada(m, f.id); return l ? ['camada', l.nome] : null; } const n = T.no(m, f.id); return n ? [n.tipo === 'aba' ? 'aba' : 'pasta', n.nome] : null; };
+  const nomeFoco = (mv) => { const f = mv._camadasFoco, m = mv._map; if (!f || !m) return null; if (f.tipo === 'todas') return ['aba', 'Todas']; if (f.tipo === 'camada') { const l = T.camada(m, f.id); return l ? ['camada', l.nome] : null; } const n = T.no(m, f.id); return n ? [n.tipo === 'aba' ? 'aba' : 'pasta', n.nome] : null; };
   const cc0 = MV._clipboardCutOrCopy;
   if (typeof cc0 === 'function') MV._clipboardCutOrCopy = async function (mode) {
     if (mode === 'copy' && modoEstrutura(this) && copiarEstrutura(this)) return;

@@ -37,7 +37,7 @@
     }, depois(g, c) { registrarVivo(g, c, 'correr'); } },
     porta_pivotante: { rotulo: 'Porta de vidro pivotante (1 folha, 1,00 × 2,40 m)', w: 1.0, d: 0.1, h: 2.4, build(P, c) {
       const { K, W, H } = c, vid = K.vidro(0xbfe3f2, 0.3), al = batentes(P, c, W, H, K);
-      P.sub(-W / 2 + 0.07, 0, 0, { parte: 'folhaP' }, (Q) => { Q.caixa(W - 0.14, H - 0.1, 0.012, (W - 0.14) / 2, (H - 0.08) / 2 + 0.01, 0, vid); Q.cil(0.012, 0.012, 0.35, W - 0.24, 1.05, 0.05, K.cromo(), { seg: 8 }); });
+      P.sub(-W / 2 + 0.07, 0, 0, { parte: 'folhaP' }, (Q) => { Q.caixa(W - 0.14, H - 0.1, 0.012, (W - 0.14) / 2, (H - 0.08) / 2 + 0.01, 0, vid); Q.cil(0.012, 0.012, 0.35, W - 0.24, 1.05, 0.05, K.cromo(), { seg: 8 }); [-0.13, 0.13].forEach((dy) => Q.cilDeitado(0.008, 0.05, 'z', W - 0.24, 1.05 + dy, 0.026, K.cromo(), { seg: 8 })); });   /* [378ª] fixações do puxador no vidro */
     }, depois(g, c) { registrarVivo(g, c, 'pivo'); } },
   };
   function registrarVivo(g, c, tipo) {

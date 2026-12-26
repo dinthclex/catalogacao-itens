@@ -133,7 +133,7 @@
     const s = new T.Shape(), a = W / 2, b = D / 2, cv = 0.0035;
     s.moveTo(-a + 0.004, -b); s.quadraticCurveTo(0, -b + cv, a - 0.004, -b); s.quadraticCurveTo(a, -b, a, -b + 0.004); s.lineTo(a, b - 0.004); s.quadraticCurveTo(a, b, a - 0.004, b);
     s.quadraticCurveTo(0, b - cv, -a + 0.004, b); s.quadraticCurveTo(-a, b, -a, b - 0.004); s.lineTo(-a, -b + 0.004); s.quadraticCurveTo(-a, -b, -a + 0.004, -b);
-    P.extrudar(s, H, 0, 0, 0, preto, { rx: -Math.PI / 2 });
+    P.extrudar(s, H, 0, H / 2, 0, preto, { rx: -Math.PI / 2 });   /* [367ª] o extrudar centra a espessura: o corpo ficava meio enterrado e o tampo, o visor e os LEDs voando 1,1 cm acima */
     const topo = K.textura('testadorAtx297', (g, w, h) => {
       g.fillStyle = '#16171b'; g.fillRect(0, 0, w, h);
       g.fillStyle = '#e5e7eb'; g.font = 'italic 15px Arial'; g.fillText('Easy to read power voltage', 150, 22);
@@ -143,21 +143,21 @@
       g.save(); g.translate(30, 30); g.rotate(Math.PI / 2); g.font = '14px Arial'; g.fillText('Use correct connector', 0, 0); g.restore();
       g.strokeStyle = '#e5e7eb'; g.lineWidth = 1.5; g.font = 'bold 11px Arial'; g.fillText('24P', 470, 96); g.fillText('8P/4P', 6, 186); g.fillText('6P   SATA   MOLEX', 230, 186);
     }, 512, 192);
-    P.plano(W - 0.006, D - 0.008, 0, H + 0.0002, 0, topo, { rx: -Math.PI / 2 });
+    P.plano(W - 0.006, D - 0.008, 0, H + 0.0003, 0, topo, { rx: -Math.PI / 2 });
     return { W, D, H, lcd: [0.044, 0.0195, -0.002, -0.0055], leds: [[-0.039, -0.0082], [-0.039, 0.0], [-0.039, 0.0082]], corpo: preto };
   }
   function corpoAluminio(P, c) {
     const { K } = c, W = 0.127, D = 0.064, H = 0.016, alu = K.metal(0xb8bdc4, 0.35);
     P.caixa(W, H, D, 0, H / 2, 0, alu, { r: 0.004 });
     const topo = K.textura('testadorAlu297', (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#aeb3ba'); gr.addColorStop(0.5, '#d5d9de'); gr.addColorStop(1, '#a8adb4'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(255,255,255,.18)'; for (let y = 0; y < h; y += 2) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } g.fillStyle = '#1f2937'; g.font = 'bold 20px Arial'; g.fillText('VOLTARA  PST-3', 16, 28); g.font = '13px Arial'; g.fillText('DIGITAL LCD POWER SUPPLY TESTER', 16, h - 14); g.fillText('20/24P', w - 70, 28); g.fillText('4/8P', 10, h / 2); }, 512, 256);
-    P.plano(W - 0.008, D - 0.008, 0, H + 0.0002, 0, topo, { rx: -Math.PI / 2 });
+    P.plano(W - 0.008, D - 0.008, 0, H + 0.0003, 0, topo, { rx: -Math.PI / 2 });
     return { W, D, H, lcd: [0.05, 0.026, 0.004, 0.002], leds: [], corpo: alu };
   }
   function corpoLed(P, c) {
     const { K } = c, W = 0.092, D = 0.046, H = 0.02, cor = K.plastico(0xe7e5e4, 0.55);
     P.caixa(W, H, D, 0, H / 2, 0, cor, { r: 0.003 });
     const topo = K.textura('testadorLed297', (g, w, h) => { g.fillStyle = '#e7e5e4'; g.fillRect(0, 0, w, h); g.fillStyle = '#111827'; g.font = 'bold 18px Arial'; g.fillText('ATX POWER TESTER', 120, 30); g.font = '14px Arial'; ['+12V', '+5V', '+3.3V', '-12V', '5VSB', 'PG'].forEach((t, i) => g.fillText(t, 64 + i * 66, 150)); }, 512, 256);
-    P.plano(W - 0.006, D - 0.006, 0, H + 0.0002, 0, topo, { rx: -Math.PI / 2 });
+    P.plano(W - 0.006, D - 0.006, 0, H + 0.0003, 0, topo, { rx: -Math.PI / 2 });
     return { W, D, H, lcd: null, leds: [-0.031, -0.0185, -0.006, 0.0065, 0.019, 0.0315].map((x) => [x, 0.002]), corpo: cor };
   }
   function testador(P, c, modelo) {
@@ -168,11 +168,12 @@
     /* cabeçote de 24 pinos numa ponta (+x) e o de 8 (4 + 4) na outra (−x) — cada um num sub-grupo com a parte nomeada (E liga a fonte) */
     P.sub(0, 0, 0, { parte: 'soquete24' }, (Q) => cabecote(Q, K, 24, W / 2, yC, 0, 1));
     P.sub(0, 0, 0, { parte: 'soquete8' }, (Q) => cabecote(Q, K, 8, -W / 2, yC, modelo === 'lcd' ? -0.008 : 0, -1));
+    if (modelo === 'lcd') P.caixa(0.026, H * 0.55, 0.005, 0.002, yC, D / 2 - 0.0026, B.corpo, { semArred: true });   /* [378ª] a lateral é côncava: sem o calço, o soquete do meio ficava solto */
     if (modelo !== 'led') soquetesLado(P, K, [-W * 0.28, 0.002, W * 0.3], yC, D / 2);
     else { P.caixa(25 * MM, 6.5 * MM, 6 * MM, 0.02, yC, D / 2 + 3 * MM, K.plastico(0x111111, 0.6), { semArred: true }); P.caixa(21 * MM, 7.5 * MM, 7 * MM, -0.02, yC, D / 2 + 3.5 * MM, K.plastico(0xf0efe6, 0.6), { semArred: true }); }
     /* visor (material dinâmico, aceso pelo gerente) e LEDs (verdes quando aceso) */
     const est = estadoVivo(obj);
-    if (B.lcd) { const L = lcdDe(T, (obj && obj.id) || '_mao', modelo === 'aluminio'); const [lw, ld, lx, lz] = B.lcd; const m = new T.Mesh(new T.PlaneGeometry(lw, ld), L.mat); m.rotation.x = -Math.PI / 2; m.position.set(lx, H + 0.0006, lz); m.userData.lcd297 = true; g.add(m); P.caixa(lw + 0.002, 0.0008, ld + 0.002, lx, H + 0.0002, lz, K.vidro(0xc9d6c0, 0.25), { semArred: true }); }
+    if (B.lcd) { const L = lcdDe(T, (obj && obj.id) || '_mao', modelo === 'aluminio'); const [lw, ld, lx, lz] = B.lcd; const m = new T.Mesh(new T.PlaneGeometry(lw, ld), L.mat); m.rotation.x = -Math.PI / 2; m.position.set(lx, H + 0.0007, lz); m.userData.lcd297 = true; g.add(m); /* [367ª] visor e vidro no mesmo plano (H + 0,6 mm) davam z-fighting no tampo */ P.caixa(lw + 0.002, 0.0008, ld + 0.002, lx, H + 0.0014, lz, K.vidro(0xc9d6c0, 0.25), { semArred: true }); }
     B.leds.forEach(([x, z]) => { const m = new T.Mesh(new T.CylinderGeometry(0.0028, 0.0028, 0.0018, 14), new T.MeshBasicMaterial({ color: est ? 0x22c55e : 0x14301e })); m.position.set(x, H + 0.0009, z); m.userData.led297 = true; g.add(m); });
     /* plugues da fonte encaixados (só ligado a uma fonte): fios coloridos e a malha — a parte 'cabosFonte' (E desconecta) */
     const anc = {};
@@ -190,7 +191,7 @@
     /* a fonte avulsa redesenha os chicotes (os de 24 e 8 pinos vão até o testador quando ligada) */
     if ('fonte' in patch && window.InfraTipos && InfraTipos.refazer) [antes, patch.fonte].forEach((id) => { if (id) InfraTipos.refazer(id); });
   }
-  function fontePerto(o, lim) { const m = mapa(); let best = null; (m && m.objects || []).forEach((q) => { if (q.tipo !== 'pc_peca_psu' || (q.piso || 0) !== (o.piso || 0)) return; const d = Math.hypot(q.x - o.x, q.y - o.y); if (d <= (lim || 1.0) && (!best || d < best.d)) best = { q, d }; }); return best && best.q; }
+  function fontePerto(o, lim) { const m = mapa(); let best = null; (m && m.objects || []).forEach((q) => { if (q.tipo !== 'pc_peca_psu' || !(window.Mapping && Mapping.mesmoAndar ? Mapping.mesmoAndar(q, o) : (q.piso || 0) === (o.piso || 0))) return; const d = Math.hypot(q.x - o.x, q.y - o.y); if (d <= (lim || 1.0) && (!best || d < best.d)) best = { q, d }; }); return best && best.q; }
   /** a fonte está ligada a algum testador? (a fonte avulsa esconde os chicotes de 24 e 8 pinos — eles vão até o testador) */
   function fonteEmUso(psuId) { const m = mapa(); return !!(m && (m.objects || []).some((o) => o.tipo === 'testador-fonte-atx' && o.testador && o.testador.fonte === psuId)); }
 
@@ -201,7 +202,7 @@
   // ─────────────────────────── gerente (por quadro): cabos, visor, LEDs, ventoinha ───────────────────────────
   const VIVO = new Map();   /* id do testador → { t0 (ligou), bipou } */
   function quadro(dt, view, eng) {
-    if (!eng || !eng._group || !view || !view._map) return;
+    if (!eng || !eng._group || !view || !view._map || (window.Desempenho && Desempenho.semTipo && Desempenho.semTipo(view._map, 'testador-fonte-atx'))) return;
     const T = eng.THREE, agora = performance.now(), vistos = new Set();
     eng._group.children.forEach((root) => {
       const o = root.userData && (root.userData.objRef || null); if (!o || o.tipo !== 'testador-fonte-atx') return;
@@ -217,7 +218,7 @@
       const L = LCDS.get(o.id); if (L) pintarLcd(L, v);
       root.traverse((x) => { if (x.userData && x.userData.led297 && x.material) x.material.color.setHex(v && v.fase === 'ok' ? 0x22c55e : 0x14301e); });
       /* ventoinha da fonte gira com ela ligada */
-      if (psu && st.ligado && eng._pcRuntime) { const rt = eng._pcRuntime.get(psu.id); if (rt && rt.fans) rt.fans.forEach((f) => { f.rotation.z += Math.min(dt || 0.016, 0.05) * 60; }); }
+      if (psu && st.ligado && eng._pcRuntime) { const rt = eng._pcRuntime.get(psu.id); if (rt && rt.fans) rt.fans.forEach((f) => { f.rotation.z += Math.min(dt || 0.016, 0.2) * 60; }); }
       /* cabos da fonte até os plugues do testador */
       cabos(eng, T, root, o, psu, tr);
       void ud;
@@ -267,7 +268,7 @@
       const nF = nSaida299 || b.clone().sub(a).setY(0).normalize().negate(), q1 = b.clone().addScaledVector(nF, 0.03), q2 = b.clone().addScaledVector(nF, 0.07); q2.y = yd;
       const meio = p2.clone().lerp(q2, 0.5); meio.y = yd;
       const cp = cantos([a, p1, p2, meio, q2, q1, b], 0.025), n = Math.max(48, Math.round(cp.getLength() / 0.006));
-      g.add(new T.Mesh(new T.TubeGeometry(cp, n, r, 8, false), matC)); };
+      g.add(new T.Mesh((window.Cabos378 ? Cabos378.tubo(T, cp, n, r, 8) : new T.TubeGeometry(cp, n, r, 8, false)), matC)); };   /* [378ª] desenho simples dos cabos */
     const dirLocal = (s) => { const q = root.getWorldQuaternion(new T.Quaternion()); return new T.Vector3(s, 0, 0).applyQuaternion(q); };
     rota(A24, F24, dirLocal(1), 0.0055); rota(A8, F8, dirLocal(-1), 0.0035);
     eng._group.add(g); M.set(o.id, g);
@@ -342,7 +343,7 @@
   function fonteLigada(P, c, jx, jy, jz) {
     const { K } = c, cabo = K.plastico(0x0d0d0f);
     P.sub(0, 0, 0, { parte: 'plugue12v' }, (G) => {
-      G.tubo([[jx, jy, jz - 0.025], [jx, jy - 0.004, jz - 0.04], [jx + 0.004, 0.003, jz - 0.07], [0.03, 0.003, jz - 0.106], [0.064, 0.012, jz - 0.116]], 0.0016, cabo, { curvo: true });
+      G.tubo([[jx, jy, jz - 0.025], [jx, jy - 0.004, jz - 0.04], [jx + 0.004, 0.003, jz - 0.07], [0.03, 0.003, jz - 0.106], [0.064, 0.012, jz - 0.116]], 0.0016, cabo, { cabo: 1, curvo: true });
       G.sub(0.1, 0, jz - 0.106, { ry: Math.PI }, (F) => corpoFonte12(F, c));
     });
   }
@@ -400,7 +401,7 @@
   function fonte12(P, c) {
     const { K } = c, pr = K.plastico(0x111214, 0.6);
     corpoFonte12(P, c);   /* [300ª] o corpo é o mesmo da fonte ligada no case */
-    P.tubo([[0.036, 0.012, 0.01], [0.05, 0.006, 0.02], [0.07, 0.004, 0.0], [0.09, 0.004, -0.03], [0.11, 0.005, -0.01]], 0.0016, K.plastico(0x0d0d0f), { curvo: true });
+    P.tubo([[0.036, 0.012, 0.01], [0.05, 0.006, 0.02], [0.07, 0.004, 0.0], [0.09, 0.004, -0.03], [0.11, 0.005, -0.01]], 0.0016, K.plastico(0x0d0d0f), { cabo: 1, curvo: true });
     P.cil(0.004, 0.0028, 0.014, 0.117, 0.005, -0.01, K.plastico(0x0d0d0f), { rz: Math.PI / 2 });
     P.cil(0.00275, 0.00275, 0.009, 0.128, 0.005, -0.01, K.metal(0xd4d8dd), { rz: Math.PI / 2 });
     void pr;
@@ -418,7 +419,7 @@
   // ─────────────────────────── registro ───────────────────────────
   reg('testador-fonte-atx', { rotulo: 'Testador de fonte ATX (24/20 pinos numa ponta, 8/4 na outra; PCIe, SATA, Molex) — funciona com a fonte avulsa', icone: '🔋', cat: 'eletronica', mao: true, nomeMao: 'o testador de fonte',
     modelos: {
-      lcd: { rotulo: 'Testador com LCD (10,6 × 5,6 × 2,2 cm, o das fotos)', info: 'Fonte avulsa a até 1 m: E no cabeçote liga os plugues; E no corpo liga a chave I/O.', w: 0.15, d: 0.064, h: 0.023, build: (P, c) => testador(P, c, 'lcd') },
+      lcd: { rotulo: 'Testador com LCD (10,6 × 5,6 × 2,2 cm)', info: 'Fonte avulsa a até 1 m: E no cabeçote liga os plugues; E no corpo liga a chave I/O.', w: 0.15, d: 0.064, h: 0.023, build: (P, c) => testador(P, c, 'lcd') },
       aluminio: { rotulo: 'Testador de alumínio com LCD azul (12,7 × 6,4 × 1,6 cm)', info: 'Mostra +12 V1, +12 V2, +5 V, +3,3 V, −12 V, 5VSB e o PG (ms).', w: 0.17, d: 0.072, h: 0.017, build: (P, c) => testador(P, c, 'aluminio') },
       led: { rotulo: 'Testador simples de LEDs (9,2 × 4,6 × 2 cm)', info: 'Um LED por tensão (acende com a tensão presente) e o do PG.', w: 0.135, d: 0.054, h: 0.021, build: (P, c) => testador(P, c, 'led') },
     } });
@@ -439,7 +440,7 @@
   reg('fonte-12v-adaptador', { rotulo: 'Fonte de parede 12 V 2 A (plugue P4 5,5 × 2,1 mm)', icone: '🔌', cat: 'eletronica', mao: true, nomeMao: 'a fonte 12 V',
     modelos: { padrao: { rotulo: 'Fonte 12 V 2 A com cabo', w: 0.14, d: 0.06, h: 0.037, build: (P, c) => fonte12(P, c) } } });
   reg('parafuso-6-32', { rotulo: 'Parafuso 6-32 de fonte e chassi (cabeça sextavada com arruela, Phillips)', icone: '🔩', cat: 'ferramentas', mao: true, nomeMao: 'o parafuso',
-    modelos: { zincado: { rotulo: 'Zincado amarelo (o das fotos)', w: 0.0095, d: 0.012, h: 0.0045, build: (P, c) => parafuso(P, c, 0xc9b06a) }, niquelado: { rotulo: 'Niquelado', w: 0.0095, d: 0.012, h: 0.0045, build: (P, c) => parafuso(P, c, 0xc6cbd1) } } });
+    modelos: { zincado: { rotulo: 'Zincado amarelo', w: 0.0095, d: 0.012, h: 0.0045, build: (P, c) => parafuso(P, c, 0xc9b06a) }, niquelado: { rotulo: 'Niquelado', w: 0.0095, d: 0.012, h: 0.0045, build: (P, c) => parafuso(P, c, 0xc6cbd1) } } });
 
   // ─────────────────────────── interações (E) ───────────────────────────
   function caseObj(id) { const m = mapa(); return m && (m.objects || []).find((o) => o.id === id) || null; }
@@ -567,13 +568,13 @@
 
   /* documentação (Objetos › documentação) */
   const DOCS = {
-    'testador-fonte-atx': { r: 'Testador de fonte ATX (LCD, alumínio ou LEDs; marcas fictícias).', u: '[299ª] Os cabos de 24 e de 8 pinos saem da própria fonte (do passa-cabo) e correm DEITADOS na mesa até os plugues encaixados no testador. Com uma fonte ATX avulsa a até 1 m: E no cabeçote de 24 (ou de 8) pinos liga os dois plugues da fonte; E no corpo liga/desliga a chave I/O (o testador aterra o PS_ON); E nos plugues desconecta. Sem fonte por perto, E pega o testador.', m: 'LCD 10,6 × 5,6 × 2,2 cm; alumínio 12,7 × 6,4 × 1,6 cm; LEDs 9,2 × 4,6 × 2 cm. Cabeçotes Mini-Fit Jr (passo 4,2 mm).', faz: 'Cabeçotes 24 e 8 pinos com rampa da trava, cavidades quadradas/"D" e pinos; PCIe 6, SATA e Molex no lado; visor com +12 V1, +12 V2, +5 V, +3,3 V, −12 V, 5VSB e PG (ms); fios nas cores ATX; bipe de "fonte OK".' },
-    'case-hd-externo': { r: 'Case de HD 3,5" USB 3.0 de alumínio (deitado ou em pé no suporte).', u: '[300ª] Todas as peças saem e encaixam umas nas outras (alvo verde, como no gabinete): E na tampa de trás tira o PAINEL (placa-ponte + disco + fonte ligada); E na tampa da frente tira a TAMPA DA FRENTE (a frente fica aberta e dá para tirar o disco por ela); E num parafuso desparafusa o PARAFUSO M3; E no plugue tira a FONTE 12 V; E no suporte tira o SUPORTE; E no corpo pega o case. Encaixes: painel → boca de trás; tampa → frente aberta; parafuso → furo vazio; fonte 12 V → pino P4; HD/SSD → dentro do case (conector SATA do painel); suporte → case deitado; e, com o CASE na mão, mire um suporte, um painel solto ou uma tampa solta.', m: '12,5 × 3,4 × 18,8 cm; HD 3,5" de 10,16 × 2,6 × 14,7 cm; parafusos M3 × 4 mm.', faz: 'Tubo de alumínio oco com trilhos e canais dos parafusos, tampa da frente com o lábio e a janela do LED, painel de trás com pino P4 12 V, botão, USB 3.0 tipo B e a placa-ponte com o conector SATA; 4 parafusos M3 de cabeça chata.' },
+    'testador-fonte-atx': { r: 'Testador de fonte ATX (LCD, alumínio ou LEDs; marcas fictícias).', u: 'Os cabos de 24 e de 8 pinos saem da própria fonte (do passa-cabo) e correm DEITADOS na mesa até os plugues encaixados no testador. Com uma fonte ATX avulsa a até 1 m: E no cabeçote de 24 (ou de 8) pinos liga os dois plugues da fonte; E no corpo liga/desliga a chave I/O (o testador aterra o PS_ON); E nos plugues desconecta. Sem fonte por perto, E pega o testador.', m: 'LCD 10,6 × 5,6 × 2,2 cm; alumínio 12,7 × 6,4 × 1,6 cm; LEDs 9,2 × 4,6 × 2 cm. Cabeçotes Mini-Fit Jr (passo 4,2 mm).', faz: 'Cabeçotes 24 e 8 pinos com rampa da trava, cavidades quadradas/"D" e pinos; PCIe 6, SATA e Molex no lado; visor com +12 V1, +12 V2, +5 V, +3,3 V, −12 V, 5VSB e PG (ms); fios nas cores ATX; bipe de "fonte OK".' },
+    'case-hd-externo': { r: 'Case de HD 3,5" USB 3.0 de alumínio (deitado ou em pé no suporte).', u: 'Todas as peças saem e encaixam umas nas outras (alvo verde, como no gabinete): E na tampa de trás tira o PAINEL (placa-ponte + disco + fonte ligada); E na tampa da frente tira a TAMPA DA FRENTE (a frente fica aberta e dá para tirar o disco por ela); E num parafuso desparafusa o PARAFUSO M3; E no plugue tira a FONTE 12 V; E no suporte tira o SUPORTE; E no corpo pega o case. Encaixes: painel → boca de trás; tampa → frente aberta; parafuso → furo vazio; fonte 12 V → pino P4; HD/SSD → dentro do case (conector SATA do painel); suporte → case deitado; e, com o CASE na mão, mire um suporte, um painel solto ou uma tampa solta.', m: '12,5 × 3,4 × 18,8 cm; HD 3,5" de 10,16 × 2,6 × 14,7 cm; parafusos M3 × 4 mm.', faz: 'Tubo de alumínio oco com trilhos e canais dos parafusos, tampa da frente com o lábio e a janela do LED, painel de trás com pino P4 12 V, botão, USB 3.0 tipo B e a placa-ponte com o conector SATA; 4 parafusos M3 de cabeça chata.' },
     'case-hd-painel': { r: 'Painel de trás do case de HD com a placa-ponte SATA↔USB 3.0.', u: 'E no disco tira o HD/SSD (vai para a mão como peça de PC); E num parafuso desparafusa; E no plugue tira a fonte 12 V. Com um HD/SSD na mão, mire o conector SATA; com um parafuso, um furo vazio; com a fonte 12 V, o pino P4. Com o painel na mão, mire a boca de trás de um case sem painel (ou, com o case na mão, mire o painel).', m: '12,5 × 3,4 cm (tampa) + placa de 3 cm.' },
     'case-hd-tampa': { r: 'Tampa da frente do case de HD (moldura com o lábio que entra no tubo, janela do LED e 2 parafusos M3).', u: 'E num parafuso desparafusa; com um parafuso na mão, mire o furo vazio. Com a tampa na mão, mire a frente aberta de um case; com um case sem tampa na mão, mire a tampa.', m: '12,5 × 3,4 × 0,6 cm + lábio de 4 mm.' },
     'parafuso-case-hd': { r: 'Parafuso M3 × 4 mm de cabeça chata Phillips, preto, das tampas do case de HD.', u: 'Com ele na mão, mire um furo vazio de uma tampa (no case, no painel solto ou na tampa solta) e aperte E.', m: 'Cabeça Ø 3,8 mm; rosca M3 (Ø 3 mm) × 4 mm.' },
     'suporte-case-hd': { r: 'Suporte de plástico do case de HD (base com duas abas).', u: 'Com ele na mão, E num case deitado põe o case em pé; com o case na mão, E no suporte encaixa.' },
-    'fonte-12v-adaptador': { r: 'Fonte de parede 12 V 2 A com plugue P4 (5,5 × 2,1 mm).', u: '[300ª] Com ela na mão, mire o pino P4 do painel de um case de HD (no case ou solto) e aperte E: o plugue encaixa e o cabo corre até a fonte deitada atrás. E no plugue (ou no cabo) tira de novo.', m: '7,2 × 4,6 × 3,6 cm; plugue P4 Ø 5,5 mm.' },
+    'fonte-12v-adaptador': { r: 'Fonte de parede 12 V 2 A com plugue P4 (5,5 × 2,1 mm).', u: 'Com ela na mão, mire o pino P4 do painel de um case de HD (no case ou solto) e aperte E: o plugue encaixa e o cabo corre até a fonte deitada atrás. E no plugue (ou no cabo) tira de novo.', m: '7,2 × 4,6 × 3,6 cm; plugue P4 Ø 5,5 mm.' },
     'parafuso-6-32': { r: 'Parafuso 6-32 UNC × 1/4" de fonte, tampa lateral e tampa de slot.', u: 'Peça miúda da bancada.', m: 'Cabeça sextavada de 1/4" (6,35 mm) com arruela de 9 mm; rosca de 3,5 mm × 6,4 mm.' },
   };
   const docs = () => { const D_ = window.ObjDocsDados && ObjDocsDados.D; if (!D_) return false; Object.keys(DOCS).forEach((k) => { D_[k] = Object.assign({}, D_[k] || {}, DOCS[k]); }); return true; };

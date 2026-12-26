@@ -114,7 +114,7 @@
         const cl = classeDe(o.tipo); if (!cl || o.visibility === false) return;
         const e = this.eDe(o), pos = this.posDe(o, map);
         if (cl === 'quadro') { quadros.push({ id: o.id, nome: e.nomeQuadro || o.nome || 'Quadro', geralA: +e.geralA || 63, sistema: e.sistema || 'tri', fn: +e.fn || 127, ff: +e.ff || 220, ligado: e.ligado !== false && !(window.GlobalPowerGridEngine && GlobalPowerGridEngine.semEnergia(o)) /* [231ª] sem energia da rede da cidade (apagão, fora do raio da subestação) */, geralDesarmado: !!e.geralDesarmado, pos, piso: o.piso || 0, _obj: o }); return; }
-        dispositivos.push({ id: o.id, nome: o.nome || o.tipo, tipo: o.tipo, classe: cl, potencia: +e.potencia || 0, ligado: cl === 'interruptor' ? e.ligado !== false : e.ligado !== false, aparelhoLigado: !!e.aparelhoLigado,
+        dispositivos.push({ id: o.id, nome: o.nome || o.tipo, tipo: o.tipo, classe: cl, potencia: cl === 'lampada' && (o.ligado === false || o.ligada === false) ? 0.5 /* [377ª] apagada pelo interruptor remoto: só o receptor consome */ : +e.potencia || 0, ligado: cl === 'interruptor' ? e.ligado !== false : e.ligado !== false, aparelhoLigado: !!e.aparelhoLigado,
           circuitoId: e.circuitoId || null, esquema: e.esquema || 'mono', fp: e.fp, pos, piso: window.Mapping && Mapping.andarEfetivo ? Mapping.andarEfetivo(o) : (o.piso || 0), roomID: null, _obj: o });   /* [214ª] andar efetivo (peças de prédio) */
       });
       // cômodos → roomID (o menor cômodo que contém o dispositivo, no mesmo andar)
@@ -124,10 +124,11 @@
         dv.roomID = dentro.length ? dentro[0].id : null;
       });
       // vínculos
-      const wm = new N.WiringManager(d, { dispositivo: (id) => dispositivos.find((x) => x.id === id) || (quadros.find((q) => q.id === id) ? { id, classe: 'quadro' } : null), dispositivos: () => dispositivos, comodos: () => comodos });
+      const porId = new Map(dispositivos.map((x) => [x.id, x]));   /* [378ª] consulta direta (antes: a lista toda para cada ligação, ~4,5 milhões de comparações na torre) */
+      const wm = new N.WiringManager(d, { dispositivo: (id) => porId.get(id) || (quadros.find((q) => q.id === id) ? { id, classe: 'quadro' } : null), dispositivos: () => dispositivos, comodos: () => comodos });
       if (d.modo === 'room') wm.autoConnectAll();
-      const ligacoes = wm.ligacoesAtivas().filter((l) => dispositivos.some((x) => x.id === l.de) && dispositivos.some((x) => x.id === l.para));
-      return { d, quadros, dispositivos, comodos, wm, ligacoes };
+      const ligacoes = wm.ligacoesAtivas().filter((l) => porId.has(l.de) && porId.has(l.para));
+      return { d, quadros, dispositivos, comodos, wm, ligacoes, porId };
     },
 
     /** Modo "Vínculo por cômodo": cada cômodo vira um RAMO do quadro mais próximo (pelas rotas físicas) — circuito de Iluminação do cômodo (interruptores
@@ -193,13 +194,13 @@
       const M = this.montarModelo(map), rede = this.redeFisica(map);
       this.circuitosAutomaticos(map, M, rede);
       // comprimento real (quadro → carga mais distante, PELAS ROTAS) e as rotas percorridas por cada circuito
-      const comprimentos = {}, rotasDe = {}, quadroDe = (id) => M.quadros.find((q) => q.id === id);
+      const comprimentos = {}, rotasDe = {}, quadroDe = (id) => M.quadros.find((q) => q.id === id), idsRota = new Set(rede.rotas.map((r) => r.id)), circPorId = new Map(d.circuitos.map((c) => [c.id, c]));
       const swDaLamp = {}; M.ligacoes.forEach((l) => { swDaLamp[l.para] = swDaLamp[l.para] || l.de; });
-      const circDe = (dv) => dv.circuitoId || (swDaLamp[dv.id] && (M.dispositivos.find((x) => x.id === swDaLamp[dv.id]) || {}).circuitoId) || null;
-      d.circuitos.forEach((c) => { comprimentos[c.id] = 0; rotasDe[c.id] = new Set((c.rotas || []).filter((id) => rede.rotas.some((r) => r.id === id))); });
+      const circDe = (dv) => dv.circuitoId || (swDaLamp[dv.id] && (M.porId.get(swDaLamp[dv.id]) || {}).circuitoId) || null;
+      d.circuitos.forEach((c) => { comprimentos[c.id] = 0; rotasDe[c.id] = new Set((c.rotas || []).filter((id) => idsRota.has(id))); });
       const caminhos = {};
       M.dispositivos.forEach((dv) => {
-        const cid = circDe(dv), c = cid && d.circuitos.find((x) => x.id === cid), q = c && quadroDe(c.quadroId); if (!q) return;
+        const cid = circDe(dv), c = cid && circPorId.get(cid), q = c && quadroDe(c.quadroId); if (!q) return;
         const cam = rede.caminho(q.pos, dv.pos); caminhos[dv.id] = cam;
         comprimentos[c.id] = Math.max(comprimentos[c.id], cam.L);
         if (c.rotasAuto !== false) cam.rotas.forEach((id) => rotasDe[c.id].add(id));
@@ -278,6 +279,16 @@
       return fator;
     },
     ativar(map, on = true) { const d = this.dados(map); d.ativo = !!on; this.atualizar(map); },
+    /** [378ª] Acerta de uma vez o que os avisos do painel pedem: fio mais grosso onde a queda de tensão passa do limite e circuitos trocados de fase até o quadro ficar equilibrado.
+     *  `quadros` (Set de ids) limita a um prédio. Usado pelo botão "🔧 Acertar fios e fases" e pelos prédios de peças ao serem montados. CAUSA de existir: os prédios prontos nasciam com
+     *  fio de 1,5 mm² em circuito de 40 m e com uma fase vazia, então o painel deles já abria com dezenas de avisos, e "Aplicar" resolvia um de cada vez. */
+    afinar(map, quadros) {
+      const d = this.dados(map), out = { fios: 0, fases: 0 }, por = new Map((d.circuitos || []).map((c) => [c.id, c])); if (!por.size || !d.ativo) return out;
+      const vale = (c) => c && (!quadros || quadros.has(c.quadroId)), conta = () => (this.atualizar(map, { avisar: false, salvar: false }) || {}).res;
+      for (let i = 0; i < 4; i++) { const r = conta(); if (!r) return out; let n = 0; Object.keys(r.quedas).forEach((id) => { const q = r.quedas[id], c = por.get(id); if (vale(c) && q.excede && q.secaoSugerida > q.S) { c.secaoBitola = q.secaoSugerida; n++; } }); out.fios += n; if (!n) break; }
+      for (let i = 0; i < 40; i++) { const r = conta(); let n = 0; Object.values(r.fases).forEach((f) => { const s = f.desequilibrado && f.sugestao, c = s && por.get(s.circuitoId); if (vale(c) && c.fase !== s.para) { c.fase = s.para; n++; } }); out.fases += n; if (!n) break; }
+      return out;
+    },
     alternarInterruptor(id) {
       const o0 = this._obj(id); if (!o0) return null;
       const novo = !(this.eDe(o0).ligado !== false);   // decide UMA vez (as cópias recebem o mesmo valor)
@@ -332,7 +343,7 @@
     // ─────────────────────────── 3D ───────────────────────────
     _engine() { const v = window.View3D; return v && v._engine && v._engine._ready ? v._engine : null; },
     /** Malhas de cada objeto (pelo pick do Engine3D). */
-    _malhasPorId(eng) { const m = new Map(); (eng._pickMeshes || []).forEach((x) => { const r = x.userData && x.userData.pick && x.userData.pick.ref; if (!r || !r.id) return; (m.get(r.id) || m.set(r.id, []).get(r.id)).push(x); }); return m; },
+    _malhasPorId(eng) { const D = window.Desempenho; if (D && D.malhasPorId) { const I = D.malhasPorId(eng); return { get: (id) => I.get(String(id)), has: (id) => I.has(String(id)), forEach: (f) => I.forEach(f) }; } /* [378ª] índice compartilhado */ const m = new Map(); (eng._pickMeshes || []).forEach((x) => { const r = x.userData && x.userData.pick && x.userData.pick.ref; if (!r || !r.id) return; (m.get(r.id) || m.set(r.id, []).get(r.id)).push(x); }); return m; },
     /** Material próprio da malha (clonado uma vez — materiais podem ser compartilhados entre objetos iguais). */
     _matProprio(m) {
       if (!m.material || Array.isArray(m.material)) return null;
@@ -389,17 +400,28 @@
         void o;
       });
       // lâmpadas ACESAS: placa luminosa sob a luminária + halo (independe do material da peça — modelos estáticos, cor do objeto etc.)
-      if (st.ativo && st.res) (map.objects || []).forEach((o) => {
-        if (E_classe(o.tipo) !== 'lampada' || o.tipo === 'luminaria-mesa' || !st.res.alimentados.has(o.id)) return;
-        if (o.tipo === 'luminaria' && window.ObjDet && ObjDet.REG.luminaria) { const md = ObjDet.REG.luminaria.modelos[ObjDet.modeloDe(o)]; if (md && !md.pendura) return; }   // [189ª] arandela, refletor, luminária de chão e abajur: sem placa luminosa embaixo
-        const pk = (eng.pickables || []).find((p) => p.type === 'object' && p.ref && p.ref.id === o.id); if (!pk || !pk.obb) return;
-        const hx = pk.obb.half.x, hz = pk.obb.half.z, y = pk.pos.y - pk.obb.half.y - 0.004, rot = pk.obb.rotY || 0;
-        const placa = new THREE.Mesh(new THREE.PlaneGeometry(hx * 1.8, hz * 1.4), new THREE.MeshBasicMaterial({ color: 0xfff1bf, side: THREE.DoubleSide }));
-        placa.rotation.set(-Math.PI / 2, 0, 0); placa.rotateOnWorldAxis(new THREE.Vector3(0, 1, 0), rot); placa.position.set(pk.pos.x, y, pk.pos.z);
-        const halo = new THREE.Mesh(new THREE.PlaneGeometry(hx * 4.5, hx * 4.5), new THREE.MeshBasicMaterial({ color: 0xffe08a, map: this._texHalo(THREE), transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide }));
-        halo.rotation.copy(placa.rotation); halo.position.set(pk.pos.x, y - 0.002, pk.pos.z);
-        [placa, halo].forEach((m) => { m.raycast = () => {}; m.userData.semPick = true; if (o.edificioId) m.userData._cpRef = o; g.add(m); });   /* [213ª] */
-      });
+      /* [378ª] "Faça um projeto com todas as otimizações possíveis": cada lâmpada acesa criava duas malhas com material próprio (na torre do projeto,
+         160 das 544 chamadas de desenho de um andar) e procurava a peça na lista inteira de clicáveis. Agora as placas do mesmo andar são UMA malha e os
+         halos outra; fora de prédio, uma por área de 24 m. */
+      if (st.ativo && st.res) {
+        const porId = new Map(); (eng.pickables || []).forEach((p) => { if (p.type === 'object' && p.ref && !porId.has(p.ref.id)) porId.set(p.ref.id, p); });
+        const lotes = new Map();
+        (map.objects || []).forEach((o) => {
+          if (E_classe(o.tipo) !== 'lampada' || o.ligado === false /* [377ª] apagada pelo interruptor remoto */ || o.tipo === 'luminaria-mesa' || !st.res.alimentados.has(o.id)) return;
+          if (o.tipo === 'luminaria' && window.ObjDet && ObjDet.REG.luminaria) { const md = ObjDet.REG.luminaria.modelos[ObjDet.modeloDe(o)]; if (md && !md.pendura) return; }   // [189ª] arandela, refletor, luminária de chão e abajur: sem placa luminosa embaixo
+          const pk = porId.get(o.id); if (!pk || !pk.obb) return;
+          const noPredio = !!(o.edificioId && o.edificio), chave = noPredio ? o.edificioId + '|' + o.edificio.andar : Math.floor(pk.pos.x / 24) + ',' + Math.floor(pk.pos.z / 24);
+          let l = lotes.get(chave); if (!l) lotes.set(chave, (l = { ref: noPredio ? o : null, placas: [], halos: [] }));
+          const hx = pk.obb.half.x, hz = pk.obb.half.z, y = pk.pos.y - pk.obb.half.y - 0.004, rot = pk.obb.rotY || 0;
+          l.placas.push([pk.pos.x, y, pk.pos.z, hx * 0.9, hz * 0.7, rot]); l.halos.push([pk.pos.x, y - 0.002, pk.pos.z, hx * 2.25, hx * 2.25, rot]);
+        });
+        lotes.forEach((l) => {
+          const placa = new THREE.Mesh(this._quadros(THREE, l.placas), new THREE.MeshBasicMaterial({ color: 0xfff1bf, side: THREE.DoubleSide }));
+          const halo = new THREE.Mesh(this._quadros(THREE, l.halos), new THREE.MeshBasicMaterial({ color: 0xffe08a, map: this._texHalo(THREE), transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide }));
+          placa.name = 'eletrica:placas'; halo.name = 'eletrica:halos';
+          [placa, halo].forEach((m) => { m.raycast = () => {}; m.userData.semPick = true; if (l.ref) m.userData._cpRef = l.ref; g.add(m); });   /* [213ª] */
+        });
+      }
       // cômodos: contorno + alças (só em Edição/Debug)
       if (this.flags.edicao || this.flags.debug) {
         const alt = this.alturaAndar(map);
@@ -414,6 +436,16 @@
       g.traverse((n) => { n.userData.skip2D = true; });
       this._garantirPisca();
       if (this.UI && this.UI.rotulos3D) this.UI.rotulos3D(eng, map);
+    },
+    /** [378ª] vários retângulos deitados numa geometria só: L = [[x, y, z, meia largura, meia profundidade, giro]…] */
+    _quadros(THREE, L) {
+      const P = new Float32Array(L.length * 12), U = new Float32Array(L.length * 8), I = [], cantos = [[-1, 1], [1, 1], [-1, -1], [1, -1]];
+      L.forEach(([x, y, z, a, b, r], n) => {
+        const c = Math.cos(r), q = Math.sin(r);
+        cantos.forEach(([i, j], k) => { const u = i * a, v = j * b, p = (n * 4 + k) * 3; P[p] = x + u * c - v * q; P[p + 1] = y; P[p + 2] = z - u * q - v * c; U[(n * 4 + k) * 2] = (i + 1) / 2; U[(n * 4 + k) * 2 + 1] = (j + 1) / 2; });
+        const o = n * 4; I.push(o, o + 2, o + 1, o + 2, o + 3, o + 1);
+      });
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setIndex(I); return g;
     },
     /** Textura radial (compartilhada) do halo das lâmpadas acesas. */
     _texHalo(THREE) {
@@ -562,12 +594,15 @@
   })();
 
   // a cena 3D foi (re)montada → reaplica lâmpadas/LEDs/alertas (as malhas novas nascem com o material de fábrica)
+  /* [378ª] as peças montadas depois (andar em que a pessoa chega, objetos carregados por distância) não passavam por aqui: a luminária ficava sem a placa
+     acesa embaixo e o interruptor sem a cor do estado, até a próxima mudança na elétrica. Quem monta em segundo plano chama esta função no fim. */
+  Eletrica.agendar3D = () => { clearTimeout(Eletrica._t3d); Eletrica._t3d = setTimeout(() => { try { if (Eletrica.estado) Eletrica.aplicar3D(); } catch (e) { /* ignora */ } }, 60); };
   if (window.Engine3D && Engine3D.prototype && !Engine3D.prototype._eletricaHook) {
     ['setScene', 'rebuildObjectIncremental', 'addObjectIncremental'].forEach((nome) => {
       const f = Engine3D.prototype[nome]; if (typeof f !== 'function') return;
       Engine3D.prototype[nome] = function (...args) {
         const r = f.apply(this, args);
-        const agendar = () => { clearTimeout(Eletrica._t3d); Eletrica._t3d = setTimeout(() => { try { if (Eletrica.estado) Eletrica.aplicar3D(); } catch (e) { /* ignora */ } }, 60); };
+        const agendar = Eletrica.agendar3D;
         if (r && typeof r.then === 'function') r.then(agendar, agendar); else agendar();
         return r;
       };

@@ -99,8 +99,8 @@
     const { K } = c, corpo = K.plastico(s.cor || 0x1c1c1e, 0.5), L = s.L || 0.06, W = s.W || 0.035, H = s.H || 0.012;
     P.T = c.T; P.caixa(L, H, W, 0, H / 2 + 0.001, 0, corpo, { r: 0.004, ry: Math.PI / 2 });
     P.sub(0, H / 2 + 0.001, -L / 2, {}, (Q) => { Q.T = c.T; conector(Q, K, s.de, 0, false); });
-    P.sub(0, H / 2 + 0.001, L / 2, { ry: Math.PI }, (Q) => { Q.T = c.T; conector(Q, K, s.para, 0, true); });
-    if (s.cabo) P.tubo([[0.012, H / 2, -L * 0.1], [0.03, 0.003, -L * 0.2], [0.08, 0.003, -L * 0.25]], 0.0018, K.plastico(0x111111, 0.6), { curvo: true });   /* cabo USB de alimentação */
+    P.sub(0, H / 2 + 0.001, L / 2 + 0.0004, { ry: Math.PI }, (Q) => { Q.T = c.T; conector(Q, K, s.para, 0, true); });   /* [378ª] a boca da tomada ficava no plano da caixa e brigava com ela: agora sai 0,4 mm */
+    if (s.cabo) P.tubo([[0.012, H / 2, -L * 0.1], [0.03, 0.003, -L * 0.2], [0.08, 0.003, -L * 0.25]], 0.0018, K.plastico(0x111111, 0.6), { cabo: 1, curvo: true });   /* cabo USB de alimentação */
     if (s.p2) P.sub(W / 2 + 0.001, H / 2 + 0.001, L * 0.25, { ry: -Math.PI / 2 }, (Q) => { Q.T = c.T; conector(Q, K, 'p2', 0, true); });
     if (s.led) P.cil(0.0012, 0.0012, 0.0006, -W * 0.25, H + 0.0012, L * 0.25, K.emissor(0x22c55e), { seg: 8 });
     P.caixa(L * 0.5, 0.0004, W * 0.6, 0, H + 0.0012, 0, etiqueta(K, s.de + s.para, '#1c1c1e', [[(s.rotDe || s.de.toUpperCase()) + ' → ' + (s.rotPara || s.para.toUpperCase()), '#e5e7eb', 0.36, 0.62]], 256, 96), { semArred: true, ry: Math.PI / 2 });
@@ -165,10 +165,10 @@
     const { K } = c, barro = K.pintado ? K.pintado(0xb5653a) : K.plastico(0xb5653a, 0.9), plast = K.plastico(0xf5f5f4, 0.4), R = s.R, Hs = s.Hs, Hi = s.Hi;
     const inferior = s.inf === 'plastico' ? plast : barro, superior = s.sup === 'plastico' ? K.plastico(0xe7f3fb, 0.3) : barro;
     torno(P, [[0.001, 0], [R * 0.7, 0], [R * 0.95, Hi * 0.15], [R, Hi * 0.6], [R * 0.92, Hi * 0.95], [R * 0.8, Hi]], 0, 0, 0, inferior);   /* pote de baixo (água filtrada) */
-    torno(P, [[R * 0.72, 0], [R * 0.9, Hs * 0.2], [R * 0.95, Hs * 0.7], [R * 0.9, Hs]], 0, Hi - 0.005, 0, superior);   /* pote de cima (água a filtrar) */
+    torno(P, [[0.001, 0], [R * 0.72, 0], [R * 0.9, Hs * 0.2], [R * 0.95, Hs * 0.7], [R * 0.9, Hs]], 0, Hi - 0.005, 0, superior);   /* pote de cima (água a filtrar) */
     P.cil(R * 0.92, R * 0.92, 0.012, 0, Hi + Hs + 0.002, 0, superior, { seg: 28 }); P.esfera(R * 0.12, 0, Hi + Hs + 0.022, 0, superior);   /* tampa e pegador */
-    for (let i = 0; i < (s.velas || 2); i++) P.cil(0.023, 0.023, Hs * 0.7, (i - ((s.velas || 2) - 1) / 2) * 0.06, Hi + Hs * 0.35, 0, K.plastico(0xfaf7ef, 0.95), { seg: 14 });   /* velas cerâmicas */
-    P.sub(0, Hi * 0.18, R * 0.95, { parte: 'torneira' }, (Q) => { Q.cil(0.006, 0.006, 0.03, 0, 0, 0.012, K.plastico(0xf8fafc, 0.4), { rx: Math.PI / 2, seg: 10 }); Q.caixa(0.008, 0.016, 0.008, 0, 0.012, 0.022, K.plastico(0x2563eb, 0.4)); Q.cil(0.004, 0.003, 0.012, 0, -0.008, 0.026, K.plastico(0xf8fafc, 0.4), { seg: 8 }); });
+    for (let i = 0; i < (s.velas || 2); i++) { const vx = (i - ((s.velas || 2) - 1) / 2) * 0.06; P.cil(0.023, 0.023, Hs * 0.7, vx, Hi - 0.005 + Hs * 0.35, 0, K.plastico(0xfaf7ef, 0.95), { seg: 14 }); P.cil(0.006, 0.006, 0.026, vx, Hi - 0.017, 0, K.plastico(0x1d4ed8, 0.5), { seg: 8 }); }   /* velas cerâmicas, em pé no fundo do pote de cima, com o bico roscado que passa para o de baixo ([378ª] o pote de cima não tinha fundo e as velas ficavam no ar) */
+    P.sub(0, Hi * 0.18, R * 0.95, { parte: 'torneira' }, (Q) => { Q.cil(0.006, 0.006, 0.03, 0, 0, 0.012, K.plastico(0xf8fafc, 0.4), { rx: Math.PI / 2, seg: 10 }); Q.sub(0, 0.006, 0.022, { parte: 'f378:manopla' }, (M) => M.caixa(0.008, 0.018, 0.008, 0, 0.007, 0, K.plastico(0x2563eb, 0.4))); Q.cil(0.004, 0.003, 0.012, 0, -0.008, 0.026, K.plastico(0xf8fafc, 0.4), { seg: 8 }); Q.sub(0, -0.015, 0.026, { parte: 'f378:bico', rx: Math.PI / 2 }, () => {}); });
     if (s.selo) P.caixa(0.05, 0.02, 0.001, 0, Hi * 0.55, R * 0.99, etiqueta(K, 'selofiltro', '#fffbeb', [['3 VELAS', '#7c2d12', 0.4, 0.55], ['INMETRO NBR 16098', '#1d4ed8', 0.22, 0.85]]), { semArred: true });
   }
   CC.reg('filtro-agua', { rotulo: 'Filtro de água (talha de barro, barro + plástico, plástico, purificador de parede)', icone: '🏺', cat: 'cozinha', modelos: {
@@ -176,7 +176,7 @@
     barro_3v: { rotulo: 'Filtro de barro 10 L, 3 velas — Ø 30 × 60 cm', w: 0.31, d: 0.33, h: 0.62, build: (P, c) => filtro(P, c, { R: 0.15, Hi: 0.3, Hs: 0.28, velas: 3, selo: true }) },
     barro_plastico: { rotulo: 'Filtro misto: talha de barro embaixo + reservatório plástico em cima (2 velas)', w: 0.27, d: 0.29, h: 0.54, build: (P, c) => filtro(P, c, { R: 0.13, Hi: 0.26, Hs: 0.24, velas: 2, sup: 'plastico' }) },
     plastico: { rotulo: 'Filtro de gravidade todo de plástico 6 L', w: 0.26, d: 0.28, h: 0.5, build: (P, c) => filtro(P, c, { R: 0.125, Hi: 0.24, Hs: 0.22, velas: 1, sup: 'plastico', inf: 'plastico' }) },
-    purificador: { rotulo: 'Purificador de água de parede (refil de carvão ativado)', w: 0.24, d: 0.12, h: 0.36, y0: 1.2, build: (P, c) => { const { K } = c; P.caixa(0.24, 0.36, 0.12, 0, 0.18, 0, K.plastico(0xf8fafc, 0.35), { r: 0.02 }); P.caixa(0.16, 0.05, 0.004, 0, 0.27, 0.061, K.plastico(0x0ea5e9, 0.3)); P.sub(0.06, 0.04, 0.07, { parte: 'torneira' }, (Q) => { Q.cil(0.006, 0.006, 0.05, 0, 0, 0, K.cromo ? K.cromo(0xd4d8dc) : K.metal(0xd4d8dc, 0.15), { seg: 10 }); Q.caixa(0.03, 0.008, 0.012, 0, 0.03, 0, K.plastico(0x0ea5e9, 0.4)); }); } },
+    purificador: { rotulo: 'Purificador de água de parede (refil de carvão ativado)', w: 0.24, d: 0.12, h: 0.36, y0: 1.2, build: (P, c) => { const { K } = c; P.caixa(0.24, 0.36, 0.12, 0, 0.18, 0, K.plastico(0xf8fafc, 0.35), { r: 0.02 }); P.caixa(0.16, 0.05, 0.004, 0, 0.27, 0.061, K.plastico(0x0ea5e9, 0.3)); P.sub(0.06, 0.04, 0.07, { parte: 'torneira' }, (Q) => { Q.cilDeitado(0.005, 0.02, 'z', 0, 0.015, -0.006, K.cromo ? K.cromo(0xd4d8dc) : K.metal(0xd4d8dc, 0.15), { seg: 8 }); Q.cil(0.006, 0.006, 0.05, 0, 0, 0, K.cromo ? K.cromo(0xd4d8dc) : K.metal(0xd4d8dc, 0.15), { seg: 10 }); Q.sub(0, 0.03, 0, { parte: 'f378:manopla' }, (M) => M.caixa(0.03, 0.008, 0.012, 0, 0, 0, K.plastico(0x0ea5e9, 0.4))); Q.sub(0, -0.026, 0, { parte: 'f378:bico', rx: Math.PI / 2 }, () => {}); }); } },
   } });
 
   /* ═════════ 6. FITAS (adesiva transparente e crepe) ═════════ */
@@ -219,8 +219,8 @@
     P.caixa(W, H, D, 0, H / 2, 0, corpo, { r: 0.0015 });
     P.caixa(W * 0.76, 0.0005, D * 0.55, 0, H + 0.0003, -D * 0.05, etiqueta(K, (s.vhs ? 'vhs' : 'k7') + (s.rot || ''), s.vhs ? '#f8fafc' : '#fef3c7', [[s.rot || (s.vhs ? 'VHS T-120' : 'C-60'), '#111827', 0.3, 0.45], [s.vhs ? 'Lado único · 2 h SP' : 'Lado A — 30 min', '#374151', 0.16, 0.78]], 256, 128), { semArred: true });
     /* janela com os dois carretéis */
-    P.caixa(W * (s.vhs ? 0.42 : 0.5), 0.0006, D * (s.vhs ? 0.22 : 0.26), 0, H + 0.0006, D * (s.vhs ? 0.22 : 0.15), K.vidro(0x9ca3af), { semArred: true });
-    [-1, 1].forEach((k) => { const x = k * W * (s.vhs ? 0.24 : 0.21); P.cil(s.vhs ? 0.03 : 0.012, s.vhs ? 0.03 : 0.012, H * 0.6, x, H * 0.5, D * (s.vhs ? 0.0 : 0.15), K.plastico(0x5b3a20, 0.6), { seg: 24 }); P.cil(0.006, 0.006, H + 0.0008, x, H / 2, D * (s.vhs ? 0 : 0.15), K.plastico(0xf8fafc, 0.5), { seg: 6 }); });
+    const zJ = D * (s.vhs ? 0.36 : 0.15); P.caixa(W * (s.vhs ? 0.7 : 0.5), 0.0006, D * (s.vhs ? 0.16 : 0.26), 0, H + 0.0007, zJ, K.plastico(0x15171b, 0.15), { semArred: true });
+    /* [378ª] "faces invisíveis": os carretéis ficavam dentro do estojo fechado e a janela, embaixo da etiqueta; agora a fita enrolada e os cubos aparecem na janela */ [-1, 1].forEach((k) => { const x = k * W * (s.vhs ? 0.24 : 0.21); P.cil(s.vhs ? 0.0078 : 0.0082, s.vhs ? 0.0078 : 0.0082, 0.0006, x, H + 0.0012, zJ, K.plastico(0x5b3a20, 0.6), { seg: 18 }); P.cil(0.0052, 0.0052, H + 0.0036, x, H / 2, zJ, K.plastico(0xf8fafc, 0.5), { seg: 6 }); });
     if (!s.vhs) P.caixa(W * 0.55, H * 0.5, 0.004, 0, H * 0.25, -D / 2 - 0.0015, corpo);   /* abertura do cabeçote */
     else P.caixa(W * 0.98, H * 0.9, 0.002, 0, H * 0.45, D / 2 + 0.0008, K.plastico(0x1f1f22, 0.4), { semArred: true });   /* tampa basculante */
     if (s.estojo) P.caixa(W + 0.006, H + 0.006, D + 0.004, 0, (H + 0.006) / 2, 0, K.vidro(0xf8fafc), { r: 0.002 });
@@ -254,9 +254,9 @@
   /* ═════════ 10. HORTIFRÚTI (legume) E MERCEARIA ═════════ */
   function legume(P, c, s) {
     const { K, T } = c, k = s.k;
-    if (k === 'cebola') { torno(P, [[0.001, 0], [0.02, 0.004], [0.036, 0.03], [0.03, 0.055], [0.008, 0.068], [0.002, 0.075]], 0, 0, 0, K.plastico(0xb5651d, 0.6)); P.cil(0.001, 0.003, 0.012, 0, 0.074, 0, K.plastico(0x7c4a1e, 0.8), { seg: 6 }); }
-    else if (k === 'alho') { for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; torno(P, [[0.001, 0], [0.008, 0.006], [0.009, 0.025], [0.002, 0.042]], Math.cos(a) * 0.011, 0, Math.sin(a) * 0.011, K.plastico(0xf5f0e6, 0.75), { seg: 12, rz: Math.cos(a) * 0.2, rx: -Math.sin(a) * 0.2 }); } P.cil(0.0015, 0.004, 0.012, 0, 0.045, 0, K.plastico(0xe7dccb, 0.8), { seg: 6 }); }
-    else if (k === 'cenoura') { const g = new T.ConeGeometry(0.016, 0.18, 14); g.rotateZ(Math.PI / 2); P.add(g, K.plastico(0xf97316, 0.55), 0, 0.016, 0); for (let i = 0; i < 5; i++) P.cil(0.0012, 0.0006, 0.06, -0.1 - Math.cos(i) * 0.01, 0.018 + i * 0.003, (i - 2) * 0.004, K.planta ? K.planta(0x15803d) : K.plastico(0x15803d, 0.6), { rz: Math.PI / 2 + (i - 2) * 0.25, seg: 5 }); }
+    if (k === 'cebola') { torno(P, [[0.001, 0], [0.02, 0.004], [0.036, 0.03], [0.03, 0.055], [0.008, 0.068], [0.002, 0.075]], 0, 0, 0, K.plastico(0xb5651d, 0.6), { suave: 14, seg: 22 }); P.cil(0.001, 0.003, 0.012, 0, 0.074, 0, K.plastico(0x7c4a1e, 0.8), { seg: 6 }); }
+    else if (k === 'alho') { for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; torno(P, [[0.001, 0], [0.008, 0.006], [0.009, 0.025], [0.002, 0.042]], Math.cos(a) * 0.011, 0, Math.sin(a) * 0.011, K.plastico(0xf5f0e6, 0.75), { seg: 10, suave: 8, rz: Math.cos(a) * 0.2, rx: -Math.sin(a) * 0.2 }); } P.cil(0.0015, 0.004, 0.012, 0, 0.045, 0, K.plastico(0xe7dccb, 0.8), { seg: 6 }); }
+    else if (k === 'cenoura') { const g = new T.ConeGeometry(0.016, 0.18, 14); g.rotateZ(-Math.PI / 2);   /* [378ª] as folhas saíam da ponta: saem do lado grosso */ P.add(g, K.plastico(0xf97316, 0.55), 0, 0.016, 0); P.torno([[0, 0], [0.013, 0.001], [0.016, 0.006]], -0.0955, 0.016, 0, K.plastico(0xf97316, 0.55), { rz: -Math.PI / 2, seg: 14 }); const rama = K.planta ? K.planta(0x15803d) : K.plastico(0x15803d, 0.6); for (let i = 0; i < 7; i++) { const a = i / 7 * TAU, r = i % 2 ? 0.012 : 0.02; P.tubo([[-0.092, 0.016, 0], [-0.11, 0.0165 + Math.sin(a) * r * 0.35, Math.cos(a) * r * 0.35], [-0.145 - (i % 3) * 0.008, Math.max(0.002, 0.016 + Math.sin(a) * r), Math.cos(a) * r]], 0.0011, rama, { curvo: true, seg: 4 }); } }   /* [378ª] a rama nasce no topo da cenoura e abre em leque (as folhas cruzavam soltas) */
     else if (k === 'batata') { const g = new T.SphereGeometry(1, 18, 12); g.scale(0.045, 0.03, 0.035); P.add(g, K.plastico(0xc49a6c, 0.85), 0, 0.03, 0); }
     else if (k === 'aipim') { const g = new T.CylinderGeometry(0.018, 0.028, 0.32, 14); g.rotateZ(Math.PI / 2); P.add(g, K.plastico(0x6b4423, 0.9), 0, 0.028, 0); P.cil(0.024, 0.024, 0.002, 0.16, 0.028, 0, K.plastico(0xf8f1e0, 0.7), { rz: Math.PI / 2, seg: 14 }); }
     else if (k === 'couve') { const v = K.planta ? K.planta(0x166534) : K.plastico(0x166534, 0.6); for (let i = 0; i < 9; i++) { const g = new T.SphereGeometry(1, 12, 8); g.scale(0.12, 0.006, 0.08); P.add(g, v, 0.02 + i * 0.006, 0.006 + i * 0.004, (i % 3 - 1) * 0.01, { ry: (i % 3 - 1) * 0.2 }); } P.cil(0.006, 0.008, 0.08, -0.13, 0.01, 0, K.plastico(0xa3e635, 0.6), { rz: Math.PI / 2, seg: 8 }); P.toro(0.01, 0.002, -0.12, 0.01, 0, K.plastico(0xef4444, 0.5), { ry: Math.PI / 2, seg: 12 }); }
@@ -276,7 +276,7 @@
     else if (s.k === 'vidro') { torno(P, [[0.001, 0], [s.R, 0.002], [s.R, s.H * 0.82], [s.R * 0.9, s.H * 0.9], [s.R * 0.9, s.H]], 0, 0, 0, K.vidro(0xd9f99d)); for (let i = 0; i < 14; i++) P.esfera(0.008, (rnd(i, 1) - 0.5) * s.R * 1.2, 0.012 + rnd(i, 2) * s.H * 0.7, (rnd(i, 3) - 0.5) * s.R * 1.2, K.plastico(0x4d7c0f, 0.5), { sx: 1.25 }); P.cil(s.R * 0.95, s.R * 0.95, 0.012, 0, s.H + 0.006, 0, K.metal(0xd4af37, 0.3), { seg: 28 }); P.cil(s.R * 1.002, s.R * 1.002, s.H * 0.4, 0, s.H * 0.4, 0, etiqueta(K, s.id, '#14532d', [['AZEITONAS', '#fef9c3', 0.24, 0.5], [s.peso, '#fef9c3', 0.14, 0.8]], 512, 256), { seg: 28, aberto: true }); }
     else if (s.k === 'pote') { P.cil(s.R, s.R * 0.95, s.H, 0, s.H / 2, 0, etiqueta(K, s.id, '#facc15', [['FERMENTO', '#7c2d12', 0.2, 0.45], ['QUÍMICO EM PÓ · 100 g', '#7c2d12', 0.11, 0.75]], 512, 256), { seg: 28 }); P.cil(s.R * 1.04, s.R * 1.04, 0.014, 0, s.H + 0.007, 0, K.plastico(0xdc2626, 0.4), { seg: 28 }); }
     else if (s.k === 'sache') { P.caixa(0.075, 0.004, 0.105, 0, 0.002, 0, etiqueta(K, s.id, '#fef3c7', [['FERMENTO', '#b45309', 0.16, 0.4], ['BIOLÓGICO SECO 10 g', '#b45309', 0.09, 0.7]], 256, 256), { r: 0.0015 }); }
-    else if (s.k === 'macarrao') { P.caixa(s.w, s.h, s.d, 0, s.h / 2, 0, K.vidro(0xfefce8), { r: 0.004 }); for (let i = 0; i < (s.espaguete ? 40 : 18); i++) { if (s.espaguete) P.cil(0.0009, 0.0009, s.w * 0.95, 0, 0.004 + (i % 6) * 0.0035, (Math.floor(i / 6) - 3) * 0.004, K.plastico(0xf2c94c, 0.6), { rz: Math.PI / 2, seg: 5 }); else P.toro(0.006, 0.002, (rnd(i, 4) - 0.5) * s.w * 0.8, 0.008 + rnd(i, 5) * s.h * 0.7, (rnd(i, 6) - 0.5) * s.d * 0.7, K.plastico(0xf2c94c, 0.6), { rx: rnd(i, 7) * 3, seg: 10 }); } P.caixa(s.w * 0.5, s.h * 0.6, 0.0006, 0, s.h * 0.5, s.d / 2 + 0.0004, etiqueta(K, s.id, '#1d4ed8', [['MACARRÃO', '#fff', 0.2, 0.45], [s.espaguete ? 'ESPAGUETE Nº 8 · 500 g' : 'PARAFUSO · 500 g', '#fde68a', 0.12, 0.75]], 256, 256), { semArred: true }); }
+    else if (s.k === 'macarrao') { P.caixa(s.w, s.h, s.d, 0, s.h / 2, 0, K.vidro(0xfefce8), { r: 0.004 }); /* [378ª] a massa eram argolas soltas no ar (ou 40 cilindros): agora é o volume cheio com a massa desenhada, em 12 triângulos */ P.caixa(s.w * 0.95, s.h * (s.espaguete ? 0.9 : 0.84), s.d * 0.9, 0, s.h * (s.espaguete ? 0.5 : 0.44), 0, K.textura('massa_' + (s.espaguete ? 'esp' : 'par'), (g, w, h) => { g.fillStyle = '#d9a531'; g.fillRect(0, 0, w, h); if (s.espaguete) for (let y = 0; y < h; y += 5) { g.fillStyle = y % 10 ? '#f6d873' : '#efc552'; g.fillRect(0, y, w, 3.6); } else for (let i = 0; i < 150; i++) { g.save(); g.translate(rnd(i, 4) * w, rnd(i, 5) * h); g.rotate(rnd(i, 6) * 6.28); for (let k = 0; k < 5; k++) { g.fillStyle = k % 2 ? '#f3cf66' : '#f9e08d'; g.beginPath(); g.ellipse(-16 + k * 8, 0, 6.5, 9, 0.6, 0, 6.29); g.fill(); g.strokeStyle = 'rgba(140,88,10,.55)'; g.lineWidth = 1.2; g.stroke(); } g.restore(); } }, 256, 256), { semArred: true }); P.caixa(s.w * 0.5, s.h * 0.6, 0.0006, 0, s.h * 0.5, s.d / 2 + 0.0004, etiqueta(K, s.id, '#1d4ed8', [['MACARRÃO', '#fff', 0.2, 0.45], [s.espaguete ? 'ESPAGUETE Nº 8 · 500 g' : 'PARAFUSO · 500 g', '#fde68a', 0.12, 0.75]], 256, 256), { semArred: true }); }
   }
   const PAC = (id, nome, w, h, d, extra) => ({ rotulo: nome, w, d, h: h + 0.012, build: (P, c) => mercearia(P, c, Object.assign({ k: 'pacote', id, w, h, d }, extra)) });
   CC.reg('mercearia', { rotulo: 'Mercearia (açúcar, farinha, fermento, latas de milho e ervilha, azeitonas, macarrão)', icone: '🥫', cat: 'alimentos', mao: true, nomeMao: 'o produto', modelos: {
@@ -296,7 +296,7 @@
     const { K } = c, W = 0.36, H = 0.4, D = 0.205;
     P.caixa(W, H, D, 0, H / 2, 0, etiqueta(K, 'cabo' + s.cat, '#c19a6b', [['CABO DE REDE U/UTP', '#1f2937', 0.07, 0.25], [s.cat.toUpperCase(), s.cor || '#1d4ed8', 0.2, 0.5], ['4 PARES · 24 AWG · 305 m', '#1f2937', 0.06, 0.72], ['CAIXA REELEX — PUXE PELO FURO', '#7c2d12', 0.05, 0.88]], 256, 256), { r: 0.004 });
     P.cil(0.03, 0.03, 0.006, 0, H * 0.6, D / 2 + 0.002, K.plastico(0x111111, 0.5), { rx: Math.PI / 2, seg: 20 });   /* furo com bucha */
-    P.tubo([[0, H * 0.6, D / 2 + 0.003], [0, H * 0.6, D / 2 + 0.06], [0.04, 0.02, D / 2 + 0.12], [0.2, 0.004, D / 2 + 0.15]], 0.003, K.plastico(s.capa || 0x3b82f6, 0.5), { curvo: true });
+    P.tubo([[0, H * 0.6, D / 2 + 0.003], [0, H * 0.6, D / 2 + 0.06], [0.04, 0.02, D / 2 + 0.12], [0.2, 0.004, D / 2 + 0.15]], 0.003, K.plastico(s.capa || 0x3b82f6, 0.5), { cabo: 1, curvo: true });
     P.caixa(0.12, 0.03, 0.006, 0, H + 0.003, 0, K.plastico(0x111111, 0.6));   /* alça */
   }
   CC.reg('caixa-cabo-rede', { rotulo: 'Caixa de cabo de rede (305 m, Cat5e/Cat6)', icone: '📦', cat: 'telecom', semEmpilhar: false, modelos: {
@@ -308,13 +308,21 @@
   /* ═════════ 12. TAMPA DE BUEIRO / POÇO DE VISITA ═════════ */
   function tampaBueiro(P, c, s) {
     const { K, T } = c, ferro = K.metal(0x3f3a36, 0.7), conc = K.plastico(0x8d8d88, 0.95);
+    /* [378ª] "todos devem ser funcionais e ter água dentro": com a simulação de água ligada, quem abre a tampa e mostra o poço com o nível é ela (parte
+       'tampa378', js/agua-378-cena.js); com ela desligada, a tampa sai pelo E e mostra o fundo escuro. */
+    const agua = !!(window.Agua378 && Agua378.cfg().ativo !== false);
     if (s.redonda) {
       P.cil(s.D / 2 + 0.06, s.D / 2 + 0.06, 0.04, 0, -0.019, 0, conc, { seg: 40 });   /* colar de concreto */
       P.add(anel(T, s.D / 2 + 0.035, s.D / 2 + 0.002, 0.012).rotateX(Math.PI / 2), ferro, 0, 0.0, 0);   /* aro (telar) */
-      P.cil(s.D / 2, s.D / 2, 0.012, 0, -0.004, 0, K.textura('bueiro314' + (s.grelha ? 'g' : ''), (g, w, h) => { g.fillStyle = '#3f3a36'; g.fillRect(0, 0, w, h); g.strokeStyle = '#2a2623'; g.lineWidth = 6; for (let i = -w; i < w * 2; i += 22) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + h, h); g.stroke(); g.beginPath(); g.moveTo(i + h, 0); g.lineTo(i, h); g.stroke(); } g.fillStyle = '#d4d4d4'; g.font = 'bold ' + Math.round(h * 0.07) + 'px sans-serif'; g.textAlign = 'center'; g.fillText(s.texto || 'ESGOTO', w / 2, h / 2); g.font = Math.round(h * 0.045) + 'px sans-serif'; g.fillText('D400 · NBR 10160', w / 2, h * 0.62); }, 256, 256), { seg: 40 });
+      P.cil(s.D / 2 - 0.004, s.D / 2 - 0.004, 0.003, 0, 0.0012, 0, K.plastico(0x070605, 1), { seg: 24 });   /* [378ª] o poço, visto quando a tampa é tirada (E) */
+      P.sub(0, 0.0095, 0, agua ? { parte: 'tampa378' } : { movel: { chave: 'tampa', tipo: 'gaveta', curso: [s.D * 1.06, 0.004, 0], dur: 1.4, rotulos: ['tirar a tampa (com o gancho)', 'pôr a tampa de volta'] } }, (Pt) => Pt.cil(s.D / 2, s.D / 2, 0.012, 0, 0, 0, K.textura('bueiro314' + (s.grelha ? 'g' : ''), (g, w, h) => { g.fillStyle = '#3f3a36'; g.fillRect(0, 0, w, h); g.strokeStyle = '#2a2623'; g.lineWidth = 6; for (let i = -w; i < w * 2; i += 22) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + h, h); g.stroke(); g.beginPath(); g.moveTo(i + h, 0); g.lineTo(i, h); g.stroke(); } g.fillStyle = '#d4d4d4'; g.font = 'bold ' + Math.round(h * 0.07) + 'px sans-serif'; g.textAlign = 'center'; g.fillText(s.texto || 'ESGOTO', w / 2, h / 2); g.font = Math.round(h * 0.045) + 'px sans-serif'; g.fillText('D400 · NBR 10160', w / 2, h * 0.62); }, 256, 256), { seg: 40 }));
     } else {
-      P.caixa(s.L + 0.12, 0.04, s.L + 0.12, 0, -0.019, 0, conc, { semArred: true }); P.caixa(s.L + 0.03, 0.012, s.L + 0.03, 0, -0.005, 0, ferro, { semArred: true });
-      if (s.grelha) for (let i = 0; i < 10; i++) P.caixa(0.018, 0.014, s.L * 0.95, -s.L * 0.45 + i * s.L / 10, 0.001, 0, ferro, { semArred: true }); else P.caixa(s.L, 0.012, s.L, 0, 0, 0, conc, { semArred: true });
+      /* [378ª] colar de concreto, telar de ferro em volta da abertura (4 barras) e, na grelha, o poço escuro por baixo das barras — antes o telar era uma
+         chapa inteira no mesmo plano do concreto (piscava) e tapava o vão */
+      P.caixa(s.L + 0.12, 0.04, s.L + 0.12, 0, -0.0205, 0, conc, { semArred: true });
+      [-1, 1].forEach((k) => { P.caixa(s.L + 0.03, 0.014, 0.015, 0, -0.004, k * (s.L / 2 + 0.0075), ferro, { semArred: true }); P.caixa(0.015, 0.014, s.L, k * (s.L / 2 + 0.0075), -0.004, 0, ferro, { semArred: true }); });
+      if (s.grelha) { P.caixa(s.L, 0.002, s.L, 0, 0.0002, 0, K.plastico(0x0b0a09, 1), { semArred: true }); for (let i = 0; i < 10; i++) P.caixa(0.018, 0.014, s.L, -s.L * 0.45 + i * s.L / 10, -0.0035, 0, ferro, { semArred: true }); P.caixa(s.L, 0.01, 0.018, 0, -0.002, 0, ferro, { semArred: true }); }
+      else P.sub(0, -0.0035, 0, { parte: 'tampa378' }, (Q) => Q.caixa(s.L - 0.004, 0.012, s.L - 0.004, 0, 0, 0, conc, { semArred: true }));
     }
   }
   CC.reg('tampa-bueiro', { rotulo: 'Tampa de bueiro / poço de visita (ferro fundido, grelha, concreto)', icone: '⚫', cat: 'cidade', naoApoio: true, modelos: {
@@ -355,7 +363,7 @@
       if (s.metal) { for (let i = 0; i < 12; i++) { const ang = i / 12 * TAU; P.tuboDobrado([[0, y, 0], [Math.cos(ang) * R * 0.6, y, Math.sin(ang) * R * 0.6], [Math.cos(ang) * R, y + 0.07, Math.sin(ang) * R]], 0.0022, mat); } P.toro(R, 0.003, 0, y + 0.07, 0, mat, { rx: Math.PI / 2, seg: 32 }); P.toro(R * 0.5, 0.0025, 0, y + 0.02, 0, mat, { rx: Math.PI / 2, seg: 24 }); }
       else torno(P, [[0.001, y], [R * 0.6, y], [R, y + 0.07], [R * 1.02, y + 0.075]], 0, 0, 0, mat, { seg: 36 });
       /* frutas */
-      [[0xdc2626, 0.035], [0xf59e0b, 0.04], [0x84cc16, 0.03], [0xf97316, 0.037]].forEach(([cor, r], i) => P.esfera(r, Math.cos(i * 1.7) * R * 0.45, y + 0.035 + r * 0.6, Math.sin(i * 1.7) * R * 0.45, K.plastico(cor, 0.45)));
+      [[0xdc2626, 0.035], [0xf59e0b, 0.04], [0x84cc16, 0.03], [0xf97316, 0.037]].forEach(([cor, r], i) => P.esfera(r, Math.cos(i * 1.7) * R * 0.45, y + r + (s.metal ? 0.002 : 0), Math.sin(i * 1.7) * R * 0.45, K.plastico(cor, 0.45)));
     }
     if (andares > 1) P.cil(0.006, 0.006, 0.26 * andares, 0, 0.13 * andares, 0, mat, { seg: 10 });
     else if (s.metal) P.cil(0.05, 0.06, 0.03, 0, 0.015, 0, mat, { seg: 20 });
@@ -563,7 +571,7 @@
   function docs() {
     const D = window.ObjDocsDados && ObjDocsDados.D; if (!D) return false;
     Object.keys(DOCS).forEach((k) => { if (!D[k]) D[k] = DOCS[k]; });
-    if (D.caneta && !D.caneta._314) { D.caneta._314 = true; D.caneta.u = (D.caneta.u || '') + ' [314ª] Modelos "tubo transparente": E na tampa (ou R na mão) tira/põe a tampa; destampada, mirando uma folha de papel ou um mural, "✍️ Escrever" abre a folha para escrever com o mouse — o desenho vira a textura do objeto, na cor da tinta.'; D.caneta.m = (D.caneta.m || '') + ' Caneta de tubo transparente: corpo sextavado de poliestireno cristal (149 mm), carga com tinta à base de óleo, ponta de latão com esfera de tungstênio de 1,0 mm, tampa ventilada (furo de segurança contra asfixia, ISO 11540) e tampão traseiro.'; }
+    if (D.caneta && !D.caneta._314) { D.caneta._314 = true; D.caneta.u = (D.caneta.u || '') + ' Modelos "tubo transparente": E na tampa (ou R na mão) tira/põe a tampa; destampada, mirando uma folha de papel ou um mural, "✍️ Escrever" abre a folha para escrever com o mouse — o desenho vira a textura do objeto, na cor da tinta.'; D.caneta.m = (D.caneta.m || '') + ' Caneta de tubo transparente: corpo sextavado de poliestireno cristal (149 mm), carga com tinta à base de óleo, ponta de latão com esfera de tungstênio de 1,0 mm, tampa ventilada (furo de segurança contra asfixia, ISO 11540) e tampão traseiro.'; }
     if (D['cesto-roupas'] && !D['cesto-roupas']._314) { D['cesto-roupas']._314 = true; D['cesto-roupas'].m = (D['cesto-roupas'].m || '') + ' Modelos de mercado: plástico vazado 45–60 L, vime, dobrável de tecido com aro de arame (40 × 55 cm) e retangular com alças e tampa (60 L).'; }
     return true;
   }

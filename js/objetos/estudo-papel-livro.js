@@ -337,8 +337,9 @@
   /* ═════════ 8. ROTEIRO ═════════ */
   async function roteiro(api) {
     const passos = [['tronco', 'Do tronco à folha: acompanhe a lupa pela máquina.'], ['fibras', 'A química: o cozimento tira a lignina, a cola natural da madeira.'], ['imposicao', 'A folha impressa e dobrada vira um caderno.'], ['encadernacao', 'Os cadernos viram livro.'], ['livro3d', 'E o livro pronto, folheando.']];
-    let i = 0; const el = api.el;
-    const prox = () => { if (!api.vivo || i >= passos.length) return; const [aba, fala] = passos[i++]; el.querySelector('[data-voz]').checked = true; api.trocar(aba); setTimeout(() => { E3().falar(fala); const s = api._st; if (s) { if (aba === 'tronco') { s.lupa = 0.02; s.auto = true; } if (aba === 'fibras') { s.min = 0; s.H = 0; s.curva = []; s.cozinhando = true; } if (aba === 'imposicao') { s.dobra = 0; s.auto = true; } if (aba === 'encadernacao') { s.etapa = 1; s.auto = true; s.t0 = s.t; } } }, 200); api._rot = setTimeout(prox, aba === 'tronco' ? 32000 : aba === 'encadernacao' ? 34000 : 14000); };
+    let i = 0; const el = api.el;   /* [375ª I] roteiro que pausa e continua (js/roteiro-pausavel-375.js) */
+    const fim = () => { api._emRoteiro = false; barra.tirar(); }, barra = Roteiro375.barraEm(el, api, fim);
+    const prox = () => { if (!api.vivo || i >= passos.length) { fim(); return; } const [aba, fala] = passos[i++]; el.querySelector('[data-voz]').checked = true; api.trocar(aba); setTimeout(() => { E3().falar(fala); const s = api._st; if (s) { if (aba === 'tronco') { s.lupa = 0.02; s.auto = true; } if (aba === 'fibras') { s.min = 0; s.H = 0; s.curva = []; s.cozinhando = true; } if (aba === 'imposicao') { s.dobra = 0; s.auto = true; } if (aba === 'encadernacao') { s.etapa = 1; s.auto = true; s.t0 = s.t; } } }, 200); barra.dizer(i, passos.length, fala); Roteiro375.agendar(api, prox, aba === 'tronco' ? 32000 : aba === 'encadernacao' ? 34000 : 14000); };
     prox();
   }
 
@@ -349,7 +350,7 @@
     J = E3().janela({ titulo: '🔬 Do tronco à folha, da folha ao livro — modo estudo', voz: !!o.voz, aba: o.aba || 'tronco',
       abas: [{ id: 'tronco', rotulo: '🌲 Do tronco à folha' }, { id: 'fibras', rotulo: '🧪 Fibras e química' }, { id: 'historia', rotulo: '📜 História' }, { id: 'imposicao', rotulo: '📐 Imposição e caderno' }, { id: 'encadernacao', rotulo: '🧵 Encadernação' }, { id: 'fabricas', rotulo: '🏭 Fábricas em 3D' }, { id: 'livro3d', rotulo: '📖 Livro em 3D' }, { id: 'roteiro', rotulo: '▶ Roteiro guiado' }],
       aoTrocar: (id, api) => {
-        if (api._rot && id !== 'roteiro' && !api._emRoteiro) { clearTimeout(api._rot); }
+        /* [375ª I] o roteiro troca de aba sozinho; quem para ou encerra é a barra dele (⏸ ■) */
         const f = { tronco, fibras, historia, imposicao, encadernacao }[id];
         if (f) { api._st = f(api); return; }
         if (id === 'fabricas') { fabricas3D(api, o).then((s) => { api._st = s; }); return; }

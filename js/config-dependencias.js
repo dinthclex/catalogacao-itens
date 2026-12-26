@@ -17,6 +17,7 @@
     [['mc-dentro325-voando'], 'mc-dentro325', on('mc-dentro325'), '"Olhar por dentro dos objetos" ligado'],
     [['mc-adapt-neblina'], 'mc-adapt-dist', on('mc-adapt-dist'), '"5. Distância de renderização" (campo adaptativo)'],
     [['mc-neblina-horizonte', 'mc-neblina-limite292'], 'mc-neblina-3d', on('mc-neblina-3d'), '"Neblina no Ver em 3D"'],
+    [['mc-neblina-inicio378'], 'mc-neblina-limite292', on('mc-neblina-limite292'), '"Neblina marca o limite da cena"'],
     [['mc-minimapa-formato', 'mc-minimapa-girar', 'mc-minimapa-pos', 'mc-minimapa-raio', 'mc-minimapa-tam'], 'mc-minimapa-ativo', on('mc-minimapa-ativo'), '"Minimapa" ligado'],
     [['mc-raycast-precision', 'mc-raycast-style'], 'mc-raycast-on', on('mc-raycast-on'), '"Raycast" ligado'],
     [['mc-trena3d-snap'], 'mc-trena3d-snap-on', on('mc-trena3d-snap-on'), '"Snap da trena" ligado'],
@@ -54,6 +55,10 @@
     const maes = new Set(grupos.map((g) => g.mae));
     maes.forEach((m) => { m.addEventListener('change', avaliar); m.addEventListener('input', avaliar); });
     avaliar();
+    /* [375ª D] "o campo 'Limitar chamadas de desenho por quadro' fica habilitado, embora o campo 'Limite de chamadas de desenho por quadro' fique
+       esmaecido" — CAUSA: esta tabela só reavaliava quando a própria caixa era clicada; quando a caixa era marcada por código ("Aplicar os limites
+       sugeridos", cartões, ⚡ Desempenho) a linha continuava esmaecida e o campo travado. Agora reavalia também a cada mudança gravada. */
+    if (window.MapConfig && MapConfig.onChange) { const f = () => { if (modal.isConnected) setTimeout(avaliar, 320); else if (MapConfig.offChange) MapConfig.offChange(f); }; MapConfig.onChange(f); }
   }
   window.ConfigDependencias = { aplicar, DEPS };
 })();

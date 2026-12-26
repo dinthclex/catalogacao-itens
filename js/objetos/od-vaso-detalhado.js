@@ -361,7 +361,7 @@
   function construir(nome, K, add, o, d, D, g) {
     const fn = nome === 'vaso_valvula' ? vasoValvula : nome === 'vaso_caixa_elevada' ? vasoCaixaElevada : nome === 'vaso_caixa_externa' ? vasoCaixaExterna : vasoCaixaAcoplada;
     const parts = fn(K, add, o, d, D, g);
-    if (o && o.id) vivos.set(o.id, { parts, g, t: performance.now() });
+    if (o && o.id) { vivos.set(o.id, { parts, g, t: performance.now(), nb: 0.4, nc: 1 }); setTimeout(() => sincronizar(o.id, true), 0); }
     g.userData.vasoPartes = parts;
     return parts;
   }
@@ -380,8 +380,9 @@
       if (P.botoes) P.botoes.forEach((b) => { b.position.y = b.userData.yBase - ((b.userData.litros === a.litros) ? 0.005 * press : 0); });
       if (P.tecla) P.tecla.position.z = P.tecla.userData.zBase - 0.004 * press;
       if (P.cord) { const puxa = t < 0.6 ? Math.sin((t / 0.6) * Math.PI) * 0.05 : 0; P.cord.position.y = P.cord.userData.yBase - puxa; P.pux.position.y = P.pux.userData.yBase - puxa; if (P.alav) P.alav.rotation.z = -puxa * 3; }
+      if (P.aguaC && a.sim) { const e = Agua378.ap(id), ab = !!(e && e.est.desc > 0); if (P.obt) P.obt.position.y = P.obtY + (ab ? 0.03 : 0); }   /* [378ª] o nível é o do volume contado */
       /* caixa: obturador abre, nível cai e volta (boia acompanha) */
-      if (P.aguaC) {
+      if (P.aguaC && !a.sim) {
         const frac = a.litros === 3 ? 0.5 : 0.85;
         const desce = suave((t - 0.25) / 1.6), sobe = suave((t - 2.2) / (dur - 2.6));
         const nivel = Math.max(0.06, 1 - frac * desce + frac * sobe);
@@ -390,6 +391,7 @@
         if (P.obt) P.obt.position.y = P.obtY + (t > 0.2 && t < 2.0 ? 0.03 * suave((t - 0.2) / 0.2) * (1 - suave((t - 1.7) / 0.3)) : 0);
       }
       /* bacia: a água gira, sobe, desce e volta ao nível */
+      if (a.sim) { if (t >= dur) ativos.delete(id); return; }
       const w = P.agua, gi = P.giro, base = 0.072;
       if (t < 1.4) { const k = suave(t / 0.6); w.position.y = 0.268 + 0.03 * k; const r = base + 0.045 * k; w.scale.set(r, r * ESC_Z * 0.98, 1); gi.visible = true; gi.rotation.z = -t * 9; gi.position.y = w.position.y + 0.002; gi.material.opacity = 0.45 * k; }
       else if (t < 2.4) { const k = suave((t - 1.4) / 0.6); w.position.y = 0.298 - 0.05 * k; const r = base + 0.045 - 0.06 * k; w.scale.set(Math.max(0.02, r), Math.max(0.02, r) * ESC_Z * 0.98, 1); gi.rotation.z = -t * 9; gi.material.opacity = 0.45 * (1 - k); gi.position.y = w.position.y + 0.002; }
@@ -404,12 +406,41 @@
   }
   /** Dá a descarga do vaso `o` (objeto do mapa). `litros` 3 ou 6 (botão duplo); padrão 6. Devolve true se havia malha para animar. */
   function descarga(o, litros) {
-    const id = o && (o.id || o); if (!id || !vivos.has(id)) return false;
-    ativos.set(id, { t0: performance.now(), litros: litros === 3 ? 3 : 6 });
+    const id = o && (o.id || o), A = window.Agua378, sim = !!(id && A && A.evento && A.evento(id, 'descarga', litros === 3 ? 3 : 6));   /* [378ª] a água anda mesmo com o vaso fora da cena */
+    if (!id || !vivos.has(id)) return sim;
+    ativos.set(id, { t0: performance.now(), litros: litros === 3 ? 3 : 6, sim });
     if (!raf) raf = requestAnimationFrame(quadro);
     return true;
   }
   const emDescarga = (id) => ativos.has(id);
+
+  /* ───────── [378ª] a água da caixa e da bacia na altura do volume contado ─────────
+     Pedido: "… todos devem ser funcionais e ter água dentro, esvaziando e enchendo os compartimentos."
+     CAUSA de a caixa "encher" em 3 s mesmo com a casa sem água: a altura vinha de uma curva de tempo fixa. Agora vem de js/agua-378.js: a caixa só
+     enche se chegar água, no tempo que a boia leva, e a bacia sobe, é puxada pelo sifão e volta ao fecho hídrico. */
+  const segue = new Map(); let rafS = 0, tS = 0;
+  function nivelSim(id) { const A = window.Agua378; if (!A || !A.nivel) return null; const b = A.nivel(id, 'bacia'); if (b == null) return null; const a = A.ap(id), e = a.est; return { b, c: A.nivel(id, 'caixa'), puxa: !!(e.sifao || e.desc > 0) }; }
+  function pintaNivel(P, v, q) {
+    v.nb = q.b; if (q.c != null) v.nc = q.c; const w = P.agua, gi = P.giro, f = q.b;
+    if (w) { const alto = f > 0.4, k = alto ? (f - 0.4) / 0.6 : f / 0.4, r = alto ? 0.072 + 0.045 * k : 0.072 * Math.max(0.16, Math.sqrt(k)); w.visible = f > 0.015; w.position.y = alto ? 0.268 + 0.03 * k : 0.232 + 0.036 * k; w.scale.set(r, r * ESC_Z * 0.98, 1); if (gi) { gi.visible = q.g > 0.03 && f > 0.03; if (gi.visible) { gi.rotation.z = -performance.now() / 1000 * 9; gi.position.y = w.position.y + 0.002; gi.material.opacity = 0.45 * q.g; } } }
+    if (P.aguaC && q.c != null) { P.aguaC.visible = q.c > 0.01; P.aguaC.scale.y = Math.max(0.003, P.hAgua * q.c); P.aguaC.position.y = P.yAgua0 + P.aguaC.scale.y / 2; if (P.boia) P.boia.position.y = P.boiaY - P.hAgua * (1 - Math.max(0.12, q.c)); }
+  }
+  function sincronizar(id, ja) {
+    const v = vivos.get(id), P = v && v.parts; if (!P || !v.g.parent) return; const n = nivelSim(id); if (!n) return;
+    if (ja) { pintaNivel(P, v, { b: n.b, c: n.c, g: 0 }); return; }
+    if (segue.has(id) || (Math.abs(n.b - v.nb) < 0.004 && (n.c == null || Math.abs(n.c - v.nc) < 0.004) && !n.puxa)) return;
+    segue.set(id, { b: v.nb, c: v.nc, g: 0 }); if (!rafS) { tS = performance.now(); rafS = requestAnimationFrame(seguir); }
+  }
+  function seguir() {
+    rafS = 0; const t = performance.now(), dt = Math.min(0.1, (t - tS) / 1000 || 0.016); tS = t;
+    segue.forEach((q, id) => {
+      const v = vivos.get(id), P = v && v.parts, n = P && v.g.parent ? nivelSim(id) : null; if (!n) { segue.delete(id); return; }
+      const k = 1 - Math.exp(-dt * 8); q.b += (n.b - q.b) * k; if (n.c == null) q.c = null; else q.c += (n.c - q.c) * k; q.g += ((n.puxa ? 1 : 0) - q.g) * (1 - Math.exp(-dt * 6));
+      const fim = !n.puxa && q.g < 0.03 && Math.abs(n.b - q.b) < 0.002 && (n.c == null || Math.abs(n.c - q.c) < 0.002); if (fim) { q.b = n.b; q.c = n.c; q.g = 0; segue.delete(id); } pintaNivel(P, v, q);
+    });
+    if (segue.size) rafS = requestAnimationFrame(seguir);
+  }
+  (function liga(n) { const A = window.Agua378; if (!A || !A.ouvir) { if (n < 200) setTimeout(() => liga(n + 1), 300); return; } A.ouvir((R) => { if (!R || R.vazia || !vivos.size) return; vivos.forEach((v, id) => { if (v.g.parent) sincronizar(id); }); }); })(0);
 
   /* ───────── [225ª] tampa e assento animados (script do duplo clique, como a porta "Padrão (madeira)") ─────────
      A velocidade vem do script (graus/s calculados pelo intervalo entre os 2 cliques); aqui só se gira os pivôs das dobradiças do ângulo
@@ -433,6 +464,9 @@
     const alvoA = est.assentoLevantado ? P.abreAss : 0, alvoT = (est.tampaAberta || est.assentoLevantado) ? P.abreTampa : 0;
     const vel = Math.max(0.5, (+grausPorSeg || 160) * Math.PI / 180);
     const dA = P.pivAss ? Math.abs(alvoA - P.pivAss.rotation.x) : 0, dT = P.pivTampa ? Math.abs(alvoT - P.pivTampa.rotation.x) : 0;
+    /* [363ª E] vaso assado (fundido na malha da célula): tampa e assento saem da fusão antes de girar — senão a malha fundida continuava
+       desenhando a pose antiga e o vaso parecia não responder */
+    try { const E = window.View3D && View3D._engine; if (E && window.Assador && Assador.soltarNo354) { if (P.pivTampa) Assador.soltarNo354(E, P.pivTampa, o); if (P.pivAss) Assador.soltarNo354(E, P.pivAss, o); } } catch (e) { /* ignora */ }
     giros.set(id, { alvoT, alvoA, vel, t: performance.now() });
     if (!rafG) rafG = requestAnimationFrame(quadroGiro);
     return Math.max(dA, dT) / vel;

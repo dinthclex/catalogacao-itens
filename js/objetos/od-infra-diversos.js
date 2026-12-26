@@ -246,12 +246,16 @@
     const { K, W, H, D, T } = c, r = Math.min(H, D) / 2, faixa = K.textura('haste_listra', (g, w, h) => { for (let x = 0; x < w; x += 32) { g.fillStyle = (x / 32) % 2 ? '#d71f26' : '#f6f6f2'; g.fillRect(x, 0, 32, h); } }, 256, 16, { roughness: 0.35 });
     const geo = new T.CylinderGeometry(r, r, W - 0.04, 18, 1); const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getY(i) * (W / 0.5), uv.getX(i));   /* listras ao longo do comprimento */
     if (faixa.map) { faixa.map.wrapS = faixa.map.wrapT = T.RepeatWrapping; }
-    P.add(geo, faixa, 0, H / 2, 0, { rz: Math.PI / 2, sz: D > H ? 1.3 : 1 });
-    P.caixa(W - 0.06, 0.02, r * 1.2, 0, 0.004, 0, K.borracha(0x1c1c1c));                                                    /* borracha de proteção embaixo */
-    P.cil(r * 1.08, r * 1.08, 0.03, W / 2 - 0.015, H / 2, 0, K.plastico(0x1c1c1c), { rz: Math.PI / 2, seg: 18 });            /* ponteira */
-    P.caixa(0.12, H * 1.6, D * 1.6, -W / 2 + 0.06, H / 2, 0, K.pintado(0x3a3e45), { r: 0.01 });                              /* fixação no eixo */
-    if (s.led) for (let i = 0; i < 8; i++) P.caixa((W - 0.3) / 8 - 0.02, 0.008, 0.004, -W / 2 + 0.2 + (i + 0.5) * (W - 0.3) / 8, H / 2, r + 0.002, K.led(i % 2 ? 0xef4444 : 0x22c55e));
-    if (s.grade) for (let x = -W / 2 + 0.3; x < W / 2 - 0.1; x += 0.15) P.cil(0.006, 0.006, 0.45, x, -0.22, 0, K.metal(0xcfd3d7), { seg: 6 });   /* saia de grade */
+    /* [378ª] a haste inteira gira no eixo (a braçadeira da ponta esquerda): E levanta e baixa. Na cancela automática, o E no gabinete comanda a haste encostada nele */
+    const xe = -W / 2 + 0.06, ye = H / 2;
+    P.sub(xe, ye, 0, { movel: { chave: 'haste', tipo: 'porta', eixo: 'z', angulo: 1.48, dur: 2.2, rotulos: ['levantar a cancela', 'baixar a cancela'] } }, (Q) => {
+      Q.add(geo, faixa, -xe, H / 2 - ye, 0, { rz: Math.PI / 2, sz: D > H ? 1.3 : 1 });
+      Q.caixa(W - 0.06, 0.02, r * 1.2, -xe, 0.004 - ye, 0, K.borracha(0x1c1c1c));                                                    /* borracha de proteção embaixo */
+      Q.cil(r * 1.08, r * 1.08, 0.03, W / 2 - 0.015 - xe, H / 2 - ye, 0, K.plastico(0x1c1c1c), { rz: Math.PI / 2, seg: 18 });            /* ponteira */
+      Q.caixa(0.12, H * 1.6, D * 1.6, -W / 2 + 0.06 - xe, H / 2 - ye, 0, K.pintado(0x3a3e45), { r: 0.01 });                              /* fixação no eixo */
+      if (s.led) for (let i = 0; i < 8; i++) Q.caixa((W - 0.3) / 8 - 0.02, 0.008, 0.004, -W / 2 + 0.2 + (i + 0.5) * (W - 0.3) / 8 - xe, H / 2 - ye, r * (D > H ? 1.3 : 1) + 0.0008, K.led(i % 2 ? 0xef4444 : 0x22c55e));   /* [378ª] a fita de LED estava dentro da haste (que é ovalada) */
+      if (s.grade) for (let x = -W / 2 + 0.3; x < W / 2 - 0.1; x += 0.15) Q.cil(0.006, 0.006, 0.45, x - xe, -0.22 - ye, 0, K.metal(0xcfd3d7), { seg: 6 });   /* saia de grade */
+    });
   }
   registrar('cancela-poste', { padrao: 'gabinete', modelos: {
     gabinete: { rotulo: 'Cancela automática — gabinete de aço 30 × 30 × 100 cm', info: 'Motor e controlador dentro; a haste sai do lado +x (medidas aproximadas)', w: 0.3, d: 0.3, h: 1.0, build: (P, c) => cancelaPoste(P, c, {}) },
@@ -317,7 +321,12 @@
 
   // ─────────────────────────── INTERRUPTOR REMOTO (sem fio) ───────────────────────────
   function interruptorRemoto(P, c, s) {
-    const { K, W, H, D } = c, zf = -D / 2;
+    const { K, W, H, D } = c, zf = -D / 2, T7 = window.Teclas377;
+    if (T7) {   /* [377ª] "todos devem ser funcionais e ter os símbolos nas teclas e na carcaça": carcaça, teclas e símbolos em controles-teclas-377.js */
+      const S = T7.plantaDe(Object.assign({}, c.obj, { tipo: 'interruptor-remoto', modelo: s.touch ? 'touch' : s.controle ? 'controle' : 'botao' }));
+      if (s.controle) { P.caixa(W, H, 0.01, 0, H / 2, zf + 0.005, K.plastico(0xf2f2f0, 0.4), { r: 0.006 }); T7.noModelo(P, c, S, 0, H * 0.5, zf + 0.0098); [-1, 1].forEach((k) => P.caixa(0.004, 0.05, 0.02, k * 0.0255, H * 0.25, zf + 0.018, K.plastico(0xf2f2f0, 0.4), { r: 0.0015 })); P.caixa(0.055, 0.006, 0.02, 0, H * 0.5 - 0.0715, zf + 0.018, K.plastico(0xf2f2f0, 0.4), { r: 0.0015 }); }   /* o controle fica encaixado no suporte (abas dos lados e embaixo) */
+      else T7.noModelo(P, c, S, 0, H / 2, zf); return;
+    }
     if (s.touch) {   /* painel touch de vidro 4×2 (2 teclas) com LEDs */
       P.caixa(W, H, D * 0.6, 0, H / 2, zf + D * 0.3, K.plastico(0x1a1b1e, 0.3), { r: 0.004 });
       P.caixa(W - 0.002, H - 0.002, 0.003, 0, H / 2, zf + D * 0.6 + 0.0015, K.vidro(0x0b0c0f, 0.85));
@@ -360,7 +369,7 @@
       P.caixa(W * 0.8, 0.06, 0.05, 0, 0.03, -D / 2 + 0.03, K.borracha(0x2b2d31)); P.caixa(W, 0.04, 0.06, 0, 0.04, D / 2 - 0.02, K.plastico(0xf2c230));   /* rodo + para-choque */
       P.caixa(W * 0.7, H * 0.2, D * 0.6, 0, H * 0.82, -D * 0.08, K.plastico(0x3b82f6, 0.3), { r: 0.04 });   /* tanque */
       P.caixa(W * 0.35, 0.12, 0.012, 0, H * 0.72, D * 0.43, K.tela(), { rx: -0.4 });
-      P.cil(0.05, 0.05, 0.05, 0, H, D * 0.2, escuro, { seg: 20 }); P.caixa(0.04, 0.03, 0.01, 0, H * 0.95, D * 0.46, K.led(0xf59e0b));
+      P.cil(0.05, 0.05, 0.075, 0, H * 0.92 + 0.0375, D * 0.12, escuro, { seg: 20 }); P.caixa(0.04, 0.03, 0.01, 0, H * 0.82, D * 0.22 + 0.004, K.led(0xf59e0b));
       return;
     }
     if (s.tipo === 'bandejas') {   /* robô garçom: base, coluna e 4 bandejas, cabeça com tela de "rosto" */
@@ -368,7 +377,7 @@
       [-1, 1].forEach((k) => P.caixa(0.05, H * 0.62, 0.06, k * R * 0.55, 0.22 + H * 0.31, -R * 0.55, corpo, { r: 0.02, tinta: true }));
       P.caixa(R * 1.15, H * 0.62, 0.05, 0, 0.22 + H * 0.31, -R * 0.62, corpo, { r: 0.02, tinta: true });
       for (let i = 0; i < 4; i++) { const y = 0.36 + i * (H * 0.62 - 0.1) / 3.4; P.caixa(R * 1.4, 0.02, R * 1.3, 0, y, R * 0.02, K.plastico(0x2b2d31, 0.5), { r: 0.04 }); P.caixa(R * 1.36, 0.004, R * 1.24, 0, y + 0.012, R * 0.02, K.borracha(0x3a3d42)); }
-      const yc = H - 0.13; P.caixa(R * 1.25, 0.26, R * 0.95, 0, yc, -R * 0.2, corpo, { r: 0.09, chanfro: 0.04, tinta: true });
+      const yc = H - 0.13, yt = 0.22 + H * 0.62; P.cil(0.05, 0.06, yc - 0.12 - yt + 0.02, 0, (yt + yc - 0.12) / 2, -R * 0.55, escuro, { seg: 14 });   /* [378ª] pescoço */ P.caixa(R * 1.25, 0.26, R * 0.95, 0, yc, -R * 0.2, corpo, { r: 0.09, chanfro: 0.04, tinta: true });
       P.caixa(R * 0.95, 0.17, 0.006, 0, yc + 0.005, -R * 0.2 + R * 0.475 + 0.002, K.textura('robo_rosto', (g, w, h) => { g.fillStyle = '#0b0d12'; g.fillRect(0, 0, w, h); g.fillStyle = '#7dd3fc'; [0.34, 0.66].forEach((x) => { g.beginPath(); g.ellipse(w * x, h * 0.45, w * 0.07, h * 0.16, 0, 0, TAU); g.fill(); }); g.strokeStyle = '#7dd3fc'; g.lineWidth = 4; g.beginPath(); g.arc(w / 2, h * 0.62, w * 0.08, 0.2, Math.PI - 0.2); g.stroke(); }, 128, 96, { emissive: 0xffffff, emissiveIntensity: 0.5 }));
       [-1, 1].forEach((k) => P.cil(0.03, 0.04, 0.07, k * R * 0.42, yc + 0.15, -R * 0.2, corpo, { seg: 3, tinta: true }));   /* "orelhas" */
       return;
@@ -383,7 +392,7 @@
       rodas(0.045); P.torno([[0, 0.02], [R * 0.95, 0.02], [R, 0.08], [R * 0.9, 0.24], [R * 0.45, 0.32], [0, 0.32]], 0, 0, 0, corpo, { seg: 40, tinta: true });
       P.toro(R * 0.96, 0.008, 0, 0.12, 0, K.led(0x60a5fa), { rx: Math.PI / 2, seg: 40 });
       P.cil(0.025, 0.03, H - 0.55, 0, 0.32 + (H - 0.55) / 2, -R * 0.1, K.metal(0xd1d5db, 0.3), { seg: 16 });
-      P.caixa(0.27, 0.19, 0.02, 0, H - 0.12, -R * 0.1 + 0.01, corpo, { r: 0.012, rx: -0.25 });
+      P.cil(0.014, 0.02, 0.17, 0, H - 0.165, -R * 0.1 - 0.012, K.metal(0xd1d5db, 0.3), { seg: 10 });   /* [378ª] braço do tablet (ele flutuava acima da coluna) */ P.caixa(0.27, 0.19, 0.02, 0, H - 0.12, -R * 0.1 + 0.01, corpo, { r: 0.012, rx: -0.25 });
       P.caixa(0.25, 0.165, 0.003, 0, H - 0.12 + 0.005, -R * 0.1 + 0.022, K.textura('robo_tablet', (g, w, h) => { g.fillStyle = '#0f172a'; g.fillRect(0, 0, w, h); g.fillStyle = '#e0f2fe'; g.font = 'bold 22px sans-serif'; g.textAlign = 'center'; g.fillText('Bem-vindo!', w / 2, h * 0.42); g.font = '14px sans-serif'; g.fillStyle = '#93c5fd'; g.fillText('Toque para atendimento', w / 2, h * 0.7); }, 192, 128, { emissive: 0xffffff, emissiveIntensity: 0.55 }), { rx: -0.25 });
       P.cil(0.012, 0.012, 0.01, 0, H - 0.02, -R * 0.1, escuro, { rx: Math.PI / 2, seg: 10 });   /* câmera */
       return;
@@ -392,7 +401,7 @@
       P.torno([[0, 0], [R, 0], [R * 0.95, 0.2], [R * 0.55, 0.55], [R * 0.6, 0.78], [R * 0.5, 0.9], [0.06, 0.92]], 0, 0, 0, corpo, { seg: 36, tinta: true });
       P.esfera(0.13, 0, 1.03, 0, corpo, { seg: 28, segV: 20 }); [-1, 1].forEach((k) => { P.esfera(0.024, k * 0.05, 1.05, 0.11, K.led(0x7dd3fc), { seg: 12, segV: 8 }); P.esfera(0.035, k * 0.13, 1.03, 0, K.plastico(0xd1d5db), { seg: 12, segV: 8 }); });
       [-1, 1].forEach((k) => { P.esfera(0.05, k * R * 0.62, 0.84, 0, corpo); P.tubo([[k * R * 0.66, 0.82, 0], [k * R * 0.75, 0.62, 0.04], [k * R * 0.72, 0.45, 0.1]], 0.032, corpo, { curvo: true, seg: 8 }); P.esfera(0.035, k * R * 0.72, 0.43, 0.11, K.plastico(0x9aa0a6)); });
-      P.caixa(0.2, 0.14, 0.012, 0, 0.66, R * 0.5, K.tela(), { rx: -0.2 });
+      P.caixa(0.226, 0.166, 0.03, 0, 0.66, R * 0.58 + 0.008, K.plastico(0x2b2f36, 0.45), { rx: -0.14, r: 0.006 }); P.caixa(0.2, 0.14, 0.003, 0, 0.6622, R * 0.58 + 0.0237, K.tela(), { rx: -0.14 });   /* [378ª] tablet com moldura presa ao peito (a tela estava dentro do corpo: só apareciam os cantos) */
       return;
     }
     /* base AMR redonda: corpo, para-choque, LIDAR, faixa de LED, plataforma de carga */

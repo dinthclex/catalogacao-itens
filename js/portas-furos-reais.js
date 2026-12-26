@@ -20,7 +20,7 @@
  * ===================================================================================================================== */
 (function () {
   'use strict';
-  const D = { eixoR: 0.011, maq: 0.055, morF: 0.075, morH: 0.17, morE: 0.016, testaW: 0.024, testaH: 0.20, testaP: 0.003, cuboR: 0.004, ling: 0.012 };
+  const D0 = { eixoR: 0.011, maq: 0.055, morF: 0.075, morH: 0.17, morE: 0.016, testaW: 0.024, testaH: 0.20, testaP: 0.003, cuboR: 0.004, ling: 0.012 };
 
   /** opções efetivas (compatível com a 334ª: Maçaneta "Sem maçaneta" + "Furo do trinco") */
   function opcoes(el) {
@@ -91,17 +91,22 @@
   const bbPts = (pts) => pts.reduce((a, p) => ({ x0: Math.min(a.x0, p.x), x1: Math.max(a.x1, p.x), y0: Math.min(a.y0, p.y), y1: Math.max(a.y1, p.y) }), { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity });
 
   /** refaz a folha com a furação. Devolve o nº de peças recortadas. */
-  function aplicar(engine, el, folha, rt, baseYPorta) {
-    const op = opcoes(el); if (!op.semMac && !op.semTri) return 0;
+  function aplicar(engine, el, folha, rt, baseYPorta, op375, segunda) {   /* [375ª F] op375 = furos só desta folha; segunda = a 2ª folha (dobradiça do outro lado) */
+    const op = op375 || opcoes(el); if (!op.semMac && !op.semTri) return 0;
     const T = engine.THREE; if (!T || !folha || folha.userData.furos341) return 0;
     const cx = caixas(T, folha); if (!cx.length) return 0;
     const tot = new T.Box3(); cx.forEach((c) => tot.union(c.bb));
     const painel = cx.reduce((a, c) => { const s = c.bb.getSize(new T.Vector3()); const ar = s.x * s.y; return ar > a.ar ? { ar, c } : a; }, { ar: 0, c: null }).c; if (!painel) return 0;
     /* [359ª] lado e borda pelo painel principal (peças que passam da folha — trancas, perfis do batente que giram junto — empurravam a borda para fora) */
     const pb = painel.bb, W = pb.max.x - pb.min.x, centrada = Math.abs(Math.abs(pb.min.x) - Math.abs(pb.max.x)) < 0.05 * W;
-    const hinge = centrada ? (el.abertura === 'esquerda' ? -1 : 1) : (Math.abs(pb.min.x) < Math.abs(pb.max.x) ? -1 : 1);
-    const xB = hinge > 0 ? pb.min.x : pb.max.x, xBt = hinge > 0 ? Math.max(tot.min.x, pb.min.x - 0.004) : Math.min(tot.max.x, pb.max.x + 0.004), s = -hinge;   /* s = sentido do trinco (para fora da borda) */
+    const hinge = centrada ? (el.abertura === 'esquerda' ? -1 : 1) * (segunda ? -1 : 1) : (Math.abs(pb.min.x) < Math.abs(pb.max.x) ? -1 : 1);
     const pW = folha.localToWorld(new T.Vector3(0, 0, 0)); const yH = folha.worldToLocal(new T.Vector3(pW.x, baseYPorta + 1.0, pW.z)).y;
+    let xBm = null;   /* [375ª F] com o miolo de aletas, o maior painel termina no montante: a borda da folha é a do montante */
+    cx.forEach((c) => { const l = c.bb.max.x - c.bb.min.x, x = hinge > 0 ? c.bb.min.x : c.bb.max.x, p = hinge > 0 ? pb.min.x : pb.max.x, fora = (p - x) * hinge; if (c.m.geometry.type === 'BoxGeometry' && l > 0.03 && c.bb.min.y < yH - 0.12 && c.bb.max.y > yH + 0.12 && c.bb.max.z - c.bb.min.z > 0.012 && fora > 0.012 && fora < 0.15) xBm = x; });
+    const xB = xBm != null ? xBm : hinge > 0 ? pb.min.x : pb.max.x, xBt = hinge > 0 ? Math.max(tot.min.x, xB - 0.004) : Math.min(tot.max.x, xB + 0.004), s = -hinge;   /* s = sentido do trinco (para fora da borda) */
+    /* [375ª F] montante estreito (veneziana, vidro): a fechadura cabe no montante — máquina e caixa menores, sem aparecer no meio das aletas */
+    let lMont = Infinity; cx.forEach((c) => { const l = c.bb.max.x - c.bb.min.x; if (l > 0.03 && c.m.geometry.type === 'BoxGeometry' && c.bb.max.z - c.bb.min.z > 0.012 && c.bb.min.y < yH - 0.12 && c.bb.max.y > yH + 0.12 && Math.abs((s > 0 ? c.bb.max.x : c.bb.min.x) - xB) < 0.006) lMont = Math.min(lMont, l); });
+    const estreito = lMont < 0.095, D = estreito ? Object.assign({}, D0, { maq: lMont * 0.5, morF: lMont - 0.006 }) : D0;
     const zc = (painel.bb.min.z + painel.bb.max.z) / 2, esp = painel.bb.max.z - painel.bb.min.z;
     const mE = Math.min(D.morE, esp * 0.46) / 2, tE = Math.min(D.testaW, esp * 0.7) / 2;
     const xE = xBt, xH = xE - s * D.maq;   /* eixo a 55 mm da borda de fora (fita de borda incluída) */
@@ -152,6 +157,12 @@
     const aco = wf ? new T.MeshBasicMaterial({ color: 0x78c8ff, wireframe: true }) : new T.MeshStandardMaterial({ color: 0x8e949b, roughness: 0.45, metalness: 0.8 });
     const latao = wf ? aco : new T.MeshStandardMaterial({ color: hexNum(el.corMacaneta334, 0xc9cdd2), roughness: 0.3, metalness: 0.85 });
     const add = (geo, mt) => { const k = new T.Mesh(geo, mt); k.userData.mac334 = true; k.userData.furo341 = true; if (folha.userData && folha.userData.pick) k.userData.pick = folha.userData.pick; folha.add(k); return k; };
+    if (!n) {   /* [375ª F] folha que não é de caixas (chapa fundida, vidro): a abertura aparece como marca escura do tamanho dos furos */
+      const esc = new T.MeshStandardMaterial({ color: 0x0b0b0c, roughness: 0.95 }), z = [painel.bb.min.z - 0.0008, painel.bb.max.z + 0.0008];
+      if (op.semMac) z.forEach((zz) => { const k = add(new T.CylinderGeometry(D.eixoR, D.eixoR, 0.0012, 18), esc); k.rotation.x = Math.PI / 2; k.position.set(xH, yH, zz); });
+      if (op.semTri) { const k = add(new T.BoxGeometry(0.0012, D.testaH, 2 * tE), esc); k.position.set(xE + s * 0.0006, yH, zc); }
+      folha.userData.furos341 = { semMac: op.semMac, semTri: op.semTri, xH, yH, xE, s, pecas: 0 }; return 0;
+    }
     if (!op.semTri) {
       const cx0 = xE - s * (D.testaP + 0.003), cx1 = xE - s * (D.morF - 0.004), e2 = mE - 0.0008;
       /* caixa da fechadura com o furo do cubo (quadrado de 8 mm) no eixo */
@@ -174,5 +185,5 @@
   }
   function hexNum(h, d) { if (typeof h === 'number') return h; const m = /^#?([0-9a-f]{6})$/i.exec(String(h || '')); return m ? parseInt(m[1], 16) : d; }
 
-  window.PortasFuros341 = { aplicar, opcoes, medidas: D };
+  window.PortasFuros341 = { aplicar, opcoes, medidas: D0 };
 })();

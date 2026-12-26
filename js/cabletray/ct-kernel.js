@@ -181,7 +181,7 @@
     /** Mescla outro builder (já em coordenadas finais). */
     juntar(o) {
       Object.keys(o.baldes).forEach((m) => { const A = this._balde(m), B = o.baldes[m], off = A.pos.length / 3; A.pos.push(...B.pos); A.nor.push(...B.nor); A.uv.push(...B.uv); B.idx.forEach((i) => A.idx.push(i + off)); });
-      this.pegada.push(...o.pegada); this._expande(o.min); this._expande(o.max);
+      this.pegada.push(...o.pegada); this._expande(o.min); this._expande(o.max); if (o.partes377) (this.partes377 = this.partes377 || []).push(...o.partes377);
     }
 
     /** Aplica uma transformação afim (matriz 3×3 em colunas ex,ey,ez + translação) a tudo — usado para posicionar peças avulsas/reaproveitar construtores. */
@@ -192,6 +192,8 @@
       Object.values(this.baldes).forEach((B) => {
         for (let i = 0; i < B.pos.length; i += 3) { const p = T([B.pos[i], B.pos[i + 1], B.pos[i + 2]]), n = R([B.nor[i], B.nor[i + 1], B.nor[i + 2]]); B.pos[i] = p[0]; B.pos[i + 1] = p[1]; B.pos[i + 2] = p[2]; B.nor[i] = n[0]; B.nor[i + 1] = n[1]; B.nor[i + 2] = n[2]; this._expande(p); }
       });
+      if (this.partes377) this.partes377 = this.partes377.map((q) => Object.assign({}, q, { p: T(q.p), a: R(q.a), s: R(q.s), m: R(q.m) }));   // [377ª] partes soltas (tampa do condulete)
+      if (this.portas378) this.portas378 = this.portas378.map((q) => Object.assign({}, q, { p: T(q.p), n: R(q.n) }));   // [378ª] bocas por onde a água entra e sai (js/agua-378-tipos.js)
       // pegada: os polígonos 2D são refeitos a partir dos pontos 3D? Não temos a altura — guardamos só XZ; aplicamos a parte XZ da transformação (válida para rotações em torno de Y).
       this.pegada = this.pegada.map((poli) => poli.map((q) => { const p = T([q[0], 0, q[1]]); return [p[0], p[2]]; }));
     }
@@ -212,6 +214,11 @@
         const mesh = new THREE.Mesh(geo, (mats && mats[k]) || (mats && mats._padrao) || new THREE.MeshStandardMaterial({ color: 0xb9c0c8 }));
         mesh.name = 'ct:' + k; mesh.userData.ctMat = k;
         g.add(mesh);
+      });
+      /* [377ª] partes que se mexem (tampa e parafusos dos conduletes): um grupo por peça, com eixos x = comprimento, y = largura, z = para fora */
+      (this.partes377 || []).forEach((q, i) => {
+        const TB = window.CTTubos; if (!TB || !TB.tampaCondulete) return; const f = new THREE.Group(), r = TB.tampaCondulete(q); f.matrix.makeBasis(new THREE.Vector3(...q.a), new THREE.Vector3(...q.s), new THREE.Vector3(...q.m)); f.matrix.decompose(f.position, f.quaternion, f.scale); f.position.set(...q.p); f.name = 'ct:condulete377'; f.userData.condulete377 = Object.assign({ i }, q);
+        const t = r.tampa.toThree(THREE, mats); t.position.set(0, 0, q.ht); t.userData.parte = 'tampa377'; f.add(t); r.parafusos.forEach((b, k) => { const n = b.toThree(THREE, mats); n.position.set((k ? 1 : -1) * q.xf, 0, q.ht + 0.0026); n.userData.parte = 'parafuso377:' + k; f.add(n); }); g.add(f);
       });
       return g;
     }

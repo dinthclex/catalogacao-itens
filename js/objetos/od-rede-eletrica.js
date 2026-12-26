@@ -81,8 +81,8 @@
     /** a rede "existe" no mapa (há usina ou subestação) — sem ela, tudo funciona como antes (energia infinita) */
     ativa(m) {   /* [242ª] resposta guardada por mapa (refeita quando o nº de objetos muda ou a cada 3 s) — era um some() nos 23 mil objetos várias vezes por quadro */
       m = m || mapa(); if (!m) return false; const objs = m.objects || [], c = this._at, t = performance.now();
-      if (c && c.m === m && c.objs === objs && c.n === objs.length && t - c.t < 3000) return c.v;
-      const v = objs.some((o) => o.tipo === 'subestacao' || ehUsina(o)); this._at = { m, objs, n: objs.length, t, v }; return v;
+      if (c && c.m === m && c.objs === objs && c.n === objs.length && c.u === objs[objs.length - 1] && t - c.t < 3000) return c.v;
+      const v = objs.some((o) => o.tipo === 'subestacao' || ehUsina(o)); this._at = { m, objs, n: objs.length, u: objs[objs.length - 1], t, v }; return v;
     },
   };
 
@@ -263,7 +263,10 @@
     GPE._luzes.forEach((l) => { if (l.parent) l.parent.remove(l); }); GPE._luzes = [];
     const g = new T.Group(); g.name = 'redeEnergia'; g.userData.redeEnergia = true; eng.scene.add(g); GPE._g3 = g; GPE._eng = eng;
     const OD0 = OD(), K = OD0.kit(eng, false, 0), P = new OD0.Pecas(T, K);
-    const matFase = new T.MeshStandardMaterial({ color: 0x8b8f94, roughness: 0.45, metalness: 0.8, emissive: 0x000000 }), matPR = new T.MeshStandardMaterial({ color: 0x5b5f64, roughness: 0.5, metalness: 0.7, emissive: 0x000000 });
+    /* [378ª] desenho simples dos cabos: cada condutor é uma fita (ou um traço) e todos saem numa malha só por cor (js/cabos-simples-378.js) */
+    const C378 = window.Cabos378 && Cabos378.simples() ? Cabos378 : null, tr378 = C378 && C378.cfg().aspecto === 'traco', itF378 = [], itP378 = [], mat378 = (cor) => (tr378 ? C378.novoTraco(T, cor) : C378.novoMaterial(T, { cor, some: 0.02 }));
+    const matFase = C378 ? mat378(0x8b8f94) : new T.MeshStandardMaterial({ color: 0x8b8f94, roughness: 0.45, metalness: 0.8, emissive: 0x000000 }), matPR = C378 ? mat378(0x5b5f64) : new T.MeshStandardMaterial({ color: 0x5b5f64, roughness: 0.5, metalness: 0.7, emissive: 0x000000 });
+    const condutor = (pts, r, mat, seg) => { if (C378) (mat === matFase ? itF378 : itP378).push({ p: C378.pontosDe(pts, r), r, cor: 0xffffff }); else P.tubo(pts, r, mat, { curvo: true, seg }); };
     GPE._matCabos = [matFase, matPR];
     /* linhas de transmissão: cada fase (e os para-raios entre torres) em catenária */
     GPE._caminhos = new Map();
@@ -271,10 +274,11 @@
       const A = G.nos.get(e.a), B = G.nos.get(e.b), dir = (() => { const dx = B.x - A.x, dz = B.z - A.z, L = Math.hypot(dx, dz) || 1; return { x: dx / L, z: dz / L }; })();
       const FA = fixNo(A, dir), FB = fixNo(B, { x: -dir.x, z: -dir.z }), aCat = A.tipo === 'torre' ? TR().modeloTorre(A.o).a : B.tipo === 'torre' ? TR().modeloTorre(B.o).a : 600;
       const pares = casarFases(FA, FB), r = (A.tipo === 'torre' && TR().modeloTorre(A.o).feixe >= 4) ? 0.16 : 0.1;
-      pares.forEach(([fa, fb], k) => { const pts = catenaria(fa, fb, aCat); P.tubo(pts, r, matFase, { curvo: true, seg: 5 }); if (k === Math.floor(pares.length / 2)) GPE._caminhos.set(e.a + '>' + e.b, pts); });
-      if (A.tipo === 'torre' && B.tipo === 'torre') { const pa = TR().fixacoes(A.o).pr, pb = TR().fixacoes(B.o).pr; casarFases(pa, pb).forEach(([x, y]) => P.tubo(catenaria(x, y, aCat * 1.1), 0.05, matPR, { curvo: true, seg: 4 })); }
+      pares.forEach(([fa, fb], k) => { const pts = catenaria(fa, fb, aCat); condutor(pts, r, matFase, 5); if (k === Math.floor(pares.length / 2)) GPE._caminhos.set(e.a + '>' + e.b, pts); });
+      if (A.tipo === 'torre' && B.tipo === 'torre') { const pa = TR().fixacoes(A.o).pr, pb = TR().fixacoes(B.o).pr; casarFases(pa, pb).forEach(([x, y]) => condutor(catenaria(x, y, aCat * 1.1), 0.05, matPR, 4)); }
     });
-    P.finalizar(g); g.traverse((x) => { if (x.isMesh) { x.castShadow = false; x.raycast = () => {}; } });
+    P.finalizar(g); if (C378) [[itF378, matFase], [itP378, matPR]].forEach(([it, mt]) => { if (it.length) g.add(C378.malha(T, it, { material: mt })); });
+    g.traverse((x) => { if (x.isMesh) { x.castShadow = false; x.raycast = () => {}; } });
     /* distribuição: postes instanciados + fios (LineSegments) + ramais */
     const Ps = GPE.postes; if (Ps.length) {
       const n = Ps.length, m4 = new T.Matrix4(), q = new T.Quaternion(), up = new T.Vector3(0, 1, 0), v = new T.Vector3(), sc = new T.Vector3(1, 1, 1);
@@ -322,8 +326,8 @@
   /** Óculos espião: a fiação energizada pulsa em verde neon */
   function oculos(dt) {
     const SG = window.SpyGlassesDebug, on = !!(SG && SG.ativo && SG.fase >= 2), mats = GPE._matCabos || [];
-    if (on) { const p = 0.5 + 0.5 * Math.sin(performance.now() / 160); mats.forEach((m) => { m.color.setHex(0x39ff14); m.emissive.setHex(0x39ff14); m.emissiveIntensity = 0.4 + 0.9 * p; }); if (GPE._fios) GPE._fios.material.color.setHex(p > 0.5 ? 0x39ff14 : 0x1f8f0c); GPE._oculos = true; }
-    else if (GPE._oculos) { GPE._oculos = false; if (mats[0]) { mats[0].color.setHex(0x8b8f94); mats[0].emissive.setHex(0); } if (mats[1]) { mats[1].color.setHex(0x5b5f64); mats[1].emissive.setHex(0); } if (GPE._fios) GPE._fios.material.color.setHex(0x2b2f33); }
+    if (on) { const p = 0.5 + 0.5 * Math.sin(performance.now() / 160); mats.forEach((m) => { m.color.setHex(0x39ff14); if (!m.emissive) return; m.emissive.setHex(0x39ff14); m.emissiveIntensity = 0.4 + 0.9 * p; }); if (GPE._fios) GPE._fios.material.color.setHex(p > 0.5 ? 0x39ff14 : 0x1f8f0c); GPE._oculos = true; }
+    else if (GPE._oculos) { GPE._oculos = false; if (mats[0]) { mats[0].color.setHex(0x8b8f94); if (mats[0].emissive) mats[0].emissive.setHex(0); } if (mats[1]) { mats[1].color.setHex(0x5b5f64); if (mats[1].emissive) mats[1].emissive.setHex(0); } if (GPE._fios) GPE._fios.material.color.setHex(0x2b2f33); }
     void dt;
   }
 

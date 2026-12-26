@@ -69,7 +69,7 @@
     const out = new Set(); if (!map) return out;
     const a = obj.angulo || 0, cs = Math.cos(a), sn = Math.sin(a);
     (map.objects || []).forEach((o) => {
-      if (o === obj || (o.piso || 0) !== (obj.piso || 0)) return;
+      if (o === obj || !(window.Mapping && Mapping.mesmoAndar ? Mapping.mesmoAndar(o, obj) : (o.piso || 0) === (obj.piso || 0))) return;   /* [378ª] andar de verdade */
       const ehLum = o.tipo === 'luminaria' || (o.tipo === 'ar-condicionado' && /cassete/.test(o.modelo || '')); if (!ehLum) return;
       if (Math.abs((+o.elevacao || 0) - yForro) > 0.45) return;
       const W = +o.largura || 0.6, D = +o.profundidade || 0.6, b = o.angulo || 0;
@@ -232,7 +232,7 @@
 
   /** Estica o forro até as paredes em volta do centro (raios nas 4 direções, mesmo andar). */
   function ajustarAoComodo(map, obj) {
-    const walls = (map.walls || []).filter((w) => (w.piso || 0) === (obj.piso || 0)), a = obj.angulo || 0, ux = [Math.cos(a), Math.sin(a)], uz = [-Math.sin(a), Math.cos(a)];
+    const walls = (map.walls || []).filter((w) => (w.piso || 0) === andarR(obj)), a = obj.angulo || 0, ux = [Math.cos(a), Math.sin(a)], uz = [-Math.sin(a), Math.cos(a)];
     const raio = (dx, dz) => { let best = 30; walls.forEach((w) => { const ex = w.x2 - w.x1, ez = w.y2 - w.y1, den = dx * ez - dz * ex; if (Math.abs(den) < 1e-9) return; const t = ((w.x1 - obj.x) * ez - (w.y1 - obj.y) * ex) / den, s = ((w.x1 - obj.x) * dz - (w.y1 - obj.y) * dx) / den; if (t > 0.05 && s >= -0.001 && s <= 1.001) best = Math.min(best, t - (w.espessura || 0.12) / 2); }); return best; };
     const xp = raio(ux[0], ux[1]), xn = raio(-ux[0], -ux[1]), zp = raio(uz[0], uz[1]), zn = raio(-uz[0], -uz[1]);
     if (xp >= 30 || xn >= 30 || zp >= 30 || zn >= 30) return null;
@@ -274,7 +274,7 @@
       const m = ctx && ctx.map || mapaAtivo(); if (!m) return; const a = obj.angulo || 0, cs = Math.cos(a), sn = Math.sin(a), W = +obj.largura || 4, D = +obj.profundidade || 4; let n = 0;
       const mf = (OD.REG['forro-modular'] || {}).modelos || {}, mm = mf[OD.modeloDe(obj)] || { pl: 1.2, pw: 0.49 }, G = gradeDe(obj, mm, W, D);
       (m.objects || []).forEach((o) => {
-        if (o.tipo !== 'luminaria' || (o.piso || 0) !== (obj.piso || 0)) return; const dx = o.x - obj.x, dz = o.y - obj.y, lx = dx * cs + dz * sn, lz = -dx * sn + dz * cs; if (Math.abs(lx) > W / 2 || Math.abs(lz) > D / 2) return;
+        if (o.tipo !== 'luminaria' || !(window.Mapping && Mapping.mesmoAndar ? Mapping.mesmoAndar(o, obj) : (o.piso || 0) === (obj.piso || 0))) return; const dx = o.x - obj.x, dz = o.y - obj.y, lx = dx * cs + dz * sn, lz = -dx * sn + dz * cs; if (Math.abs(lx) > W / 2 || Math.abs(lz) > D / 2) return;
         o.elevacao = +obj.elevacao || 2.6; o._odElevPadrao = false; n++;
         /* luminária do tamanho de uma placa (ou menor): centraliza na placa mais perto e alinha ao forro */
         if ((+o.largura || 0) <= G.pl + 0.02 && (+o.profundidade || 0) <= G.pw + 0.02 || (+o.largura || 0) <= G.pw + 0.02 && (+o.profundidade || 0) <= G.pl + 0.02) {
@@ -398,6 +398,8 @@
     U.topo.position.y = alturaTot;
   }
 
+  /** [378ª] andar onde a peça está (nos prédios de peças o objeto tem piso 0 e o andar em `edificio`; o robô do 5º andar desviava das paredes do térreo) */
+  function andarR(o) { return window.Mapping && Mapping.andarEfetivo ? Mapping.andarEfetivo(o) : (o.piso || 0); }
   /** A* numa grade de 30 cm: desvia das paredes do andar (portas = passagem) e dos móveis no chão. Pontos do mundo [{x,z}]. */
   function rota(map, piso, x0, z0, x1, z1, ignorar) {
     const cel = 0.3, mg = 4, ax = Math.min(x0, x1) - mg, az = Math.min(z0, z1) - mg, nx = Math.ceil((Math.abs(x1 - x0) + 2 * mg) / cel), nz = Math.ceil((Math.abs(z1 - z0) + 2 * mg) / cel);
@@ -417,7 +419,7 @@
       }
     });
     (map.objects || []).forEach((o) => {
-      if ((o.piso || 0) !== piso || ignorar.has(o.id) || (+o.elevacao || 0) > 0.4 || !(+o.altura > 0.25) || /forro|robo|piso|tapete|tijolo|telha|laje|pintura|vaga/.test(o.tipo)) return;
+      if (andarR(o) !== piso || ignorar.has(o.id) || (window.Mapping && Mapping.alturaNoAndar ? Mapping.alturaNoAndar(map, o) : +o.elevacao || 0) > 0.4 || !(+o.altura > 0.25) || /forro|robo|piso|tapete|tijolo|telha|laje|pintura|vaga/.test(o.tipo)) return;
       const W = (+o.largura || (o.raio || 0.25) * 2) / 2 + 0.25, D = (+o.profundidade || (o.raio || 0.25) * 2) / 2 + 0.25, a = o.angulo || 0, cs = Math.cos(a), sn = Math.sin(a), rr = Math.hypot(W, D);
       const i0 = Math.max(0, Math.floor((o.x - rr - ax) / cel)), i1 = Math.min(nx - 1, Math.ceil((o.x + rr - ax) / cel)), k0 = Math.max(0, Math.floor((o.y - rr - az) / cel)), k1 = Math.min(nz - 1, Math.ceil((o.y + rr - az) / cel));
       for (let i = i0; i <= i1; i++) for (let k = k0; k <= k1; k++) { const dx = cx(i) - o.x, dz = cz(k) - o.y, lx = dx * cs + dz * sn, lz = -dx * sn + dz * cs; if (Math.abs(lx) < W && Math.abs(lz) < D) bloq[id(i, k)] = 1; }
@@ -465,7 +467,7 @@
   function escolherChamado(R) {
     let melhor = null;
     _forros.forEach((rt) => {
-      if (!rt.inst.parent || (rt.obj.piso || 0) !== (R.obj.piso || 0)) return;
+      if (!rt.inst.parent || andarR(rt.obj) !== andarR(R.obj)) return;
       const d = Math.hypot(rt.obj.x - R.x, rt.obj.y - R.z); if (d > 40) return;
       const livres = rt.placas.filter((p) => !rt.emb.has(p.i) && rt.k[p.i] < 0.01 && !rt.anim.has(p.i) && ![..._robos.values()].some((o) => o.alvo && o.alvo.rt === rt && o.alvo.i === p.i));
       if (!livres.length) return;
@@ -506,8 +508,8 @@
   }
   /** Posições (mundo) de quem anda pela cena no mesmo andar: outros robôs operários, o personagem, o mascote e os robôs de serviço. */
   function agentes(R) {
-    const out = [], piso = R.obj.piso || 0, aP = (R.eng.mapData && R.eng.mapData.alturaPiso) || 2.8;
-    _robos.forEach((o) => { if (o !== R && (o.obj.piso || 0) === piso) out.push({ x: o.x, z: o.z, r: 0.42 }); });
+    const out = [], piso = andarR(R.obj), aP = (R.eng.mapData && R.eng.mapData.alturaPiso) || 2.8;
+    _robos.forEach((o) => { if (o !== R && andarR(o.obj) === piso) out.push({ x: o.x, z: o.z, r: 0.42 }); });
     const V = window.View3D, c = V && V._camera;
     if (c && V._engine === R.eng && Math.abs((c.y - (V.EYE_HEIGHT || 1.65)) - piso * aP) < 1.2) out.push({ x: c.x, z: c.z, r: 0.3, pessoa: true });
     const M = window.FriendlyCompanionNPC, n = M && M.npc; if (n && n.pos && (n.piso || 0) === piso) out.push({ x: n.pos.x, z: n.pos.z, r: 0.35 });
@@ -540,9 +542,9 @@
   }
   function iniciarChamado(R, manual) {
     const c = escolherChamado(R); if (!c) { if (manual) toast('🤖 Nenhum forro modular livre perto deste robô (mesmo andar, até 40 m).'); return false; }
-    const map = R.eng.mapData || mapaAtivo(); const cam = rota(map, R.obj.piso || 0, R.x, R.z, c.x, c.z, new Set([R.obj.id, c.rt.obj.id]));
+    const map = R.eng.mapData || mapaAtivo(); const cam = rota(map, andarR(R.obj), R.x, R.z, c.x, c.z, new Set([R.obj.id, c.rt.obj.id]));
     if (!cam) { if (manual) toast('🤖 Sem caminho até a placa (paredes sem porta no caminho).'); return false; }
-    R.alvo = c; R.caminho = cam; R.k = 0; R.estado = 'indo'; R.t = 0; R.portas = portasNoCaminho(map, R.obj.piso || 0, cam); R.portaTrancada = false;   /* [221ª] */
+    R.alvo = c; R.caminho = cam; R.k = 0; R.estado = 'indo'; R.t = 0; R.portas = portasNoCaminho(map, andarR(R.obj), cam); R.portaTrancada = false;   /* [221ª] */
     R.log.unshift(new Date().toLocaleTimeString('pt-BR') + ' · pane no entreforro — placa ' + (c.i + 1)); R.log.length = Math.min(R.log.length, 6);
     if (manual) toast('🤖 Robô operário: indo até a placa ' + (c.i + 1) + ' do forro');
     return true;
@@ -578,13 +580,13 @@
       if (!R.g.parent) { descartarRobo(R); return; }
       const cfg = cfgRobo(R.obj), U = R.m.userData; R.t += dt;
       if (R.estado === 'base') { if (cfg.ativo !== false) { R.espera -= dt; if (R.espera <= 0) { R.espera = Math.max(10, +cfg.intervalo || 45); iniciarChamado(R, false); } } }
-      else if (R.estado === 'indo' && R.portaTrancada) { R.portaTrancada = false; R.alvo = null; R.estado = 'voltando'; const map = R.eng.mapData || mapaAtivo(); R.caminho = rota(map, R.obj.piso || 0, R.x, R.z, R.obj.x, R.obj.y, new Set([R.obj.id])) || [{ x: R.x, z: R.z }, { x: R.obj.x, z: R.obj.y }]; R.k = 0; R.portas = portasNoCaminho(map, R.obj.piso || 0, R.caminho); }   /* [221ª] */
+      else if (R.estado === 'indo' && R.portaTrancada) { R.portaTrancada = false; R.alvo = null; R.estado = 'voltando'; const map = R.eng.mapData || mapaAtivo(); R.caminho = rota(map, andarR(R.obj), R.x, R.z, R.obj.x, R.obj.y, new Set([R.obj.id])) || [{ x: R.x, z: R.z }, { x: R.obj.x, z: R.obj.y }]; R.k = 0; R.portas = portasNoCaminho(map, R.obj.piso || 0, R.caminho); }   /* [221ª] */
       else if (R.estado === 'indo') { if (andar(R, dt)) { R.estado = 'subindo'; R.t = 0; R.extAlvo = Math.max(0, (R.alvo.rt.yForro - (R.y0 - (R.obj.piso || 0) * ((R.eng.mapData && R.eng.mapData.alturaPiso) || 2.8))) - 1.25 - 0.045); } }
       else if (R.estado === 'subindo') { const u = ease(cl(R.t / 1.8, 0, 1)); R.ext = R.extAlvo * u; if (u >= 1) { R.estado = 'abrindo'; R.t = 0; placa(R.alvo.rt, R.alvo.i, true, 1.3); } }
       else if (R.estado === 'abrindo') { R.ext = R.extAlvo + 0.06 * ease(cl(R.t / 0.45, 0, 1)) - 0.06 * ease(cl((R.t - 0.6) / 0.5, 0, 1)); if (R.t > 1.3) { R.estado = 'reparando'; R.t = 0; } }
       else if (R.estado === 'reparando') { U.braco.rotation.x = -0.9 - Math.sin(R.t * 5) * 0.25; U.ponta.material.color.setHex(Math.floor(R.t * 12) % 2 ? 0xfff2a8 : 0xff8a00); if (R.t > 5) { U.braco.rotation.x = 0; U.ponta.material.color.setHex(0x331a00); R.estado = 'fechando'; R.t = 0; placa(R.alvo.rt, R.alvo.i, false, 1.3); } }
       else if (R.estado === 'fechando') { R.ext = R.extAlvo + 0.06 * ease(cl((R.t - 0.75) / 0.45, 0, 1)) * (R.t < 1.25 ? 1 : 0); if (R.t > 1.35) { R.estado = 'descendo'; R.t = 0; R.log.unshift(new Date().toLocaleTimeString('pt-BR') + ' · reparo concluído — placa ' + (R.alvo.i + 1)); toast('🤖 Robô operário: reparo no entreforro concluído (placa ' + (R.alvo.i + 1) + ')'); } }
-      else if (R.estado === 'descendo') { const u = ease(cl(R.t / 1.5, 0, 1)); R.ext = R.extAlvo * (1 - u); if (u >= 1) { R.estado = 'voltando'; R.alvo = null; const map = R.eng.mapData || mapaAtivo(); R.caminho = rota(map, R.obj.piso || 0, R.x, R.z, R.obj.x, R.obj.y, new Set([R.obj.id])) || [{ x: R.x, z: R.z }, { x: R.obj.x, z: R.obj.y }]; R.k = 0; R.portas = portasNoCaminho(map, R.obj.piso || 0, R.caminho); } }
+      else if (R.estado === 'descendo') { const u = ease(cl(R.t / 1.5, 0, 1)); R.ext = R.extAlvo * (1 - u); if (u >= 1) { R.estado = 'voltando'; R.alvo = null; const map = R.eng.mapData || mapaAtivo(); R.caminho = rota(map, andarR(R.obj), R.x, R.z, R.obj.x, R.obj.y, new Set([R.obj.id])) || [{ x: R.x, z: R.z }, { x: R.obj.x, z: R.obj.y }]; R.k = 0; R.portas = portasNoCaminho(map, R.obj.piso || 0, R.caminho); } }
       else if (R.estado === 'voltando') { if (andar(R, dt)) { R.estado = 'base'; R.espera = Math.max(10, +cfg.intervalo || 45); } }
       mastroAltura(R.m, R.ext);
       R.m.position.set(R.x, R.y0, R.z); R.m.rotation.y = -R.ang;
@@ -625,7 +627,7 @@
   /* caixa de som redonda de teto (a da foto: grade metálica, carcaça bege, presa no trilho) */
   function somTeto(P, c) {
     const { K, H } = c, bege = K.pintado(0xd9c8a0), grade = K.metal(0x6b6f74, 0.5);
-    P.cil(0.1, 0.1, H - 0.03, 0, 0.03 + (H - 0.03) / 2, 0, bege, { seg: 24 });
+    P.cil(0.1, 0.1, H - 0.034, 0, 0.03 + (H - 0.034) / 2, 0, bege, { seg: 24 });
     P.cil(0.088, 0.088, 0.006, 0, 0.026, 0, grade, { seg: 24 });
     P.toro(0.094, 0.006, 0, 0.03, 0, bege, { rx: Math.PI / 2, seg: 24 });
     P.caixa(0.04, 0.03, 0.06, 0, H - 0.015, 0, K.metal(0xa7abb0, 0.4));   /* suporte no trilho */
@@ -638,7 +640,7 @@
     P.cil(W / 2, W / 2 * 0.92, H * 0.7, 0, H * 0.35, 0, branco, { seg: 24 });
     P.cil(W / 2 * 0.6, W / 2 * 0.6, H * 0.3, 0, H * 0.85 - H * 0.7, 0, branco, { seg: 24 });
     for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; P.caixa(0.012, H * 0.25, 0.004, Math.cos(a) * W * 0.32, H * 0.2, Math.sin(a) * W * 0.32, K.plastico(0xdcdde0), { ry: -a }); }
-    P.cil(0.004, 0.004, 0.003, W * 0.25, 0.0015, 0, K.led(0xef4444));
+    P.cil(0.004, 0.004, 0.003, W * 0.25, 0.0015, 0, K.plastico(0x7f1d1d, 0.4), { seg: 8 }); P.sub(W * 0.25, 0, 0, { parte: 'f378:led' }, (Q) => Q.cil(0.0042, 0.0042, 0.002, 0, 0, 0, K.led(0xef4444), { seg: 8 })).visible = false;   /* [378ª] pisca no teste e no alarme */
   }
   if (window.InfraTipos && InfraTipos.registrar) InfraTipos.registrar('detector-fumaca', { rotulo: 'Detector de fumaça óptico (teto)', categoria: 'eletrica', especial: false, perfil: { w: 0.1, d: 0.1, h: 0.05, y0: 2.6, color: 0xf4f5f6 }, icone: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v2M12 20v2"/>', build: () => true });
   OD.registrar('detector-fumaca', { rotulo: 'Detector de fumaça', padrao: 'optico', semEmpilhar: true, modelos: {
@@ -659,7 +661,7 @@
       try {
         if (obj && (obj.tipo === 'luminaria' || obj.tipo === 'ar-condicionado') && !this._forroRefazendo) {
           this._forroRefazendo = true;
-          _forros.forEach((rt) => { const f = rt.obj; if ((f.piso || 0) !== (obj.piso || 0) || Math.hypot(obj.x - f.x, obj.y - f.y) > Math.hypot(rt.W, rt.D) / 2 + 1.5) return; const vivo = (this.mapData && (this.mapData.objects || []).find((o) => o.id === f.id)) || f; r0.call(this, vivo); });
+          _forros.forEach((rt) => { const f = rt.obj; if (!(window.Mapping && Mapping.mesmoAndar ? Mapping.mesmoAndar(f, obj) : (f.piso || 0) === (obj.piso || 0)) || Math.hypot(obj.x - f.x, obj.y - f.y) > Math.hypot(rt.W, rt.D) / 2 + 1.5) return; const vivo = (this.mapData && (this.mapData.objects || []).find((o) => o.id === f.id)) || f; r0.call(this, vivo); });
           this._forroRefazendo = false;
         }
       } catch (e) { this._forroRefazendo = false; }

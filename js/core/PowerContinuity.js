@@ -29,8 +29,8 @@
   const _listas = new WeakMap();
   function listaDe(map, k, filtro) {
     if (!map) return []; const objs = map.objects || []; let M = _listas.get(map); if (!M) { M = {}; _listas.set(map, M); }
-    const L = M[k], t = performance.now(); if (L && L.objs === objs && L.n === objs.length && t - L.t < 5000) return L.v;
-    const v = objs.filter(filtro); M[k] = { objs, n: objs.length, t, v }; return v;
+    const L = M[k], t = performance.now(); if (L && L.objs === objs && L.n === objs.length && L.u === objs[objs.length - 1] && t - L.t < 5000) return L.v;
+    const v = objs.filter(filtro); M[k] = { objs, n: objs.length, u: objs[objs.length - 1], t, v }; return v;
   }
   const IT = () => window.InfraTipos, IR = () => window.InfraRede, TM = () => window.TimeManager, E = () => window.Eletrica, S = () => window.PCSim, RE = () => window.RedeEquip;
   const FP_REF = 0.92, FP_ALVO = 0.95, PEUKERT = 1.3, RECARGA_H = 4;
@@ -67,7 +67,7 @@
     _tomadaEntrada0(map, ups) {
       const cab = S() && (S().cabosDe ? S().cabosDe(map, ups.id) : S().cabos(map)).find((k) => k.tipo === 'ac' && (k.a.obj === ups.id || k.b.obj === ups.id));
       if (cab) { const t = (map.objects || []).find((x) => x.id === (cab.a.obj === ups.id ? cab.b.obj : cab.a.obj)); if (t) return t; }
-      let best = null, bd = 8; (map.objects || []).forEach((t) => { if (!S() || S().classeDe(t.tipo) !== 'tomada' || (t.piso || 0) !== (ups.piso || 0) || (t.eletrica && t.eletrica.upsId)) return; const dd = Math.hypot(t.x - ups.x, t.y - ups.y); if (dd < bd) { bd = dd; best = t; } });
+      let best = null, bd = 8; (map.objects || []).forEach((t) => { if (!S() || S().classeDe(t.tipo) !== 'tomada' || !(window.Mapping && Mapping.mesmoAndar ? Mapping.mesmoAndar(t, ups) : (t.piso || 0) === (ups.piso || 0)) || (t.eletrica && t.eletrica.upsId)) return; const dd = Math.hypot(t.x - ups.x, t.y - ups.y); if (dd < bd) { bd = dd; best = t; } });
       return best;
     },
     /** O no-break recebe energia da rede? (concessionária + tomada de entrada energizada) */
@@ -85,7 +85,7 @@
     _tomadaDe(map, x) { return this._memoTomada(map, 'd:' + x.id, () => this._tomadaDe0(map, x)); },
     _tomadaDe0(map, x) {
       const cab = S() && (S().cabosDe ? S().cabosDe(map, x.id) : S().cabos(map)).find((k) => k.tipo === 'ac' && (k.a.obj === x.id || k.b.obj === x.id)); if (cab) return cab.a.obj === x.id ? cab.b.obj : cab.a.obj;
-      let best = null, bd = 8; (map.objects || []).forEach((t) => { if (!S() || S().classeDe(t.tipo) !== 'tomada' || (t.piso || 0) !== (x.piso || 0)) return; const dd = Math.hypot(t.x - x.x, t.y - x.y); if (dd < bd) { bd = dd; best = t.id; } }); return best;
+      let best = null, bd = 8; (map.objects || []).forEach((t) => { if (!S() || S().classeDe(t.tipo) !== 'tomada' || !(window.Mapping && Mapping.mesmoAndar ? Mapping.mesmoAndar(t, x) : (t.piso || 0) === (x.piso || 0))) return; const dd = Math.hypot(t.x - x.x, t.y - x.y); if (dd < bd) { bd = dd; best = t.id; } }); return best;
     },
     _carga(map, ups) {
       let W = 0; const det = [];
@@ -99,7 +99,10 @@
         else if (cl === 'quadro') { const st = E().estado, pq = st && st.sis && st.sis._carga && st.sis._carga.porQuadro && st.sis._carga.porQuadro[o.id]; const w = pq ? +pq.P || 0 : 0; W += w; det.push({ id: o.id, nome: (E().eDe(o).nomeQuadro || o.nome || 'Quadro') + ' (estabilizado)', W: w }); }
       });
       // equipamentos de rede no mesmo rack
-      if (ups.rackId) (map.objects || []).forEach((o) => { if (o.id === ups.id || o.rackId !== ups.rackId || ehNobreak(o) || !(RE().ehEquipRede && RE().ehEquipRede(o.tipo))) return; const sp = spec(o); let w = sp.familia === 'storage' && RE().storageResumo ? RE().storageResumo(o).watts : (sp.watts || (sp.rj45 ? 20 + sp.rj45 * 0.8 : 15)); if (RE().garantirRede(o).ligado === false) w = 0; W += w; det.push({ id: o.id, nome: o.nome || sp.rotulo || o.tipo, W: Math.round(w) }); });
+      /* [378ª] dois ou mais no-breaks no mesmo rack dividem a carga pela potência de cada um; o que desligou passa a parte dele aos outros. CAUSA: cada um contava o rack inteiro, e o
+         de 1U desligava por sobrecarga ao lado de um de 20 kVA quase sem carga */
+      let soma = 0; if (ups.rackId) { const u = this.dados(map).ups; this.nobreaks(map).forEach((o) => { if (o.rackId === ups.rackId && (o === ups || !(u[o.id] || {}).falha)) soma += this.pNominal(o); }); } const parte = soma > 0 ? this.pNominal(ups) / soma : 1;
+      if (ups.rackId) (map.objects || []).forEach((o) => { if (o.id === ups.id || o.rackId !== ups.rackId || ehNobreak(o) || !(RE().ehEquipRede && RE().ehEquipRede(o.tipo))) return; const sp = spec(o); let w = sp.familia === 'storage' && RE().storageResumo ? RE().storageResumo(o).watts : sp.watts || (sp.familia === 'switch' ? 20 + (+sp.rj45 || 24) * 0.8 : /^(patchpanel|dio|guia|bandeja|pdu|frente|tomada|abracadeira)$/.test(sp.familia || '') ? 0 /* [378ª] peça passiva não gasta energia (contava 15 W) */ : 15); if (RE().garantirRede(o).ligado === false) w = 0; w *= parte; W += w; det.push({ id: o.id, nome: o.nome || sp.rotulo || o.tipo, W: Math.round(w) }); });
       return { W: Math.round(W), det };
     },
     pNominal(ups) { return (spec(ups).potenciaVA || 1000) * 0.9; },

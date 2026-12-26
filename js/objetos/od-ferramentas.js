@@ -42,7 +42,7 @@
     /* frisos antideslizantes na capa */
     const cx = Math.cos(phi), cz = Math.sin(phi);
     for (let i = 0; i < 5; i++) { const t = 0.03 + i * (Lc * 0.6 - 0.03) / 4; Q.toro(0.0081 * g, 0.0007, x0 + cx * t, 0, z0 + cz * t, nucleo, { ry: -phi + Math.PI / 2, seg: 18, segT: 4 }); }
-    if (opc.furo) Q.toro(0.0035, 0.0012, x0 + cx * (Lc - 0.008), 0, z0 + cz * (Lc - 0.008), K.plastico(0x111111, 0.6), { rx: Math.PI / 2, seg: 12 });
+    if (opc.furo) Q.toro(0.0035, 0.0012, x0 + cx * (Lc - 0.008), 0, z0 + cz * (Lc - 0.008), K.plastico(0x111111, 0.6), { rx: Math.PI / 2, seg: 12, segT: 6, sz: 5.8 });
   }
   function alicate(P, c, s) {
     const { K, T } = c, Lc = s.cabo || 0.12, e = 0.01, forj = K.metal(0x5b6066, 0.42), polido = K.metal(0xc9ced3, 0.18), escuro = oxid(K);
@@ -86,7 +86,9 @@
   // ─────────────────────────── MARTELOS / PÁ / ENXADA / PÉ DE CABRA ───────────────────────────
   function martelo(P, c, s) {
     const { K } = c, cabo = s.fibra ? K.plastico(0xf2b705, 0.4) : K.madeira(0xc49158), L = s.L || 0.33;
-    P.sub(0, 0.016, 0, { rz: -Math.PI / 2 }, (Q) => {   /* deitado: cabo ao longo de +x */
+    /* [378ª] "verificar se estão funcionando": deitado DE LADO, cabo ao longo de +x e cabeça ao longo de z. Antes só o cabo deitava: a cabeça ficava em pé, com a
+       unha 7 cm para dentro do piso ou da mesa (a medida declarada, 3,5 cm de altura, já era a do martelo de lado) */
+    P.sub(0, s.tipo === 'borracha' ? 0.0322 : 0.0168, 0, { rz: -Math.PI / 2, rx: Math.PI / 2 }, (Q) => {
       Q.cil(0.013, 0.016, L, 0, L / 2, 0, cabo, { seg: 14, sz: 0.7 }); if (s.fibra) Q.cil(0.017, 0.017, 0.11, 0, L * 0.18, 0, K.borracha(0x111111), { seg: 14, sz: 0.75 });
       if (s.tipo === 'borracha') { Q.cil(0.032, 0.032, 0.11, 0, L + 0.02, 0, K.borracha(0x1b1b1b), { rz: Math.PI / 2, seg: 22 }); return; }
       Q.cil(0.014, 0.014, 0.035, 0, L + 0.012, 0, aco(K), { seg: 12 });   /* olho/alvado */
@@ -101,8 +103,8 @@
     P.cil(0.017, 0.017, L, 0, 0.02, -L / 2, cabo, { rx: Math.PI / 2, seg: 12 });
     if (s.quadrada) { P.tubo([[0, 0.02, -L], [-0.06, 0.02, -L - 0.1], [0.06, 0.02, -L - 0.1], [0, 0.02, -L]], 0.012, K.plastico(0x111111, 0.4), { seg: 8 }); }
     const Wd = s.quadrada ? 0.24 : 0.23, Lb = s.quadrada ? 0.28 : 0.3, g = new T.PlaneGeometry(Wd, Lb, 10, 10), pos = g.attributes.position;
-    for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), y = pos.getY(i), t = (y + Lb / 2) / Lb; let w = 1; if (!s.quadrada && t > 0.55) w = Math.cos((t - 0.55) / 0.45 * Math.PI / 2 * 0.95); pos.setXYZ(i, x * w, y, Math.pow(x / (Wd / 2), 2) * 0.03); }
-    g.computeVertexNormals(); P.add(g, K.pintado(s.quadrada ? 0x1f2937 : 0x334155), 0, 0.035, 0.18, { rx: -Math.PI / 2 + 0.25 }); P.add(g, K.pintado(0x1f2937), 0, 0.034, 0.18, { rx: Math.PI / 2 + 0.25, ry: Math.PI });
+    for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), y = pos.getY(i), t = (y + Lb / 2) / Lb; let w = 1; if (!s.quadrada && t > 0.55) w = Math.cos((t - 0.55) / 0.45 * Math.PI / 2 * 0.95); pos.setXYZ(i, x * w, y, Math.pow(x * w / (Wd / 2), 2) * 0.03); }
+    g.computeVertexNormals(); P.add(g, K.pintado(s.quadrada ? 0x1f2937 : 0x334155), 0, 0.022, 0.19, { rx: -Math.PI / 2 + 0.12, rz: Math.PI }); P.add(ObjDet.virar378(g.clone()), K.pintado(0x1f2937), 0, 0.021, 0.19, { rx: -Math.PI / 2 + 0.12, rz: Math.PI });   /* [378ª] a lâmina estava de trás para a frente (o bico no cabo), solta do alvado e sem as costas */
     P.cil(0.022, 0.018, 0.12, 0, 0.025, 0.0, K.pintado(0x1f2937), { rx: Math.PI / 2, seg: 12 });   /* alvado (luva do cabo) */
   }
   function enxada(P, c) {
@@ -118,7 +120,7 @@
   function nivel(P, c, s) {
     const { K } = c, L = s.L, al = K.metal(0xc8ccd0, 0.3), h = s.bolso ? 0.025 : 0.05, e = s.bolso ? 0.018 : 0.025;
     P.caixa(L, h, e, 0, h / 2, 0, al, { r: 0.002 }); if (!s.bolso) { P.caixa(L * 0.86, h * 0.6, e + 0.001, 0, h / 2, 0, K.plastico(0xf2b705, 0.4)); }
-    const ampola = (x, rotY, horiz) => P.sub(x, h / 2, 0, { ry: rotY }, (Q) => { Q.caixa(0.04, 0.016, e + 0.002, 0, 0, 0, K.plastico(0x111111, 0.5), { r: 0.002 }); Q.cil(0.0055, 0.0055, 0.032, 0, 0, 0, K.vidro(0x84cc16, 0.75), { rz: horiz ? Math.PI / 2 : 0, seg: 12 }); Q.esfera(0.0035, 0, 0.0015, 0, K.plastico(0xffffff, 0.2), { seg: 8, sx: 1.4 }); [-1, 1].forEach((k) => Q.caixa(0.001, 0.013, e + 0.0025, k * 0.006, 0, 0, K.plastico(0x111111, 0.5))); });
+    const ampola = (x, rotY, horiz) => P.sub(x, h / 2, 0, { ry: rotY }, (Q) => { Q.caixa(0.04, 0.016, e + 0.002, 0, 0, 0, K.plastico(0x111111, 0.5), { r: 0.002 }); /* [378ª] "faces invisíveis": o tubo e a bolha ficavam escondidos dentro do corpo do nível; agora aparecem nas duas janelas */ [-1, 1].forEach((f) => { Q.cil(0.0055, 0.0055, 0.032, 0, 0, f * (e / 2 + 0.0012), K.vidro(0x84cc16, 0.75), { rz: horiz ? Math.PI / 2 : 0, seg: 12, sz: 0.4 }); Q.esfera(0.0034, 0, horiz ? 0.0012 : 0.006, f * (e / 2 + 0.0026), K.plastico(0xffffff, 0.2), { seg: 8, segV: 5, sx: horiz ? 1.5 : 1, sz: 0.4 }); }); [-1, 1].forEach((k) => (horiz ? Q.caixa(0.0008, 0.0125, e + 0.0074, k * 0.006, 0, 0, K.plastico(0x111111, 0.5), { semArred: true }) : Q.caixa(0.0125, 0.0008, e + 0.0074, 0, k * 0.006, 0, K.plastico(0x111111, 0.5), { semArred: true }))); });
     ampola(0, 0, true); if (!s.bolso) { ampola(-L * 0.38, 0, false); ampola(L * 0.38, 0, true); }
     if (s.bolso) P.caixa(0.03, 0.006, e, L / 2 - 0.02, h, 0, K.metal(0x8a8a8a, 0.3));   /* ímã/clip */
   }
@@ -150,9 +152,10 @@
     P.caixa(W - 0.01, 0.004, D - 0.01, 0, hb * 0.55, 0, K.plastico(0x2a2a2a, 0.5));   /* bandeja interna */
     if (!s.metal) { [-1, 1].forEach((k) => P.caixa(0.03, 0.02, 0.012, k * W * 0.3, hb, D / 2 + 0.004, s.aluminio ? K.metal(0x8a8a8a, 0.3) : K.plastico(0xf2b705, 0.4), { r: 0.003 })); }   /* fechos */
     if (s.metal) {   /* sanfonada: 2 bandejas que sobem em braços articulados (fixas na pose aberta) */
-      [0, 1].forEach((i) => { const y = hb + 0.03 + i * 0.05, dx = (i + 1) * 0.04; P.caixa(W * 0.48, 0.035, D * 0.45, -W * 0.25 + dx * 0.2, y, -D * 0.27, cor, { r: 0.003, tinta: true }); P.caixa(W * 0.48, 0.035, D * 0.45, W * 0.25 - dx * 0.2, y, D * 0.27, cor, { r: 0.003, tinta: true }); });
-      P.caixa(0.012, 0.13, 0.02, -W / 2 + 0.01, hb + 0.06, 0, K.metal(0x8a8a8a, 0.3), { rz: 0.3 }); P.caixa(0.012, 0.13, 0.02, W / 2 - 0.01, hb + 0.06, 0, K.metal(0x8a8a8a, 0.3), { rz: -0.3 });
-      P.tubo([[-W * 0.2, hb + 0.13, 0], [-W * 0.18, hb + 0.17, 0], [W * 0.18, hb + 0.17, 0], [W * 0.2, hb + 0.13, 0]], 0.008, K.plastico(0x111111, 0.4), { curvo: true, seg: 6 });
+      [0, 1].forEach((i) => { const y = hb + 0.03 + i * 0.05, dx = (i + 1) * 0.04; [-1, 1].forEach((sz) => P.caixa(W - 0.001, 0.035, D * 0.45, 0, y, sz * (D * 0.27 + dx * 0.25), cor, { r: 0.003, tinta: true })); });   /* [378ª] bandejas de lado a lado, presas nos braços (eram meias bandejas soltas) */
+      /* [378ª] braços articulados (pantógrafo) que ligam a caixa às bandejas de cada lado, e a alça presa neles — as bandejas e a alça flutuavam */
+      const aB = K.metal(0x8a8a8a, 0.3); [-1, 1].forEach((sx) => [-1, 1].forEach((sz) => { const a = [hb - 0.02, sz * D * 0.12], b = [hb + 0.092, sz * D * 0.34], L = Math.hypot(b[0] - a[0], b[1] - a[1]); P.caixa(0.004, L, 0.014, sx * (W / 2 + 0.002), (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, aB, { rx: Math.atan2(b[1] - a[1], b[0] - a[0]), semArred: true }); }));
+      [-1, 1].forEach((sx) => P.caixa(0.004, 0.16, 0.016, sx * (W / 2 + 0.006), hb + 0.055, 0, aB, { semArred: true })); P.tubo([[-W / 2 - 0.006, hb + 0.13, 0], [-W * 0.46, hb + 0.165, 0], [W * 0.46, hb + 0.165, 0], [W / 2 + 0.006, hb + 0.13, 0]], 0.008, K.plastico(0x111111, 0.4), { curvo: true, seg: 6 });
       return;
     }
     P.sub(0, hb, -D / 2, { movel: { chave: 'tampa', tipo: 'porta', eixo: 'x', angulo: -1.9, rotulos: ['abrir a maleta', 'fechar a maleta'] } }, (Q) => {
@@ -179,7 +182,7 @@
       Q.torno([[0, -0.0005], [0.0072 * g, -0.0005], [0.0105 * g, 0.004], [0.0112 * g, 0.008], [0.0098 * g, 0.014], [0.0125 * g, 0.03 * g], [0.0152 * g, 0.06 * g], [0.0156 * g, 0.078 * g], [0.0146 * g, Lh - 0.01 * g], [0.012 * g, Lh - 0.004 * g], [0.007 * g, Lh - 0.0005], [0, Lh]], 0, 0, 0, cab, { seg: 6, tinta: true });
       Q.torno([[0.0101 * g, 0.0135], [0.0127 * g, 0.03 * g], [0.0154 * g, 0.06 * g], [0.0158 * g, 0.078 * g], [0.0149 * g, Lh - 0.011 * g]], 0, 0, 0, cab, { seg: 6, ry: Math.PI / 6 });   /* lóbulos */
       for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + Math.PI / 6; Q.caixa(0.0045 * g, 0.05 * g, 0.0025, Math.sin(a) * 0.0138 * g, 0.058 * g, Math.cos(a) * 0.0138 * g, bor, { ry: a, r: 0.001 }); }   /* insertos de borracha */
-      Q.toro(0.0045 * g, 0.0013, 0, Lh - 0.007 * g, 0, K.plastico(0x111111, 0.5), { ry: Math.PI / 2, seg: 12 });   /* furo para pendurar */
+      Q.toro(0.0045 * g, 0.0013, 0, Lh - 0.007 * g, 0, K.plastico(0x111111, 0.5), { ry: Math.PI / 2, seg: 12, segT: 6, sz: 10.5 * g });   /* furo para pendurar */
       Q.plano(0.008 * g, 0.022 * g, 0, 0.045 * g, 0.0158 * g, CC.rotulo(K, 'chf' + (s.ponta || '') + (s.haste || 6) + (s.cor || 0), { fundo: '#' + ((s.cor || 0xd32f2f) >>> 0).toString(16).padStart(6, '0'), w: 32, h: 96, desenho: (gg, w, h) => { gg.save(); gg.translate(w / 2, h / 2); gg.rotate(-Math.PI / 2); gg.fillStyle = '#f5f5f5'; gg.font = '700 22px Arial'; gg.textAlign = 'center'; gg.textBaseline = 'middle'; gg.fillText(s.marca || (s.ponta === 'fenda' ? (s.haste || 6) + 'x' + Math.round(Ls * 1000) : (s.cod || 'PH2')), 0, 0); gg.restore(); } }), { ry: 0 });
       /* haste: sextavado na base + haste redonda cromada */
       Q.cil(rh * 1.45, rh * 1.45, 0.009, 0, -0.0045, 0, cr, { seg: 6 }); Q.cil(rh * 1.45, rh, 0.003, 0, -0.0105, 0, cr, { seg: 6 });
@@ -241,18 +244,24 @@
     else { cabEstrela(-L / 2 + M1.eW / 2, M1, s.mm, -1); cabEstrela(L / 2 - M2.eW / 2, M2, s.mm2, 1); }
     P.plano(Lh * 0.45, w0 * 0.55, xm, yH + eH * 0.36, 0, CC.rotulo(K, 'ch281' + s.mm + (s.mm2 || ''), { fundo: '#a9afb5', nome: (s.mm2 ? s.mm + '×' + s.mm2 : s.mm) + ' mm  Cr-V', cor: '#2b2f33', tam: 0.5, nomeY: 0.5, w: 192, h: 40 }), { rx: -Math.PI / 2 });
   }
-  function chaveCanhao(P, c, s) { const { K } = c; P.sub(0, 0.014, 0, { rz: -Math.PI / 2 }, (Q) => { Q.cil(0.014, 0.012, 0.09, 0, 0.05, 0, K.plastico(0xf2b705, 0.4), { seg: 6 }); Q.cil(0.0045, 0.0045, 0.11, 0, -0.055, 0, cromo(K), { seg: 12 }); Q.cil(s.mm / 1000 * 0.8, s.mm / 1000 * 0.8, 0.02, 0, -0.12, 0, cromo(K), { seg: 16 }); Q.cil(s.mm / 1000 * 0.55, s.mm / 1000 * 0.55, 0.021, 0, -0.12, 0, K.plastico(0x0b0b0b, 0.8), { seg: 6 }); }); }
+  function chaveCanhao(P, c, s) { const { K } = c; P.sub(0, 0.014, 0, { rz: -Math.PI / 2 }, (Q) => { Q.cil(0.014, 0.012, 0.09, 0, 0.05, 0, K.plastico(0xf2b705, 0.4), { seg: 6 }); Q.cil(0.0045, 0.0045, 0.13, 0, -0.045, 0, cromo(K), { seg: 12 }); Q.cil(s.mm / 1000 * 0.8, s.mm / 1000 * 0.8, 0.02, 0, -0.12, 0, cromo(K), { seg: 16 }); Q.cil(s.mm / 1000 * 0.55, s.mm / 1000 * 0.55, 0.021, 0, -0.12, 0, K.plastico(0x0b0b0b, 0.8), { seg: 6 }); }); }
+  /* [378ª] a chave inglesa era um T de caixas com os mordentes virados para fora; as allen do jogo se atravessavam na dobra (as pernas curtas apontavam
+     para a chave seguinte, mais comprida). */
   function inglesa(P, c, s) {
-    const { K } = c, L = s.L, m = cromo(K), e = 0.009;
-    P.caixa(L * 0.75, e, 0.018, L * 0.12, e / 2, 0, m, { r: 0.003 }); P.toro(0.006, 0.0025, L * 0.48, e / 2, 0, m, { rx: Math.PI / 2, seg: 12 });   /* cabo com furo */
-    P.caixa(0.03, e, 0.04, -L * 0.3, e / 2, 0.006, m, { r: 0.004 }); P.caixa(0.012, e, 0.022, -L * 0.36, e / 2, 0.03, m, { r: 0.002 });   /* cabeça e mordente fixo */
-    P.cil(0.0055, 0.0055, 0.016, -L * 0.28, e / 2, -0.012, K.metal(0x8a8f96, 0.35), { rz: Math.PI / 2, seg: 14 });   /* rosca sem-fim */
-    P.sub(-L * 0.36, e / 2, -0.004, { movel: { chave: 'mordente', tipo: 'gaveta', curso: [0, 0, -0.025], rotulos: ['abrir o mordente', 'fechar o mordente'] } }, (Q) => Q.caixa(0.012, e * 0.9, 0.022, 0, 0, -0.008, m, { r: 0.002 }));
+    const { K, T } = c, f = s.L / 0.2, m = cromo(K), e = 0.009, placa = (pts, esp, furo) => { const sh = new T.Shape(); pts.forEach((p, n) => (n ? sh.lineTo(p[0] * f, p[1] * f) : sh.moveTo(p[0] * f, p[1] * f))); if (furo) { const h = new T.Path(); h.absarc(furo[0] * f, furo[1] * f, furo[2] * f, 0, Math.PI * 2, true); sh.holes.push(h); } const g = new T.ExtrudeGeometry(sh, { depth: esp, bevelEnabled: false, curveSegments: 10 }); g.rotateX(Math.PI / 2); return g; };
+    P.add(placa([[0.1, -0.005], [0.1, 0.005], [0.097, 0.009], [0.07, 0.0088], [0.01, 0.0068], [-0.04, 0.0085], [-0.056, 0.02], [-0.07, 0.027], [-0.088, 0.027], [-0.1, 0.02], [-0.104, 0.0125], [-0.102, 0.0102], [-0.074, 0.0102], [-0.074, -0.022], [-0.062, -0.024], [-0.052, -0.02], [-0.04, -0.0085], [0.01, -0.0068], [0.07, -0.0088], [0.097, -0.009]], e, [0.09, 0, 0.0045]), m, 0, e, 0);   /* cabo, cabeça e mordente fixo, com o furo de pendurar */
+    P.caixa(0.075 * f, 0.0006, 0.007 * f, 0.03 * f, e + 0.0002, 0, K.metal(0x8a8f96, 0.45), { semArred: true });   /* rebaixo do cabo */
+    P.cilDeitado(0.0052 * f, 0.013 * f, 'x', -0.0655 * f, e / 2, -0.0165 * f, K.metal(0x6b7078, 0.45), { seg: 14 }); for (let i = 0; i < 4; i++) P.toro(0.0053 * f, 0.0006, (-0.0702 + i * 0.0032) * f, e / 2, -0.0165 * f, m, { ry: Math.PI / 2, seg: 14, segT: 4 });   /* rosca sem-fim */
+    P.sub(0, e * 0.95, 0, { movel: { chave: 'mordente', tipo: 'gaveta', curso: [0, 0, -0.022 * f], rotulos: ['abrir o mordente', 'fechar o mordente'] } }, (Q) => Q.add(placa([[-0.0745, 0.0098], [-0.102, 0.0098], [-0.1035, 0.0075], [-0.099, -0.001], [-0.088, -0.0095], [-0.0745, -0.012]], e * 0.9), m, 0, 0, 0));
   }
-  function allen(P, c) { const { K } = c, mm = [1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]; mm.forEach((d, i) => { const r = d / 2000, L = 0.045 + d * 0.008; P.tubo([[-0.06 + i * 0.014, r, -L / 2], [-0.06 + i * 0.014, r, L / 2], [-0.06 + i * 0.014 + 0.018 + d * 0.0015, r, L / 2]], r, K.metal(0x2a2d31, 0.4), { seg: 6 }); }); P.caixa(0.15, 0.012, 0.03, 0.003, 0.006, -0.05, K.plastico(0xd32f2f, 0.4), { r: 0.004 }); }
+  function allen(P, c) {
+    const { K } = c, mm = [1.5, 2, 2.5, 3, 4, 5, 6, 8, 10], aco = K.metal(0x2a2d31, 0.4); let zf = 0.004, ant = 0;
+    mm.forEach((d, i) => { const r = d / 2000, x = -0.056 + i * 0.0145; zf += (d + ant) / 2000 + 0.0009; ant = d; P.tubo([[x, Math.max(r, 0.006), -0.06], [x, Math.max(r, 0.006), zf], [x - 0.012 - d * 0.0014, Math.max(r, 0.006), zf]], r, aco, { seg: 6 }); });
+    P.caixa(0.142, 0.012, 0.03, 0.003, 0.006, -0.05, K.plastico(0xd32f2f, 0.4), { r: 0.004 });
+  }
   CC.reg('chave-fenda', { rotulo: 'Chave de fenda / phillips / pozidriv / torx / robertson', icone: '🪛', cat: 'ferramentas', mao: true, nomeMao: 'a chave', modelos: {
     fenda: { rotulo: 'Chave de fenda 1/4" × 6" (6,5 × 1,2 mm, haste Ø 6 × 152 mm)', w: 0.262, d: 0.032, h: 0.032, build: (P, c) => chaveFenda(P, c, { ponta: 'fenda', Ls: 0.152, haste: 6, larg: 6.5, esp: 1.2 }) },
-    fenda_3_16: { rotulo: 'Chave de fenda 3/16" × 4" (4 × 0,8 mm, haste Ø 4 × 100 mm) — [281ª]', w: 0.2, d: 0.028, h: 0.028, build: (P, c) => chaveFenda(P, c, { ponta: 'fenda', Ls: 0.1, Lh: 0.095, haste: 4, larg: 4, esp: 0.8, cor: 0xf2b705 }) },
+    fenda_3_16: { rotulo: 'Chave de fenda 3/16" × 4" (4 × 0,8 mm, haste Ø 4 × 100 mm)', w: 0.2, d: 0.028, h: 0.028, build: (P, c) => chaveFenda(P, c, { ponta: 'fenda', Ls: 0.1, Lh: 0.095, haste: 4, larg: 4, esp: 0.8, cor: 0xf2b705 }) },
     phillips: { rotulo: 'Chave phillips PH2 × 100 mm', w: 0.21, d: 0.032, h: 0.032, build: (P, c) => chaveFenda(P, c, { ponta: 'phillips', cor: 0x1d4ed8 }) },
     pozidriv: { rotulo: 'Chave pozidriv PZ2 × 100 mm', w: 0.21, d: 0.032, h: 0.032, build: (P, c) => chaveFenda(P, c, { ponta: 'pozidriv', cor: 0x16a34a }) },
     torx: { rotulo: 'Chave torx T20 × 100 mm', w: 0.21, d: 0.032, h: 0.032, build: (P, c) => chaveFenda(P, c, { ponta: 'torx', cor: 0x7c3aed }) },
@@ -261,8 +270,8 @@
   } });
   CC.reg('chave-boca', { rotulo: 'Chave combinada / boca / estrela / canhão / inglesa / allen', icone: '🔧', cat: 'ferramentas', mao: true, nomeMao: 'a chave', modelos: {
     combinada_13: { rotulo: 'Chave combinada 13 mm (L 163 mm, boca 15°, estrela 12 pontas a 15°)', w: 0.163, d: 0.03, h: 0.014, build: (P, c) => chaveBoca(P, c, { tipo: 'combinada', mm: 13 }) },
-    combinada_10: { rotulo: 'Chave combinada 10 mm (L 130 mm) — [281ª]', w: 0.13, d: 0.024, h: 0.012, build: (P, c) => chaveBoca(P, c, { tipo: 'combinada', mm: 10 }) },
-    combinada_17: { rotulo: 'Chave combinada 17 mm (L 210 mm) — [281ª]', w: 0.21, d: 0.038, h: 0.016, build: (P, c) => chaveBoca(P, c, { tipo: 'combinada', mm: 17 }) },
+    combinada_10: { rotulo: 'Chave combinada 10 mm (L 130 mm)', w: 0.13, d: 0.024, h: 0.012, build: (P, c) => chaveBoca(P, c, { tipo: 'combinada', mm: 10 }) },
+    combinada_17: { rotulo: 'Chave combinada 17 mm (L 210 mm)', w: 0.21, d: 0.038, h: 0.016, build: (P, c) => chaveBoca(P, c, { tipo: 'combinada', mm: 17 }) },
     boca_10_11: { rotulo: 'Chave de boca fixa 10 × 11 mm', w: 0.16, d: 0.03, h: 0.008, build: (P, c) => chaveBoca(P, c, { tipo: 'boca', L: 0.16, mm: 10, mm2: 11 }) },
     estrela_12_13: { rotulo: 'Chave estrela 12 × 13 mm (estrela rebaixada)', w: 0.2, d: 0.03, h: 0.016, build: (P, c) => chaveBoca(P, c, { tipo: 'estrela', L: 0.2, mm: 12, mm2: 13 }) },
     canhao_10: { rotulo: 'Chave canhão 10 mm', w: 0.22, d: 0.03, h: 0.03, build: (P, c) => chaveCanhao(P, c, { mm: 10 }) },
@@ -275,8 +284,8 @@
   function furadeira(P, c, s) {
     const { K } = c, lig = !!(c.obj && c.obj.ligado), cor = K.plastico(c.cor || s.cor || 0x1d4ed8, 0.4), pr = K.plastico(0x1b1b1b, 0.5);
     P.caixa(0.2, 0.07, 0.065, 0, 0.19, 0, cor, { r: 0.025, tinta: true }); P.caixa(0.05, 0.13, 0.05, 0.05, 0.1, 0, pr, { r: 0.018, rz: 0.2 });   /* corpo e empunhadura */
-    if (s.bateria) P.caixa(0.09, 0.05, 0.075, 0.05, 0.025, 0, pr, { r: 0.008 }); else { P.caixa(0.08, 0.035, 0.07, 0.06, 0.03, 0, cor, { r: 0.01 }); P.tubo([[0.1, 0.03, 0], [0.18, 0.02, 0.05], [0.3, 0.005, 0.1]], 0.004, pr, { curvo: true, seg: 6 }); }
-    P.caixa(0.012, 0.03, 0.02, 0.0, 0.135, 0, K.plastico(0xd32f2f, 0.4), { r: 0.004, parte: 'ligar' });   /* gatilho */
+    if (s.bateria) P.caixa(0.09, 0.05, 0.075, 0.05, 0.025, 0, pr, { r: 0.008 }); else { P.caixa(0.08, 0.035, 0.07, 0.06, 0.03, 0, cor, { r: 0.01 }); P.tubo([[0.1, 0.03, 0], [0.18, 0.02, 0.05], [0.3, 0.005, 0.1]], 0.004, pr, { cabo: 1, curvo: true, seg: 6 }); }
+    P.caixa(0.016, 0.036, 0.02, 0.013, 0.142, 0, K.plastico(0xd32f2f, 0.4), { r: 0.004, parte: 'ligar' });   /* gatilho */
     P.sub(-0.105, 0.19, 0, { gira: lig ? { eixo: 'x', vel: 30 } : null }, (Q) => { Q.cil(0.02, 0.016, 0.05, -0.02, 0, 0, K.metal(0x2a2d31, 0.35), { rz: Math.PI / 2, seg: 16 }); Q.cil(0.003, 0.002, s.broca || 0.08, -0.045 - (s.broca || 0.08) / 2, 0, 0, cromo(K), { rz: Math.PI / 2, seg: 8 }); for (let i = 0; i < 3; i++) Q.caixa(0.04, 0.0015, 0.004, -0.09, Math.cos(i * 2.1) * 0.0025, Math.sin(i * 2.1) * 0.0025, cromo(K), { rx: i * 2.1 }); });   /* mandril + broca */
   }
   CC.reg('furadeira', { rotulo: 'Furadeira / parafusadeira', icone: '🛠️', cat: 'ferramentas', mao: true, nomeMao: 'a furadeira', ligarSemParte: true, modelos: {
@@ -286,13 +295,15 @@
   CC.ligavel('furadeira', ['ligar a furadeira', 'desligar a furadeira']);
   function fixador(P, c, k) {
     const { K } = c, z = K.metal(0xc8ccd0, 0.25), lat = K.metal(0xc8a24a, 0.3), rosca = (Q, r, L, y0) => { Q.cil(r, r, L, 0, y0 - L / 2, 0, z, { seg: 10 }); for (let i = 0; i < L / (r * 0.9); i++) Q.toro(r, r * 0.18, 0, y0 - r * 0.6 - i * r * 0.9, 0, z, { rx: Math.PI / 2, seg: 10, segT: 3 }); };
-    P.sub(0, 0.006, 0, { rz: k === 'porca' || k === 'arruela' ? 0 : -Math.PI / 2 }, (Q) => {
+    /* [378ª] cada peça apoia no piso: altura do eixo = raio da cabeça (parafuso M8 10 mm, bucha 6 mm, prego 3,5 mm); a caixa fica em pé (antes 3,4 cm dela entravam na mesa) */
+    const yEixo = { sextavado: 0.0095, phillips: 0.0055, bucha: 0.006, prego: 0.0035, porca: 0.0063, arruela: 0.0058, caixa: 0.025 }[k];
+    P.sub(0, yEixo, 0, { rz: k === 'porca' || k === 'arruela' || k === 'caixa' ? 0 : -Math.PI / 2 }, (Q) => {
       if (k === 'sextavado') { Q.cil(0.0095, 0.0095, 0.0055, 0, 0.003, 0, z, { seg: 6 }); rosca(Q, 0.004, 0.035, 0); }
       else if (k === 'phillips') { Q.cil(0.0055, 0.0045, 0.003, 0, 0.0015, 0, z, { seg: 16 }); Q.caixa(0.0065, 0.0012, 0.0012, 0, 0.003, 0, K.plastico(0x111111, 0.6)); Q.caixa(0.0012, 0.0012, 0.0065, 0, 0.003, 0, K.plastico(0x111111, 0.6)); rosca(Q, 0.002, 0.025, 0); Q.cil(0.002, 0.0002, 0.004, 0, -0.027, 0, z, { seg: 8 }); }
       else if (k === 'bucha') { Q.cil(0.004, 0.0035, 0.03, 0, -0.015, 0, K.plastico(0x9aa0a6, 0.6), { seg: 10 }); for (let i = 0; i < 6; i++) Q.toro(0.0042, 0.0007, 0, -0.004 - i * 0.004, 0, K.plastico(0x9aa0a6, 0.6), { rx: Math.PI / 2, seg: 10, segT: 3 }); Q.cil(0.006, 0.006, 0.0015, 0, 0.0005, 0, K.plastico(0x9aa0a6, 0.6), { seg: 12 }); }
       else if (k === 'prego') { Q.cil(0.0035, 0.0035, 0.001, 0, 0.0005, 0, z, { seg: 14 }); Q.cil(0.0013, 0.0013, 0.06, 0, -0.03, 0, z, { seg: 8 }); Q.cil(0.0013, 0.0001, 0.004, 0, -0.062, 0, z, { seg: 6 }); }
       else if (k === 'porca') { Q.cil(0.0095, 0.0095, 0.0065, 0, -0.003, 0, z, { seg: 6 }); Q.cil(0.0042, 0.0042, 0.0067, 0, -0.003, 0, K.plastico(0x0b0b0b, 0.8), { seg: 12 }); }
-      else if (k === 'arruela') { Q.toro(0.0065, 0.0022, 0, -0.005, 0, z, { rx: Math.PI / 2, seg: 16, segT: 4, sz: 0.35 }); }
+      else if (k === 'arruela') { Q.torno([[0.0042, -0.0058], [0.0085, -0.0058], [0.0085, -0.0042], [0.0042, -0.0042], [0.0042, -0.0058]], 0, 0, 0, z, { seg: 24 }); }   /* [378ª] lisa de verdade: disco de 17 mm com furo de 8,4 e 1,6 mm de chapa (era um anel de seção redonda) */
       else if (k === 'caixa') { Q.caixa(0.08, 0.05, 0.03, 0, 0, 0, CC.rotulo(K, 'cxparaf', { fundo: '#fef3c7', faixa: '#b45309', nome: 'FIXA-BEM', sub: 'PARAFUSOS 4,0 × 25 · 100 un', cor: '#b45309', corSub: '#fff', subY: 0.72 }), { r: 0.003 }); }
     });
   }

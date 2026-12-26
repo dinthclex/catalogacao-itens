@@ -110,10 +110,10 @@
       /* chassi: longarinas, travessas, eixos, feixes de mola e amortecedores */
       [-1, 1].forEach((k) => B.caixa(L - 0.6, 0.28, 0.1, -0.1, 0.78, k * 0.45, cinza));
       for (let x = -L / 2 + 0.6; x < L / 2 - 0.6; x += 1.2) B.caixa(0.08, 0.2, 0.9, x, 0.78, 0, cinza);
-      [eixoD].concat(eixosT).forEach((x) => { B.cil(0.07, 0.07, W - 0.5, x, Rr, 0, cinza, { rx: Math.PI / 2, seg: 10 }); [-1, 1].forEach((k) => { for (let i = 0; i < 4; i++) B.caixa(1.1 - i * 0.18, 0.025, 0.09, x, 0.64 - i * 0.03, k * 0.45, aco); const zAm = x === eixoD ? 0.6 : 0.34; B.cil(0.035, 0.035, 0.36, x + 0.18, 0.62, k * zAm, K.metal(0xd9a400, 0.35), { rz: 0.35, seg: 10 }); B.cil(0.022, 0.022, 0.2, x + 0.25, 0.82, k * zAm, cromo, { rz: 0.35, seg: 8 }); }); });   /* feixes + amortecedores (amarelos) — [315ª] nos eixos traseiros o amortecedor fica por dentro da longarina (z ± 0,34): em z ± 0,6 ele atravessava o pneu interno do rodado duplo */
+      [eixoD].concat(eixosT).forEach((x) => { B.cil(0.07, 0.07, W - 0.5, x, Rr, 0, cinza, { rx: Math.PI / 2, seg: 10 }); [-1, 1].forEach((k) => { for (let i = 0; i < 4; i++) B.caixa(1.1 - i * 0.18, 0.025, 0.09, x, 0.64 - i * 0.03, k * 0.45, aco); const zAm = x === eixoD ? 0.6 : 0.34; /* [378ª] corpo e haste no mesmo eixo, do eixo da roda ao suporte na longarina (eram dois cilindros desencontrados no ar) */ const pA = [x + 0.08, Rr + 0.04], pB = [x + 0.3, 0.86], pt = (u) => [pA[0] + (pB[0] - pA[0]) * u, pA[1] + (pB[1] - pA[1]) * u, k * zAm]; B.tubo([pt(0), pt(0.62)], 0.035, K.metal(0xd9a400, 0.35), { seg: 8 }); B.tubo([pt(0.55), pt(1)], 0.02, cromo, { seg: 6 }); B.caixa(0.07, 0.07, 0.14, pB[0], pB[1], k * (zAm > 0.45 ? 0.55 : 0.37), cinza); }); });   /* feixes + amortecedores (amarelos) — [315ª] nos eixos traseiros o amortecedor fica por dentro da longarina (z ± 0,34): em z ± 0,6 ele atravessava o pneu interno do rodado duplo */
       /* para-lamas */
       [eixoD].concat(eixosT).forEach((x, i) => [-1, 1].forEach((k) => B.toro(Rr + 0.08, 0.02, x, Rr, k * (W / 2 - (i ? 0.3 : 0.2)), preto, { arco: Math.PI, seg: 18, segT: 4 })));
-      eixosT.forEach((x) => [-1, 1].forEach((k) => B.caixa(0.02, 0.5, 0.55, x - Rr - 0.2, 0.42, k * (W / 2 - 0.32), K.borracha(0x111111))));   /* aparabarros */
+      eixosT.forEach((x) => [-1, 1].forEach((k) => { B.caixa(0.02, 0.5, 0.55, x - Rr - 0.2, 0.42, k * (W / 2 - 0.32), K.borracha(0x111111)); B.caixa(0.04, 0.04, W / 2 - 0.52, x - Rr - 0.2, 0.67, k * (W / 4 + 0.22), cinza); }));   /* aparabarros — [378ª] presos ao chassi por uma barra */
       /* cabine — [282ª] OCA (antes um sólido extrudado: as janelas eram adesivos escuros e o interior não aparecia): frente baixa com o painel,
          piso, teto, parede de trás, laterais atrás das portas e colunas do para-brisa; vidros transparentes; PORTAS que abrem/fecham (E) com
          vidro, maçaneta e forro. Pedido: "As portas do veículo devem poder ser abertas/fechadas e ter vidro transparente." */
@@ -166,7 +166,7 @@
         const f = B.caixa(0.05, 0.2, 0.36, xf + 0.02, 1.2, k * 0.9, m, { r: 0.02, solta: true }); if (!quebrado) f.userData.farol281 = k;
         B.caixa(0.04, 0.24, 0.42, xf + 0.005, 1.2, k * 0.9, preto, { r: 0.02 });
         B.caixa(0.05, 0.08, 0.12, xf + 0.02, 1.36, k * 1.12, matLuz(T, 0xb45309, 0xffa21a, 0.1), { solta: true }).userData.pisca281 = k;   /* pisca dianteiro */
-        B.cil(0.06, 0.06, 0.04, xf + 0.27, 0.8, k * 0.85, matLuz(T, 0xfff7e0, 0xfff2cc, 0.05), { rz: Math.PI / 2, seg: 14, solta: true }).userData.neblina281 = k;   /* farol de neblina */
+        B.cil(0.06, 0.06, 0.04, xf + 0.302, 0.8, k * 0.85, matLuz(T, 0xfff7e0, 0xfff2cc, 0.05), { rz: Math.PI / 2, seg: 14, solta: true }).userData.neblina281 = k;   /* farol de neblina */
       });
       B.caixa(0.45, 0.32, W + 0.04, xf + 0.08, 0.78, 0, preto, { rz: est.nivel >= 2 ? 0.08 : 0 });   /* para-choque (torto com dano) */
       /* [283ª] z-fighting: a placa ficava no MESMO plano da frente do para-choque (xf + 0,305) — agora 8 mm à frente */
@@ -200,7 +200,7 @@
       B.cil(0.012, 0.015, 0.22, xf - 0.86, 1.5, -0.2, cromo, { rz: 0.35, seg: 8 }); B.esfera(0.035, xf - 0.9, 1.61, -0.2, plE, { seg: 12, segV: 8 }); B.caixa(0.12, 0.02, 0.1, xf - 0.82, 1.4, -0.2, K.borracha(0x111111));   /* alavanca do câmbio + coifa */
       B.caixa(0.02, 0.12, 0.42, xf - 0.62, 1.66, 0.62, plC); B.caixa(0.012, 0.02, 0.06, xf - 0.632, 1.69, 0.62, cromo);   /* porta-luvas */
       B.caixa(0.6, 0.12, 0.6, xf - 1.25, 1.42, -0.55, K.tecido(0x1f2937)); B.caixa(0.12, 0.7, 0.6, xf - 1.55, 1.8, -0.55, K.tecido(0x1f2937));
-      B.caixa(0.6, 0.12, 1.0, xf - 1.25, 1.42, 0.45, K.tecido(0x1f2937));
+      B.caixa(0.6, 0.12, 1.0, xf - 1.25, 1.42, 0.45, K.tecido(0x1f2937)); B.caixa(0.5, 0.36, 0.9, xf - 1.25, 1.2, 0.45, K.plastico(0x15181d, 0.8));   /* [378ª] base do banco */
       if (st.robo !== false) { const rb = B.sub(xf - 1.25, 1.55, -0.55, {}, (Q) => roboMotorista(Q, K, T)); if (rb) rb.userData.robo282 = true; }
       /* volante: centro a (xf − 0,86; 1,96), inclinado 0,6 rad para o motorista; a coluna desce para frente até o painel */
       B.sub(xf - 0.86, 1.96, -0.55, { rz: 0.6 }, (Q) => {
@@ -213,7 +213,7 @@
       /* tanque de diesel, baterias, tanques de ar, escapamento */
       B.cil(0.28, 0.28, 0.9, xb - 0.6, 0.85, -(W / 2 - 0.35), K.metal(0xc8ccd0, 0.25), { rz: Math.PI / 2, seg: 18 }); B.cil(0.06, 0.06, 0.04, xb - 0.4, 1.14, -(W / 2 - 0.35), preto, { seg: 10 });
       B.caixa(0.6, 0.45, 0.45, xb - 0.6, 0.9, W / 2 - 0.4, preto, { r: 0.02 });
-      [-1, 1].forEach((k) => B.cil(0.12, 0.12, 0.7, xb - 1.5, 0.75, k * 0.75, K.metal(0x5a5f64, 0.4), { rz: Math.PI / 2, seg: 12 }));
+      [-1, 1].forEach((k) => { B.cil(0.12, 0.12, 0.7, xb - 1.5, 0.75, k * 0.75, K.metal(0x5a5f64, 0.4), { rz: Math.PI / 2, seg: 12 }); [-0.22, 0.22].forEach((d) => B.caixa(0.05, 0.05, 0.3, xb - 1.5 + d, 0.865, k * 0.63, cinza)); });   /* balões de ar, com os suportes do chassi */
       B.cil(0.07, 0.07, 1.9, xb - 0.12, 2.35, W / 2 - 0.2, K.metal(0x3a3f45, 0.35), { seg: 12 }); B.cil(0.09, 0.09, 0.9, xb - 0.12, 2.0, W / 2 - 0.2, K.metal(0xc8ccd0, 0.25), { seg: 12 });   /* escapamento vertical com proteção */
       /* protetores laterais (entre eixos) */
       [-1, 1].forEach((k) => [0.5, 0.85].forEach((y) => B.caixa(eixoD - meta.eixosT[0] - 2.2, 0.06, 0.03, (eixoD + meta.eixosT[0]) / 2 - 0.4, y, k * (W / 2 - 0.02), K.pintado(0x9aa3ad))));
@@ -431,7 +431,9 @@
     P.caixa(W * 0.8, 0.045, 0.05, 0, yb - 0.09, D / 2 + 0.03, corEsc);   /* lábio do pente (frente = +z) */
     if (quatro) {
       [-1, 1].forEach((k) => P.cil(0.035, 0.035, 0.08, k * (W / 2 + 0.04), yb - 0.3, 0, K.metal(0x8a8f96, 0.4), { rz: Math.PI / 2, seg: 10 }));   /* munhões */
-      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => { const x = a * (W / 2 - 0.12), z = b * (D / 2 - 0.12); P.caixa(0.1, 0.03, 0.1, x, y0 - 0.015, z, K.metal(0x8a8f96, 0.4)); P.caixa(0.012, 0.1, 0.07, x - 0.03, y0 - 0.08, z, K.metal(0x8a8f96, 0.4)); P.caixa(0.012, 0.1, 0.07, x + 0.03, y0 - 0.08, z, K.metal(0x8a8f96, 0.4)); P.cil(0.1, 0.1, 0.045, x, 0.1, z, K.borracha(0x111111), { rz: Math.PI / 2, seg: 14 }); });   /* rodízios giratórios */
+      /* [377ª] rodízios giratórios de 200 mm iguais aos do carrinho (garfo, eixo e roda separados): giram e gingam quando o contêiner anda */
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b], i) => window.Carrinhos376.rodizio(P, K, a * (W / 2 - 0.13), b * (D / 2 - 0.13), y0, true, i, true));
+      P.cilDeitado(0.014, W * 0.7, 'x', 0, yb - 0.2, D / 2 + 0.06, corEsc, { seg: 12 }); [-1, 1].forEach((k) => P.caixa(0.03, 0.034, 0.075, k * W * 0.33, yb - 0.2, D / 2 + 0.03, corEsc));   /* barra de empurrar */
     } else {
       P.cil(0.012, 0.012, W + 0.06, 0, 0.1, -D / 2 + 0.07, K.metal(0x8a8f96, 0.4), { rz: Math.PI / 2, seg: 8 });
       [-1, 1].forEach((k) => { P.cil(0.1, 0.1, 0.05, k * (W / 2 - 0.02), 0.1, -D / 2 + 0.07, K.borracha(0x111111), { rz: Math.PI / 2, seg: 16 }); P.cil(0.045, 0.045, 0.055, k * (W / 2 - 0.02), 0.1, -D / 2 + 0.07, K.plastico(0x6b7280, 0.4), { rz: Math.PI / 2, seg: 12 }); });   /* 2 rodas */
@@ -440,7 +442,23 @@
     P.sub(0, yb + 0.005, -D / 2 - 0.02, { movel: { chave: 'tampa', tipo: 'porta', eixo: 'x', angulo: -1.95, rotulos: ['abrir o contêiner', 'fechar o contêiner'] } }, (Q) => { Q.caixa(W + 0.06, 0.035, D + 0.05, 0, 0.018, (D + 0.05) / 2, K.plastico(c.cor || s.cor, 0.5)); Q.caixa(0.2, 0.03, 0.04, 0, 0.02, D + 0.04, corEsc); });
     const sacos = P.sub(0, 0, 0, {}, (Q) => sacosDentro(Q, c, W - 2 * e, D - 2 * e, y0 + e * 1.5, ht - 0.05, f, s.cap));
     if (sacos) sacos.userData.sacos281 = true;
+    guardados377(P, c, W - 2 * e, D - 2 * e, y0 + e * 1.5 + f * (ht - 0.05) * 0.8, y0 + ht - 0.03);
   }
+  /** [377ª] "colocar/retirar objetos dele": o que foi guardado (obj.conteudo375.dentro, js/conter-375.js) aparece dentro, no seu próprio modelo,
+   *  arrumado em fileiras e camadas a partir do fundo (ou de cima dos sacos de lixo). */
+  function guardados377(P, c, W, D, y0, yMax) {
+    const L = ((c.obj && c.obj.conteudo375) || {}).dentro || []; let x = -W / 2, z = -D / 2, y = y0, fila = 0, cam = 0;
+    L.forEach((it) => {
+      const R = OD.REG[it.tipo], m = R && R.modelos[it.modelo || R.padrao], w = +it.largura || (m && m.w) || 0.2, d = +it.profundidade || (m && m.d) || 0.2, h = +it.altura || (m && m.h) || 0.1;
+      if (x + w > W / 2 && x > -W / 2) { x = -W / 2; z += fila + 0.01; fila = 0; } if (z + d > D / 2 && z > -D / 2) { z = -D / 2; x = -W / 2; y += cam + 0.004; cam = 0; fila = 0; } if (y + h * 0.4 > yMax) return;
+      const px = Math.min(x + w / 2, W / 2 - w / 2), pz = Math.min(z + d / 2, D / 2 - d / 2); x += w + 0.01; fila = Math.max(fila, d); cam = Math.max(cam, h);
+      P.sub(px, y, pz, {}, (Q) => { try { if (m && m.build) m.build(Q, Object.assign({}, c, { obj: it, W: w, D: d, H: h, cor: it.cor != null ? it.cor : null })); else Q.caixa(w, h, d, 0, h / 2, 0, c.K.papel ? c.K.papel(0xc49a6c) : c.K.plastico(0xc49a6c)); } catch (e) { Q.caixa(w, h, d, 0, h / 2, 0, c.K.plastico(0xc49a6c)); } });
+    });
+  }
+  (function conter377(n) {
+    const C = window.Conter375; if (!C || !C.registrar) { if (n < 200) setTimeout(() => conter377(n + 1), 300); return; }
+    C.registrar('conteiner-lixo', { nome: 'contêiner', comps: (o) => { const s = CONTS[o.modelo] || CONTS.l1000; return [{ id: 'dentro', rotulo: 'contêiner', cap: s.cap >= 1000 ? 40 : 12, interno: [s.W - 0.03, s.D - 0.03, s.H * 0.75] }]; }, aberto: (o) => !!(o.abertos && o.abertos.tampa), abrir: (o) => { try { const E = View3D._engine; E._odMoveis.forEach((g) => { const mv = g.userData.odMovel; if (mv && mv.obj && mv.obj.id === o.id && mv.chave === 'tampa' && !(mv.k > 0.5)) Interacao.alternarMovel(g); }); } catch (e) { /* ignora */ } }, mirado: () => 'dentro', aceita: (it) => (it.tipo === 'conteiner-lixo' ? 'Um contêiner não cabe no outro.' : true) });
+  })(0);
   CC.reg('caminhao-lixo', { rotulo: 'Caminhão de lixo (compactador, poliguindaste) — coleta automatizada, robô motorista', icone: '🚛', cat: 'rural', semEmpilhar: true, modelos: {
     compactador_15: { rotulo: 'Caminhão compactador 15 m³ (6×2, 9,6 m)', info: 'Itinerário, empresa, horário, faróis e danos no painel. Com o 3D aberto o robô motorista roda a rota (pelas ruas, se houver), coleta os contêineres com o basculador e descarrega na empresa.', w: 9.6, d: 2.6, h: 3.6, build: (P, c) => caminhao(P, c, { L: 9.6, H: 3.6, eixos: [-2.0, -3.3] }), depois: depoisCaminhao },
     compactador_10: { rotulo: 'Caminhão compactador 10 m³ (4×2, 7,8 m)', w: 7.8, d: 2.6, h: 3.4, build: (P, c) => caminhao(P, c, { L: 7.8, H: 3.4, eixos: [-2.0] }), depois: depoisCaminhao },
@@ -834,7 +852,7 @@
   }
   (function gancho() { const E = window.EnvironmentTimeSystem; if (!E || !E.porQuadro) { setTimeout(gancho, 400); return; } if (E._lixo280) return; E._lixo280 = true; let tSalvar = 0, tEnche = 0;
     E.porQuadro.push((dt, view, eng) => { try {
-      eng = eng || (view && view._engine); const m = view && view._map; if (!eng || !eng._group || !m) return; dt = Math.min(0.1, dt || 0.016); const agora = performance.now();
+      eng = eng || (view && view._engine); const m = view && view._map; if (!eng || !eng._group || !m) return; if (window.Desempenho && Desempenho.semTipo && Desempenho.semTipo(m, /^(caminhao|conteiner)-lixo$/)) return; dt = Math.min(0.1, dt || 0.016); const agora = performance.now();
       if (agora - tEnche > 30000) { tEnche = agora; (m.objects || []).forEach((o) => { if (o.tipo === 'conteiner-lixo') o.lixo = Math.min(100, (+o.lixo || 0) + 1); }); }
       const F = eng._fxLixo281; if (F) Object.values(F).forEach((p) => p.update(dt));
       (m.objects || []).forEach((o) => {

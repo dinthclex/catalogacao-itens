@@ -18,7 +18,7 @@
  * FUNCIONAL: E liga/desliga (lâmpada + manivela); o feixe sai da lente e o filme aparece DE VERDADE na parede/tela/objeto à frente (plano com a
  *  imagem no ponto onde o raio da lente bate; largura = distância × razão de projeção), com cintilação do obturador, poeira e riscos; o cone de
  *  luz é visível. TROCAR O ROLO: E no carretel tira o rolo para a mão; com um rolo na mão, mire o cinematógrafo e E para carregar (o antigo
- *  vem para a mão). DIRETOR: botão "🎞️ Rolo" na barra do 🎬 Diretor renderiza o filme (até 12 s, 16 q/s) e põe o rolo novo na mão.
+ *  vem para a mão). DIRETOR: botão "🎞️ Rolo" na barra do 🎬 Diretor renderiza o filme com as opções da janela [375ª E] e põe o rolo novo na mão.
  *  🔬 Modo estudo (📖 Documentação e apresentação › 🔬 Por dentro): lâmpada, condensador, janela, garra intermitente, obturador, lente e a tela,
  *  em câmera lenta, com o contador de metros × quadros × segundos e roteiro guiado com voz.
  * JavaScript global puro; sem dependências novas; funciona em file:///.
@@ -76,6 +76,9 @@
       g.fillStyle = '#3d382f'; const bx = (t * 6) % (w + 80) - 40; g.beginPath(); g.moveTo(bx - 25, h * 0.52); g.lineTo(bx + 25, h * 0.52); g.lineTo(bx + 15, h * 0.58); g.lineTo(bx - 15, h * 0.58); g.fill(); g.fillRect(bx - 1, h * 0.36, 2, h * 0.16);
     } },
   };
+  /* [375ª E] "faça alguns filmes e coloque como objetos rolo de filme do catálogo […] Incluisve os filmes que já tem no campo 'Carregar rolo'":
+     dez filmes novos em js/objetos/filmes-375.js; cada filme (os 4 antigos e os novos) é um objeto do catálogo e um item de "Carregar rolo" */
+  Object.assign(FILMES, window.FILMES375 || {});
   /** contagem de abertura (pontas de filme dos rolos de 35 mm) */
   function contagem(g, w, h, t) { const n = Math.max(1, 8 - Math.floor(t)); g.fillStyle = '#d6d0c2'; g.fillRect(0, 0, w, h); g.strokeStyle = '#3a352c'; g.lineWidth = 3; g.beginPath(); g.arc(w / 2, h / 2, h * 0.38, 0, TAU); g.stroke(); g.fillStyle = 'rgba(58,53,44,.35)'; g.beginPath(); g.moveTo(w / 2, h / 2); g.arc(w / 2, h / 2, h * 0.38, -Math.PI / 2, -Math.PI / 2 + (t % 1) * TAU); g.fill(); g.fillStyle = '#2a261f'; g.font = 'bold ' + Math.round(h * 0.45) + 'px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(n), w / 2, h / 2); }
 
@@ -85,11 +88,19 @@
     lumiere_trem: { filme: 'trem', metros: 17, fps: 16, perf: 'lumiere' },
     lumiere_regador: { filme: 'regador', metros: 17, fps: 16, perf: 'lumiere' },
     bobina_35mm: { filme: 'mar', metros: 300, fps: 24, perf: '4p', ponta: 8 },
+    /* [376ª] filme virgem: o que for filmado fica nestes rolos (r.quadros cresce de um em um, até acabar o filme) */
+    virgem_5m: { virgem: true, metros: 5, fps: 16, perf: 'lumiere', mod: 'virgem_5m' },
+    virgem_17m: { virgem: true, metros: 17, fps: 16, perf: 'lumiere', mod: 'virgem_17m' },
+    virgem_30m_cor: { virgem: true, metros: 30, fps: 24, perf: '4p', cor: true, mod: 'virgem_30m_cor' },
   };
+  Object.keys(window.FILMES375 || {}).forEach((k) => { const f = FILMES[k]; ROLOS['filme_' + k] = { filme: k, metros: f.metros, fps: f.fps, perf: f.perf, ponta: f.ponta || 0, cor: !!f.cor }; });
+  const NOME_VIRGEM = { virgem_5m: 'Filme virgem preto e branco, 5 m', virgem_17m: 'Filme virgem preto e branco, 17 m', virgem_30m_cor: 'Filme virgem colorido, 30 m' };
+  /** quantos quadros cabem no rolo (no virgem, conta também o que ainda não foi filmado) */
+  const capacidade = (r) => (r && r.virgem ? Math.round(r.metros / PASSO_LUMIERE) : quadrosDo(r));
   const quadrosDo = (r) => (r && r.quadros && r.quadros.length) ? r.quadros.length : Math.round(((r && r.metros) || 17) / PASSO_LUMIERE);
   const duracaoDo = (r) => quadrosDo(r) / ((r && r.fps) || 16);
-  const roloDe = (dados) => { if (!dados) return null; if (dados.rolo && (dados.rolo.filme || dados.rolo.quadros)) return dados.rolo; const b = ROLOS[dados.modelo]; return b ? Object.assign({ nome: (FILMES[b.filme] || {}).nome }, b) : null; };
-  const nomeRolo = (r) => (r && (r.nome || (FILMES[r.filme] || {}).nome)) || 'rolo';
+  const roloDe = (dados) => { if (!dados) return null; if (dados.rolo && (dados.rolo.filme || dados.rolo.quadros || dados.rolo.virgem)) return dados.rolo; const b = ROLOS[dados.modelo]; return b ? Object.assign({ nome: b.virgem ? NOME_VIRGEM[b.mod] : (FILMES[b.filme] || {}).nome }, b) : null; };
+  const nomeRolo = (r) => (r && (r.nome || NOME_VIRGEM[r.mod] || (FILMES[r.filme] || {}).nome)) || 'rolo';
   const fmtT = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 
   /** textura da tira de filme (perfurações + quadros) */
@@ -108,7 +119,11 @@
   /** [316ª] ponta do rolo com os quadros de verdade do filme (6 quadros, a partir do 3º segundo) */
   function tiraReal(K, r, perf) {
     if (!r || (!r.filme && !(r.quadros && r.quadros.length))) return texTira(K, perf);
-    if (r.quadros && r.quadros.length) return texTira(K, perf);   /* rolo do Diretor: imagens carregam depois — a fita no projetor mostra os quadros */
+    if (r.quadros && r.quadros.length) {   /* [375ª E] rolo do Diretor: a ponta também mostra os quadros (as imagens carregam e a textura é redesenhada) */
+      const ch = 'tiraQ375_' + r.quadros.length + '_' + String(r.nome || '').slice(0, 40), n = 6, base = Math.floor(r.quadros.length * 0.2), qs = Array.from({ length: n }, (_, i) => Math.min(r.quadros.length - 1, base + (n - 1 - i) * 6)); let falta = false;
+      const pinta = (g, w, h) => { falta = false; for (let i = 0; i < n; i++) if (quadroNaFita(g, 0, i * h / n, w, h / n, r, qs[i], r.fps || 16, '4p') === false) falta = true; };
+      const m = K.textura(ch, pinta, 64, 216, { transparent: false }); if (falta && m && m.map && m.map.image && m.map.image.getContext) { let v = 0; const iv = setInterval(() => { pinta(m.map.image.getContext('2d'), 64, 216); m.map.needsUpdate = true; if (!falta || ++v > 30) clearInterval(iv); }, 200); } return m;
+    }
     return K.textura('tiraReal316_' + r.filme + '_' + perf, (g, w, h) => { const n = 6, qh = h / n, fps = r.fps || 16; for (let i = 0; i < n; i++) quadroNaFita(g, 0, i * qh, w, qh, r, Math.round((3 + (r.ponta || 0)) * fps) + (n - 1 - i) * 8, fps, perf); }, 64, 216, { transparent: false });
   }
   /** carretel/bobina com filme enrolado (eixo x) — R = raio do filme, Rf = raio dos flanges */
@@ -118,90 +133,78 @@
     if (R > 0.012) { const m = P.add(anel(R, 0.011, larg * 0.95), filme, 0, 0, 0, { solta: true }); if (m) m.userData.filmeAnel316 = { Re: R, Ri: 0.011, papel: s.papel || 'alim' }; }   /* [316ª] o filme enrolado diminui/cresce enquanto projeta */
     P.cil(0.011, 0.011, larg, 0, 0, 0, s.madeira ? K.madeira(0x5a3418) : K.metal(0x6b7280, 0.4), { rz: Math.PI / 2, seg: 16 });   /* núcleo */
     [-1, 1].forEach((k) => {
-      if (s.raios) { P.add(anel(Rf, Rf * 0.86, 0.0015), metal, k * (larg / 2 + 0.001), 0, 0); for (let i = 0; i < 3; i++) { const a = i / 3 * TAU; P.caixa(0.0015, Rf * 0.75, 0.018, k * (larg / 2 + 0.001), Math.cos(a) * Rf * 0.46, Math.sin(a) * Rf * 0.46, metal, { rx: -a, semArred: true }); } P.cil(0.02, 0.02, 0.002, k * (larg / 2 + 0.001), 0, 0, metal, { rz: Math.PI / 2, seg: 18 }); }
+      if (s.raios) { P.add(anel(Rf, Rf * 0.86, 0.0015), metal, k * (larg / 2 + 0.001), 0, 0); for (let i = 0; i < 3; i++) { const a = i / 3 * TAU; P.caixa(0.0015, Rf * 0.75, 0.018, k * (larg / 2 + 0.001), Math.cos(a) * Rf * 0.46, Math.sin(a) * Rf * 0.46, metal, { rx: a, semArred: true }); } P.cil(0.02, 0.02, 0.002, k * (larg / 2 + 0.001), 0, 0, metal, { rz: Math.PI / 2, seg: 18 }); }
       else P.cil(Rf, Rf, 0.0015, k * (larg / 2 + 0.001), 0, 0, metal, { rz: Math.PI / 2, seg: 32 });
     });
   }
 
   /* ═════════ MODELOS DO CINEMATÓGRAFO ═════════ */
-  function cinemaLumiere(P, c, s) {
-    const { K, obj } = c, lig = !!(obj && obj.ligado), mad = K.madeira(0x8a5a2b), lat = K.metal(0xc9a24a, 0.28), preto = K.plastico(0x111111, 0.6);
-    const r = roloDe(obj && obj.rolo ? obj : null);
-    const H0 = s.camera ? 1.05 : 0.0;   /* câmera no tripé */
-    if (s.camera) { [0, 1, 2].forEach((i) => { const a = i / 3 * TAU + 0.3; P.tubo([[0, H0, 0], [Math.cos(a) * 0.38, 0.0, Math.sin(a) * 0.38]], 0.012, K.madeira(0x6b4423)); }); P.cil(0.08, 0.08, 0.03, 0, H0 - 0.015, 0, K.madeira(0x6b4423), { seg: 18 }); }
-    /* caixa de madeira (~21 × 13 × 18 cm, ~5 kg) com tampa lateral e cantos de latão */
-    P.caixa(0.13, 0.18, 0.21, 0, H0 + 0.09, 0, mad, { r: 0.004 });
-    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => P.caixa(0.012, 0.012, 0.212, a * 0.06, H0 + 0.09 + b * 0.085, 0, lat, { semArred: true }));
-    P.caixa(0.002, 0.15, 0.17, 0.066, H0 + 0.09, 0, obj && obj.cineVisor316 === false ? K.madeira(0x7a4b26) : K.vidro(0xdbe7f0, 0.18), { semArred: true });   /* porta lateral — [316ª] de vidro (visor de estudo: dá para ver o filme correndo na janela) */
-    /* objetiva de latão (frente = +z) */
-    P.sub(0, H0 + 0.1, 0.105, { parte: 'lente' }, (Q) => { Q.cil(0.022, 0.022, 0.012, 0, 0, 0.006, lat, { rx: Math.PI / 2, seg: 20 }); Q.cil(0.017, 0.017, 0.05, 0, 0, 0.035, lat, { rx: Math.PI / 2, seg: 20 }); Q.cil(0.0145, 0.0145, 0.002, 0, 0, 0.061, lig ? K.emissor(0xfff1c4, 1.6) : K.vidro(0x9fb7c8), { rx: Math.PI / 2, seg: 20 }); });
-    /* manivela (2 voltas por segundo = 16 quadros/s: 8 quadros por volta) */
-    P.sub(0.072, H0 + 0.08, -0.02, { parte: 'manivela', gira: lig ? { eixo: 'x', vel: 2 * TAU } : null }, (Q) => { Q.cil(0.004, 0.004, 0.02, 0.01, 0, 0, lat, { rz: Math.PI / 2, seg: 8 }); Q.caixa(0.006, 0.07, 0.01, 0.022, 0.03, 0, lat); Q.cil(0.006, 0.006, 0.035, 0.04, 0.062, 0, K.madeira(0x3b2412), { rz: Math.PI / 2, seg: 10 }); });
-    /* carretel de cima com o rolo (parte 'rolo': E tira; com um rolo na mão, E carrega) */
-    P.cil(0.004, 0.004, 0.06, 0, H0 + 0.21, 0.05, lat, { seg: 8 });
-    P.sub(0, H0 + 0.25, 0.05, { parte: 'rolo', gira: lig && r ? { eixo: 'x', vel: 1.4 } : null }, (Q) => carretel(Q, c, r ? 0.032 : 0.011, 0.045, 0.036, { madeira: true }));
-    /* [316ª] o filme (fita com os quadros de verdade) é montado no 3D pelo FITA316 — ver mais abaixo */
-    if (s.lanterna) {
-      /* lanterna de projeção atrás: caixa de chapa com chaminé, lâmpada (arco/oxi-hídrica → aqui elétrica) e condensador */
-      const ch = K.pintado(0x1f2937), lz = -0.27;
-      P.caixa(0.22, 0.26, 0.24, 0, H0 + 0.13, lz, ch, { r: 0.006 }); P.cil(0.04, 0.05, 0.12, 0, H0 + 0.32, lz, ch, { seg: 14 }); P.caixa(0.1, 0.012, 0.1, 0, H0 + 0.385, lz, ch);
-      P.cil(0.055, 0.055, 0.04, 0, H0 + 0.1, lz + 0.13, lat, { rx: Math.PI / 2, seg: 24 });   /* condensador */
-      P.cil(0.05, 0.05, 0.004, 0, H0 + 0.1, lz + 0.152, K.vidro(0xd7e5ee), { rx: Math.PI / 2, seg: 24 });
-      P.esfera(0.035, 0, H0 + 0.1, lz, lig ? K.emissor(0xffe6a8, 3) : K.vidro(0xeeeeee, 0.5));   /* lâmpada (visível pela janelinha) */
-      P.caixa(0.05, 0.035, 0.002, 0.111, H0 + 0.12, lz, lig ? K.emissor(0xffb347, 1.2) : K.vidro(0x7c2d12, 0.6), { ry: Math.PI / 2, semArred: true });   /* janelinha de vidro vermelho */
-      P.caixa(0.5, 0.02, 0.62, 0, -0.01, -0.12, mad, { semArred: true });   /* prancha */
-      P.sub(0, 0, 0.16, { parte: 'saco' }, (Q) => { Q.caixa(0.14, 0.004, 0.14, 0, 0.002, 0, K.tecido(0xd6cfc0)); });   /* saco onde o filme cai */
-    }
-    P.caixa(0.11, 0.004, 0.17, 0, H0 + 0.001, 0, preto, { semArred: true });
-  }
-  function projetor35(P, c) {
-    const { K, obj } = c, lig = !!(obj && obj.ligado), ferro = K.pintado(0x334155), cromo = K.cromo(), r = roloDe(obj && obj.rolo ? obj : null);
-    /* pedestal */
-    P.cil(0.05, 0.07, 0.95, 0, 0.475, 0, ferro, { seg: 16 }); P.caixa(0.5, 0.04, 0.5, 0, 0.02, 0, ferro, { r: 0.01 });
-    /* corpo com o mecanismo (cruz de malta) e a janela */
-    /* [316ª] corpo oco (topo, base, frente e fundo) — os lados são o visor de vidro: o filme passa por dentro, na frente da lâmpada */
-    P.caixa(0.22, 0.02, 0.3, 0, 1.26, 0, ferro, { r: 0.004 }); P.caixa(0.22, 0.02, 0.3, 0, 0.96, 0, ferro, { r: 0.004 }); P.caixa(0.22, 0.32, 0.02, 0, 1.11, 0.14, ferro, { r: 0.004 }); P.caixa(0.22, 0.32, 0.02, 0, 1.11, -0.14, ferro, { r: 0.004 });
-    P.cil(0.03, 0.03, 0.02, 0, 1.13, -0.14, K.vidro(0xfff3c4, 0.4), { rx: Math.PI / 2, seg: 18 });   /* passagem da luz da lâmpada para a janela */
-    P.caixa(0.05, 0.06, 0.01, 0, 1.13, 0.095, K.metal(0x1f2937, 0.4), { semArred: true });   /* placa da janela (o quadro fica parado aqui) */
-    P.sub(-0.06, 1.05, 0.04, { parte: 'cruz316', gira: lig && r ? { eixo: 'x', vel: (+(obj && obj.cineFps) || 24) / 4 * TAU / 6 } : null }, (Q) => { for (let i = 0; i < 4; i++) Q.caixa(0.012, 0.05, 0.012, 0, 0, 0, K.metal(0x9ca3af, 0.3), { rx: i * Math.PI / 4, semArred: true }); });   /* cruz de malta (gira aos trancos) */
-    P.caixa(0.002, 0.24, 0.22, 0.111, 1.11, 0, obj && obj.cineVisor316 === false ? K.pintado(0x475569) : K.vidro(0xdbe7f0, 0.18), { semArred: true });   /* [316ª] tampa do mecanismo de vidro (visor) */
-    P.caixa(0.002, 0.24, 0.22, -0.111, 1.11, 0, obj && obj.cineVisor316 === false ? K.pintado(0x475569) : K.vidro(0xdbe7f0, 0.18), { semArred: true });
-    /* casa da lâmpada atrás */
-    P.caixa(0.24, 0.3, 0.3, 0, 1.12, -0.3, ferro, { r: 0.02 }); P.cil(0.05, 0.05, 0.16, 0, 1.34, -0.3, ferro, { seg: 14 });
-    P.esfera(0.04, 0.12, 1.12, -0.3, lig ? K.emissor(0xfff1c4, 2) : K.vidro(0xd1d5db, 0.5));
-    /* objetiva */
-    P.sub(0, 1.13, 0.15, { parte: 'lente' }, (Q) => { Q.cil(0.032, 0.032, 0.14, 0, 0, 0.07, K.plastico(0x111111, 0.5), { rx: Math.PI / 2, seg: 20 }); Q.cil(0.026, 0.026, 0.002, 0, 0, 0.141, lig ? K.emissor(0xfff1c4, 1.6) : K.vidro(0x9fb7c8), { rx: Math.PI / 2, seg: 20 }); });
-    /* braços e bobinas (de cima: alimentação; de baixo/trás: recolhimento) */
-    P.caixa(0.02, 0.32, 0.02, 0.0, 1.42, 0.06, cromo); P.caixa(0.02, 0.22, 0.02, 0.0, 0.88, -0.05, cromo);
-    P.sub(0, 1.6, 0.06, { parte: 'rolo', gira: lig && r ? { eixo: 'x', vel: 0.9 } : null }, (Q) => carretel(Q, c, r ? 0.12 : 0.03, 0.15, 0.04, { raios: true }));
-    P.sub(0, 0.78, -0.05, { parte: 'recolhe', gira: lig && r ? { eixo: 'x', vel: 0.9 } : null }, (Q) => carretel(Q, c, r ? 0.12 : 0.03, 0.15, 0.04, { raios: true, papel: 'rec' }));
-    /* [316ª] a fita entre as bobinas, a janela e a lâmpada é montada no 3D (FITA316) */
-    P.sub(0.13, 1.0, 0.05, { parte: 'ligar' }, (Q) => { Q.caixa(0.02, 0.04, 0.03, 0, 0, 0, K.plastico(0x111111, 0.5)); Q.caixa(0.008, 0.02, 0.01, 0.012, 0, 0, lig ? K.emissor(0x22c55e) : K.plastico(0xb91c1c, 0.4)); });
-  }
+  /* [376ª] as peças, as engrenagens e o caminho da luz ficam em js/objetos/cinematografo-376.js */
+  /** 'projetar' ou 'filmar': o aparelho do tripé só filma; os outros dois fazem as duas coisas */
+  const modoDe = (o) => { const m = o ? OD.modeloDe(o) : ''; return m === 'lumiere_camera' || (o && o.cineModo376 === 'filmar') ? 'filmar' : 'projetar'; };
+  const kit = { roloDe: (o) => roloDe(o), carretel: (...a) => carretel(...a), modo: modoDe };
+  const cinemaLumiere = (P, c, s) => window.Cine376.lumiere(P, c, s, kit), projetor35 = (P, c) => window.Cine376.projetor35(P, c, kit);
   CC.reg('cinematografo', { rotulo: 'Cinematógrafo (Lumière 1895 com lanterna, câmera no tripé, projetor de 35 mm)', icone: '🎞️', cat: 'eletronica', ligarSemParte: true,
     modelos: {
-      lumiere_projetor: { rotulo: 'Cinématographe Lumière (1895) projetando — caixa de madeira + lanterna com lâmpada e condensador', info: 'E liga/desliga e projeta na parede/tela à frente. E no carretel de cima tira o rolo; com um rolo na mão, E carrega.', w: 0.5, d: 0.66, h: 0.4, build: (P, c) => cinemaLumiere(P, c, { lanterna: true }) },
+      lumiere_projetor: { rotulo: 'Cinématographe Lumière (1895) projetando — caixa de madeira + lanterna com lâmpada e condensador', info: 'E liga/desliga e projeta na parede/tela à frente. E no carretel de cima tira o rolo; com um rolo na mão, E carrega.', w: 0.5, d: 0.74, h: 0.42, build: (P, c) => cinemaLumiere(P, c, { lanterna: true }) },
       lumiere_camera: { rotulo: 'Cinématographe Lumière como câmera, no tripé (filmagem)', w: 0.8, d: 0.8, h: 1.35, build: (P, c) => cinemaLumiere(P, c, { camera: true }) },
-      projetor_35mm: { rotulo: 'Projetor de cinema 35 mm de duas bobinas (300 m), no pedestal', w: 0.5, d: 0.75, h: 1.75, build: (P, c) => projetor35(P, c) },
+      projetor_35mm: { rotulo: 'Projetor de cinema 35 mm de duas bobinas (300 m), no pedestal', w: 0.5, d: 0.86, h: 1.75, build: (P, c) => projetor35(P, c) },
     },
-    painelExtra: (obj) => {
-      const r = roloDe(obj && obj.rolo ? obj : null), fps = +obj.cineFps || (r && r.fps) || 16;
-      return '<div class="map-panel-section"><div class="map-panel-section-title">🎞️ Projeção</div>'
-        + '<div style="font-size:12px;margin-bottom:4px">' + (r ? 'Rolo: <b>' + esc(nomeRolo(r)) + '</b> — ' + (r.metros ? (+r.metros).toFixed(1).replace('.', ',') + ' m, ' : '') + quadrosDo(r) + ' quadros = ' + fmtT(duracaoDo(Object.assign({}, r, { fps }))) + ' a ' + fps + ' q/s' : 'Sem rolo.') + '</div>'
-        + '<label class="map-panel-field"><span>Carregar rolo</span><select id="cin-rolo"><option value="">—</option>' + Object.keys(ROLOS).map((k) => '<option value="' + k + '">' + esc(FILMES[ROLOS[k].filme].nome) + ' (' + ROLOS[k].metros + ' m)</option>').join('') + '<option value="_tirar">(tirar o rolo)</option></select></label>'
-        + '<label class="map-panel-field"><span>Quadros/s (manivela)</span><select id="cin-fps">' + [12, 14, 16, 18, 20, 24].map((v) => '<option' + (v === fps ? ' selected' : '') + '>' + v + '</option>').join('') + '</select></label>'
-        + '<label class="map-panel-field"><span>Razão de projeção</span><input type="number" id="cin-razao" min="0.8" max="6" step="0.1" value="' + (+obj.cineRazao || 2) + '"></label>'
-        + '<div style="font-size:11px;opacity:.75">Largura da imagem = distância até a parede ÷ razão. No 3D: E liga/desliga; E no carretel tira o rolo.</div>'
-        + '<button type="button" class="btn secondary sm" id="cin-estudo" style="margin-top:6px">🔬 Como funciona (modo estudo)</button></div>';
-    },
-    wireExtra: (panel, obj, ctx, salvar) => {
-      const s = panel.querySelector('#cin-rolo'); if (s) s.addEventListener('change', () => { if (s.value === '_tirar') salvar({ rolo: null }); else if (s.value) { const b = ROLOS[s.value]; salvar({ rolo: Object.assign({ nome: FILMES[b.filme].nome }, b) }); } });
-      const f = panel.querySelector('#cin-fps'); if (f) f.addEventListener('change', () => salvar({ cineFps: +f.value }));
-      const rz = panel.querySelector('#cin-razao'); if (rz) rz.addEventListener('change', () => salvar({ cineRazao: Math.max(0.8, Math.min(6, +rz.value || 2)) }));
-      const e = panel.querySelector('#cin-estudo'); if (e) e.addEventListener('click', () => estudo({ obj }));
-    },
+    painelExtra: (obj) => painelCinema(obj),
+    wireExtra: (panel, obj, ctx, salvar) => ligarPainel(panel, obj, salvar),
   });
   CC.ligavel('cinematografo', ['ligar e projetar (girar a manivela)', 'parar a projeção']);
+
+  /* ═════════ [375ª E] JANELA PROPRIEDADES ═════════ */
+  /** rolos feitos no Diretor (Editor de vídeo) e guardados para usar em qualquer mapa */
+  let MEUS = []; const lerMeus = async () => { try { MEUS = (await DB.getSetting('rolosCinema375')) || []; } catch (e) { MEUS = MEUS || []; } return MEUS; };
+  const gravarMeus = async () => { try { await DB.setSetting('rolosCinema375', MEUS); } catch (e) { toast('Não consegui guardar o rolo: ' + e.message, 'error'); } };
+  const rolosDoCenario = () => { const V = window.View3D, m = (V && V._container && V._container.isConnected && V._map) || (window.MapView && MapView._map) || (V && V._map); return ((m && m.objects) || []).filter((x) => x && x.tipo === 'rolo-filme' && roloDe(x)); };
+  const resumoRolo = (r) => (r.virgem ? ((r.quadros || []).length ? 'filmado ' + fmtT(duracaoDo(r)) + ' de ' + fmtT(capacidade(r) / (r.fps || 16)) : 'virgem, cabem ' + fmtT(duracaoDo(r)) + ' a ' + (r.fps || 16) + ' q/s') : fmtT(duracaoDo(r))) + (r.metros ? ', ' + (+r.metros).toFixed(1).replace('.', ',') + ' m' : '');
+  /** cópia que vai para o aparelho; rolo virgem ganha número próprio e lembra de qual objeto do cenário veio (o que for filmado volta para ele) */
+  const novoNoAparelho = (r, origem) => { const n = JSON.parse(JSON.stringify(r)); if (n.virgem) { n.uid = n.uid || 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); if (origem) n.origem376 = origem; else delete n.origem376; } return n; };
+  function opcoesRolo(atual) {
+    const ch = (r) => [r.filme || r.mod || '', nomeRolo(r), (r.quadros || []).length].join('|'), at = atual ? ch(atual) : ''; let marcado = false;
+    const op = (v, r, rot) => { const s = !marcado && at && ch(r) === at; if (s) marcado = true; return '<option value="' + esc(v) + '"' + (s ? ' selected' : '') + '>' + esc(rot || nomeRolo(r)) + ' (' + resumoRolo(r) + ')</option>'; };
+    const cen = rolosDoCenario().map((x) => op('cena:' + x.id, roloDe(x), (x.nome && !/^rolo/i.test(x.nome) ? x.nome + ': ' : '') + nomeRolo(roloDe(x)))).join(''), meus = MEUS.map((r, i) => op('meu:' + i, r)).join(''), fab = Object.keys(ROLOS).filter((k) => !ROLOS[k].virgem).map((k) => op(k, Object.assign({ nome: FILMES[ROLOS[k].filme].nome }, ROLOS[k]))).join(''), vir = Object.keys(ROLOS).filter((k) => ROLOS[k].virgem).map((k) => op(k, Object.assign({ nome: NOME_VIRGEM[k] }, ROLOS[k]))).join('');
+    return (atual ? (marcado ? '' : '<option value="" selected>No aparelho: ' + esc(nomeRolo(atual)) + ' (' + resumoRolo(atual) + ')</option>') : '<option value="" selected>(sem rolo)</option>') + (cen ? '<optgroup label="Rolos colocados no cenário">' + cen + '</optgroup>' : '') + (meus ? '<optgroup label="Meus rolos (Editor de vídeo)">' + meus + '</optgroup>' : '') + '<optgroup label="Filme virgem (para filmar)">' + vir + '</optgroup><optgroup label="Filmes do catálogo">' + fab + '</optgroup>' + (atual ? '<option value="_tirar">Tirar o rolo do aparelho</option>' : '');
+  }
+  const campo = (rot, dentro, dica) => '<label class="map-panel-field"' + (dica ? ' title="' + esc(dica) + '"' : '') + '><span>' + rot + '</span>' + dentro + '</label>';
+  const sel = (id, v, ops) => '<select id="' + id + '">' + ops.map(([k, t]) => '<option value="' + k + '"' + (String(v) === String(k) ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>';
+  const noAparelho = (r, fps) => (r ? 'No aparelho: <b>' + esc(nomeRolo(r)) + '</b> — ' + quadrosDo(r) + ' quadros = ' + fmtT(duracaoDo(Object.assign({}, r, { fps }))) + ' a ' + fps + ' q/s' : 'Sem rolo: só a luz branca.');
+  function painelCinema(obj) {
+    const r = roloDe(obj && obj.rolo ? obj : null), fps = +obj.cineFps || (r && r.fps) || 16, soCam = OD.modeloDe(obj) === 'lumiere_camera', camera = modoDe(obj) === 'filmar', an = obj.cineAnteparo375 || 'auto';
+    return '<div class="map-panel-section"><div class="map-panel-section-title">🎞️ Rolo e projeção</div>'
+      + '<div id="cin-tem" style="font-size:12px;margin-bottom:4px">' + noAparelho(r, fps) + '</div>'
+      + (soCam ? '' : campo('Função', sel('cin-modo', camera ? 'filmar' : 'projetar', [['projetar', 'Projetar o filme'], ['filmar', 'Filmar o que está na frente']]), 'No 3D: mire a objetiva e aperte E para trocar.'))
+      + campo('Carregar rolo', '<select id="cin-rolo">' + opcoesRolo(r) + '</select>', 'Os rolos colocados no cenário, os feitos no Editor de vídeo e os filmes do catálogo. O rolo do cenário continua no lugar (é carregada uma cópia).')
+      + campo('Quadros por segundo', sel('cin-fps', fps, [1, 3, 8, 12, 14, 16, 18, 20, 24].map((v) => [v, v + (v <= 6 ? ' (câmera lenta: ver o mecanismo)' : ' (manivela a ' + (v / 8).toFixed(2).replace('.', ',').replace(/,?0+$/, '') + ' voltas/s)')])), 'A manivela, os carretéis, a garra e o obturador seguem esta velocidade.')
+      + (camera ? campo('Objetiva', sel('cin-obj', +obj.cineRazao || 2, [[2, '50 mm (a dos Lumière, 28° de largura)'], [1.4, '35 mm (39°)'], [1, '25 mm (53°)'], [0.72, '18 mm (70°)']]), 'Quanto menor o número, mais cena cabe no quadro')
+        + campo('Tamanho das fotos', sel('cin-qua', obj.cineQualidade375 || 'auto', [['auto', 'Automático (conforme a placa de vídeo)'], ['baixa', '192 × 144'], ['media', '256 × 192'], ['alta', '384 × 288 (mapa mais pesado)']]))
+        + '<label class="map-panel-field" title="Perto do aparelho, um quadro no canto mostra o que a objetiva vê"><span>Mostrar o visor na tela</span><input type="checkbox" id="cin-vis"' + (obj.cineVisorTela376 === false ? '' : ' checked') + '></label>'
+        + '<div style="font-size:11px;opacity:.75">Com um filme virgem no carretel, E começa e para a filmagem. Cada quadro é uma foto da cena vista pela objetiva e fica guardada no rolo.</div>' : ''
+        + campo('Onde a imagem aparece', sel('cin-ant', an, [['auto', 'Na superfície à frente; sem superfície, no ar'], ['superficie', 'Só batendo no anteparo'], ['ar', 'Sempre no ar']]), 'Anteparo = parede, tela, porta, móvel ou chão que esteja na frente da objetiva (até 25 m).')
+        + '<label class="map-panel-field" title="Ligado: a imagem estica e entorta conforme o ângulo da superfície, dobra nos cantos e segue pelo que estiver na frente. Desligado: retângulo reto na superfície do centro."><span>Esticar conforme a superfície</span><input type="checkbox" id="cin-est"' + (obj.cineEsticar375 === false ? '' : ' checked') + (an === 'ar' ? ' disabled' : '') + '></label>'
+        + campo('Distância no ar (m)', '<input type="number" id="cin-dar" min="0.4" max="25" step="0.1" value="' + (+obj.cineDistAr375 || 4) + '"' + (an === 'superficie' ? ' disabled' : '') + '>', 'Usada quando não há superfície à frente')
+        + campo('Razão de projeção', '<input type="number" id="cin-razao" min="0.8" max="6" step="0.1" value="' + (+obj.cineRazao || 2) + '">', 'Largura da imagem = distância ÷ razão')
+        + campo('Brilho da imagem', '<input type="range" id="cin-bri" min="0.2" max="2" step="0.05" value="' + (+obj.cineBrilho375 || 1) + '">')
+        + '<label class="map-panel-field"><span>Facho de luz visível</span><input type="checkbox" id="cin-fac"' + (obj.cineFacho375 === false ? '' : ' checked') + '></label>'
+        + '<label class="map-panel-field" title="Desligado: quando o filme acaba, é preciso rebobinar (E no aparelho)"><span>Ao acabar, rebobinar e recomeçar sozinho</span><input type="checkbox" id="cin-rep"' + (obj.cineRepetir375 === true ? ' checked' : '') + '></label>'
+        + campo('Qualidade da imagem', sel('cin-qua', obj.cineQualidade375 || 'auto', [['auto', 'Automática (conforme a placa de vídeo)'], ['baixa', 'Baixa: 256 × 192, 12 trocas/s'], ['media', 'Média: 384 × 288, 24 trocas/s'], ['alta', 'Alta: 640 × 480, 24 trocas/s']]), 'A velocidade do filme não muda: em qualidade baixa alguns quadros são pulados')
+        + '<div id="cin-med" style="font-size:11px;opacity:.8"></div>')
+      + '<button type="button" class="btn secondary sm" id="cin-reb" style="margin-top:6px;margin-right:6px">⏪ Rebobinar</button><button type="button" class="btn secondary sm" id="cin-estudo" style="margin-top:6px">🔬 Como funciona (modo estudo)</button></div>';
+  }
+  function ligarPainel(panel, obj, salvar) {
+    const q = (i) => panel.querySelector('#' + i), num = (i, k, a, b, p) => { const e = q(i); if (e) e.addEventListener('change', () => salvar({ [k]: Math.max(a, Math.min(b, +e.value || p)) })); }, chk = (i, k) => { const e = q(i); if (e) e.addEventListener('change', () => salvar({ [k]: e.checked })); };
+    const s = q('cin-rolo'), rever = () => { const r = roloDe(obj.rolo ? obj : null), t = q('cin-tem'), f0 = q('cin-fps'), fps = +obj.cineFps || (r && r.fps) || 16; if (s) s.innerHTML = opcoesRolo(r); if (t) t.innerHTML = noAparelho(r, fps); if (f0) f0.value = fps; }, carregar = () => { const v = s.value; if (!v) return; if (v === '_tirar') { obj.rolo = null; salvar({ rolo: null }); setTimeout(rever, 80); return; } let r = null; if (v.indexOf('cena:') === 0) { const x = rolosDoCenario().find((y) => String(y.id) === v.slice(5)); r = x && roloDe(x); } else if (v.indexOf('meu:') === 0) r = MEUS[+v.slice(4)]; else { const b = ROLOS[v]; r = b && Object.assign({ nome: b.virgem ? NOME_VIRGEM[v] : FILMES[b.filme].nome }, b); } if (!r) { toast('Esse rolo não está mais no cenário.', 'warn'); return; } { const patch = { rolo: novoNoAparelho(r, v.indexOf('cena:') === 0 ? v.slice(5) : null), cineFps: null }; Object.assign(obj, patch); salvar(patch); setTimeout(rever, 80); } toast('🎞️ Trocando para "' + nomeRolo(r) + '"' + (obj.ligado ? '…' : ' — E no aparelho liga a projeção.')); };
+    if (s) { s.addEventListener('change', carregar); lerMeus().then((L) => { if (L.length && s.isConnected && !s.querySelector('[value^="meu:"]')) s.innerHTML = opcoesRolo(roloDe(obj.rolo ? obj : null)); }); s.addEventListener('pointerdown', () => { const n = rolosDoCenario().length; if (n !== s._n375) { s._n375 = n; s.innerHTML = opcoesRolo(roloDe(obj.rolo ? obj : null)); } }); s._n375 = rolosDoCenario().length; }
+    const f = q('cin-fps'); if (f) f.addEventListener('change', () => { obj.cineFps = +f.value; salvar({ cineFps: +f.value }); setTimeout(() => { const t = q('cin-tem'); if (t) t.innerHTML = noAparelho(roloDe(obj.rolo ? obj : null), +f.value); }, 80); }); num('cin-razao', 'cineRazao', 0.8, 6, 2); num('cin-dar', 'cineDistAr375', 0.4, 25, 4); num('cin-bri', 'cineBrilho375', 0.2, 2, 1); chk('cin-est', 'cineEsticar375'); chk('cin-fac', 'cineFacho375'); chk('cin-rep', 'cineRepetir375');
+    const a = q('cin-ant'); if (a) a.addEventListener('change', () => { const e = q('cin-est'), d = q('cin-dar'); if (e) e.disabled = a.value === 'ar'; if (d) d.disabled = a.value === 'superficie'; salvar({ cineAnteparo375: a.value }); }); const u = q('cin-qua'); if (u) u.addEventListener('change', () => salvar({ cineQualidade375: u.value === 'auto' ? null : u.value }));
+    chk('cin-vis', 'cineVisorTela376'); { const m0 = q('cin-modo'); if (m0) m0.addEventListener('change', () => { salvar({ cineModo376: m0.value === 'filmar' ? 'filmar' : null, ligado: false }); }); const ob = q('cin-obj'); if (ob) ob.addEventListener('change', () => salvar({ cineRazao: +ob.value })); }
+    const rb = q('cin-reb'); if (rb) rb.addEventListener('click', () => { if (window.Cinema375 && Cinema375.rebobinar(obj)) return; const r = roloDe(obj.rolo ? obj : null); if (r && r.pos > 0) { r.pos = 0; salvar({ rolo: r }); toast('⏪ Filme rebobinado.'); } else toast('O filme já está no começo.'); });
+    const e = q('cin-estudo'); if (e) e.addEventListener('click', () => (window.Cinematografo ? Cinematografo.estudo : estudo)({ obj }));   /* [378ª] "Já há um modo estudo, aprimore-o": abre a janela de 18 abas (cinema-estudo-378.js) */
+    const m = q('cin-med'); if (m) { const iv = setInterval(() => { if (!m.isConnected) { clearInterval(iv); return; } const M = window.Cinema375 && Cinema375.medida(obj.id), n2 = (v) => v.toFixed(2).replace('.', ','); m.textContent = !obj.ligado ? 'Desligado: E no aparelho (no 3D) liga a projeção.' : !M ? 'A medida da imagem aparece com o Ver em 3D aberto.' : M.onde === 'nada' ? 'Nenhum anteparo à frente da objetiva (até 25 m): a imagem não aparece.' : 'Imagem de ' + n2(M.larg) + ' × ' + n2(M.alt) + ' m a ' + n2(M.dist) + ' m, ' + (M.onde === 'ar' ? 'no ar (sem superfície à frente).' : 'na superfície à frente.'); }, 600); }
+  }
 
   /* ═════════ ROLOS DE FILME (itens de mão) ═════════ */
   function rolo(P, c, s) {
@@ -210,20 +213,27 @@
     P.caixa(0.036, 0.0015, 0.12, 0, 0.0008, s.Rf + 0.05, tiraReal(K, r, grande ? '4p' : 'lumiere'), { semArred: true });   /* ponta solta do filme — [316ª] com os quadros do próprio filme */
     if (s.lata) { P.cil(s.Rf + 0.01, s.Rf + 0.01, 0.045, 0, 0.0225, -s.Rf * 2.3, K.metal(0x9ca3af, 0.35), { seg: 36 }); P.cil(s.Rf + 0.012, s.Rf + 0.012, 0.004, 0, 0.047, -s.Rf * 2.3, K.textura('lata314_' + (r.filme || 'x'), (g, w, h) => { g.fillStyle = '#9ca3af'; g.fillRect(0, 0, w, h); g.fillStyle = '#111'; g.font = 'bold ' + Math.round(h * 0.09) + 'px sans-serif'; g.textAlign = 'center'; g.fillText(String(nomeRolo(r)).slice(0, 24), w / 2, h * 0.5); }, 256, 256), { seg: 36 }); }
   }
-  CC.reg('rolo-filme', { rotulo: 'Rolo de filme de 35 mm (Lumière 17 m, bobina de 300 m, rolos feitos pelo Diretor)', icone: '🎞️', cat: 'eletronica', mao: true, nomeMao: 'o rolo de filme',
+  /** [376ª] rolo para filmar: carretel, ponta com os quadros (se já foi filmado) e a etiqueta que diz o quanto já foi usado */
+  function roloVirgem(P, c, b) {
+    const { K } = c, r = roloDe(c.obj && c.obj.rolo ? c.obj : null) || b, n = (r.quadros || []).length, cap = capacidade(r), Rf = 0.045;
+    rolo(P, c, { R: Math.min(0.041, Math.sqrt(0.011 * 0.011 + r.metros * 0.00015 / Math.PI)), Rf, dados: n ? Object.assign({}, r, { virgem: false }) : r });
+    P.cil(0.024, 0.024, 0.0008, 0.0212, Rf, 0, K.textura('etqV376_' + r.metros + (r.cor ? 'c' : 'p') + (n ? 'f' + Math.round(n / cap * 100) : 'v'), (g, w, h) => { g.fillStyle = n ? '#b91c1c' : r.cor ? '#facc15' : '#f1f5f9'; g.fillRect(0, 0, w, h); g.fillStyle = n ? '#fff' : '#111827'; g.textAlign = 'center'; g.font = 'bold 24px sans-serif'; g.fillText(n ? 'FILMADO' : 'VIRGEM', w / 2, h * 0.42); g.font = '20px sans-serif'; g.fillText(n ? Math.round(n / cap * 100) + '%' : r.metros + ' m', w / 2, h * 0.62); }, 128, 128, { transparent: false }), { rz: Math.PI / 2, seg: 24 });
+  }
+  CC.reg('rolo-filme', { rotulo: 'Rolo de filme de 35 mm (14 filmes prontos, 3 virgens para filmar e os feitos no Editor de vídeo)', icone: '🎞️', cat: 'eletronica', mao: true, nomeMao: 'o rolo de filme',
     modelos: {
       lumiere_saida: { rotulo: 'Rolo Lumière de 17 m — "A saída da fábrica" (1 perfuração redonda por lado/quadro)', w: 0.04, d: 0.22, h: 0.09, build: (P, c) => rolo(P, c, { R: 0.032, Rf: 0.045, dados: roloDe({ modelo: 'lumiere_saida' }) }) },
       lumiere_trem: { rotulo: 'Rolo Lumière de 17 m — "A chegada do trem"', w: 0.04, d: 0.22, h: 0.09, build: (P, c) => rolo(P, c, { R: 0.032, Rf: 0.045, dados: roloDe({ modelo: 'lumiere_trem' }) }) },
       lumiere_regador: { rotulo: 'Rolo Lumière de 17 m — "O regador regado"', w: 0.04, d: 0.22, h: 0.09, build: (P, c) => rolo(P, c, { R: 0.032, Rf: 0.045, dados: roloDe({ modelo: 'lumiere_regador' }) }) },
+      ...Object.fromEntries(Object.keys(window.FILMES375 || {}).map((k) => { const f = FILMES[k], id = 'filme_' + k; return [id, { rotulo: 'Rolo de ' + String(f.metros).replace('.', ',') + ' m — "' + f.nome + '" (' + f.ano + ', ' + f.seg + ' s a ' + f.fps + ' q/s' + (f.cor ? ', em cores' : '') + ')', info: f.sobre, w: 0.04, d: 0.22, h: 0.09, build: (P, c) => rolo(P, c, { R: 0.018 + 0.014 * Math.min(1, f.metros / 17), Rf: 0.045, dados: roloDe({ modelo: id }) }) }]; })),
       bobina_35mm: { rotulo: 'Bobina de 35 mm com 300 m (4 perfurações por quadro, ~11 min a 24 q/s) e lata', w: 0.32, d: 0.9, h: 0.3, build: (P, c) => rolo(P, c, { R: 0.122, Rf: 0.15, grande: true, lata: true, dados: roloDe({ modelo: 'bobina_35mm' }) }) },
+      ...Object.fromEntries(Object.keys(NOME_VIRGEM).map((k) => { const b = ROLOS[k], cab = Math.round(b.metros / PASSO_LUMIERE); return [k, { rotulo: NOME_VIRGEM[k] + ' (' + cab + ' quadros, ' + fmtT(cab / b.fps) + ' a ' + b.fps + ' q/s) para filmar', info: 'Leve na mão até um cinematógrafo e E para carregar. O que for filmado fica gravado neste rolo.', w: 0.06, d: 0.22, h: 0.09, build: (P, c) => roloVirgem(P, c, b) }]; })),
       diretor: { rotulo: 'Rolo feito pelo 🎬 Diretor (quadros renderizados do filme do cenário)', w: 0.04, d: 0.22, h: 0.09, build: (P, c) => rolo(P, c, { R: 0.028, Rf: 0.045 }) },
     },
-    painelExtra: (obj) => { const r = roloDe(obj); return r ? '<div class="map-panel-section"><div class="map-panel-section-title">🎞️ Rolo</div><div style="font-size:12px">' + esc(nomeRolo(r)) + ' — ' + quadrosDo(r) + ' quadros, ' + fmtT(duracaoDo(r)) + ' a ' + (r.fps || 16) + ' q/s' + (r.metros ? ', ' + (+r.metros).toFixed(1).replace('.', ',') + ' m de filme' : '') + '</div></div>' : ''; },
+    painelExtra: (obj) => { const r = roloDe(obj); return r && r.virgem ? '<div class="map-panel-section"><div class="map-panel-section-title">🎞️ Rolo para filmar</div><div style="font-size:12px">' + esc(nomeRolo(r)) + ': ' + resumoRolo(r) + '.</div></div>' : r ? '<div class="map-panel-section"><div class="map-panel-section-title">🎞️ Rolo</div><div style="font-size:12px">' + esc(nomeRolo(r)) + ' — ' + quadrosDo(r) + ' quadros, ' + fmtT(duracaoDo(r)) + ' a ' + (r.fps || 16) + ' q/s' + (r.metros ? ', ' + (+r.metros).toFixed(1).replace('.', ',') + ' m de filme' : '') + '</div></div>' : ''; },
   });
 
   /* ═════════ PROJEÇÃO DE VERDADE NO 3D ═════════ */
-  const PJ = new Map();   /* obj.id → { plano, cone, cv, g2, tex, t, q, ultQ, img: Map, alvoT } */
-  let lista = [], tLista = 0;
+  /* [375ª E] a projeção, a fita, os giros e a troca do rolo passaram para js/objetos/cinema-375.js (window.Cinema375); aqui ficam os desenhos dos quadros */
   function imagemQuadro(st, r, i) {
     const url = r.quadros[i % r.quadros.length]; let im = st.img.get(url);
     if (!im) { im = new Image(); im.src = url; st.img.set(url, im); if (st.img.size > 400) st.img.delete(st.img.keys().next().value); }
@@ -235,6 +245,7 @@
     g.save(); g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
     const tremX = (rnd(q, 11) - 0.5) * 3, tremY = (rnd(q, 12) - 0.5) * 3; g.translate(tremX, tremY);
     if (r.quadros && r.quadros.length) { const im = imagemQuadro(st, r, q); if (im) g.drawImage(im, 0, 0, W, H); }
+    else if (r.virgem) { g.fillStyle = '#efe9da'; g.fillRect(-4, -4, W + 8, H + 8); }   /* filme sem imagem: só luz */
     else if (r.ponta && tFilme < r.ponta) contagem(g, W, H, tFilme);
     else { const F = FILMES[r.filme] || FILMES.saida; F.desenhar(g, W, H, tFilme - (r.ponta || 0)); }
     g.restore();
@@ -245,55 +256,7 @@
     const vg = g.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, H * 0.78); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.55)'); g.fillStyle = vg; g.fillRect(0, 0, W, H);
     st.tex.needsUpdate = true;
   }
-  function limpar(id, eng) { const st = PJ.get(id); if (!st) return; [st.plano, st.cone].forEach((m) => { if (m && m.parent) m.parent.remove(m); if (m) { m.geometry && m.geometry.dispose(); m.material && m.material.dispose(); } }); if (st.tex) st.tex.dispose(); PJ.delete(id); }
-  function passo(dt, view, eng) {
-    if (!eng || !eng.scene || !eng.THREE || !eng._group) { PJ.forEach((_, id) => limpar(id)); return; }
-    const T = eng.THREE, agora = performance.now();
-    if (agora - tLista > 700) { tLista = agora; lista = eng._group.children.filter((g) => g.userData && g.userData.objRef && g.userData.objRef.tipo === 'cinematografo'); const vivos = new Set(lista.map((g) => g.userData.objRef.id)); PJ.forEach((_, id) => { if (!vivos.has(id)) limpar(id); }); }
-    lista.forEach((g) => {
-      const o = g.userData.objRef; if (!o || !g.parent) return;
-      const r = roloDe(o.rolo ? o : null), modelo = OD.modeloDe(o);
-      if (!o.ligado || modelo === 'lumiere_camera') { limpar(o.id); return; }
-      let st = PJ.get(o.id);
-      if (!st) {
-        const cv = document.createElement('canvas'); cv.width = 256; cv.height = 192; const tex = new T.CanvasTexture(cv); if (T.SRGBColorSpace) tex.colorSpace = T.SRGBColorSpace;
-        const plano = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: tex, transparent: true, blending: T.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, toneMapped: false }));
-        const cg = new T.CylinderGeometry(0.02, 1, 1, 24, 1, true); cg.translate(0, -0.5, 0); cg.rotateX(-Math.PI / 2);   /* ponta na origem, abre para +z */
-        const cone = new T.Mesh(cg, new T.MeshBasicMaterial({ color: 0xfff2d0, transparent: true, opacity: 0.07, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, toneMapped: false }));
-        plano.renderOrder = 5; cone.renderOrder = 4; plano.userData.naoPick = true; cone.userData.naoPick = true;
-        eng.scene.add(plano); eng.scene.add(cone);
-        st = { plano, cone, cv, g2: cv.getContext('2d'), tex, t: 0, ultQ: -1, img: new Map(), tRay: 0, hit: null, fim: false };
-        PJ.set(o.id, st);
-      }
-      /* lente e direção */
-      let lente = st.lente; if (!lente || !lente.parent) { lente = null; g.traverse((x) => { if (!lente && x.userData && x.userData.parte === 'lente') lente = x; }); st.lente = lente; }
-      const pos = new T.Vector3(), q = new T.Quaternion(); (lente || g).getWorldPosition(pos); g.getWorldQuaternion(q);
-      const dir = new T.Vector3(0, 0, 1).applyQuaternion(q).normalize(); pos.addScaledVector(dir, modelo === 'projetor_35mm' ? 0.15 : 0.065);
-      if (agora - st.tRay > 250) {
-        st.tRay = agora;
-        const rc = new T.Raycaster(pos, dir, 0.05, 25), dentro = (m) => { let p = m; while (p) { if (p === g) return true; p = p.parent; } return false; };
-        const hits = rc.intersectObjects((eng._pickMeshes || []).filter((m) => m && m.visible !== false && !dentro(m)), false);
-        const h = hits.find((x) => x.face); st.hit = h ? { p: h.point.clone(), n: h.face.normal.clone().transformDirection(h.object.matrixWorld).normalize(), d: h.distance } : null;
-        if (st.hit && st.hit.n.dot(dir) > 0) st.hit.n.negate();
-      }
-      const d = st.hit ? st.hit.d : 6, razao = +o.cineRazao || 2, larg = d / razao, alt = larg * 0.75;
-      /* imagem na superfície */
-      st.plano.visible = !!st.hit;
-      if (st.hit) { st.plano.position.copy(st.hit.p).addScaledVector(st.hit.n, 0.008); st.plano.lookAt(st.hit.p.clone().add(st.hit.n)); st.plano.scale.set(larg, alt, 1); }
-      /* cone de luz */
-      st.cone.position.copy(pos); st.cone.lookAt(pos.clone().addScaledVector(dir, 1)); st.cone.scale.set(larg / 2, alt / 2, d);
-      /* filme correndo */
-      const fps = +o.cineFps || (r && r.fps) || 16;
-      if (!r) { const gx = st.g2; gx.fillStyle = 'rgb(' + (225 + Math.random() * 20) + ',' + (220 + Math.random() * 15) + ',200)'; gx.fillRect(0, 0, st.cv.width, st.cv.height); st.tex.needsUpdate = true; st.plano.material.opacity = 0.75; return; }   /* sem rolo: só a luz branca */
-      st.plano.material.opacity = 1;
-      const dur = quadrosDo(r) / fps;
-      if (!st.fim) st.t += Math.min(0.1, dt || 0.016);
-      if (st.t >= dur) { if (!st.fim) { st.fim = true; toast('🎞️ Fim do rolo "' + nomeRolo(r) + '" — o filme acabou (desligue e ligue de novo para rebobinar).'); } const gx = st.g2; gx.fillStyle = '#e8e2d0'; gx.fillRect(0, 0, st.cv.width, st.cv.height); st.tex.needsUpdate = true; return; }
-      const qn = Math.floor(st.t * fps);
-      if (qn !== st.ultQ) { st.ultQ = qn; desenharQuadro(st, r, qn / fps, qn); }
-      st.plano.material.color.setScalar(0.88 + Math.sin(agora * 0.3) * 0.04 + rnd(qn, 40) * 0.08);   /* obturador: cintilação a 3 × fps */
-    });
-  }
+  const limpar = (id) => { if (window.Cinema375) Cinema375.limpar(id); };
   /* ═════════ [316ª] A FITA DE VERDADE ═════════
      Pedido: "os rolos de filme devem ter o filme verdadeiramente e ao projetar eles devem passar (a fita deve correr, andar na frente da
      lâmpada, verdadeiramente passando os quadros gravados nela)". Cada cinematógrafo com rolo ganha uma FITA 3D (35 mm de largura) que sai da
@@ -302,90 +265,29 @@
      Lumière; 4 retangulares no 35 mm) e o passo de 19 mm. Ligado, a fita anda pelo MOVIMENTO INTERMITENTE: em 1/4 do tempo de cada quadro a
      garra (ou a cruz de malta) puxa um quadro e o obturador tapa a luz; nos outros 3/4 o quadro fica parado na janela — e é exatamente o
      quadro projetado na parede. O filme enrolado na bobina de cima diminui e o da de baixo cresce (área da coroa ∝ comprimento). */
-  const FT = new Map();   /* obj.id → { mesh, mat, tex, cv, g2, N, rh, sGate, linhas: Map(fila → quadro), passo, comp, g } */
-  const N_FT = 72;   /* filas da tira (mais que os quadros visíveis do carretel de cima ao de baixo) */
-  function caminhoFita(modelo) {
-    if (modelo === 'projetor_35mm') return { pts: [[0.135, 1.515], [0.112, 1.4], [0.105, 1.36], [0.115, 1.29], [0.1, 1.24], [0.105, 1.2], [0.105, 1.13], [0.105, 1.06], [0.12, 1.0], [0.09, 0.94], [0.06, 0.89], [0.035, 0.84], [0.0, 0.78]], gate: [0.105, 1.13], perf: '4p', recolhe: [-0.05, 0.78] };
-    const H0 = modelo === 'lumiere_camera' ? 1.05 : 0;
-    return { pts: [[0.077, H0 + 0.228], [0.075, H0 + 0.2], [0.07, H0 + 0.16], [0.07, H0 + 0.1], [0.07, H0 + 0.045], [0.08, H0 + 0.022], [0.1, H0 + 0.012], ...(modelo === 'lumiere_camera' ? [[0.07, H0 + 0.005]] : [[0.13, H0 + 0.006], [0.17, 0.005], [0.21, 0.004]])], gate: [0.07, H0 + 0.1], perf: 'lumiere' };
-  }
   /** desenha o quadro q do rolo r num retângulo (x, y, w, h) do canvas da fita */
-  const tmpQ = document.createElement('canvas'); tmpQ.width = 96; tmpQ.height = 72; const tmpG = tmpQ.getContext('2d');
+  const tmpQ = document.createElement('canvas'); tmpQ.width = 128; tmpQ.height = 96; const tmpG = tmpQ.getContext('2d');
   function quadroNaFita(g, x, y, w, h, r, q, fps, perf) {
     g.fillStyle = '#d9cfb8'; g.fillRect(x, y, w, h);   /* base do filme (positivo, translúcida) */
-    const ix = x + w * 0.14, iw = w * 0.72, iy = y + h * 0.06, ih = h * 0.88;
+    const ix = x + w * 0.14, iw = w * 0.72, iy = y + h * 0.06, ih = h * 0.88, furos = () => {
+      g.fillStyle = '#1b140c'; g.fillRect(x, y + h - 1, w, 1); g.fillStyle = '#120d07';
+      if (perf === 'lumiere') [0.07, 0.93].forEach((fx) => { g.beginPath(); g.arc(x + w * fx, y + h / 2, w * 0.035, 0, TAU); g.fill(); });
+      else for (let k = 0; k < 4; k++) [0.07, 0.93].forEach((fx) => g.fillRect(x + w * fx - w * 0.028, y + (k + 0.28) * h / 4, w * 0.056, h / 4 * 0.45));
+    };
     let ok = false;
+    if (r.virgem && !(r.quadros && r.quadros[q])) { g.fillStyle = r.cor ? '#7d6a5c' : '#8f8b84'; g.fillRect(x, y, w, h); g.fillStyle = r.cor ? '#8a7566' : '#a09c94'; g.fillRect(ix, iy, iw, ih); furos(); return true; }   /* [376ª] trecho ainda não filmado: só a emulsão */
     try {
-      if (r.quadros && r.quadros.length) { const im = FT_IMG.get(r.quadros[q % r.quadros.length]); if (im && im.complete && im.naturalWidth) { tmpG.drawImage(im, 0, 0, 96, 72); ok = true; } else carregarImg(r.quadros[q % r.quadros.length]); }
-      else if (r.ponta && q / fps < r.ponta) { contagem(tmpG, 96, 72, q / fps); ok = true; }
-      else { (FILMES[r.filme] || FILMES.saida).desenhar(tmpG, 96, 72, q / fps - (r.ponta || 0)); ok = true; }
+      if (r.quadros && r.quadros.length) { const im = FT_IMG.get(r.quadros[q % r.quadros.length]); if (im && im.complete && im.naturalWidth) { tmpG.drawImage(im, 0, 0, 128, 96); ok = true; } else carregarImg(r.quadros[q % r.quadros.length]); }
+      else if (r.ponta && q / fps < r.ponta) { contagem(tmpG, 128, 96, q / fps); ok = true; }
+      else { (FILMES[r.filme] || FILMES.saida).desenhar(tmpG, 128, 96, q / fps - (r.ponta || 0)); ok = true; }
     } catch (e) { ok = false; }
-    if (ok) { g.save(); try { g.filter = 'sepia(0.85) contrast(1.05)'; } catch (e) { /* sem filtro */ } g.drawImage(tmpQ, ix, iy, iw, ih); g.restore(); } else { g.fillStyle = '#6b604d'; g.fillRect(ix, iy, iw, ih); }
-    g.fillStyle = '#1b140c'; g.fillRect(x, y + h - 1, w, 1);   /* linha entre quadros */
-    g.fillStyle = '#120d07';
-    if (perf === 'lumiere') [0.07, 0.93].forEach((fx) => { g.beginPath(); g.arc(x + w * fx, y + h / 2, w * 0.035, 0, TAU); g.fill(); });
-    else for (let k = 0; k < 4; k++) [0.07, 0.93].forEach((fx) => g.fillRect(x + w * fx - w * 0.028, y + (k + 0.28) * h / 4, w * 0.056, h / 4 * 0.45));
+    if (ok) { g.save(); if (!r.cor) try { g.filter = 'sepia(0.85) contrast(1.05)'; } catch (e) { /* sem filtro */ } g.drawImage(tmpQ, ix, iy, iw, ih); g.restore(); } else { g.fillStyle = '#6b604d'; g.fillRect(ix, iy, iw, ih); }
+    furos();
+    return ok || !(r.quadros && r.quadros.length);   /* [375ª E] imagem do rolo do Diretor ainda carregando: tenta de novo no próximo quadro */
   }
   const FT_IMG = new Map(); function carregarImg(url) { if (FT_IMG.has(url)) return; const im = new Image(); im.src = url; FT_IMG.set(url, im); if (FT_IMG.size > 300) FT_IMG.delete(FT_IMG.keys().next().value); }
-  function montarFita(g, o, r, T) {
-    const modelo = OD.modeloDe(o), cm = caminhoFita(modelo), P0 = cm.pts.map(([z, y]) => new T.Vector3(0, y, z));
-    const curva = new T.CatmullRomCurve3(P0, false, 'centripetal'), n = 90, pts = curva.getSpacedPoints(n), L = curva.getLength(), passoQ = PASSO_LUMIERE;
-    /* posição da janela ao longo da fita */
-    let sGate = 0, best = 1e9; pts.forEach((p, i) => { const d = Math.hypot(p.y - cm.gate[1], p.z - cm.gate[0]); if (d < best) { best = d; sGate = i / n * L; } });
-    const pos = [], uv = [], idx = [], larg = 0.035;
-    pts.forEach((p, i) => { const sv = i / n * L / passoQ / N_FT; pos.push(-larg / 2, p.y, p.z, larg / 2, p.y, p.z); uv.push(0, sv, 1, sv); if (i < n) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } });
-    const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
-    const rh = 36, cw = 64, cv = document.createElement('canvas'); cv.width = cw; cv.height = rh * N_FT; const g2 = cv.getContext('2d');
-    const tex = new T.CanvasTexture(cv); tex.wrapS = T.ClampToEdgeWrapping; tex.wrapT = T.RepeatWrapping; if (T.SRGBColorSpace) tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 4;
-    const mat = new T.MeshBasicMaterial({ map: tex, side: T.DoubleSide });
-    const mesh = new T.Mesh(geo, mat); mesh.name = 'fita316'; mesh.userData.naoPick = true; mesh.raycast = () => {};
-    /* janela iluminada (atrás do quadro, do lado da lâmpada) */
-    const luz = new T.Mesh(new T.PlaneGeometry(0.03, 0.022), new T.MeshBasicMaterial({ color: 0xfff1c4, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false })); luz.position.set(0, cm.gate[1], cm.gate[0] - 0.004); luz.raycast = () => {};
-    const grp = new T.Group(); grp.name = 'fita316-grupo'; grp.add(mesh); grp.add(luz); g.add(grp);
-    const F = { grp, mesh, mat, tex, cv, g2, rh, cw, sGate, passo: passoQ, comp: L, perf: cm.perf, linhas: new Map(), g, luz, chave: JSON.stringify([r.filme, r.metros, (r.quadros || []).length, modelo]) };
-    return F;
-  }
-  /** garante que as filas da tira em volta da janela têm os quadros certos (a janela vê o quadro qn) */
-  function encherFita(F, r, qn, fps) {
-    const visiveis = Math.ceil(F.comp / F.passo) + 2, qs = quadrosDo(r), atras = Math.ceil(F.sGate / F.passo) + 1, frente = visiveis - atras + 1;
-    let mudou = false;
-    for (let f = qn - frente; f <= qn + atras; f++) {
-      const fila = ((-f % N_FT) + N_FT) % N_FT; if (F.linhas.get(fila) === f) continue; F.linhas.set(fila, f); mudou = true;
-      const y = F.cv.height - (fila + 1) * F.rh;
-      if (f < 0 || f >= qs) { F.g2.fillStyle = f < 0 ? '#2b2116' : '#1c140c'; F.g2.fillRect(0, y, F.cw, F.rh); F.g2.fillStyle = '#0d0905'; [0.07, 0.93].forEach((fx) => F.g2.fillRect(F.cw * fx - 2, y + F.rh * 0.3, 4, F.rh * 0.4)); continue; }   /* ponta (líder) */
-      quadroNaFita(F.g2, 0, y, F.cw, F.rh, r, f, fps, F.perf);
-    }
-    if (mudou) F.tex.needsUpdate = true;
-  }
-  function fitas(dt, eng) {
-    const T = eng.THREE;
-    const vivos = new Set();
-    lista.forEach((g) => {
-      const o = g.userData.objRef; if (!o || !g.parent) return; const r = roloDe(o.rolo ? o : null); if (!r) return;
-      vivos.add(o.id);
-      let F = FT.get(o.id); const chave = JSON.stringify([r.filme, r.metros, (r.quadros || []).length, OD.modeloDe(o)]);
-      if (F && (F.g !== g || !F.grp.parent || F.chave !== chave)) { tirarFita(o.id); F = null; }
-      if (!F) { F = montarFita(g, o, r, T); FT.set(o.id, F); }
-      const st = PJ.get(o.id), fps = +o.cineFps || r.fps || 16, ligado = !!o.ligado, dur = quadrosDo(r) / fps;
-      if (ligado && OD.modeloDe(o) === 'lumiere_camera') { F.tCam = Math.min(dur, (F.tCam || 0) + Math.min(0.1, dt || 0.016)); }
-      const t = st ? Math.min(st.t, dur) : (OD.modeloDe(o) === 'lumiere_camera' && ligado ? F.tCam : 0); if (!ligado) F.tCam = 0;
-      const fq = t * fps, qn = Math.floor(fq), fase = fq - qn, puxa = ligado && fase < 0.25 && t < dur ? (1 - Math.cos(fase / 0.25 * Math.PI)) / 2 : 1;
-      const posF = qn - 1 + puxa;   /* em quadros: o quadro qn chega na janela no fim da puxada */
-      encherFita(F, r, qn, fps);
-      F.tex.offset.y = (((-posF - F.sGate / F.passo + 0.5) / N_FT) % 1 + 1) % 1;
-      F.luz.material.opacity = ligado && OD.modeloDe(o) !== 'lumiere_camera' ? (puxa < 1 ? 0.15 : 0.85) : 0;
-      /* filme enrolado: a bobina de cima esvazia, a de baixo enche */
-      const frac = dur > 0 ? Math.min(1, t / dur) : 0;
-      if (F.fracAnt !== frac) { F.fracAnt = frac; g.traverse((x) => { const a = x.userData && x.userData.filmeAnel316; if (!a) return; const k = a.papel === 'rec' ? Math.sqrt(Math.max(0.0001, frac)) : Math.sqrt(Math.max(0.0025, 1 - frac)); const R = Math.sqrt(a.Ri * a.Ri + (a.Re * a.Re - a.Ri * a.Ri) * k * k); x.scale.set(1, R / a.Re, R / a.Re); x.visible = R > a.Ri * 1.08; }); }
-    });
-    FT.forEach((F, id) => { if (!vivos.has(id)) tirarFita(id); });
-  }
-  function tirarFita(id) { const F = FT.get(id); if (!F) return; if (F.grp.parent) F.grp.parent.remove(F.grp); F.mesh.geometry.dispose(); F.mat.dispose(); F.tex.dispose(); F.luz.geometry.dispose(); F.luz.material.dispose(); FT.delete(id); }
-  (function gancho() { const E = window.EnvironmentTimeSystem; if (!E || !E.porQuadro) { setTimeout(gancho, 400); return; } if (E._cine314) return; E._cine314 = true; E.porQuadro.push((dt, view, eng) => { const en = eng || (view && view._engine); try { passo(dt, view, en); } catch (er) { /* ignora */ } try { if (en && en.THREE && en._group) fitas(dt, en); } catch (er) { console.warn('[316ª] fita', er); } }); })();
-  /* desligar e ligar de novo = rebobinar (a projeção recomeça do início) */
-  (function rebobinar() { setInterval(() => { PJ.forEach((st, id) => { const g = lista.find((x) => x.userData.objRef && x.userData.objRef.id === id); if (!g || !g.userData.objRef.ligado) limpar(id); }); }, 500); })();
-
   /* ═════════ TROCAR O ROLO (mão) ═════════ */
+  const modeloDoRolo = (r) => (r.virgem && ROLOS[r.mod] ? r.mod : r.quadros ? 'diretor' : (Object.keys(ROLOS).find((k) => ROLOS[k].filme === r.filme && ROLOS[k].metros === r.metros) || 'diretor'));
   function gravarObj(o, patch) { if (CC.gravarObj) CC.gravarObj(o, patch); else Object.assign(o, patch); }
   (function ganchos() {
     const I = window.Interacao, M = window.MaoItens;
@@ -395,11 +297,28 @@
       const o = m.obj; if (!o || o.tipo !== 'cinematografo' || m.dist > 2.5 || (m.parte !== 'rolo' && m.parte !== 'recolhe') || M.segurando()) return null;
       const r = roloDe(o.rolo ? o : null); if (!r) return { rotulo: 'carretel vazio (traga um rolo de filme na mão)', executar: () => toast('🎞️ O carretel está vazio: pegue um rolo de filme (E) e mire o cinematógrafo.') };
       return { rotulo: 'tirar o rolo "' + nomeRolo(r) + '"', executar: () => {
-        const V = window.View3D; const modelo = r.quadros ? 'diretor' : (Object.keys(ROLOS).find((k) => ROLOS[k].filme === r.filme && ROLOS[k].metros === r.metros) || 'diretor');
+        const V = window.View3D; const modelo = modeloDoRolo(r); delete r.origem376;
         gravarObj(o, { rolo: null, ligado: false }); limpar(o.id);
         M.segurar(V, 'rolo-filme', { modelo, rolo: r, nome: 'Rolo — ' + nomeRolo(r) });
       } };
     } });
+    /* [376ª] rebobinar, filmar e trocar a função do aparelho pela tecla E */
+    I.registrar({ id: 'cinema-376', prioridade: 34, alvo(m) {
+      const o = m.obj; if (!o || o.tipo !== 'cinematografo' || m.dist > 2.8 || m.parte === 'rolo' && !roloDe(o.rolo ? o : null)) return null; const r = roloDe(o.rolo ? o : null), filma = modoDe(o) === 'filmar', X = window.Cinema375, e = X && X.estado(o.id), M = e && e.mov, segura = M_ => M_ && M_.segurando && M_.segurando(); if (segura(window.MaoItens)) return null;
+      const reb = { rotulo: 'rebobinar o filme', executar: () => { if (!X.rebobinar(o)) toast('O filme já está no começo.'); } };
+      if (M && M.reb) return { rotulo: 'parar de rebobinar', executar: () => X.rebobinar(o) };
+      if (m.parte === 'lente' && OD.modeloDe(o) !== 'lumiere_camera') return { rotulo: filma ? 'usar para projetar (acender a lâmpada)' : 'usar para filmar (apagar a lâmpada)', executar: () => { gravarObj(o, { cineModo376: filma ? null : 'filmar', ligado: false }); toast(filma ? '🎞️ Agora o aparelho projeta.' : '🎥 Agora o aparelho filma o que estiver na frente da objetiva. Use um filme virgem.'); } };
+      if (r && M && M.fim && !filma) return reb;
+      if (m.parte === 'manivela' && !o.ligado && r && M && M.q >= 1) return reb;
+      if (filma) {
+        if (o.ligado) return { rotulo: 'parar de filmar', executar: () => gravarObj(o, { ligado: false }) };
+        if (!r || !r.virgem) return { rotulo: r ? 'trocar por um filme virgem de 17 m' : 'pôr um filme virgem de 17 m', executar: () => { gravarObj(o, { rolo: novoNoAparelho(Object.assign({ nome: NOME_VIRGEM.virgem_17m }, ROLOS.virgem_17m)), cineFps: null }); toast('🎞️ Filme virgem no aparelho: E começa a filmar.' + (r ? ' O rolo "' + nomeRolo(r) + '" foi para a sua mão.' : '')); if (r) setTimeout(() => { try { M_.segurar(window.View3D, 'rolo-filme', { modelo: modeloDoRolo(r), rolo: r, nome: 'Rolo — ' + nomeRolo(r) }); } catch (e2) { /* ignora */ } }, 60); } };
+        if ((r.quadros || []).length >= capacidade(r)) return M && M.q >= 1 ? reb : { rotulo: 'filme todo usado (tire o rolo ou use um projetor)', executar: () => toast('🎞️ Este rolo já foi todo filmado. Mire o carretel e aperte E para tirá-lo; depois carregue num projetor.') };
+        return { rotulo: (r.quadros || []).length ? 'continuar a filmar' : 'filmar (girar a manivela)', executar: () => gravarObj(o, { ligado: true }) };
+      }
+      if (m.parte === 'manivela') return { rotulo: o.ligado ? 'parar a manivela' : 'girar a manivela (projetar)', executar: () => gravarObj(o, { ligado: !o.ligado }) };
+      return null;
+    } }); const M_ = M;
     M.registrarAlvos((view, tipo, mao) => {
       if (tipo !== 'rolo-filme' || !mao) return [];
       const eng = view._engine, T = eng && eng.THREE, cam = view._camera; if (!T || !cam) return [];
@@ -410,9 +329,9 @@
         const w = new T.Vector3(); (car || g).getWorldPosition(w);
         out.push({ w, q: new T.Quaternion(), livre: true, rotulo: o.nome || 'cinematógrafo', acao: '🎞️ Carregar o rolo no ' + (o.nome || 'cinematógrafo'), encaixar: (dados) => {
           const novo = roloDe(dados); if (!novo) return; const antigo = roloDe(o.rolo ? o : null);
-          gravarObj(o, { rolo: JSON.parse(JSON.stringify(novo)) }); limpar(o.id);
+          gravarObj(o, { rolo: novoNoAparelho(novo) }); limpar(o.id);
           toast('🎞️ Rolo "' + nomeRolo(novo) + '" carregado' + (antigo ? ' — o anterior veio para a mão' : '') + '. E no aparelho liga a projeção.');
-          if (antigo) setTimeout(() => { try { M.segurar(view, 'rolo-filme', { modelo: antigo.quadros ? 'diretor' : (Object.keys(ROLOS).find((k) => ROLOS[k].filme === antigo.filme) || 'diretor'), rolo: antigo, nome: 'Rolo — ' + nomeRolo(antigo) }); } catch (e) { /* ignora */ } }, 60);
+          if (antigo) setTimeout(() => { try { M.segurar(view, 'rolo-filme', { modelo: modeloDoRolo(antigo), rolo: antigo, nome: 'Rolo — ' + nomeRolo(antigo) }); } catch (e) { /* ignora */ } }, 60);
         } });
       });
       return out;
@@ -420,28 +339,50 @@
   })();
 
   /* ═════════ O DIRETOR PRODUZ ROLOS ═════════ */
-  async function gerarRoloDoDiretor(botao) {
-    const C = window.CinemaTour, CD = window.CinemaDiretor, V = window.View3D;
+  /* [375ª E] "O rolo que pode ser gerado no 'Editor de vídeo' deve poder ser utilizável no Cinematógrafo, com as devidas adaptações para
+     desempenho (resolução, taxa de quadros etc)": o botão 🎞️ Rolo abre as opções (resolução, quadros/s, trecho, qualidade), com o tamanho
+     estimado; o rolo vem para a mão e/ou fica guardado em "Meus rolos" (campo "Carregar rolo", em qualquer mapa). */
+  async function gerarRoloDoDiretor(botao, opc) {
+    const C = window.CinemaTour, CD = window.CinemaDiretor, V = window.View3D, o = Object.assign({ w: 192, h: 144, fps: 16, ini: 0, seg: 12, q: 0.62, mao: true, guardar: true }, opc || {});
     if (!C || !CD || !CD.renderMini || !V || !V._engine) { toast('Abra o 3D e o 🎬 Diretor para fazer um rolo.', 'warn'); return null; }
     const F = C.filmeAtual && C.filmeAtual(); const T = F ? C.duracao(F) : 0;
     if (!T) { toast('O filme do Diretor está vazio: acrescente tomadas primeiro.', 'warn'); return null; }
-    const fps = 16, dur = Math.min(T, 12), n = Math.max(1, Math.round(dur * fps)), W = 160, H = 120, quadros = [];
+    const fps = o.fps, dur = Math.min(Math.max(0.5, T - o.ini), o.seg), n = Math.max(1, Math.round(dur * fps)), W = o.w, H = o.h, quadros = []; let bytes = 0;
     const rot0 = botao ? botao.textContent : '';
     for (let i = 0; i < n; i++) {
-      const p = C.poseFilme(F, i / fps); if (!p) break;
+      if (o.parar && o.parar()) break; const p = C.poseFilme(F, o.ini + i / fps); if (!p) break;
       const cv = CD.renderMini(p, W, H); if (!cv) break;
       try { if (p.over && C.desenharOver) C.desenharOver(cv.getContext('2d'), W, H, p.over, false); } catch (e) { /* ignora */ }
-      quadros.push(cv.toDataURL('image/jpeg', 0.62));
-      if (botao) botao.textContent = '🎞️ ' + Math.round((i + 1) / n * 100) + '%';
-      if (i % 4 === 3) await new Promise((r) => requestAnimationFrame(() => r()));
+      const u = cv.toDataURL('image/jpeg', o.q); bytes += u.length; quadros.push(u);
+      if (botao) botao.textContent = '🎞️ ' + Math.round((i + 1) / n * 100) + '%'; if (o.prog) o.prog(i + 1, n, bytes);
+      if (i % 2 === 1) await new Promise((r) => requestAnimationFrame(() => r()));
     }
     if (botao) botao.textContent = rot0;
     if (!quadros.length) { toast('Não consegui renderizar os quadros (o 3D está aberto?).', 'error'); return null; }
-    const nome = (F.nome || 'Filme do Diretor') + ' — ' + new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-    const rolo_ = { filme: 'diretor', nome, fps, quadros, metros: +(quadros.length * PASSO_4P).toFixed(2), cor: true };
-    const ok = window.MaoItens && MaoItens.segurar(V, 'rolo-filme', { modelo: 'diretor', rolo: rolo_, nome: 'Rolo — ' + nome });
-    toast(ok ? '🎞️ Rolo pronto (' + quadros.length + ' quadros, ' + rolo_.metros.toFixed(2).replace('.', ',') + ' m) — está na mão: E deixa no cenário; mire um cinematógrafo e E para carregar.' : '🎞️ Rolo pronto.');
+    const nome = o.nome || (F.nome || 'Filme do Diretor') + ' — ' + new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    const rolo_ = { filme: 'diretor', nome, fps, quadros, metros: +(quadros.length * PASSO_4P).toFixed(2), cor: true, perf: '4p' };
+    if (o.guardar) { await lerMeus(); MEUS.unshift(rolo_); if (MEUS.length > 12) MEUS.length = 12; await gravarMeus(); }
+    const ok = o.mao && window.MaoItens && MaoItens.segurar(V, 'rolo-filme', { modelo: 'diretor', rolo: rolo_, nome: 'Rolo — ' + nome });
+    toast('🎞️ Rolo pronto: ' + quadros.length + ' quadros, ' + rolo_.metros.toFixed(2).replace('.', ',') + ' m, ' + Math.round(bytes / 1024) + ' KB.' + (ok ? ' Está na mão: E deixa no cenário; mirando um cinematógrafo, E carrega.' : '') + (o.guardar ? ' Também está em "Carregar rolo" › Meus rolos.' : ''));
     return rolo_;
+  }
+  const RES375 = [['128x96', '128 × 96 (muito leve)'], ['192x144', '192 × 144 (recomendada)'], ['256x192', '256 × 192'], ['320x240', '320 × 240 (mais pesada)']];
+  function dialogoRolo() {
+    const C = window.CinemaTour, F = C && C.filmeAtual && C.filmeAtual(), T = F ? C.duracao(F) : 0; if (!T) { toast('O filme do Diretor está vazio: acrescente tomadas primeiro.', 'warn'); return; }
+    const a = document.getElementById('rolo375'); if (a) a.remove(); let P = {}; try { P = JSON.parse(localStorage.getItem('rolo375') || '{}'); } catch (e) { P = {}; }
+    const el = document.createElement('div'); el.id = 'rolo375'; el.className = 'cineE'; el.style.width = 'min(440px,94vw)'; estudoCss(); const L = (r, c) => '<label style="display:flex;justify-content:space-between;gap:10px;align-items:center;margin:6px 0"><span>' + r + '</span>' + c + '</label>', S = (k, v, ops) => '<select data-k="' + k + '">' + ops.map(([x, t]) => '<option value="' + x + '"' + (String(v) === String(x) ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>';
+    el.innerHTML = '<div class="cab"><b>🎞️ Fazer um rolo para o Cinematógrafo</b><button data-x>✕</button></div><div style="padding:10px 14px">'
+      + L('Nome', '<input data-k="nome" style="flex:1;background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:6px;padding:4px 6px" value="' + esc(F.nome || 'Filme do Diretor') + '">') + L('Resolução', S('res', P.res || '192x144', RES375)) + L('Quadros por segundo', S('fps', P.fps || 16, [[8, '8 (leve, aos saltos)'], [12, '12'], [16, '16 (cinema mudo)'], [24, '24 (cinema sonoro)']]))
+      + L('Começar em (s)', '<input type="number" data-k="ini" min="0" max="' + Math.max(0, T - 0.5).toFixed(1) + '" step="0.5" value="0" style="width:80px;background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:6px;padding:4px 6px">') + L('Duração (s)', '<input type="number" data-k="seg" min="1" max="60" step="1" value="' + Math.min(+P.seg || 12, Math.ceil(T)) + '" style="width:80px;background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:6px;padding:4px 6px">') + L('Qualidade das imagens', S('q', P.q || 0.62, [[0.45, 'Leve'], [0.62, 'Boa'], [0.8, 'Alta']]))
+      + L('Pegar o rolo na mão', '<input type="checkbox" data-k="mao"' + (P.mao === false ? '' : ' checked') + '>') + L('Guardar em "Meus rolos" (campo Carregar rolo)', '<input type="checkbox" data-k="guardar"' + (P.guardar === false ? '' : ' checked') + '>')
+      + '<div data-est style="font-size:12px;opacity:.85;margin:8px 0"></div><div style="height:6px;background:#1e293b;border-radius:4px;overflow:hidden" hidden data-bar><i style="display:block;height:100%;width:0;background:#38bdf8"></i></div><div style="display:flex;gap:8px;margin-top:10px"><button data-ir>🎞️ Fazer o rolo</button><button data-ger>🗂️ Meus rolos</button></div><div data-lst style="margin-top:8px;font-size:12px"></div></div>';
+    document.body.appendChild(el); try { if (window.JanelaArrastavel) JanelaArrastavel.ligar(el, el.querySelector('.cab')); } catch (e) { /* ignora */ } let para = false, fazendo = false;
+    const k = (n) => el.querySelector('[data-k="' + n + '"]'), le = () => { const [w, h] = k('res').value.split('x').map(Number); return { nome: k('nome').value.trim() || 'Rolo', w, h, fps: +k('fps').value, ini: Math.max(0, Math.min(T - 0.5, +k('ini').value || 0)), seg: Math.max(1, Math.min(60, +k('seg').value || 12)), q: +k('q').value, mao: k('mao').checked, guardar: k('guardar').checked }; };
+    const est = () => { const v = le(), s = Math.min(v.seg, T - v.ini), n = Math.round(s * v.fps), kb = n * v.w * v.h * (v.q > 0.7 ? 0.17 : v.q > 0.5 ? 0.115 : 0.085) / 1024 * 1.33; el.querySelector('[data-est]').textContent = 'O filme do Diretor tem ' + T.toFixed(1).replace('.', ',') + ' s. Este rolo: ' + n + ' quadros, ' + (n * PASSO_4P).toFixed(2).replace('.', ',') + ' m, cerca de ' + (kb < 1000 ? Math.round(kb) + ' KB' : (kb / 1024).toFixed(1).replace('.', ',') + ' MB') + ' guardados no mapa.' + (kb > 6000 ? ' ⚠️ Pesado: diminua a resolução, os quadros/s ou a duração.' : ''); }; est(); el.addEventListener('input', est); el.addEventListener('keydown', (e) => e.stopPropagation());
+    const fechar = () => { para = true; el.remove(); }; el.querySelector('[data-x]').onclick = fechar;
+    el.querySelector('[data-ir]').onclick = async () => { if (fazendo) { para = true; return; } const v = le(); try { localStorage.setItem('rolo375', JSON.stringify({ res: k('res').value, fps: v.fps, seg: v.seg, q: v.q, mao: v.mao, guardar: v.guardar })); } catch (e) { /* ignora */ } fazendo = true; para = false; const b = el.querySelector('[data-ir]'), bar = el.querySelector('[data-bar]'); b.textContent = '⏹ Parar aqui'; bar.hidden = false; const r = await gerarRoloDoDiretor(null, Object.assign(v, { parar: () => para, prog: (i, n) => { bar.firstChild.style.width = (i / n * 100) + '%'; } })); fazendo = false; if (r && el.isConnected) el.remove(); else if (el.isConnected) b.textContent = '🎞️ Fazer o rolo'; };
+    const lst = el.querySelector('[data-lst]'), ger = async () => { await lerMeus(); lst.innerHTML = MEUS.length ? MEUS.map((r, i) => '<div style="display:flex;gap:6px;align-items:center;margin:3px 0"><img alt="" src="' + esc(r.quadros[Math.floor(r.quadros.length / 3)]) + '" style="width:48px;border-radius:3px"><span style="flex:1">' + esc(r.nome) + ' (' + resumoRolo(r) + ')</span><button data-pega="' + i + '">Pegar</button><button data-tira="' + i + '" title="Tirar de Meus rolos">🗑️</button></div>').join('') : 'Nenhum rolo guardado ainda.'; }; el.querySelector('[data-ger]').onclick = ger;
+    lst.addEventListener('click', async (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.pega) { const r = MEUS[+b.dataset.pega]; if (window.MaoItens && MaoItens.segurar(window.View3D, 'rolo-filme', { modelo: 'diretor', rolo: r, nome: 'Rolo — ' + r.nome })) { toast('🎞️ "' + r.nome + '" está na mão.'); el.remove(); } } else if (b.dataset.tira) { if (b.dataset.certeza) { MEUS.splice(+b.dataset.tira, 1); await gravarMeus(); ger(); } else { b.dataset.certeza = 1; b.textContent = 'Tirar mesmo?'; } } });
   }
   (function diretor() {
     const CD = window.CinemaDiretor; if (!CD || !CD.abrir) { setTimeout(diretor, 800); return; } if (CD.abrir._rolo314) return;
@@ -450,7 +391,7 @@
       const r = a0.apply(this, arguments);
       try {
         const jan = document.querySelector('.cinDir'), ref = jan && jan.querySelector('[data-d="render"]');
-        if (ref && !jan.querySelector('[data-rolo314]')) { const b = document.createElement('button'); b.type = 'button'; b.dataset.rolo314 = '1'; b.textContent = '🎞️ Rolo'; b.title = 'Fazer um rolo de filme para o cinematógrafo com este filme (até 12 s a 16 quadros/s) — o rolo vem para a mão e pode ser deixado no cenário'; b.addEventListener('click', (e) => { e.stopPropagation(); if (b.disabled) return; b.disabled = true; gerarRoloDoDiretor(b).finally(() => { b.disabled = false; }); }); ref.parentElement.insertBefore(b, ref); }
+        if (ref && !jan.querySelector('[data-rolo314]')) { const b = document.createElement('button'); b.type = 'button'; b.dataset.rolo314 = '1'; b.textContent = '🎞️ Rolo'; b.title = 'Fazer um rolo de filme para o cinematógrafo com este filme: escolha a resolução, os quadros por segundo e o trecho'; b.addEventListener('click', (e) => { e.stopPropagation(); dialogoRolo(); }); ref.parentElement.insertBefore(b, ref); }
       } catch (e) { /* ignora */ }
       return r;
     };
@@ -481,7 +422,7 @@
       + '<canvas width="920" height="400"></canvas>'
       + '<div class="ctl"><label>Quadros/s <input type="range" min="1" max="24" value="16" data-a="fps"> <span data-v="fps">16</span></label>'
       + '<label>Câmera lenta <select data-a="lento"><option value="1">tempo real</option><option value="4">×1/4</option><option value="16" selected>×1/16</option><option value="64">×1/64</option></select></label>'
-      + '<label>Filme <select data-a="filme">' + Object.keys(ROLOS).map((k) => '<option value="' + k + '">' + esc(FILMES[ROLOS[k].filme].nome) + '</option>').join('') + '</select></label>'
+      + '<label>Filme <select data-a="filme">' + Object.keys(ROLOS).filter((k) => !ROLOS[k].virgem).map((k) => '<option value="' + k + '">' + esc(FILMES[ROLOS[k].filme].nome) + '</option>').join('') + '</select></label>'
       + '<button data-a="pausa">⏸</button><button data-a="zerar">⟲ Zerar</button><button data-a="rot">▶ Roteiro guiado</button></div>'
       + '<div class="rot" data-rot hidden></div>'
       + '<div class="ctl abas"><button data-aba="como" class="on">⚙️ Como funciona</button><button data-aba="metros">📏 Metros × segundos</button><button data-aba="lumiere">🎬 Os Lumière e o primeiro filme</button><button data-a="m3d" title="Os modelos do catálogo em 3D, funcionando">🧊 Modelo 3D</button></div><div class="txt" data-txt></div>';
@@ -498,7 +439,7 @@
     };
     const txt = el.querySelector('[data-txt]');
     const calc = () => { const m = +(el.querySelector('[data-a="m"]') || {}).value || 0, q = +(el.querySelector('[data-a="q"]') || {}).value || 16, n = Math.round(m / 0.019), s = n / q; const b = el.querySelector('[data-v="calc"]'); if (b) b.textContent = n + ' quadros = ' + (s < 120 ? s.toFixed(1).replace('.', ',') + ' s' : fmtT(s) + ' min'); };
-    const aba = (k) => { el.querySelectorAll('[data-aba]').forEach((b) => b.classList.toggle('on', b.dataset.aba === k)); txt.innerHTML = TXT[k]; if (k === 'metros') { txt.querySelectorAll('input').forEach((i) => i.addEventListener('input', calc)); calc(); } };
+    const aba = (k) => { el.querySelectorAll('[data-aba]').forEach((b) => b.classList.toggle('on', b.dataset.aba === k)); Estudo320.guardarAba(txt, k, () => { txt.innerHTML = TXT[k]; if (k === 'metros') { txt.querySelectorAll('input').forEach((i) => i.addEventListener('input', calc)); calc(); } }); };   /* [375ª H] a aba volta como ficou */
     el.querySelectorAll('[data-aba]').forEach((b) => { b.onclick = () => aba(b.dataset.aba); }); aba(o.aba || 'como');
     el.querySelector('[data-a="fps"]').oninput = (e) => { st.fps = +e.target.value; el.querySelector('[data-v="fps"]').textContent = st.fps; };
     el.querySelector('[data-a="lento"]').onchange = (e) => { st.lento = +e.target.value; };
@@ -507,8 +448,8 @@
     el.querySelector('[data-a="zerar"]').onclick = () => { st.t = 0; };
     el.querySelector('[data-a="voz"]').onchange = (e) => { st.voz = e.target.checked; if (!st.voz) try { speechSynthesis.cancel(); } catch (er) { /* ignora */ } };
     const rotEl = el.querySelector('[data-rot]');
-    const passoRot = (i) => { clearTimeout(st.tRot); if (i >= ROTEIRO.length) { st.iRot = -1; st.destaque = null; rotEl.hidden = true; return; } st.iRot = i; const R = ROTEIRO[i]; st.destaque = R.parte; rotEl.hidden = false; rotEl.innerHTML = '<b>' + (i + 1) + '/' + ROTEIRO.length + '</b> ' + R.t + ' <button data-a="prox">Próximo ▶</button>'; rotEl.querySelector('[data-a="prox"]').onclick = () => passoRot(i + 1); if (R.parte === 'metros') aba('metros'); if (R.parte === 'lumiere') aba('lumiere'); falar(R.t, st.voz); st.tRot = setTimeout(() => passoRot(i + 1), Math.max(7000, R.t.length * 75)); };
-    el.querySelector('[data-a="rot"]').onclick = () => passoRot(0);
+    const passoRot = (i) => { /* [375ª I] roteiro que pausa e continua (js/roteiro-pausavel-375.js) */ if (i < 0 || i >= ROTEIRO.length) { Roteiro375.cancelar(st); st.iRot = -1; st.destaque = null; rotEl.hidden = true; return; } st.iRot = i; const R = ROTEIRO[i]; st.destaque = R.parte; rotEl.hidden = false; rotEl.innerHTML = '<b>' + (i + 1) + '/' + ROTEIRO.length + '</b> ' + R.t + ' <button data-a="prox">Próximo ▶</button>'; rotEl.querySelector('[data-a="prox"]').onclick = () => passoRot(i + 1); if (R.parte === 'metros') aba('metros'); if (R.parte === 'lumiere') aba('lumiere'); falar(R.t, st.voz); Roteiro375.agendar(st, () => passoRot(i + 1), Math.max(7000, R.t.length * 75)); };
+    Roteiro375.ligar(st, { topo: el.querySelector('[data-a="rot"]'), barra: rotEl, comecar: () => passoRot(0), encerrar: () => passoRot(-1) });
     { const b3 = el.querySelector('[data-a="m3d"]'); if (b3) b3.onclick = () => estudo3D({ modelo: o.obj ? OD.modeloDe(o.obj) : undefined }); }   /* [318ª] */
     if (o.roteiro) setTimeout(() => passoRot(0), 300);
     let raf = 0, t0 = performance.now();
@@ -562,7 +503,7 @@
       const metros = qi * 0.019, seg = qi / st.fps;
       g.fillStyle = '#e2e8f0'; g.font = 'bold 14px system-ui'; g.fillText('quadro ' + qi + '  ·  ' + metros.toFixed(2).replace('.', ',') + ' m de filme  ·  ' + seg.toFixed(2).replace('.', ',') + ' s de filme', 560, H - 70);
       g.font = '12px system-ui'; g.fillStyle = '#94a3b8'; g.fillText('rolo de ' + r.metros + ' m = ' + Math.round(r.metros / 0.019) + ' quadros = ' + fmtT(r.metros / 0.019 / st.fps) + ' a ' + st.fps + ' q/s', 560, H - 50);
-      g.fillText('câmera lenta ×1/' + st.lento + ' — ' + (puxa ? 'a garra PUXA o filme (obturador fechado)' : 'filme PARADO na janela: a imagem aparece'), 560, H - 32);
+      g.fillText('câmera lenta ×1/' + st.lento + ' — ' + (puxa ? 'a garra PUXA o filme (obturador fechado)' : 'filme PARADO na janela: a imagem aparece'), 560, H - 32, W - 572);
       if (dest('metros')) { g.strokeStyle = '#facc15'; g.setLineDash([6, 4]); g.strokeRect(552, H - 88, 360, 64); g.setLineDash([]); }
       raf = requestAnimationFrame(quadro);
     };
@@ -570,7 +511,7 @@
     const tecla = (e) => { if (e.key === 'Escape') { e.stopPropagation(); fechar(); } };
     document.addEventListener('keydown', tecla, true);
     const fechar = () => { el._parar(); el.remove(); if (J === el) J = null; };
-    el._parar = () => { cancelAnimationFrame(raf); clearTimeout(st.tRot); document.removeEventListener('keydown', tecla, true); try { speechSynthesis.cancel(); } catch (e) { /* ignora */ } };
+    el._parar = () => { cancelAnimationFrame(raf); Roteiro375.cancelar(st); document.removeEventListener('keydown', tecla, true); try { speechSynthesis.cancel(); } catch (e) { /* ignora */ } };
     el.querySelector('[data-a="x"]').onclick = fechar;
     return el;
   }
@@ -582,7 +523,7 @@
      Um Engine3D próprio monta o MESMO objeto do catálogo (mesma construção do cenário: Cinématographe projetando, como câmera no tripé e o
      projetor de 35 mm) com uma parede à frente; o filme corre de verdade (as mesmas funções do 3D: projeção, fita, carretéis, manivela) em
      câmera lenta à escolha; órbita, zoom, raio-X (caixa translúcida), nomes das peças e "ver de perto" de cada uma. */
-  const PECAS3D = { lampada: 'Lâmpada e condensador', filme: 'Filme de 35 mm', garra: 'Garra (puxa um quadro)', cruz316: 'Cruz de malta', obturador: 'Obturador', lente: 'Objetiva', manivela: 'Manivela', rolo: 'Carretel / bobina de cima', recolhe: 'Bobina de baixo', saco: 'Saco de pano', ligar: 'Interruptor', lumiere: 'Caixa do Cinématographe', metros: 'Contador de metros' };
+  const PECAS3D = { lampada: 'Lâmpada e condensador', filme: 'Filme de 35 mm', garra: 'Garra (puxa um quadro)', cruz316: 'Cruz de malta', obturador375: 'Obturador', garra375: 'Garra (puxa um quadro)', excentrico375: 'Excêntrico (move a garra)', lente: 'Objetiva', manivela: 'Manivela', rolo: 'Carretel / bobina de cima', recolhe: 'Bobina de baixo', saco: 'Caixa que recebe o filme', engA376: 'Roda da manivela (64 dentes)', engB376: 'Roda do meio (16 e 32 dentes)', eixoObt376: 'Eixo do obturador', eixoV376: 'Eixo vertical (1 volta por quadro)', dentadoA376: 'Rolete de entrada', dentadoB376: 'Rolete de saída', pinoMalta376: 'Pino da cruz de malta', friccao376: 'Embreagem do carretel', ligar: 'Interruptor', lumiere: 'Caixa do Cinématographe', metros: 'Contador de metros' };
   let J3 = null;
   async function estudo3D(opc) {
     const o = opc || {}; if (J3) J3._fechar();
@@ -602,7 +543,7 @@
     const st = { mod: o.modelo || 'lumiere_projetor', lento: 4, lig: true, rx: false, nomes: true, orb: { alvo: null, yaw: 0.9, pitch: 0.35, d: 1.4 }, alvoTo: null, dTo: null, vivo: true, E: null, obj: null, raf: 0 };
     el.querySelector('[data-a="mod"]').value = st.mod;
     J3 = el;
-    const fechar = () => { st.vivo = false; cancelAnimationFrame(st.raf); try { PJ.forEach((_, id) => limpar(id)); } catch (e) { /* ignora */ } try { if (st.E) st.E.dispose(); } catch (e) { /* ignora */ } el.remove(); if (J3 === el) J3 = null; document.removeEventListener('keydown', tecla, true); };
+    const fechar = () => { st.vivo = false; cancelAnimationFrame(st.raf); try { if (st.E && window.Cinema375) Cinema375.encerrar(st.E); } catch (e) { /* ignora */ } try { if (st.E) st.E.dispose(); } catch (e) { /* ignora */ } el.remove(); if (J3 === el) J3 = null; document.removeEventListener('keydown', tecla, true); };
     const tecla = (e) => { if (e.key === 'Escape') { e.stopPropagation(); fechar(); } }; document.addEventListener('keydown', tecla, true);
     el._fechar = fechar; el.querySelector('[data-a="x"]').onclick = fechar;
     if (typeof Engine3D === 'undefined') { info.style.display = 'block'; info.textContent = '3D indisponível.'; return el; }
@@ -615,7 +556,7 @@
       const { mapa, obj } = ObjDocs._cenaDe('cinematografo', st.mod, false, null);
       obj.ligado = st.lig; const b = ROLOS.lumiere_saida || ROLOS[Object.keys(ROLOS)[0]]; if (st.mod !== 'projetor_35mm' || true) obj.rolo = Object.assign({ nome: (FILMES[b.filme] || {}).nome }, b); obj.cineFps = 16;
       mapa.walls = [{ id: 'cine3d-parede', x1: -2.5, y1: 3.2, x2: 2.5, y2: 3.2, height: 2.6, espessura: 0.12, piso: 0 }];
-      try { PJ.forEach((_, id) => limpar(id)); } catch (e) { /* ignora */ }
+      try { if (window.Cinema375) Cinema375.encerrar(E); } catch (e) { /* ignora */ }
       E.setScene(mapa); st.obj = obj; st.raiz = null;
       (E._group ? E._group.children : []).forEach((g) => { if (!st.raiz && g.userData && g.userData.objRef && g.userData.objRef.id === obj.id) st.raiz = g; });
       if (st.raiz) { const bx = new T.Box3().setFromObject(st.raiz); st.orb.alvo = bx.getCenter(new T.Vector3()); st.orb.d = Math.max(0.8, bx.getSize(new T.Vector3()).length() * 1.4); }
@@ -624,9 +565,9 @@
     const raioX = () => { if (!st.raiz) return; st.raiz.traverse((x) => { if (!x.isMesh || !x.material || Array.isArray(x.material)) return; const m = x.material; const mad = m.map && /madeira|ma/.test(String(m.name || '')) || (m.color && m.map && x.userData.parte == null); if (st.rx && !x.userData.mat318 && (mad || (m.map && !m.transparent))) { x.userData.mat318 = m; const c2 = m.clone(); c2.transparent = true; c2.opacity = 0.22; c2.depthWrite = false; x.material = c2; } else if (!st.rx && x.userData.mat318) { x.material.dispose(); x.material = x.userData.mat318; delete x.userData.mat318; } }); };
     const partes = () => { const L = []; if (st.raiz) st.raiz.traverse((x) => { const k = x.userData && x.userData.parte; if (k && PECAS3D[k] && !L.some((y) => y.k === k)) L.push({ k, obj: x }); }); return L; };
     const botoes = () => { const box = el.querySelector('[data-pecas]'); box.innerHTML = ''; rot3.innerHTML = ''; st.rotulos = []; partes().forEach(({ k, obj }) => { const b = document.createElement('button'); b.textContent = '🔍 ' + PECAS3D[k]; b.onclick = () => focar(k, obj); box.appendChild(b); const r = document.createElement('div'); r.textContent = PECAS3D[k]; r.style.cssText = 'position:absolute;transform:translate(-50%,-130%);background:rgba(250,204,21,.92);color:#0f172a;font:11px system-ui;padding:1px 6px;border-radius:9px;white-space:nowrap'; rot3.appendChild(r); st.rotulos.push({ r, obj }); }); };
-    const focar = (k, obj) => { const bx = new T.Box3().setFromObject(obj), c = bx.getCenter(new T.Vector3()), rr = Math.max(0.03, bx.getSize(new T.Vector3()).length() / 2); st.alvoTo = c; st.dTo = Math.max(0.12, rr * 4); const R = ROTEIRO.find((x) => x.parte === k); info.style.display = 'block'; info.innerHTML = '<b>' + esc(PECAS3D[k]) + '</b>' + (R ? '<br>' + esc(R.t) : ''); if (!st.rx && /lumiere|projetor/.test(st.mod) && ['garra', 'cruz316', 'obturador', 'filme', 'lampada'].indexOf(k) >= 0) { st.rx = true; el.querySelector('[data-a="rx"]').checked = true; raioX(); } };
+    const focar = (k, obj) => { const bx = new T.Box3().setFromObject(obj), c = bx.getCenter(new T.Vector3()), rr = Math.max(0.03, bx.getSize(new T.Vector3()).length() / 2); st.alvoTo = c; st.dTo = Math.max(0.12, rr * 4); const R = ROTEIRO.find((x) => x.parte === k.replace('375', '')); info.style.display = 'block'; info.innerHTML = '<b>' + esc(PECAS3D[k]) + '</b>' + (R ? '<br>' + esc(R.t) : ''); if (!st.rx && /lumiere|projetor/.test(st.mod) && ['garra', 'cruz316', 'obturador', 'filme', 'lampada'].indexOf(k) >= 0) { st.rx = true; el.querySelector('[data-a="rx"]').checked = true; raioX(); } };
     el.querySelector('[data-a="geral"]').onclick = () => { if (st.raiz) { const bx = new T.Box3().setFromObject(st.raiz); st.alvoTo = bx.getCenter(new T.Vector3()); st.dTo = Math.max(0.8, bx.getSize(new T.Vector3()).length() * 1.4); } info.style.display = 'none'; };
-    el.querySelector('[data-a="mod"]').onchange = (e) => { st.mod = e.target.value; montar(); };
+    el.querySelector('[data-a="mod"]').onchange = (e) => { st.mod = e.target.value; st.alvoTo = null; st.dTo = null; info.style.display = 'none'; montar(); };   /* [375ª E] o zoom pedido para uma peça do modelo anterior punha a câmera dentro do novo */
     el.querySelector('[data-a="lig"]').onchange = (e) => { st.lig = e.target.checked; montar(); };
     el.querySelector('[data-a="lento"]').onchange = (e) => { st.lento = +e.target.value || 1; };
     el.querySelector('[data-a="rx"]').onchange = (e) => { st.rx = e.target.checked; raioX(); };
@@ -643,7 +584,7 @@
       if (!st.vivo) return; const ag = performance.now(), dt = Math.min(0.1, (ag - t0) / 1000) / st.lento; t0 = ag;
       const w = palco.clientWidth, h = palco.clientHeight; try { if (h > 0 && Math.abs(E.camera3.aspect - w / h) > 1e-3) { E.camera3.aspect = w / h; E.camera3.updateProjectionMatrix(); } } catch (e) { /* ignora */ }   /* o renderizador é COMPARTILHADO (cada janela tem o seu alvo, do tamanho do próprio canvas): aqui só a proporção da câmera */
       /* o mesmo quadro do cenário: projeção, fita, carretéis; manivela/carretéis giram pelo odGira */
-      try { passo(dt, null, E); fitas(dt, E); } catch (e) { /* ignora */ }
+      try { Cinema375.passo(dt, null, E); Cinema375.fitas(dt, E); } catch (e) { /* ignora */ }
       if (st.raiz && st.lig) st.raiz.traverse((x) => { const gi = x.userData && x.userData.odGira; if (gi) x.rotation[gi.eixo || 'y'] += (gi.vel || 1) * dt; });
       const O = st.orb; if (O.alvo) { if (st.alvoTo) O.alvo.lerp(st.alvoTo, 0.12); if (st.dTo) O.d += (st.dTo - O.d) * 0.12; const cam = E.camera3; cam.fov = 40; cam.near = Math.max(0.005, O.d * 0.02); cam.far = 400; cam.position.set(O.alvo.x + Math.sin(O.yaw) * Math.cos(O.pitch) * O.d, O.alvo.y + Math.sin(O.pitch) * O.d, O.alvo.z + Math.cos(O.yaw) * Math.cos(O.pitch) * O.d); cam.lookAt(O.alvo); cam.updateProjectionMatrix(); }
       try { E._presentFrame(); } catch (e) { /* ignora */ }
@@ -657,8 +598,8 @@
   /* ═════════ DOCUMENTAÇÃO ═════════ */
   const FONTES = ['Institut Lumière — Le Cinématographe: https://www.institut-lumiere.org', 'Workers Leaving the Lumière Factory (Wikipedia): https://en.wikipedia.org/wiki/Workers_Leaving_the_Lumi%C3%A8re_Factory', 'Salon Indien du Grand Café (Wikipedia): https://en.wikipedia.org/wiki/Salon_Indien_du_Grand_Caf%C3%A9', 'Auguste and Louis Lumière (Wikipedia): https://en.wikipedia.org/wiki/Auguste_and_Louis_Lumi%C3%A8re', 'Lumière Cinématographe (Queensland Museum): https://blog.qm.qld.gov.au/2011/11/01/queensland-government-and-the-lumiere-cinematographe', 'SMPTE ST 139 — 35 mm motion-picture film (perforações e passo de 4,75 mm)'];
   const DOCS = {
-    cinematografo: { r: 'Cinematógrafo: o Cinématographe dos irmãos Lumière (1895) — câmera, copiadora e projetor numa caixa de madeira de ~5 kg movida a manivela — projetando com a lanterna, como câmera no tripé, e um projetor de cinema de 35 mm de duas bobinas.', u: 'E liga/desliga: a lâmpada acende, a manivela gira e o filme é projetado DE VERDADE na parede, tela ou objeto à frente da lente (a imagem fica maior quanto mais longe; largura = distância ÷ razão de projeção, no painel). Sem rolo, só a luz branca. E no carretel tira o rolo (vem para a mão); com um rolo na mão, mire o aparelho e E para carregar (o anterior vem para a mão). Desligar e ligar de novo rebobina. Painel: carregar um rolo de fábrica, quadros por segundo da manivela (12–24) e o 🔬 modo estudo.', m: 'Filme de 35 mm de celuloide; quadro de ~18 × 24 mm com passo de 19 mm. Lumière: 1 perfuração redonda de cada lado por quadro, rolos de ~17 m (≈ 900 quadros ≈ 50 s a 16 q/s), manivela a 2 voltas/s. Projetores posteriores: 4 perfurações retangulares por quadro (padrão Edison), cruz de malta, obturador de 2–3 pás, bobinas de 300 m (≈ 11 min a 24 q/s).', faz: ['Projeta o filme do rolo na superfície à frente', 'Cone de luz, cintilação do obturador, poeira, riscos e o tremor da janela', 'Troca de rolos pela mão', 'Rolos feitos pelo 🎬 Diretor do 3D'], fontes: FONTES },
-    'rolo-filme': { r: 'Rolos de filme de 35 mm: os de 17 m da Lumière ("A saída da fábrica", "A chegada do trem", "O regador regado" — cenas genéricas desenhadas pelo app), bobina de 300 m e os rolos feitos pelo 🎬 Diretor.', u: 'Objeto de mão: mire um cinematógrafo e E para carregar. No 🎬 Diretor do 3D (+ › Ferramentas › Diretor), o botão "🎞️ Rolo" renderiza o filme (até 12 s a 16 quadros/s) e põe o rolo novo na mão.', m: 'Rolo Lumière: carretel de madeira, filme enrolado com Ø ~6,4 cm (17 m × 0,15 mm de espessura). Bobina de 300 m: Ø ~25 cm de filme num carretel de 3 raios de ~30 cm. Um rolo do Diretor ocupa quadros × 19 mm de filme.', fontes: FONTES },
+    cinematografo: { r: 'Cinematógrafo: o Cinématographe dos irmãos Lumière (1895) — câmera, copiadora e projetor numa caixa de madeira de ~5 kg movida a manivela — projetando com a lanterna, como câmera no tripé, e um projetor de cinema de 35 mm de duas bobinas.', u: 'E liga/desliga: a lâmpada acende, a manivela gira e o filme é projetado DE VERDADE na parede, tela ou objeto à frente da lente (a imagem fica maior quanto mais longe; largura = distância ÷ razão de projeção, no painel). Numa parede inclinada a imagem entorta; num canto, dobra; sem nada à frente, aparece no ar, à distância escolhida. Sem rolo, só a luz branca. E no carretel tira o rolo (vem para a mão); com um rolo na mão, mire o aparelho e E para carregar (o anterior vem para a mão). Quando o filme acaba, fica na caixa (ou na bobina de baixo): E no aparelho rebobina, e só então dá para ver de novo; no meio do filme, E na manivela rebobina. FILMAR: com um filme virgem no carretel, E começa e para a filmagem; cada quadro é uma foto da cena vista pela objetiva e fica gravado no rolo, que pode ser tirado, guardado no cenário e projetado. Nos dois projetores, E na objetiva troca entre projetar e filmar. Painel: carregar um dos 14 filmes prontos, um rolo colocado no cenário ou um dos "Meus rolos", quadros por segundo da manivela (12–24), onde projetar, brilho, facho, repetir, qualidade e o 🔬 modo estudo. Na troca o rolo antigo sai do eixo, o novo entra e a ponta do filme passa pela janela antes da primeira cena.', m: 'Filme de 35 mm de celuloide; quadro de ~18 × 24 mm com passo de 19 mm. Lumière: 1 perfuração redonda de cada lado por quadro, rolos de ~17 m (≈ 900 quadros ≈ 50 s a 16 q/s), manivela a 2 voltas/s. Projetores posteriores: 4 perfurações retangulares por quadro (padrão Edison), cruz de malta, obturador de 2–3 pás, bobinas de 300 m (≈ 11 min a 24 q/s).', faz: ['Projeta o filme do rolo na superfície à frente', 'Filma a cena de verdade num filme virgem', 'Manivela ligada por engrenagens à garra ou à cruz de malta, ao obturador e aos carretéis', 'Filme que passa de um carretel para o outro e precisa ser rebobinado', 'Cone de luz, cintilação do obturador, poeira, riscos e o tremor da janela', 'Fita, carretéis, garra, obturador, cruz de malta e manivela no ritmo do filme', 'Troca de rolos pela mão ou pelo painel', 'Rolos feitos pelo 🎬 Diretor do 3D'], fontes: FONTES },
+    'rolo-filme': { r: 'Rolos de filme de 35 mm: os de 17 m da Lumière ("A saída da fábrica", "A chegada do trem", "O regador regado" — cenas genéricas desenhadas pelo app), dez filmes novos (o almoço do bebê, o barco, o muro que cai e se levanta, a dança serpentina colorida, a viagem à Lua, a fantasia de um traço só, o cavalo a galope, a cidade, o gato e a bola e o filme de teste), bobina de 300 m e os rolos feitos pelo 🎬 Diretor.', u: 'Objeto de mão: mire um cinematógrafo e E para carregar. Os três rolos virgens (5 m, 17 m e 30 m em cores) servem para filmar: a etiqueta do carretel mostra o quanto já foi usado. No 🎬 Diretor do 3D (+ › Ferramentas › Diretor), o botão "🎞️ Rolo" abre as opções (resolução, quadros por segundo, começo, duração e qualidade, com a estimativa de quadros, metros e tamanho no mapa), renderiza o filme, põe o rolo na mão e o guarda em "Meus rolos".', m: 'Rolo Lumière: carretel de madeira, filme enrolado com Ø ~6,4 cm (17 m × 0,15 mm de espessura). Bobina de 300 m: Ø ~25 cm de filme num carretel de 3 raios de ~30 cm. Um rolo do Diretor ocupa quadros × 19 mm de filme.', fontes: FONTES },
   };
   function docs() {
     const D = window.ObjDocsDados && ObjDocsDados.D; if (!D) return false;
@@ -675,5 +616,5 @@
     return true;
   }
   if (!docs()) { const t = setInterval(() => { if (docs()) clearInterval(t); }, 600); setTimeout(() => clearInterval(t), 20000); }
-  window.Cinematografo = { FILMES, ROLOS, estudo, estudo3D, gerarRoloDoDiretor, roloDe, duracaoDo, quadrosDo, _PJ: PJ, desenharQuadro };
+  window.Cinematografo = { modoDe, capacidade, gravarObj, novoNoAparelho, NOME_VIRGEM, FILMES, ROLOS, estudo, estudo3D, gerarRoloDoDiretor, dialogoRolo, roloDe, duracaoDo, quadrosDo, nomeRolo, quadroNaFita, desenharQuadro, lerMeus, gravarMeus, meus: () => MEUS, setMeus: (L) => { MEUS = L; } };
 })();

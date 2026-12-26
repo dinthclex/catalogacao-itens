@@ -63,7 +63,7 @@
     },
     _html(R) {
       const m = R.maq, ex = E().EXEMPLOS;
-      return '<div class="bar"><b style="color:#fbbf24">🔌 ' + esc(R.maq.nome) + '</b><span data-st style="flex:1;color:#d6c39a"></span>Clock <input type="range" min="0" max="5" step="0.01" data-clk value="' + Math.log2(m.clockFrequency / 0.25) + '" style="width:110px"><span data-hz style="width:62px"></span><button data-run>▶ Executar</button><button data-pulso>⏭ Pulso</button><button data-rst>↺ Reiniciar</button><button data-modo>🪟 Janela</button><button data-x>✕</button></div>'
+      return '<div class="bar"><b style="color:#fbbf24">🔌 ' + esc(R.maq.nome) + '</b><span data-st style="flex:1;color:#d6c39a"></span>Clock <input type="range" min="0" max="' + (m.clockMax ? 9.65 : 5) + '" step="0.01" data-clk value="' + Math.log2(m.clockFrequency / 0.25) + '" style="width:110px"><span data-hz style="width:62px"></span><button data-run>▶ Executar</button><button data-pulso>⏭ Pulso</button><button data-rst>↺ Reiniciar</button><button data-modo>🪟 Janela</button><button data-x>✕</button></div>'
         + '<div class="cols"><div class="box"><h4>FITA PERFURADA — programa</h4><div style="display:flex;gap:4px;margin-bottom:4px"><select data-ex><option value="">Exemplos…</option>' + Object.keys(ex).map((k) => '<option value="' + k + '">' + esc(ex[k].nome) + '</option>').join('') + '</select><button data-perf>⚙ Perfurar</button><button data-ins>⤵ Inserir no leitor</button></div><textarea data-src spellcheck="false"></textarea><div data-err style="color:#f87171;min-height:14px"></div><div class="fita" data-fita></div>'
         + '<h4 style="margin-top:6px">GAVETA DE CARTÕES</h4><div style="display:flex;gap:4px"><input data-cnome placeholder="nome do cartão" style="flex:1"><button data-cgr>Guardar</button></div><div data-cartoes style="margin-top:4px"></div></div>'
         + '<div class="box"><h4>REGISTRADORES — lâmpadas de filamento</h4><div data-fases style="margin-bottom:4px"></div><div data-regs></div><h4 style="margin-top:8px">CHAVES (entrada manual — instrução IN)</h4><div data-chaves style="display:flex;gap:3px;flex-wrap:wrap"></div><div data-chv class="v" style="margin:4px 0"></div><h4 style="margin-top:8px">REGISTRO</h4><div class="log" data-log></div></div>'
@@ -72,8 +72,8 @@
     _wire(S) {
       const d = S.d, R = S.R, m = R.maq, q = (s) => d.querySelector(s); q('[data-src]').value = m.fonte || '';
       q('[data-x]').onclick = () => UI.fechar(); q('[data-modo]').onclick = () => { if (S.modo === 'painel') { UI._modoJanela(S); q('[data-modo]').textContent = '📌 Painel'; } else if (R.consola && S.poseConsola) { S.modo = 'painel'; q('[data-modo]').textContent = '🪟 Janela'; Foco3D.irPara(S.poseConsola, 0.7); } };
-      q('[data-run]').onclick = () => { if (m.isRunning) m.stop(); else { if (!m.fita.length) UI.perfurar(true); m.run(); } UI.pintar(); };
-      q('[data-pulso]').onclick = () => { m.stop(); m.pulso(); UI.pintar(); }; q('[data-rst]').onclick = () => { m.stop(); m.reiniciar(); UI.pintar(); };
+      q('[data-run]').onclick = () => { if (m.isRunning) m.stop(); else { if (window.ReleDidatico377) ReleDidatico377.garantir(R); if (!m.fita.length) UI.perfurar(true); m.run(); } UI.pintar(); };
+      q('[data-pulso]').onclick = () => { if (window.ReleDidatico377) ReleDidatico377.garantir(R); m.stop(); m.pulso(); UI.pintar(); }; q('[data-rst]').onclick = () => { m.stop(); m.reiniciar(); UI.pintar(); };
       q('[data-clk]').oninput = (e) => { m.setClock(0.25 * Math.pow(2, +e.target.value)); UI.pintar(); ODRele.salvar(R); };
       q('[data-ex]').onchange = (e) => { const k = e.target.value; if (k) { q('[data-src]').value = E().EXEMPLOS[k].fonte; UI.perfurar(false); } };
       q('[data-perf]').onclick = () => UI.perfurar(false); q('[data-ins]').onclick = () => UI.perfurar(true);

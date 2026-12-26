@@ -271,16 +271,22 @@
   /* ─────────────────────────── obstáculos (o que passa por baixo) ─────────────────────────── */
   const mapa = () => (window.View3D && View3D._map) || (window.MapView && MapView._map) || null;
   const IGNORAR = /^(carro|onibus|pedestre|robo|ovelha|urso|piso|piso-custom|terreno|teto|teto-gesso|telha|cone|lixeira|poste|semaforo|arvore|hidrante|via-urbana|estacao-ferroviaria|texto3d|imagem|empresa-ferroviaria)$/;
+  /* [378ª] "O objetivo é usar todos os itens do catálogo de objetos para testá-los e verificar se estão funcionando." — CAUSA do defeito que o projeto
+     mostrou: tudo com 40 cm ou mais de altura contava como obstáculo a transpor. A calçada em frente de um prédio de peças subia 60 m (passava por cima
+     do último andar), a do outro lado da rua subia 13 m por causa de um poste, e um cano enterrado levantava a via 1 m. O que fica na beira da rua,
+     em cima dela ou enterrado, e as peças de prédio, não fazem a via virar viaduto. */
+  const NAO_SOBE378 = /^(arvore|vegetacao|planta|grama|poste|semaforo|placa|ponto-onibus|lombada|tampa-|canteiro|banco|meio-fio|calcada|gradil|cancela|guarita|cone|totem|bandeira|hidrante|caminhao|motocicleta|trator|empilhadeira|maquina-obra|conteiner-lixo|animal|ave361|robo|formigueiro|marco-|transformador-poste|controle-portao|esgoto_|caixa_|rede_publica|ct-|hidraulica364|tubo-agua|vaga-|letreiro|barraca|mesa|cadeira)/;
   function obstaculos(o) {
     const m = mapa(); if (!m) return [];
+    if (o.tipo === 'calcada' && dados(o).auto !== true) return [];   /* calçada acompanha o chão; só passa por cima se a opção for marcada nela */
     const out = [];
     (m.objects || []).forEach((q) => {
       if (q === o || q.id === o.id) return;
       if (q.tipo === 'via-urbana') { out.push({ q, tipo: 'via', topo: 0.16, gab: GAB.rodovia }); return; }
       if (ehTracado(q)) { out.push({ q, tipo: 'tracado', gab: familia(q) === 'ferrovia' ? GAB.ferrovia : GAB.rodovia }); return; }
       if (q.tipo === 'ferrovia') { out.push({ q, tipo: 'ferrovia-caixa', gab: GAB.ferrovia }); return; }
-      if (IGNORAR.test(q.tipo || '')) return;
-      const h = +q.altura || 0; if (h < 0.4 || h > 40) return;
+      if (q.edificioId || IGNORAR.test(q.tipo || '') || NAO_SOBE378.test(q.tipo || '')) return;
+      const h = +q.altura || 0; if (h < 0.4 || h > 40) return; const topo378 = (+q.elevacao || 0) + h; if (topo378 < 0.2 || topo378 > 40) return;
       out.push({ q, tipo: 'objeto', topo: (+q.elevacao || 0) + h, gab: GAB.objeto });
     });
     return out;
@@ -306,11 +312,25 @@
   const larguraDe = (o) => (window.Estradas && Estradas.larguraDe ? Estradas.larguraDe(o) : (o.tipo === 'ferrovia' ? 5 : 12));
   /** Altura exigida (greide mínimo) em cada amostra por causa do que está embaixo; depois rampas na declividade máxima. */
   function subirSobre(o, A, fam) {
-    const obs = obstaculos(o); if (!obs.length) return;
+    const obs0 = obstaculos(o); if (!obs0.length) return;
     const meia = larguraDe(o) / 2, req = new Array(A.length).fill(-Infinity);
+    /* [372ª] "cidades com várias estradas (kilômetros)": abrir a cidade de teste (3 × 3 km, 22 avenidas) levava 40 s — para cada amostra da
+       estrada (1 a cada 2 m) e cada OUTRA estrada, uma busca do ponto mais próximo (≈ 700 mil buscas). Fase larga, como nos motores de física:
+       a caixa (no mundo) de cada obstáculo é calculada uma vez, e só se testa o obstáculo cuja caixa cruza a caixa desta estrada — e, dentro
+       do laço, só as amostras que caem dentro da caixa dele. O resultado é o mesmo. */
+    const W0 = A.map((p) => paraMundo(o, p.x, p.z)); let ox0 = Infinity, ox1 = -Infinity, oz0 = Infinity, oz1 = -Infinity; W0.forEach((w) => { if (w.x < ox0) ox0 = w.x; if (w.x > ox1) ox1 = w.x; if (w.z < oz0) oz0 = w.z; if (w.z > oz1) oz1 = w.z; });
+    const caixa = (ob) => {
+      const q = ob.q;
+      if (ob.tipo === 'tracado') { const B = amostrar(q, 2); if (!B._bb372) { let a = Infinity, b = -Infinity, c = Infinity, d = -Infinity; B.pts.forEach((p) => { const w = paraMundo(q, p.x, p.z); if (w.x < a) a = w.x; if (w.x > b) b = w.x; if (w.z < c) c = w.z; if (w.z > d) d = w.z; }); B._bb372 = [a, b, c, d]; } const m = larguraDe(q) / 2 + meia + 1; const k = B._bb372; return [k[0] - m, k[1] + m, k[2] - m, k[3] + m]; }
+      const r = Math.hypot(+q.largura || 1, +q.profundidade || 1) / 2 + meia + 1, x = +q.x || 0, z = +q.y || 0; return [x - r, x + r, z - r, z + r];
+    };
+    const obs = []; obs0.forEach((ob) => { if (ob.tipo === 'tracado' && ehTracado(ob.q) && ob.q.id > o.id) return;   /* mesma regra de antes (quem foi criado depois passa por cima): sem pedir a amostragem dele aqui */
+      const bb = caixa(ob); if (bb[1] < ox0 || bb[0] > ox1 || bb[3] < oz0 || bb[2] > oz1) return; ob.bb = bb; obs.push(ob); });
+    if (!obs.length) return;
     A.forEach((p, i) => {
-      const w = paraMundo(o, p.x, p.z);
+      const w = W0[i];
       obs.forEach((ob) => {
+        const bb = ob.bb; if (w.x < bb[0] || w.x > bb[1] || w.z < bb[2] || w.z > bb[3]) return;
         const q = ob.q;
         if (ob.tipo === 'tracado') {
           if (ehTracado(q) && q.id > o.id) return;   /* entre dois traçados, quem foi criado depois passa por cima (sem dependência circular) */
@@ -338,14 +358,29 @@
   }
 
   /** Ponto do eixo mais próximo de (x, z) do MUNDO: { s, x, z, y (local), yMundo, lado (com sinal), d, i, p }. */
+  /* [366ª] "FPS variando muito andando numa estrada de 2 km+ com curvas": o arquivo de passos mostra a lógica do quadro (View3D._update) com
+     ~35 % do tempo — a altura do piso (pisar na estrada, o carro, a gravidade) chamava esta busca várias vezes por quadro, e ela percorria o
+     traçado INTEIRO (24 km = 12 mil segmentos) a cada chamada. Agora há uma GRADE de células de 25 m com os segmentos de cada célula (feita uma
+     vez por amostragem): a busca olha só as células em volta (até 50 m) e só varre tudo quando não acha nada perto (mesmo resultado). */
+  const CEL366 = 25;
+  function grade366(A) {
+    if (A._g366) return A._g366; const pts = A.pts, M = new Map();
+    for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1], x0 = Math.floor(Math.min(a.x, b.x) / CEL366), x1 = Math.floor(Math.max(a.x, b.x) / CEL366), z0 = Math.floor(Math.min(a.z, b.z) / CEL366), z1 = Math.floor(Math.max(a.z, b.z) / CEL366);
+      for (let gx = x0; gx <= x1; gx++) for (let gz = z0; gz <= z1; gz++) { const k = gx + ',' + gz; let L = M.get(k); if (!L) M.set(k, (L = [])); L.push(i); } }
+    return (A._g366 = M);
+  }
   function maisProximoMundo(o, x, z) {
     const A = amostrar(o, 2), l = paraLocal(o, x, z); let best = null;
     const pts = A.pts;
-    for (let i = 0; i < pts.length - 1; i++) {
-      const a = pts[i], b = pts[i + 1], dx = b.x - a.x, dz = b.z - a.z, l2 = dx * dx + dz * dz || 1e-9, t = cl(((l.x - a.x) * dx + (l.z - a.z) * dz) / l2, 0, 1);
-      const px = a.x + dx * t, pz = a.z + dz * t, d = Math.hypot(l.x - px, l.z - pz);
-      if (!best || d < best.d) best = { i, t, d, px, pz, a, b };
-    }
+    const testa = (i) => { const a = pts[i], b = pts[i + 1], dx = b.x - a.x, dz = b.z - a.z, l2 = dx * dx + dz * dz || 1e-9, t = cl(((l.x - a.x) * dx + (l.z - a.z) * dz) / l2, 0, 1);
+      const px = a.x + dx * t, pz = a.z + dz * t, d = Math.hypot(l.x - px, l.z - pz); if (!best || d < best.d) best = { i, t, d, px, pz, a, b }; };
+    if (pts.length > 200) {
+      const G = grade366(A), cx = Math.floor(l.x / CEL366), cz = Math.floor(l.z / CEL366), vistos = new Set();
+      for (let r = 0; r <= 2 && !(best && best.d <= r * CEL366); r++) {
+        for (let gx = cx - r; gx <= cx + r; gx++) for (let gz = cz - r; gz <= cz + r; gz++) { if (Math.max(Math.abs(gx - cx), Math.abs(gz - cz)) !== r) continue; const L = G.get(gx + ',' + gz); if (L) L.forEach((i) => { if (!vistos.has(i)) { vistos.add(i); testa(i); } }); }
+      }
+      if (!best || best.d > 2 * CEL366) { best = null; for (let i = 0; i < pts.length - 1; i++) testa(i); }
+    } else for (let i = 0; i < pts.length - 1; i++) testa(i);
     if (!best) return null;
     const { a, b, t } = best, y = a.y + (b.y - a.y) * t, tx = a.tx + (b.tx - a.tx) * t, tz = a.tz + (b.tz - a.tz) * t, lado = (l.x - best.px) * (-tz) + (l.z - best.pz) * tx;
     return { s: a.s + (b.s - a.s) * t, x: best.px, z: best.pz, y, yMundo: y + (+o.elevacao || 0), lado, d: best.d, i: best.i, tx, tz, rampa: (b.y - a.y) / Math.max(1e-3, b.s - a.s) };
@@ -396,9 +431,28 @@
 
   /* ─────────────────────────── geometria varrida ─────────────────────────── */
   /** Faixa varrendo um PERFIL [[lado, altura], …] ao longo das amostras (sem Frenet). uvU = metros por repetição ao longo. */
+  /* [366ª] SIMPLIFICAÇÃO dos pontos para a malha: o traçado é amostrado a cada 1 m (24 km = 24 mil pontos × as faixas da seção ≈ 500 mil
+     triângulos no arquivo de passos). Nos trechos retos (ou de curva suave) a malha não precisa de tanto: fica um ponto só quando a linha reta até
+     ele se afasta mais de 2 cm (planta) ou 1 cm (altura) de algum ponto do meio, ou a cada 40 m no máximo. As curvas continuam com todos os pontos
+     que precisam. Cache pelo próprio array (as várias partes da mesma estrada usam o mesmo). */
+  const _simp366 = new WeakMap();
+  function simplificar(pts, tol, maxS) {
+    if (!pts || pts.length < 4) return pts; const c = _simp366.get(pts); if (c) return c;
+    tol = tol || 0.02; maxS = maxS || 40; const out = [pts[0]]; let k = 0;
+    const cabe = (k, j) => { const a = pts[k], b = pts[j], dx = b.x - a.x, dz = b.z - a.z, L2 = dx * dx + dz * dz || 1e-12, dy = b.y - a.y;
+      for (let i = k + 1; i < j; i++) { const p = pts[i], t = ((p.x - a.x) * dx + (p.z - a.z) * dz) / L2, ex = a.x + dx * t - p.x, ez = a.z + dz * t - p.z; if (ex * ex + ez * ez > tol * tol || Math.abs(a.y + dy * t - p.y) > tol * 0.5) return false; if (Math.abs(a.tx * p.tz - a.tz * p.tx) > 0.0087 && i === j - 1) return false; }
+      return true; };
+    for (let j = 2; j < pts.length; j++) { if (pts[j].s - pts[k].s > maxS || !cabe(k, j)) { out.push(pts[j - 1]); k = j - 1; } }
+    out.push(pts[pts.length - 1]); _simp366.set(pts, out); return out;
+  }
   function varrer(T, pts, perfil, opc) {
-    opc = opc || {}; const pos = [], idx = [], uv = [], m = perfil.length, fechadoPerfil = !!opc.fechadoPerfil, uvU = opc.uvU || 8;
-    pts.forEach((p) => { const nx = -p.tz, nz = p.tx; perfil.forEach(([lo, h]) => pos.push(p.x + nx * lo, p.y + h, p.z + nz * lo)); });
+    opc = opc || {}; if (opc.simplificar !== false && window.__semSimp366 !== true) pts = simplificar(pts);
+    const pos = [], idx = [], uv = [], m = perfil.length, fechadoPerfil = !!opc.fechadoPerfil, uvU = opc.uvU || 8;
+    /* [366ª] "z-fighting nas curvas": numa curva fechada (raio menor que a distância da borda ao eixo) a borda de DENTRO andava para trás —
+       a faixa dobrava sobre si mesma e os triângulos sobrepostos na mesma altura piscavam. Agora o ponto da borda que andaria para trás fica
+       parado no anterior (a borda de dentro "encolhe" na curva, como no mundo real), sem dobra. */
+    const ult = new Array(m).fill(null);
+    pts.forEach((p) => { const nx = -p.tz, nz = p.tx; perfil.forEach(([lo, h], k) => { let x = p.x + nx * lo, z = p.z + nz * lo; const u = ult[k]; if (u && Math.abs(lo) > 0.5 && (x - u[0]) * p.tx + (z - u[1]) * p.tz < 0.001) { x = u[0]; z = u[1]; } ult[k] = [x, z]; pos.push(x, p.y + h, z); }); });
     const lar = perfil.map((q, k) => k / Math.max(1, m - 1));
     pts.forEach((p) => lar.forEach((v) => uv.push(p.s / uvU, v)));
     const arestas = fechadoPerfil ? m : m - 1;
@@ -508,8 +562,23 @@
 
   /* ─────────────────────────── 2D ─────────────────────────── */
   /** Banda do traçado no 2D (ctx no centro do objeto, já girado): preenche com `cor`, desenha linhas por cima (fn) e pilares. */
+  /* [366ª] "no mapa 2D, dar zoom derruba o FPS com a estrada longa com curvas": o passo da amostragem mudava a CADA nível de zoom (3/(z/4)),
+     então o cache não servia e o traçado inteiro (24 km) era reamostrado em todo quadro do zoom; e todos os pontos eram desenhados mesmo fora da
+     tela. Agora: passo em potências de 2 (≈ 1,5 px na tela, de 0,5 m a 64 m — poucas amostragens, todas em cache) e, fora da tela (com folga),
+     só um ponto a cada ~100 m (a forma longe da tela não aparece). */
+  function pontos2D366(renderer, o, A, meia) {
+    const todos = A.pts; if (todos.length < 400) return todos;
+    try {
+      const R = renderer, W = R.canvas.width, H = R.canvas.height, cs = [[0, 0], [W, 0], [0, H], [W, H]].map(([sx, sy]) => R.screenToWorld(sx, sy)).map((w) => paraLocal(o, w.x, w.y));
+      const mg = Math.max(meia * 2, 60), x0 = Math.min(...cs.map((c) => c.x)) - mg, x1 = Math.max(...cs.map((c) => c.x)) + mg, z0 = Math.min(...cs.map((c) => c.z)) - mg, z1 = Math.max(...cs.map((c) => c.z)) + mg;
+      const out = []; let ultS = -1e9;
+      for (let i = 0; i < todos.length; i++) { const p = todos[i], dentro = p.x >= x0 && p.x <= x1 && p.z >= z0 && p.z <= z1, viz = dentro || (i > 0 && (() => { const q = todos[i - 1]; return q.x >= x0 && q.x <= x1 && q.z >= z0 && q.z <= z1; })()) || (i < todos.length - 1 && (() => { const q = todos[i + 1]; return q.x >= x0 && q.x <= x1 && q.z >= z0 && q.z <= z1; })());
+        if (viz || p.s - ultS >= 100 || i === todos.length - 1) { out.push(p); ultS = p.s; } }
+      return out;
+    } catch (e) { return todos; }
+  }
   function desenharBanda2D(renderer, ctx, o, largura, cor, extra) {
-    const z = renderer.view.zoom, A = amostrar(o, Math.max(0.5, 3 / Math.max(1, z / 4))), todos = A.pts, meia = largura / 2;
+    const z = renderer.view.zoom, passo366 = Math.pow(2, Math.round(Math.log2(Math.max(0.5, Math.min(64, 1.5 / Math.max(1e-6, z)))))), A = amostrar(o, passo366), meia = largura / 2, todos = pontos2D366(renderer, o, A, meia);
     /* [247ª] planta de planejamento: só a parte PRONTA leva a cor da via; terraplenagem (marrom) e base (cinza) em andamento; o resto é guia
        tracejada semitransparente (azul-claro + eixo amarelo) */
     const ob = obraDe(o, A.L), entre = (a, b) => todos.filter((p) => p.s >= a - 1e-6 && p.s <= b + 1e-6), pts = ob ? entre(0, ob.asf) : todos;
@@ -655,7 +724,7 @@
       if (pts.length < 2) { if (window.Utils && Utils.toast) Utils.toast('O traçado precisa de pelo menos 2 pontos.'); return; }
       const o = S.o, ptsLoc = pts.map((p) => { const l = paraLocal(o, p.x, p.z), e = p.ext ? Object.assign({}, p.ext, p.ext.c1 && p.ext.c2 ? { c1: (() => { const q = paraLocal(o, p.ext.c1[0], p.ext.c1[1]); return [q.x, q.z]; })(), c2: (() => { const q = paraLocal(o, p.ext.c2[0], p.ext.c2[1]); return [q.x, q.z]; })() } : {}) : null; return serial(l.x, l.z, p.y, p.arco, e); });
       const r = recentrar(o, ptsLoc), d = dados(o);
-      const tracado = Object.assign({}, d, { pts: r.pts, fechado: !!S.fechado && pts.length > 2, auto: d.auto !== false, pilares: d.pilares !== false }); delete tracado._padrao;   /* [247ª] mantém altPonte/profSubsolo */
+      const tracado = Object.assign({}, d, { pts: r.pts, fechado: !!S.fechado && pts.length > 2, auto: o.tipo === 'calcada' ? d.auto === true : d.auto !== false, pilares: d.pilares !== false }); delete tracado._padrao;   /* [247ª] mantém altPonte/profSubsolo */
       if (S.aoConcluir) S.aoConcluir({ tracado, x: r.x, y: r.y, largura: r.largura, profundidade: r.profundidade });
     },
     cancelar() { this._limpar(); },
@@ -688,7 +757,7 @@
       + '<div style="display:flex;gap:4px;flex-wrap:wrap"><button type="button" class="btn btn-primary btn-sm" id="tracadoPainel-novo" title="Desenha o traçado do zero no mapa 2D">✏️ Desenhar traçado</button><button type="button" class="btn btn-sm" id="tracadoPainel-cont">➕ Continuar</button><button type="button" class="btn btn-sm" id="tracadoPainel-edit">✋ Editar pontos</button></div>'
       + '<div style="font-size:11px;opacity:.8;margin:4px 0">Comprimento ' + A.L.toFixed(0) + ' m · greide de ' + yMin.toFixed(1) + ' a ' + yMax.toFixed(1) + ' m · rampa máx. ' + (rampaMax * 100).toFixed(1) + ' % · raio mín. ' + (Rmin > 9e5 ? '∞' : Rmin.toFixed(0) + ' m') + ' · ' + nPil + ' pilar(es)</div>'
       + obraHtml
-      + '<label class="map-panel-field" style="flex-direction:row;gap:6px;align-items:center"><input type="checkbox" id="tracadoPainel-auto"' + (d.auto !== false ? ' checked' : '') + ' style="width:auto"> <span title="Sobe sozinha por cima de vias, ferrovias e objetos cruzados (gabarito 5,5 m / 7,2 m), com rampas na declividade máxima">Passar por cima automaticamente</span></label>'
+      + '<label class="map-panel-field" style="flex-direction:row;gap:6px;align-items:center"><input type="checkbox" id="tracadoPainel-auto"' + ((o.tipo === 'calcada' ? d.auto === true : d.auto !== false) ? ' checked' : '') + ' style="width:auto"> <span title="Sobe sozinha por cima de vias, ferrovias e objetos cruzados (gabarito 5,5 m / 7,2 m), com rampas na declividade máxima">Passar por cima automaticamente</span></label>'
       + '<label class="map-panel-field" style="flex-direction:row;gap:6px;align-items:center"><input type="checkbox" id="tracadoPainel-pil"' + (d.pilares !== false ? ' checked' : '') + ' style="width:auto"> <span title="Pilares onde o greide está acima do chão (vão de ' + VAO[familia(o)] + ' m), desviando do que está embaixo">Pilares automáticos (pontes e viadutos)</span></label>'
       + '<label class="map-panel-field" style="flex-direction:row;gap:6px;align-items:center"><input type="checkbox" id="tracadoPainel-fech"' + (d.fechado ? ' checked' : '') + ' style="width:auto"> <span>Circuito fechado</span></label>'
       + '<details style="margin-top:4px"><summary style="cursor:pointer;font-size:12px">Pontos (x, z, altura, trecho)</summary><div style="display:grid;grid-template-columns:30px 1fr 1fr 1fr 46px;gap:3px;font-size:10px;opacity:.6"><span></span><span>x</span><span>z</span><span>altura</span><span>trecho</span></div>' + linhas + '</details></div>';
@@ -718,7 +787,7 @@
   /** [247ª] obra nova (planta de planejamento) para o traçado — ferrovia: trilho/catenária; estrada: terraplenagem, base, asfalto; túnel. */
   function novaObra(o) { return o.tipo === 'ferrovia' ? { plano: true, progresso: 0, catenaria: 0, tunel: 0, concluida: false, inicio: Date.now() } : { plano: true, progresso: 0, base: 0, terra: 0, tunel: 0, concluida: false, inicio: Date.now() }; }
 
-  window.Tracado = { dados, amostrar, noS, maisProximoMundo, curva3, pilares, varrer, trechos, snapArco, arcoDe, horizontal, hermite, paraMundo, paraLocal, recentrar, ehTracado, familia,
+  window.Tracado = { simplificar, dados, amostrar, noS, maisProximoMundo, curva3, pilares, varrer, trechos, snapArco, arcoDe, horizontal, hermite, paraMundo, paraLocal, recentrar, ehTracado, familia,
     desenharBanda2D, alcas2D, painelHtml, ligarPainel, pisoEm, obstaculos, GAB, RAMPA, VAO, TIPOS_TRACADO, TracadoDraw, ganchos,
     /* [247ª] */ P, serial, limparExt, extMap, snapAngulo, alcasAuto, faixas, terrenos, terrenoEm, obraDe, novaObra, guia3D, tunel3D, raioTunel, matCache, ALT_PONTE, PROF_SUBSOLO };
   window.TracadoDraw = TracadoDraw;

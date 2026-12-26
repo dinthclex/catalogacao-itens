@@ -87,7 +87,9 @@ const MapConfig = {
     // (destaque = uma caixa "justa", do jeito que as paredes já eram
     // destacadas, só que pra tudo) ou 'outline2d' (contorno pontilhado fino
     // em volta da projeção 2D do alvo, já na tela).
-    raycastHighlightStyle: 'outline2d',   // [243ª] padrão do app: "Contorno pontilhado" (era 'hitbox')
+    raycastHighlightStyle: 'silhueta',   // [363ª] padrão: silhueta do objeto (otimizada: máscara só na região do objeto, meia resolução) — antes 'outline2d' (caixa projetada)
+    adaptTudoDesligado363: true,   // [363ª] ⛔ "Nada muda sozinho": campos adaptativos e trocas de detalhe pela distância desligados de verdade
+    resMinW363: 500, resMinH363: 300,   // [363ª] piso da resolução quando algo a baixa sozinho (resolução adaptativa)
     telaEspera285Modo: 'atual', telaEspera285Ocioso: false, telaEspera285Minutos: 5, telaEspera285Fonte: 'ambos', telaEspera285Take: 10, telaEspera285TrocaTakes: true, telaEspera285TrocaMapas: true, telaEspera285Movimento: 'orbita', telaEspera285Vel: 2.5, telaEspera285Parado: false,   // [285ª]; [286ª] movimento (órbita × carrossel Bézier), velocidade, cenário parado tela de espera cinematográfica (js/tela-espera.js)
     render3DPipeline285: 'composer', raycastHighlightStyleGuardado285: null, raycastSilCores285: true, raycastSilTracejado285: true, raycastSilEspessura285: 2, raycastSilPulsar287: false,   /* [287ª] brilho intermitente da silhueta (padrão: desligado) */ raycastSilCor288: null,   /* [288ª] cores por estado {comum, coletavel, danificado} (null = padrão) */ paredeFecharCantos2D288: false, paredeFecharCantos3D288: false, paredeUniaoDist3D288: 0, medidas3dDesenho289: true,   /* [289ª] medidas do 3D desenhadas na cena */   /* [288ª] fechar cantos abertos: mapa 2D × cenário 3D (desligados) */   // [285ª] silhueta e pipeline (js/silhueta.js)
     // 'hitbox' (rápido — testa esfera/caixa aproximada de cada alvo, igual
@@ -127,12 +129,14 @@ const MapConfig = {
     // [260ª] 'Campos adaptativos': cada coisa que o controlador pode mexer para chegar ao FPS alvo tem o seu liga/desliga (a resolução
     // adaptativa acima agora só mexe na resolução). adaptNeblina3D = a neblina acompanha a distância encurtada (esconde o corte).
     adaptDistancia3D: false, adaptNeblina3D: true, adaptSombras3D: false, adaptLodPequenos3D: false, adaptLuzes3D: false,
+    sombraPequenas367: 0.04,          // [367ª lote 9] peças com raio até N m não projetam sombra (0 = todas projetam)
     lodObjetosPequenos3D: 0,          // 0 = desligado; N metros = objetos com raio < 25 cm só são desenhados até N m
     anisotropia3D: 'auto',            // 'auto' (cada textura decide) | 1 | 2 | 4 | 8 | 16
     // [316ª] recursos do renderizador para grandes monumentos e redes (Configurações 3D › 🏛️ Monumentos e redes) — js/objetos/od-monumentos-render.js
     monLod316: true, monLodDither316: true, monPom316: true, monPomQualidade316: 'media', monTexStreaming316: true, monMipCobertura316: true, camTween316: true,
     detRelevo317: true, detMipAlfa317: true, monVariacao317: true, monSolo317: true, monOrm317: true, monEscalaTex317: 1, monImpostor317: true,   // [317ª] prompt de estádios + detalhe no catálogo
     semTexturas3D: false,             // [227ª] true = objetos só com a cor média das texturas (mais leve)
+    semTexturasTexto378: false,       // [378ª] com as texturas desligadas (ou a malha única em “Somente cores”), manter as que têm texto ou desenho (placas, relógios, quadros, rótulos)
     lowPoly3D: false,                 // [228ª] true = todos os objetos na versão low poly (poucos polígonos, facetados) — js/lowpoly.js
     otimizadorFps: true,           // [227ª] cartão de otimização quando o fps fica < 12 por 8 s (2D e 3D) — js/otimizador-fps.js
     resolucao2D: null,             // [227ª] teto do devicePixelRatio do canvas do mapa 2D (null = até 2, como sempre; 1; 0,75)
@@ -781,7 +785,7 @@ const MapConfig = {
     /* [242ª] residência por chunk (só com objetoRenderModo 'chunk'): tudo só nos chunks ATIVOS (a até raioChunksAtivos m da câmera); além
        disso só objetos com raio ≥ raioObjetoGrande, paredes, estrutura assada e — fundidas por célula de hlodCelula m — portas/janelas */
     precargaSetores290: true, precargaRaio290: 24, precargaMargem290: 25, precargaAtraso290: 3, precargaTrocas290: 8, precargaGPU290: true,   /* [290ª] pré-carga dos setores (olhar em volta sem travar) */
-    aquecerGPU292: true, trena3DDistMax292: 30, trena3DLodM292: 12, neblinaNoLimite292: false,
+    aquecerGPU292: true, trena3DDistMax292: 30, trena3DLodM292: 12, neblinaNoLimite292: false, neblinaInicio378: 40,
     shadersCenario: 'completo', oclusaoParedes: true, oclusaoGPU: false, atualizacaoIncremental3D: true,   /* [296ª] refazer só o que mudou */ jardinagemNivel: 'simples', jardinagemDiaSeg: 120,   /* [296ª] jardinagem viva: nível e quanto dura 1 dia simulado */   /* [295ª] oclusão pela GPU desligada por padrão */
     neblinaHorizonte: 'atual',   /* [294ª] 'atual' (como antes) | 'cobrir' (o céu perto do horizonte se mistura à cor da neblina — js/core/EnvironmentTimeSystem.js) */   /* [293ª] shaders do cenário (completos / simples Lambert / mínimos matcap — js/shaders-cenario.js) e corte por oclusão das paredes (js/oclusao-cena.js) */   /* [292ª] aquecedor de shaders/texturas em segundo plano, medidas distantes (some além de X m, simplificada além de Y m), neblina no limite da cena (js/desempenho.js) */
     icone2DMaxPx290: 160,   /* [290ª] teto do ícone do catálogo no 2D (px) */
@@ -795,14 +799,15 @@ const MapConfig = {
        blocos em 3D (com faixa de altura), tipos de "estrutura" do chunk (null = padrão Engine3D.TIPOS_ESTRUTURA), carregar só até o corte e
        descarregar o que fica longe */
     camadasTrilhaNomes: true, assarInstancias: true, debugSetores: true, debugSetoresEditar: false, debugVisaoCorte: false, debugVisaoCorte2D: false, visaoCorteRender: 'ambas', limiteChamadasAtivo: false, limiteChamadas: 600, modoVisibilidade: 'inversao', chunk3D: true, chunkAltura: 12, tiposEstrutura: null,
-    cargaPorDistancia: true, descarregarLonge: true,
+    cargaPorDistancia: true, descarregarLonge: true, cargaPerto375: { ativo: false, m: 30 },
     /* [255ª] montagem do cenário em segundo plano (js/scene-streamer.js): quando ('lotes' | 'raio' | 'tudo'), reavaliação, o que montar, orçamento */
-    montagemAoEntrar3D: 'lotes', montagemMapaMuda3D: 'lotes', montagemAoMover3D: true, montagemPeriodica3D: true, montagemIntervalo3D: 1, montagemPasso3D: 2,
+    montagemAoEntrar3D: 'lotes', montagemMapaMuda3D: 'lotes', predioMontagem378: 'perto', montagemAoMover3D: true, montagemPeriodica3D: true, montagemIntervalo3D: 1, montagemPasso3D: 2,
     montagemEstruturasNaHora3D: true, montagemRaioDetalhes3D: 0, montagemOrcamento3D: 8, montagemOrcamentoMax3D: 40, montagemOcioso3D: true, montagemAviso3D: true, hlodOrcamento3D: 4,
     camadasDesativarForaDaAba: true,   /* [255ª] janela Camadas: camada ativa fora da aba/pasta mostrada fica desativada (só em "Todas" continua valendo) */
     logicaChunksAtivos: true, raioLogica: 40,   /* [242ª] sem setores: scripts, PCs, física… só a até raioLogica m da câmera */
     orcamentoLogica: 6,   /* [242ª] ms de lógica por quadro antes de adiar os sistemas caros (0 = sem limite) */
     raioCabos: 10,   /* [242ª] patch cords e cabos dos PCs só a até este raio (m) da câmera */
+    poolFocos378: null,   /* [378ª] nº de focos (faróis, refletores) ao mesmo tempo: vazio = 4 (2 no desenho por software); 0 = todos */
     poolLuzes: 6,   /* [242ª] nº FIXO de luzes pontuais na cena (as N acesas mais perto da câmera; 0 = desligado): sem recompilar shaders quando luminárias entram/saem */
     objetoChunkTamanho: 16, // metros — só usado no modo 'chunk'
     // [13/09/2026] NOVO — pedido verbatim: "Adicione controles de plano de
@@ -820,7 +825,7 @@ const MapConfig = {
     // já usado por TODA a "Desempenho 3D" (MapConfig.set → onChange →
     // Engine3D.setConfig, ver view3d.js `_onMapConfigChange`), sem precisar
     // reabrir "Ver em 3D".
-    cameraZNear: 0.1,
+    cameraZNear: 0.01,   // [366ª] "o valor atual do campo 'Início' [...] é '0.1', deve ser, daqui por diante, '0.01'"
     cameraZFar: null,
     // [13/09/2026 UTC] NOVO — pedido verbatim: "No 'Ver em 3D', nas
     // 'configurações 3D', na seção 'Desempenho 3D', coloque uma subseção
@@ -1190,7 +1195,7 @@ const MapConfig = {
     desempenho2DModoRedesenho: 'sobdemanda', // [217ª] padrão agora 'sobdemanda' (pedido: "Faça a atualização no mapa 2D ser por demanda") | 'continuo'
     desempenho2DBufferSecundario: false,
     // [260ª] milhares de objetos no 2D (js/mapa2d-desempenho.js)
-    desempenho2DCacheMovimento: true, desempenho2DCacheLimiar: 1500, desempenho2DGradeEspacial: true, desempenho2DLimiteObjetos: 0, desempenho2DCriterio: 'altura', desempenho2DExcedente: 'pontos',
+    desempenho2DCacheMovimento: true, desempenho2DCacheLimiar: 1500, desempenho2DGradeEspacial: true, desempenho2DObjetosAnimados: true, desempenho2DHoverIgual368: true, desempenho2DLimiteObjetos: 0, desempenho2DCriterio: 'altura', desempenho2DExcedente: 'pontos',
     // ---------- Itens construídos DENTRO do 3D (parede/porta/janela/
     // objeto) — pedido do usuário: "onde ficou a opção de colocar o que for
     // feito no 3D em uma camada a parte ou na camada ativa [...] é pra essa
@@ -1521,6 +1526,7 @@ const MapConfig = {
     // rodada 50) — desligada por padrão; ver seção "📦 Objeto" (2D) mais
     // abaixo e mapview.js render()/_layerOpacity.
     objetoTransparencia2DAtivo: false,
+    planta2DRender363: false,   /* [366ª] desligado por padrão (mistura imagem no vetorial); [363ª H] objetos novos desenhados no 2D pela vista de cima do próprio 3D (js/planta2d-363h.js) */
     // [20/09/2026 UTC] Indicador "novo" de objetos importados (painel Ferramentas > Objetos, seção 2D "📦 Objeto").
     objetoNovoDuracaoHoras: 24, // por quanto tempo o selo "novo" aparece (padrão: 1 dia)
     objetoNovoIndicador: 'fixo', // 'fixo' (mesmo selo o período todo) | 'variavel' (muda com o tempo)
@@ -1641,6 +1647,8 @@ const MapConfig = {
     // lá). Valores possíveis: 'jpg' | 'png' | 'webp'. ----------
     fotoDownloadFormatoAtual: 'jpg',
     fotoDownloadFormatoTodas: 'jpg',
+    fotoNome377: 'igual',   // [377ª] nome do arquivo = nome da foto; 'simples' = sem acentos, com hífens
+    fotoSubst377: '-',
 
     // ---------- RODADA 53 [15/09/2026 UTC], pedido verbatim (item B):
     // "Nas 'configurações 2D', há uma seção '📷 Fotos'. Adicione ali uma
@@ -1911,6 +1919,16 @@ const MapConfig = {
       this._cache = { ...this._cache, presets3D: arr, _cartaoFps292: true };
       if (Object.keys(saved).length) { try { await DB.setSetting('mapa3dConfig', this._cache); } catch (e) { /* segue com o cache em memória */ } }
     }
+    /* [366ª] migração única: "Plano de corte da câmera (near/far)" — "Início" passa de 0,1 para 0,01 (quem estava no padrão antigo, e os
+       cartões de fábrica que fixavam 0,1). Um valor diferente escolhido pela pessoa fica como está. */
+    /* [366ª] migração única: "não deve ter a mistura" — no modo vetorial, a foto de cima do 3D dos objetos novos (planta2DRender363) deixa de
+       vir ligada (era imagem rasterizada no meio do desenho vetorial e ficava borrada ao dar zoom). Quem quiser, liga de novo. */
+    if (!this._cache._render366) { this._cache = { ...this._cache, planta2DRender363: false, _render366: true }; if (Object.keys(saved).length) { try { await DB.setSetting('mapa3dConfig', this._cache); } catch (e) { /* ignora */ } } }
+    if (!this._cache._near366) {
+      const arr = (this._cache.presets3D || []).map((x) => (x && x.valores && x.valores.cameraZNear === 0.1 ? { ...x, valores: { ...x.valores, cameraZNear: 0.01 } } : x));
+      const nz = this._cache.cameraZNear; this._cache = { ...this._cache, presets3D: arr, cameraZNear: (nz == null || nz === 0.1) ? 0.01 : nz, _near366: true };
+      if (Object.keys(saved).length) { try { await DB.setSetting('mapa3dConfig', this._cache); } catch (e) { /* segue com o cache em memória */ } }
+    }
     /* [337ª] migração única: o cartão de fábrica "🏁 Melhor desempenho (1000 m)" entra logo depois do "🚀 Prioridade FPS" (ou no fim) para quem já tem cartões */
     if (!this._cache._cartaoLonge337) {
       const arr = (this._cache.presets3D || []).map((x) => ({ ...x }));
@@ -1968,6 +1986,16 @@ const MapConfig = {
     this._listeners.forEach((fn) => { try { fn(this._cache); } catch (e) { console.warn('Listener de MapConfig falhou:', e); } });
     return this._cache;
   },
+  /** [374ª B] Grava SEM avisar os ouvintes (o motor 3D, o 2D…). Pedido: "Nas 'configurações 3D', sobre os campos adaptativos, mesmo estando
+   *  desativados, ao mudar a ordem, a tela atrás dá uma piscada, parecendo que foi atualizada." — set() avisa todos os ouvintes e o 3D reaplica
+   *  a configuração inteira (refaz o tamanho do desenho e o mapa de sombra = a piscada). Para chaves que ninguém precisa reaplicar na hora (a
+   *  ORDEM, o MODO e o intervalo de decisão dos campos adaptativos: o controlador lê MapConfig._cache a cada decisão), este grava calado. */
+  async setSilencioso(patch) {
+    const cur = await this.get();
+    this._cache = { ...cur, ...patch };
+    await DB.setSetting('mapa3dConfig', this._cache);
+    return this._cache;
+  },
 
   /** [13/09/2026 UTC] NOVO — pedido verbatim: "Na 'Trilha de horas do dia',
    *  ao variar o valor na barra, a aplicação do efeito deve ser imediata.
@@ -2007,7 +2035,9 @@ const MapConfig = {
     const resAd = sheet.querySelector('#mc-res-adaptativa'), resAdLab = resAd && resAd.closest('label'), resAdFps = sheet.querySelector('#mc-res-adaptativa-fps-wrap');
     /* [260ª] agora vai o bloco inteiro '🎯 Campos adaptativos' (FPS alvo + cada campo) */
     const camposAd = sheet.querySelector('#mc-campos-adaptativos');
-    if (resSel && camposAd) { const ref = (resCampos && resCampos.previousElementSibling === resSel.closest('label')) ? resCampos : resSel.closest('label'); if (ref) { ref.after(camposAd); camposAd.style.marginTop = '8px'; } }
+    /* [375ª D] "o campo 'Pixel ratio do 3D' deve ficar logo abaixo do campo 'Resolução de renderização' [...] As opções 'Selo ao mudar a resolução' e
+       'Não mostrar o selo…' devem vir logo em seguida" — o bloco dos campos adaptativos entrava entre eles; agora vem depois do segundo selo */
+    if (resSel && camposAd) { const selo375 = sheet.querySelector('#mc-selo-sem-adapt346'), ref = (selo375 && selo375.closest('label')) || resSel.closest('label'); if (ref) { ref.after(camposAd); camposAd.style.marginTop = '8px'; } }
     else if (resSel && resAdLab) { const ref = (resCampos && resCampos.previousElementSibling === resSel.closest('label')) ? resCampos : resSel.closest('label'); if (ref) { ref.after(resAdLab); resAdLab.style.marginTop = '8px'; if (resAdFps) resAdLab.after(resAdFps); } }
     /* 2) vidro geral junto do alumínio */
     const espelhos = secao(/Espelhos e metais/), vidroSel = sheet.querySelector('#mc-vidro-janela3d');
@@ -2428,8 +2458,12 @@ const MapConfig = {
       if (Math.abs(diff) > 0.001) anguloAtual += diff * 0.18;
       else anguloAtual = anguloAlvo;
       desenhar();
-      rafId = requestAnimationFrame(animar);
+      /* [374ª A] o globo era redesenhado a CADA quadro enquanto as Configurações ficavam abertas, mesmo parado (medido: ~26 ms a cada 2 s com a
+         CPU 4× mais lenta, competindo com a rolagem da janela e com o 3D atrás). Agora o laço para quando chega no ângulo e volta a andar só
+         quando a hora muda (setHora/setHoraImediato/arraste). */
+      if (anguloAtual !== anguloAlvo || arrastando) rafId = requestAnimationFrame(animar); else rafId = null;
     }
+    const acordar374 = () => { if (!rafId && canvas.isConnected !== false) rafId = requestAnimationFrame(animar); };
     rafId = requestAnimationFrame(animar);
 
     // Arraste com "cursor infinito": usa Pointer Lock quando disponível
@@ -2445,7 +2479,7 @@ const MapConfig = {
       const dx = (document.pointerLockElement === canvas) ? e.movementX : (e.clientX - lastX);
       lastX = e.clientX;
       anguloAtual += dx * 0.02;
-      anguloAlvo = anguloAtual;
+      anguloAlvo = anguloAtual; acordar374();
       // converte o ângulo de volta em "hora" (mesma convenção invertida
       // usada em `latLonToXYZ`/inicialização: hora = -angulo/(2π)*24)
       let hora = (-(anguloAtual) / (Math.PI * 2)) * 24;
@@ -2461,7 +2495,7 @@ const MapConfig = {
     });
 
     const api = {
-      setHora(h) { anguloAlvo = -((((h % 24) + 24) % 24) / 24) * Math.PI * 2; },
+      setHora(h) { anguloAlvo = -((((h % 24) + 24) % 24) / 24) * Math.PI * 2; acordar374(); },
       // [13/09/2026 UTC] Pedido: "ao mexer na trilha de horas o globinho
       // deve receber a alteração enquanto se está mexendo na barra, não
       // apenas quando se solta o botão esquerdo do mouse." `setHora` (acima)
@@ -2473,7 +2507,7 @@ const MapConfig = {
       // trilha em tempo real, sem esperar soltar o botão.
       setHoraImediato(h) {
         anguloAtual = -((((h % 24) + 24) % 24) / 24) * Math.PI * 2;
-        anguloAlvo = anguloAtual;
+        anguloAlvo = anguloAtual; acordar374();
       },
       destroy() { if (rafId) cancelAnimationFrame(rafId); canvas._globoMontado = false; },
     };
@@ -2504,12 +2538,12 @@ const MapConfig = {
    *  já lida bem com valores grandes, e um "Fim" mal digitado só faz o
    *  usuário ver longe demais, nunca quebra nada. */
   /** [95ª] Chaves de config que um cartão de pré-definições guarda (todas ligadas a desempenho) e a que seção cada uma pertence (os botões ⚡ de cada seção só mexem nas suas). */
-  PRESET_CHAVES: ['raycastHighlightStyle', 'resolucao3D', 'resolucaoCustom3D', 'renderDistance', 'neblina3DAtiva', 'modoLuminarias3D', 'cameraZFar', 'cameraZNear', 'fpsLimite', 'antialiasing3D', 'refracaoVidros3D', 'vidroJanela3D', 'anisotropia3D', 'semTexturas3D', 'resolucao2D', 'tipoChao3D', 'quadriculadoChao3D', 'sombras3D', 'espelho3D', 'aluminio3D', 'neblinaNoLimite292', 'raioChunksAtivos', 'objetoLimitePorFrameAtivo', 'objetoLimitePorFrame', 'resolucaoAdaptativa3D', 'resolucaoAdaptativaFps', 'trena3DDistMax292', 'lowPoly3D', 'shadersCenario', 'oclusaoParedes', 'oclusaoGPU', 'neblinaHorizonte', 'objetoRenderModo', 'chunksAtivos', 'hlodPortasJanelas', 'logicaChunksAtivos', 'pixelRatio350'],   /* [350ª] + pixel ratio fixo */ /* [337ª] + corte por chunk, chunks ativos, HLOD e lógica nos chunks (cartão 🏁 Melhor desempenho, 1000 m) */ /* [292ª] + neblina no limite, chunks ativos, limite de objetos, resolução adaptativa, medidas e low poly (cartão 🚀 Prioridade FPS) */
-  PRESET_SECOES: { raycast: ['raycastHighlightStyle'], desempenho: ['resolucao3D', 'resolucaoCustom3D', 'renderDistance', 'neblina3DAtiva', 'modoLuminarias3D', 'cameraZFar', 'cameraZNear', 'fpsLimite', 'antialiasing3D', 'refracaoVidros3D', 'vidroJanela3D', 'anisotropia3D', 'semTexturas3D', 'resolucao2D', 'neblinaNoLimite292', 'raioChunksAtivos', 'objetoLimitePorFrameAtivo', 'objetoLimitePorFrame', 'resolucaoAdaptativa3D', 'resolucaoAdaptativaFps', 'trena3DDistMax292', 'lowPoly3D', 'shadersCenario', 'oclusaoParedes', 'oclusaoGPU', 'neblinaHorizonte', 'objetoRenderModo', 'chunksAtivos', 'hlodPortasJanelas', 'logicaChunksAtivos', 'pixelRatio350'], chao: ['tipoChao3D', 'quadriculadoChao3D', 'sombras3D'], espelhos: ['espelho3D', 'aluminio3D'] },
+  PRESET_CHAVES: ['raycastHighlightStyle', 'resolucao3D', 'resolucaoCustom3D', 'renderDistance', 'neblina3DAtiva', 'modoLuminarias3D', 'cameraZFar', 'cameraZNear', 'fpsLimite', 'antialiasing3D', 'refracaoVidros3D', 'vidroJanela3D', 'anisotropia3D', 'semTexturas3D', 'semTexturasTexto378', 'resolucao2D', 'tipoChao3D', 'quadriculadoChao3D', 'sombras3D', 'espelho3D', 'aluminio3D', 'neblinaNoLimite292', 'raioChunksAtivos', 'objetoLimitePorFrameAtivo', 'objetoLimitePorFrame', 'resolucaoAdaptativa3D', 'resolucaoAdaptativaFps', 'trena3DDistMax292', 'lowPoly3D', 'shadersCenario', 'oclusaoParedes', 'oclusaoGPU', 'neblinaHorizonte', 'objetoRenderModo', 'chunksAtivos', 'hlodPortasJanelas', 'logicaChunksAtivos', 'pixelRatio350'],   /* [350ª] + pixel ratio fixo */ /* [337ª] + corte por chunk, chunks ativos, HLOD e lógica nos chunks (cartão 🏁 Melhor desempenho, 1000 m) */ /* [292ª] + neblina no limite, chunks ativos, limite de objetos, resolução adaptativa, medidas e low poly (cartão 🚀 Prioridade FPS) */
+  PRESET_SECOES: { raycast: ['raycastHighlightStyle'], desempenho: ['resolucao3D', 'resolucaoCustom3D', 'renderDistance', 'neblina3DAtiva', 'modoLuminarias3D', 'cameraZFar', 'cameraZNear', 'fpsLimite', 'antialiasing3D', 'refracaoVidros3D', 'vidroJanela3D', 'anisotropia3D', 'semTexturas3D', 'semTexturasTexto378', 'resolucao2D', 'neblinaNoLimite292', 'raioChunksAtivos', 'objetoLimitePorFrameAtivo', 'objetoLimitePorFrame', 'resolucaoAdaptativa3D', 'resolucaoAdaptativaFps', 'trena3DDistMax292', 'lowPoly3D', 'shadersCenario', 'oclusaoParedes', 'oclusaoGPU', 'neblinaHorizonte', 'objetoRenderModo', 'chunksAtivos', 'hlodPortasJanelas', 'logicaChunksAtivos', 'pixelRatio350'], chao: ['tipoChao3D', 'quadriculadoChao3D', 'sombras3D'], espelhos: ['espelho3D', 'aluminio3D'] },
   /** [242ª] "para que fique a 60fps, tem que ir nas 'configurações 3D', colocar a resolução para 800x600 [depois: 800x500], não precisa limitar os
    *  objetos mais ainda, deixe em 1200 (que é o valor padrão). o chão tem que ser o básico, sem as linhas de referência, tudo o mais simples." */
   PRESET_MAPA_GRANDE: { resolucaoCustom3D: { w: 800, h: 500, fit: 'caber' }, objetoLimitePorFrameAtivo: true, objetoLimitePorFrame: 1200, tipoChao3D: 'xadrez', quadriculadoChao3D: false, sombras3D: 'desligadas', objetoRenderModo: 'chunk', chunksAtivos: true, hlodPortasJanelas: true, logicaChunksAtivos: true, orcamentoLogica: 6 },
-  PRESET_DESEMPENHO: { raycastHighlightStyle: 'outline2d', resolucao3D: 'alta', resolucaoCustom3D: { w: 800, h: 500, fit: 'caber' }, renderDistance: 80, neblina3DAtiva: false, modoLuminarias3D: 'leve', cameraZNear: 0.1, cameraZFar: 80, anisotropia3D: 1, semTexturas3D: true, resolucao2D: 1, tipoChao3D: 'xadrez', quadriculadoChao3D: false, sombras3D: 'desligadas', espelho3D: 'painel', aluminio3D: 'basico', pixelRatio350: 1 },
+  PRESET_DESEMPENHO: { raycastHighlightStyle: 'outline2d', resolucao3D: 'alta', resolucaoCustom3D: { w: 800, h: 500, fit: 'caber' }, renderDistance: 80, neblina3DAtiva: false, modoLuminarias3D: 'leve', cameraZNear: 0.01, cameraZFar: 80, anisotropia3D: 1, semTexturas3D: true, resolucao2D: 1, tipoChao3D: 'xadrez', quadriculadoChao3D: false, sombras3D: 'desligadas', espelho3D: 'painel', aluminio3D: 'basico', pixelRatio350: 1 },
   /** [243ª] "Faça um outro cartão de desempenho, uma cópia do último, mas com: Texturas dos objetos 'Ligadas'; Espelhos 'Reflexo em tempo real
    *  (Reflector plano)'; Alumínio e metais 'Realista'." */
   get PRESET_REFLEXOS() { return { ...this.PRESET_DESEMPENHO, resolucaoCustom3D: { ...this.PRESET_DESEMPENHO.resolucaoCustom3D }, semTexturas3D: false, espelho3D: 'reflexo', aluminio3D: 'realista' }; },
@@ -2519,12 +2553,12 @@ const MapConfig = {
    *  resolução automática baixa (uma resolução personalizada já escolhida continua valendo — o cartão não mexe nela);
    *  sem sombras, sem texturas, low poly, luminárias leves, espelho em painel, metais básicos, chão xadrez sem grade, sem antialiasing e
    *  medidas da Trena só até a distância de renderização. */
-  PRESET_FPS292: { raycastHighlightStyle: 'outline2d', resolucao3D: 'baixa', renderDistance: 4, neblina3DAtiva: true, neblinaNoLimite292: true, modoLuminarias3D: 'leve', cameraZNear: 0.1, cameraZFar: 5, fpsLimite: 0, antialiasing3D: false, refracaoVidros3D: false, vidroJanela3D: 'atual', anisotropia3D: 1, semTexturas3D: true, tipoChao3D: 'xadrez', quadriculadoChao3D: false, sombras3D: 'desligadas', espelho3D: 'painel', aluminio3D: 'basico', raioChunksAtivos: 12, objetoLimitePorFrameAtivo: true, objetoLimitePorFrame: 400, resolucaoAdaptativa3D: true, resolucaoAdaptativaFps: 50, trena3DDistMax292: 0, lowPoly3D: true , shadersCenario: 'simples', oclusaoParedes: true, oclusaoGPU: false, neblinaHorizonte: 'cobrir' },
+  PRESET_FPS292: { raycastHighlightStyle: 'outline2d', resolucao3D: 'baixa', renderDistance: 4, neblina3DAtiva: true, neblinaNoLimite292: true, modoLuminarias3D: 'leve', cameraZNear: 0.01, cameraZFar: 5, fpsLimite: 0, antialiasing3D: false, refracaoVidros3D: false, vidroJanela3D: 'atual', anisotropia3D: 1, semTexturas3D: true, tipoChao3D: 'xadrez', quadriculadoChao3D: false, sombras3D: 'desligadas', espelho3D: 'painel', aluminio3D: 'basico', raioChunksAtivos: 12, objetoLimitePorFrameAtivo: true, objetoLimitePorFrame: 400, resolucaoAdaptativa3D: true, resolucaoAdaptativaFps: 50, trena3DDistMax292: 0, lowPoly3D: true , shadersCenario: 'simples', oclusaoParedes: true, oclusaoGPU: false, neblinaHorizonte: 'cobrir' },
   /** [337ª] "Adicione um card de desempenho com as melhores configurações, com far e distância de renderização com 1000m." Ver longe sem pesar: quem segura o FPS
    *  não é a distância, e sim o que deixa de ser desenhado — corte por setor/chunk com detalhe só perto (chunks ativos de 32 m), paredes e objetos grandes
    *  fundidos ao longe (HLOD), oclusão pelas paredes, até 1200 objetos por quadro, resolução adaptativa segurando 50 fps, shaders simples, sem sombras e
    *  luminárias leves. Neblina desligada (com 1000 m ela só esconderia o que foi pedido para ver). */
-  PRESET_LONGE337: { raycastHighlightStyle: 'outline2d', resolucao3D: 'alta', renderDistance: 1000, neblina3DAtiva: false, neblinaNoLimite292: false, modoLuminarias3D: 'leve', cameraZNear: 0.1, cameraZFar: 1000, fpsLimite: 0, antialiasing3D: false, refracaoVidros3D: false, vidroJanela3D: 'atual', anisotropia3D: 1, semTexturas3D: false, tipoChao3D: 'xadrez', quadriculadoChao3D: false, sombras3D: 'desligadas', espelho3D: 'painel', aluminio3D: 'basico', raioChunksAtivos: 32, objetoLimitePorFrameAtivo: true, objetoLimitePorFrame: 1200, resolucaoAdaptativa3D: true, resolucaoAdaptativaFps: 50, trena3DDistMax292: 0, lowPoly3D: false, shadersCenario: 'simples', oclusaoParedes: true, oclusaoGPU: false, objetoRenderModo: 'chunk', chunksAtivos: true, hlodPortasJanelas: true, logicaChunksAtivos: true },
+  PRESET_LONGE337: { raycastHighlightStyle: 'outline2d', resolucao3D: 'alta', renderDistance: 1000, neblina3DAtiva: false, neblinaNoLimite292: false, modoLuminarias3D: 'leve', cameraZNear: 0.01, cameraZFar: 1000, fpsLimite: 0, antialiasing3D: false, refracaoVidros3D: false, vidroJanela3D: 'atual', anisotropia3D: 1, semTexturas3D: false, tipoChao3D: 'xadrez', quadriculadoChao3D: false, sombras3D: 'desligadas', espelho3D: 'painel', aluminio3D: 'basico', raioChunksAtivos: 32, objetoLimitePorFrameAtivo: true, objetoLimitePorFrame: 1200, resolucaoAdaptativa3D: true, resolucaoAdaptativaFps: 50, trena3DDistMax292: 0, lowPoly3D: false, shadersCenario: 'simples', oclusaoParedes: true, oclusaoGPU: false, objetoRenderModo: 'chunk', chunksAtivos: true, hlodPortasJanelas: true, logicaChunksAtivos: true },
   /** [243ª] Os dois cartões de fábrica (v:3). [292ª] + o 3º, "🚀 Prioridade FPS (4 m + neblina)". */
   presetsFabrica() {
     const cp = (v) => ({ ...v, resolucaoCustom3D: v.resolucaoCustom3D ? { ...v.resolucaoCustom3D } : v.resolucaoCustom3D });
@@ -2567,7 +2601,7 @@ const MapConfig = {
     if (v.resolucaoAdaptativa3D != null) partes.push('resolução adaptativa ' + (v.resolucaoAdaptativa3D ? 'ligada' + (v.resolucaoAdaptativaFps ? ' (' + v.resolucaoAdaptativaFps + ' fps)' : '') : 'desligada'));
     if (v.trena3DDistMax292 != null) partes.push('medidas até ' + (+v.trena3DDistMax292 > 0 ? v.trena3DDistMax292 + ' m' : 'a distância de renderização'));
     if (v.lowPoly3D != null) partes.push('low poly ' + (v.lowPoly3D ? 'ligado' : 'desligado'));
-    if (v.shadersCenario != null) partes.push('shaders ' + ({ completo: 'completos', simples: 'simples', minimo: 'mínimos' }[v.shadersCenario] || v.shadersCenario));   /* [293ª] */
+    if (v.shadersCenario != null) partes.push('material ' + ({ completo: 'de cada objeto', standard: 'Standard', simples: 'Lambert', basic: 'Basic', minimo: 'Matcap' }[v.shadersCenario] || v.shadersCenario));   /* [293ª] */
     if (v.oclusaoParedes != null) partes.push('oclusão das paredes ' + (v.oclusaoParedes ? 'ligada' : 'desligada'));
     if (v.oclusaoGPU != null) partes.push('oclusão pela GPU ' + (v.oclusaoGPU ? 'ligada' : 'desligada'));
     if (v.neblinaHorizonte != null) partes.push('neblina ' + (v.neblinaHorizonte === 'cobrir' ? 'cobrindo o horizonte' : 'só nos objetos (horizonte limpo)'));
@@ -2591,7 +2625,7 @@ const MapConfig = {
     set('#mc-raycast-style', c.raycastHighlightStyle || 'outline2d');
     const rc = c.resolucaoCustom3D;
     set('#mc-res-mode', rc ? 'custom' : (c.resolucao3D || 'alta'));
-    set('#mc-pr350', +c.pixelRatio350 > 0 ? String(+c.pixelRatio350) : '');   /* [350ª] */
+    { const pr = +c.pixelRatio350, fixo = [2, 1.5, 1, 0.75, 0.5, 0.25, 0.1].indexOf(pr) >= 0; set('#mc-pr350', pr > 0 ? (fixo ? String(pr) : 'outro') : ''); q('#mc-pr371-outro')?.classList.toggle('hidden', !(pr > 0 && !fixo)); if (pr > 0 && !fixo) set('#mc-pr371-valor', pr); }   /* [350ª] [371ª] + "Outro valor…" */
     q('#mc-res-mode-fields')?.classList.toggle('hidden', !rc);
     if (rc) { set('#mc-res-custom3d-w', rc.w); set('#mc-res-custom3d-h', rc.h); set('#mc-res-custom3d-fit', ['caber', 'original'].includes(rc.fit) ? rc.fit : 'esticar'); }
     const rdPreset = this.RENDER_DISTANCE_PRESETS.includes(Number(c.renderDistance));
@@ -2600,12 +2634,12 @@ const MapConfig = {
     if (!rdPreset) set('#mc-render-distance-custom', Math.max(this.RENDER_DISTANCE_MIN, Number(c.renderDistance) || 42));
     const nb = q('#mc-neblina-3d'); if (nb) nb.checked = c.neblina3DAtiva !== false;
     { const nh = q('#mc-neblina-horizonte'); if (nh) nh.value = c.neblinaHorizonte || 'atual'; }   /* [294ª] */
-    { const nl = q('#mc-neblina-limite292'); if (nl) nl.checked = c.neblinaNoLimite292 === true; const md = q('#mc-trena-dist292'); if (md && c.trena3DDistMax292 != null) md.value = c.trena3DDistMax292; const rc292 = q('#mc-raio-chunks'); if (rc292 && c.raioChunksAtivos != null) rc292.value = c.raioChunksAtivos; }   /* [292ª] */
+    { const nl = q('#mc-neblina-limite292'); if (nl) nl.checked = c.neblinaNoLimite292 === true; const ni = q('#mc-neblina-inicio378'); if (ni) ni.value = +c.neblinaInicio378 || 40; const md = q('#mc-trena-dist292'); if (md && c.trena3DDistMax292 != null) md.value = c.trena3DDistMax292; const rc292 = q('#mc-raio-chunks'); if (rc292 && c.raioChunksAtivos != null) rc292.value = c.raioChunksAtivos; }   /* [292ª] */
     { const sh = q('#mc-shaders-cenario'); if (sh) sh.value = c.shadersCenario || 'completo'; const oc = q('#mc-oclusao-paredes'); if (oc) oc.checked = c.oclusaoParedes !== false; const og = q('#mc-oclusao-gpu'); if (og) og.checked = c.oclusaoGPU === true; }   /* [293ª] */
     set('#mc-modo-luminarias3d', c.modoLuminarias3D || 'dinamico');
     const far = Number.isFinite(c.cameraZFar) && c.cameraZFar > 0 ? c.cameraZFar : Math.max(Math.max(this.RENDER_DISTANCE_MIN, Number(c.renderDistance) || 42) * 2.4, 60);
     try { modal._mcFarApi?.setValue(Math.round(far * 10) / 10); } catch (_) { /* campo opcional */ }
-    try { modal._mcNearApi?.setValue(Math.round((Number.isFinite(c.cameraZNear) && c.cameraZNear > 0 ? c.cameraZNear : 0.1) * 100) / 100); } catch (_) { /* campo opcional */ }
+    try { modal._mcNearApi?.setValue(Math.round((Number.isFinite(c.cameraZNear) && c.cameraZNear > 0 ? c.cameraZNear : 0.01) * 100) / 100); } catch (_) { /* campo opcional */ }
     const fps = Number(c.fpsLimite) || 0, fpsPre = [0, 30, 45, 60].includes(fps);
     set('#mc-fps-limite', fpsPre ? String(fps) : 'custom'); q('#mc-fps-limite-custom')?.classList.toggle('hidden', fpsPre); if (!fpsPre) set('#mc-fps-limite-custom', fps);
     set('#mc-sombras3d', c.sombras3D || 'media');
@@ -2629,7 +2663,7 @@ const MapConfig = {
     const cur = await this.get(), esc = (t) => Utils.escapeHtml(String(t == null ? '' : t));
     const MIN_D = this.RENDER_DISTANCE_MIN, MIN_F = this.FPS_LIMITE_MIN;
     const ROT = { raycast: 'Estilo do destaque', res: 'Resolução de renderização', dist: 'Distância de renderização', neb: 'Neblina', lum: 'Render das luminárias', znear: 'Plano de corte — início (near)', zfar: 'Plano de corte — fim (far)', fps: 'Limite de FPS', sombras: 'Sombras', chao: 'Tipo de chão', grade: 'Grade de referência', aa: 'Antialiasing 3D', refr: 'Refração nos vidros do cenário', vidro: 'Vidro da janela (3D)', aniso: 'Filtragem anisotrópica', tex: 'Texturas dos objetos', res2d: 'Resolução do mapa 2D', espelho: 'Espelhos', alu: 'Alumínio e metais', nebLim: 'Neblina marca o limite da cena', chunks: 'Raio dos chunks ativos', limObj: 'Limite de objetos por quadro', resAd: 'Resolução adaptativa (segura o FPS)', medDist: 'Medidas da Trena: mostrar até', lowpoly: 'Modelos low poly', shad: 'Shaders do cenário', ocl: 'Não desenhar o que está atrás das paredes', oclGpu: 'Não desenhar o que está tapado (consulta à GPU)', nebHor: 'Neblina no horizonte' };   /* [292ª] + chaves do cartão 🚀 Prioridade FPS */
-    const CHAVES = { raycast: ['raycastHighlightStyle'], res: ['resolucao3D', 'resolucaoCustom3D'], dist: ['renderDistance'], neb: ['neblina3DAtiva'], lum: ['modoLuminarias3D'], znear: ['cameraZNear'], zfar: ['cameraZFar'], fps: ['fpsLimite'], sombras: ['sombras3D'], chao: ['tipoChao3D'], grade: ['quadriculadoChao3D'], aa: ['antialiasing3D'], refr: ['refracaoVidros3D'], vidro: ['vidroJanela3D'], aniso: ['anisotropia3D'], tex: ['semTexturas3D'], res2d: ['resolucao2D'], espelho: ['espelho3D'], alu: ['aluminio3D'], nebLim: ['neblinaNoLimite292'], chunks: ['raioChunksAtivos'], limObj: ['objetoLimitePorFrameAtivo', 'objetoLimitePorFrame'], resAd: ['resolucaoAdaptativa3D', 'resolucaoAdaptativaFps'], medDist: ['trena3DDistMax292'], lowpoly: ['lowPoly3D'], shad: ['shadersCenario'], ocl: ['oclusaoParedes'], oclGpu: ['oclusaoGPU'], nebHor: ['neblinaHorizonte'] };
+    const CHAVES = { raycast: ['raycastHighlightStyle'], res: ['resolucao3D', 'resolucaoCustom3D'], dist: ['renderDistance'], neb: ['neblina3DAtiva'], lum: ['modoLuminarias3D'], znear: ['cameraZNear'], zfar: ['cameraZFar'], fps: ['fpsLimite'], sombras: ['sombras3D'], chao: ['tipoChao3D'], grade: ['quadriculadoChao3D'], aa: ['antialiasing3D'], refr: ['refracaoVidros3D'], vidro: ['vidroJanela3D'], aniso: ['anisotropia3D'], tex: ['semTexturas3D', 'semTexturasTexto378'], res2d: ['resolucao2D'], espelho: ['espelho3D'], alu: ['aluminio3D'], nebLim: ['neblinaNoLimite292'], chunks: ['raioChunksAtivos'], limObj: ['objetoLimitePorFrameAtivo', 'objetoLimitePorFrame'], resAd: ['resolucaoAdaptativa3D', 'resolucaoAdaptativaFps'], medDist: ['trena3DDistMax292'], lowpoly: ['lowPoly3D'], shad: ['shadersCenario'], ocl: ['oclusaoParedes'], oclGpu: ['oclusaoGPU'], nebHor: ['neblinaHorizonte'] };
     const ic = (k) => { try { return '<span style="display:inline-flex; width:15px; height:15px; vertical-align:middle">' + Icons.MAP_OBJECT_EXTRAS[k].svg + '</span>'; } catch (_) { return ''; } };
     const GRUPOS = [['Raycasting (mira do 3D)', ['raycast']], ['Desempenho 3D', ['res', 'dist', 'neb', 'nebLim', 'nebHor', 'lum', 'znear', 'zfar', 'fps', 'aa', 'refr', 'aniso', 'tex', 'res2d', 'resAd', 'lowpoly', 'shad']], ['Corte por setor/chunk e medidas', ['chunks', 'limObj', 'medDist', 'ocl', 'oclGpu']], ['🏠 Chão e sombras', ['chao', 'grade', 'sombras']], ['🪞 Espelhos, metais e vidros', ['espelho', 'alu']], ['📦 Objetos › '+ic('janela')+' Janela', ['vidro']]];
     const o = (val, txt, sel, tip) => `<option value="${val}"${sel ? ' selected' : ''}${tip ? ' title="' + tip + '"' : ''}>${txt}</option>`;
@@ -2646,7 +2680,7 @@ const MapConfig = {
       if (id === 'dist') { const d = Number(g('renderDistance')) || 42, pre = this.RENDER_DISTANCE_PRESETS.includes(d); return `<select data-f="v">${o('20', 'Curta (20m — mais FPS)', d === 20)}${o('42', 'Média (42m — padrão)', d === 42)}${o('80', 'Longa (80m)', d === 80)}${o('150', 'Muito longa (150m)', d === 150)}${o('custom', 'Personalizada…', !pre)}</select><input type="number" data-f="num" min="${MIN_D}" style="width:90px; margin-left:6px; ${pre ? 'display:none' : ''}" value="${pre ? 42 : d}"> `; }
       if (id === 'neb') return sn(g('neblina3DAtiva') !== false, 'Ligada', 'Desligada');
       if (id === 'lum') { const x = g('modoLuminarias3D') || 'dinamico'; return `<select data-f="v">${o('dinamico', 'Dinâmico — luz de verdade (padrão)', x === 'dinamico')}${o('leve', 'Leve — só cor, sem luz de verdade', x === 'leve')}</select>`; }
-      if (id === 'znear') { const x = Number(g('cameraZNear')); return `<input type="number" data-f="v" min="0.01" step="0.01" style="width:100px" value="${x > 0 ? x : 0.1}"> m`; }
+      if (id === 'znear') { const x = Number(g('cameraZNear')); return `<input type="number" data-f="v" min="0.01" step="0.01" style="width:100px" value="${x > 0 ? x : 0.01}"> m`; }
       if (id === 'zfar') { const x = Number(g('cameraZFar')); return `<input type="number" data-f="v" min="0.1" step="1" style="width:100px" value="${x > 0 ? x : ''}" placeholder="auto"> m <span class="d">(vazio = automático)</span>`; }
       if (id === 'fps') { const f = Number(g('fpsLimite')) || 0, pre = [0, 30, 45, 60].includes(f); return `<select data-f="v">${o('0', 'Sem limite (padrão)', f === 0)}${o('30', '30 fps', f === 30)}${o('45', '45 fps', f === 45)}${o('60', '60 fps', f === 60)}${o('custom', 'Personalizado…', !pre)}</select><input type="number" data-f="num" min="${MIN_F}" style="width:90px; margin-left:6px; ${pre ? 'display:none' : ''}" value="${pre ? 24 : f}">`; }
       if (id === 'sombras') { const x = g('sombras3D') || 'media'; return `<select data-f="v">${o('desligadas', 'Desligadas (mais FPS)', x === 'desligadas')}${o('media', 'Médias (padrão)', x === 'media')}${o('alta', 'Altas (mais pesado)', x === 'alta')}</select>`; }
@@ -2666,10 +2700,10 @@ const MapConfig = {
       if (id === 'resAd') { const on = g('resolucaoAdaptativa3D') === true, x = Number(g('resolucaoAdaptativaFps')) || 30; return `<select data-f="v">${o('1', 'Ligada', on)}${o('0', 'Desligada', !on)}</select><input type="number" data-f="n2" min="15" max="144" step="1" style="width:80px; margin-left:6px" value="${x}"> fps alvo`; }
       if (id === 'medDist') { const x = Number(g('trena3DDistMax292')); return `<input type="number" data-f="v" min="0" step="1" style="width:100px" value="${Number.isFinite(x) ? x : 30}"> m <span class="d">(0 = a distância de renderização)</span>`; }
       if (id === 'lowpoly') return sn(g('lowPoly3D') === true, 'Ligado', 'Desligado');
-      if (id === 'shad') { const x = g('shadersCenario') || 'completo'; return `<select data-f="v">${o('completo', 'Completos (padrão)', x === 'completo')}${o('simples', 'Simples (Lambert, sem PBR)', x === 'simples')}${o('minimo', 'Mínimos (sem luzes nem sombras)', x === 'minimo')}</select>`; }   /* [293ª] */
+      if (id === 'shad') { const x = g('shadersCenario') || 'completo'; return `<select data-f="v">${o('completo', 'O de cada objeto (padrão)', x === 'completo')}${o('standard', 'MeshStandardMaterial', x === 'standard')}${o('simples', 'MeshLambertMaterial', x === 'simples')}${o('basic', 'MeshBasicMaterial', x === 'basic')}${o('minimo', 'MeshMatcapMaterial (sem luzes nem sombras)', x === 'minimo')}</select>`; }   /* [293ª] */
       if (id === 'ocl') return sn(g('oclusaoParedes') !== false, 'Ligado', 'Desligado');
       if (id === 'oclGpu') return sn(g('oclusaoGPU') === true, 'Ligado', 'Desligado');
-      if (id === 'nebHor') { const x = g('neblinaHorizonte') || 'atual'; return `<select data-f="v">${o('atual', 'Como antes (céu limpo)', x === 'atual')}${o('cobrir', 'Cobrir o horizonte', x === 'cobrir')}</select>`; }   /* [294ª] */
+      if (id === 'nebHor') { const x = g('neblinaHorizonte') || 'atual'; return `<select data-f="v">${o('atual', 'Céu limpo acima do horizonte', x === 'atual')}${o('cobrir', 'Cobrir o horizonte', x === 'cobrir')}</select>`; }   /* [294ª] */
       if (id === 'vidro') { const x = g('vidroJanela3D') || 'atual'; return `<select data-f="v">${o('atual', 'Leve (textura barata) — padrão', x === 'atual')}${o('fisico', 'Translúcido PBR (MeshStandardMaterial do Three.js)', x === 'fisico')}</select>`; }
       return '';
     };
@@ -2681,7 +2715,7 @@ const MapConfig = {
       if (id === 'dist') return { renderDistance: v.value === 'custom' ? num(f('num'), MIN_D, 42) : Number(v.value) };
       if (id === 'neb') return { neblina3DAtiva: v.value === '1' };
       if (id === 'lum') return { modoLuminarias3D: v.value };
-      if (id === 'znear') return { cameraZNear: num(v, 0.01, 0.1) };
+      if (id === 'znear') return { cameraZNear: num(v, 0.01, 0.01) };
       if (id === 'zfar') return { cameraZFar: Number(v.value) > 0 ? Number(v.value) : null };
       if (id === 'fps') return { fpsLimite: v.value === 'custom' ? Math.round(num(f('num'), MIN_F, 24)) : Number(v.value) };
       if (id === 'sombras') return { sombras3D: v.value };
@@ -2842,7 +2876,7 @@ const MapConfig = {
     if (!window.ModelerUI) return;
     const nearWrap = modal.querySelector('#mc-cam-znear-wrap');
     const farWrap = modal.querySelector('#mc-cam-zfar-wrap');
-    let curNear = Number.isFinite(cfg.cameraZNear) && cfg.cameraZNear > 0 ? cfg.cameraZNear : 0.1;
+    let curNear = Number.isFinite(cfg.cameraZNear) && cfg.cameraZNear > 0 ? cfg.cameraZNear : 0.01;
     // `cameraZFar: null` = "automático" (ver DEFAULTS acima) — o campo
     // precisa de um número pra MOSTRAR mesmo nesse caso; usa o mesmo
     // cálculo de fallback do motor (Engine3D._initThree/setConfig) só pra
@@ -2994,6 +3028,14 @@ const MapConfig = {
   },
 
   async open(map, opts = {}) {
+    /* [365ª, lote 9] "a rolagem da janela 'Configurações 3D' deve ser preservada. Ela deve ser ocultada, não reconstruída a todo o tempo." —
+       fechar a folha 3D só a OCULTA (o DOM, a rolagem e as seções abertas ficam); abrir de novo, no mesmo mapa e na mesma tela 3D, só a
+       mostra. Outro mapa/outra tela 3D (opts.dono) ou opts.reconstruir → desmonta a velha e monta de novo. */
+    if (this._mc3d365) {
+      const o = this._mc3d365;
+      if (opts.context !== '2d' && !opts.reconstruir && o.modal.isConnected && o.map === map && o.dono === (opts.dono || null)) { o.mostrar(); return; }
+      try { o.destruir(); } catch (e) { /* ignora */ } this._mc3d365 = null;
+    }
     const cfg = await this.get();
     // NOVO (06/09/2026), pedido verbatim: "[o botão 'Marcar aqui', em
     // 'Fotos'] deve haver duas ações padrão [...] Isto deve ficar em uma
@@ -3059,7 +3101,7 @@ const MapConfig = {
              O botão "Fechar" original no fim permanece (não removido) --
              quem já rolou até lá continua com o de sempre também. -->
         <div style="position:sticky; top:-16px; z-index:1; background:var(--bg-elev); margin:-16px -16px 0; padding:16px 16px 8px; display:flex; align-items:center; justify-content:space-between; gap:8px">
-          <h3 style="margin:0">⚙️ Configurações do mapa</h3>
+          <h3 style="margin:0">⚙️ Configurações do mapa ${opts.context === '2d' ? '2D' : '3D'}</h3>   <!-- "no título da janela deve ter o '2D'/'3D', assim como no botão que se clica para abri-la" -->
           <div style="display:flex; align-items:center; gap:6px; flex:none">
             <!-- [16/09/2026 UTC] NOVO — pedido verbatim: "Deve ser possível
                  selecionar texto das opções e descrições nas 'configurações
@@ -3089,7 +3131,7 @@ const MapConfig = {
              nao parecia uma secao de verdade visualmente, diferente de
              todas as outras. Adicionado um titulo pra ela ficar igual as
              demais. -->
-        <!-- [221ª] pedido verbatim: "A seção '📋 Colar' deve se tornar um subtítulo de uma seção com um nome que trate de coisas que afetam
+        <!-- pedido verbatim: "A seção '📋 Colar' deve se tornar um subtítulo de uma seção com um nome que trate de coisas que afetam
              tudo. Dê um nome para esta seção. Coloque esta nova opção de aparecer/não aparecer os botões no cabeçalho nela." -->
         <div class="mapconfig-section" id="mc-sec-geral">
           <h4 title="Opções que valem para o app inteiro (2D, 3D e as outras telas)">🌐 Geral — vale para tudo</h4>
@@ -3102,10 +3144,10 @@ const MapConfig = {
             <input type="checkbox" id="mc-v3d-cab-app" ${cfg.v3dCabecalhoNoApp ? 'checked' : ''}>
             <span><span class="t">Cabeçalho do 3D no cabeçalho do app (clássico/Workspace)</span></span>
           </label>` : ''}
-          ${opts.context === '2d' ? `<!-- [255ª] pedido verbatim: "na seção '🌐 Geral — vale para tudo', remova o que estiver ali. Deve haver uma opção sobre o 'colar'
+          ${opts.context === '2d' ? `<!-- pedido verbatim: "na seção '🌐 Geral — vale para tudo', remova o que estiver ali. Deve haver uma opção sobre o 'colar'
                [...] A opção deve ser 'Colar na mesma posição'." O "Duplicar itens ao colar?" que morava aqui (só o 2D usa) foi para
                "🗺️ Mapa 2D › 📋 Colar", logo abaixo — mesma chave (duplicarItensAoColar), nada se perde. -->
-          <label class="radio-opt" title="[354ª] Como o colar escolhe onde pôr o que foi copiado (Ctrl+V no mapa 2D).">
+          <label class="radio-opt" title="Como o colar escolhe onde pôr o que foi copiado (Ctrl+V no mapa 2D).">
             <span style="flex:1"><span class="t">📋 Onde colar</span><br><span class="d">Padrão (como no Figma/Inkscape): se QUALQUER parte do que foi copiado está na área visível, cola nas mesmas coordenadas; se tudo está fora da tela, cola no meio da vista atual.</span>
             <select id="mc-colar-modo354" style="margin-top:4px;max-width:100%">
               <option value="inteligente" ${(cfg.colarModo354 || (cfg.colarMesmaPosicao === false ? 'camera' : 'inteligente')) === 'inteligente' ? 'selected' : ''}>Na mesma posição se algo estiver à vista; senão, na vista atual (padrão)</option>
@@ -3122,7 +3164,7 @@ const MapConfig = {
             <span><span class="t">Duplicar itens ao colar?</span><br><span class="d">Um item só pode ter uma posição no mapa, então "colar" um item copiado normalmente não faz nada (só avisa). Ligando isto, colar cria um registro de item NOVO (cópia dos campos do original) na posição colada. Recortar+colar sempre funciona (só move o mesmo item), com ou sem isto ligado.</span></span>
           </label>`}
         </div>
-        <!-- [241ª] pedido verbatim: "Sobre a setorização, nas configurações do mapa, deve ter uma opção para, mesmo que não se tenha colocado
+        <!-- pedido verbatim: "Sobre a setorização, nas configurações do mapa, deve ter uma opção para, mesmo que não se tenha colocado
              setor algum no mapa, setorizar automaticamente. Deste modo, todo o mapa é setorizado, podendo configurar o tamanho da caixa
              volumétrica padrão dos setores." Gravado NESTE mapa (map.setores3D.auto…) — ver js/objetos/od-setores.js (autoCfg/criarZonaAuto). -->
         <div class="mapconfig-section" id="mc-sec-setor-auto">
@@ -3157,14 +3199,14 @@ const MapConfig = {
              mapa", pra ficar fácil de achar. Ver DEFAULTS.
              mapa2dMostrarOrigemMundo acima e mapview.js
              Map2DRenderer._drawOrigemMundo/_renderFrame. -->
-        ${window.OrigemObj ? window.OrigemObj.htmlConfig(cfg) : ''}   <!-- [259ª] origem de posição dos objetos (todo o mapa) -->
+        ${window.OrigemObj ? window.OrigemObj.htmlConfig(cfg) : ''}   <!-- origem de posição dos objetos (todo o mapa) -->
         <div class="mapconfig-section">
           <h4>🗺️ Mapa 2D</h4>
           <label class="radio-opt">
             <input type="checkbox" id="mc-mapa2d-origem-mundo" ${cfg.mapa2dMostrarOrigemMundo !== false ? 'checked' : ''}>
             <span><span class="t">Mostrar a origem do mundo (padrão: ativado)</span><br><span class="d">Desenha uma cruz laranja na origem (0,0) da grade do mapa 2D — útil como referência fixa pra saber onde fica o "zero" do mundo, não importa o zoom/rotação atual.</span></span>
           </label>
-          <!-- [255ª] nome dos objetos na grade; seleção ao arrastar; "Duplicar itens ao colar?" (veio da seção 🌐 Geral) -->
+          <!-- nome dos objetos na grade; seleção ao arrastar; "Duplicar itens ao colar?" (veio da seção 🌐 Geral) -->
           <label class="radio-opt" title="Escreve o nome de cada objeto (o campo Nome das propriedades) sobre ele na grade do mapa 2D. Objetos muito pequenos na tela ficam sem o nome até dar zoom.">
             <input type="checkbox" id="mc-mapa2d-nomes-objetos" ${cfg.mapa2DMostrarNomesObjetos ? 'checked' : ''}>
             <span><span class="t">Mostrar o nome dos objetos na grade (padrão: desativado)</span><br><span class="d">O nome de cada objeto aparece sobre ele no mapa 2D (some nos objetos pequenos demais na tela, até dar zoom).</span></span>
@@ -3190,7 +3232,7 @@ const MapConfig = {
                MapView._efetivoSnapMetrosMouse/_arrowKeyMoveSelected (setas do teclado). -->
           <div class="mapconfig-subtitle" style="font-size:12px; font-weight:600; color:var(--text-dim); margin:12px 0 4px">🔍 Zoom</div>
           <span class="d" style="display:block">O limite de mover qualquer objeto na grade do mapa 2D é a grade de pontos no zoom máximo.</span>
-          <!-- [235ª] Pedido: snap padrão no zoom máximo (com o snap desligado) igual à distância dos pontos da grade, configurável. -->
+          <!-- Pedido: snap padrão no zoom máximo (com o snap desligado) igual à distância dos pontos da grade, configurável. -->
           <div class="mapconfig-subtitle" style="font-size:12px; font-weight:600; color:var(--text-dim); margin:12px 0 4px">🧲 Snap da grade 2D</div>
           <label class="radio-opt">
             <input type="checkbox" id="mc-snap-zoommax" ${cfg.snapZoomMaxAtivo !== false ? 'checked' : ''}>
@@ -3206,14 +3248,14 @@ const MapConfig = {
             <input type="number" id="mc-altura-andar" min="0.5" max="50" step="0.05" value="${Number(cfg.alturaAndarM) > 0 ? Number(cfg.alturaAndarM) : 2.8}" style="width:6em">
             <span><span class="t">Altura de cada andar/piso, em metros (padrão: 2,8)</span><br><span class="d">Y global de um objeto = andar × esta altura + Y local (campo 'Posição Y' nas propriedades do objeto). Vale para todos os ambientes; os mapas já abertos usam o novo valor ao serem reabertos.</span></span>
           </label>
-          <!-- [314ª] pedido verbatim: "Sobre o 'apoio na laje', essa puxada que dá quando objetos ficam dentro da laje/piso deve ser configurável. Se
+          <!-- pedido verbatim: "Sobre o 'apoio na laje', essa puxada que dá quando objetos ficam dentro da laje/piso deve ser configurável. Se
                desligada, fica exatamente com os valores configurados no Y global e Y local. Ligada, então, a puxada ocorre, mas também os valores
                nos campos do objetos devem ficar de acordo (conforme a puxada). [...] Por padrão, deve ficar desligado" -->
           <label class="radio-opt">
             <input type="checkbox" id="mc-apoio-laje" ${cfg.apoioLaje === true ? 'checked' : ''}>
             <span><span class="t">Apoio na laje (alinhamento automático ao piso): puxar para cima o objeto que ficou dentro de uma laje/piso (padrão: desligado)</span><br><span class="d">Desligado: o objeto fica exatamente no Y global = andar × altura do andar + Y local que foi digitado, mesmo que a base caia dentro da espessura de uma laje (ex.: posto a 2,9 m, dentro de um piso de 2,8 m com 12 cm, continua a 2,9 m). Ligado: o objeto (e o que está apoiado nele) sobe até o topo da laje e a elevação gravada passa a ser essa — os campos Y local/Y global mostram o valor puxado.</span></span>
           </label>
-          <!-- [314ª] pedido (arquivo 'prompt-IA objetos dentro do piso.txt'): "Logo abaixo, adicione um dropdown ou seletor de modo com duas opções:
+          <!-- pedido (arquivo 'prompt-IA objetos dentro do piso.txt'): "Logo abaixo, adicione um dropdown ou seletor de modo com duas opções:
                'Aplicar a Todos os Objetos' / 'Aplicar Apenas a Objetos Selecionados' (Se esta opção for ativa, deve permitir ler um array/lista de
                IDs ou tags de objetos elegíveis)." — e "Utilize o Tween.js para fazer uma transição suave (animação de 'puxada')". -->
           <div id="mc-apoio-laje-opcoes" style="margin:2px 0 6px 26px; display:flex; flex-direction:column; gap:6px">
@@ -3228,17 +3270,21 @@ const MapConfig = {
             <label style="display:flex; gap:6px; align-items:center"><input type="checkbox" id="mc-apoio-laje-animar" ${cfg.apoioLajeAnimar === false ? '' : 'checked'}><span class="d">Puxada suave no 3D (animação TWEEN de ~0,45 s; a base real é medida pela caixa envolvente da malha — THREE.Box3)</span></label>
           </div>
         </div>
-        <!-- [122ª] NOVO — "adiciona uma seção nas 'configurações 2D', com o modelo de renderização atual e este novo com câmera ortográfica." -->
+        <!-- NOVO — "adiciona uma seção nas 'configurações 2D', com o modelo de renderização atual e este novo com câmera ortográfica." -->
         <div class="mapconfig-section">
           <h4>🖼️ Renderização do mapa 2D</h4>
-          <span class="d" style="display:block; margin-bottom:6px">Como os objetos são desenhados na grade. As paredes, a grade, os selos e os destaques de seleção/hover continuam sendo do mapa 2D nos dois modelos.</span>
+          <span class="d" style="display:block; margin-bottom:6px">Como os objetos são desenhados na grade — 3 modos, sem mistura entre eles. As paredes, a grade, os selos e os destaques de seleção/hover continuam sendo do mapa 2D nos três.</span>
           <label class="radio-opt">
-            <input type="radio" name="mc-render2d" value="canvas" ${cfg.render2dModo === 'ortografico' ? '' : 'checked'}>
-            <span><span class="t">Desenho vetorial 2D (Canvas 2D: formas e ícones)</span><br><span class="d">Cada objeto é desenhado como forma/ícone em 2D, e a ordem de empilhamento é calculada por regras (altura do topo).</span></span>
+            <input type="radio" name="mc-render2d" value="icones" ${cfg.render2dModo === 'icones' ? 'checked' : ''}>
+            <span><span class="t">Vetorial com ícones</span><br><span class="d">Cada objeto é a sua forma (do tamanho real) com o mesmo ícone da janela Ferramentas › Objetos no meio. O mais leve e o mais limpo para organizar.</span></span>
+          </label>
+          <label class="radio-opt">
+            <input type="radio" name="mc-render2d" value="canvas" ${cfg.render2dModo === 'ortografico' || cfg.render2dModo === 'icones' ? '' : 'checked'}>
+            <span><span class="t">Vetorial com desenhos (padrão)</span><br><span class="d">Cada objeto com o seu desenho 2D próprio de planta (mesa, escada, relógio, tomadas, eletrocalhas…), feito com linhas e formas: nítido em qualquer zoom. Quem não tem desenho próprio aparece com o ícone.</span></span>
           </label>
           <label class="radio-opt">
             <input type="radio" name="mc-render2d" value="ortografico" ${cfg.render2dModo === 'ortografico' ? 'checked' : ''}>
-            <span><span class="t">Câmera ortográfica (projeção do 3D)</span><br><span class="d">O mapa é a vista de cima do próprio modelo 3D: o Z-buffer da GPU decide por pixel o que está por cima (gabinete sob a mesa fica oculto, sobre a mesa aparece, corrimão sobre a escada). Sem corte de altura: pisos, tetos e tudo o que estiver no cenário aparecem, como uma foto de cima.</span></span>
+            <span><span class="t">Projeção ortográfica (vista de cima do 3D)</span><br><span class="d">O mapa é a vista de cima do próprio modelo 3D, por uma câmera ortográfica: o Z-buffer da GPU decide por pixel o que está por cima (gabinete sob a mesa fica oculto, sobre a mesa aparece, corrimão sobre a escada). Sem corte de altura: pisos, tetos e tudo o que estiver no cenário aparecem, como uma foto de cima. A imagem é refeita na resolução da tela a cada zoom (nítida).</span></span>
           </label>
             <label class="radio-opt" style="margin-left:26px"><input type="checkbox" id="mc-orto-chao" class="mc-orto-opt" ${cfg.ortoChao ? 'checked' : ''} ${cfg.render2dModo === 'ortografico' ? '' : 'disabled'}><span><span class="t">Chão infinito do cenário</span><br><span class="d">Inclui o plano do chão (cobre a grade do mapa 2D).</span></span></label>
             <label class="radio-opt" style="margin-left:26px"><input type="checkbox" id="mc-orto-ceu" class="mc-orto-opt" ${cfg.ortoCeu ? 'checked' : ''} ${cfg.render2dModo === 'ortografico' ? '' : 'disabled'}><span><span class="t">Céu (cor de fundo do cenário)</span><br><span class="d">Usa a cor do céu/fundo do 3D em vez de transparente.</span></span></label>
@@ -3438,7 +3484,7 @@ const MapConfig = {
             <span><span class="t">Guardar apontamento da câmera e posição do personagem</span><br><span class="d">Estando marcada, a posição do personagem no mapa também é guardada (e restaurada ao recarregar a página ou voltar ao 3D), além de pra onde a câmera livre do "Ver em 3D" estava apontada (yaw/pitch) ao sair do 3D também é guardado — e restaurado ao entrar de novo no 3D pela posição do personagem (inclusive depois de recarregar a página, quando o modo acima for "Voltar na posição do personagem"). O giro do boneco no mapa 2D (direção do "🧭 Modo Navegação") continua sendo guardado à parte, sempre. A gravação é automática, mas só acontece depois que o personagem/câmera ficam parados pelo tempo de "Velocidade de salvamento do mapa" (configurações do app) e só se algo mudou — com o app parado nada é gravado. Desativado por padrão.</span></span>
           </label>
         </div>
-        <!-- [279ª] Seção "🕘 Histórico" — "deve haver uma opção nas 'configurações 2D' para o histórico ficar guardado ao recarregar a
+        <!-- Seção "🕘 Histórico" — "deve haver uma opção nas 'configurações 2D' para o histórico ficar guardado ao recarregar a
              página e ser possível estabelecer um limite de entradas de histórico. Por padrão, não fica guardado e é sem limite" (js/history.js). -->
         <div class="mapconfig-section">
           <h4>🕘 Histórico (desfazer/refazer)</h4>
@@ -3580,11 +3626,12 @@ const MapConfig = {
              está nas configurações do app, deve ficar nas configurações
              2D" — morava em settings.js (Configurações do app), mudou pra
              cá. Ver mapview.js _loop()/_onRedrawDirtyEvt/_onMapConfigChange. -->
-        <!-- [222ª] 🔊 Som: atalhos para o painel de volumes, o Ruidário (estúdio de efeitos) e a documentação do som -->
+        <!-- 🔊 Som: atalhos para o painel de volumes, o Ruidário (estúdio de efeitos) e a documentação do som -->
         <div class="mapconfig-section" id="mc-sec-som">
           <h4>🔊 Som</h4>
           <div style="display:flex; flex-wrap:wrap; gap:6px">
             <button type="button" class="btn secondary sm" id="mc-som-painel" title="Ligar/desligar, volume geral e por categoria (o mesmo do botão 🔊 Som do Ver em 3D)">🔊 Volumes</button>
+            <button type="button" class="btn secondary sm" id="mc-acess-painel" title="Ondas e legendas de som, fluxo de ar e calor visíveis no Ver em 3D">♿ Acessibilidade</button>
             <button type="button" class="so-ruidario btn secondary sm" id="mc-som-ruidario" title="Estúdio de efeitos sonoros: gerador estilo Bfxr, sintetizador, sequenciador e banco de sons">🎛️ Ruidário</button>
             <button type="button" class="btn secondary sm" id="mc-som-doc" title="Como o som do app é sintetizado: geradores, AudioKit, Ruidário e efeitos nos scripts">📖 Documentação do som</button>
           </div>
@@ -3594,7 +3641,7 @@ const MapConfig = {
           <h4>⏺ Gravador de passos</h4>
           ${window.StepRecorder ? window.StepRecorder.controlsHtml('mc-steps2d') : ''}
         </div>
-        <!-- [245ª] "O nome de cada pasta deve aparecer também. Isto deve ser opcional nas 'configurações 2D' em uma seção para isto." -->
+        <!-- "O nome de cada pasta deve aparecer também. Isto deve ser opcional nas 'configurações 2D' em uma seção para isto." -->
         <div class="mapconfig-section" id="mc-sec-camadas">
           <h4>🗂️ Janela Camadas</h4>
           <label class="radio-opt">
@@ -3605,7 +3652,7 @@ const MapConfig = {
             <input type="checkbox" id="mc-cam-desativar-fora-aba" ${cfg.camadasDesativarForaDaAba !== false ? 'checked' : ''}>
             <span><span class="t">Desativar a camada ativa fora da aba mostrada (padrão: ativado)</span><br><span class="d">Continua só uma camada ativa. Em "Todas" ela sempre vale; numa outra aba (ou pasta aberta) que não a contém, ela fica desativada no mapa: sem destaque, sem seleção e sem receber nada novo, até se clicar numa camada dali ou voltar. Desligado: ela continua ativa no mapa em qualquer aba (os botões da janela Camadas, mesmo assim, só agem no que está na aba/pasta mostrada).</span></span>
           </label>
-          <!-- [295ª] "deve ter uma opção [...] para fazer que só a área da aba onde tem o olho [...] seja usada para poder clicar e arrastar a aba a fim de
+          <!-- "deve ter uma opção [...] para fazer que só a área da aba onde tem o olho [...] seja usada para poder clicar e arrastar a aba a fim de
                reposicioná-la, o restante da área da aba fica para a rolagem horizontal. Deve ter uma outra opção para desativar o reposicionamento [...]
                Por padrão, o clicar e arrastar reposiciona as abas." -->
           <label class="field" style="margin-top:6px" title="O que acontece ao clicar e arrastar nas abas (a fileira com &quot;Todas&quot; e as demais). Em qualquer caso a roda do mouse e a barra de rolagem rolam a fileira.">
@@ -3635,7 +3682,7 @@ const MapConfig = {
           </label>
           ${window.Mapa2DDesempenho ? window.Mapa2DDesempenho.htmlConfig(cfg) : ''}
         </div>
-        ${window.EmpilharAoMover ? window.EmpilharAoMover.htmlConfig(cfg) : ''}   <!-- [324ª] empilhar ao mover: todos / só tipos / desativado -->
+        ${window.EmpilharAoMover ? window.EmpilharAoMover.htmlConfig(cfg) : ''}   <!-- empilhar ao mover: todos / só tipos / desativado -->
         <!-- [30/09/2026] MOVIDO -- pedido verbatim: "Transforme a seção '🔍 Zoom' em um
              subtítulo da seção '🗺️ Mapa 2D'." Virou subtítulo lá em cima, logo no início do bloco 2D
              (ver "🗺️ Mapa 2D") -- conteúdo/comportamento idênticos. -->
@@ -3669,7 +3716,7 @@ const MapConfig = {
             <span><span class="t">Mostrar nas dicas como acessar por script</span><br><span class="d">Nas dicas que aparecem ao parar o mouse sobre botões e campos, mostra uma linha extra com o código para acessar aquela propriedade em um script (ex.: <code>app.data.objects["Mesa 1"].largura = 1.2</code> ou <code>app.ui.buttons["map-scripts"].click()</code>). Habilitado por padrão.</span></span>
           </label>
           <span class="d" style="display:block; margin-bottom:8px">A API de scripts do app (<code>app</code>, no estilo do bpy do Blender: criar objetos, materiais, animações, clicar em botões), o motor de seleção Select() (equivalente ao querySelectorAll() do DOM, adaptado ao app), a API de cada seleção, Object(nome), os ganchos de ciclo de vida e o rollback automático — tudo detalhado.</span>
-          <div style="display:flex; gap:8px; flex-wrap:wrap"><button type="button" class="btn" id="mc-scripts-docs-btn">📖 Guia do parser e da API de Scripts</button><button type="button" class="btn" id="mc-console-scripts-btn" title="Abre a janela Console de scripts: escreva e rode scripts com a API app (cena, objetos, materiais, animações e botões do app)">📜 Console de scripts</button></div><!-- [253ª] -->
+          <div style="display:flex; gap:8px; flex-wrap:wrap"><button type="button" class="btn" id="mc-scripts-docs-btn">📖 Guia do parser e da API de Scripts</button><button type="button" class="btn" id="mc-console-scripts-btn" title="Abre a janela Console de scripts: escreva e rode scripts com a API app (cena, objetos, materiais, animações e botões do app)">📜 Console de scripts</button></div><!--->
         </div>
         <!-- [28/09/2026 UTC] NOVO -- Simulador de Montagem e Manutenção de Hardware (PC, Notebook,
              Workstation, Servidor). Seção só INFORMATIVA (sem config), mesmo padrão exato de
@@ -3724,7 +3771,7 @@ const MapConfig = {
             <input type="checkbox" id="mc-parede-medida-2d" ${cfg.paredeMostrarMedidaAoDesenhar2D !== false ? 'checked' : ''}>
             <span><span class="t">Mostrar a medida direto no desenho da parede (padrão)</span><br><span class="d">Enquanto o 2º ponto da parede ainda não foi marcado, o comprimento até o cursor aparece numa caixinha em cima do próprio traço — mesmo visual da medida da ferramenta "📏 Trena". Desligado, só o campo "Comprimento" do rodapé continua mostrando o valor.</span></span>
           </label>
-          <!-- [288ª] "A opção de 'Fechar cantos abertos', no mapa 2D, deve controlar os desenhos da grade 2D e, no 3D (nas 'configurações 3D'), deve
+          <!-- "A opção de 'Fechar cantos abertos', no mapa 2D, deve controlar os desenhos da grade 2D e, no 3D (nas 'configurações 3D'), deve
                controlar a renderização no cenário 3D. Ambas as opções devem vir desabilitadas" — esta é a do MAPA 2D (a do 3D fica nas Configurações 3D) -->
           <label class="radio-opt" style="margin-top:12px; padding-top:10px; border-top:1px solid var(--border)" title="Desligado (padrão): no mapa 2D cada parede vai exatamente de vértice a vértice — nas quinas o canto fica aberto (sem o quadradinho de fora). Ligado: as pontas que encostam em outra parede avançam meia espessura e fecham o canto (no estilo de junção 'atual'); as pontas soltas a até a distância abaixo de outra parede também fecham no minimapa.">
             <input type="checkbox" id="mc-parede-fechar2d288" ${cfg.paredeFecharCantos2D288 === true ? 'checked' : ''}>
@@ -3750,9 +3797,13 @@ const MapConfig = {
             <input type="checkbox" id="mc-objeto-transparencia-2d" ${cfg.objetoTransparencia2DAtivo ? 'checked' : ''}>
             <span><span class="t">Desenhar objetos com transparência</span><br><span class="d">Desligada (padrão): objetos desenhados opacos no mapa 2D (respeitando só a opacidade da camada, se configurada). Ligada: soma uma transparência a mais em cima de qualquer objeto — útil pra ver o que está por baixo/atrás em mapas mais cheios.</span></span>
           </label>
+          <label class="radio-opt">
+            <input type="checkbox" id="mc-planta2d-363h" ${cfg.planta2DRender363 !== false ? 'checked' : ''}>
+            <span><span class="t">Desenho 2D dos objetos novos pela vista de cima do 3D (só no Vetorial com desenhos; desligado por padrão)</span><br><span class="d">Mistura uma imagem do 3D no desenho vetorial (fica borrada ao aproximar muito). Os objetos que só tinham um ícone (e apareciam como um quadrado cinza) são desenhados com a vista de cima do próprio modelo 3D, na escala do objeto. As vistas são feitas em segundo plano, só dos objetos que estão na tela. Desligada: volta o desenho simples.</span></span>
+          </label>
           <div style="margin-top:14px; padding-top:10px; border-top:1px solid var(--border)">
             <span class="lbl" style="display:block; margin-bottom:5px; font-weight:600">✦ Indicador de objeto novo</span>
-            <span class="d" style="display:block; margin-bottom:8px">Objetos importados pela janela "Importar objeto" aparecem na lista de Objetos iguais aos demais, só com um selo "novo" durante um período.</span>
+            <span class="d" style="display:block; margin-bottom:8px">Objetos importados pela janela "Importar objeto" aparecem na lista de Objetos iguais aos demais, só com um selo "novo" durante um período. O que entra no catálogo a cada versão do app tem opções próprias na seção “🕯️ Objetos novos e luz de vela na Galeria”.</span>
             <label class="field">
               <span class="lbl">Duração do selo (horas) — padrão 24 (1 dia)</span>
               <input type="number" id="mc-objeto-novo-horas" min="0.1" max="8760" step="1" value="${Number(cfg.objetoNovoDuracaoHoras) || 24}">
@@ -4090,7 +4141,7 @@ const MapConfig = {
           </label>
 
           <div class="mapconfig-subtitle" style="font-size:12px; font-weight:600; color:var(--text-dim); margin:14px 0 4px; padding-top:10px; border-top:1px solid var(--border)">🔤 Texto e 🖌️ Desenho nas fotos</div>
-          <!-- [284ª] "Adicionar 'Texto' e 'Desenho' nas fotos, simples, com opções nas 'configurações 2D' de Mapa→Fotos (botões ativos na lateral direita)" — js/ambientephotos-extras.js -->
+          <!-- "Adicionar 'Texto' e 'Desenho' nas fotos, simples, com opções nas 'configurações 2D' de Mapa→Fotos (botões ativos na lateral direita)" — js/ambientephotos-extras.js -->
           <label class="radio-opt">
             <input type="checkbox" id="mc-foto-texto284" ${cfg.fotoTextoBtn284 !== false ? 'checked' : ''}>
             <span><span class="t">Botão "🔤 Texto" na gaveta da direita</span><br><span class="d">Escrever na foto: toque onde o texto começa e digite (Enter confirma). Cor e tamanho na fileira de baixo.</span></span>
@@ -4123,6 +4174,21 @@ const MapConfig = {
               <option value="jpg" ${(cfg.fotoDownloadFormatoTodas || 'jpg') === 'jpg' ? 'selected' : ''}>JPG</option>
               <option value="png" ${cfg.fotoDownloadFormatoTodas === 'png' ? 'selected' : ''}>PNG</option>
               <option value="webp" ${cfg.fotoDownloadFormatoTodas === 'webp' ? 'selected' : ''}>WEBP</option>
+            </select>
+          </label>
+          <!-- [377ª] nome do arquivo baixado: js/ambientephotos.js _nomeArquivo377 -->
+          <label class="radio-opt" style="margin-top:10px; display:block">
+            <span class="t">Nome do arquivo</span><br>
+            <span class="d">Usado em "Baixar esta foto" e dentro do .zip. Fotos com o mesmo nome recebem (2), (3)… no .zip.</span>
+            <select id="mc-foto-nome377" style="margin-top:4px; display:block">
+              <option value="igual" ${cfg.fotoNome377 !== 'simples' ? 'selected' : ''}>Igual ao nome da foto (padrão)</option>
+              <option value="simples" ${cfg.fotoNome377 === 'simples' ? 'selected' : ''}>Sem acentos nem sinais, com hífens</option>
+            </select>
+          </label>
+          <label class="radio-opt ${cfg.fotoNome377 === 'simples' ? 'mc-desabilitado' : ''}" id="mc-foto-subst377-l" style="margin-top:10px; display:block">
+            <span class="t">Caracteres que o sistema não aceita ( \\ / : * ? " &lt; &gt; | )</span><br>
+            <select id="mc-foto-subst377" ${cfg.fotoNome377 === 'simples' ? 'disabled' : ''} style="margin-top:4px; display:block">
+              ${[['-', 'Trocar por hífen (padrão)'], ['_', 'Trocar por sublinhado'], [' ', 'Trocar por espaço'], ['', 'Tirar']].map(([v, r]) => `<option value="${v}" ${(cfg.fotoSubst377 ?? '-') === v ? 'selected' : ''}>${r}</option>`).join('')}
             </select>
           </label>
 
@@ -4158,7 +4224,7 @@ const MapConfig = {
             <input type="checkbox" id="mc-medida2d-reposicionar" ${cfg.medida2DReposicionarExtremidadesAtivo ? 'checked' : ''}>
             <span><span class="t">Reposicionar medidas feitas pelas suas extremidades</span><br><span class="d">Com a ferramenta "📏 Trena" ativa, passe o cursor sobre uma ponta de uma medida já feita (ela é destacada) e toque nela — ela passa a seguir o cursor até o próximo toque, que a solta ali (também dá pra tocar e arrastar segurando). Desligado por padrão — uma medida já inserida fica fixa, sem jeito de mexer nas pontas sem querer.</span></span>
           </label>
-          <!-- [285ª] perpendicular com Ctrl: símbolo de ângulo reto, modo de escolha e limite (js/perpendicular.js) -->
+          <!-- perpendicular com Ctrl: símbolo de ângulo reto, modo de escolha e limite (js/perpendicular.js) -->
           <div class="mapconfig-subtitle" style="font-size:12px; font-weight:600; color:var(--text-dim); margin:12px 0 4px">⊥ Perpendicular (segurando Ctrl)</div>
           <label class="radio-opt">
             <input type="checkbox" id="mc-medida-angreto285" ${cfg.medidaAngRetoSimbolo285 !== false ? 'checked' : ''}>
@@ -4169,7 +4235,7 @@ const MapConfig = {
             <label style="display:flex; align-items:center; gap:6px" title="Último cruzado: a última medida/traço (o segmento ou o seu prolongamento) cruzada pela reta que está sendo desenhada; se nenhuma, o prolongamento do último feito. Mais próximo de perpendicularidade: de todas as testadas, a que já está mais perto de 90° com a direção atual vem primeiro. ↑/↓ com o Ctrl trocam entre elas.">Primeira opção <select id="mc-medida-perpmodo285"><option value="ultimo" ${(cfg.medidaPerpModo285 || 'ultimo') === 'ultimo' ? 'selected' : ''}>Último cruzado (segmento ou prolongamento)</option><option value="proximo" ${cfg.medidaPerpModo285 === 'proximo' ? 'selected' : ''}>Mais próximo de perpendicularidade</option></select></label>
             <label style="display:flex; align-items:center; gap:6px" title="Quantas medidas/traços (os mais perto do que está sendo desenhado) entram no teste. 0 = todos os visíveis.">Limite <input type="number" id="mc-medida-perplim285" min="0" max="1000000" step="1" style="width:84px" value="${cfg.medidaPerpLimite285 == null ? 200 : cfg.medidaPerpLimite285}"></label>
           </div>
-          <!-- [287ª] opções que trabalham juntas: o alvo pode ficar preso (as setas trocam) e o desenho mostra o prolongamento e os dois segmentos -->
+          <!-- opções que trabalham juntas: o alvo pode ficar preso (as setas trocam) e o desenho mostra o prolongamento e os dois segmentos -->
           <label class="radio-opt" style="margin-top:8px" title="Desligado (padrão): a cada movimento do mouse a lista de candidatos é refeita e a referência pode mudar sozinha (pelo modo acima). Ligado: a medida/traço que já está como alvo continua sendo a referência mesmo com a lista refeita — os demais ocupam as outras posições; a referência só muda com ↑/↓ (Ctrl)."><input type="checkbox" id="mc-medida-manteralvo287" ${cfg.medidaPerpManterAlvo287 === true ? 'checked' : ''}><span><span class="t">Manter a referência em foco ao mover o mouse</span><br><span class="d">Com isto ligado, o "Modo" acima só escolhe a primeira referência; depois ela fica presa até você trocar com ↑/↓.</span></span></label>
           <label class="radio-opt" style="margin-top:6px"><input type="checkbox" id="mc-medida-prolong287" ${cfg.medidaPerpProlongamento287 !== false ? 'checked' : ''}><span><span class="t">Prolongamento pontilhado</span><br><span class="d">Quando o cruzamento cai no prolongamento da referência, uma linha pontilhada liga a ponta dela ao cruzamento (na prévia e na medida salva).</span></span></label>
           <label class="radio-opt" style="margin-top:6px"><input type="checkbox" id="mc-medida-destacar287" ${cfg.medidaPerpDestacar287 !== false ? 'checked' : ''}><span><span class="t">Destacar os dois segmentos envolvidos</span><br><span class="d">Enquanto desenha com Ctrl: o segmento que está sendo feito e o de referência em foco ganham um brilho.</span></span></label>
@@ -4187,7 +4253,7 @@ const MapConfig = {
             <input type="checkbox" id="mc-traco2d-reposicionar" ${cfg.traco2DReposicionarExtremidadesAtivo ? 'checked' : ''}>
             <span><span class="t">Reposicionar traços feitos pelas suas extremidades</span><br><span class="d">Com a ferramenta "✏️ Traço guia" ativa, passe o cursor sobre uma ponta de um traço já feito (ela é destacada) e toque nela — ela passa a seguir o cursor até o próximo toque, que a solta ali. Desligado por padrão — um traço já inserido fica fixo, sem jeito de mexer nas pontas sem querer.</span></span>
           </label>
-          <!-- [285ª] perpendicular com Ctrl: símbolo de ângulo reto, modo de escolha e limite (js/perpendicular.js) -->
+          <!-- perpendicular com Ctrl: símbolo de ângulo reto, modo de escolha e limite (js/perpendicular.js) -->
           <div class="mapconfig-subtitle" style="font-size:12px; font-weight:600; color:var(--text-dim); margin:12px 0 4px">⊥ Perpendicular (segurando Ctrl)</div>
           <label class="radio-opt">
             <input type="checkbox" id="mc-traco-angreto285" ${cfg.tracoAngRetoSimbolo285 !== false ? 'checked' : ''}>
@@ -4198,7 +4264,7 @@ const MapConfig = {
             <label style="display:flex; align-items:center; gap:6px" title="Último cruzado: a última medida/traço (o segmento ou o seu prolongamento) cruzada pela reta que está sendo desenhada; se nenhuma, o prolongamento do último feito. Mais próximo de perpendicularidade: de todas as testadas, a que já está mais perto de 90° com a direção atual vem primeiro. ↑/↓ com o Ctrl trocam entre elas.">Primeira opção <select id="mc-traco-perpmodo285"><option value="ultimo" ${(cfg.tracoPerpModo285 || 'ultimo') === 'ultimo' ? 'selected' : ''}>Último cruzado (segmento ou prolongamento)</option><option value="proximo" ${cfg.tracoPerpModo285 === 'proximo' ? 'selected' : ''}>Mais próximo de perpendicularidade</option></select></label>
             <label style="display:flex; align-items:center; gap:6px" title="Quantas medidas/traços (os mais perto do que está sendo desenhado) entram no teste. 0 = todos os visíveis.">Limite <input type="number" id="mc-traco-perplim285" min="0" max="1000000" step="1" style="width:84px" value="${cfg.tracoPerpLimite285 == null ? 200 : cfg.tracoPerpLimite285}"></label>
           </div>
-          <!-- [287ª] opções que trabalham juntas: o alvo pode ficar preso (as setas trocam) e o desenho mostra o prolongamento e os dois segmentos -->
+          <!-- opções que trabalham juntas: o alvo pode ficar preso (as setas trocam) e o desenho mostra o prolongamento e os dois segmentos -->
           <label class="radio-opt" style="margin-top:8px" title="Desligado (padrão): a cada movimento do mouse a lista de candidatos é refeita e a referência pode mudar sozinha (pelo modo acima). Ligado: a medida/traço que já está como alvo continua sendo a referência mesmo com a lista refeita — os demais ocupam as outras posições; a referência só muda com ↑/↓ (Ctrl)."><input type="checkbox" id="mc-traco-manteralvo287" ${cfg.tracoPerpManterAlvo287 === true ? 'checked' : ''}><span><span class="t">Manter a referência em foco ao mover o mouse</span><br><span class="d">Com isto ligado, o "Modo" acima só escolhe a primeira referência; depois ela fica presa até você trocar com ↑/↓.</span></span></label>
           <label class="radio-opt" style="margin-top:6px"><input type="checkbox" id="mc-traco-prolong287" ${cfg.tracoPerpProlongamento287 !== false ? 'checked' : ''}><span><span class="t">Prolongamento pontilhado</span><br><span class="d">Quando o cruzamento cai no prolongamento da referência, uma linha pontilhada liga a ponta dela ao cruzamento (na prévia e na traço salva).</span></span></label>
           <label class="radio-opt" style="margin-top:6px"><input type="checkbox" id="mc-traco-destacar287" ${cfg.tracoPerpDestacar287 !== false ? 'checked' : ''}><span><span class="t">Destacar os dois segmentos envolvidos</span><br><span class="d">Enquanto desenha com Ctrl: o segmento que está sendo feito e o de referência em foco ganham um brilho.</span></span></label>
@@ -4271,7 +4337,7 @@ const MapConfig = {
             <span><span class="t">🌀 Órbita (padrão)</span><br><span class="d">Dá 1/4 de volta vendo o conjunto, depois outro 1/4 se aproximando.</span></span>
           </label>
         </div>
-        <!-- [343ª] pedido verbatim: "Esse jeito de vavegar com os botões do teclado, deve ter uma opção, nas 'configurações 3D', para poder navegar desse
+        <!-- pedido verbatim: "Esse jeito de vavegar com os botões do teclado, deve ter uma opção, nas 'configurações 3D', para poder navegar desse
              jeito (como no botão 'Voar' da extensão para o navegador) quando se está com a gravidade desligada, por padrão desligado." — js/voo-teclado-3d.js -->
         <div class="mapconfig-section">
           <h4>🕊️ Voo pelo teclado (gravidade desligada)</h4>
@@ -4331,19 +4397,19 @@ const MapConfig = {
               <option value="silhueta" ${cfg.raycastHighlightStyle === 'silhueta' ? 'selected' : ''} ${cfg.render3DPipeline285 === 'renderer' ? 'disabled' : ''} title="Silhueta externa do objeto já renderizado (o grupo inteiro), pontilhada, sem linhas internas — pós-processamento na GPU. Precisa do pipeline composer.render().">Silhueta pontilhada do objeto renderizado (pós-processamento)</option>
             </select>
           </label>
-          <!-- [285ª] opções da silhueta (js/silhueta.js) — esmaecidas quando o pipeline é renderer.render() -->
+          <!-- opções da silhueta (js/silhueta.js) — esmaecidas quando o pipeline é renderer.render() -->
           <div id="mc-sil285" style="margin-top:8px; ${cfg.render3DPipeline285 === 'renderer' ? 'opacity:.45' : ''}" ${cfg.render3DPipeline285 === 'renderer' ? 'data-esmaecido="1" title="Desativado: a silhueta precisa do pipeline composer.render() (abaixo)"' : ''}>
             <label class="radio-opt"><input type="checkbox" id="mc-sil-cores285" ${cfg.raycastSilCores285 !== false ? 'checked' : ''} ${cfg.render3DPipeline285 === 'renderer' ? 'disabled' : ''}><span><span class="t">Silhueta: cor pelo estado do objeto</span><br><span class="d">Cada estado tem uma cor (escolha abaixo). Desmarcado: todos com a cor do "interativo comum".</span></span></label>
-            <!-- [288ª] "não se sabe o que significa cada cor, nem selecioná-las" — legenda com seletor de cor por estado -->
+            <!-- "não se sabe o que significa cada cor, nem selecioná-las" — legenda com seletor de cor por estado -->
             <div id="mc-sil-cores288" style="display:grid;grid-template-columns:auto 1fr;gap:4px 8px;align-items:center;margin:6px 0 2px 26px;font-size:12px">
               ${[['comum', '#00aaff', 'Interativo comum', 'Qualquer objeto, parede, pilar, piso… que a mira pode selecionar'], ['coletavel', '#00ff66', 'Cabe na mochila (inventário)', 'Itens que podem ser pegos e guardados (ferramentas, peças de computador, objetos de mão)'], ['danificado', '#ff3333', 'Danificado', 'Objeto com dano (veículo batido, peça quebrada ou destruída)']].map(([k, d, t, dica]) => `<input type="color" id="mc-sil-cor288-${k}" value="${(cfg.raycastSilCor288 && cfg.raycastSilCor288[k]) || d}" title="${dica}" ${cfg.render3DPipeline285 === 'renderer' ? 'disabled' : ''} style="width:34px;height:24px;padding:0"><span title="${dica}"><b>${t}</b> — ${dica}</span>`).join('')}
               <span></span><button type="button" class="btn sm secondary" id="mc-sil-cor288-padrao" style="justify-self:start" title="Volta às cores originais (azul, verde, vermelho)">Cores padrão</button>
             </div>
             <label class="radio-opt" style="margin-top:6px"><input type="checkbox" id="mc-sil-trac285" ${cfg.raycastSilTracejado285 !== false ? 'checked' : ''} ${cfg.render3DPipeline285 === 'renderer' ? 'disabled' : ''}><span><span class="t">Silhueta tracejada</span><br><span class="d">Desmarcado: linha contínua.</span></span></label>
             <label class="field" style="margin-top:6px"><span class="lbl">Espessura da silhueta (px)</span><input type="number" id="mc-sil-esp285" min="1" max="8" step="0.5" value="${+cfg.raycastSilEspessura285 || 2}" ${cfg.render3DPipeline285 === 'renderer' ? 'disabled' : ''}></label>
-            <label class="radio-opt" style="margin-top:6px" title="[287ª] Liga um brilho pulsando (intermitente) na silhueta. Desligado (padrão): destaque constante, como o contorno simples."><input type="checkbox" id="mc-sil-pulsar287" ${cfg.raycastSilPulsar287 === true ? 'checked' : ''} ${cfg.render3DPipeline285 === 'renderer' ? 'disabled' : ''}><span><span class="t">Silhueta pulsando (brilho intermitente)</span><br><span class="d">Desligado: o destaque fica constante.</span></span></label>
+            <label class="radio-opt" style="margin-top:6px" title="Liga um brilho pulsando (intermitente) na silhueta. Desligado (padrão): destaque constante, como o contorno simples."><input type="checkbox" id="mc-sil-pulsar287" ${cfg.raycastSilPulsar287 === true ? 'checked' : ''} ${cfg.render3DPipeline285 === 'renderer' ? 'disabled' : ''}><span><span class="t">Silhueta pulsando (brilho intermitente)</span><br><span class="d">Desligado: o destaque fica constante.</span></span></label>
           </div>
-          <!-- [285ª] "Opção para escolher composer.render() ou renderer.render(); campos que não podem ficar ativos são desativados e os seus estados
+          <!-- "Opção para escolher composer.render() ou renderer.render(); campos que não podem ficar ativos são desativados e os seus estados
                guardados para voltar ao trocar de novo" -->
           <label class="field" style="margin-top:10px" title="composer.render(): o quadro passa por uma cadeia de passes (RenderPass → máscara do objeto mirado → contorno OutlinePass composto na GPU). Custa 1 desenho extra do objeto mirado + 1 passe de tela cheia por quadro, SÓ enquanto houver algo mirado com o estilo Silhueta; permite a silhueta. renderer.render(): o quadro é desenhado direto, sem nenhum passe extra — o mais leve (PCs fracos); a silhueta fica desativada e o estilo volta ao contorno simples (o escolhido fica guardado e volta ao trocar para composer).">
             <span class="lbl">Pipeline de renderização</span>
@@ -4365,7 +4431,7 @@ const MapConfig = {
             <span class="d" style="display:block; margin-top:4px">Com "Pixel perfect" marcado, o objeto na mira sempre ganha um contorno pontilhado na silhueta (independente do "Estilo do destaque" acima).</span>
           </label>
         </div>
-        <!-- [288ª] cantos das paredes no cenário 3D (a opção do mapa 2D fica nas Configurações 2D › 🧱 Parede) -->
+        <!-- cantos das paredes no cenário 3D (a opção do mapa 2D fica nas Configurações 2D › 🧱 Parede) -->
         <div class="mapconfig-section" id="mc-sec-paredes3d288">
           <h4>🧱 Paredes no 3D</h4>
           <label class="radio-opt" title="Desligado (padrão): no 3D cada parede vai exatamente de vértice a vértice, como no 2D — nas quinas o canto fica aberto. Ligado: as pontas que encostam em outra parede ganham meia espessura (fecham o canto) e, com a distância abaixo, as pontas soltas próximas de outra parede são esticadas até o cruzamento.">
@@ -4375,17 +4441,17 @@ const MapConfig = {
           <label class="field" style="margin-top:6px"><span class="lbl">… e pontas soltas a até (m; 0 = só as que encostam)</span>
             <input type="number" id="mc-parede-uniao3d288" min="0" max="5" step="0.05" value="${+cfg.paredeUniaoDist3D288 || 0}" ${cfg.paredeFecharCantos3D288 === true ? '' : 'disabled'}></label>
         </div>
-        <!-- [289ª] medidas do 3D desenhadas na cena (sprites) × rótulos HTML -->
+        <!-- medidas do 3D desenhadas na cena (sprites) × rótulos HTML -->
         <div class="mapconfig-section" id="mc-sec-medidas3d289">
           <h4>📏 Medidas no 3D</h4>
           <label class="radio-opt" title="Ligado (padrão): os rótulos das medidas são desenhados na própria cena 3D (texto e caixa num canvas que vira textura) — aparecem nas fotos, gravações e capturas do 3D. Desligado: os rótulos HTML de antes, por cima do canvas.">
             <input type="checkbox" id="mc-medidas3d289" ${cfg.medidas3dDesenho289 !== false ? 'checked' : ''}>
             <span><span class="t">Desenhar as medidas na cena 3D</span><br><span class="d">Desligado: rótulos em HTML/CSS por cima do 3D.</span></span>
           </label>
-          <!-- [292ª] medidas distantes: eram ~1.100 das ~1.300 chamadas de desenho do quadro no mapa do IF (557 medidas) -->
+          <!-- medidas distantes: eram ~1.100 das ~1.300 chamadas de desenho do quadro no mapa do IF (557 medidas) -->
           <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px">
-            <label class="field" style="flex:1; min-width:150px" title="[292ª] Medidas mais longe que isto (da câmera até o trecho mais próximo da medida) não são desenhadas (linha, pontas e rótulo) nem testadas na oclusão. Nunca passa da distância de renderização. 0 = só a distância de renderização."><span class="lbl">Mostrar medidas até (m)</span><input type="number" id="mc-trena-dist292" min="0" max="2000" step="1" value="${Number.isFinite(+cfg.trena3DDistMax292) && cfg.trena3DDistMax292 !== null ? +cfg.trena3DDistMax292 : 30}"></label>
-            <label class="field" style="flex:1; min-width:150px" title="[292ª] A partir desta distância a medida vira UMA linha só (sem os 8 trechos e as pontas): 1 chamada de desenho em vez de 10 e um único teste de oclusão. 0 = nunca simplificar."><span class="lbl">Simplificar a partir de (m)</span><input type="number" id="mc-trena-lod292" min="0" max="2000" step="1" value="${Number.isFinite(+cfg.trena3DLodM292) && cfg.trena3DLodM292 !== null ? +cfg.trena3DLodM292 : 12}"></label>
+            <label class="field" style="flex:1; min-width:150px" title="Medidas mais longe que isto (da câmera até o trecho mais próximo da medida) não são desenhadas (linha, pontas e rótulo) nem testadas na oclusão. Nunca passa da distância de renderização. 0 = só a distância de renderização."><span class="lbl">Mostrar medidas até (m)</span><input type="number" id="mc-trena-dist292" min="0" max="2000" step="1" value="${Number.isFinite(+cfg.trena3DDistMax292) && cfg.trena3DDistMax292 !== null ? +cfg.trena3DDistMax292 : 30}"></label>
+            <label class="field" style="flex:1; min-width:150px" title="A partir desta distância a medida vira UMA linha só (sem os 8 trechos e as pontas): 1 chamada de desenho em vez de 10 e um único teste de oclusão. 0 = nunca simplificar."><span class="lbl">Simplificar a partir de (m)</span><input type="number" id="mc-trena-lod292" min="0" max="2000" step="1" value="${Number.isFinite(+cfg.trena3DLodM292) && cfg.trena3DLodM292 !== null ? +cfg.trena3DLodM292 : 12}"></label>
           </div>
         </div>
         <!-- [83ª rodada] pedido: "as seções 'Raycasting (mira do 3D)', 'Desempenho 3D', '🏠 Chão e sombras' e '🖥️ Efeitos de tela' devem ficar uma abaixo da outra em sequência a partir da seção 'Raycasting'." -->
@@ -4419,59 +4485,7 @@ const MapConfig = {
             </select>
             <span class="d">"Automática" ajusta a nitidez do canvas do jeito de sempre (mais nítido = mais pesado pra GPU). "Personalizada…" define um tamanho de render FIXO em pixels (independente do tamanho da tela), depois esticado ou encaixado no canvas — ignora o nível de nitidez acima enquanto estiver ativa.</span>
           </label>
-          <label class="field" style="margin-top:8px" title="[350ª] setPixelRatio do renderizador 3D. Quanto MENOR o número, menos pixels são desenhados e MAIS fps (a imagem fica menos nítida). Automático = segue a Resolução de renderização e a densidade da tela, até 2×). 1 = um pixel do desenho por pixel CSS, mesmo em tela de alta densidade (bem mais leve em notebooks com zoom de 125–200 %). 0,75 = 75 % disso (usado no cartão 🏎️ Desempenho Máximo). A resolução adaptativa, se ligada, ainda baixa por cima.">
-            <span class="lbl">Pixel ratio do 3D (setPixelRatio)</span>
-            <select id="mc-pr350">
-              <!-- [352ª] "deve haver uma explicação nos titles do que cada opção faz, pois não fica claro o que torna mais rápido o fps e o que não. O termo 'como sempre', na opção 'Automático', deve ser eliminado." -->
-              <option value="" ${!(+cfg.pixelRatio350 > 0) ? 'selected' : ''} title="Segue a densidade da tela (até 2×) e a Resolução de renderização. Em tela comum (densidade 1) é igual ao 1; em notebook com zoom de 125–200 % ou celular desenha até 4× mais pixels que o 1 — o mais nítido e o MAIS PESADO para o fps.">Automático (densidade da tela)</option>
-              ${[[1.5, '1,5 pixel desenhado por pixel da tela: mais nítido que o 1 e ≈ 2,25× mais pixels — MENOS fps. Só use se sobrar desempenho.'], [1, '1 pixel desenhado por pixel da tela: nitidez normal e bem mais leve que o Automático em tela de alta densidade — MAIS fps (bom equilíbrio).'], [0.75, '75 %: ≈ 56 % dos pixels do 1 — MAIS fps ainda, a imagem fica um pouco borrada (cartão 🏎️ Desempenho Máximo).'], [0.5, '50 %: ≈ 25 % dos pixels do 1 — o MAIS RÁPIDO (o maior fps), bem borrado (para PCs fracos ou cenas muito grandes).']].map(([v, d]) => `<option value="${v}" ${+cfg.pixelRatio350 === v ? 'selected' : ''} title="${d}">${String(v).replace('.', ',')}${v === 1.5 ? ' (mais nítido, menos fps)' : v === 1 ? ' (desempenho)' : v === 0.75 ? ' (desempenho máximo)' : ' (o mais rápido)'}</option>`).join('')}
-            </select>
-            <span class="d">Fixa a densidade de pixels do canvas 3D. Atual da tela: ${(window.devicePixelRatio || 1).toFixed(2).replace('.', ',')}.</span>
-          <label class="radio-opt" style="margin-top:10px" title="[341ª] Quando o número de pixels desenhados muda (trocar a resolução, a adaptativa baixar/subir, a janela mudar de tamanho), mostra por 2,5 s no alto do 3D um monitorzinho com a resolução atual.">
-            <input type="checkbox" id="mc-selo-res341" ${cfg.seloResolucao341 !== false ? 'checked' : ''}>
-            <span><span class="t">Selo ao mudar a resolução</span><br><span class="d">Um monitorzinho com "largura × altura px · % da tela" aparece no alto do 3D quando a resolução muda.</span></span>
-          </label>
-          <label class="field" style="margin-top:4px" title="[346ª] Com a Resolução adaptativa (ou outro campo adaptativo) ligada, a resolução muda o tempo todo — o selo ficaria aparecendo a cada ajuste.">
-            <span class="lbl" style="display:flex;align-items:center;gap:8px">
-            <input type="checkbox" id="mc-selo-sem-adapt346" ${cfg.seloSemAdaptativa346 !== false ? 'checked' : ''}>
-            Não mostrar o selo enquanto a adaptação está ligada</span>
-          </label>
-          <label class="radio-opt" style="margin-top:10px">
-            <input type="checkbox" id="mc-antialiasing3d" ${cfg.antialiasing3D !== false ? 'checked' : ''}>
-            <span><span class="t">Suavização de bordas (antialiasing)</span><br><span class="d">Desligar custa menos GPU (mais FPS), mas as bordas ficam serrilhadas. Só faz efeito da próxima vez que "Ver em 3D" for aberto — não muda com a tela já aberta.</span></span>
-          </label>
-          <label class="radio-opt" style="margin-top:10px">
-            <input type="checkbox" id="mc-refracao3d" ${cfg.refracaoVidros3D === true ? 'checked' : ''}>
-            <span><span class="t">Refração nos vidros do cenário</span><br><span class="d">Desligado (padrão): materiais como vidro, PET e fibra do Telhado ficam translúcidos por opacidade — leve. Ligado: refração real (distorce o que se vê através), mais bonito porém mais pesado para a GPU.</span></span>
-          </label>
-          <!-- [316ª] "recursos para o renderizador [...] Deve-se poder ativar/desativar estes recursos nas 'configurações 3D'. Verifique o que é melhor e deixe ativado os melhores estados, por padrão." -->
-          <details class="mc316-mon" style="margin-top:12px" open>
-            <summary style="cursor:pointer;font-weight:600">🏛️ Monumentos e redes (Coliseu, Torre de Pisa, estádios)</summary>
-            <label class="radio-opt" style="margin-top:6px"><input type="checkbox" id="mc-mon-lod" ${cfg.monLod316 !== false ? 'checked' : ''}><span><span class="t">Níveis de detalhe (LOD, 3 níveis)</span><br><span class="d">Perto: arcadas, colunas e relevo; média distância: formas simples; longe: casca com textura. Padrão: ligado (muito menos triângulos de longe).</span></span></label>
-            <label class="radio-opt" style="margin-top:6px"><input type="checkbox" id="mc-mon-dither" ${cfg.monLodDither316 !== false ? 'checked' : ''}><span><span class="t">Transição sem "pulo" entre níveis (dithering)</span><br><span class="d">Na faixa de troca os dois níveis se misturam em pontilhado (um some nos pixels em que o outro aparece). Padrão: ligado.</span></span></label>
-            <label class="radio-opt" style="margin-top:6px"><input type="checkbox" id="mc-mon-pom" ${cfg.monPom316 !== false ? 'checked' : ''}><span><span class="t">Relevo da pedra de perto (Parallax Occlusion Mapping)</span><br><span class="d">Só no nível 0 (de perto): as juntas e poros afundam de verdade conforme o ângulo. Padrão: ligado.</span></span></label>
-            <label class="field" style="margin-top:6px"><span class="lbl">Qualidade do relevo (amostras do raio, mín–máx)</span><select id="mc-mon-pomq">${[['leve', 'Leve (4–12)'], ['media', 'Média (8–24) — padrão'], ['alta', 'Alta (12–40)']].map(([v, t]) => `<option value="${v}" ${(cfg.monPomQualidade316 || 'media') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
-            <label class="radio-opt" style="margin-top:6px"><input type="checkbox" id="mc-mon-stream" ${cfg.monTexStreaming316 !== false ? 'checked' : ''}><span><span class="t">Texturas por distância ("streaming")</span><br><span class="d">256 px de longe, 1024 px perto (carregada em segundo plano); a de 1024 é liberada da memória de vídeo quando ninguém está perto. Padrão: ligado.</span></span></label>
-            <label class="radio-opt" style="margin-top:6px"><input type="checkbox" id="mc-mon-cob" ${cfg.monMipCobertura316 !== false ? 'checked' : ''}><span><span class="t">Redes nítidas de longe (mipmaps com cobertura)</span><br><span class="d">Redes de gol, de proteção e alambrados: os níveis reduzidos da textura mantêm o fio contínuo (não some nem vira borrão). Padrão: ligado.</span></span></label>
-            <label class="radio-opt" style="margin-top:6px"><input type="checkbox" id="mc-mon-tween" ${cfg.camTween316 !== false ? 'checked' : ''}><span><span class="t">Voo de câmera suave (TWEEN)</span><br><span class="d">Botões 🎥 dos monumentos e estádios: da vista aérea ao close-up com aceleração suave. Desligado: a câmera pula direto. Padrão: ligado.</span></span></label>
-            <!-- [317ª] prompt de estádios + detalhe no catálogo inteiro -->
-            <label class="radio-opt" style="margin-top:6px"><input type="checkbox" id="mc-mon-orm" ${cfg.monOrm317 !== false ? 'checked' : ''}><span><span class="t">Textura ORM empacotada (oclusão, rugosidade, metal)</span><br><span class="d">Pedra e concreto: os 3 mapas numa só textura (R = oclusão nas juntas, G = rugosidade, B = metal) — 1/3 da memória. Padrão: ligado.</span></span></label>
-            <label class="radio-opt" style="margin-top:6px"><input type="checkbox" id="mc-mon-var" ${cfg.monVariacao317 !== false ? 'checked' : ''}><span><span class="t">Variação de cor no mundo (contra a repetição)</span><br><span class="d">A textura repetida ganha manchas em escala grande pela posição no mundo — faz o papel dos "decals". Padrão: ligado.</span></span></label>
-            <label class="radio-opt" style="margin-top:6px"><input type="checkbox" id="mc-mon-solo" ${cfg.monSolo317 !== false ? 'checked' : ''}><span><span class="t">Mistura com o terreno na base</span><br><span class="d">Até ~1,2 m do chão a pedra fica com a cor da terra (como a mistura com o terreno de motores de jogo). Padrão: ligado.</span></span></label>
-            <label class="radio-opt" style="margin-top:6px"><input type="checkbox" id="mc-mon-imp" ${cfg.monImpostor317 !== false ? 'checked' : ''}><span><span class="t">Colunatas de longe em planos recortados (impostores)</span><br><span class="d">Torre de Pisa: de perto 207 colunas de verdade; de longe um anel por galeria com as colunas na textura (alpha cutout). Padrão: ligado.</span></span></label>
-            <label class="field" style="margin-top:6px"><span class="lbl">Escala das texturas de pedra e concreto</span><select id="mc-mon-esc">${[[0.5, '½ (blocos menores)'], [1, '1 — padrão (medida real)'], [1.5, '1,5'], [2, '2 (blocos maiores)']].map(([v, t]) => `<option value="${v}" ${(+cfg.monEscalaTex317 || 1) === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
-            <label class="radio-opt" style="margin-top:6px"><input type="checkbox" id="mc-det-relevo" ${cfg.detRelevo317 !== false ? 'checked' : ''}><span><span class="t">Relevo nas texturas de todo o catálogo</span><br><span class="d">Madeira, tecido, concreto, tijolo, telha, piso… ganham normal map gerado da própria textura (rótulos e telas ficam de fora). Vale ao reabrir o 3D. Padrão: ligado.</span></span></label>
-            <label class="radio-opt" style="margin-top:6px"><input type="checkbox" id="mc-det-mip" ${cfg.detMipAlfa317 !== false ? 'checked' : ''}><span><span class="t">Telas, grades e folhagens recortadas nítidas de longe</span><br><span class="d">Mipmaps que preservam a cobertura em toda textura com recorte do catálogo (cercado, alambrado, grades…). Vale ao reabrir o 3D. Padrão: ligado.</span></span></label>
-            <!-- [318ª] geometria virtual (estilo Nanite) e POM no catálogo -->
-            <div class="mc-subtitulo" style="margin-top:10px;font-weight:600">🧩 Geometria virtual (estilo Nanite)</div>
-            <label class="radio-opt" style="margin-top:6px"><input type="checkbox" id="mc-nan" ${cfg.nanite318 !== false ? 'checked' : ''}><span><span class="t">Monumentos e estádios em pedaços com níveis (estilo Nanite)</span><br><span class="d">A malha é quebrada numa octree; cada pedaço tem 3 níveis simplificados e o nível é escolhido pelo erro projetado na tela; pedaços fora da vista não são desenhados; níveis são gerados sob demanda e liberados quando sobram. Vale ao reabrir o 3D. Padrão: ligado.</span></span></label>
-            <label class="field" style="margin-top:6px"><span class="lbl">Erro máximo na tela</span><select id="mc-nan-px">${[[1, '1 pixel (máxima fidelidade, como o Nanite)'], [2, '2 pixels — padrão'], [4, '4 pixels'], [8, '8 pixels (mais leve)']].map(([v, t]) => `<option value="${v}" ${(+cfg.nanErroPx318 || 2) === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
-            <label class="radio-opt" style="margin-top:6px"><input type="checkbox" id="mc-nan-fade" ${cfg.nanFade318 !== false ? 'checked' : ''}><span><span class="t">Troca de nível sem "pulo" (pontilhado)</span><br><span class="d">Os dois níveis se cruzam em 0,3 s. Padrão: ligado.</span></span></label>
-            <label class="radio-opt" style="margin-top:6px"><input type="checkbox" id="mc-nan-mem" ${cfg.nanMemoria318 !== false ? 'checked' : ''}><span><span class="t">Liberar memória dos níveis sem uso</span><br><span class="d">Níveis intermediários sem uso há 20 s saem; o nativo sai da memória de vídeo e volta sozinho. Padrão: ligado.</span></span></label>
-            <label class="radio-opt" style="margin-top:6px"><input type="checkbox" id="mc-nan-ver" ${cfg.nanVer318 === true ? 'checked' : ''}><span><span class="t">Mostrar os pedaços (cores)</span><br><span class="d">Cada pedaço com uma cor e o nível pela luminosidade — como a visualização de aglomerados do Nanite. Padrão: desligado.</span></span></label>
-            <label class="radio-opt" style="margin-top:6px"><input type="checkbox" id="mc-pom-cat" ${cfg.pomCatalogo318 !== false ? 'checked' : ''}><span><span class="t">Relevo POM no catálogo inteiro</span><br><span class="d">Madeira, concreto, tijolo, telha, piso, pedra… com Parallax Occlusion Mapping de perto (a altura sai da própria textura). Vale ao reabrir o 3D. Padrão: ligado.</span></span></label>
-            <label class="radio-opt" style="margin-top:6px" title="[326ª] O mesmo relevo (normal + profundidade pela câmera) nas texturas de paredes, pisos, vigas, pilares, lajes, rampas, escadas e muros"><input type="checkbox" id="mc-relevo-estr" ${cfg.relevoEstruturas326 !== false ? 'checked' : ''}><span><span class="t">Relevo nas paredes, pisos, vigas e pilares</span><br><span class="d">As texturas da estrutura (tijolo, cerâmica, grês, concreto, granilite…) ganham profundidade que muda com a posição da câmera. Vale ao reabrir o 3D. Padrão: ligado.</span></span></label>
-          </details>
+          <!-- ordem pedida: Resolução → (largura/altura, na Personalizada) → Pixel ratio → os dois selos -->
           <div id="mc-res-mode-fields" class="${cfg.resolucaoCustom3D ? '' : 'hidden'}" style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; align-items:flex-end">
             <label class="field" style="flex:1; min-width:100px">
               <span class="lbl">Largura (px)</span>
@@ -4490,6 +4504,63 @@ const MapConfig = {
               </select>
             </label>
           </div>
+          <label class="field" style="margin-top:8px" title="setPixelRatio do renderizador 3D. Quanto MENOR o número, menos pixels são desenhados e MAIS fps (a imagem fica menos nítida). Automático = segue a Resolução de renderização e a densidade da tela, até 2×). 1 = um pixel do desenho por pixel CSS, mesmo em tela de alta densidade (bem mais leve em notebooks com zoom de 125–200 %). 0,75 = 75 % disso (usado no cartão 🏎️ Desempenho Máximo). A resolução adaptativa, se ligada, ainda baixa por cima.">
+            <span class="lbl">Pixel ratio do 3D (setPixelRatio)</span>
+            <select id="mc-pr350">
+              <!-- "deve haver uma explicação nos titles do que cada opção faz, pois não fica claro o que torna mais rápido o fps e o que não. O termo 'como sempre', na opção 'Automático', deve ser eliminado." -->
+              <option value="" ${!(+cfg.pixelRatio350 > 0) ? 'selected' : ''} title="Segue a densidade da tela (até 2×) e a Resolução de renderização. Em tela comum (densidade 1) é igual ao 1; em notebook com zoom de 125–200 % ou celular desenha até 4× mais pixels que o 1 — o mais nítido e o MAIS PESADO para o fps.">Automático (densidade da tela)</option>
+              ${[[2, '2 pixels desenhados por pixel da tela: o mais nítido (supersampling) e ≈ 4× mais pixels que o 1 — o MAIS PESADO. Só use se sobrar muito desempenho.'], [1.5, '1,5 pixel desenhado por pixel da tela: mais nítido que o 1 e ≈ 2,25× mais pixels — MENOS fps. Só use se sobrar desempenho.'], [1, '1 pixel desenhado por pixel da tela: nitidez normal e bem mais leve que o Automático em tela de alta densidade — MAIS fps (bom equilíbrio).'], [0.75, '75 %: ≈ 56 % dos pixels do 1 — MAIS fps ainda, a imagem fica um pouco borrada (cartão 🏎️ Desempenho Máximo).'], [0.5, '50 %: ≈ 25 % dos pixels do 1 — bem mais fps, bem borrado (para PCs fracos ou cenas muito grandes).'], [0.25, '25 %: ≈ 6 % dos pixels do 1 — muito mais fps, a imagem fica pixelada (a tela continua inteira ocupada).'], [0.1, '10 %: 1 % dos pixels do 1 — o MAIS RÁPIDO, só borrões (para testar se o gargalo é a quantidade de pixels).']].map(([v, d]) => `<option value="${v}" ${+cfg.pixelRatio350 === v ? 'selected' : ''} title="${d}">${String(v).replace('.', ',')}${v === 2 ? ' (o mais nítido, o mais pesado)' : v === 1.5 ? ' (mais nítido, menos fps)' : v === 1 ? ' (desempenho)' : v === 0.75 ? ' (desempenho máximo)' : v === 0.5 ? ' (mais rápido)' : v === 0.25 ? ' (pixelado)' : ' (o mais rápido)'}</option>`).join('')}
+              <!-- "coloque mais valores: 2, 0.5, 0.25, 0.1. E uma das opções para definir um outro valor. Assim, é possível deixar a resolução no automático (ocupando toda a tela [...]) e mexer só na concentração de amostra de pixels dessa resolução já definida." -->
+              <option value="outro" ${(+cfg.pixelRatio350 > 0 && [2, 1.5, 1, 0.75, 0.5, 0.25, 0.1].indexOf(+cfg.pixelRatio350) < 0) ? 'selected' : ''} title="Digite qualquer valor entre 0,05 e 4 (ex.: 0,6 ou 1,25). A imagem continua ocupando a tela inteira; muda só quantos pixels são desenhados nela.">Outro valor…</option>
+            </select>
+            <span id="mc-pr371-outro" class="${(+cfg.pixelRatio350 > 0 && [2, 1.5, 1, 0.75, 0.5, 0.25, 0.1].indexOf(+cfg.pixelRatio350) < 0) ? '' : 'hidden'}" style="display:flex;gap:6px;align-items:center;margin-top:4px;font-size:12.5px">Valor: <input type="number" id="mc-pr371-valor" min="0.05" max="4" step="0.05" value="${+cfg.pixelRatio350 > 0 ? +cfg.pixelRatio350 : 1}" style="width:80px"> × (0,05 a 4)</span>
+            <span class="d">Fixa a densidade de pixels do canvas 3D (a imagem continua do tamanho da tela; muda só quantos pixels são desenhados nela). Atual da tela: ${(window.devicePixelRatio || 1).toFixed(2).replace('.', ',')}.</span>
+          </label>   <!-- "os dropdowns pararam de funcionar": este </label> faltava — o resto da seção inteira ficava DENTRO do rótulo do Pixel ratio, e o clique em outro campo caía no seletor dele -->
+          <label class="radio-opt" style="margin-top:10px" title="Quando o número de pixels desenhados muda (trocar a resolução, a adaptativa baixar/subir, a janela mudar de tamanho), mostra por 2,5 s no alto do 3D um monitorzinho com a resolução atual.">
+            <input type="checkbox" id="mc-selo-res341" ${cfg.seloResolucao341 !== false ? 'checked' : ''}>
+            <span><span class="t">Selo ao mudar a resolução</span><br><span class="d">Um monitorzinho com "largura × altura px · % da tela" aparece no alto do 3D quando a resolução muda.</span></span>
+          </label>
+          <label class="field" style="margin-top:4px" title="Com a Resolução adaptativa (ou outro campo adaptativo) ligada, a resolução muda o tempo todo — o selo ficaria aparecendo a cada ajuste.">
+            <span class="lbl" style="display:flex;align-items:center;gap:8px">
+            <input type="checkbox" id="mc-selo-sem-adapt346" ${cfg.seloSemAdaptativa346 !== false ? 'checked' : ''}>
+            Não mostrar o selo enquanto a adaptação está ligada</span>
+          </label>
+          <label class="radio-opt" style="margin-top:10px">
+            <input type="checkbox" id="mc-antialiasing3d" ${cfg.antialiasing3D !== false ? 'checked' : ''}>
+            <span><span class="t">Suavização de bordas (antialiasing)</span><br><span class="d">Desligar custa menos GPU (mais FPS), mas as bordas ficam serrilhadas. Só faz efeito da próxima vez que "Ver em 3D" for aberto — não muda com a tela já aberta.</span></span>
+          </label>
+          <label class="radio-opt" style="margin-top:10px">
+            <input type="checkbox" id="mc-refracao3d" ${cfg.refracaoVidros3D === true ? 'checked' : ''}>
+            <span><span class="t">Refração nos vidros do cenário</span><br><span class="d">Desligado (padrão): materiais como vidro, PET e fibra do Telhado ficam translúcidos por opacidade — leve. Ligado: refração real (distorce o que se vê através), mais bonito porém mais pesado para a GPU.</span></span>
+          </label>
+          <!-- "recursos para o renderizador [...] Deve-se poder ativar/desativar estes recursos nas 'configurações 3D'. Verifique o que é melhor e deixe ativado os melhores estados, por padrão." -->
+          <details class="mc316-mon" style="margin-top:12px" open>
+            <summary style="cursor:pointer;font-weight:600">🏛️ Monumentos e redes (Coliseu, Torre de Pisa, estádios)</summary>
+            <label class="radio-opt" style="margin-top:6px"><input type="checkbox" id="mc-mon-lod" ${cfg.monLod316 !== false ? 'checked' : ''}><span><span class="t">Níveis de detalhe (LOD, 3 níveis)</span><br><span class="d">Perto: arcadas, colunas e relevo; média distância: formas simples; longe: casca com textura. Padrão: ligado (muito menos triângulos de longe).</span></span></label>
+            <label class="radio-opt" style="margin-top:6px"><input type="checkbox" id="mc-mon-dither" ${cfg.monLodDither316 !== false ? 'checked' : ''}><span><span class="t">Transição sem "pulo" entre níveis (dithering)</span><br><span class="d">Na faixa de troca os dois níveis se misturam em pontilhado (um some nos pixels em que o outro aparece). Padrão: ligado.</span></span></label>
+            <label class="radio-opt" style="margin-top:6px"><input type="checkbox" id="mc-mon-pom" ${cfg.monPom316 !== false ? 'checked' : ''}><span><span class="t">Relevo da pedra de perto (Parallax Occlusion Mapping)</span><br><span class="d">Só no nível 0 (de perto): as juntas e poros afundam de verdade conforme o ângulo. Padrão: ligado.</span></span></label>
+            <label class="field" style="margin-top:6px"><span class="lbl">Qualidade do relevo (amostras do raio, mín–máx)</span><select id="mc-mon-pomq">${[['leve', 'Leve (4–12)'], ['media', 'Média (8–24) — padrão'], ['alta', 'Alta (12–40)']].map(([v, t]) => `<option value="${v}" ${(cfg.monPomQualidade316 || 'media') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+            <label class="radio-opt" style="margin-top:6px"><input type="checkbox" id="mc-mon-stream" ${cfg.monTexStreaming316 !== false ? 'checked' : ''}><span><span class="t">Texturas por distância ("streaming")</span><br><span class="d">256 px de longe, 1024 px perto (carregada em segundo plano); a de 1024 é liberada da memória de vídeo quando ninguém está perto. Padrão: ligado.</span></span></label>
+            <label class="radio-opt" style="margin-top:6px"><input type="checkbox" id="mc-mon-cob" ${cfg.monMipCobertura316 !== false ? 'checked' : ''}><span><span class="t">Redes nítidas de longe (mipmaps com cobertura)</span><br><span class="d">Redes de gol, de proteção e alambrados: os níveis reduzidos da textura mantêm o fio contínuo (não some nem vira borrão). Padrão: ligado.</span></span></label>
+            <label class="radio-opt" style="margin-top:6px"><input type="checkbox" id="mc-mon-tween" ${cfg.camTween316 !== false ? 'checked' : ''}><span><span class="t">Voo de câmera suave (TWEEN)</span><br><span class="d">Botões 🎥 dos monumentos e estádios: da vista aérea ao close-up com aceleração suave. Desligado: a câmera pula direto. Padrão: ligado.</span></span></label>
+            <!-- prompt de estádios + detalhe no catálogo inteiro -->
+            <label class="radio-opt" style="margin-top:6px"><input type="checkbox" id="mc-mon-orm" ${cfg.monOrm317 !== false ? 'checked' : ''}><span><span class="t">Textura ORM empacotada (oclusão, rugosidade, metal)</span><br><span class="d">Pedra e concreto: os 3 mapas numa só textura (R = oclusão nas juntas, G = rugosidade, B = metal) — 1/3 da memória. Padrão: ligado.</span></span></label>
+            <label class="radio-opt" style="margin-top:6px"><input type="checkbox" id="mc-mon-var" ${cfg.monVariacao317 !== false ? 'checked' : ''}><span><span class="t">Variação de cor no mundo (contra a repetição)</span><br><span class="d">A textura repetida ganha manchas em escala grande pela posição no mundo — faz o papel dos "decals". Padrão: ligado.</span></span></label>
+            <label class="radio-opt" style="margin-top:6px"><input type="checkbox" id="mc-mon-solo" ${cfg.monSolo317 !== false ? 'checked' : ''}><span><span class="t">Mistura com o terreno na base</span><br><span class="d">Até ~1,2 m do chão a pedra fica com a cor da terra (como a mistura com o terreno de motores de jogo). Padrão: ligado.</span></span></label>
+            <label class="radio-opt" style="margin-top:6px"><input type="checkbox" id="mc-mon-imp" ${cfg.monImpostor317 !== false ? 'checked' : ''}><span><span class="t">Colunatas de longe em planos recortados (impostores)</span><br><span class="d">Torre de Pisa: de perto 207 colunas de verdade; de longe um anel por galeria com as colunas na textura (alpha cutout). Padrão: ligado.</span></span></label>
+            <label class="field" style="margin-top:6px"><span class="lbl">Escala das texturas de pedra e concreto</span><select id="mc-mon-esc">${[[0.5, '½ (blocos menores)'], [1, '1 — padrão (medida real)'], [1.5, '1,5'], [2, '2 (blocos maiores)']].map(([v, t]) => `<option value="${v}" ${(+cfg.monEscalaTex317 || 1) === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+            <label class="radio-opt" style="margin-top:6px"><input type="checkbox" id="mc-det-relevo" ${cfg.detRelevo317 !== false ? 'checked' : ''}><span><span class="t">Relevo nas texturas de todo o catálogo</span><br><span class="d">Madeira, tecido, concreto, tijolo, telha, piso… ganham normal map gerado da própria textura (rótulos e telas ficam de fora). Vale ao reabrir o 3D. Padrão: ligado.</span></span></label>
+            <label class="radio-opt" style="margin-top:6px"><input type="checkbox" id="mc-det-mip" ${cfg.detMipAlfa317 !== false ? 'checked' : ''}><span><span class="t">Telas, grades e folhagens recortadas nítidas de longe</span><br><span class="d">Mipmaps que preservam a cobertura em toda textura com recorte do catálogo (cercado, alambrado, grades…). Vale ao reabrir o 3D. Padrão: ligado.</span></span></label>
+            <!-- geometria virtual (estilo Nanite) e POM no catálogo -->
+            <div class="mc-subtitulo" style="margin-top:10px;font-weight:600">🧩 Geometria virtual (estilo Nanite)</div>
+            <label class="radio-opt" style="margin-top:6px"><input type="checkbox" id="mc-nan" ${cfg.nanite318 !== false ? 'checked' : ''}><span><span class="t">Monumentos e estádios em pedaços com níveis (estilo Nanite)</span><br><span class="d">A malha é quebrada numa octree; cada pedaço tem 3 níveis simplificados e o nível é escolhido pelo erro projetado na tela; pedaços fora da vista não são desenhados; níveis são gerados sob demanda e liberados quando sobram. Vale ao reabrir o 3D. Padrão: ligado.</span></span></label>
+            <label class="field" style="margin-top:6px"><span class="lbl">Erro máximo na tela</span><select id="mc-nan-px">${[[1, '1 pixel (máxima fidelidade, como o Nanite)'], [2, '2 pixels — padrão'], [4, '4 pixels'], [8, '8 pixels (mais leve)']].map(([v, t]) => `<option value="${v}" ${(+cfg.nanErroPx318 || 2) === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+            <label class="radio-opt" style="margin-top:6px"><input type="checkbox" id="mc-nan-fade" ${cfg.nanFade318 !== false ? 'checked' : ''}><span><span class="t">Troca de nível sem "pulo" (pontilhado)</span><br><span class="d">Os dois níveis se cruzam em 0,3 s. Padrão: ligado.</span></span></label>
+            <label class="radio-opt" style="margin-top:6px"><input type="checkbox" id="mc-nan-mem" ${cfg.nanMemoria318 !== false ? 'checked' : ''}><span><span class="t">Liberar memória dos níveis sem uso</span><br><span class="d">Níveis intermediários sem uso há 20 s saem; o nativo sai da memória de vídeo e volta sozinho. Padrão: ligado.</span></span></label>
+            <label class="radio-opt" style="margin-top:6px"><input type="checkbox" id="mc-nan-ver" ${cfg.nanVer318 === true ? 'checked' : ''}><span><span class="t">Mostrar os pedaços (cores)</span><br><span class="d">Cada pedaço com uma cor e o nível pela luminosidade — como a visualização de aglomerados do Nanite. Padrão: desligado.</span></span></label>
+            <label class="radio-opt" style="margin-top:6px"><input type="checkbox" id="mc-pom-cat" ${cfg.pomCatalogo318 !== false ? 'checked' : ''}><span><span class="t">Relevo POM no catálogo inteiro</span><br><span class="d">Madeira, concreto, tijolo, telha, piso, pedra… com Parallax Occlusion Mapping de perto (a altura sai da própria textura). Vale ao reabrir o 3D. Padrão: ligado.</span></span></label>
+            <label class="radio-opt" style="margin-top:6px" title="O mesmo relevo (normal + profundidade pela câmera) nas texturas de paredes, pisos, vigas, pilares, lajes, rampas, escadas e muros"><input type="checkbox" id="mc-relevo-estr" ${cfg.relevoEstruturas326 !== false ? 'checked' : ''}><span><span class="t">Relevo nas paredes, pisos, vigas e pilares</span><br><span class="d">As texturas da estrutura (tijolo, cerâmica, grês, concreto, granilite…) ganham profundidade que muda com a posição da câmera. Vale ao reabrir o 3D. Padrão: ligado.</span></span></label>
+          </details>
           <label class="field" style="margin-top:10px">
             <span class="lbl">Distância de renderização</span>
             <select id="mc-render-distance">
@@ -4508,25 +4579,30 @@ const MapConfig = {
               value="${Math.max(this.RENDER_DISTANCE_MIN, Number(cfg.renderDistance) || 42)}"
               placeholder="metros (mínimo ${this.RENDER_DISTANCE_MIN}m)" title="Distância de renderização em metros, sem limite máximo (mínimo ${this.RENDER_DISTANCE_MIN}m)">
           </label>
-          <!-- [299ª] "se é 150m então todos os objetos dentro dos 150m devem ser renderizados" -->
-          <label class="radio-opt" style="margin-top:8px" title="Ligado (padrão): o menor entre a distância de renderização e o Fim (far) da câmera manda — tudo o que está dentro é desenhado. Os cortes de desempenho que tiram objetos (chunks ativos, raio dos cabos, limite de objetos/chamadas por quadro, objetos pequenos só de perto, distância adaptativa) passam a valer só além dela. A fusão de peças (assados/HLOD) continua, porque desenha os mesmos objetos juntos.">
+          <!-- "se é 150m então todos os objetos dentro dos 150m devem ser renderizados" -->
+          <label class="radio-opt" style="margin-top:8px" title="Ligado (padrão): o menor entre a distância de renderização e o Fim (far) da câmera manda — tudo o que está dentro é desenhado. Os cortes de desempenho que tiram objetos (chunks ativos, raio dos cabos, objetos pequenos só de perto, distância adaptativa) passam a valer só além dela. Os limites por quadro que você habilitar (objetos, chamadas, triângulos) valem sempre: o primeiro que for atingido encerra o quadro. A fusão de peças (assados/HLOD) continua, porque desenha os mesmos objetos juntos.">
             <input type="checkbox" id="mc-distancia-manda299" ${cfg.distanciaManda299 !== false ? 'checked' : ''}>
-            <span><span class="t">A distância de renderização manda (desenha tudo dentro dela)</span><span class="d">Desligado, os cortes de desempenho (chunks ativos, limites por quadro, objetos pequenos só de perto) podem tirar objetos de dentro da distância para ganhar FPS.</span></span>
+            <span><span class="t">A distância de renderização manda (desenha tudo dentro dela)</span><span class="d">Desligado, os cortes de desempenho (chunks ativos, objetos pequenos só de perto) podem tirar objetos de dentro da distância para ganhar FPS.</span></span>
           </label>
           <!-- [30/09/2026] NOVO (19ª rodada) — pedido verbatim: "Deve haver um controle para ativar/desativar a neblina." -->
           <label class="radio-opt" style="margin-top:10px">
             <input type="checkbox" id="mc-neblina-3d" ${cfg.neblina3DAtiva !== false ? 'checked' : ''}>
             <span><span class="t">Neblina no "Ver em 3D" (padrão: ativada)</span><span class="d">Liga/desliga a neblina em si (sempre vale). Desligada, o fundo deixa de "dissolver" os objetos distantes; a distância de renderização continua cortando a cena.</span></span>
           </label>
-          <label class="radio-opt" style="margin-top:6px" title="[292ª] A neblina vira o limite visível da cena: limpa até 40 % da distância de renderização e cobrindo tudo no fim dela; o plano de corte fica logo depois (nada além é desenhado). Ideal com distâncias curtas (ex.: 4 m do cartão 🚀 Prioridade FPS).">
+          <label class="radio-opt" style="margin-top:6px" title="A neblina vira o limite visível da cena: limpa até o ponto escolhido abaixo (40 % da distância de renderização, de fábrica) e cobrindo tudo no fim dela; o plano de corte fica logo depois (nada além é desenhado). Ideal com distâncias curtas (ex.: 4 m do cartão 🚀 Prioridade FPS).">
             <input type="checkbox" id="mc-neblina-limite292" ${cfg.neblinaNoLimite292 === true ? 'checked' : ''}>
             <span><span class="t">Neblina marca o limite da cena</span></span>
           </label>
-          <!-- [294ª] "a parte do horizonte também deveria ficar com a neblina. Deve ter o jeito que fica atualmente e um jeito que cubra o horizonte" -->
-          <label class="field" style="margin-top:6px" title="Como antes: a neblina dissolve os objetos distantes e o céu continua limpo até a linha do horizonte. Cobrir o horizonte: abaixo do horizonte fica só a cor da neblina e, acima dele, o céu se mistura à neblina numa faixa que cresce quanto mais fechada ela estiver (neblina de poucos metros cobre boa parte do céu; neblina leve, uma faixa fina).">
+          <!-- [378ª] começo da neblina: nas salas compridas da torre do projeto (23 m, com 24 m de distância) o fundo ficava branco a partir de 10 m -->
+          <label class="field" style="margin-top:6px" title="Até este ponto a cena fica limpa; dali ao fim da distância de renderização a neblina vai fechando. Perto de 95 %, os objetos aparecem quase inteiros antes de sumir; perto de 5 %, tudo fica envolto em neblina.">
+            <span class="lbl">Ela começa em (% da distância de renderização)</span>
+            <input type="number" id="mc-neblina-inicio378" min="5" max="95" step="5" value="${+cfg.neblinaInicio378 || 40}">
+          </label>
+          <!-- "a parte do horizonte também deveria ficar com a neblina. Deve ter o jeito que fica atualmente e um jeito que cubra o horizonte" -->
+          <label class="field" style="margin-top:6px" title="Céu limpo: a neblina dissolve os objetos distantes e o céu continua limpo até a linha do horizonte. Cobrir o horizonte: abaixo do horizonte fica só a cor da neblina e, acima dele, o céu se mistura à neblina numa faixa que cresce quanto mais fechada ela estiver (neblina de poucos metros cobre boa parte do céu; neblina leve, uma faixa fina).">
             <span class="lbl">Neblina no horizonte</span>
             <select id="mc-neblina-horizonte">
-              <option value="atual" ${(cfg.neblinaHorizonte || 'atual') === 'atual' ? 'selected' : ''}>Como antes (céu limpo acima do horizonte)</option>
+              <option value="atual" ${(cfg.neblinaHorizonte || 'atual') === 'atual' ? 'selected' : ''}>Céu limpo acima do horizonte</option>
               <option value="cobrir" ${cfg.neblinaHorizonte === 'cobrir' ? 'selected' : ''}>Cobrir o horizonte com a neblina</option>
             </select>
           </label>
@@ -4570,7 +4646,7 @@ const MapConfig = {
               placeholder="ex: 1200" title="Quantidade máxima de objetos/itens desenhados numa mesma cena/quadro">
             <span class="d">Quando o contador de objetos desenhados numa cena chega neste limite, nenhum outro é desenhado NAQUELE quadro — o resto só aparece (ou não, se sair do alcance/setor antes) no quadro seguinte. Objetos mais PERTO do personagem têm prioridade (são desenhados primeiro); um limite baixo com muitos objetos espalhados pode deixar objetos distantes "piscando" entre quadros — os scripts/rotinas deles (animação, NPC) continuam rodando normalmente mesmo fora da tela, só a malha para de ser desenhada. Padrão: 1200.</span>
           </label>
-          <!-- [244ª] "Deve ser possível colocar um limite de chamada de desenho, além do limite de objetos que já há." -->
+          <!-- "Deve ser possível colocar um limite de chamada de desenho, além do limite de objetos que já há." -->
           <label class="field checkbox" style="margin-top:10px">
             <input type="checkbox" id="mc-limite-dc-ativo" ${cfg.limiteChamadasAtivo === true ? 'checked' : ''}>
             <span class="lbl">Limitar chamadas de desenho por quadro</span>
@@ -4578,7 +4654,7 @@ const MapConfig = {
           <label class="field ${cfg.limiteChamadasAtivo === true ? '' : 'mc-desabilitado'}" id="mc-limite-dc-wrap" style="margin-top:6px">
             <span class="lbl">Limite de chamadas de desenho por quadro</span>
             <input type="number" id="mc-limite-dc" min="10" step="10" value="${Math.max(10, Math.round(+cfg.limiteChamadas || 600))}" ${cfg.limiteChamadasAtivo === true ? '' : 'disabled'}>
-            <span class="d">Vale junto com o limite de objetos (o que chegar primeiro). Cada objeto pesa as chamadas que ele gera (malhas × materiais); chão, céu, sombras, HLOD e peças assadas são descontados do quadro anterior. Estruturas entram primeiro, depois os detalhes, do mais perto ao mais longe; o que passar do limite não é desenhado naquele quadro.</span>
+            <span class="d">Vale junto com o limite de objetos e o de triângulos (o que chegar primeiro). Com "Os limites valem para tudo o que é desenhado" (🎯 Orçamento do quadro, logo abaixo, padrão ligado) conta TUDO o que é desenhado — peças, malhas do 🔥 Assar, instâncias, HLOD e o compilado; desligado, só as peças soltas (comportamento da 372ª: chão, céu, sombras, HLOD e peças assadas descontados do quadro anterior). Estruturas entram primeiro, depois os detalhes, do mais perto ao mais longe; o que passar do limite não é desenhado naquele quadro.</span>
           </label>
           <label class="field" style="margin-top:10px">
             <span class="lbl">Modo de visibilidade (com o corte por setor/chunk)</span>
@@ -4607,7 +4683,7 @@ const MapConfig = {
               <div id="mc-cam-zfar-wrap"></div>
             </div>
           </label>
-          <!-- [241ª] pedido verbatim: "Nas 'configurações 3D', deve ter, na parte do near/far da frustrum, uma opção de ser por objeto ou por setor/chunk." (movido de "Carregamento de objetos/itens") -->
+          <!-- pedido verbatim: "Nas 'configurações 3D', deve ter, na parte do near/far da frustrum, uma opção de ser por objeto ou por setor/chunk." (movido de "Carregamento de objetos/itens") -->
           <label class="field" style="margin-top:10px">
             <span class="lbl">Corte por frustum e distância: por objeto ou por setor/chunk</span>
             <select id="mc-objeto-render-modo">
@@ -4621,7 +4697,7 @@ const MapConfig = {
               value="${Math.round(Utils.clamp(Number(cfg.objetoChunkTamanho) || 16, 2, 100))}"
               placeholder="tamanho do bloco em metros" title="Tamanho de cada bloco/chunk, em metros (mínimo 2m)">
           </label>
-          <!-- [242ª] pedido: "mesmo tendo milhares de objetos na cena, só os dos chunks ativos e com mais a restrição de quantidade de objetos limite por quadro" -->
+          <!-- pedido: "mesmo tendo milhares de objetos na cena, só os dos chunks ativos e com mais a restrição de quantidade de objetos limite por quadro" -->
           <div class="mc-chunks" id="mc-chunks-wrap" style="margin-top:10px; padding:8px 10px; border:1px solid rgba(148,163,184,.35); border-radius:8px">
             <label class="radio-opt" title="Com o corte por setor/chunk: os chunks a até o raio abaixo são os ATIVOS (tudo deles é desenhado, até o limite de objetos por quadro). Além do raio só aparecem os objetos grandes, as paredes, a estrutura assada e as portas/janelas fundidas.">
               <input type="checkbox" id="mc-chunks-ativos" ${cfg.chunksAtivos !== false ? 'checked' : ''}>
@@ -4646,7 +4722,8 @@ const MapConfig = {
               <label class="field" style="flex:1; min-width:150px" title="Quando a lógica do quadro passa disto, os sistemas caros e adiáveis (simulador de PCs, ganchos que não mexem na câmera, scripts longe da câmera) rodam no quadro seguinte com o tempo acumulado — nenhum fica mais de 3 quadros sem rodar. 0 = sem limite."><span class="lbl">Orçamento de lógica por quadro (ms)</span><input type="number" id="mc-orc-logica" min="0" max="100" step="0.5" value="${cfg.orcamentoLogica != null ? +cfg.orcamentoLogica : 6}"></label>
             </div>
             <label class="field" style="margin-top:6px" title="A cena passa a ter sempre este número de luzes pontuais: a cada quadro elas copiam as luminárias acesas mais perto da câmera. Com o número fixo, nenhum shader é recompilado quando luminárias entram ou saem do desenho (antes: travadas de segundos ao entrar num prédio). 0 = desligado (cada luminária é uma luz de verdade)."><span class="lbl">Luzes pontuais ao mesmo tempo (0 = todas)</span><input type="number" id="mc-pool-luzes" min="0" max="16" step="1" value="${cfg.poolLuzes != null ? +cfg.poolLuzes : 6}"></label>
-            <!-- [244ª] blocos volumétricos, estruturas do chunk, carregamento por distância e Outliner -->
+            <label class="field" style="margin-top:6px" title="Faróis de veículos, refletores e holofotes: só os acesos mais perto da câmera iluminam a cena; os outros continuam aparecendo acesos, sem jogar luz. Cada foco a mais é uma conta a mais em cada ponto da tela. Vazio = automático: 4, ou 2 quando o 3D é desenhado sem placa de vídeo. 0 = todos."><span class="lbl">Faróis e refletores ao mesmo tempo (vazio = automático; 0 = todos)</span><input type="number" id="mc-pool-focos378" min="0" max="12" step="1" placeholder="automático" value="${cfg.poolFocos378 != null ? +cfg.poolFocos378 : ''}"></label>
+            <!-- blocos volumétricos, estruturas do chunk, carregamento por distância e Outliner -->
             <label class="radio-opt" style="margin-top:6px" title="Cada bloco passa a ser uma caixa com faixa de altura (X, Y, Z): andares de um prédio alto ficam em blocos diferentes e os chunks ativos contam também a altura da câmera.">
               <input type="checkbox" id="mc-chunk3d" ${cfg.chunk3D !== false ? 'checked' : ''}>
               <span><span class="t">Blocos em 3D (com altura)</span></span>
@@ -4660,14 +4737,19 @@ const MapConfig = {
               <input type="checkbox" id="mc-carga" ${cfg.cargaPorDistancia !== false ? 'checked' : ''}>
               <span><span class="t">Carregar só até a distância de corte (distância de renderização / Fim)</span></span>
             </label>
+            <!-- o mapa grande com a carga de um prédio só -->
+            <label class="radio-opt" style="margin-top:4px" title="Para mapas com milhares de objetos: monta só os objetos a até esta distância da câmera e vai montando os outros conforme você anda (e desmontando os que ficaram para trás). É como abrir o mapa de um prédio só. O que está mais longe não aparece, mesmo dentro da distância de renderização; pisos, vias e objetos muito grandes aparecem sempre.">
+              <input type="checkbox" id="mc-carga-perto375" ${cfg.cargaPerto375 && cfg.cargaPerto375.ativo ? 'checked' : ''}>
+              <span><span class="t">Ir carregando só o que está perto (mapas com milhares de objetos), até <input type="number" id="mc-carga-perto375-m" min="8" max="500" step="1" value="${(cfg.cargaPerto375 && +cfg.cargaPerto375.m) || 30}" title="Distância em metros (8 a 500; padrão 30)" style="width:78px;display:inline-block;padding:2px 6px"> m</span></span>
+            </label>
             <label class="radio-opt" style="margin-top:4px" title="Quando a câmera anda (ou o raio de carga muda), o que foi carregado por distância e ficou a mais de 1,25 × o raio de carga + 8 m é desmontado (libera memória) e volta a ser carregado quando a câmera chegar perto.">
               <input type="checkbox" id="mc-descarga" ${cfg.descarregarLonge !== false ? 'checked' : ''}>
               <span><span class="t">Descarregar o que fica longe</span></span>
             </label>
-            <!-- [290ª] pré-carga dos setores: não travar ao olhar em volta (engine3d.js _corteSetores / _prepararGPU290) -->
+            <!-- pré-carga dos setores: não travar ao olhar em volta (engine3d.js _corteSetores / _prepararGPU290) -->
             <details class="mc-precarga290" id="mc-precarga290" style="margin-top:10px; padding:6px 8px; border:1px solid rgba(148,163,184,.35); border-radius:8px" open>
               <summary title="Ao girar a câmera, os blocos que entram no campo de visão eram montados no mesmo quadro (e no primeiro desenho os shaders eram compilados e as texturas enviadas à GPU) — dava travadas. A pré-carga deixa alguns blocos prontos antes de aparecerem."><b>🔄 Pré-carga dos setores (olhar em volta sem travar)</b></summary>
-              <!-- [351ª] "no pré-carregamento [...] deve ter a opção de pré-carregar e renderizar, mesmo estando atrás da câmera (para poder gerar
+              <!-- "no pré-carregamento [...] deve ter a opção de pré-carregar e renderizar, mesmo estando atrás da câmera (para poder gerar
                    sombras caso estejam habilitadas, por exemplo) ou não renderizar (apenas carregar, que deve ser o padrão). Os controles dos setores
                    devem ser robustos e simples de entender." -->
               <div class="mc-setores351" style="margin:6px 0 4px; padding:6px 8px; border-radius:6px; background:rgba(56,189,248,.08); font-size:12.5px; line-height:1.4">
@@ -4694,24 +4776,26 @@ const MapConfig = {
                 <input type="checkbox" id="mc-precarga290-gpu" ${cfg.precargaGPU290 !== false ? 'checked' : ''}>
                 <span><span class="t">Preparar a GPU antes (shaders e texturas)</span></span>
               </label>
-              <!-- [292ª] "trava bem nesta hora [ao voltar a se movimentar]": os shaders dos objetos montados em segundo plano eram compilados só no 1º desenho -->
-              <label class="radio-opt" style="margin-top:4px" title="[292ª] Todo objeto que entra na cena (montagem em lotes, cena refeita) tem os shaders compilados e as texturas enviadas à GPU no tempo ocioso do navegador, antes de aparecer na tela — sem isso, o 1º desenho de um objeto novo parava o quadro esperando a compilação (medido: ~350 ms ao voltar a andar). Também substitui a recompilação da cena inteira que a pré-carga fazia a cada troca de blocos (35–50 ms por vez).">
+              <!-- "trava bem nesta hora [ao voltar a se movimentar]": os shaders dos objetos montados em segundo plano eram compilados só no 1º desenho -->
+              <label class="radio-opt" style="margin-top:4px" title="Todo objeto que entra na cena (montagem em lotes, cena refeita) tem os shaders compilados e as texturas enviadas à GPU no tempo ocioso do navegador, antes de aparecer na tela — sem isso, o 1º desenho de um objeto novo parava o quadro esperando a compilação (medido: ~350 ms ao voltar a andar). Também substitui a recompilação da cena inteira que a pré-carga fazia a cada troca de blocos (35–50 ms por vez).">
                 <input type="checkbox" id="mc-aquecer292" ${cfg.aquecerGPU292 !== false ? 'checked' : ''}>
                 <span><span class="t">Aquecer shaders e texturas em segundo plano</span></span>
               </label>
             </details>
-            <!-- [293ª] "Deve ser possível desabilitar todos os shaders" + "deve deixar de desenhar o que está escondido atrás de uma parede" -->
+            <!-- "Deve ser possível desabilitar todos os shaders" + "deve deixar de desenhar o que está escondido atrás de uma parede" -->
             <details id="mc-sec-shaders-oclusao" style="margin-top:10px; padding:6px 8px; border:1px solid rgba(148,163,184,.35); border-radius:8px" open>
               <summary><b>🎨 Shaders e oclusão</b></summary>
               <label class="field" style="margin-top:6px" title="O WebGL sempre precisa de um shader para desenhar (é o programa que a placa roda); o que dá para desligar são os shaders PESADOS e VARIADOS do cenário. Completos: os materiais de cada objeto (PBR, reflexos, recortes, texturas especiais) — dezenas de programas diferentes, cada um compilado na 1ª vez que aparece. Simples: todo material vira um Lambert compartilhado (cor + textura, luz difusa e sombras) — poucos programas, compilados uma vez. Mínimos: um só tipo de shader sem luz nenhuma (matcap: o sombreado vem da direção da face), sem sombras — o mais leve possível; as luzes do cenário não fazem diferença.">
-                <span>Shaders do cenário</span>
+                <span>Material do cenário</span>
                 <select id="mc-shaders-cenario">
-                  <option value="completo" ${(cfg.shadersCenario || 'completo') === 'completo' ? 'selected' : ''}>Completos (padrão)</option>
-                  <option value="simples" ${cfg.shadersCenario === 'simples' ? 'selected' : ''}>Simples — Lambert compartilhado, sem PBR</option>
-                  <option value="minimo" ${cfg.shadersCenario === 'minimo' ? 'selected' : ''}>Mínimos — sem luzes nem sombras (matcap)</option>
+                  <option value="completo" ${(cfg.shadersCenario || 'completo') === 'completo' ? 'selected' : ''}>O material próprio de cada objeto (padrão)</option>
+                  <option value="standard" ${cfg.shadersCenario === 'standard' ? 'selected' : ''}>MeshStandardMaterial — luz física (rugosidade e metal), o mais pesado</option>
+                  <option value="simples" ${cfg.shadersCenario === 'simples' ? 'selected' : ''}>MeshLambertMaterial — luz difusa por vértice/pixel, leve</option>
+                  <option value="basic" ${cfg.shadersCenario === 'basic' ? 'selected' : ''}>MeshBasicMaterial — sem luz nem sombras, o mais leve</option>
+                  <option value="minimo" ${cfg.shadersCenario === 'minimo' ? 'selected' : ''}>MeshMatcapMaterial — sem luzes, com o relevo falso (matcap)</option>
                 </select>
               </label>
-              <label class="radio-opt" style="margin-top:6px" title="As paredes do andar da câmera viram uma grade de 50 cm; raios saem do olho em 360° e param na 1ª parede. Objeto, parede ou peça fundida cuja caixa não toca nenhuma célula vista deixa de ser desenhado (volta sozinho quando fica à vista). Portas abertas e janelas na altura do olho não tapam; vidro e paredes baixas também não. O que é mais alto que as paredes nunca é cortado.">
+              <label class="radio-opt" style="margin-top:6px" title="Com a célula única (🧱), as paredes, pisos e telhados que mais aparecem no quadro são pintados numa imagem de profundidade bem pequena, e o que está todo atrás deles não é enviado para o desenho — vale também ao ar livre e entre andares. Sem ela, vale a planta: as paredes do andar da câmera viram uma grade de 50 cm; raios saem do olho em 360° e param na 1ª parede. Objeto, parede ou peça fundida cuja caixa não toca nenhuma célula vista deixa de ser desenhado (volta sozinho quando fica à vista). Portas abertas e janelas na altura do olho não tapam; vidro e paredes baixas também não. O que é mais alto que as paredes nunca é cortado.">
                 <input type="checkbox" id="mc-oclusao-paredes" ${cfg.oclusaoParedes !== false ? 'checked' : ''}>
                 <span><span class="t">Não desenhar o que está atrás das paredes (oclusão)</span></span>
               </label>
@@ -4719,12 +4803,12 @@ const MapConfig = {
                 <input type="checkbox" id="mc-oclusao-gpu" ${cfg.oclusaoGPU === true ? 'checked' : ''}>
                 <span><span class="t">Não desenhar o que está tapado por qualquer coisa (consulta de oclusão na GPU)</span></span>
               </label>
-              <!-- [296ª] "Ao alterar um objeto, apenas aquele objeto deve ser alterado." -->
+              <!-- "Ao alterar um objeto, apenas aquele objeto deve ser alterado." -->
               <label class="radio-opt" style="margin-top:4px" title="Pôr, tirar ou mudar objetos (no 2D com o 3D aberto ao lado, camadas, painéis) refaz só esses objetos — o resto da cena fica como está. Objeto alterado fora do campo de visão é refeito quando entrar na vista. Mudanças em paredes, portas, janelas ou em mais de 80 objetos de uma vez continuam refazendo a cena inteira.">
                 <input type="checkbox" id="mc-atualizacao-incremental" ${cfg.atualizacaoIncremental3D !== false ? 'checked' : ''}>
                 <span><span class="t">Refazer só o que mudou (o que está fora da vista espera entrar nela)</span></span>
               </label>
-              <!-- [296ª] "Deve haver uma opção para desligar isto, para não pesar. Por padrão, a sistemática de crescimento deve ser simples. Deve haver níveis do desligado até o modo completo." -->
+              <!-- "Deve haver uma opção para desligar isto, para não pesar. Por padrão, a sistemática de crescimento deve ser simples. Deve haver níveis do desligado até o modo completo." -->
               <label class="radio-opt" style="margin-top:6px;align-items:center" title="Desligada: nada roda (vasos e plantas ficam como estão). Simples (padrão): cresce só com o tempo, conferência a cada 10 s. Normal: + umidade da terra, rega, saúde, planta seca sem água (a cada 3 s). Completa: + crescimento animado, folha nova abrindo, folhas murchas e secas, poda com a tesoura, partículas de água (a cada 1 s). Em todos: cálculo por fórmula (sem simular passo a passo) e só o vaso que mudou, se estiver à vista, é refeito.">
                 <span style="flex:1"><span class="t">🌱 Jardinagem (plantas que crescem)</span></span>
                 <select id="mc-jardinagem-nivel" style="max-width:52%"><option value="desligado"${cfg.jardinagemNivel === 'desligado' ? ' selected' : ''}>Desligada</option><option value="simples"${!cfg.jardinagemNivel || cfg.jardinagemNivel === 'simples' ? ' selected' : ''}>Simples (padrão)</option><option value="normal"${cfg.jardinagemNivel === 'normal' ? ' selected' : ''}>Normal (umidade e rega)</option><option value="completo"${cfg.jardinagemNivel === 'completo' ? ' selected' : ''}>Completa (animações, poda)</option></select>
@@ -4734,7 +4818,7 @@ const MapConfig = {
                 <select id="mc-jardinagem-dia" style="max-width:52%">${[[30, '30 s'], [120, '2 min (padrão)'], [600, '10 min'], [3600, '1 hora'], [86400, '24 h (tempo real)']].map(([v, r]) => '<option value="' + v + '"' + ((+cfg.jardinagemDiaSeg || 120) === v ? ' selected' : '') + '>' + r + '</option>').join('')}</select>
               </label>
             </details>
-            <!-- [255ª] montagem do cenário em segundo plano: quando, frequência, o que montar e orçamento por quadro (js/scene-streamer.js) -->
+            <!-- montagem do cenário em segundo plano: quando, frequência, o que montar e orçamento por quadro (js/scene-streamer.js) -->
             <details class="mc-montagem" id="mc-montagem" style="margin-top:10px; padding:6px 8px; border:1px solid rgba(148,163,184,.35); border-radius:8px">
               <summary title="Mapas com mais de 250 objetos são montados aos poucos (o aviso &quot;🧱 Montando o cenário em segundo plano… x %&quot;): primeiro o que está perto da câmera, depois o resto, em lotes a cada quadro. Aqui se escolhe quando isso acontece, com que frequência, o que entra e quanto tempo cada quadro pode gastar."><b>🧱 Montagem do cenário em segundo plano</b></summary>
               <div class="d" style="margin:4px 0 6px">Quando montar</div>
@@ -4743,6 +4827,9 @@ const MapConfig = {
                   <select id="mc-montagem-entrar">${[['lotes', 'Em lotes, em segundo plano (padrão)'], ['raio', 'Na hora, o que está no raio de carga'], ['tudo', 'Tudo de uma vez (sem lotes)']].map(([v, t]) => `<option value="${v}" ${(cfg.montagemAoEntrar3D || 'lotes') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
                 <label class="field" style="flex:1; min-width:170px" title="Quando a cena 3D é refeita porque o mapa mudou com o Ver em 3D aberto (objeto novo, parede movida, mudança vinda do 2D). Mesmas opções de &quot;Ao entrar&quot;; &quot;Na hora&quot; evita ver o cenário se remontando a cada alteração."><span class="lbl">Quando o mapa muda</span>
                   <select id="mc-montagem-mapa">${[['lotes', 'Em lotes, em segundo plano (padrão)'], ['raio', 'Na hora, o que está no raio de carga'], ['tudo', 'Tudo de uma vez (sem lotes)']].map(([v, t]) => `<option value="${v}" ${(cfg.montagemMapaMuda3D || 'lotes') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+                <!-- [378ª] "Faça um projeto com todas as otimizações possíveis": o andar da câmera e os dois vizinhos eram montados inteiros antes do primeiro quadro -->
+                <label class="field" style="flex:1; min-width:170px" title="Prédios feitos de peças (arranha-céu, hospital, bloco…), com a câmera dentro. Só o que está perto: na hora entram as paredes, lajes, portas e escadas do andar e o que está a 4 m; os móveis entram a cada quadro, do mais perto ao mais longe, e os dos outros andares quando se chega à escada. Também os vizinhos: o andar de cima e o de baixo ficam prontos com antecedência (cerca do triplo da memória). Os três de uma vez: espera tudo ficar pronto antes de mostrar."><span class="lbl">Dentro de um prédio de peças</span>
+                  <select id="mc-montagem-predio">${[['perto', 'Só o andar em que se está (padrão)'], ['vizinhos', 'Também os andares vizinhos, depois'], ['tudo', 'Os três andares antes de abrir']].map(([v, t]) => `<option value="${v}" ${(cfg.predioMontagem378 || 'perto') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
               </div>
               <label class="radio-opt" style="margin-top:6px" title="Ao andar, o que entra no raio de carga é montado e (com &quot;Descarregar o que fica longe&quot;) o que sai é desmontado. Desligado: o cenário fica como foi montado na posição em que se entrou (nada é montado nem desmontado ao andar).">
                 <input type="checkbox" id="mc-montagem-mover" ${cfg.montagemAoMover3D !== false ? 'checked' : ''}>
@@ -4785,9 +4872,9 @@ const MapConfig = {
               <button type="button" class="btn" id="mc-mapa-grande" title="Resolução 800×500, limite de 1200 objetos por quadro, chão xadrez sem grade de referência, sem sombras, corte por setor/chunk com chunks ativos, HLOD e orçamento de lógica">🚀 Mapa grande (configuração mais leve)</button>
             </div>
           </div>
-          <!-- [221ª] pedido verbatim: "Coloque mais controles para melhorar desempenho/FPS/texturização/renderização e coisas do tipo." -->
+          <!-- pedido verbatim: "Coloque mais controles para melhorar desempenho/FPS/texturização/renderização e coisas do tipo." -->
           <h5 class="mc-subtitulo">⚙️ Mais controles</h5>
-          <!-- [260ª] pedido: "a opção 'Resolução adaptativa' deve tratar apenas da resolução. Mexer em distância de renderização deve ser outra
+          <!-- pedido: "a opção 'Resolução adaptativa' deve tratar apenas da resolução. Mexer em distância de renderização deve ser outra
                opção e outras configurações devem ser outras opções. Deste modo, deve ser um subtítulo chamado 'campos adaptativos'. Dando para
                ligar/desligar o que vai sendo alterado para se chegar a um FPS alvo." -->
           <div id="mc-campos-adaptativos" class="mc-campos-adaptativos">
@@ -4799,7 +4886,7 @@ const MapConfig = {
           </label>
           <label class="radio-opt" title="Baixa a escala dos pixels proporcionalmente ao déficit, até 30 % — vale também para a resolução personalizada. Só a resolução.">
             <input type="checkbox" id="mc-res-adaptativa" class="mc-adapt" ${cfg.resolucaoAdaptativa3D ? 'checked' : ''}>
-            <span><span class="t">1. Resolução adaptativa</span><br><span class="d">Só a resolução: 100 % → 30 % dos pixels <b>da "Resolução de renderização" escolhida</b> (ela é o teto; a adaptativa só baixa a partir dela e volta até ela). <!-- [341ª] --></span></span>
+            <span><span class="t">1. Resolução adaptativa</span><br><span class="d">Só a resolução: 100 % → 30 % dos pixels <b>da "Resolução de renderização" escolhida</b> (ela é o teto; a adaptativa só baixa a partir dela e volta até ela). <!---></span></span>
           </label>
           <label class="radio-opt" title="Objetos pequenos (raio < 25 cm) só são desenhados de perto: 25 m, 15 m, 8 m e, no último passo, também os de raio até 50 cm.">
             <input type="checkbox" id="mc-adapt-lod" class="mc-adapt" ${cfg.adaptLodPequenos3D ? 'checked' : ''}>
@@ -4819,7 +4906,7 @@ const MapConfig = {
           </label>
           <label class="radio-opt" style="margin-left:22px" title="Ligado: a neblina acompanha a distância encurtada e esconde o corte. Desligado: a neblina fica na distância cheia (o corte pode aparecer).">
             <input type="checkbox" id="mc-adapt-neblina" ${cfg.adaptNeblina3D !== false ? 'checked' : ''}>
-            <span><span class="t">Neblina acompanha a distância</span><br><span class="d">[324ª] Sub-opção do item 5: só age com ele ligado <b>e</b> quando o FPS cai abaixo do alvo e a distância encolhe (100 % → 35 %). Ligada, a neblina encolhe junto e esconde a borda do corte; desligada, a neblina fica na distância cheia. Não liga nem desliga a neblina — isso é a "Neblina no 'Ver em 3D'", na seção da distância de renderização.</span></span>
+            <span><span class="t">Neblina acompanha a distância</span><br><span class="d">Sub-opção do item 5: só age com ele ligado <b>e</b> quando o FPS cai abaixo do alvo e a distância encolhe (100 % → 35 %). Ligada, a neblina encolhe junto e esconde a borda do corte; desligada, a neblina fica na distância cheia. Não liga nem desliga a neblina — isso é a "Neblina no 'Ver em 3D'", na seção da distância de renderização.</span></span>
           </label>
           </div>
           <label class="field" style="margin-top:10px" title="Objetos pequenos (raio menor que 25 cm: mouse, teclado, grampeador, tomadas, luminárias pequenas…) só são desenhados até esta distância — longe, nem dá para vê-los direito. Só no carregamento 'Por objeto'.">
@@ -4838,7 +4925,11 @@ const MapConfig = {
             <span class="lbl">Texturas dos objetos</span>
             <select id="mc-sem-texturas">${[['com', 'Ligadas (padrão)'], ['sem', 'Desligadas (só cor simples — mais leve)']].map(([v, t]) => `<option value="${v}" ${(cfg.semTexturas3D ? 'sem' : 'com') === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
           </label>
-          <label class="radio-opt" style="margin-top:10px" title="[281ª] Desligado: os elementos SIMULADOS param (circuitos montados nas protoboards, osciloscópio/multímetro, água dos aspersores, máquinas de fabricação de placas, partículas, caminhões de lixo andando sozinhos). O cenário fica parado e mais leve; religando, tudo continua de onde parou.">
+          <label class="radio-opt ${cfg.semTexturas3D || (cfg.superficie375 || {}).modo === 'cores' ? '' : 'mc-desabilitado'}" id="mc-sem-texturas-texto-378-linha" style="margin-top:6px" title="Vale quando as texturas estão desligadas ou quando a malha única está em “Somente cores”. Com isto ligado, a madeira, o tijolo e o tecido continuam só com a cor, mas a placa mantém o texto, o relógio mantém os números, o quadro mantém a pintura e o rótulo sem fundo não vira um retângulo cheio. Na malha única esses desenhos vão para uma imagem só, sem chamada de desenho a mais; a imagem ocupa uns 20 MB da memória de vídeo.">
+            <input type="checkbox" id="mc-sem-texturas-texto-378" ${cfg.semTexturasTexto378 ? 'checked' : ''} ${cfg.semTexturas3D || (cfg.superficie375 || {}).modo === 'cores' ? '' : 'disabled'}>
+            <span><span class="t">Manter as que têm texto ou desenho</span><br><span class="d">Placas, relógios, quadros, livros, rótulos e telas. Só vale com as texturas desligadas ou com a malha única em “Somente cores”.</span></span>
+          </label>
+          <label class="radio-opt" style="margin-top:10px" title="Desligado: os elementos SIMULADOS param (circuitos montados nas protoboards, osciloscópio/multímetro, água dos aspersores, máquinas de fabricação de placas, partículas, caminhões de lixo andando sozinhos). O cenário fica parado e mais leve; religando, tudo continua de onde parou.">
             <input type="checkbox" id="mc-simulados3d" ${cfg.simulados3D !== false ? 'checked' : ''}>
             <span><span class="t">Elementos simulados ligados</span><br><span class="d">Circuitos das protoboards, água dos aspersores, fresadora/estação de solda, partículas e veículos automáticos. Desligue para economizar processamento.</span></span>
           </label>
@@ -4866,12 +4957,12 @@ const MapConfig = {
               <option value="xadrez" ${cfg.tipoChao3D === 'xadrez' ? 'selected' : ''} title="Textura: canvas de só 64×64 px, duas cores escuras alternadas (quadrados de 1 m), sem mipmaps e com filtro Nearest (bordas nítidas em qualquer distância). Implementação: um único plano com MeshLambertMaterial e a textura repetida, alinhada à origem (0,0) do mundo. É a mais leve para a GPU/memória.">Xadrez (mais rápido, barato)</option>
             </select>
           </label>
-          <!-- [222ª] chão do mundo: só referência (transparente para o que está embaixo), sólido, ou natural (grama, terra, rocha, areia) -->
+          <!-- chão do mundo: só referência (transparente para o que está embaixo), sólido, ou natural (grama, terra, rocha, areia) -->
           <label class="field" style="margin-top:8px" title="O que o chão do mundo é. Referência: o plano não esconde nada (dá para ver túneis, esgoto e o subsolo através dele). Sólido: o chão é opaco e esconde o que está embaixo (o subsolo escavado continua aberto). Grama, terra, rocha e areia: chão sólido com a textura natural (gerada na hora, sem imagem) — a grama ganha tufos em volta de você.">
             <span class="lbl">Chão do mundo</span>
             <select id="mc-chao-mundo3d">${(() => { const atual = /^(grama|terra|rocha|areia)$/.test(cfg.chaoMundo3D || '') ? cfg.chaoMundo3D : 'tipo'; return [['tipo', 'O do "Tipo de chão" acima'], ['grama', '🌱 Grama'], ['terra', '🟫 Terra'], ['rocha', '🪨 Rocha'], ['areia', '🏖️ Areia']].map(([v, t]) => `<option value="${v}" ${atual === v ? 'selected' : ''}>${t}</option>`).join(''); })()}</select>
           </label>
-          <!-- [224ª] "as opções 'Só referência' e 'Sólido' devem ficar a parte [...] pois afeta quaisquer tipos de chão selecionados. Deve ficar logo acima de 'Grade de referência'." -->
+          <!-- "as opções 'Só referência' e 'Sólido' devem ficar a parte [...] pois afeta quaisquer tipos de chão selecionados. Deve ficar logo acima de 'Grade de referência'." -->
           <label class="field" style="margin-top:8px" title="Vale para qualquer chão (tábuas, xadrez, grama…). Só referência: o chão não esconde nada (dá para ver túneis, esgoto e o subsolo através dele). Sólido: o chão é opaco e esconde o que está embaixo (o subsolo escavado continua aberto).">
             <span class="lbl">O chão esconde o que está embaixo?</span>
             <select id="mc-chao-solido3d">${(() => { const cs = typeof cfg.chaoSolido3D === 'boolean' ? cfg.chaoSolido3D : !['referencia', 'tipo', undefined].includes(cfg.chaoMundo3D); return `<option value="ref" ${!cs ? 'selected' : ''}>Só referência (vê o que está embaixo)</option><option value="solido" ${cs ? 'selected' : ''}>Sólido (esconde o que está embaixo)</option>`; })()}</select>
@@ -4890,8 +4981,13 @@ const MapConfig = {
             </select>
             <span class="d">Só o Sol/Lua projeta sombra (luminárias não), e só objetos e chão participam — paredes e portas não. De noite a luz é fraca e a sombra quase some.</span>
           </label>
+          <label class="field" style="margin-top:8px" title="Peças minúsculas (parafusos, teclas, LEDs, bornes, talheres…) não desenham sombra: num mapa de sombra de 1024 px cobrindo dezenas de metros, cada pixel da sombra tem 2–5 cm, e a sombra delas não aparece — mas cada uma custava uma chamada de desenho a mais na passada da sombra. É o que as engines chamam de 'small object shadow culling'. Elas continuam RECEBENDO sombra.">
+            <span class="lbl">Sombra de peças pequenas</span>
+            <select id="mc-sombra-pequenas367">${[[0, 'Todas as peças projetam sombra'], [0.02, 'Ignorar peças até 2 cm'], [0.04, 'Ignorar peças até 4 cm (padrão)'], [0.08, 'Ignorar peças até 8 cm']].map(([v, t]) => `<option value="${v}" ${(cfg.sombraPequenas367 != null ? +cfg.sombraPequenas367 : 0.04) === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
+            <span class="d">Tamanho = raio da peça. Vale ao montar o 3D (reabrir o Ver em 3D para aplicar).</span>
+          </label>
         </div>
-        <!-- [180ª rodada] pedido: "Deve haver uma opção nas 'configurações 3D', abaixo de 'Chão e sombras', sobre o espelho [...] reflete ou fica
+        <!-- pedido: "Deve haver uma opção nas 'configurações 3D', abaixo de 'Chão e sombras', sobre o espelho [...] reflete ou fica
              um painel sem reflexão, apenas com uma textura barata [...] Deve haver opções para o alumínio também." — ver js/core/CustomMirrorSystem.js
              e js/core/MaterialLibrary.js. -->
         <div class="mapconfig-section">
@@ -4941,7 +5037,7 @@ const MapConfig = {
              precisa da cena Three.js ativa pra colocar as malhas
              temporárias — ver wiring de mc-scripting-demo mais abaixo
              (usa window.View3D._engine.scene). -->
-        <!-- [155ª rodada] pedido: "Onde seleciono o tipo de animação [...] do cabo saindo de uma ponta a outra, clicar em 'Ligar' e a câmera aparecer atrás do pc?" -->
+        <!-- pedido: "Onde seleciono o tipo de animação [...] do cabo saindo de uma ponta a outra, clicar em 'Ligar' e a câmera aparecer atrás do pc?" -->
         <div class="mapconfig-section">
           <h4>🖥️ Simulador de PC</h4>
           <label class="field" title="Manual: 'Ligar' (🔌 Conexões) liga o cabo na hora; no 3D você também pode levar a ponta do cabo com a mão. Cinemático: 'Ligar' faz a animação — o cabo sai de uma ponta e vai até a outra, a câmera passa para trás do aparelho, o plugue encaixa e a câmera volta. O botão '▶ Ligar com animação' sempre anima.">
@@ -4952,12 +5048,12 @@ const MapConfig = {
             </select>
             <span class="d">Vale para o botão "Ligar" de 🔌 Conexões (painel de propriedades) com o Ver em 3D aberto. "▶ Ligar com animação" anima sempre.</span>
           </label>
-          <!-- [352ª] "Deve ser um recurso para os objetos que tem de ter o cabo de energia para poder funcionar [...] Deve haver algum jeito para marcar que liga mesmo sem cabo de energia, pois é um cenário simulado." -->
+          <!-- "Deve ser um recurso para os objetos que tem de ter o cabo de energia para poder funcionar [...] Deve haver algum jeito para marcar que liga mesmo sem cabo de energia, pois é um cenário simulado." -->
           <label class="field" title="Gabinetes, monitores, impressoras, projetores e os outros aparelhos só ligam com o cabo de força numa tomada com energia. Marcado: TODOS ligam mesmo sem o cabo (cenário simulado). Para um aparelho só, marque '⚡ Liga sem cabo de força' em 🔌 Conexões, no painel dele.">
             <span class="lbl"><input type="checkbox" id="mc-semcabo352" ${cfg.energiaSemCabo352 ? 'checked' : ''}> ⚡ Todos os aparelhos ligam sem cabo de força</span>
             <span class="d">Desmarcado (padrão): sem o cabo de força ligado numa tomada, o aparelho não liga — como de verdade. Cada aparelho também tem a sua opção em 🔌 Conexões.</span>
           </label>
-          <!-- [314ª] "o que é exibido no monitor parece estar esticado, deve ter proporção 1:1 horizontalmente e verticalmente [...] Por padrão é proporção 1:1." -->
+          <!-- "o que é exibido no monitor parece estar esticado, deve ter proporção 1:1 horizontalmente e verticalmente [...] Por padrão é proporção 1:1." -->
           <label class="field" title="Como a tela do sistema simulado ocupa a tela do monitor ao 'Acessar o PC'">
             <span class="lbl">Proporção da imagem do PC no monitor</span>
             <select id="mc-pc-proporcao">
@@ -4968,7 +5064,7 @@ const MapConfig = {
           </label>
           <label class="radio-opt" style="margin-top:8px" title="No Modo Navegação, o duplo clique no monitor (ou notebook) abre uma janelinha flutuante de tamanho fixo (não muda com o zoom), com 'Acessar o PC' e os botões de energia. Ela fica alguns segundos, continua enquanto o cursor estiver perto e some devagar."><input type="checkbox" id="mc-janela-monitor" ${cfg.janelaMonitor3D !== false ? 'checked' : ''}><span><span class="t">Janela flutuante no duplo clique do monitor</span><br><span class="d">Com "🖥️ Acessar o PC" (usar o computador como um de verdade).</span></span></label>
         </div>
-        <!-- [161ª] seções registradas por outros módulos (Tempo e clima e, nas próximas rodadas, insetos, segurança etc.) — ver window.MapConfigExtras -->
+        <!-- seções registradas por outros módulos (Tempo e clima e, nas próximas rodadas, insetos, segurança etc.) — ver window.MapConfigExtras -->
         ${window.MapConfigExtras ? window.MapConfigExtras.html(cfg) : ''}
         <div class="mapconfig-section">
           <h4>🎬 Scripts (exemplo)</h4>
@@ -5102,7 +5198,7 @@ const MapConfig = {
         <div class="mapconfig-section">
           <h4>🎛️ Rodapé do "Ver em 3D"</h4>
           <span class="d" style="display:block; margin-bottom:6px">Distribuição dos botões do rodapé do "Ver em 3D": clique e arraste para mudar de lugar (como em Objetos → "Livre"), ✕ remove e "➕ Adicionar" traz de volta um botão removido ou coloca qualquer objeto do catálogo. Os ícones são os mesmos da janela "Ferramentas" do mapa 2D.</span>
-          <!-- [352ª] "deve haver um título para separar das opções de checkbox que estão logo acima" -->
+          <!-- "deve haver um título para separar das opções de checkbox que estão logo acima" -->
           <div class="mc-sub352" id="mc-rodape-tit352" title="Clique e arraste para mudar de lugar · ✕ remove · ➕ Adicionar traz de volta um botão removido ou coloca um objeto do catálogo">🔀 Botões do rodapé — arraste para reordenar</div>
           <div id="mc-layout-rodape" class="v3d-hotbar-preview"></div>
         </div>
@@ -5139,7 +5235,7 @@ const MapConfig = {
             <p style="margin:0 0 8px"><strong>Na "Planta baixa":</strong> mover um objeto (arrastando, com "Mover selecionados", setas etc.) atualiza o objeto no "Ver em 3D" em tempo real. Vale para todos os tipos de objeto, inclusive Rack, portas e janelas.</p>
             <p style="margin:0">Limites: o ALT + arrastar move um objeto por vez (grupos não acompanham) e não funciona dentro do Modelador 3D nem com o cursor travado (modo de navegação).</p>
           </div>
-          <!-- [352ª] "A seção '🖱️ Mover objetos no 3D (e no 2D)' está vazia. Veja se há algo para colocar ali." — a explicação acima vai para o
+          <!-- "A seção '🖱️ Mover objetos no 3D (e no 2D)' está vazia. Veja se há algo para colocar ali." — a explicação acima vai para o
                título (as descrições viram dicas ao passar o mouse); agora a seção tem as opções de mover/encaixar objetos (as mesmas de 🧲 Encaixe
                de objetos, gravadas nas mesmas chaves) e o resumo dos atalhos -->
           <label class="radio-opt" title="Ao mover um objeto (2D ou 3D, ALT + arrastar), a posição encaixa na grade do tamanho abaixo. A tecla escolhida inverte na hora.">
@@ -5154,11 +5250,11 @@ const MapConfig = {
           </label>
           <div style="font-size:12px;margin-top:6px;line-height:1.5"><b>Atalhos:</b> 3D — 🎯 Mirar ativo + <b>ALT + arrastar</b> move o objeto no chão; 2D — arrastar, <b>setas</b> (Shift = passo maior) e "Mover selecionados". Os dois lados se atualizam na hora.</div>
         </div>
-        <!-- [216ª] Seção "🧱 Parede" — colisão lateral (padrão desligada) e de cima, como chão (padrão ligada).
+        <!-- Seção "🧱 Parede" — colisão lateral (padrão desligada) e de cima, como chão (padrão ligada).
              [318ª] virou "🧍 Colisão (global)": as duas colisões (chão e lateral) de objetos e paredes num lugar só (js/colisao-global.js). -->
         <div class="mapconfig-section">
           <h4>🧍 Colisão (global — chão e lateral)</h4>
-          <!-- [324ª] "As opções devem ser aplicadas a todos os objetos. As opções específicas de cada objeto, como 'parede', devem estar claramente
+          <!-- "As opções devem ser aplicadas a todos os objetos. As opções específicas de cada objeto, como 'parede', devem estar claramente
                separadas como específicas, por uma linha separatória ou recuo." — bloco global primeiro; o da parede, recuado e com linha. -->
           <div class="d" style="font-size:12px;margin:0 0 6px;color:var(--text-dim)">🌐 <b>Para todos os objetos</b> do mapa (de qualquer tipo):</div>
           <label class="radio-opt" title="Global: vale para todos os objetos do mapa">
@@ -5166,7 +5262,7 @@ const MapConfig = {
             <span><span class="t">Os objetos servem de chão</span><br><span class="d">Ligada (padrão): dá para subir e ficar em cima dos objetos — mesas, escadas, arquibancadas, rampas e cada andar da Torre de Pisa; nos objetos grandes vale a malha de verdade (raio vertical numa árvore de triângulos). Substitui o antigo "Colisão (serve de chão)" de cada objeto.</span></span>
           </label>
           <label class="field" style="margin-top:6px"><span class="lbl">Colisão lateral com objetos (paredes e obstáculos da malha)</span><select id="mc-col-lateral">${[['grandes', 'Objetos grandes (≥ 4 m, monumentos, estádios, prédios) — padrão'], ['todos', 'Todos os objetos'], ['desligada', 'Desligada (atravessa os objetos)']].map(([v, t]) => `<option value="${v}" ${(cfg.colisaoLateral318 || 'grandes') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
-          <!-- [331ª] "Nas 'configurações 3D', deve ter uma opção para selecionar se o objeto só ficará invisível, mas continua existindo a colisão
+          <!-- "Nas 'configurações 3D', deve ter uma opção para selecionar se o objeto só ficará invisível, mas continua existindo a colisão
                (é como é atualmente) ou se ficará invisível e deixa de ter colisão (como se não tivesse objeto ali)." -->
           <label class="field" style="margin-top:6px" title="Vale para o que está oculto pelo olho da camada (2D ou Ver em 3D) e para o oculto por script/grupo (visibility): chão, colisão lateral (paredes e malha) e coberturas da chuva."><span class="lbl">Objetos e paredes ocultos</span><select id="mc-ocultos-col">${[['manter', 'Só ficam invisíveis — a colisão continua'], ['remover', 'Invisíveis e sem colisão (como se não existissem: a chuva cai ali) (padrão)']].map(([v, t]) => `<option value="${v}" ${(cfg.ocultosColisao331 || 'remover') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
           <div class="d" style="font-size:11.5px;opacity:.8;margin:2px 0 6px">A cápsula do personagem (raio 0,32 m, do degrau máximo até a cabeça) desliza ao longo da parede em vez de parar. Fica suspensa voando (gravidade desligada), sentado, dirigindo, no gancho e nos voos de câmera.</div>
@@ -5182,7 +5278,7 @@ const MapConfig = {
           </label>
           </div>
         </div>
-        <!-- [325ª] "Sobre olhar dentro dos objetos, quando a câmera estiver dentro dele (quaisquer que sejam, tv, rádio, viga, piso, gabinete,
+        <!-- "Sobre olhar dentro dos objetos, quando a câmera estiver dentro dele (quaisquer que sejam, tv, rádio, viga, piso, gabinete,
              parede (mesmos finas) etc), deve ser opcional. Por padrão habilitado." — js/objetos/ver-por-dentro.js -->
         <div class="mapconfig-section">
           <h4 title="Com a câmera dentro de um objeto ou de uma parede, as faces passam a ser vistas por dentro, o corte perto da câmera diminui e uma luz fraca acompanha">👁 Olhar por dentro dos objetos</h4>
@@ -5194,7 +5290,7 @@ const MapConfig = {
             <input type="checkbox" id="mc-dentro325-voando" ${cfg.verPorDentroSoVoando325 !== false ? 'checked' : ''}>
             <span><span class="t">Só com a gravidade desligada (voando)</span></span>
           </label>
-          <!-- [327ª] "Deve haver um espelho deste controle em 'Configurações 3D'." — o mesmo valor do controle 💡 que aparece dentro do objeto -->
+          <!-- "Deve haver um espelho deste controle em 'Configurações 3D'." — o mesmo valor do controle 💡 que aparece dentro do objeto -->
           <label class="radio-opt" style="margin-left:22px;flex-wrap:wrap" title="O mesmo controle que aparece na vista 3D com a câmera dentro de um objeto. Fica guardado até restaurar o padrão de fábrica.">
             <span class="t" style="min-width:140px">💡 Luz por dentro</span>
             <span style="display:flex;align-items:center;gap:6px;flex:1"><span class="d">apagada</span><input type="range" id="mc-luz-dentro327" min="0" max="100" step="1" value="${Math.round((Number.isFinite(+cfg.luzDentro327) ? +cfg.luzDentro327 : 0.35) * 100)}" style="flex:1"><span class="d">acesa</span><b id="mc-luz-dentro327-v">${Math.round((Number.isFinite(+cfg.luzDentro327) ? +cfg.luzDentro327 : 0.35) * 100)}%</b></span>
@@ -5242,11 +5338,12 @@ const MapConfig = {
           <p style="margin:2px 0 8px; font-size:12.5px; color:var(--text-dim)">Caixinha com a hora atual e o status ("Expediente"/"Almoço"/"Fora do expediente") que aparece durante "Ver em 3D", ao lado da bússola.</p>
           <button type="button" class="btn secondary sm" id="mc-relogiomundo-posicao">📍 Definir posição na tela</button>
         </div>
-        <!-- [222ª] 🔊 Som: atalhos para o painel de volumes, o Ruidário (estúdio de efeitos) e a documentação do som -->
+        <!-- 🔊 Som: atalhos para o painel de volumes, o Ruidário (estúdio de efeitos) e a documentação do som -->
         <div class="mapconfig-section" id="mc-sec-som">
           <h4>🔊 Som</h4>
           <div style="display:flex; flex-wrap:wrap; gap:6px">
             <button type="button" class="btn secondary sm" id="mc-som-painel" title="Ligar/desligar, volume geral e por categoria (o mesmo do botão 🔊 Som do Ver em 3D)">🔊 Volumes</button>
+            <button type="button" class="btn secondary sm" id="mc-acess-painel" title="Ondas e legendas de som, fluxo de ar e calor visíveis no Ver em 3D">♿ Acessibilidade</button>
             <button type="button" class="so-ruidario btn secondary sm" id="mc-som-ruidario" title="Estúdio de efeitos sonoros: gerador estilo Bfxr, sintetizador, sequenciador e banco de sons">🎛️ Ruidário</button>
             <button type="button" class="btn secondary sm" id="mc-som-doc" title="Como o som do app é sintetizado: geradores, AudioKit, Ruidário e efeitos nos scripts">📖 Documentação do som</button>
           </div>
@@ -5256,7 +5353,7 @@ const MapConfig = {
           <h4>⏺ Gravador de passos</h4>
           ${window.StepRecorder ? window.StepRecorder.controlsHtml('mc-steps3d') : ''}
         </div>
-        <!-- [239ª] Seção "🗺️ Minimapa": "Minimapa 2D no cenário 3D. Uma instância do mapa 2D projetada em uma textura (sem interação, apenas a
+        <!-- Seção "🗺️ Minimapa": "Minimapa 2D no cenário 3D. Uma instância do mapa 2D projetada em uma textura (sem interação, apenas a
              textura para referência visual) [...] opcional e configurável (nível de zoom, dimensões da janela, posição na tela, formato)". -->
         <div class="mapconfig-section">
           <h4>🗺️ Minimapa</h4>
@@ -5277,7 +5374,7 @@ const MapConfig = {
              acima pro que cada guia visual faz. -->
         <div class="mapconfig-section">
           <h4>🐞 Debug</h4>
-          <!-- [252ª] "Organize os checkbox em grupos, cada um com um subtítulo, para que não fiquem todos soltos." + "As opções 'Enquadramento de câmera' e
+          <!-- "Organize os checkbox em grupos, cada um com um subtítulo, para que não fiquem todos soltos." + "As opções 'Enquadramento de câmera' e
                'HUD de status do Controle de câmera' devem ficar organizadas sob um subtítulo que trate das câmeras do cenário." Mesmos campos (ids e
                ligações de sempre), só reagrupados. Com o debug ligado, a barra 🐞 à esquerda do Ver em 3D liga/desliga as janelas sem abrir aqui. -->
           <!-- [12/09/2026] NOVO — pedido verbatim: "Em 'configurações 3D', na
@@ -5294,8 +5391,8 @@ const MapConfig = {
                'mc-debug-botao-tela', mesmo wiring mais abaixo — só a
                ORDEM no HTML mudou, pra ficar antes até do interruptor
                mestre "Ativar modo Debug"), só reposicionado aqui. -->
-          <!-- [221ª] pedido verbatim: "Coloque a opção 'Ativar modo Debug' como a primeira da seção." Ao ligar, entra a animação do óculos espião (js/core/SpyGlassesDebug.js). -->
-          <!-- [243ª] efeito visual do debug depois da animação do óculos (js/core/SpyGlassesDebug.js) -->
+          <!-- pedido verbatim: "Coloque a opção 'Ativar modo Debug' como a primeira da seção." Ao ligar, entra a animação do óculos espião (js/core/SpyGlassesDebug.js). -->
+          <!-- efeito visual do debug depois da animação do óculos (js/core/SpyGlassesDebug.js) -->
           <!-- [11/09/2026] NOVO — pedido verbatim: "Nas 'configurações 3D', na
                seção 'debug', coloque mais uma opção na lista de ativações
                deste modo que é o 'Enquadramento de câmera'. Ativo, por
@@ -5334,7 +5431,7 @@ const MapConfig = {
                 <option value="classico" ${cfg.debugOculosModelo === 'classico' ? 'selected' : ''}>Clássico — aros retangulares (o de antes)</option>
               </select>
             </label>
-            <!-- [294ª] "óculos 3D de debug mais no estilo esportivo [...] Mantenha o antigo e faça este novo" -->
+            <!-- "óculos 3D de debug mais no estilo esportivo [...] Mantenha o antigo e faça este novo" -->
             <label class="radio-opt">
             <input type="checkbox" id="mc-debug-modo-ativo" ${cfg.debugModoAtivo ? 'checked' : ''}>
             <span><span class="t"><b>Ativar modo Debug</b></span><br><span class="d">Interruptor mestre desta seção — desligado por padrão. Com ele desligado, nenhuma das opções de debug abaixo (mesmo marcadas) é exibida de verdade; ligue-o para que as opções marcadas abaixo entrem em execução.</span></span>
@@ -5531,7 +5628,7 @@ const MapConfig = {
              árvore, exatamente como pedido. -->
         <div id="mc-trena3d-secoes">
         <div class="mapconfig-section">
-          <h4>📏 Trena 3D<button type="button" id="mc-trena-doc285" class="btn sm secondary" style="margin-left:10px; vertical-align:middle" title="[285ª] Documentação da Trena (objeto Medida): bandeiras, como medir e por que a medida certa importa">📘 Documentação</button><button type="button" id="mc-trena3d-sobre-btn" class="btn sm secondary" style="margin-left:6px; vertical-align:middle" title="Abre uma janela explicando em detalhes como usar a ferramenta Trena 3D (modos de ancoragem, snap, cliques).">📖 Sobre a Trena 3D</button><button type="button" id="mc-trena3d-modo-arvore" class="btn sm secondary" style="margin-left:6px; vertical-align:middle" title="Alterna entre o modo árvore/lista (atual — compacto, como uma estrutura de pastas — mesmas opções, sem nada faltando, só sem os desenhos/textos longos/espaçamentos grandes) e o modo explicativo (ilustrado, com prévias grandes e textos explicativos completos).">🌳 Modo árvore/lista</button></h4>
+          <h4>📏 Trena 3D<button type="button" id="mc-trena-doc285" class="btn sm secondary" style="margin-left:10px; vertical-align:middle" title="Documentação da Trena (objeto Medida): bandeiras, como medir e por que a medida certa importa">📘 Documentação</button><button type="button" id="mc-trena3d-sobre-btn" class="btn sm secondary" style="margin-left:6px; vertical-align:middle" title="Abre uma janela explicando em detalhes como usar a ferramenta Trena 3D (modos de ancoragem, snap, cliques).">📖 Sobre a Trena 3D</button><button type="button" id="mc-trena3d-modo-arvore" class="btn sm secondary" style="margin-left:6px; vertical-align:middle" title="Alterna entre o modo árvore/lista (atual — compacto, como uma estrutura de pastas — mesmas opções, sem nada faltando, só sem os desenhos/textos longos/espaçamentos grandes) e o modo explicativo (ilustrado, com prévias grandes e textos explicativos completos).">🌳 Modo árvore/lista</button></h4>
           <span class="d" style="display:block">Botão acima abre um documento explicando passo a passo como a ferramenta "📏 Trena 3D" funciona (dentro de "Ver em 3D") — inclusive os 2 modos de ancoragem configuráveis logo abaixo.</span>
           <!-- [RODADA 139] Toggle "Trena 3D" / "Polilinha 3D" — pedido
                verbatim: "Elimine a seção da polilinha 3D e os seus recursos
@@ -6916,9 +7013,9 @@ const MapConfig = {
               <span><span class="t">Suavizar cantos do corrimão (curva arredondada)</span><br><span class="d">Desligado (padrão): as quinas do corrimão e das barras ficam cortadas a 45° e soldadas, como o canto de um quadro. Ligado: o tubo faz uma curva suave nas quinas (como antes). Vale na hora para os guarda-corpos do 3D.</span></span>
             </label>
           </div>
-          <!-- [148ª rodada] pedido: "Nas 'configurações 3D', coloque na seção '📦 Objetos', um subtítulo para os objetos 'eletrocalha/perfilado/canaleta' com
+          <!-- pedido: "Nas 'configurações 3D', coloque na seção '📦 Objetos', um subtítulo para os objetos 'eletrocalha/perfilado/canaleta' com
                opções de otimização, como, por exemplo extra lowpoly (baixa quantidade de polígonos), materiais mais baratos, etc. Por padrão, desativados." -->
-          <!-- [257ª] pedido: "Deve haver alguma configuração de desempenho para não exibir o interior dos veículos, ficando apenas como um vidro sem reflexo e opaco." -->
+          <!-- pedido: "Deve haver alguma configuração de desempenho para não exibir o interior dos veículos, ficando apenas como um vidro sem reflexo e opaco." -->
           <div style="margin-top:18px; padding-top:12px; border-top:3px solid var(--border)">
             <div class="lbl" style="margin:0 0 8px; font-weight:700; font-size:13.5px">🚗 Veículos (carros, ônibus, caminhões, viaturas)</div>
             <label class="radio-opt" title="Não monta bancos, painel, balaústres, catraca etc. dentro dos veículos; os vidros ficam opacos e foscos (sem reflexo nem transparência). Menos peças e menos transparência para a placa de vídeo.">
@@ -7120,16 +7217,27 @@ const MapConfig = {
       // agora mede o topo da PROPRIA `.mapconfig-section` (nao do `<h4>`
       // interno) e remove a folga de 8px -- o topo da secao encosta
       // diretamente na base do cabecalho fixo, sem gap nenhum, como pedido.
+      /* [378ª] achado pelo teste de tela pequena (800 × 600): o ✕ das Configurações 2D/3D ficava fora da tela. O cabeçalho era procurado como "o primeiro
+         bloco da folha", mas o primeiro é a alça de arrastar (.handle): a barra de atalhos (500 px de altura) entrava ACIMA do título e do ✕, e o
+         clique num atalho parava com o título da seção escondido atrás do cabeçalho fixo (contava 4 px de altura em vez de 90). */
+      const _mcCabecalho378 = () => { let e = modal.querySelector('#mc-close-top'); while (e && e.parentElement && !e.parentElement.classList.contains('mapconfig-sheet')) e = e.parentElement; return e || modal.querySelector('.mapconfig-sheet > div:not(.handle)'); };
       const _mcScrollParaTitulo = (sec) => {
         const sheetEl = modal.querySelector('.modal-sheet');
-        const cabecalhoSticky = modal.querySelector('.mapconfig-sheet > div');
+        const cabecalhoSticky = _mcCabecalho378();
         if (!sec || !sheetEl) return;
-        const alturaSticky = cabecalhoSticky?.getBoundingClientRect().height || 0;
-        const sheetRect = sheetEl.getBoundingClientRect();
-        const secRect = sec.getBoundingClientRect();
-        const delta = secRect.top - sheetRect.top;
-        const alvo = sheetEl.scrollTop + delta - alturaSticky;
-        sheetEl.scrollTo({ top: Math.max(0, alvo), behavior: 'smooth' });
+        /* [378ª] o atalho parava longe da seção (até 10 mil px): as seções fora da tela têm altura ESTIMADA (content-visibility, 370ª) e só ganham a
+           altura de verdade quando aparecem, o que empurrava o alvo enquanto a folha deslizava. Agora vai direto e corrige a cada quadro até o título
+           encostar embaixo do cabeçalho; um contorno curto mostra onde parou. */
+        let voltas = 0, certos = 0;
+        const passo = () => {
+          if (!sec.isConnected) return;
+          const base = cabecalhoSticky ? cabecalhoSticky.getBoundingClientRect().bottom : sheetEl.getBoundingClientRect().top;
+          const falta = sec.getBoundingClientRect().top - base, antes = sheetEl.scrollTop;
+          if (Math.abs(falta) > 2) { sheetEl.scrollTop = antes + falta; certos = sheetEl.scrollTop === antes ? certos + 1 : 0; } else certos++;
+          if (certos < 5 && ++voltas < 40) requestAnimationFrame(passo);
+        };
+        passo();
+        try { sec.animate([{ outline: '2px solid var(--accent, #4f8cff)', outlineOffset: '3px' }, { outline: '2px solid transparent', outlineOffset: '3px' }], { duration: 1400, easing: 'ease-in' }); } catch (e) { /* navegador sem animate */ }
       };
       // Agrupa as seções por "título principal" (texto antes de " — ").
       const _mcGrupos = [];
@@ -7202,7 +7310,7 @@ const MapConfig = {
         }
         _mcTocNav.appendChild(wrap);
       });
-      const _mcCabecalho = modal.querySelector('.mapconfig-sheet > div');
+      const _mcCabecalho = _mcCabecalho378();
       _mcCabecalho?.after(_mcTocNav);
       /* [286ª] "Todas as seções das 'configurações 3D' devem ter um botão de atalho no cabeçalho, inclusive o '🎬 Tela de espera'." — a barra
          era montada com as seções que existiam naquele momento; as que são acrescentadas depois, pela ligação dos campos ou por outros
@@ -7258,13 +7366,25 @@ const MapConfig = {
     // ler `this._cache.horaDoDiaManual` (o valor ATUAL de verdade, mantido
     // em dia por `set()`/`previewSet()`) em vez da `cfg` congelada.
     const _globoRefreshInterval = setInterval(() => {
+      if (!modal.isConnected) { clearInterval(_globoRefreshInterval); return; } if (modal.style.display === 'none') return;   /* [365ª] folha oculta */
       const horaAtual = this._cache?.horaDoDiaManual;
       if (horaAtual == null || horaAtual === 'mundo') horaWidgetApi?.setHora(horaAtual);
     }, 1000);
-    const close = () => { opts.onClose?.(); clearInterval(_globoRefreshInterval); horaWidgetApi?.destroy(); this._trena3DResyncCleanup?.(); this._trena3DResyncCleanup = null; modal.remove(); };
+    const destruir = () => { clearInterval(_globoRefreshInterval); horaWidgetApi?.destroy(); this._trena3DResyncCleanup?.(); this._trena3DResyncCleanup = null; modal.remove(); if (this._mc3d365 && this._mc3d365.modal === modal) this._mc3d365 = null; };
+    /* [365ª, lote 9] na folha 3D, fechar = ocultar (ver o começo de open()); a 2D continua sendo desmontada */
+    const sheet365 = modal.querySelector('.modal-sheet');
+    const close = opts.context !== '2d'
+      ? () => { opts.onClose?.(); modal.dataset.rolagem365 = String(sheet365 ? sheet365.scrollTop : 0); modal.style.display = 'none'; modal.classList.add('mc365-oculto'); }
+      : () => { opts.onClose?.(); destruir(); };
+    if (opts.context !== '2d') {
+      this._mc3d365 = { modal, map, dono: opts.dono || null, destruir,
+        mostrar: () => { modal.style.display = ''; modal.classList.remove('mc365-oculto'); if (sheet365) sheet365.scrollTop = +modal.dataset.rolagem365 || 0; try { if (window.MC3DJanela365) MC3DJanela365.aoMostrar(modal); } catch (e) { /* ignora */ } } };
+    }
     modal.querySelector('#mc-close').onclick = close;
     modal.querySelector('#mc-close-top').onclick = close; // NOVO (07/09/2026) — ✕ do cabeçalho fixo, ver comentário na criação do HTML
-    modal.addEventListener('mousedown', (e) => { if (e.target === modal) close(); });
+    /* [365ª, lote 9] com 📌 (janela solta) ligado, clicar fora não oculta */
+    modal.addEventListener('mousedown', (e) => { if (e.target === modal && !modal.classList.contains('mc365-solto')) close(); });
+    if (opts.context !== '2d') { try { if (window.MC3DJanela365) MC3DJanela365.ligar(modal, { fechar: close }); } catch (e) { console.warn('[365ª] janela 3D', e); } }
     // [16/09/2026 UTC] NOVO — botão do cabeçalho que liga/desliga a seleção
     // de texto das opções/descrições em "Configurações 3D" (ver criação do
     // HTML acima, 'mc3dTextoSelecionavel'/'.mapconfig-sheet--selecionavel'
@@ -7597,6 +7717,7 @@ const MapConfig = {
     modal.querySelector('#mc-destaque-extra-raio-3d')?.addEventListener('change', async (e) => { await this.set({ destaqueExtra3DRaioAtivo: e.target.checked }); });
     modal.querySelector('#mc-destaque-extra-dourado-3d')?.addEventListener('change', async (e) => { await this.set({ destaqueExtra3DDouradoAtivo: e.target.checked }); });
     modal.querySelector('#mc-objeto-transparencia-2d')?.addEventListener('change', async (e) => { await this.set({ objetoTransparencia2DAtivo: e.target.checked }); });
+    modal.querySelector('#mc-planta2d-363h')?.addEventListener('change', async (e) => { await this.set({ planta2DRender363: e.target.checked }); try { if (window.MapView) MapView._redrawDirty = true; } catch (er) { /* ignora */ } });   /* [363ª H] */
     modal.querySelector('#mc-objeto-novo-horas')?.addEventListener('change', async (e) => { const h = Math.min(8760, Math.max(0.1, Number(e.target.value) || 24)); e.target.value = h; await this.set({ objetoNovoDuracaoHoras: h }); });
     modal.querySelector('#mc-objeto-novo-indicador')?.addEventListener('change', async (e) => { await this.set({ objetoNovoIndicador: e.target.value }); });
     modal.querySelector('#mc-objeto-novo-modelos')?.addEventListener('change', async (e) => { await this.set({ objetoNovoNaTelaModelos: e.target.checked }); });
@@ -7704,6 +7825,8 @@ const MapConfig = {
     });
     // ITEM A1 (rodada 57/v311)
     modal.querySelector('#mc-foto-fmt-atual')?.addEventListener('change', async (e) => { await this.set({ fotoDownloadFormatoAtual: e.target.value }); });
+    modal.querySelector('#mc-foto-nome377')?.addEventListener('change', async (e) => { await this.set({ fotoNome377: e.target.value }); const s = modal.querySelector('#mc-foto-subst377'), of = e.target.value === 'simples'; if (s) { s.disabled = of; s.closest('label').classList.toggle('mc-desabilitado', of); } });
+    modal.querySelector('#mc-foto-subst377')?.addEventListener('change', async (e) => { await this.set({ fotoSubst377: e.target.value }); });
     modal.querySelector('#mc-foto-fmt-todas')?.addEventListener('change', async (e) => { await this.set({ fotoDownloadFormatoTodas: e.target.value }); });
 
     // RODADA 53 [15/09/2026 UTC] — item B: as 3 opções de atribuição
@@ -8011,7 +8134,14 @@ const MapConfig = {
       resCustomW.value = w; resCustomH.value = h;
       await this.set({ resolucaoCustom3D: { w, h, fit: ['caber', 'original'].includes(resCustomFit.value) ? resCustomFit.value : 'esticar' } });   /* [227ª] + Original */
     };
-    modal.querySelector('#mc-pr350')?.addEventListener('change', async (e) => { const v = +e.target.value; await this.set({ pixelRatio350: v > 0 ? v : null }); });   /* [350ª] */
+    /* [350ª] [371ª] "Outro valor…": mostra o campo numérico (0,05 a 4) e grava o que estiver nele */
+    const pr371 = (v) => Math.round(Math.max(0.05, Math.min(4, v)) * 1000) / 1000;
+    modal.querySelector('#mc-pr350')?.addEventListener('change', async (e) => {
+      const outro = e.target.value === 'outro', box = modal.querySelector('#mc-pr371-outro'), inp = modal.querySelector('#mc-pr371-valor'); box?.classList.toggle('hidden', !outro);
+      if (outro) { const v = pr371(+(inp && inp.value) || 1); if (inp) { inp.value = v; inp.focus(); } await this.set({ pixelRatio350: v }); return; }
+      const v = +e.target.value; await this.set({ pixelRatio350: v > 0 ? v : null });
+    });
+    modal.querySelector('#mc-pr371-valor')?.addEventListener('change', async (e) => { const v = +String(e.target.value).replace(',', '.'); if (!(v > 0)) return; const vv = pr371(v); e.target.value = vv; await this.set({ pixelRatio350: vv }); });
     resModeSel?.addEventListener('change', async (e) => {
       const v = e.target.value;
       if (v === 'custom') {
@@ -8063,6 +8193,7 @@ const MapConfig = {
     modal.querySelector('#mc-chao-solido3d')?.addEventListener('change', async (e) => { await this.set({ chaoSolido3D: e.target.value === 'solido' }); });   // [224ª]
     modal.querySelector('#mc-quadriculado-chao3d')?.addEventListener('change', async (e) => { await this.set({ quadriculadoChao3D: e.target.checked }); });   // [01/10/2026] 41ª rodada
     modal.querySelector('#mc-sombras3d')?.addEventListener('change', async (e) => { await this.set({ sombras3D: e.target.value }); });
+    modal.querySelector('#mc-sombra-pequenas367')?.addEventListener('change', async (e) => { await this.set({ sombraPequenas367: +e.target.value || 0 }); });   /* [367ª lote 9] */
     modal.querySelector('#mc-espelho3d')?.addEventListener('change', async (e) => {
       /* [221ª] "ao marcar 'Painel sem reflexo', o campo 'Reflexo até' deve ficar esmaecido e desabilitado para interação" */
       const painel = e.target.value === 'painel', w = modal.querySelector('#mc-dist-espelho3d-wrap'), sel = modal.querySelector('#mc-dist-espelho3d');
@@ -8100,13 +8231,14 @@ const MapConfig = {
     { const num = (sel, k, min, max, def) => modal.querySelector(sel)?.addEventListener('change', async (e) => { let v = Number(e.target.value); if (!Number.isFinite(v)) v = def; v = Utils.clamp(v, min, max); e.target.value = v; await this.set({ [k]: v }); });
       const chk = (sel, k, aposMudar) => modal.querySelector(sel)?.addEventListener('change', async (e) => { await this.set({ [k]: !!e.target.checked }); if (aposMudar) aposMudar(!!e.target.checked); });
       chk('#mc-oclusao-paredes', 'oclusaoParedes'); chk('#mc-oclusao-gpu', 'oclusaoGPU'); chk('#mc-atualizacao-incremental', 'atualizacaoIncremental3D');   /* [296ª] */ modal.querySelector('#mc-jardinagem-nivel')?.addEventListener('change', async (e) => { await this.set({ jardinagemNivel: e.target.value }); }); modal.querySelector('#mc-jardinagem-dia')?.addEventListener('change', async (e) => { await this.set({ jardinagemDiaSeg: +e.target.value || 120 }); });   /* [296ª] jardinagem */ modal.querySelector('#mc-shaders-cenario')?.addEventListener('change', async (e) => { await this.set({ shadersCenario: e.target.value }); });   /* [293ª] */
-      chk('#mc-aquecer292', 'aquecerGPU292'); num('#mc-trena-dist292', 'trena3DDistMax292', 0, 2000, 30); num('#mc-trena-lod292', 'trena3DLodM292', 0, 2000, 12); chk('#mc-neblina-limite292', 'neblinaNoLimite292');   /* [292ª] */
+      chk('#mc-aquecer292', 'aquecerGPU292'); num('#mc-trena-dist292', 'trena3DDistMax292', 0, 2000, 30); num('#mc-trena-lod292', 'trena3DLodM292', 0, 2000, 12); chk('#mc-neblina-limite292', 'neblinaNoLimite292');   /* [292ª] */ num('#mc-neblina-inicio378', 'neblinaInicio378', 5, 95, 40);   /* [378ª] */
       modal.querySelectorAll('input[name="mc-precarga351"]').forEach((r) => r.addEventListener('change', async (e) => { if (!e.target.checked) return; await this.set({ precargaDesenha350: e.target.value === 'desenhar' }); try { const E = window.View3D && View3D._engine; if (E && E._config) E._config.precargaDesenha350 = e.target.value === 'desenhar'; } catch (er) { /* ignora */ } }));   /* [351ª] pré-carregados fora da tela: só carregar × carregar e desenhar */
       chk('#mc-precarga290-on', 'precargaSetores290'); num('#mc-precarga290-raio', 'precargaRaio290', 0, 500, 24); num('#mc-precarga290-margem', 'precargaMargem290', 0, 60, 25); num('#mc-precarga290-atraso', 'precargaAtraso290', 0, 120, 3); num('#mc-precarga290-trocas', 'precargaTrocas290', 1, 200, 8); chk('#mc-precarga290-gpu', 'precargaGPU290');   /* [290ª] pré-carga dos setores */
       chk('#mc-distancia-manda299', 'distanciaManda299');   /* [299ª] */
       chk('#mc-chunks-ativos', 'chunksAtivos'); num('#mc-raio-chunks', 'raioChunksAtivos', 4, 500, 32); num('#mc-raio-grande', 'raioObjetoGrande', 0.25, 100, 2); num('#mc-raio-cabos', 'raioCabos', 2, 200, 10);
       chk('#mc-hlodRaiz', 'hlodPortasJanelas', (on) => { if (!on && window.Residencia && window.View3D && View3D._engine) Residencia.descartarTudo(View3D._engine); }); num('#mc-hlod-cel', 'hlodCelula', 8, 400, 48);
       chk('#mc-logica-chunks', 'logicaChunksAtivos'); num('#mc-raio-logica', 'raioLogica', 5, 1000, 40); num('#mc-orc-logica', 'orcamentoLogica', 0, 100, 6); num('#mc-pool-luzes', 'poolLuzes', 0, 16, 6);
+      { const el = modal.querySelector('#mc-pool-focos378'); if (el) el.addEventListener('change', () => { this.set({ poolFocos378: el.value === '' ? null : Math.max(0, Math.min(12, Math.round(+el.value) || 0)) }); }); }   /* [378ª] vazio = automático */
       modal.querySelector('#mc-painel-quadroTempos')?.addEventListener('click', () => { if (window.PainelQuadro) PainelQuadro.abrir(); });
       modal.querySelector('#mc-grafico-fps')?.addEventListener('click', () => { if (window.OtimizadorFPS && OtimizadorFPS.mostrarCartao) OtimizadorFPS.mostrarCartao(OtimizadorFPS.contexto && OtimizadorFPS.contexto() || '3d'); });
       modal.querySelector('#mc-mapa-grande')?.addEventListener('click', async () => {
@@ -8126,9 +8258,10 @@ const MapConfig = {
       modal.querySelector('#mc-chunk3d')?.addEventListener('change', async (e) => { await this.set({ chunk3D: e.target.checked }); });
       modal.querySelector('#mc-chunk-alt')?.addEventListener('change', async (e) => { const v = Utils.clamp(Math.round(+e.target.value) || 12, 2, 200); e.target.value = v; await this.set({ chunkAltura: v }); });
       modal.querySelector('#mc-carga')?.addEventListener('change', async (e) => { await this.set({ cargaPorDistancia: e.target.checked }); });
+      { const a = modal.querySelector('#mc-carga-perto375'), m = modal.querySelector('#mc-carga-perto375-m'), g = () => this.set({ cargaPerto375: { ativo: !!a.checked, m: Math.max(8, Math.min(500, Math.round(+m.value) || 30)) } }); a?.addEventListener('change', g); m?.addEventListener('change', () => { m.value = Math.max(8, Math.min(500, Math.round(+m.value) || 30)); g(); }); }   /* [375ª D] */
       modal.querySelector('#mc-descarga')?.addEventListener('change', async (e) => { await this.set({ descarregarLonge: e.target.checked }); });
       /* [255ª] montagem do cenário em segundo plano */
-      [['#mc-montagem-entrar', 'montagemAoEntrar3D'], ['#mc-montagem-mapa', 'montagemMapaMuda3D']].forEach(([s, k]) => modal.querySelector(s)?.addEventListener('change', async (e) => { await this.set({ [k]: e.target.value }); }));
+      [['#mc-montagem-entrar', 'montagemAoEntrar3D'], ['#mc-montagem-mapa', 'montagemMapaMuda3D'], ['#mc-montagem-predio', 'predioMontagem378']].forEach(([s, k]) => modal.querySelector(s)?.addEventListener('change', async (e) => { await this.set({ [k]: e.target.value }); }));
       [['#mc-montagem-mover', 'montagemAoMover3D'], ['#mc-montagem-periodica', 'montagemPeriodica3D'], ['#mc-montagem-estruturas', 'montagemEstruturasNaHora3D'], ['#mc-montagem-ocioso', 'montagemOcioso3D'], ['#mc-montagem-aviso', 'montagemAviso3D']].forEach(([s, k]) => modal.querySelector(s)?.addEventListener('change', async (e) => { await this.set({ [k]: e.target.checked }); }));
       [['#mc-montagem-intervalo', 'montagemIntervalo3D', 0.25, 30], ['#mc-montagem-passo', 'montagemPasso3D', 0.25, 50], ['#mc-montagem-raio-det', 'montagemRaioDetalhes3D', 0, 500], ['#mc-montagem-orc', 'montagemOrcamento3D', 1, 60], ['#mc-montagem-orc-max', 'montagemOrcamentoMax3D', 1, 200], ['#mc-hlod-orc', 'hlodOrcamento3D', 1, 50]].forEach(([s, k, a, b]) => modal.querySelector(s)?.addEventListener('change', async (e) => { const v = parseFloat(String(e.target.value).replace(',', '.')); if (!Number.isFinite(v)) return; const w = Math.max(a, Math.min(b, v)); e.target.value = w; await this.set({ [k]: w }); }));
       modal.querySelector('#mc-outliner')?.addEventListener('click', () => { if (window.Outliner) Outliner.abrir(); else Utils.toast('O Outliner só funciona com o "Ver em 3D" aberto.', { type: 'warn' }); });
@@ -8142,7 +8275,7 @@ const MapConfig = {
     /* [354ª] "Mesmo ativando os limites [...] ainda sim, acaba passando desses limites." — CAUSA: com "A distância de renderização manda" (299ª,
        ligada por padrão) os dois limites ficam SUSPENSOS dentro da distância. Quem marca um limite quer que ele valha: marcar um dos limites
        desliga o "A distância manda" (e avisa). No motor, o laço já para no instante em que o PRIMEIRO dos dois limites é atingido. */
-    const limiteValer354 = async (on) => { if (!on) return; const c = await this.get(); if (c.distanciaManda299 === false) return; await this.set({ distanciaManda299: false }); const cb = modal.querySelector('#mc-distancia-manda299'); if (cb) cb.checked = false; try { Utils.toast('Os limites por quadro passam a valer: "A distância de renderização manda" foi desligada (com ela ligada, tudo dentro da distância é desenhado e os limites ficam suspensos).', { duration: 7000 }); } catch (er) { /* ignora */ } };
+    const limiteValer354 = async () => { /* [375ª C] limite habilitado vale sempre (orcamento-render-373.js): não é mais preciso desligar "A distância manda" */ };
     limiteFrameAtivo?.addEventListener('change', async (e) => {
       /* [221ª] "o campo de número deve ficar sempre aparecendo. Quando for desmarcada a opção, o campo esmaece e fica desabilitado" */
       if (limiteFrameWrap) limiteFrameWrap.classList.toggle('mc-desabilitado', !e.target.checked);
@@ -8165,6 +8298,9 @@ const MapConfig = {
     modal.querySelector('#mc-lod-pequenos')?.addEventListener('change', async (e) => { await this.set({ lodObjetosPequenos3D: +e.target.value || 0 }); });
     modal.querySelector('#mc-lowpoly')?.addEventListener('change', async (e) => { await this.set({ lowPoly3D: e.target.value === 'low' }); });   /* [228ª] */
     modal.querySelector('#mc-sem-texturas')?.addEventListener('change', async (e) => { await this.set({ semTexturas3D: e.target.value === 'sem' }); });   /* [227ª] */
+    /* [378ª] o campo acompanha as duas opções de que depende, mesmo quando elas mudam por outro caminho (perfil, projeto) */
+    const txt378 = modal.querySelector('#mc-sem-texturas-texto-378'), txt378L = modal.querySelector('#mc-sem-texturas-texto-378-linha');
+    if (txt378) { const sinc = (c) => { if (!txt378.isConnected) { this.offChange(sinc); return; } const vale = !!c.semTexturas3D || (c.superficie375 || {}).modo === 'cores'; if (txt378.disabled === vale) txt378.disabled = !vale; txt378L.classList.toggle('mc-desabilitado', !vale); if (txt378.checked !== !!c.semTexturasTexto378) txt378.checked = !!c.semTexturasTexto378; }; this.onChange(sinc); txt378.addEventListener('change', async () => { await this.set({ semTexturasTexto378: txt378.checked }); }); }
     modal.querySelector('#mc-otimizador-fps')?.addEventListener('change', async (e) => { await this.set({ otimizadorFps: e.target.checked }); });   /* [227ª] */
     modal.querySelector('#mc-simulados3d')?.addEventListener('change', async (e) => { await this.set({ simulados3D: e.target.checked }); try { window.Utils && Utils.toast(e.target.checked ? '▶ Elementos simulados ligados.' : '⏸ Elementos simulados desligados (circuitos, água, máquinas, veículos).', { duration: 2200 }); } catch (er) { /* ignora */ } });   /* [281ª] */
     modal.querySelector('#mc-res2d')?.addEventListener('change', async (e) => { await this.set({ resolucao2D: e.target.value ? +e.target.value : null }); try { if (window.MapView && MapView._renderer) { MapView._renderer.resize(); MapView._redrawDirty = true; } } catch (err) { /* ignora */ } });   /* [227ª] */
@@ -8522,7 +8658,7 @@ const MapConfig = {
         if (chave.startsWith('trena3D')) patch[chave] = MapConfig.DEFAULTS[chave];
       }
       await this.set(patch);
-      close();
+      opts.onClose?.(); destruir();   /* [365ª] desmonta de verdade (fechar só ocultaria) e remonta com os valores restaurados */
       this.open(map, opts);
     });
     modal.querySelectorAll('input[name="mc-trena3d-modo-ancora"]').forEach((el) => {
@@ -8997,6 +9133,10 @@ const MapConfig = {
    *  app, ex. ambientephotos.js `_openMedidaValorModal`) com um campo
    *  numérico único pra digitar o snap de rotação direto (1°–180°). */
   _openMapRotationSnapDialog(valorInicial, commitValor) {
+    /* [363ª] "na janela que aparece o cursor do mouse desaparece" — o botão usa Pointer Lock para o "girar arrastando"; o clique simples abria a
+       janela com o ponteiro ainda preso (escondido). Solta o ponteiro antes (e de novo logo depois, caso o soltar chegue atrasado). */
+    try { if (document.pointerLockElement) document.exitPointerLock(); } catch (_) { /* ignorado */ }
+    setTimeout(() => { try { if (document.pointerLockElement) document.exitPointerLock(); } catch (_) { /* ignorado */ } }, 60);
     document.getElementById('mc-rot2d-snap-modal')?.remove();
     const modal = document.createElement('div');
     modal.id = 'mc-rot2d-snap-modal';

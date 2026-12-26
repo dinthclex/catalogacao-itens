@@ -179,6 +179,8 @@
 
   /* ═════════ 3. lista de otimizações ═════════ */
   const ok = (cond) => (cond ? '✅' : '💡');
+  /* [377ª] "Verifique o arquivo 'otimizar PC com 4GB de RAM.md'": as recomendações dele, uma a uma (js/renderizador-377.js) */
+  const itensPC4 = () => { try { return window.Renderizador377 ? Renderizador377.itens() : []; } catch (e) { return []; } };
   function itensApp() {
     const c = cfg();
     const it = (id, rot, feito, det, patch) => ({ id, rot, feito: !!feito, det, patch });
@@ -187,7 +189,7 @@
       it('hlod', 'Ao longe, paredes, portas, janelas e objetos grandes fundidos (HLOD)', c.hlodPortasJanelas !== false, 'Junta o que está longe num desenho só (HLOD / Merge Actors do Unreal).', { hlodPortasJanelas: true }),
       it('oclusao', 'Não desenhar o que está atrás das paredes (oclusão)', c.oclusaoParedes !== false, 'Occlusion culling: cômodo que não se vê não é desenhado.', { oclusaoParedes: true }),
       it('limite', 'Limitar objetos desenhados por quadro', c.objetoLimitePorFrameAtivo !== false, 'Teto de objetos por quadro (os mais perto primeiro).', { objetoLimitePorFrameAtivo: true }),
-      it('adapt', 'Resolução adaptativa (segura o FPS alvo)', c.resolucaoAdaptativa3D === true, 'Baixa a resolução só enquanto o FPS está abaixo do alvo.', { resolucaoAdaptativa3D: true }),
+      it('adapt', 'Resolução adaptativa (segura o FPS alvo)', c.resolucaoAdaptativa3D === true || (!!c.resolucaoCustom3D && c.resolucaoCustom3D.w * c.resolucaoCustom3D.h <= (+c.resMinW363 || 500) * (+c.resMinH363 || 300) * 1.02) /* [378ª] na mínima não há o que baixar */, 'Baixa a resolução só enquanto o FPS está abaixo do alvo.', { resolucaoAdaptativa3D: true }),
       it('shaders', 'Shaders do cenário simples', c.shadersCenario === 'simples', 'Um material leve compartilhado nas paredes, pisos e estruturas.', { shadersCenario: 'simples' }),
       it('sombras', 'Sombras desligadas', c.sombras3D === 'desligadas', 'Sombras em tempo real são o efeito mais caro da cena.', { sombras3D: 'desligadas' }),
       it('luz', 'Luminárias leves (cor, sem luz de verdade)', c.modoLuminarias3D === 'leve', 'Cada luz pontual a mais multiplica o custo dos materiais.', { modoLuminarias3D: 'leve' }),
@@ -202,7 +204,7 @@
       it('ritmo340', 'Lógica secundária em ritmo automático (sistemas que não mexem na câmera rodam 1 vez a cada 2–4 quadros quando o quadro pesa)', c.ritmoLogica340 == null || c.ritmoLogica340 === 'auto' || +c.ritmoLogica340 > 1, 'Mais de cem pequenos sistemas (sons, portas, relógios, veículos…) rodam por quadro; em mapas grandes eles são escalonados, com o tempo acumulado.', { ritmoLogica340: 'auto' }),
       it('mira340', 'Mira (objeto sob a cruz) testada até 30 vezes por segundo em cenas grandes', c.miraIntervaloMs340 == null || c.miraIntervaloMs340 === 'auto' || +c.miraIntervaloMs340 >= 33, 'O teste de mira percorre as malhas clicáveis; 30 vezes por segundo não se nota e poupa cerca de 1,5 ms por quadro.', { miraIntervaloMs340: 'auto' }),
       it('vis', 'Modo só visualização (quando for só olhar)', ativo(), 'Nada editável e desenho sob demanda com a câmera parada.', null),
-    ];
+    ].concat(itensPC4());
   }
   function itensMapa() {
     const M = MV(), v = V3(), m = (M && M._map) || (v && v._map); if (!m) return { m: null, itens: [] };
@@ -236,10 +238,10 @@
   }
   function redesenhar() { try { const v = V3(); if (v && v._engine && v._engine.setConfig) v._engine.setConfig(cfg()); } catch (e) { /* ignora */ } if (painel && painel.isConnected) desenharLista(); }
   let painel = null;
-  function abrirLista() {
+  function abrirLista(foco) {
     css();
-    if (painel && painel.isConnected) { painel.remove(); painel = null; return; }
-    painel = document.createElement('div'); painel.className = 'otim337'; painel.setAttribute('role', 'dialog');
+    if (painel && painel.isConnected && foco !== 'pc4') { painel.remove(); painel = null; return; }
+    if (painel) painel.remove(); painel = document.createElement('div'); painel.className = 'otim337'; painel.setAttribute('role', 'dialog');
     painel.innerHTML = '<div class="oCab"><b>⚡ Otimizações — o app e este mapa</b><button type="button" class="icon-btn sm" data-a="atualizar" title="Conferir de novo">↻</button><button type="button" class="icon-btn sm" data-a="fechar" title="Fechar">✕</button></div><div class="oCorpo"></div>';
     document.body.appendChild(painel);
     painel.querySelector('[data-a="fechar"]').onclick = () => { painel.remove(); painel = null; };
@@ -247,20 +249,24 @@
     ['pointerdown', 'mousedown', 'click', 'wheel', 'keydown'].forEach((t) => painel.addEventListener(t, (e) => e.stopPropagation()));
     try { if (window.JanelaArrastavel) JanelaArrastavel.ligar(painel, painel.querySelector('.oCab'), {}); } catch (e) { /* ignora */ }
     try { if (window.Utils && Utils.bringToFront) Utils.bringToFront(painel); } catch (e) { /* ignora */ }
-    desenharLista();
+    desenharLista(); if (foco === 'pc4') { const h5 = painel.querySelector('[data-pc4tit]'); if (h5) h5.scrollIntoView({ block: 'start' }); }
   }
   function desenharLista() {
     if (!painel) return; const corpo = painel.querySelector('.oCorpo'), app = itensApp(), mp = itensMapa();
-    const nA = app.filter((x) => !x.feito).length, nM = mp.itens.filter((x) => !x.feito).length;
+    const nA = app.filter((x) => !x.feito && !/^pc4_/.test(x.id)).length, nM = mp.itens.filter((x) => !x.feito).length;
     let h = '<div class="oResumo">✅ = já está assim · 💡 = sugerido. Os botões aplicam na hora (Configurações 3D; Ctrl+Z não desfaz configurações — clique de novo para voltar).</div>';
     h += '<h5>O app (vale para todos os mapas) — ' + (nA ? nA + ' sugestão(ões)' : 'tudo em dia') + '</h5>';
-    h += app.map((x) => '<div class="oItem"><span>' + ok(x.feito) + '</span><span>' + esc(x.rot) + '<small>' + esc(x.det) + '</small></span>' + (x.id === 'vis' ? '<button type="button" class="btn secondary sm" data-vis>' + (ativo() ? 'Sair' : '👁️ Ligar') + '</button>' : (!x.feito && x.patch ? '<button type="button" class="btn secondary sm" data-app="' + x.id + '">Aplicar</button>' : '<span></span>')) + '</div>').join('');
+    const linhaApp = (x) => '<div class="oItem"><span>' + ok(x.feito) + '</span><span>' + esc(x.rot) + '<small>' + esc(x.det) + '</small></span>' + (x.id === 'vis' ? '<button type="button" class="btn secondary sm" data-vis>' + (ativo() ? 'Sair' : '👁️ Ligar') + '</button>' : (!x.feito && x.patch ? '<button type="button" class="btn secondary sm" data-app="' + x.id + '">Aplicar</button>' : '<span></span>')) + '</div>';
+    const ehPC4 = (x) => /^pc4_/.test(x.id), p4 = app.filter(ehPC4), n4 = p4.filter((x) => !x.feito && x.patch).length;
+    h += app.filter((x) => !ehPC4(x)).map(linhaApp).join('');
     h += '<button type="button" class="btn sm" data-cartao style="margin:8px 0 2px">🏁 Aplicar o cartão "Melhor desempenho (1000 m)"</button>';
+    if (p4.length) h += '<h5 data-pc4tit>Computador com 4 GB e sem placa de vídeo — ' + (n4 ? n4 + ' por aplicar' : 'tudo aplicado') + '</h5><div style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 4px">' + (n4 ? '<button type="button" class="btn sm" data-pc4="todas">Aplicar todas</button>' : '') + (cfg().pc4antes377 ? '<button type="button" class="btn secondary sm" data-pc4="voltar" title="Devolve o que estava configurado antes de “Aplicar todas”">↩ Voltar ao que era</button>' : '') + '</div>' + p4.map(linhaApp).join('');
     h += '<h5>Este mapa' + (mp.m ? ' — "' + esc(mp.m.nome || '') + '"' : '') + ' — ' + (mp.m ? (nM ? nM + ' sugestão(ões)' : 'tudo em dia') : 'nenhum mapa aberto') + '</h5>';
     h += mp.itens.map((x, i) => '<div class="oItem"><span>' + ok(x.feito) + '</span><span>' + x.rot + '<small>' + x.det + '</small></span>' + (x.acao ? '<button type="button" class="btn secondary sm" data-mapa="' + i + '">' + esc(x.rotAcao || 'Abrir') + '</button>' : '<span></span>') + '</div>').join('');
     corpo.innerHTML = h;
     corpo.querySelectorAll('[data-app]').forEach((b) => { b.onclick = async () => { const x = app.find((y) => y.id === b.dataset.app); if (x && x.patch) { await setCfg(x.patch); toast('⚡ ' + x.rot); redesenhar(); } }; });
     corpo.querySelectorAll('[data-mapa]').forEach((b) => { b.onclick = async () => { const x = mp.itens[+b.dataset.mapa]; if (x && x.acao) { await x.acao(); setTimeout(desenharLista, 400); } }; });
+    corpo.querySelectorAll('[data-pc4]').forEach((b) => { b.onclick = async () => { const R = Renderizador377; if (b.dataset.pc4 === 'todas') { await R.aplicarTodas(); toast('⚡ Recomendações aplicadas. A placa de vídeo econômica vale ao recarregar a página.', 'ok', 4500); } else { await R.voltarTodas(); toast('↩ Configurações de antes devolvidas.'); } redesenhar(); } ; });
     const bv = corpo.querySelector('[data-vis]'); if (bv) bv.onclick = async () => { await definir(!ativo()); desenharLista(); };
     const bc = corpo.querySelector('[data-cartao]'); if (bc) bc.onclick = async () => { try { const MC = window.MapConfig, p = (MC.presetsFabrica() || []).find((x) => x.id === 'melhor-desempenho-1000'); if (p) { await MC.aplicarPreset3D(p.valores); toast('🏁 Cartão aplicado: Melhor desempenho (1000 m)'); redesenhar(); } } catch (e) { console.warn('[Otimizações] cartão', e); } };
   }

@@ -216,19 +216,20 @@
     const fx = K.pintado(0xfacc15); [z - d * 0.32, z + d * 0.32].forEach((zz) => P.caixa(w - 2, 0.01, 0.12, x, 0.215, zz, fx));
     /* painéis ao longo do fundo (regulador, excitação, UCB) e eletrocalhas */
     const n = Math.max(3, Math.floor((w - 12) / 3));
-    for (let i = 0; i < n; i++) { const xx = xo + 4 + i * (w - 12) / n; ['REGULADOR', 'EXCITAÇÃO', 'UCB'].forEach((nm, k) => MOV.armario(F(P, xx + k * 0.85, zt + 0.75, 0), 0, 0, 0.8, 2.2, 0.6, [0xd1d5db, 0xbfdbfe, 0xe5e7eb][k])); if (i % 2 === 0) P.add(new T.PlaneGeometry(2.4, 0.28), placaTex(K, 'UG-' + (i / 2 + 1) + ' PAINÉIS', '#334155'), xx + 0.85, 2.55, zt + 0.46); }
+    for (let i = 0; i < n; i++) { const xx = xo + 4 + i * (w - 12) / n; ['REGULADOR', 'EXCITAÇÃO', 'UCB'].forEach((nm, k) => MOV.armario(F(P, xx + k * 0.85, zt + 0.75, 0), 0, 0, 0.8, 2.2, 0.6, [0xd1d5db, 0xbfdbfe, 0xe5e7eb][k])); if (i % 2 === 0) P.add(new T.PlaneGeometry(2.4, 0.28), placaTex(K, 'UG-' + (i / 2 + 1) + ' PAINÉIS', '#334155'), xx + 0.85, 2.34, zt + 0.46); }
     P.caixa(w - 2, 0.1, 0.5, x, 3.2, zt + 0.5, K.metal(0x9aa0a6, 0.4)); P.caixa(w - 2, 0.1, 0.5, x, 3.6, zt + 0.5, K.metal(0x9aa0a6, 0.4));
     /* tubulações coloridas (água de resfriamento verde, óleo marrom, ar comprimido azul) */
     [[0x16a34a, 4.4, 0.18], [0x92400e, 4.9, 0.12], [0x2563eb, 5.3, 0.09]].forEach(([c, y, r]) => P.cil(r, r, w - 2, x, y, zt + 0.35, K.pintado(c), { rz: Math.PI / 2, seg: 10 }));
     /* mezanino com passarela de grade e escada */
     const yM = Math.min(7, h * 0.35); P.caixa(w - 4, 0.12, 1.6, x, yM, zt + 1.0, K.textura('grade-piso', (g, W, H) => { g.fillStyle = '#4b5563'; g.fillRect(0, 0, W, H); g.fillStyle = '#9ca3af'; for (let i = 0; i < W; i += 8) g.fillRect(i, 0, 2, H); for (let j = 0; j < H; j += 16) g.fillRect(0, j, W, 2); }, 128, 128));
     P.caixa(w - 4, 1.0, 0.04, x, yM + 0.55, zt + 1.8, K.pintado(0xfacc15)); for (let xx = xo + 2; xx <= xl - 2; xx += 2) P.caixa(0.05, 1.0, 0.05, xx, yM + 0.5, zt + 1.8, K.pintado(0xfacc15));
-    for (let k = 0; k < 18; k++) P.caixa(1.0, 0.05, 0.28, xl - 3 - k * 0.27, (k + 1) * yM / 18, zt + 2.4, K.metal(0x6b7280, 0.5));   /* escada até o mezanino */
+    /* [378ª] escada até o mezanino: os degraus tinham 28 cm de largura e estavam soltos no ar; agora têm 1 m, dois banzos e corrimão */
+    { const run = 17 * 0.27, sob = yM * 17 / 18, L = Math.hypot(run, sob) + 0.3, ang = -Math.atan2(sob, run), xm = xl - 3 - run / 2, ym = (yM + yM / 18) / 2, me = K.metal(0x6b7280, 0.5); for (let k = 0; k < 18; k++) P.caixa(0.28, 0.05, 1.0, xl - 3 - k * 0.27, (k + 1) * yM / 18, zt + 2.35, me); [1.84, 2.86].forEach((dz) => P.caixa(L, 0.26, 0.05, xm, ym - 0.02, zt + dz, me, { rz: ang })); P.caixa(L, 0.05, 0.05, xm, ym + 0.95, zt + 2.86, K.pintado(0xfacc15), { rz: ang }); for (let k = 0; k < 18; k += 4) P.caixa(0.04, 0.95, 0.04, xl - 3 - k * 0.27, (k + 1) * yM / 18 + 0.47, zt + 2.86, K.pintado(0xfacc15), { semArred: true }); }
     /* sala de comando local envidraçada (canto leste/frente) */
     const bx = xl - 4.2, bz = zf - 3.2; P.caixa(6, 0.1, 4, bx, 3.05, bz, K.pintado(0x9ca3af)); [[-3, 0, 0.1, 4], [3, 0, 0.1, 4], [0, -2, 6, 0.1]].forEach(([dx, dz, ww, dd]) => { P.caixa(ww, 1.0, dd, bx + dx, 0.7, bz + dz, K.pintado(0xe5e7eb)); P.caixa(ww, 1.8, dd, bx + dx, 2.1, bz + dz, K.vidro(0xbfdbfe, 0.3)); });
     MOV.console(F(P, bx, bz + 0.6, Math.PI), 0, 0, 2, 4); P.add(new T.PlaneGeometry(2.6, 0.32), placaTex(K, 'COMANDO LOCAL', '#047857'), bx, 2.85, bz - 2.06, { ry: Math.PI });
     /* luminárias de alto pé-direito, extintores nos pilares, placas de EPI */
-    for (let xx = xo + 4; xx < xl - 2; xx += 8) [z - d * 0.25, z + d * 0.25].forEach((zz) => { P.cil(0.35, 0.5, 0.4, xx, h - 3.4, zz, K.pintado(0x374151), { seg: 12 }); P.cil(0.45, 0.45, 0.02, xx, h - 3.62, zz, K.emissor(0xfff7d6, 1.4), { seg: 12 }); });
+    for (let xx = xo + 4; xx < xl - 2; xx += 8) [z - d * 0.25, z + d * 0.25].forEach((zz) => { P.cil(0.35, 0.5, 0.4, xx, h - 3.4, zz, K.pintado(0x374151), { seg: 12 }); P.cil(0.45, 0.45, 0.03, xx, h - 3.61, zz, K.emissor(0xfff7d6, 1.4), { seg: 12 }); P.caixa(0.04, 3.25, 0.04, xx, h - 1.6, zz, K.metal(0x6b7280), { semArred: true }); });   /* [378ª] haste até a cobertura (as luminárias pairavam 3 m abaixo dela) */
     for (let xx = xo + 2; xx < xl - 2; xx += 12) MOV.extintor(F(P, xx, zf - 0.35, Math.PI), 0, 0);
     P.add(new T.PlaneGeometry(2.8, 1.0), K.textura('epi', (g, W, H) => { g.fillStyle = '#1d4ed8'; g.fillRect(0, 0, W, H); g.fillStyle = '#fff'; g.font = 'bold 30px sans-serif'; g.textAlign = 'center'; g.fillText('USO OBRIGATÓRIO DE EPI', W / 2, 44); g.font = '24px sans-serif'; g.fillText('⛑️ capacete   🥽 óculos   🎧 protetor   🥾 botina', W / 2, 96); }, 512, 160), xo + 0.22, 2.4, z, { ry: Math.PI / 2 });
     void f;
@@ -273,6 +274,7 @@
     half(1.55, 7.5, u.z - 4.5, 0x64748b); half(1.7, 3.0, u.z + 1.3, 0x7c2d12); half(1.8, 3.2, u.z + 4.4, 0x64748b);   /* carcaças inferiores (corte: metade de cima removida) */
     P.torno([[1.8, 0], [2.2, 4], [2.7, 11]], x, y, u.z + 6, K.metal(0x9ca3af, 0.4), { seg: 24, rx: Math.PI / 2 });   /* difusor de escape → caldeira de recuperação */
     for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; P.cil(0.22, 0.22, 2.4, x + Math.cos(a) * 1.25, y + Math.sin(a) * 1.25, u.z + 1.3, K.metal(0xea580c, 0.4), { rx: Math.PI / 2 - 0.25, seg: 8 }); }   /* câmaras de combustão */
+    [0.5, 2.1].forEach((dz) => P.toro(1.3, 0.07, x, y, u.z + dz, K.metal(0x6b7280, 0.4), { seg: 24, segT: 6 })); [-1, 1].forEach((s) => P.caixa(0.5, 0.12, 2.2, x + s * 1.5, y - 0.06, u.z + 1.3, K.metal(0x6b7280, 0.4), { semArred: true }));   /* [378ª] anéis que seguram as câmaras na carcaça (as de cima pairavam) */
     const rotor = P.sub(x, y, u.z, {}, (Q) => {
       Q.cil(0.35, 0.35, 26, 0, 0, -5, K.metal(0xd1d5db, 0.25), { rx: Math.PI / 2, seg: 12 });
       for (let k = 0; k < 14; k++) { const zz = -8 + k * 0.5, rr = 1.35 - k * 0.035; Q.cil(rr * 0.55, rr * 0.55, 0.12, 0, 0, zz, K.metal(0x9ca3af, 0.3), { rx: Math.PI / 2, seg: 16 }); for (let b = 0; b < 20; b++) { const a = b / 20 * TAU; Q.caixa(0.04, rr * 0.45, 0.16, Math.cos(a) * rr * 0.77, Math.sin(a) * rr * 0.77, zz, K.metal(0xcbd5e1, 0.25), { rz: a - Math.PI / 2 }); } }
@@ -280,7 +282,7 @@
       Q.caixa(0.2, 0.2, 0.2, 0, 0.45, -12.5 + 3.6, K.pintado(0xef4444));
     });
     partes.giros.push({ g: rotor, eixo: 'z', vel: 6 });
-    P.caixa(2.4, 1.6, 4, x + 3.8, 0.8, u.z - 10, K.pintado(0x92400e)); P.add(new T.PlaneGeometry(2.2, 0.3), placaTex(K, 'TURBINA A GÁS', '#7c2d12'), x + 2.82, 3.2, u.z - 4, { ry: Math.PI / 2 });
+    P.caixa(2.4, 1.6, 4, x + 3.8, 0.8, u.z - 10, K.pintado(0x92400e)); P.add(new T.PlaneGeometry(2.2, 0.3), placaTex(K, 'TURBINA A GÁS', '#7c2d12'), x + 2.762, 0.95, u.z - 4, { ry: Math.PI / 2 });
   }
   /** Turbina a vapor AP-MP-BP + gerador ao longo de x, sobre a mesa de concreto; BP aberta (estágios girando). */
   function turbinaVapor(P, K, t, R, partes) {
@@ -292,7 +294,8 @@
       if (nm === 'BP') { P.add(new T.CylinderGeometry(r, r, l, 28, 1, true, Math.PI, Math.PI).rotateZ(Math.PI / 2), new T.MeshStandardMaterial({ color: cor, roughness: 0.5, metalness: 0.6, side: T.DoubleSide }), cx, y, z); P.caixa(l, r * 0.8, r * 2.4, cx, y - r * 0.9, z, K.pintado(0x52525b)); }   /* carcaça inferior + condensador */
       else P.cil(r, r * 0.92, l, cx, y, z, K.pintado(cor), { rz: Math.PI / 2, seg: 24 });
       P.caixa(0.7, 1.4, r * 2.2, cur, y - 0.6, z, K.pintado(0x1f2937));   /* mancal */
-      P.add(new T.PlaneGeometry(Math.min(l * 0.9, 3), 0.3), placaTex(K, { AP: 'ALTA PRESSÃO', MP: 'MÉDIA PRESSÃO', BP: 'BAIXA PRESSÃO', GER: 'GERADOR', EXC: 'EXC.' }[nm], '#1f2937'), cx, y + r + 0.4, z + r * 0.4, { rx: -0.5 });
+      { /* [378ª] plaquetas presas na máquina (pairavam sobre ela): na BP, na frente do condensador; nas outras, em dois pés sobre a carcaça */
+        const lp = Math.min(l * 0.9, 3), bp = nm === 'BP', px = nm === 'MP' ? cx - l * 0.28 : cx, wp = nm === 'MP' ? Math.min(lp, l * 0.42) : lp, yp = bp ? y - r * 0.9 : y + r * 0.97 + 0.3, zp = bp ? z + r * 1.2 + 0.02 : z; P.caixa(wp + 0.06, 0.36, 0.04, px, yp, zp - 0.012, K.pintado(0x1f2937), { semArred: true }); P.add(new T.PlaneGeometry(wp, 0.3), placaTex(K, { AP: 'ALTA PRESSÃO', MP: 'MÉDIA PRESSÃO', BP: 'BAIXA PRESSÃO', GER: 'GERADOR', EXC: 'EXC.' }[nm], '#1f2937'), px, yp, zp + 0.012); if (!bp) [-0.36, 0.36].forEach((f) => P.caixa(0.05, 0.34, 0.05, px + f * wp, y + r * 0.97 + 0.02, zp - 0.02, K.pintado(0x1f2937), { semArred: true })); }
       cur += l;
     });
     P.tubo([[pos.MP.cx, y + 1.3, z], [pos.MP.cx, y + 3.6, z], [pos.BP.cx, y + 3.6, z], [pos.BP.cx, y + 2.2, z]], 0.55, K.pintado(0x9ca3af), { seg: 12 });   /* tubo de interligação MP→BP */
@@ -318,8 +321,9 @@
   /* ═════════════════════════════════ GALERIA (MAREMOTRIZ) ═════════════════════════════════ */
   function construirGaleria(R, z0, ctx) {
     const T = R.T, K = R.K, P = new OD.Pecas(T, K), partes = { giros: [], palhetas: [] }, { x, w, h } = z0;
-    for (let xx = x - w / 2 + 3; xx < x + w / 2 - 2; xx += 6) { P.cil(0.3, 0.4, 0.3, xx, h - 0.4, 0, K.pintado(0x374151), { seg: 10 }); P.cil(0.35, 0.35, 0.02, xx, h - 0.56, 0, K.emissor(0xfff7d6, 1.3), { seg: 10 }); }
+    for (let xx = x - w / 2 + 3; xx < x + w / 2 - 2; xx += 6) { P.cil(0.3, 0.4, 0.3, xx, h - 0.14, 0, K.pintado(0x374151), { seg: 10 }); P.cil(0.35, 0.35, 0.03, xx, h - 0.3, 0, K.emissor(0xfff7d6, 1.3), { seg: 10 }); }
     P.caixa(w - 4, 0.1, 0.5, x, 3.2, -9.2, K.metal(0x9aa0a6, 0.4)); [[0x16a34a, 4.0, 0.15], [0x92400e, 4.5, 0.1]].forEach(([c, y, r]) => P.cil(r, r, w - 4, x, y, -9.4, K.pintado(c), { rz: Math.PI / 2, seg: 8 }));
+    { const np = Math.max(2, Math.round((w - 6) / 18)), mt = K.metal(0x6b7280, 0.5); for (let q = 0; q <= np; q++) { const xx = x - w / 2 + 3 + (w - 6) * q / np; P.caixa(0.1, 1.7, 0.1, xx, 3.85, -9.96, mt, { semArred: true }); [[3.12, 1.05], [3.82, 0.8], [4.37, 0.75]].forEach(([y, c]) => P.caixa(0.08, 0.06, c, xx, y, -10 + c / 2, mt, { semArred: true })); } }   /* [378ª] suportes das tubulações e da eletrocalha na parede */
     const fx = K.pintado(0xfacc15); P.caixa(w - 4, 0.01, 0.12, x, 0.41, 7.5, fx);
     (z0.unid || []).forEach((u, i) => {
       const half = (r, L, zc, cor) => P.add(new T.CylinderGeometry(r, r, L, 24, 1, true, -Math.PI / 2, Math.PI).rotateX(Math.PI / 2), new T.MeshStandardMaterial({ color: cor, roughness: 0.5, metalness: 0.5, side: T.DoubleSide }), u.x, 4, zc);
@@ -328,9 +332,9 @@
       P.caixa(0.8, 4, 1.2, u.x, 2, -1.5, K.pintado(0x334155)); P.cil(0.9, 0.9, h - 6.4, u.x, 6.4 + (h - 6.4) / 2, -1.5, K.metal(0x9ca3af, 0.4), { seg: 14, aberto: true });   /* coluna de apoio + poço de acesso */
       const rot = P.sub(u.x, 4, 0, {}, (Q) => { Q.cil(0.4, 0.4, 7, 0, 0, 0, K.metal(0xd1d5db, 0.25), { rx: Math.PI / 2, seg: 12 }); Q.cil(0.9, 0.5, 1.4, 0, 0, 3.6, K.metal(0x92400e, 0.4), { rx: Math.PI / 2, seg: 14 }); for (let b = 0; b < 4; b++) Q.caixa(0.15, 3.0, 1.1, 0, 0, 3.6, K.metal(0xf59e0b, 0.3), { rz: b * Math.PI / 2 }); Q.caixa(0.25, 0.25, 0.25, 0, 0.5, -1, K.pintado(0xef4444)); });
       partes.giros.push({ g: rot, eixo: 'z', vel: 4, mare: true });
-      MOV.armario(F(P, u.x + 4.5, 7.2, Math.PI), 0, 0, 0.8, 2.2, 0.6, 0xd1d5db); P.add(new T.PlaneGeometry(1.6, 0.28), placaTex(K, 'UG-' + (i + 1), '#334155'), u.x, 7.2, 9.3, { ry: Math.PI });
+      MOV.armario(F(P, u.x + 4.5, 7.2, Math.PI), 0, 0, 0.8, 2.2, 0.6, 0xd1d5db); P.add(new T.PlaneGeometry(1.6, 0.28), placaTex(K, 'UG-' + (i + 1), '#334155'), u.x, 7.2, 9.97, { ry: Math.PI });
     });
-    P.add(new T.PlaneGeometry(4.2, 1.8), ctx.telaMat, x + w / 2 - 0.3, 3.4, 4, { ry: -Math.PI / 2 });
+    P.add(new T.PlaneGeometry(4.2, 1.8), ctx.telaMat, x + w / 2 - 0.03, 3.4, 4, { ry: -Math.PI / 2 });
     const g = new T.Group(); P.finalizar(g); return { g, partes, ocultar: ['rotor'] };
   }
 

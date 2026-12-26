@@ -30,13 +30,13 @@
   // ═══════════════════════════════ NBR 5410 — tabelas e limites usados ═══════════════════════════════
   const NBR = {
     rhoCobre: 0.0172,                                              // Ω·mm²/m (cobre a 20 °C)
-    disjuntores: [6, 10, 13, 16, 20, 25, 32, 40, 50, 63, 70, 80, 100, 125],   // correntes nominais comerciais (A) — termomagnéticos DIN
-    secoes: [1.5, 2.5, 4, 6, 10, 16, 25, 35, 50, 70, 95],               // seções nominais (mm²)
+    disjuntores: [6, 10, 13, 16, 20, 25, 32, 40, 50, 63, 70, 80, 100, 125, 150, 175, 200, 225, 250],   // correntes nominais comerciais (A): termomagnéticos DIN até 125 A e, acima, caixa moldada ([378ª] chiller de 70 kW)
+    secoes: [1.5, 2.5, 4, 6, 10, 16, 25, 35, 50, 70, 95, 120, 150, 185, 240],   // seções nominais (mm²)
     // Capacidade de condução de corrente Iz (A) — Tabela 36, método de referência B1 (condutores isolados em eletroduto), cobre, PVC 70 °C, 30 °C ambiente
-    iz2: { 1.5: 17.5, 2.5: 24, 4: 32, 6: 41, 10: 57, 16: 76, 25: 101, 35: 125, 50: 151, 70: 192, 95: 232 },   // 2 condutores carregados (mono/bi)
-    iz3: { 1.5: 15.5, 2.5: 21, 4: 28, 6: 36, 10: 50, 16: 68, 25: 89, 35: 110, 50: 134, 70: 171, 95: 207 },   // 3 condutores carregados (trifásico)
+    iz2: { 1.5: 17.5, 2.5: 24, 4: 32, 6: 41, 10: 57, 16: 76, 25: 101, 35: 125, 50: 151, 70: 192, 95: 232, 120: 269, 150: 309, 185: 353, 240: 415 },   // 2 condutores carregados (mono/bi)
+    iz3: { 1.5: 15.5, 2.5: 21, 4: 28, 6: 36, 10: 50, 16: 68, 25: 89, 35: 110, 50: 134, 70: 171, 95: 207, 120: 239, 150: 275, 185: 314, 240: 370 },   // 3 condutores carregados (trifásico)
     // Diâmetro EXTERNO típico do cabo isolado (PVC 450/750 V, classe 5 flexível — catálogos de fabricantes de cabos) — para a taxa de ocupação
-    diamExt: { 1.5: 3.0, 2.5: 3.7, 4: 4.2, 6: 4.8, 10: 6.1, 16: 7.4, 25: 9.2, 35: 10.5, 50: 12.4, 70: 14.3, 95: 16.3 },
+    diamExt: { 1.5: 3.0, 2.5: 3.7, 4: 4.2, 6: 4.8, 10: 6.1, 16: 7.4, 25: 9.2, 35: 10.5, 50: 12.4, 70: 14.3, 95: 16.3, 120: 18.1, 150: 20.2, 185: 22.5, 240: 25.6 },
     secaoMinima: { iluminacao: 1.5, tug: 2.5, tue: 2.5 },          // 6.2.6.1.1: iluminação ≥ 1,5 mm²; força (tomadas) ≥ 2,5 mm²
     quedaMax: 4,                                                   // 6.2.7.1: circuitos terminais — ΔU ≤ 4 % (a partir do quadro terminal)
     ocupacaoMax: 40,                                               // 6.2.11.1.6: taxa máxima de ocupação de eletroduto com 3+ condutores = 40 %
@@ -163,7 +163,8 @@
         const cn = this.nos.get('disj:' + c.id); if (cn) cn.conectar(n.id);
       });
       // cada circuito sabe se tem RETORNO (interruptor comandando lâmpadas)
-      this.circuitos.forEach((c) => { c.temRetorno = [...this.nos.values()].some((n) => n instanceof SwitchNode && n.circuitoId === c.id && n.nosConectados.length); });
+      const retorno = new Set(); this.nos.forEach((n) => { if (n instanceof SwitchNode && n.circuitoId && n.nosConectados.length) retorno.add(n.circuitoId); });   /* [378ª] uma passada só (antes: todos os nós para cada circuito) */
+      this.circuitos.forEach((c) => { c.temRetorno = retorno.has(c.id); });
       this._comando = comEntradaDeControle;
       return this;
     }
@@ -194,14 +195,16 @@
       this.circuitos.forEach((c) => { porCirc[c.id] = { P: 0, I: 0, Pinst: 0, cargas: [] }; });
       // carga ativa: lâmpada só se o caminho até ela está FECHADO desconsiderando o próprio disjuntor (para o desarme ver a sobrecarga)
       const comandada = this._comando || new Set();
+      /* [378ª] interruptores de cada lâmpada, na ordem do grafo. CAUSA da lentidão num prédio grande: para cada lâmpada comandada eram montadas até três listas com TODOS os nós */
+      const manda = new Map(); this.nos.forEach((s) => { if (s instanceof SwitchNode) s.nosConectados.forEach((id) => { if (!comandada.has(id)) return; const l = manda.get(id); if (l) l.push(s); else manda.set(id, [s]); }); });
       this.nos.forEach((n) => {
         if (n.tipo !== 'carga') return;
         let cid = n.circuitoId;
-        if (comandada.has(n.id)) { const sw = [...this.nos.values()].find((s) => s instanceof SwitchNode && s.nosConectados.indexOf(n.id) >= 0 && s.estado.ligado) || [...this.nos.values()].find((s) => s instanceof SwitchNode && s.nosConectados.indexOf(n.id) >= 0); cid = sw ? sw.circuitoId : cid; }
+        const sws = comandada.has(n.id) ? manda.get(n.id) || [] : null; if (sws) { const sw = sws.find((s) => s.estado.ligado) || sws[0]; cid = sw ? sw.circuitoId : cid; }
         const pc = cid && porCirc[cid]; if (!pc) return;
         pc.Pinst += n.potencia;
         let ativa = false;
-        if (n instanceof LampNode) ativa = !comandada.has(n.id) || [...this.nos.values()].some((s) => s instanceof SwitchNode && s.estado.ligado && s.nosConectados.indexOf(n.id) >= 0);
+        if (n instanceof LampNode) ativa = !sws || sws.some((s) => s.estado.ligado);
         else if (n instanceof OutletNode) ativa = n.aparelhoLigado;
         else ativa = n.estado.ligado;
         if (ativa) { pc.P += n.potencia; pc.cargas.push(n.id); }
@@ -265,7 +268,7 @@
         const pq = { R: 0, S: 0, T: 0 };
         if (q.conduz()) this.circuitos.forEach((c) => { if (c.quadroId !== q.id || !c.ligado || c.desarmado) return; c.fasesUsadas().forEach((f) => { pq[f] += porCirc[c.id].I; }); });
         const fs = q.fases(), vals = fs.map((f) => pq[f] || 0), mx = Math.max(...vals), mn = Math.min(...vals);
-        const div = fs.length > 1 && mx > 0.5 ? (mx - mn) / mx * 100 : 0;
+        const div = fs.length > 1 && mx > Math.max(0.5, (q.disjuntorGeralAmperagem || 0) * 0.1) ? (mx - mn) / mx * 100 : 0;   /* [378ª] só vale quando a fase mais carregada passa de 10 % do geral: com 1 A de lâmpada numa fase o quadro avisava "desequilíbrio de 100 %" sem haver o que corrigir */
         let sugestao = null;
         if (div > NBR.desequilibrioMax) {   // sugere mover o maior circuito MONOFÁSICO da fase mais carregada para a menos carregada
           const fMax = fs[vals.indexOf(mx)], fMin = fs[vals.indexOf(mn)];
@@ -321,18 +324,16 @@
      *  estado) → cargas (com o interruptor que as comanda). */
     generateDiagramData() {
       const r = this.resultado || this.atualizar(), out = { quadros: [] };
+      /* [378ª] cargas de cada circuito separadas uma vez só. CAUSA: para cada circuito eram percorridas todas as cargas e, para cada carga, todos os nós: numa torre de 229 circuitos o diagrama unifilar travava a tela */
+      const swDe = new Map(), porC = new Map();
+      this.nos.forEach((s) => { if (s instanceof SwitchNode) s.nosConectados.forEach((id) => { if (!swDe.has(id)) swDe.set(id, s); }); });
+      this.nos.forEach((n) => { if (n.tipo !== 'carga') return; const sw = swDe.get(n.id), cid = sw ? sw.circuitoId : n.circuitoId; if (!cid) return; const l = porC.get(cid); if (l) l.push([n, sw]); else porC.set(cid, [[n, sw]]); });
       this.nos.forEach((q) => {
         if (!(q instanceof PanelNode)) return;
         const f = r.fases[q.id] || {}, Q = { id: q.id, nome: q.nome, geralA: q.disjuntorGeralAmperagem, geralDesarmado: q.geralDesarmado, ligado: q.estado.ligado, sistema: q.sistema, fn: q.tensaoFN, ff: q.tensaoFF, fases: { R: f.R || 0, S: f.S || 0, T: f.T || 0 }, divergencia: f.divergencia || 0, circuitos: [] };
         q.circuitos.forEach((cnId) => {
           const cn = this.nos.get(cnId), c = cn.circuito, pc = r.carga.porCirc[c.id] || {}, qd = r.quedas[c.id] || {};
-          const cargas = [];
-          this.nos.forEach((n) => {
-            if (n.tipo !== 'carga') return;
-            const sw = [...this.nos.values()].find((s) => s instanceof SwitchNode && s.nosConectados.indexOf(n.id) >= 0);
-            const cid = sw ? sw.circuitoId : n.circuitoId; if (cid !== c.id) return;
-            cargas.push({ id: n.id, nome: n.nome, classe: n.classe, potencia: n.potencia, alimentado: n.estado.alimentado, via: sw ? { id: sw.id, nome: sw.nome, fechado: sw.estado.ligado } : null });
-          });
+          const cargas = (porC.get(c.id) || []).map(([n, sw]) => ({ id: n.id, nome: n.nome, classe: n.classe, potencia: n.potencia, alimentado: n.estado.alimentado, via: sw ? { id: sw.id, nome: sw.nome, fechado: sw.estado.ligado } : null }));
           Q.circuitos.push({ id: c.id, nome: c.nome, tipo: c.tipo, disjuntorA: c.disjuntorA, polos: c.polos, esquema: c.esquema, fase: c.esquema === 'tri' ? 'RST' : c.fase, secao: c.secaoEfetiva(), fios: c.fios, P: pc.P || 0, I: pc.I || 0, ligado: c.ligado, desarmado: c.desarmado, queda: qd.pct || 0, L: qd.L || 0, cargas });
         });
         out.quadros.push(Q);

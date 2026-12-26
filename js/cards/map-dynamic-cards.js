@@ -225,18 +225,24 @@ window.MapDynamicCards.mountTopbarMapa = function (layersIcon) {
       <div class="topbar-mapa-row-wrap">
         <div class="topbar-mapa-row" id="tbm-row0">
           <button class="icon-btn sm" id="tbm-voltar-planta" title="Voltar para a tela inicial do Mapa (Planta baixa/Foto/Caixa)">← Voltar</button>
+          <!-- "A ordem dos botões do cabeçalho do mapa 2D, na primeira linha deve ser: voltar, modo, configurações 2D, Posição do
+               personagem, Ver em 3D e Nome do mapa atual. Já defina esta ordem na estrutura carregada" — e "Na linha de cima, somente deve ter
+               esses botões": os outros (👁️🔔⚙️❓🔀, 💾 Salvar e o indicador) vão para #tbm-dir363 (2ª linha; ver js/cabecalho-363.js). -->
+          <button class="icon-btn sm" id="map-navtoggle" title="Alterna entre modo Desenho (editar/mover/selecionar tudo no mapa) e modo Navegação (só mover e dar zoom na grade — nada no mapa responde a toque, útil pra só olhar em volta sem risco de mexer em algo sem querer)">🧭 Modo Navegação</button>
+          <button class="icon-btn icon-btn-corner" id="map-config" title="Configurações do mapa 2D">⚙️<span class="icon-btn-corner-badge">2D</span></button>
+          <button class="icon-btn" id="tbm-sinc333" title="Posição do personagem entre o mapa 2D e o &quot;Ver em 3D&quot;: 2D → 3D, 3D → 2D (ligar/desligar) ou levar/trazer agora">🧍 2D⇄3D</button>
+          <button class="icon-btn" id="tbm-view3d-btn" title="Ver este ambiente em 3D, em primeira pessoa">🧊 Ver em 3D</button>
+          <button type="button" class="icon-btn sm" id="tbm-map-nome" title="Nome deste mapa — toque para trocar, renomear, excluir ou criar outro">🗺️ ${Utils.escapeHtml(this._displayName(this._map))}</button>
           <!-- Pedido do usuário (27/08/2026): "No mapa 2D, o nome do mapa deve
                ficar sendo exibido em algum lugar" — não aparecia em nenhum
                lugar DENTRO da Planta baixa (só na tela de entrada, ver
                _mountEntryScreen "🗺️ {nome} ▾"). Clicável, de propósito: abre
                o mesmo seletor de mapas da tela de entrada (_openMapSwitcherModal),
                então também dá pra trocar/renomear/criar sem precisar voltar. -->
-          <button type="button" class="icon-btn sm" id="tbm-map-nome" title="Nome deste mapa — toque para trocar, renomear, excluir ou criar outro">🗺️ ${Utils.escapeHtml(this._displayName(this._map))}</button>
           <!-- Pedido do usuário (rodada 51): "O botão 'configurações 2D'
                deve ficar maior, do mesmo tamanho que o botão 'configurações
                3D'." — 3D usa só "icon-btn icon-btn-corner" (sem ".sm", ver
                view3d.js #v3d-config); tirado o "sm" daqui pra igualar. -->
-          <button class="icon-btn icon-btn-corner" id="map-config" title="Configurações do mapa 2D">⚙️<span class="icon-btn-corner-badge">2D</span></button>
           <!-- "Ver em 3D" ao lado de "Configurações 2D" (pedido do usuário,
                rodada 51: "O botão 'Ver em 3D' deve ficar do lado do botão
                'configurações 2D'.") — antes existiam DUAS instâncias
@@ -252,7 +258,6 @@ window.MapDynamicCards.mountTopbarMapa = function (layersIcon) {
                nasceu já com "sm" por descuido — nunca tinha ficado do
                tamanho normal. Corrigido tirando o "sm" (mesma classe base
                "icon-btn" dos outros dois, sem herdar nada de menor). -->
-          <button class="icon-btn" id="tbm-view3d-btn" title="Ver este ambiente em 3D, em primeira pessoa">🧊 Ver em 3D</button>
           <!-- [14/09/2026 UTC] REMOVIDO — pedido verbatim: "Parece que o
                botão 'Andar', agora, se chama 'Piso' (id='tbm-piso-select'),
                ele deve ser removido do projeto. Pois o botão 'Grupos' já
@@ -277,17 +282,7 @@ window.MapDynamicCards.mountTopbarMapa = function (layersIcon) {
                de um dos dois conjuntos, ficaria inacessível sempre que o
                outro conjunto estivesse ativo (era exatamente esse o problema
                antes, quando morava só dentro do conjunto Desenho). -->
-          <button class="icon-btn sm" id="map-navtoggle" title="Alterna entre modo Desenho (editar/mover/selecionar tudo no mapa) e modo Navegação (só mover e dar zoom na grade — nada no mapa responde a toque, útil pra só olhar em volta sem risco de mexer em algo sem querer)">🧭 Modo Navegação</button>
           <!-- [76ª rodada] Botões do PISO (só aparecem com um Piso selecionado): editar vértices do contorno, furo, recorte (entalhe, ex.: canto p/ pilar/viga). Ver js/piso-custom-edit.js. -->
-          <span id="tbm-piso-bar" style="display:none;gap:4px;align-items:center;margin-left:6px;padding-left:8px;border-left:1px solid var(--border,#3a4250)">
-            <span style="font-size:11px;opacity:.75">Piso</span>
-            <button type="button" class="icon-btn sm" id="tbm-piso-vertice" title="Adicionar vértice na linha do piso: ligue e clique numa aresta (do piso ou de um recorte); o vértice nasce ali e já pode ser arrastado. Esc desliga">＋ Vértice</button>
-            <button type="button" class="icon-btn sm" id="tbm-piso-vertice-rm" title="[294ª] Excluir vértices: ligue e clique nos vértices (do piso, dos recortes ou das regiões) para tirá-los; um recorte com só 3 vértices sai inteiro. Também: clique direito num vértice, ou Delete com o cursor sobre ele (ou no último vértice clicado); Ctrl+Z desfaz. Esc desliga">− Vértice</button>
-            <button type="button" class="icon-btn sm" id="tbm-piso-recorte" title="Desenhar um recorte como polilinha (formas variadas): clique os pontos, podendo passar da borda do piso (vira entalhe) ou ficar dentro (vira furo). Feche no 1º ponto, com duplo clique ou Enter; Esc cancela">✂️ Recorte</button>
-            <button type="button" class="icon-btn sm" id="tbm-piso-regiao" title="[290ª] Desenhar uma REGIÃO com outra textura (ex.: faixa de concreto, cimentado em volta de um pilar): clique os pontos; o que passar da borda do piso não aparece. Feche no 1º ponto, com duplo clique ou Enter; Shift = passos de 15°; Esc cancela. A textura de cada região se escolhe na janela de propriedades do piso">🎨 Região</button>
-            <button type="button" class="icon-btn sm" id="tbm-piso-rm" title="Remove o último furo/recorte" style="display:none">🗑 Último</button>
-            <button type="button" class="icon-btn sm" id="tbm-piso-rect" title="Descarta contorno, furos e recortes: volta a ser a laje retangular" style="display:none">↩ Retângulo</button>
-          </span>
         </div>
       </div>
       <div class="topbar-mapa-set topbar-mapa-set-nav" id="tbm-set-nav">
@@ -334,7 +329,7 @@ window.MapDynamicCards.mountTopbarMapa = function (layersIcon) {
             <span id="tbm-gridsnap-unit">cm</span>
           </label>
           <div class="topbar-mapa-sep"></div>
-          <!-- [255ª] Duplicados: identificar / remover / opções (critério e alcance) — ver js/mapa2d-utilidades.js (cliques por delegação) -->
+          <!-- Duplicados: identificar / remover / opções (critério e alcance) — ver js/mapa2d-utilidades.js (cliques por delegação) -->
           <button class="icon-btn sm" id="tbm-dup-identificar" title="Identificar objetos duplicados: seleciona os duplicados (o original de cada grupo fica de fora) e informa quantos são. Critério e alcance na setinha ▾ ao lado (padrão: mesmo objeto, posição e forma, no mapa inteiro).">⧉🔍</button>
           <button class="icon-btn sm" id="tbm-dup-remover" title="Remover objetos duplicados: apaga as cópias (fica o primeiro de cada grupo) — objetos, paredes, portas, janelas, textos, medidas e traços. Ctrl+Z desfaz. Critério e alcance na setinha ▾ ao lado.">⧉🗑️</button>
           <button class="icon-btn sm" id="tbm-dup-opcoes" title="Opções de duplicados: 'Mesmo objeto, posição e forma' (padrão) ou 'Sobrepostos' (um dentro do outro em qualquer parte); aplicar ao 'Mapa inteiro' (padrão) ou à 'Seleção feita'" style="min-width:18px;padding:0 3px">▾</button>
@@ -363,7 +358,7 @@ window.MapDynamicCards.mountTopbarMapa = function (layersIcon) {
                    escalonar, animar, piscar), seleciona objetos por
                    classe/tipo/seletor. -->
               <button class="icon-btn sm" id="map-scripts" title="Scripts: crie rotinas (Executar/Desexecutar) que selecionam objetos por classe/tipo e os movem, giram, escalam, animam ou piscam">🎬</button>
-              <button class="icon-btn sm" id="map-console-scripts" title="Console de scripts: escreva e rode scripts com a API app (estilo bpy do Blender) — criar objetos, materiais, animações, mexer no mapa e nos botões do app (Ctrl+Enter executa)">📜</button><!-- [253ª] js/console-scripts.js -->
+              <button class="icon-btn sm" id="map-console-scripts" title="Console de scripts: escreva e rode scripts com a API app (estilo bpy do Blender) — criar objetos, materiais, animações, mexer no mapa e nos botões do app (Ctrl+Enter executa)">📜</button><!-- js/console-scripts.js -->
               <!-- [14/09/2026 UTC] "🧊 Novo Cubo 3D"/"🔍 Buscar" mudaram pra
                    cá (cabeçalho) — pedido verbatim: "Como não são uma
                    ferramenta/modo de verdade, retire... de 'Ferramentas' e
@@ -374,6 +369,7 @@ window.MapDynamicCards.mountTopbarMapa = function (layersIcon) {
               <button class="icon-btn sm" id="tbm-toolsidebar" title="Mostrar/ocultar a barra lateral de ferramentas">🔨</button>
             </div>
           </div>
+          <span class="tbm-dir363" id="tbm-dir363" title="Notificações, ajuda, configurações do app e salvar"></span>
         </div>
         </div>
         <div class="topbar-mapa-row-wrap">
@@ -381,8 +377,18 @@ window.MapDynamicCards.mountTopbarMapa = function (layersIcon) {
           <button class="icon-btn sm" id="tbm-tool" title="Ferramenta atual — toque pra trocar">🖱️</button>
           <div class="topbar-mapa-sep"></div>
           <div class="map2d-toolctx in-topbar" id="map-toolctx"></div>
+          <span id="tbm-piso-bar" style="display:none;gap:4px;align-items:center;margin-left:6px;padding-left:8px;border-left:1px solid var(--border,#3a4250)">
+            <span style="font-size:11px;opacity:.75">Piso</span>
+            <button type="button" class="icon-btn sm" id="tbm-piso-vertice" title="Adicionar vértice na linha do piso: ligue e clique numa aresta (do piso ou de um recorte); o vértice nasce ali e já pode ser arrastado. Esc desliga">＋ Vértice</button>
+            <button type="button" class="icon-btn sm" id="tbm-piso-vertice-rm" title="Excluir vértices: ligue e clique nos vértices (do piso, dos recortes ou das regiões) para tirá-los; um recorte com só 3 vértices sai inteiro. Também: clique direito num vértice, ou Delete com o cursor sobre ele (ou no último vértice clicado); Ctrl+Z desfaz. Esc desliga">− Vértice</button>
+            <button type="button" class="icon-btn sm" id="tbm-piso-recorte" title="Desenhar um recorte como polilinha (formas variadas): clique os pontos, podendo passar da borda do piso (vira entalhe) ou ficar dentro (vira furo). Feche no 1º ponto, com duplo clique ou Enter; Esc cancela">✂️ Recorte</button>
+            <button type="button" class="icon-btn sm" id="tbm-piso-regiao" title="Desenhar uma REGIÃO com outra textura (ex.: faixa de concreto, cimentado em volta de um pilar): clique os pontos; o que passar da borda do piso não aparece. Feche no 1º ponto, com duplo clique ou Enter; Shift = passos de 15°; Esc cancela. A textura de cada região se escolhe na janela de propriedades do piso">🎨 Região</button>
+            <button type="button" class="icon-btn sm" id="tbm-piso-rm" title="Remove o último furo/recorte" style="display:none">🗑 Último</button>
+            <button type="button" class="icon-btn sm" id="tbm-piso-rect" title="Descarta contorno, furos e recortes: volta a ser a laje retangular" style="display:none">↩ Retângulo</button>
+          </span>
         </div>
         </div>
+        <div class="topbar-mapa-row-wrap tbm-desc363-wrap" id="tbm-desc363-wrap"><div class="tbm-desc363" id="tbm-desc363"><span class="tbm-desc363-txt"></span></div></div>
       </div>
     `;
 };
@@ -448,7 +454,7 @@ window.MapDynamicCards.mountBottombarMapa = function (zoomStepsPct) {
                botão logo abaixo). Classe 'active' reflete o estado atual
                (!!this._minimapEngine, ver '_updateBottombarMapa', que já
                roda com frequência e agora também sincroniza este botão). -->
-          <button type="button" class="icon-btn sm" id="bbm-minimap3d-btn" title="🧊 Mostrar/ocultar a miniatura 3D sobre a grade — mesma opção de '⚙️ Configurações do mapa › Miniatura 3D'. A janelinha pode ser arrastada clicando e segurando no título dela.">🧊</button>
+          <button type="button" class="icon-btn sm" id="bbm-minimap3d-btn" title="📺 Mostrar/ocultar a miniatura 3D sobre a grade — mesma opção de '⚙️ Configurações do mapa › Miniatura 3D'. A janelinha pode ser arrastada clicando e segurando no título dela.">📺</button>
           <button type="button" class="icon-btn sm" id="bbm-debug-btn" title="🐞 Depuração do mapa 2D — lista janelas/painéis, objetos, fotos e itens ativos agora, com posição de cada janela flutuante (útil pra achar uma janela 'perdida' fora da tela)">🐞</button>
           <!-- [01/10/2026] NOVO — pedido verbatim: "Coloque um botão no rodapé da grade do mapa 2D, para acessar esta janela." Abre/fecha a janela 💾 Monitor do IndexedDB (js/dbmonitor.js, DBMonitor.alternarJanela); fica azul (classe 'active') enquanto a janela está aberta, como os outros botões do rodapé. -->
           <button type="button" class="icon-btn sm" id="bbm-dbio-btn" title="💾 Monitor do IndexedDB — gráfico das leituras e escritas do banco (tempo ocupado e bytes). Clique para abrir/fechar a janela; azul = aberta. Opções em Configurações do app › Mapa, 3D e aparelho.">💾</button>
@@ -463,10 +469,10 @@ window.MapDynamicCards.mountBottombarMapa = function (zoomStepsPct) {
                frequência e agora também sincroniza este botão) — mesmo
                padrão visual de "ligado" já usado noutros toggles do app
                (ver CSS '.icon-btn.active'). -->
-          <button type="button" class="icon-btn sm" id="bbm-hud-btn" title="📊 Mostrar/ocultar o HUD de performance (FPS/CPU~/RAM) — mesma opção de '⚙️ Configurações do app › 🗺️ Mapa, 3D e aparelho'. O HUD pode ser arrastado clicando e segurando nele.">📊</button>
+          <button type="button" class="icon-btn sm" id="bbm-hud-btn" title="📊 Mostrar/ocultar o HUD de performance (FPS/CPU/RAM) — mesma opção de '⚙️ Configurações do app › 🗺️ Mapa, 3D e aparelho'. O HUD pode ser arrastado clicando e segurando nele.">📊</button>
         </div>
         <div class="bbm-row-right" id="bbm-row-right">
-          <span class="bbm-field bbm-zoom-readout" id="bbm-zoom-readout" title="A que fração do tamanho físico real os objetos aparecem na tela neste zoom — 100% = uma régua encostada na tela mediria do mesmo tanto. Assume 96px/polegada (padrão da web, ≈38px/cm — mesma referência que o Paint.NET usa).">Zoom: <span id="bbm-zoom-value" title="Clique pra digitar um valor exato (número inteiro)">—</span></span>
+          <span class="bbm-field bbm-zoom-readout" id="bbm-zoom-readout" title="A que fração do tamanho físico real os objetos aparecem na tela neste zoom — 100% = uma régua encostada na tela mediria do mesmo tanto. Assume 96px/polegada (padrão da web, ≈38px/cm — mesma referência que o Paint.NET usa)."><span class="bbm-zoom-rot366">Zoom: </span><span id="bbm-zoom-value" title="Clique pra digitar um valor exato (número inteiro)">—</span></span>
           <!-- [13/09/2026] NOVO, [14/09/2026] CORRIGIDO (title + o próprio
                botão era outro, ver comentário no HTML de #bbm-fit-elements
                MOVIDO daqui em cima, .bbm-row-nav), [14/09/2026, RODADA
@@ -548,7 +554,7 @@ window.MapDynamicCards.scriptCodeEditor = function (entity, comp) {
       <div class="comp-code-head-sticky" style="position:sticky; top:0; z-index:1; background:#0a0d11">
         <div class="map-panel-head" style="padding:10px 12px">
           <b>📄 Código do Script — ${Utils.escapeHtml(entity.nome || '')}</b>
-          <button type="button" class="btn secondary sm" id="comp-code-back" title="Voltar para a lista de componentes (o código já fica salvo)" style="font-weight:700">↩ Voltar à lista</button><!-- [334ª] "Coloque um ícone que indique uma saída ou retorno, mas que seja mais intuitivo do que este ícone de seta branca com fundo azul." -->
+          <button type="button" class="btn secondary sm" id="comp-code-back" title="Voltar para a lista de componentes (o código já fica salvo)" style="font-weight:700">↩ Voltar à lista</button><!-- "Coloque um ícone que indique uma saída ou retorno, mas que seja mais intuitivo do que este ícone de seta branca com fundo azul." -->
         </div>
         <div class="comp-code-error-banner" id="comp-code-error-banner" data-comp-id="${comp.id}">${Utils.escapeHtml(this._scriptErrorBannerText(comp))}</div>
       </div>

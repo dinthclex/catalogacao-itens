@@ -85,7 +85,11 @@
     return out;
   }
   /** Faixa (BufferGeometry) varrendo um PERFIL [[lado, altura], …] ao longo das amostras — sem Frenet (não vira de cabeça para baixo). */
+  /* [378ª] "faces invertidas, faces invisíveis": o lastro, os trilhos, o cabo aéreo e um dos parapeitos eram varridos no sentido contrário — de cima só se viam os dormentes
+     soltos no chão. O perfil fechado agora é sempre percorrido no sentido que deixa as faces para fora; no aberto, a face visível fica à direita de quem segue
+     o perfil (o lastro vai da direita para a esquerda; o túnel e a trincheira continuam vistos por dentro). */
   function perfilAoLongo(T, A, perfil, fechadoPerfil) {
+    if (fechadoPerfil) { let s = 0; perfil.forEach((p, i) => { const q = perfil[(i + 1) % perfil.length]; s += p[0] * q[1] - q[0] * p[1]; }); if (s < 0) perfil = perfil.slice().reverse(); }
     const pos = [], idx = [], m = perfil.length;
     A.forEach(({ p, n }) => perfil.forEach(([o, h]) => pos.push(p.x + n.x * o, p.y + h, p.z + n.z * o)));
     const arestas = fechadoPerfil ? m : m - 1;
@@ -104,7 +108,7 @@
     const A = corta(Atodo, ob.trilho);
     const brita = K.wf ? K.plastico() : K.textura('fer_brita', (g, w, h) => { g.fillStyle = '#7d7a75'; g.fillRect(0, 0, w, h); for (let i = 0; i < 2500; i++) { const v = 80 + Math.random() * 90 | 0; g.fillStyle = 'rgb(' + v + ',' + (v - 4) + ',' + (v - 8) + ')'; g.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 2, 2); } }, 128, 128);
     if (A.length > 1) {
-      P.add(perfilAoLongo(T, A, [[-1.7, 0.01], [-1.3, 0.38], [1.3, 0.38], [1.7, 0.01]], false), brita, 0, 0, 0);
+      P.add(perfilAoLongo(T, A, [[1.7, 0.01], [1.3, 0.38], [-1.3, 0.38], [-1.7, 0.01]], false), brita, 0, 0, 0);
       [-BITOLA / 2, BITOLA / 2].forEach((o) => P.add(perfilAoLongo(T, A, [[o - 0.036, 0.47], [o - 0.036, TOPO_TRILHO], [o + 0.036, TOPO_TRILHO], [o + 0.036, 0.47]], true), K.metal(0x9aa0a6, 0.3), 0, 0, 0));
     }
     const A2 = corta(amostras(T, C, 0.6), ob.trilho), dorm = K.pintado(0x5b5048);
@@ -301,7 +305,7 @@
     interiorCarro(P, K, xa, xb, W, ytC, y0, xs, 1.34, (s) => K.pintado(s > 0 ? 0x0f766e : 0x6b7280));
     /* portas plug: 4 por lado, folhas de 0,64 m rente à carroceria; 4 subgrupos [s × d]; [246ª] com janela de vidro de verdade */
     const folhas = [];
-    [-1, 1].forEach((s) => [-1, 1].forEach((d) => { const f = P.sub(0, 0, 0, { parte: 'portas_' + s + '_' + d }, (Q) => { xs.forEach((x) => { folhaPorta(Q, x + d * 0.33, 0.64, y0 + 0.05, y0 + 2.05, s * (W / 2 + 0.025), 0.04, Q.K.pintado(0xc4cad0), Q.K.vidro(0x9fb8c8, 0.3)); Q.caixa(0.64, 0.1, 0.02, x + d * 0.33, y0 + 0.7, s * (W / 2 + 0.05), Q.K.pintado(0x00936b)); }); }); f.userData.plug = { s, d }; folhas.push(f); }));
+    [-1, 1].forEach((s) => [-1, 1].forEach((d) => { const f = P.sub(0, 0, 0, { parte: 'portas_' + s + '_' + d }, (Q) => { xs.forEach((x) => { folhaPorta(Q, x + d * 0.345, 0.68, y0 - 0.03, y0 + 2.12, s * (W / 2 + 0.025), 0.04, Q.K.pintado(0xc4cad0), Q.K.vidro(0x9fb8c8, 0.3)); Q.caixa(0.68, 0.1, 0.02, x + d * 0.345, y0 + 0.7, s * (W / 2 + 0.05), Q.K.pintado(0x00936b)); }); }); f.userData.plug = { s, d }; folhas.push(f); }));
     /* [213ª] sem a placa escura do vão: a carroceria agora tem os vãos abertos (ver carroceria()) */
     if (!K.wf) escadasTeto(P, K, L, W, H, y0);   /* [231ª] */
     const g = new T.Group(); P.finalizar(g); g.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = false; m.material = duplaFace(m.material); } }); g.userData.folhas = folhas; g.userData.parte = 'carro_trem'; g.userData.indice = i; return g;
@@ -321,14 +325,15 @@
     if (cabFrente) cab(1); if (cabTras) cab(-1);
     /* truques (bogies) com 4 rodas cada, a ±0,35·L — [246ª] rodas apoiadas no trilho, abaixo do piso */
     [-1, 1].forEach((s) => truque(P, K, s * L * 0.35, 1.9));
-    if (TIPOS_TREM[tipo].cat && cabFrente) { const py = y0 + H; P.caixa(1.6, 0.1, 0.9, L * 0.25, py, 0, K.pintado(0x374151)); P.tubo([[L * 0.25 - 0.6, py + 0.05, 0], [L * 0.25, py + 1.1, 0], [L * 0.25 + 0.5, py + 2.05, 0]], 0.03, K.metal(0x52525b), { seg: 5 }); P.caixa(0.15, 0.05, 1.5, L * 0.25 + 0.5, py + 2.1, 0, K.metal(0x9aa0a6)); }   /* pantógrafo encostando no fio a 5,6 m */
+    if (TIPOS_TREM[tipo].cat && cabFrente) { const py = y0 + H; P.caixa(1.6, 0.1, 0.9, L * 0.25, py, 0, K.pintado(0x374151)); [[-0.6, -0.3], [0.6, -0.3], [-0.6, 0.3], [0.6, 0.3]].forEach(([dx, dz]) => P.cil(0.05, 0.06, 0.22, L * 0.25 + dx, py - 0.13, dz, K.pintado(0x7f1d1d), { seg: 8 })); P.tubo(   /* [378ª] isoladores: a base do pantógrafo estava 15 cm acima do teto */[[L * 0.25 - 0.6, py + 0.05, 0], [L * 0.25, py + 1.1, 0], [L * 0.25 + 0.5, py + 2.05, 0]], 0.03, K.metal(0x52525b), { seg: 5 }); P.caixa(0.15, 0.05, 1.5, L * 0.25 + 0.5, py + 2.1, 0, K.metal(0x9aa0a6)); }   /* pantógrafo encostando no fio a 5,6 m */
     /* interior: piso (agora na carroceria), bancos longitudinais, balaústres, luz — [246ª] só no salão (a cabine fechada ocupa os
        últimos 0,8 m) e livres diante das portas */
     interiorCarro(P, K, cabTras ? -(L / 2 - 0.8) : xa, cabFrente ? L / 2 - 0.8 : xb, W, ytC, y0, xs, 1.32, () => K.pintado(0x64748b));
     /* portas: 4 por lado (VLT 2), folhas duplas de 0,65 m; as folhas que abrem para −x de TODAS as portas numa malha, as de +x noutra.
        [246ª] folha de 0,65 m com 5 mm de folga no meio e 5 mm POR FORA da chapa (z = W/2 + 0,005…0,055: antes entrava 5 mm na lateral
-       e tinha a face da borda coplanar com a do vão), com janela de vidro de verdade */
-    const folhas = [-1, 1].map((d) => P.sub(0, 0, 0, { parte: 'portas_' + d }, (Q) => { xs.forEach((x) => [-1, 1].forEach((s) => folhaPorta(Q, x + d * 0.33, 0.65, y0 + 0.05, y0 + 2.05, s * (W / 2 + 0.03), 0.05, Q.K.metal(0xb6bcc3, 0.3), Q.K.vidro(0x9fb8c8, 0.3)))); }));
+       e tinha a face da borda coplanar com a do vão), com janela de vidro de verdade. [378ª] cobre 2 a 4 cm da borda do vão, como a vedação de um
+       trem (em cima e nos lados dava para ver o céu) */
+    const folhas = [-1, 1].map((d) => P.sub(0, 0, 0, { parte: 'portas_' + d }, (Q) => { xs.forEach((x) => [-1, 1].forEach((s) => folhaPorta(Q, x + d * 0.345, 0.68, y0 - 0.03, y0 + 2.12, s * (W / 2 + 0.03), 0.05, Q.K.metal(0xb6bcc3, 0.3), Q.K.vidro(0x9fb8c8, 0.3)))); }));
     /* [213ª] sem a placa escura do vão (era a "superfície preta"): os vãos da carroceria ficam abertos */
     if (!K.wf) escadasTeto(P, K, L, W, H, y0);   /* [231ª] */
     const g = new T.Group(); P.finalizar(g); g.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = false; m.material = duplaFace(m.material); } }); g.userData.folhas = folhas; g.userData.parte = 'carro_trem'; return g;
@@ -353,7 +358,7 @@
     P.caixa(W - 2, 0.2, D + 0.6, 0, h + 3.7, 0, K.pintado(0x94a3b8), { rx: 0.04 });   /* cobertura */
     if (!K.wf && window.ODCidade && ODCidade.placa) [-W / 3, W / 3].forEach((x) => { P.caixa(4.5, 0.7, 0.06, x, h + 3.1, -D / 2 + 1.4, ODCidade.placa(c, 'est_' + nome, nome.toUpperCase(), '#0f172a', '#f8fafc', 512, 80)); P.cil(0.02, 0.02, 0.5, x - 2, h + 3.4, -D / 2 + 1.4, K.metal(0x6b7280), { seg: 4 }); P.cil(0.02, 0.02, 0.5, x + 2, h + 3.4, -D / 2 + 1.4, K.metal(0x6b7280), { seg: 4 }); });
     P.caixa(6, h, 3, W / 2 + 3, h / 2, D / 2 - 1.5, K.pintado(0xb8b2a8), { rz: 0.17 });   /* rampa de acesso */
-    P.caixa(0.06, 1.0, 1.4, 0, h + 2.95, -D / 2 + 1.35, K.pintado(0x111827), { ry: Math.PI / 2 });
+    P.caixa(0.06, 1.0, 1.4, 0, h + 2.95, -D / 2 + 1.35, K.pintado(0x111827), { ry: Math.PI / 2 }); [-0.5, 0.5].forEach((x) => P.cil(0.02, 0.02, 0.35, x, h + 3.55, -D / 2 + 1.35, K.metal(0x6b7280), { seg: 6 }));   /* [378ª] hastes que seguram o painel na cobertura */
   }
   function depoisEstacao(g, c) {
     if (c.wf) return; const T = c.T, cv = document.createElement('canvas'); cv.width = 256; cv.height = 64; const tex = new T.CanvasTexture(cv);

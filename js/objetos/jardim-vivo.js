@@ -227,9 +227,15 @@
   }
   function buildTesoura(P, c) {
     const { K, T } = c, aco = K.metal(0xb8bec4, 0.3), cabo = K.plastico(0xc62828, 0.5);
-    [-1, 1].forEach((s) => { const sh = new T.Shape(); sh.moveTo(0, 0); sh.quadraticCurveTo(0.012 * s, 0.03, 0.004 * s, 0.07); sh.lineTo(-0.002 * s, 0.07); sh.quadraticCurveTo(0.002 * s, 0.03, -0.004 * s, 0); sh.closePath();
-      P.extrudar(sh, 0.003, 0, 0.012 + (s > 0 ? 0.003 : 0), 0, aco, { rx: -Math.PI / 2 }); P.tubo([[0, 0.015, 0], [0.02 * s, 0.015, -0.06], [0.026 * s, 0.015, -0.12]], 0.007, cabo, { curvo: true, seg: 8 }); });
-    P.cil(0.006, 0.006, 0.012, 0, 0.016, 0, aco, { seg: 12 });
+    /* [375ª F] "a parte metálica está voltada para o lado contrário": o desenho da lâmina (em pé, +Y) era deitado com rx = −90°, que leva +Y para −Z —
+       o mesmo lado dos cabos. Agora deita com +90° (as lâminas vão para +Z, os cabos para −Z), a lâmina de corte e a contralâmina em gancho
+       cruzam no pivô, e a mola fica entre os cabos. */
+    const lam = new T.Shape(); lam.moveTo(-0.007, -0.012); lam.lineTo(0.006, -0.012); lam.quadraticCurveTo(0.02, 0.022, 0.003, 0.072); lam.quadraticCurveTo(-0.004, 0.04, -0.007, 0.012); lam.closePath();
+    const gan = new T.Shape(); gan.moveTo(0.007, -0.012); gan.lineTo(-0.006, -0.012); gan.quadraticCurveTo(-0.021, 0.02, -0.007, 0.056); gan.lineTo(0.001, 0.064); gan.quadraticCurveTo(-0.009, 0.036, 0.001, 0.014); gan.closePath();
+    P.extrudar(lam, 0.0026, 0, 0.0168, 0, aco, { rx: Math.PI / 2, curva: 14 }); P.extrudar(gan, 0.0032, 0, 0.0136, 0, K.metal(0x8f969d, 0.4), { rx: Math.PI / 2, curva: 14 });
+    [-1, 1].forEach((s) => P.tubo([[0.004 * s, 0.0152, -0.006], [0.016 * s, 0.0152, -0.035], [0.024 * s, 0.0152, -0.075], [0.02 * s, 0.0152, -0.122]], 0.0072, cabo, { curvo: true, seg: 10 }));
+    { const pts = []; for (let i = 0; i <= 60; i++) { const a = i / 60 * Math.PI * 12; pts.push([-0.011 + 0.022 * i / 60, 0.0152 + 0.0038 * Math.sin(a), -0.036 + 0.0038 * Math.cos(a)]); } P.tubo(pts, 0.0008, aco, { curvo: true, seg: 5 }); }   /* mola que abre os cabos */
+    P.cil(0.0065, 0.0065, 0.0105, 0, 0.0152, 0, aco, { seg: 16 }); P.caixa(0.0085, 0.0012, 0.0014, 0, 0.0208, 0, K.pintado(0x4b5563), { semArred: true });
   }
 
   /* ═════════════════════ registro dos tipos ═════════════════════ */

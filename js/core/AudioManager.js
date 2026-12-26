@@ -39,6 +39,7 @@
     efeitos: { rotulo: '🔘 Interruptores e portas', vol: 0.8 },
     pc: { rotulo: '🖥️ Computadores (ventoinhas, bips, sistemas)', vol: 0.6 },
     maquinas: { rotulo: '⚙️ Máquinas (chiller, switches, motores)', vol: 0.6 },
+    mecanica: { rotulo: '🕰️ Mecanismos (manivelas, prensas, relés, impressora 3D)', vol: 0.8 },   /* [376ª] js/oficina/som-mecanico-376.js */
     alarmes: { rotulo: '🚨 Alarmes, sirenes e no-break', vol: 0.7 },
     insetos: { rotulo: '🦟 Insetos', vol: 0.6 },
     personagens: { rotulo: '🐑 Personagens', vol: 0.8 },
@@ -118,6 +119,7 @@
     }
     /** Som pontual numa posição: cria a fonte, toca o gerador e desmonta tudo quando termina. */
     tocarEm(alvo, gerador, opc = {}) {
+      if (window.Acess376) Acess376.som(alvo, { rotulo: opc.rotulo, cat: opc.cat, forca: opc.vol == null ? 0.8 : Math.min(1, opc.vol) });   /* [376ª] antes das saídas: quem não ouve costuma deixar o som desligado */
       if (!this.prefs.ativo || this.prefs.mudo[opc.cat] || !this.pronto()) return null;
       /* [222ª] limite de sons pontuais simultâneos (um script em laço não entope o áudio): passou de 24, o novo é ignorado */
       let pont = 0; this.fontes.forEach((f) => { if (!f.opc.continuo) pont++; }); if (pont >= 24) return null;
@@ -183,7 +185,7 @@
     // ─────────────── por quadro (chamado pelo loop do 3D) ───────────────
     quadro(dt, view, eng) {
       this._ultTick = performance.now();
-      if (!this.prefs.ativo || !this.pronto() || !eng || !eng.camera3) return;
+      if ((!this.prefs.ativo && !(window.Acess376 && Acess376.on)) || !this.pronto() || !eng || !eng.camera3) return;   /* [376ª] com o modo Acessibilidade a lista de fontes continua viva; o volume mestre segue em zero */
       const cam = eng.camera3; if (this.listener.parent !== cam) cam.add(this.listener);
       this._grupoAncoras();
       const dtReal = this._tAntQ ? Math.min(0.5, (this._ultTick - this._tAntQ) / 1000) : 0.016; this._tAntQ = this._ultTick;   /* o delta do 3D tem teto de 0,05 s: a velocidade da porta usa o relógio real */

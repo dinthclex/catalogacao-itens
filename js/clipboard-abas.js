@@ -17,9 +17,18 @@
   const ABA = 'aba_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const toast = (m, t) => { try { Utils.toast(m, { type: t || 'ok', duration: 2400 }); } catch (e) { /* ignora */ } };
 
+  /* [367ª] "ao colar em outra aba do navegador (aberta no app também), as escavações e blocos não foram junto": o pacote só levava os
+     elementos; o terreno da caixa copiada (js/copiar-terreno-360.js — CT.dados, capturado de 300 em 300 ms) ficava na aba de origem. Agora
+     o terreno é capturado na hora do copiar e vai dentro do pacote; a aba que adota o pacote passa a ter o mesmo terreno para o Ctrl+V. */
+  function terrenoDe(M) {
+    const C = window.CopiarTerreno360; if (!C || !C.CT) return null;
+    try { C.vigiar(); } catch (e) { /* ignora */ }
+    const P = C.CT.dados; if (!P || !(C.temTerreno ? C.temTerreno(P) : true) || (P.clipRef && P.clipRef !== M._clipboard)) return null;
+    const o = Object.assign({}, P); delete o.clipRef; try { return JSON.parse(JSON.stringify(o)); } catch (e) { return null; }
+  }
   function pacote(M) {
     return { tipo: MARCA, versao: 1, t: M._clipboardT288 || Date.now(), aba: ABA, mapaId: M._map && M._map.id, mapaNome: M._map && M._map.nome, vista: M._clipboardVista || null,
-      entradas: (M._clipboard || []).filter((e) => e.kind !== 'itemPin').map((e) => ({ kind: e.kind, id: e.id, ordem: e.ordem, data: e.data })) };
+      entradas: (M._clipboard || []).filter((e) => e.kind !== 'itemPin').map((e) => ({ kind: e.kind, id: e.id, ordem: e.ordem, data: e.data })), terreno: terrenoDe(M) };
   }
   function lerPacote(txt) { try { const j = typeof txt === 'string' ? JSON.parse(txt) : txt; return j && j.tipo === MARCA && Array.isArray(j.entradas) ? j : null; } catch (e) { return null; } }
   async function escreverSistema(txt) {
@@ -36,6 +45,7 @@
     M._clipboardT288 = p.t; M._clipboardVista = p.vista || null;
     M._clipboardCamadaAtiva = '__outra_aba_288__';   /* camadaMudou = true → cola na camada ativa desta aba */
     M._clipboardOrigem288 = p.mapaNome || 'outra aba';
+    try { const C = window.CopiarTerreno360; if (C && C.CT) { C.CT.ultimoClip = M._clipboard; C.CT.dados = p.terreno ? Object.assign(JSON.parse(JSON.stringify(p.terreno)), { clipRef: M._clipboard }) : null; } } catch (e) { /* ignora */ }   /* [367ª] terreno junto */
     try { M._updateTopbarMapaState && M._updateTopbarMapaState(); } catch (e) { /* ignora */ }
     return true;
   }

@@ -229,8 +229,18 @@
     const { K, T, W, H } = c, r = rnd(semente(e.id) + 1), casca = matCasca(c, e), folha = K.pintado(e.copa), flor = e.flor ? K.pintado(e.flor) : null;
     const obj = c.obj || {}, floresOn = e.forma === 'florida' ? obj.floracao361 !== false : !!(e.flor && obj.floracao361);
     const Rh = W / 2, blob = (x, y, z, rx, ry, rz, m) => P.esfera(1, x, y, z, m, { seg: 7, segV: 5, sx: rx, sy: ry, sz: rz });
-    const tronco = (h, r0, r1, x, z) => P.cil(r1, r0, h, x || 0, h / 2, z || 0, casca, { seg: 10 });
-    const galhos = (y0, n, comp, sobe, esp) => { for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + r() * 0.6, L = comp * (0.7 + r() * 0.4); P.tubo([[0, y0, 0], [Math.cos(a) * L * 0.5, y0 + sobe * 0.6, Math.sin(a) * L * 0.5], [Math.cos(a) * L, y0 + sobe, Math.sin(a) * L]], esp * (0.6 + r() * 0.3), casca, { curvo: true, seg: 6 }); } };
+    let TR = { h: 1, r0: 0.1, r1: 0.05 }; const raioTronco = (y) => TR.r0 + (TR.r1 - TR.r0) * Math.min(1, Math.max(0, y / TR.h));
+    const tronco = (h, r0, r1, x, z) => { TR = { h, r0, r1 }; return P.cil(r1, r0, h, x || 0, h / 2, z || 0, casca, { seg: 10 }); };
+    /* [363ª G] pedido: "faça a transição entre o tronco e os ramos ser de modo mais natural. Para que não pareça um ramo cortado perfeitamente
+       e apenas colocado naquela posição, mas sim seja algo que está partindo (tendo origem) no tronco da árvore." — causa: cada galho era um
+       tubo de raio constante que começava no eixo do tronco (a junção era o corte reto do cilindro atravessando a casca). Agora o galho nasce
+       DENTRO do tronco, sobe junto da casca e só depois se abre (como o lenho real), é mais grosso na base e afina em 3 trechos (Bézier), e na
+       junção há o "colar" do galho (o inchaço da casca em volta da base do ramo). */
+    const galhos = (y0, n, comp, sobe, esp) => { for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + r() * 0.6, L = comp * (0.7 + r() * 0.4), ca = Math.cos(a), sa = Math.sin(a), e0 = esp * (0.6 + r() * 0.3), rt = raioTronco(y0), eb = Math.max(e0 * 1.7, rt * 0.55);
+      const p0 = [ca * rt * 0.15, y0 - eb * 3, sa * rt * 0.15], p1 = [ca * rt * 0.75, y0 - eb * 0.4, sa * rt * 0.75], p2 = [ca * (rt + L * 0.18), y0 + sobe * 0.25, sa * (rt + L * 0.18)], p3 = [ca * L * 0.55, y0 + sobe * 0.65, sa * L * 0.55], p4 = [ca * L, y0 + sobe, sa * L];
+      P.tubo([p0, p1, p2], eb, casca, { curvo: true, seg: 7 }); P.tubo([p1, p2, p3], (eb + e0) / 2, casca, { curvo: true, seg: 7 }); P.tubo([p2, p3, p4], e0 * 0.75, casca, { curvo: true, seg: 6 });
+      P.esfera(1, ca * rt * 0.92, y0 - eb * 0.2, sa * rt * 0.92, casca, { seg: 8, segV: 6, sx: eb * 1.25, sy: eb * 2.1, sz: eb * 1.25, ry: -a });   /* colar do galho */
+      const a2 = a + (r() - 0.5) * 1.2; P.tubo([p3, [p3[0] + Math.cos(a2) * L * 0.2, p3[1] + sobe * 0.4 + L * 0.08, p3[2] + Math.sin(a2) * L * 0.2]], e0 * 0.45, casca, { seg: 5 });   /* ramo secundário */ } };
     if (e.forma === 'conica') {
       tronco(H * 0.97, H * 0.016, H * 0.006);
       for (let i = 0; i < 6; i++) { const f = i / 6, y = H * (0.35 + f * 0.6), rr = Rh * (1 - f * 0.85); P.cil(0.02, rr, H * 0.2, 0, y, 0, folha, { seg: 9 }); }

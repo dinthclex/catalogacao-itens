@@ -73,19 +73,25 @@
     await m.set({ leve353: Object.assign({}, c, { ativo: false, backup: null, recusados: rec.slice(-50) }) });
   }
   /* ── liga sozinho em mapas grandes (antes da cena ser montada: o View3D._rebuildScene espera) ── */
+  /** [378ª] mapa que abre com as configurações 3D dele (js/config-projeto-378.js): o Modo leve não liga por cima. Ao abrir a torre do projeto (8.847
+   *  objetos) ele ligava sozinho, punha 10 m de distância e gravava esses valores no lugar dos do projeto. */
+  const doProjeto = (m) => { const P = window.ConfigProjeto378, c = P && P.de && m ? P.de(m) : null; return !!(c && c.ativo !== false); };
   async function talvezAuto(mapa) {
-    const c = cfgL(); if (!mapa || !c.auto || c.ativo) return false; const n = (mapa.objects || []).length; if (n < (+c.limiar || 6000)) return false;
+    const c = cfgL(); if (!mapa || !c.auto || c.ativo || doProjeto(mapa)) return false; const n = (mapa.objects || []).length; if (n < (+c.limiar || 6000)) return false;
     const rec = c.recusados || []; if (rec.indexOf(mapa.id) >= 0) return false;
     await aplicar({ mapa: mapa.id });
     setTimeout(() => aviso(mapa, n), 400); return true;
   }
+  /* [375ª B] "Não é uma notificação, porém uma janela que aparece do 'Modo leve', transforme em notificação [...] (com dois botões [...]). O botão 'não
+     ligar novamente', ao ser clicado, não deve fechar essa notificação, pois tem o outro botão que pode ser pressionado" — antes era uma janelinha
+     própria no <body>, que o sininho não via. Agora é uma notificação comum (entra na lista, com os dois botões funcionando também de lá). */
   function aviso(mapa, n) {
-    const d = document.createElement('div'); d.className = 'leve353-aviso';
-    d.style.cssText = 'position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:100000;background:#0f172a;color:#e2e8f0;border:1px solid #f59e0b;border-radius:10px;padding:8px 12px;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.4);display:flex;gap:8px;align-items:center;max-width:92vw';
-    d.innerHTML = '<span>⚡ <b>Modo leve</b> ligado: mapa com ' + n.toLocaleString('pt-BR') + ' objetos (distância ' + cfgL().distancia + ' m, móveis em caixas fora de ' + cfgL().anel + ' m, scripts só perto). Configurações 3D › Modo leve.</span>'
-      + '<button type="button" class="btn sm secondary" data-l="voltar" title="Volta às opções de antes e não liga mais sozinho neste mapa">↩️ Voltar ao que era</button><button type="button" class="btn sm secondary" data-l="nunca" title="Mantém agora, mas não liga mais sozinho em nenhum mapa (dá para religar em Configurações 3D › Modo leve)">🚫 Não ligar sozinho de novo</button><button type="button" class="btn sm" data-l="ok">OK</button>';
-    document.body.appendChild(d); const fim = () => d.remove(); setTimeout(fim, 15000);
-    d.addEventListener('click', async (e) => { const b = e.target.closest('[data-l]'); if (!b) return; fim(); if (b.dataset.l === 'voltar') { await desfazer({ mapa: mapa.id }); refazer3D(); } else if (b.dataset.l === 'nunca') { await MC().set({ leve353: Object.assign({}, cfgL(), { auto: false }) }); } });
+    const A = window.App369, c = cfgL(); if (!A || !A.toastBotoes) { setTimeout(() => { if (window.App369 && App369.toastBotoes) aviso(mapa, n); }, 1500); return; }
+    let desligou = false, voltou = false;
+    A.toastBotoes('⚡ Modo leve ligado: mapa com ' + n.toLocaleString('pt-BR') + ' objetos (distância ' + c.distancia + ' m, móveis em caixas fora de ' + c.anel + ' m, scripts só perto). Configurações 3D › Modo leve.', [
+      ['↩️ Voltar ao que era', async (b, en) => { if (voltou) return; voltou = true; const f = en && en.el && en.el.querySelector('.toast-fechar'); if (f) f.click(); await desfazer({ mapa: mapa.id }); refazer3D(); try { Utils.toast('↩️ As opções de antes voltaram.', { type: 'ok' }); } catch (e) { /* ignora */ } }, 'Volta às opções de antes e não liga mais sozinho neste mapa'],
+      ['🚫 Não ligar sozinho de novo', async (b) => { if (desligou) return; desligou = true; if (b) { b.textContent = '✔ Não liga mais sozinho'; b.style.opacity = '.6'; b.title = 'Para religar: Configurações 3D › Modo leve › Ligar sozinho'; } await MC().set({ leve353: Object.assign({}, cfgL(), { auto: false }) }); }, 'Mantém agora, mas não liga mais sozinho em nenhum mapa (dá para religar em Configurações 3D › Modo leve)'],
+    ], 15000);
   }
   function refazer3D() { try { const V = window.View3D; if (V && V._engine && V._map && typeof V._rebuildScene === 'function') V._rebuildScene(); } catch (e) { /* ignora */ } }
   function gancho() {
@@ -93,10 +99,13 @@
     V._leve353 = true; const r0 = V._rebuildScene;
     V._rebuildScene = function () {
       const self = this, args = arguments, m = this._map;
+      if (doProjeto(m)) return r0.apply(this, args);
       const c = cfgL();
       /* [353ª] Modo leve já ligado com valores de uma versão anterior (anel de 3 m): reaplica antes de montar */
       const oh0 = ((MC() && MC()._cache) || {}).otimHibrida350 || {};
       if (c.ativo && Math.abs((+oh0.promoverM351 || 0) - Math.max(1, +c.anel || 6)) > 0.01) return aplicar().then(() => { try { if (self._engine && self._engine.setConfig && MC()) self._engine.setConfig(Object.assign({}, MC()._cache)); } catch (e) { /* ignora */ } return self._engine && self._map === m ? r0.apply(self, args) : undefined; });
+      /* [378ª] com a célula única (desenho por software), o mapa grande inteiro — com texturas e a distância cheia — é mais rápido que o Modo leve: não liga sozinho */
+      if (!c.ativo && window.CelulaUnica378 && this._engine && CelulaUnica378.prevista(this._engine)) return r0.apply(this, args);
       if (!m || !c.auto || c.ativo || (m.objects || []).length < (+c.limiar || 6000) || (c.recusados || []).indexOf(m.id) >= 0) return r0.apply(this, args);
       return talvezAuto(m).then(() => { if (!self._engine || self._map !== m) return undefined;   /* saiu do 3D (ou trocou de mapa) enquanto ligava */ try { if (self._engine.setConfig && MC()) self._engine.setConfig(Object.assign({}, MC()._cache)); } catch (e) { /* ignora */ } return r0.apply(self, args); });
     };
@@ -121,7 +130,7 @@
     const sel = (k, v, ops) => '<select data-l353="' + k + '">' + ops.map(([a, t]) => '<option value="' + a + '"' + (String(v) === String(a) ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>';
     const num = (k, v, a, b, st, tit) => '<input type="number" data-l353="' + k + '" value="' + v + '" min="' + a + '" max="' + b + '" step="' + st + '" style="width:70px" title="' + (tit || '') + '">';
     const chk = (k, v, t, tit) => '<label title="' + (tit || '') + '"><input type="checkbox" data-l353="' + k + '"' + (v ? ' checked' : '') + '> ' + t + '</label>';
-    d.innerHTML = '<summary title="[353ª] Para mapas grandes: o 3D completo com a leveza do Modo simples — só o que está perto é montado e desenhado; móveis viram caixas fora do anel; a interação com os objetos continua."><b>⚡ Modo leve (mapas grandes)</b> <span data-l353-est style="font-size:12px;opacity:.85">' + (c.ativo ? '— ligado' : '— desligado') + '</span></summary>'
+    d.innerHTML = '<summary title="Para mapas grandes: o 3D completo com a leveza do Modo simples — só o que está perto é montado e desenhado; móveis viram caixas fora do anel; a interação com os objetos continua."><b>⚡ Modo leve (mapas grandes)</b> <span data-l353-est style="font-size:12px;opacity:.85">' + (c.ativo ? '— ligado' : '— desligado') + '</span></summary>'
       + '<div style="display:flex;flex-direction:column;gap:6px;margin-top:6px;font-size:13px">'
       + '<div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn sm" data-l353a="ligar">⚡ Ligar o Modo leve</button><button type="button" class="btn sm secondary" data-l353a="parar"' + (c.ativo ? '' : ' disabled') + ' title="Desliga o Modo leve e mantém as opções como estão agora (distância, corte, sombras…)">⏹ Desligar</button><button type="button" class="btn sm secondary" data-l353a="desligar"' + (c.ativo ? '' : ' disabled') + ' title="Desliga e volta às opções de antes de ligar">↩️ Voltar ao que era</button><button type="button" class="btn sm secondary" data-l353a="medir" title="Gira a câmera 360° em 8 s (com o Ver em 3D aberto) e mostra o fps, as chamadas de desenho e os triângulos">🎥 Medir agora</button></div>'
       + chk('auto', c.auto, 'Ligar sozinho em mapas com mais de ' + num('limiar', c.limiar, 500, 200000, 500) + ' objetos', 'Ao entrar no Ver em 3D de um mapa grande, liga antes de montar a cena (com aviso e "Voltar ao que era")')
@@ -131,7 +140,7 @@
       + '<label title="Scripts das portas, janelas, PCs… (Start/Update). O desenho, o clique, a mira e o E continuam em qualquer opção.">Scripts do cenário ' + sel('scripts', c.scripts, [['perto', 'só perto da câmera'], ['setor', 'do setor carregado (como antes)'], ['desligados', 'desligados']]) + ' raio (m) ' + num('raioScripts', c.raioScripts, 2, 200, 1) + '</label>'
       + chk('prototipos', c.prototipos, 'Geometria compartilhada entre objetos iguais (protótipos)', 'Objetos com o mesmo modelo, medidas e cor montam a geometria uma vez')
       + chk('materiais', c.materiais, 'Materiais simples (Lambert em vez de PBR)', 'Bem mais barato por pixel em placa integrada ou sem placa de vídeo; cor, transparência e brilho próprio continuam') + chk('sombras', c.sombras, 'Sombras') + chk('texturas', c.texturas, 'Texturas dos objetos')
-      + '<label>Pixel ratio ' + sel('pixel', c.pixel, [['0.5', '0,5 (mais fps)'], ['0.75', '0,75'], ['1', '1 (nítido)']]) + '</label>'
+      + '<label title="Pixel ratio: quantos pixels o 3D desenha para cada pixel da tela. Menor que 1 (0,5 ou 0,75) desenha menos pixels e dá MAIS fps, com a imagem menos nítida (esticada). 1 = um pixel desenhado por pixel da tela (nítido). Automático segue a densidade da tela (até 2× em notebook com zoom ou celular) e a Resolução de renderização.">Pixel ratio ' + sel('pixel', c.pixel, [['1', '1 (nítido)'], ['0.75', '0,75'], ['0.5', '0,5'], ['0.25', '0,25'], ['0.1', '0,1 (mais fps)']]) + '</label>'
       + '<div data-l353-res style="font-size:12px;opacity:.9;line-height:1.4">' + (c.ultimaMedida ? fmt(c.ultimaMedida) : 'Medição: ainda não feita.') + '</div>'
       + '<div style="font-size:11px;opacity:.75">Scripts agora: ' + ({ perto: 'só perto', setor: 'do setor', desligados: 'desligados' }[cc.scriptsModo353 || 'setor']) + '. Com o Modo leve ligado, mudar uma opção aplica na hora.</div>'
       + '</div>';
@@ -144,8 +153,8 @@
       /* [354ª] "Ao desmarcar esta opção ('Ligar sozinho…'), o 'Far' diminuiu no 'Ver em 3D', porém no campo Far permaneceu [...] '150m'. Os valores
          dos campos nas 'configurações 3D' devem sempre corresponder à realidade" — "Ligar sozinho" e o limiar não reaplicam o Modo leve; as outras
          opções reaplicam (com ele ligado) e, em todo caso, os campos das Configurações 3D são atualizados com o que ficou valendo. */
-      if (n.ativo && k !== 'auto' && k !== 'limiar') { await aplicar(); refazer3D(); }
-      sincronizarCampos(d);
+      if (n.ativo && k !== 'auto' && k !== 'limiar') { await aplicar(); refazer3D(); sincronizarCampos(d); }
+      d._est366 = null; estado(d);
     });
     d.addEventListener('click', async (e) => {
       const b = e.target.closest('[data-l353a]'); if (!b) return; e.preventDefault();
@@ -155,11 +164,27 @@
       else { res.textContent = 'Medindo (8 s, a câmera gira 360°)…'; const r = await medir(8000); if (!r) { res.textContent = 'Abra o Ver em 3D para medir.'; return; } res.textContent = fmt(r); try { await MC().set({ leve353: Object.assign({}, cfgL(), { ultimaMedida: Object.assign({ em: new Date().toISOString(), leve: !!cfgL().ativo }, r) }) }); } catch (er) { /* ignora */ } }
     });
     ['pointerdown', 'keydown'].forEach((t) => d.addEventListener(t, (e) => e.stopPropagation()));
-    d.addEventListener('click', () => setTimeout(() => sincronizarCampos(d), 350));
+    d.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('[data-l353a]')) setTimeout(() => { sincronizarCampos(d); d._est366 = null; estado(d); }, 350); });
   }
   /** [354ª] os campos das Configurações 3D (distância, corte far/near, sombras, texturas, resolução…) mostram o que está valendo */
   function sincronizarCampos(d) { try { const m = MC(), modal = d && (d.closest('.mapconfig-modal') || d.closest('.modal-backdrop') || d.closest('.modal-sheet') || document); if (m && m._presetSincronizarUI && m._cache) m._presetSincronizarUI(modal, m._cache); } catch (e) { /* ignora */ } }
   function fmt(r) { return '🎥 ' + r.fps + ' fps (pior 10 %: ' + r.fpsPior + ') · ' + r.chamadas + ' chamadas de desenho · ' + Number(r.triangulos).toLocaleString('pt-BR') + ' triângulos · ' + r.objetosNaCena + ' nós na cena' + (r.leve != null ? (r.leve ? ' · Modo leve' : ' · sem o Modo leve') : ''); }
-  setInterval(() => { try { injetar(); } catch (e) { /* ignora */ } }, 800);
+  /* [366ª] "certifique-se que fica em um dos dois estados: desligado ou ligado. E os botões acompanham a indicação do estado. Fiz um teste,
+     mesmo estando Desligado, ativei um campo (no teste, 'Texturas dos objetos') e outras configurações acabaram acontecendo
+     involuntariamente." — CAUSA: a seção era montada uma vez e o "— ligado/— desligado" e os botões só mudavam pelos próprios cliques; como
+     as Configurações 3D só se escondem ao fechar (365ª), quando o Modo leve ligava SOZINHO (mapa grande) a seção continuava dizendo
+     "desligado" — e mexer num campo reaplicava o Modo leve inteiro (distância, corte, sombras, pixel ratio…). Agora o estado é relido o
+     tempo todo: ligado = "⚡ Ligado" aceso e só "Desligar"/"Voltar ao que era" disponíveis; desligado = só "Ligar" disponível, e mudar um
+     campo apenas guarda a escolha para a próxima vez que ligar (nada é aplicado). */
+  function estado(d) {
+    if (!d || !d.isConnected) return; const on = !!cfgL().ativo; if (d._est366 === on) return; d._est366 = on;
+    const est = d.querySelector('[data-l353-est]'); if (est) { est.textContent = on ? '— ligado' : '— desligado'; est.style.color = on ? '#f59e0b' : ''; est.style.fontWeight = on ? '700' : ''; }
+    const lg = d.querySelector('[data-l353a="ligar"]'); if (lg) { lg.disabled = on; lg.textContent = on ? '⚡ Ligado' : '⚡ Ligar o Modo leve'; lg.classList.toggle('active', on); lg.title = on ? 'O Modo leve está ligado (use Desligar ou Voltar ao que era)' : 'Liga o Modo leve com as opções abaixo'; }
+    d.querySelectorAll('[data-l353a="desligar"],[data-l353a="parar"]').forEach((x) => { x.disabled = !on; });
+    let nota = d.querySelector('[data-l366-nota]'); if (!nota) { nota = document.createElement('div'); nota.dataset.l366Nota = '1'; nota.style.cssText = 'font-size:11.5px;opacity:.85'; const res = d.querySelector('[data-l353-res]'); if (res) res.before(nota); }
+    nota.textContent = on ? 'Ligado: mudar uma opção abaixo aplica na hora.' : 'Desligado: as opções abaixo só ficam guardadas para quando ligar (nada muda agora).';
+  }
+  setInterval(() => { try { injetar(); estado(document.getElementById('mc-leve353')); } catch (e) { /* ignora */ } }, 400);
+  try { const m0 = window.MapConfig; if (m0 && m0.onChange) m0.onChange(() => { try { const d = document.getElementById('mc-leve353'); if (d) { d._est366 = null; estado(d); } } catch (e) { /* ignora */ } }); } catch (e) { /* ignora */ }
   window.Leve353 = { PADRAO, cfg: cfgL, valores, aplicar, desfazer, desligar, talvezAuto, medir, CHAVES, sincronizarCampos };
 })();

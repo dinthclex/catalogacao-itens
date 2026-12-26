@@ -206,7 +206,7 @@
       const fE = k === 1 ? parede(G.XE, -8.95, G.XE, YB, k, { nome: 'Fachada leste — ' + nomeP + ' ' + rot(k) }) : parede(G.XE, G.YF, G.XE, YB, k, { nome: 'Fachada leste — ' + nomeP + ' ' + rot(k) }); fach.push(['L', fE]);
       const fN = parede(G.XW, YB, G.XE, YB, k, { nome: 'Fachada norte (fundos) — ' + nomeP + ' ' + rot(k) }); fach.push(['N', fN]);
       let fS1 = null, fS2 = null;
-      if (k === 0) { fS1 = parede(G.XW, G.YF, G.XE, G.YF, k, { nome: 'Fachada sul (frente) — ' + nomeP + ' Térreo' }); vao(fS1, -0.06 - G.XW, 'addDoor', 0, { tipo: 'vidro', largura: 1.8, altura: 2.6, nome: 'Entrada principal — ' + nomeP }); }
+      if (k === 0) { fS1 = parede(G.XW, G.YF, G.XE, G.YF, k, { nome: 'Fachada sul (frente) — ' + nomeP + ' Térreo' }); vao(fS1, -0.06 - G.XW, 'addDoor', 0, { tipo: 'aluminio_vidro_2f_iguais', largura: 1.8, altura: 2.6, nome: 'Entrada principal — ' + nomeP }); }
       else { fS1 = parede(G.XW, G.YF, -0.85, G.YF, k, { nome: 'Fachada sul (oeste da porta da passarela) — ' + nomeP }); fS2 = parede(1.15, G.YF, G.XE, G.YF, k, { nome: 'Fachada sul (leste da porta da passarela) — ' + nomeP }); }
       /* janelas: 1 por vão em cada fachada lateral; nos fundos 2 */
       const jan = (w, t, nome) => vao(w, t, 'addWindow', k, { tipo: 'vidro_correr', largura: 2.4, altura: k ? 1.3 : 1.5, alturaPeitoril: 1.0, nome: nome + ' — ' + nomeP + ' ' + rot(k) });

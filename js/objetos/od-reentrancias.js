@@ -165,8 +165,35 @@
     if (metal) { if (m.placas) m.placas(P, c, base); return; }
     if (!base) return;
     /* rodapé de proteção: começa 1 mm acima do chão (a face de baixo não fica no mesmo plano da do pilar) */
-    if (red) { const r = U / 2 + 0.01; P.cil(r, r, 0.059, 0, 0.0305, 0, c.K.pintado(GRIS_RODAPE), { seg: lp ? 6 : 32 }); }
-    else P.caixa(W + 0.02, 0.059, D + 0.02, 0, 0.0305, 0, c.K.pintado(GRIS_RODAPE));
+    const mb = matBase(obj, c);
+    /* [363ª D] "deve ter a opção de a base seguir o contorno da forma que o pilar ficou [...] Por padrão, deve seguir o contorno" — o rodapé é
+     * o MESMO sólido do corpo (reentrâncias, volumes, projeções), 1 cm maior para fora e só na altura do rodapé. */
+    if (obj.pilarBaseContorno363 !== false && (o.re || o.uniao.length)) {
+      try {
+        const z0 = 0.001, z1 = 0.06, Lb = z1 - z0, cl = (t) => [t[0] <= z0 + 1e-6 ? -0.05 : r5(t[0] - z0), t[1] >= z1 - 1e-6 ? r5(Lb + 0.05) : r5(t[1] - z0), false, false, 0, 0];
+        let re = null;
+        if (o.re) { const lados = {}; Object.keys(o.re.lados).forEach((k) => { const l = o.re.lados[k].filter((t) => t[1] > z0 && t[0] < z1).map(cl); if (l.length) lados[k] = l; }); if (Object.keys(lados).length) re = { w0: Math.max(0.006, o.re.w0 - 0.02), w1: Math.max(0.004, o.re.w1 - 0.02), d: o.re.d, lados }; }
+        const uniao = o.uniao.filter((u) => u.c[1] + u.h[1] > z0 && u.c[1] - u.h[1] < z1).map((u) => { const s0 = Math.max(z0, u.c[1] - u.h[1]), s1 = Math.min(z1, u.c[1] + u.h[1]); return { c: [u.c[0], r5((s0 + s1) / 2 - z0), u.c[2]], h: [r5(u.h[0] + 0.01), r5((s1 - s0) / 2), r5(u.h[2] + 0.01)], r: u.r ? r5(u.r + 0.01) : u.r, chanfro: u.chanfro }; });
+        const ob = Object.assign({}, o, { U: r5(U + 0.02), V: r5(V + 0.02), L: r5(Lb), arred: arred > 0 ? r5(arred + 0.01) : 0, re, uniao, aberturas: [] });
+        const g = window.ODSolidoRe.geometria(T, ob); g.translate(0, z0, 0); P.add(g, mb, 0, 0, 0, {}); return;
+      } catch (e) { console.warn('[363] rodapé pelo contorno', e); }
+    }
+    if (red) { const r = U / 2 + 0.01; P.cil(r, r, 0.059, 0, 0.0305, 0, mb, { seg: lp ? 6 : 32 }); }
+    else P.caixa(W + 0.02, 0.059, D + 0.02, 0, 0.0305, 0, mb);
+  }
+  /* [363ª D] material do rodapé: "Deve ser possível colocar outros materiais como madeira, por exemplo, para fazer esse contorno." */
+  const MATS_BASE = [['cinza', 'Pintura cinza (padrão)'], ['madeira', 'Madeira'], ['aluminio', 'Alumínio'], ['inox', 'Aço inox'], ['borracha', 'Borracha'], ['concreto', 'Concreto'], ['ceramica', 'Cerâmica'], ['branco', 'Pintura branca']];
+  function matBase(obj, c) {
+    switch (obj && obj.pilarBaseMat363) {
+      case 'madeira': return c.K.madeira(0x8a5f35);
+      case 'aluminio': return c.K.metal(0xc4c8cc, 0.35);
+      case 'inox': return c.K.metal(0xdadde0, 0.2);
+      case 'borracha': return c.K.borracha(0x202124);
+      case 'concreto': return matConcreto(c);
+      case 'ceramica': return c.K.plastico(0xa65a3a, 0.7);
+      case 'branco': return c.K.pintado(0xf1f1ef);
+      default: return c.K.pintado(GRIS_RODAPE);
+    }
   }
   /** Viga (todos os modelos). Canônico: u = H/2 − y, s = x + W/2, v = z (rotateZ(−90°) leva ao local da viga). */
   function construirViga(P, c) {
@@ -240,7 +267,7 @@
       + bt('tras', 'n') + bt('esq', 'w') + '<div class="re4-centro" style="grid-area:c">✎ ' + rot[sel] + '</div>' + bt('dir', 'e') + bt('frente', 's') + '</div>'
       + cbN('Reentrância neste lado (' + rot[sel] + ')', pref + '-re', Ld.re, 'Liga/desliga o rebaixo neste lado')
       + '<div style="font-size:11.5px;opacity:.85;margin:4px 0 0">Volumes de contorno deste lado (fecham a reentrância nos trechos onde estão):</div>'
-      + '<div class="pvi-host" data-pvi-host="vol" data-lado="' + sel + '">' + linhasVol(obj, sel)
+      + '<div class="pvi-host' + (Ld.re ? '' : ' pvi363-off') + '" data-pvi-host="vol" data-lado="' + sel + '" title="' + (Ld.re ? '' : 'Ligue “Reentrância neste lado” para editar os volumes e copiar para os 4 lados') + '">' + linhasVol(obj, sel)
       + '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:2px"><button type="button" class="btn secondary sm" data-pvi-add="vol" title="Acrescenta um volume de contorno neste lado (os 3 primeiros já vêm com o nome e a posição de cima, do meio e de baixo; depois, Volume extra 1, 2…)">＋ Volume</button>'
       + '<button type="button" class="btn secondary sm" id="' + pref + '-todos" title="Copia a configuração deste lado (reentrância e volumes) para os 4 lados">⧉ Copiar para os 4 lados</button></div></div>'
       + '</div>';
@@ -255,7 +282,7 @@
     return '<div class="map-panel-section reentrPainel" data-re-opcional="' + (opcional ? 1 : 0) + '" data-re-tipo="' + tipo + '"><div class="map-panel-section-title">🏛️ ' + (tipo === 'viga' ? 'Reentrâncias da viga' : opcional ? 'Reentrâncias' : 'Pilar com reentrâncias') + '</div>'
       + cbN(tipo === 'viga' ? 'Reentrâncias ao longo da viga' : 'Reentrâncias ligadas', pref + '-ligadas', on, 'Rebaixos ao longo da peça, nos lados escolhidos. Desligado: a configuração fica guardada e volta ao religar.')
       + (tipo === 'pilar' && ehRedondo(obj) ? '<div style="font-size:11px;opacity:.8;margin:2px 0 4px">Pilar redondo: a reentrância é medida como num pilar quadrado de lado igual ao diâmetro e só aparece onde passa da borda do cilindro.</div>' : '')
-      + '<div class="reentrPainel-corpo" style="' + (on ? '' : 'opacity:.5') + '">' + controle4(obj, tipo) + camposSecao(pref, s)
+      + '<div class="reentrPainel-corpo' + (on ? '' : ' pvi363-off') + '">' + controle4(obj, tipo) + camposSecao(pref, s)
       + '<div style="font-size:11px;opacity:.75;margin-top:4px">No 3D, o lado escolhido fica marcado em azul-claro (e a reentrância dele em contorno) enquanto você edita esta seção.</div></div></div>';
   }
   /** Seção das aberturas (lista). */
@@ -270,7 +297,7 @@
   function painelBase(obj) {
     const m = REG.pilar.modelos[OD.modeloDe(obj)] || {}, chave = OD.modeloDe(obj) || '';
     const txt = /^metalico/.test(chave) ? 'Base (chapa de base maior, com 4 chumbadores)' : 'Base (rodapé de proteção)';
-    return '<div class="map-panel-section pvi-base"><div class="map-panel-section-title">🏛️ Pilar</div>' + cbN(txt, 'obj-pilar-base', temBase(obj, m), 'Desmarcada, a parte de baixo fica igual à de cima.') + '<div style="font-size:11px;opacity:.75">Desmarcada, a parte de baixo fica igual à de cima.</div></div>';
+    return '<div class="map-panel-section pvi-base"><div class="map-panel-section-title">🏛️ Pilar</div>' + cbN(txt, 'obj-pilar-base', temBase(obj, m), 'Desmarcada, a parte de baixo fica igual à de cima.') + (/^metalico/.test(chave) ? '' : '<div class="pvi363-base' + (temBase(obj, m) ? '' : ' pvi363-off') + '">' + cbN('Rodapé segue o contorno do pilar (reentrâncias, volumes, projeções)', 'obj-pilar-base-contorno', obj.pilarBaseContorno363 !== false, 'Ligado (padrão): o rodapé contorna a forma que o pilar ficou. Desligado: rodapé retangular/redondo simples.') + '<label class="map-panel-field" title="Material do rodapé"><span>Material do rodapé</span><select id="obj-pilar-base-mat">' + MATS_BASE.map(([v, t]) => '<option value="' + v + '"' + ((obj.pilarBaseMat363 || 'cinza') === v ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></label></div>') + '<div style="font-size:11px;opacity:.75">Desmarcada, a parte de baixo fica igual à de cima.</div></div>';
   }
   PI.registrarSecao('[data-pvi-host="vol"]', (obj, host) => linhasVol(obj, host.dataset.lado || 'frente'));
   PI.registrarSecao('[data-pvi-host="ab"]', (obj) => linhasAb(obj));
@@ -286,7 +313,7 @@
     nm(pref + '-larg', (v) => upRe({ reLarg: Math.max(0.02, v / 100) })); nm(pref + '-prof', (v) => upRe({ reProf: Math.max(0.01, v / 100) })); nm(pref + '-largf', (v) => upRe({ reLargFundo: Math.max(0.005, v / 100) }));
     sec.querySelector('#' + pref + '-incl')?.addEventListener('change', (e) => upRe({ inclContornos: e.target.checked }));
     sec.querySelector('#' + pref + '-ligadas')?.addEventListener('change', (e) => {
-      const corpo = sec.querySelector('.reentrPainel-corpo'); if (corpo) corpo.style.opacity = e.target.checked ? '' : '.5';
+      const corpo = sec.querySelector('.reentrPainel-corpo'); if (corpo) corpo.classList.toggle('pvi363-off', !e.target.checked);
       if (tipo === 'viga') upRe({ ativo: e.target.checked, desligadas: false }); else upRe(sec.dataset.reOpcional === '1' ? { ativo: e.target.checked, desligadas: false } : { desligadas: !e.target.checked });
     });
     const remontar = () => remontarSecao(panel, '.reentrPainel', painelReentrancia(vivo()), () => wireRe(panel, obj, ctx, salvarCampo), vivo());
@@ -324,7 +351,9 @@
     d._re = true;
     d.painelExtra = (obj) => painelBase(obj) + PI.secaoOrigem(obj) + painelReentrancia(obj) + painelAberturas(obj);
     d.wireExtra = (panel, obj, ctx, salvarCampo) => {
-      const base = panel.querySelector('#obj-pilar-base'); if (base) base.addEventListener('change', () => salvarCampo({ pilarBase: base.checked }));
+      const base = panel.querySelector('#obj-pilar-base'); if (base) base.addEventListener('change', () => { salvarCampo({ pilarBase: base.checked }); const sub = panel.querySelector('.pvi363-base'); if (sub) sub.classList.toggle('pvi363-off', !base.checked); });
+      const bc = panel.querySelector('#obj-pilar-base-contorno'); if (bc) bc.addEventListener('change', () => salvarCampo({ pilarBaseContorno363: bc.checked }));
+      const bm = panel.querySelector('#obj-pilar-base-mat'); if (bm) bm.addEventListener('change', () => salvarCampo({ pilarBaseMat363: bm.value === 'cinza' ? undefined : bm.value }));
       wireOrigem(panel, obj, ctx, salvarCampo); wireRe(panel, obj, ctx, salvarCampo); wireAb(panel, obj, ctx, salvarCampo);
       vigiarDestaque(panel, obj, ctx);
     };

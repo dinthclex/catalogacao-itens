@@ -42,18 +42,28 @@
 
     // ───────────────────────── janelas ─────────────────────────
     const janelas = [];
+    /* [375ª J] comportamentos de janela, bandeja e seleção: js/os-simulators/os-375.js */
+    let O375 = null;
     function abrirJanela(app, extra) {
       const ja = janelas.find((j) => j.app === app && !app.multi); if (ja) { ja.el.classList.remove('min'); focar(ja); return ja; }
       const w = app.w || 560, h = app.h || 380, n = janelas.length;
       const j = { app, k: app._k, extra, el: el('div', 'jan'), id: Math.random().toString(36).slice(2) };
       j.el.style.cssText = `left:${Math.max(10, (W - w) / 2 + n * 26 - 60)}px;top:${Math.max(CONF.topo + 10, (H - h) / 2 + n * 22 - 50)}px;width:${w}px;height:${h}px`;
+      const g375 = O375 && O375.geometria(app, janelas.filter((x) => x.app === app).length); if (g375) { Object.assign(j.el.style, { left: g375.l + 'px', top: g375.t + 'px', width: g375.w + 'px', height: g375.h + 'px' }); j.el.classList.toggle('max', !!g375.max); }
       const bt = CONF.so === 'mac' ? '<span class="semaf"><button class="x" title="Fechar">●</button><button class="mn" title="Minimizar">●</button><button class="mx" title="Maximizar">●</button></span><span class="tt"></span>'
         : '<span class="tt"></span><button class="mn" title="Minimizar">—</button><button class="mx" title="Maximizar">▢</button><button class="x" title="Fechar">✕</button>';
       j.el.innerHTML = `<div class="jan-cab">${bt}</div><div class="jan-corpo"></div>`;
       $('.tt', j.el).textContent = (app.icone ? app.icone + '  ' : '') + nomeApp(app._k, app.titulo);
       $('#desk').appendChild(j.el); janelas.push(j);
       const cab = $('.jan-cab', j.el);
-      cab.addEventListener('mousedown', (e) => { if (e.target.closest('button') || j.el.classList.contains('max')) return; const k = escala(), l0 = parseFloat(j.el.style.left) || 0, t0 = parseFloat(j.el.style.top) || 0, x0 = e.clientX, y0 = e.clientY, wj = j.el.offsetWidth; const mv = (ev) => { j.el.style.left = Math.min(W - 60, Math.max(-wj + 80, l0 + (ev.clientX - x0) / k)) + 'px'; j.el.style.top = Math.min(H - 40, Math.max(CONF.topo, t0 + (ev.clientY - y0) / k)) + 'px'; }; const up = () => { removeEventListener('mousemove', mv); removeEventListener('mouseup', up); }; addEventListener('mousemove', mv); addEventListener('mouseup', up); });
+      /* [361ª, lote I] "a janela das pastas deve poder ser redimensionada": alças na borda direita, de baixo e no canto (todas as janelas) */
+      [['e', 'right:-3px;top:28px;bottom:10px;width:7px;cursor:ew-resize'], ['s', 'left:10px;right:10px;bottom:-3px;height:7px;cursor:ns-resize'], ['se', 'right:-3px;bottom:-3px;width:14px;height:14px;cursor:nwse-resize;background:linear-gradient(135deg,transparent 50%,rgba(120,130,150,.55) 50%)']].forEach(([lado, css]) => {
+        const a = el('div', 'jan-rs jan-rs-' + lado); a.style.cssText = 'position:absolute;z-index:4;' + css; a.title = 'Arraste para redimensionar'; j.el.appendChild(a);
+        a.addEventListener('mousedown', (e) => { if (j.el.classList.contains('max')) return; e.preventDefault(); e.stopPropagation(); focar(j); const k = escala(), w0 = j.el.offsetWidth, h0 = j.el.offsetHeight, x0 = e.clientX, y0 = e.clientY;
+          const mv = (ev) => { if (lado !== 's') j.el.style.width = Math.max(260, w0 + (ev.clientX - x0) / k) + 'px'; if (lado !== 'e') j.el.style.height = Math.max(150, h0 + (ev.clientY - y0) / k) + 'px'; };
+          const up = () => { document.removeEventListener('mousemove', mv, true); document.removeEventListener('mouseup', up, true); try { j.el.dispatchEvent(new CustomEvent('redimensionou', { bubbles: false })); } catch (er) { /* ignora */ } };
+          document.addEventListener('mousemove', mv, true); document.addEventListener('mouseup', up, true); }); });
+      if (O375) cab.addEventListener('mousedown', (e) => O375.arrastar(e, j)); else cab.addEventListener('mousedown', (e) => { if (e.target.closest('button') || j.el.classList.contains('max')) return; const k = escala(), l0 = parseFloat(j.el.style.left) || 0, t0 = parseFloat(j.el.style.top) || 0, x0 = e.clientX, y0 = e.clientY, wj = j.el.offsetWidth; const mv = (ev) => { j.el.style.left = Math.min(W - 60, Math.max(-wj + 80, l0 + (ev.clientX - x0) / k)) + 'px'; j.el.style.top = Math.min(H - 40, Math.max(CONF.topo, t0 + (ev.clientY - y0) / k)) + 'px'; }; const up = () => { removeEventListener('mousemove', mv); removeEventListener('mouseup', up); }; addEventListener('mousemove', mv); addEventListener('mouseup', up); });
       cab.addEventListener('dblclick', (e) => { if (!e.target.closest('button')) j.el.classList.toggle('max'); });
       j.el.addEventListener('mousedown', () => focar(j));
       $('.x', j.el).onclick = () => fecharJanela(j); $('.mn', j.el).onclick = () => { j.el.classList.add('min'); barraTarefas(); }; $('.mx', j.el).onclick = () => j.el.classList.toggle('max');
@@ -61,8 +71,8 @@
       try { app.render($('.jan-corpo', j.el), j, extra); } catch (e) { $('.jan-corpo', j.el).innerHTML = '<p class="err">Erro no programa: ' + esc(e.message) + '</p>'; console.error(e); }
       barraTarefas(); return j;
     }
-    function focar(j) { j.el.style.zIndex = ++zTopo; janelas.forEach((x) => x.el.classList.toggle('foco', x === j)); barraTarefas(); }
-    function fecharJanela(j) { if (j.fim) try { j.fim(); } catch (e) { /* ignora */ } j.el.remove(); janelas.splice(janelas.indexOf(j), 1); barraTarefas(); }
+    function focar(j) { j.el.style.zIndex = ++zTopo; janelas.forEach((x) => x.el.classList.toggle('foco', x === j)); const ic = $('#icones'); if (ic) ic.classList.add('inativo375'); barraTarefas(); }
+    function fecharJanela(j) { if (!janelas.includes(j)) return; if (O375) try { O375.guardar(j); } catch (e) { /* ignora */ } if (j.fim) try { j.fim(); } catch (e) { /* ignora */ } j.el.remove(); janelas.splice(janelas.indexOf(j), 1); barraTarefas(); }
     function barraTarefas() {
       const t = $('#tarefas'); if (!t) return; t.innerHTML = '';
       janelas.forEach((j) => { const b = el('button', String(j.el.style.zIndex) === String(zTopo) && !j.el.classList.contains('min') ? 'ativo' : '', esc((j.app.icone || '') + ' ' + nomeApp(j.app._k, j.app.titulo))); b.onclick = () => { if (j.el.classList.contains('min')) { j.el.classList.remove('min'); focar(j); } else if (String(j.el.style.zIndex) === String(zTopo)) { j.el.classList.add('min'); barraTarefas(); } else focar(j); }; t.appendChild(b); });
@@ -95,7 +105,9 @@
       t.textContent = win ? 'Vitral OS [versão 11.0.2610]\n(c) Vitral. Sistema simulado. Digite help.\n\n' : (CONF.so === 'mac' ? 'Último login: hoje no console\n' : 'Raiz OS — digite help\n\n');
       const linha = el('div'); const pr = el('span'); const inp = el('input'); inp.type = 'text'; inp.spellcheck = false; linha.append(pr, inp); t.appendChild(linha); pr.textContent = prompt();
       const escrever = (s) => { linha.before(document.createTextNode(s + '\n')); t.scrollTop = t.scrollHeight; };
-      t.addEventListener('mousedown', () => setTimeout(() => inp.focus(), 0)); setTimeout(() => inp.focus(), 50);
+      /* [361ª] selecionar/copiar/colar com o botão direito e menu do sistema (js/os-simulators/os-361.js); o foco volta à linha no mouseup sem seleção */
+      if (window.Terminal361) { try { Terminal361.ligar({ j, t, inp, SR, win, fechar: () => fecharJanela(j), escrever: (s2) => escrever(s2), barraTarefas }); } catch (e) { console.warn('[Terminal361]', e); } } else t.addEventListener('mousedown', () => setTimeout(() => inp.focus(), 0));
+      setTimeout(() => inp.focus(), 50);
       inp.addEventListener('keydown', (e) => {
         if (e.key === 'ArrowUp') { if (hi > 0) inp.value = hist[--hi] || ''; e.preventDefault(); return; }
         if (e.key === 'ArrowDown') { if (hi < hist.length) inp.value = hist[++hi] || ''; e.preventDefault(); return; }
@@ -114,9 +126,9 @@
       c.innerHTML = `<div class="card" id="est"></div>
         <div class="card"><b>Endereço IP</b>
         <div class="lin"><label><input type="radio" name="m" value="dhcp" ${cfg.modo !== 'estatico' ? 'checked' : ''}> Automático (DHCP)</label><label><input type="radio" name="m" value="estatico" ${cfg.modo === 'estatico' ? 'checked' : ''}> Manual (IP estático)</label></div>
-        <div id="man"><div class="lin"><span style="width:80px">IP</span><input type="text" id="ip" value="${esc(cfg.ip || '192.168.1.50')}"></div><div class="lin"><span style="width:80px">Máscara</span><input type="text" id="msk" value="${esc(cfg.mascara || '255.255.255.0')}"></div>
-        <div class="lin"><span style="width:80px">Gateway</span><input type="text" id="gw" value="${esc(cfg.gateway || '192.168.1.1')}"></div><div class="lin"><span style="width:80px">DNS</span><input type="text" id="dns" value="${esc(cfg.dns || '10.0.0.1')}"></div></div>
-        <div class="lin"><span style="width:80px">Nome</span><input type="text" id="hn" value="${esc(cfg.hostname || '')}" maxlength="15"></div>
+        <div id="man"><div class="lin"><span style="width:80px">IP</span><input type="text" id="ip" value="${esc(cfg.ip || '')}" placeholder="ex.: 192.168.1.50"></div><div class="lin"><span style="width:80px">Máscara</span><input type="text" id="msk" value="${esc(cfg.mascara || '')}" placeholder="ex.: 255.255.255.0"></div>
+        <div class="lin"><span style="width:80px">Gateway</span><input type="text" id="gw" value="${esc(cfg.gateway || '')}" placeholder="ex.: 192.168.1.1"></div><div class="lin"><span style="width:80px">DNS</span><input type="text" id="dns" value="${esc(cfg.dns || '')}" placeholder="ex.: 10.0.0.1 ou 8.8.8.8"></div></div>
+        <div class="lin"><span style="width:80px">Nome</span><input type="text" id="hn" value="${esc(cfg.hostname || '')}" maxlength="15" placeholder="ex.: PC-SALA01"></div>
         <div class="lin"><button class="btn p" id="ap">Aplicar</button><span id="msg" class="mut"></span></div></div>`;
       const man = $('#man', c), sync = () => { man.style.display = $('input[name=m]:checked', c).value === 'estatico' ? '' : 'none'; };
       c.querySelectorAll('input[name=m]').forEach((r) => { r.onchange = sync; }); sync();
@@ -207,12 +219,12 @@
 
     // ───────────────────────── área de trabalho ─────────────────────────
     // [162ª] programas extras: render(c, j, extra, ctx) recebe o contexto do sistema (ponte PCOS, id do PC, abrir janela, aviso, loop)
-    const ctxApp = () => ({ P, PC, CONF, abrirJanela, aviso, loop, esc, $, APPS, abrirApp: (k, extra) => (APPS[k] ? abrirJanela(APPS[k], extra) : null), desenharIcones: () => desenharIcones(), raiz, W, H, nomeApp });
+    const ctxApp = () => ({ P, PC, CONF, abrirJanela, aviso, loop, esc, $, APPS, abrirApp: (k, extra) => (APPS[k] ? abrirJanela(APPS[k], extra) : null), get os375() { return O375; }, fecharJanela, menu375: (e, l) => (D365 ? D365.abrirMenu(e, l) : mostrarCtx(e, l)), itensDesk375: () => [...$('#icones').querySelectorAll('.ico')].map((d) => ({ it: d._it, rot: d.title })), abrirItemDesk375: (it) => { if (!(D365 && D365.abrir(it))) abrirItem(it); }, desenharIcones: () => desenharIcones(), raiz, W, H, nomeApp });
     Object.keys(APPS_EXTRA).forEach((k) => { const d = APPS_EXTRA[k]; APPS[k] = Object.assign({}, d, { render(c, j, extra) { return d.render(c, j, extra, ctxApp()); } }); });
     // [166ª] programas embutidos que outro módulo substituiu (ex.: Computador → gerenciador de arquivos com pastas, em os-apps.js)
     Object.keys(APPS_SUBST).forEach((k) => { const d = APPS_SUBST[k]; APPS[k] = Object.assign({}, APPS[k] || {}, d, { render(c, j, extra) { return d.render(c, j, extra, ctxApp()); } }); });
     Object.keys(APPS).forEach((k) => { APPS[k]._k = k; });
-    const BASE = ['computador', 'terminal', 'rede', 'central', 'impressoras', 'bloco', 'loja', 'midia', 'sobre'].concat(Object.keys(APPS_EXTRA).filter((k) => { try { return !APPS_EXTRA[k].visivel || APPS_EXTRA[k].visivel(PC); } catch (e) { return false; } }));
+    const BASE = ['computador', 'terminal', 'rede', 'central', 'impressoras', 'bloco', 'loja', 'midia', 'sobre'].concat(Object.keys(APPS_EXTRA).filter((k) => { try { return !APPS_EXTRA[k].visivel || APPS_EXTRA[k].visivel(PC); } catch (e) { return false; } })).filter((k) => !(window.PC_SOZINHO377 && (PC_SOZINHO377.sem || []).indexOf(k) >= 0));   /* [377ª] página do PC sozinho: sem os programas que só servem com um mapa aberto */
     // [166ª] nomes de programas trocados pelo usuário (obj.pc.nomesApps[so][k]), atalhos (obj.pc.atalhos[so]) e ícones ocultos (obj.pc.ocultos[so])
     function pcDados() { const o = PS.obj(PC); return (o && o.pc) || {}; }
     function nomeApp(k, padrao) { const n = ((pcDados().nomesApps || {})[CONF.so] || {})[k]; return n || padrao || (APPS[k] && APPS[k].titulo) || k; }
@@ -223,23 +235,26 @@
     function desenharIcones() {
       const box = $('#icones'); box.innerHTML = '';
       const pd = pcDados(), pos = (pd.icones && pd.icones[CONF.so]) || {}, ocultos = ((pd.ocultos || {})[CONF.so]) || [];
-      const itens = BASE.filter((k) => ocultos.indexOf(k) < 0).map((k) => ({ k, app: APPS[k] }))
+      let itens = BASE.filter((k) => ocultos.indexOf(k) < 0).map((k) => ({ k, app: APPS[k] }))
         .concat(P.softwares(PC).map((id) => { const s = P.SOFTWARES.find((x) => x.id === id); return s && { k: 'sw:' + id, app: APPS.programa, extra: s, rot: s.nome, ic: s.icone }; }).filter(Boolean))
         .concat(atalhos().map((a) => ({ k: 'at:' + a.id, atalho: a, rot: a.nome, ic: a.icone || (a.alvo.tipo === 'app' && APPS[a.alvo.k] ? APPS[a.alvo.k].icone : '📄') })));
       const colH = 96, linhas = Math.max(1, Math.floor((H - CONF.topo - CONF.baixo - 10) / colH));
+      if (D365) { try { itens = D365.itens(itens); box.className = D365.classe(); } catch (e) { console.warn('[OSDesk365]', e); } }   /* [365ª] arquivos da Área de trabalho, Lixeira, tamanho, grade */
+      if (D365 && D365.esquecer375) D365.esquecer375(new Set(itens.map((it) => it.k)));
       itens.forEach((it, i) => {
         const nome = it.atalho ? it.rot : nomeApp(it.k, it.rot || (it.app && it.app.titulo));
-        const d = el('div', 'ico', `<b>${it.ic || it.app.icone}</b>${esc(nome)}${it.atalho ? '<i class="seta">↗</i>' : ''}`), p = pos[it.k]; d.dataset.k = it.k;
+        const d = el('div', 'ico', `<b>${it.ic || it.app.icone}</b>${esc(it.arq ? it.rot : nome)}${it.atalho ? '<i class="seta">↗</i>' : ''}`), p = pos[it.k]; d.dataset.k = it.k; d._it = it; d.title = it.arq ? it.rot : nome;
         const x0 = CONF.so === 'mac' ? W - 100 - Math.floor(i / linhas) * 92 : 10 + Math.floor(i / linhas) * 92;
-        d.style.left = (p ? p[0] : x0) + 'px'; d.style.top = (p ? p[1] : CONF.topo + 10 + (i % linhas) * colH) + 'px';
-        d.addEventListener('dblclick', () => abrirItem(it));
-        d.addEventListener('contextmenu', (e) => { e.preventDefault(); e.stopPropagation(); box.querySelectorAll('.ico').forEach((q) => q.classList.remove('sel')); d.classList.add('sel'); menuIcone(e, it, nome); });
+        const pp = D365 ? D365.posicao375(it, i, pos) : null;
+        d.style.left = (pp ? pp[0] : p ? p[0] : x0) + 'px'; d.style.top = (pp ? pp[1] : p ? p[1] : CONF.topo + 10 + (i % linhas) * colH) + 'px';
+        d.addEventListener('dblclick', () => { if (!(D365 && D365.abrir(it))) abrirItem(it); });
+        d.addEventListener('contextmenu', (e) => { e.preventDefault(); e.stopPropagation(); box.querySelectorAll('.ico').forEach((q) => q.classList.remove('sel')); d.classList.add('sel'); if (!(D365 && D365.menuIcone(e, it, nome))) menuIcone(e, it, nome); });
         d.addEventListener('mousedown', (e) => {
           if (e.button !== 0) return;
-          box.querySelectorAll('.ico').forEach((q) => q.classList.remove('sel')); d.classList.add('sel');
+          if (D365 && (e.ctrlKey || e.metaKey)) { d.classList.toggle('sel'); return; } if (!d.classList.contains('sel') || !D365) box.querySelectorAll('.ico').forEach((q) => q.classList.remove('sel')); d.classList.add('sel');
           const k = escala(), l0 = parseFloat(d.style.left) || 0, t0 = parseFloat(d.style.top) || 0, x0 = e.clientX, y0 = e.clientY; let mexeu = false;
           const mv = (ev) => { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) > 3) mexeu = true; if (!mexeu) return; d.style.left = Math.max(0, Math.min(W - 84, l0 + (ev.clientX - x0) / k)) + 'px'; d.style.top = Math.max(CONF.topo, Math.min(H - 90, t0 + (ev.clientY - y0) / k)) + 'px'; };
-          const up = () => { removeEventListener('mousemove', mv); removeEventListener('mouseup', up); if (!mexeu) return; const o = PS.obj(PC), ic = Object.assign({}, (o && o.pc && o.pc.icones) || {}); ic[CONF.so] = Object.assign({}, ic[CONF.so] || {}, { [it.k]: [Math.round(parseFloat(d.style.left)), Math.round(parseFloat(d.style.top))] }); PS.gravarPC(PC, { icones: ic }, { rebuild: false }); };
+          const up = () => { removeEventListener('mousemove', mv); removeEventListener('mouseup', up); if (!mexeu) return; if (D365) { const r = D365.soltar(it, d, l0, t0) || {}; if (r.feito) { if (r.redesenhar !== false) desenharIcones(); return; } if (r.x != null) { d.style.left = r.x + 'px'; d.style.top = r.y + 'px'; } } const o = PS.obj(PC), ic = Object.assign({}, (o && o.pc && o.pc.icones) || {}); ic[CONF.so] = Object.assign({}, ic[CONF.so] || {}, { [it.k]: [Math.round(parseFloat(d.style.left)), Math.round(parseFloat(d.style.top))] }); PS.gravarPC(PC, { icones: ic }, { rebuild: false }); };
           addEventListener('mousemove', mv); addEventListener('mouseup', up);
         });
         box.appendChild(d);
@@ -269,6 +284,7 @@
       mostrarCtx(e, op);
     }
     function menuArea(e) {
+      if (D365) { D365.menuArea(e); return; }   /* [365ª] menus completos (com submenus) de cada sistema — os-desk-365.js */
       const oc = ((pcDados().ocultos || {})[CONF.so]) || [];
       const progs = BASE.map((k) => ({ t: nomeApp(k), ic: APPS[k].icone, fn: () => { gravarPC('atalhos', atalhos().concat([{ id: Math.random().toString(36).slice(2, 8), nome: nomeApp(k), alvo: { tipo: 'app', k } }])); desenharIcones(); } }));
       mostrarCtx(e, [{ t: 'Novo atalho para um programa…', ic: '↗', fn: () => setTimeout(() => mostrarCtx(e, progs), 0) },
@@ -282,21 +298,27 @@
     function menuIniciar() {
       const m = $('#menu'); if (m.classList.contains('aberto')) { m.classList.remove('aberto'); return; }
       m.innerHTML = `<div class="mut" style="padding:2px 8px 6px">${esc(CONF.nome)} — ${esc((P.configRede(PC) || {}).hostname || '')}</div>` + BASE.map((k) => `<div class="item" data-k="${k}"><b>${APPS[k].icone}</b>${esc(nomeApp(k))}</div>`).join('') + '<hr>' +
-        '<div class="item" data-k="_rs"><b>↻</b>Reiniciar</div><div class="item" data-k="_off"><b>⏻</b>Desligar</div><div class="item" data-k="_sair"><b>⏏</b>Sair do computador (voltar ao 3D)</div>';
-      m.querySelectorAll('[data-k]').forEach((it) => { it.onclick = () => { m.classList.remove('aberto'); const k = it.getAttribute('data-k'); if (k === '_rs') P.reiniciar(PC); else if (k === '_off') P.desligar(PC); else if (k === '_sair') P.sair(); else abrirJanela(APPS[k]); }; });
+        '<div class="item" data-k="_rs"><b>↻</b>Reiniciar</div>' + (window.BiosPC377 ? '<div class="item" data-k="_bios377"><b>⚙</b>Reiniciar e abrir a BIOS</div>' : '') + '<div class="item" data-k="_off"><b>⏻</b>Desligar</div><div class="item" data-k="_sair"><b>⏏</b>Sair do computador (voltar ao 3D)</div>';
+      m.querySelectorAll('[data-k]').forEach((it) => { it.onclick = () => { m.classList.remove('aberto'); const k = it.getAttribute('data-k'); if (k === '_rs') P.reiniciar(PC); else if (k === '_bios377') BiosPC377.entrar(PC); else if (k === '_off') P.desligar(PC); else if (k === '_sair') P.sair(); else abrirJanela(APPS[k]); }; });
       m.classList.add('aberto');
     }
     function bandeja() {
       const e = P.rede(PC) || {}, p = P.perifericos(PC); perif = p;
       const r = $('#tray-rede'); if (r) { r.textContent = e.link ? (e.wifi ? '📶' : '🖧') : '⛔'; r.title = (e.status || '') + (e.ip ? ' — ' + e.ip : ''); }
-      const s = $('#tray-som'); if (s) { s.textContent = p.som ? '🔊' : '🔇'; s.title = p.som ? 'Caixas de som' : 'Sem saída de áudio'; }
-      const u = $('#tray-usb'); if (u) { u.textContent = p.pendrives.length ? '💾' : ''; u.title = p.pendrives.length ? p.pendrives.length + ' pendrive(s)' : ''; }
+      const s = $('#tray-som'); const v375 = O375 && O375.volume(); if (s) { s.textContent = p.som && !(v375 && (v375.mudo || !v375.v)) ? '🔊' : '🔇'; s.title = p.som ? 'Som: ' + (v375 ? (v375.mudo ? 'sem som' : v375.v + ' %') : 'caixas de som') : 'Sem saída de áudio'; }
+      const u = $('#tray-usb'); if (u) { u.textContent = p.pendrives.length ? '💾' : O375 ? '🔌' : ''; u.title = p.pendrives.length ? p.pendrives.length + ' dispositivo' + (p.pendrives.length > 1 ? 's' : '') + ' USB' : O375 ? 'Conectar um dispositivo USB (pendrive, HD, SSD)' : ''; }
       const c = $('#tray-hora'); if (c) { const d = new Date(); c.textContent = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + (CONF.so === 'win' ? '\n' + d.toLocaleDateString('pt-BR') : ''); }
       $('#semmouse').style.display = p.mouse ? 'none' : 'flex';
     }
 
 
+    // [365ª] área de trabalho: grade por sistema, arquivos da Área de trabalho, Lixeira, menus completos, Vitral: opções gráficas
+    let ultAj = null, instRef = null;
+    const D365 = window.OSDesk365 ? (() => { try { return OSDesk365.criar({ P, PC, CONF, raiz, $, APPS, BASE, abrirJanela, fecharJanela, aviso, escala, get W() { return W; }, H, pcDados, gravarPC, atalhos, nomeApp, perguntar, desenharIcones: () => desenharIcones(), abrirItem, barraTarefas, ctxApp, reajustar: () => { if (ultAj && instRef) instRef.ajustar(ultAj[0], ultAj[1]); } }); } catch (e) { console.warn('[OSDesk365]', e); return null; } })() : null;
     // ───────────────────────── início ─────────────────────────
+    if (window.OS375) try { O375 = OS375.criar({ P, PC, CONF, raiz, $, H, get W() { return W; }, APPS, escala, pcDados, gravarPC, abrirJanela, fecharJanela, aviso, loop, bandeja: () => bandeja(), semJanela() { janelas.forEach((j) => j.el.classList.remove('foco')); $('#icones').classList.remove('inativo375'); } }); } catch (e) { console.warn('[OS375]', e); }
+    /* [375ª N] mensagem de outro computador da rede: aviso no canto desta tela (js/core/rede-pares-375.js) */
+    const RP375 = window.RedePares375 ? RedePares375.sessao({ P, PC, raiz, $, APPS, abrirJanela, janelas: () => janelas, focar: (j) => { try { j.el.dispatchEvent(new MouseEvent('mousedown')); } catch (e) { /* ignora */ } } }) : null;
     const ini = $('#iniciar'); if (ini) ini.onclick = (e) => { e.stopPropagation(); menuIniciar(); };
     raiz.addEventListener('mousedown', (e) => { if (!e.target.closest('#menu') && !e.target.closest('#iniciar')) $('#menu').classList.remove('aberto'); });
     raiz.addEventListener('mousedown', (e) => { if (!e.target.closest('#ctx')) fecharCtx(); });
@@ -308,7 +330,9 @@
     // teclado físico: sem ele, nada entra nos campos. Esc: fecha o menu; senão sobe para o app (que pergunta se quer sair do acesso)
     raiz.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && $('#menu').classList.contains('aberto')) { $('#menu').classList.remove('aberto'); e.preventDefault(); e.stopPropagation(); return; }
+      if (e.key === 'Escape' && O375 && O375.fecharPop()) { e.preventDefault(); e.stopPropagation(); return; }
       if (e.key === 'Escape') return;
+      if (D365 && perif.teclado) { try { if (D365.tecla(e)) { e.preventDefault(); e.stopPropagation(); return; } } catch (er) { console.warn('[OSDesk365]', er); } }
       const campo = e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA');
       if (campo && !perif.teclado) { e.preventDefault(); aviso('⌨️ Nenhum teclado conectado: ligue o teclado USB no computador.'); }
     }, true);
@@ -324,13 +348,24 @@
          padrão é proporção 1:1." — 1:1 (padrão, MapConfig.pcTelaProporcao !== 'esticar'): a área de trabalho passa a ter a largura que a tela
          do monitor pede (720 px de altura × a proporção da tela: 960 num monitor 4:3, 1280 num 16:9) e é escalada igual nos dois eixos;
          'esticar' = o comportamento antigo (1280 × 720 esticado até a tela). */
-      ajustar(w, h) {
+      /** [376ª] "Os apps do sistema simulado de PCs devem funcionar no celular": um programa por vez, na tela inteira do aparelho (largura lógica
+       *  LW), sem área de trabalho nem barra. aoVazio = quando a última janela é fechada. */
+      celular376(w, h, LW, aoVazio) {
+        W = Math.round(LW); const k = w / W; Object.assign(raiz.style, { width: W + 'px', height: Math.round(h / k) + 'px', position: 'absolute', left: '0px', top: '0px', transformOrigin: '0 0', transform: 'scale(' + k + ')' });
+        if (!SR.getElementById('cel376')) { const s = document.createElement('style'); s.id = 'cel376'; s.textContent = '#icones,#barra,#menu,#semmouse,#topo,.jan-rs,.jan-cab .mn,.jan-cab .mx{display:none!important}#desk{position:absolute!important;inset:0!important;width:100%!important;height:100%!important}.jan{left:0!important;top:0!important;width:100%!important;height:100%!important;max-width:none!important;border-radius:0!important;border:0!important;box-shadow:none!important}.jan.min{display:none!important}.jan-cab{min-height:46px!important;font-size:17px!important;cursor:default!important}.jan-cab .x{min-width:46px!important;min-height:40px!important;font-size:18px!important}.jan-corpo{font-size:16px;-webkit-overflow-scrolling:touch}.jan-corpo button,.jan-corpo input,.jan-corpo select{min-height:34px}'; SR.appendChild(s); }
+        if (aoVazio && !this._mo376) { let teve = false; this._mo376 = new MutationObserver(() => { const n = raiz.querySelectorAll('.jan').length; if (n) teve = true; else if (teve && vivo) aoVazio(); }); this._mo376.observe($('#desk'), { childList: true }); }
+      },
+      /** programas disponíveis: [{ k, titulo, icone }] */
+      apps376() { return BASE.map((k) => ({ k, titulo: nomeApp(k), icone: APPS[k].icone })); },
+      fecharTopo376() { const j = janelas.slice().sort((a, b) => (+b.el.style.zIndex || 0) - (+a.el.style.zIndex || 0))[0]; if (!j) return false; fecharJanela(j); return true; },
+      ajustar(w, h) { ultAj = [w, h]; instRef = this; this._aj0(w, h); if (D365) try { D365.aposAjustar(); } catch (e) { /* ignora */ } },
+      _aj0(w, h) {
         const cfg = (window.MapConfig && MapConfig._cache) || {};
         if (cfg.pcTelaProporcao === 'esticar' || !(w > 0 && h > 0)) { Object.assign(raiz.style, { position: 'absolute', left: '0px', top: '0px', transformOrigin: '0 0', transform: 'scale(' + (w / W) + ',' + (h / H) + ')' }); return; }
         const W2 = Math.round(H * Math.max(1.2, Math.min(2.6, w / h)));
         if (W2 !== W) { W = W2; raiz.style.width = W + 'px'; try { desenharIcones(); } catch (e) { /* ignora */ } }
-        const k = h / H;
-        Object.assign(raiz.style, { position: 'absolute', left: Math.round((w - W * k) / 2) + 'px', top: '0px', transformOrigin: '0 0', transform: 'scale(' + k + ',' + k + ')' });
+        const k = Math.min(h / H, w / W);   /* [377ª] tela em pé (celular): cabe inteira na largura; causa do corte: a escala era só pela altura */
+        Object.assign(raiz.style, { position: 'absolute', left: Math.round((w - W * k) / 2) + 'px', top: Math.round((h - H * k) / 2) + 'px', transformOrigin: '0 0', transform: 'scale(' + k + ',' + k + ')' });
       },
       fecharMenu() { const m = $('#menu'); if (m && m.classList.contains('aberto')) { m.classList.remove('aberto'); return true; } return false; },
       abrir(k, extra) { return APPS[k] ? abrirJanela(APPS[k], extra) : null; },
@@ -338,7 +373,7 @@
       estado() { return { janelas: janelas.filter((j) => j.k && APPS[j.k]).sort((a, b) => (+a.el.style.zIndex || 0) - (+b.el.style.zIndex || 0)).map((j) => { let ex = null; try { ex = j.extra && JSON.stringify(j.extra).length < 20000 ? JSON.parse(JSON.stringify(j.extra)) : null; } catch (e) { ex = null; } if (j.salvarEstado) try { ex = Object.assign({}, ex || {}, j.salvarEstado()); } catch (e) { /* ignora */ } return { k: j.k, extra: ex, left: j.el.style.left, top: j.el.style.top, width: j.el.style.width, height: j.el.style.height, min: j.el.classList.contains('min'), max: j.el.classList.contains('max') }; }) }; },
       restaurar(est) { (est && est.janelas || []).forEach((s) => { const app = APPS[s.k]; if (!app) return; const j = abrirJanela(app, s.extra || undefined); if (!j) return; Object.assign(j.el.style, { left: s.left, top: s.top, width: s.width, height: s.height }); j.el.classList.toggle('min', !!s.min); j.el.classList.toggle('max', !!s.max); }); barraTarefas(); },
       janelas() { return janelas.slice(); },
-      destruir() { vivo = false; timers.forEach(clearInterval); janelas.slice().forEach((j) => { try { if (j.fim) j.fim(); } catch (e) { /* ignora */ } }); SR.innerHTML = ''; },
+      destruir() { vivo = false; if (O375) O375.destruir(); if (RP375) RP375.destruir(); timers.forEach(clearInterval); janelas.slice().forEach((j) => { try { if (j.fim) j.fim(); } catch (e) { /* ignora */ } }); SR.innerHTML = ''; },
     };
   }
 
@@ -350,6 +385,8 @@
     registrarApp(k, def) { APPS_EXTRA[k] = def; },
     /** [166ª] Substitui um programa embutido (mesma chave, mesma posição na área de trabalho). */
     substituirApp(k, def) { APPS_SUBST[k] = def; },
+    /** [376ª] lista dos programas sem montar o sistema (gaveta de apps do celular). */
+    listaApps376(pcId) { const B = { computador: ['Arquivos', '🖴'], terminal: ['Terminal', '⌨️'], rede: ['Configurações de rede', '🌐'], central: ['Central da Maquete', '🏠'], impressoras: ['Impressoras', '🖨️'], bloco: ['Bloco de notas', '🗒️'], midia: ['Mídia', '🎵'] }; return Object.keys(B).map((k) => ({ k, titulo: B[k][0], icone: (APPS_SUBST[k] && APPS_SUBST[k].icone) || B[k][1] })).concat(Object.keys(APPS_EXTRA).filter((k) => { const a = APPS_EXTRA[k]; try { return !a.visivel || a.visivel(pcId); } catch (e) { return false; } }).map((k) => ({ k, titulo: APPS_EXTRA[k].titulo || k, icone: APPS_EXTRA[k].icone || '📦' }))); },
     montar(host, pcId, so, aspecto, opc) { return criar(host, pcId, SISTEMAS[so] ? so : 'win', aspecto, opc); },
   };
 })();

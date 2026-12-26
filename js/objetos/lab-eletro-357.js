@@ -48,18 +48,18 @@
     const h = new K.T.Path(), f = FURO / 2; h.moveTo(-f, YH - f); h.lineTo(f, YH - f); h.lineTo(f, YH + f); h.lineTo(-f, YH + f); h.lineTo(-f, YH - f); s.holes.push(h);
     P.extrudar(s, PE, 0, 0, z, preto);
     if (!frente) return;
-    const zf = z + PE / 2;
-    P.plano(PW * 0.9, 0.034, 0, PH - 0.021, zf + 0.0004, K.textura('bob357r' + b.n, (g, w, hh) => { g.clearRect(0, 0, w, hh); g.fillStyle = '#e8dcc0'; g.font = '700 ' + Math.round(hh * 0.22) + 'px Arial'; g.textAlign = 'center'; [['A', 0.18], ['M', 0.5], ['E', 0.82]].forEach(([t, x]) => g.fillText(t, w * x, hh * 0.18)); g.font = '600 ' + Math.round(hh * 0.17) + 'px Arial'; g.fillText(b.n.toLocaleString('pt-BR') + ' esp.', w * 0.18, hh * 0.82); g.fillText(String(b.I).replace('.', ',') + ' A', w * 0.5, hh * 0.82); g.fillText('ca. ' + String(b.R).replace('.', ',') + ' Ω', w * 0.82, hh * 0.82); }, 256, 100, { transparent: true, alphaTest: 0.1 }));
-    P.plano(0.036, 0.011, 0, 0.011, zf + 0.0004, K.textura('bob357marca', (g, w, hh) => { g.fillStyle = '#111'; g.fillRect(0, 0, w, hh); g.strokeStyle = '#ddd'; g.lineWidth = 3; g.strokeRect(3, 3, w - 6, hh - 6); g.fillStyle = '#eee'; g.font = '800 ' + Math.round(hh * 0.5) + 'px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('DIDAKTRON', w / 2, hh / 2); }, 256, 76));
+    const zf = z + PE / 2, adesivo = (m) => { m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -2; return m; };   /* [376ª] adesivos: nunca disputam a profundidade com a placa */
+    P.plano(PW * 0.9, 0.034, 0, PH - 0.021, zf + 0.0004, adesivo(K.textura('bob357r' + b.n, (g, w, hh) => { g.clearRect(0, 0, w, hh); g.fillStyle = '#e8dcc0'; g.font = '700 ' + Math.round(hh * 0.22) + 'px Arial'; g.textAlign = 'center'; [['A', 0.18], ['M', 0.5], ['E', 0.82]].forEach(([t, x]) => g.fillText(t, w * x, hh * 0.18)); g.font = '600 ' + Math.round(hh * 0.17) + 'px Arial'; g.fillText(b.n.toLocaleString('pt-BR') + ' esp.', w * 0.18, hh * 0.82); g.fillText(String(b.I).replace('.', ',') + ' A', w * 0.5, hh * 0.82); g.fillText('ca. ' + String(b.R).replace('.', ',') + ' Ω', w * 0.82, hh * 0.82); }, 256, 100, { transparent: true, alphaTest: 0.1 })));
+    P.plano(0.036, 0.011, 0, 0.011, zf + 0.0004, adesivo(K.textura('bob357marca', (g, w, hh) => { g.fillStyle = '#111'; g.fillRect(0, 0, w, hh); g.strokeStyle = '#ddd'; g.lineWidth = 3; g.strokeRect(3, 3, w - 6, hh - 6); g.fillStyle = '#eee'; g.font = '800 ' + Math.round(hh * 0.5) + 'px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('DIDAKTRON', w / 2, hh / 2); }, 256, 76)));
     [-0.026, 0, 0.026].forEach((x) => { P.cilDeitado(0.0042, 0.003, 'z', x, PH - 0.016, zf + 0.0015, K.metal(0xc9a54a, 0.3), { seg: 14 }); P.cilDeitado(0.002, 0.0032, 'z', x, PH - 0.016, zf + 0.0016, K.plastico(0x0a0a0a, 0.6), { seg: 10 }); });   /* tomadas de segurança 4 mm */
   }
   function bobinaGeo(P, K, b) {
     placaFrente(P, K, LC / 2 + PE / 2, true, b); placaFrente(P, K, -LC / 2 - PE / 2, false, b);
     /* enrolamento (cobre) em volta do carretel de seção quadrada */
-    const cobre = K.metal(0xc06a2b, 0.42), ext = b.n >= 10000 ? 0.074 : 0.07, s = new K.T.Shape(), r = 0.012, a = ext / 2;
+    const cobre = K.metal(0xc06a2b, b.n === 1000 ? 0.24 : 0.42), ext = b.n >= 10000 ? 0.074 : 0.07, s = new K.T.Shape(), r = 0.012, a = ext / 2;
     s.moveTo(-a + r, YH - a); s.lineTo(a - r, YH - a); s.quadraticCurveTo(a, YH - a, a, YH - a + r); s.lineTo(a, YH + a - r); s.quadraticCurveTo(a, YH + a, a - r, YH + a); s.lineTo(-a + r, YH + a); s.quadraticCurveTo(-a, YH + a, -a, YH + a - r); s.lineTo(-a, YH - a + r); s.quadraticCurveTo(-a, YH - a, -a + r, YH - a);
     const f = FURO / 2 + 0.002, h = new K.T.Path(); h.moveTo(-f, YH - f); h.lineTo(f, YH - f); h.lineTo(f, YH + f); h.lineTo(-f, YH + f); h.lineTo(-f, YH - f); s.holes.push(h);
-    P.extrudar(s, LC, 0, 0, 0, cobre); if (b.n === 1000) P.extrudar(s, LC * 0.98, 0, 0.0005, 0, K.vidro(0xffffff, 0.18));   /* filme transparente da foto */
+    P.extrudar(s, LC, 0, 0, 0, cobre);   /* [376ª] o filme transparente da de 1000 espiras era uma 2ª casca igual por cima da 1ª (faces no mesmo plano piscando); agora é o próprio cobre mais liso */
   }
   function bobina(P, c) {
     const { K, obj } = c, o = obj || {}, b = bobDe(o);
@@ -221,7 +221,7 @@
     (cf.fios || []).forEach((f, i) => { const ba = B2.find((b) => b.no === +f.a), bb = B2.filter((b) => b.no === +f.b).sort((p, q) => Math.hypot(p.x - (ba ? ba.x : 0), p.z - (ba ? ba.z : 0)) - Math.hypot(q.x - (ba ? ba.x : 0), q.z - (ba ? ba.z : 0)))[0]; if (!ba || !bb) return;
       const ofs = (bl) => { const ax = bl.eixo === 'x' ? [1, 0] : [0, 1], sg = bl.ch > 0 ? -1 : 1; return [bl.x + ax[0] * 0.022 * sg, bl.z + ax[1] * 0.022 * sg]; }, pa = ofs(ba), pb = ofs(bb), d = Math.hypot(pb[0] - pa[0], pb[1] - pa[1]), alt = 0.02 + d * 0.25, cor = f.cor ? parseInt(String(f.cor).slice(1), 16) : 0xd32f2f;
       const pts = []; for (let k = 0; k <= 12; k++) { const u = k / 12; pts.push([pa[0] + (pb[0] - pa[0]) * u, yb + 0.04 + Math.sin(Math.PI * u) * alt, pa[1] + (pb[1] - pa[1]) * u]); }
-      P.tubo(pts, 0.0018, K.plastico(cor, 0.4), { curvo: true }); [pa, pb].forEach(([x, z]) => { P.cil(0.0045, 0.0045, 0.022, x, yb + 0.03, z, K.plastico(cor, 0.4), { seg: 12 }); P.cil(0.002, 0.002, 0.012, x, yb + 0.016, z, K.metal(0xc9ced3, 0.25), { seg: 8 }); }); });
+      P.tubo(pts, 0.0018, K.plastico(cor, 0.4), { cabo: 1, curvo: true }); [pa, pb].forEach(([x, z]) => { P.cil(0.0045, 0.0045, 0.022, x, yb + 0.03, z, K.plastico(cor, 0.4), { seg: 12 }); P.cil(0.002, 0.002, 0.012, x, yb + 0.016, z, K.metal(0xc9ced3, 0.25), { seg: 8 }); }); });
   }
   const PLACAS = new Set();
   function depoisPlaca(g, ctx) { const luzes = []; g.traverse((x) => { const p = x.userData && x.userData.parte; if (x.isMesh && typeof p === 'string' && /^(lamp|led)357:/.test(p)) { x.material = x.material.clone(); luzes.push({ m: x, k: p.split(':')[1], led: /^led/.test(p) }); } }); PLACAS.add({ g, obj: ctx && ctx.obj, luzes, t: 0 }); gancho(); atualizarPlaca([...PLACAS].pop()); }
@@ -253,7 +253,7 @@
     }
     if (o.tipo === 'placa-circuitos-357') {
       const c = cfgPlaca(o), r = resolver(o), F = LF();
-      let h = campo('Cor dos blocos', '<select data-le="cor">' + opts([['verde', 'Verde (foto)'], ['laranja', 'Laranja']], c.corBloco || 'verde') + '</select>');
+      let h = campo('Cor dos blocos', '<select data-le="cor">' + opts([['verde', 'Verde'], ['laranja', 'Laranja']], c.corBloco || 'verde') + '</select>');
       ENCAIXES.forEach((en) => { const s = (c.slots || {})[en.id] || { tipo: 'vazio' }, el = r.el[en.id];
         h += '<div style="border-top:1px solid rgba(148,163,184,.25);margin-top:6px;padding-top:4px"><div style="font-size:12px"><b>Encaixe ' + esc(en.rot) + '</b>' + (el ? ' — ' + fmt(Math.abs(el.v), 'V') + ', ' + fmt(Math.abs(el.i), 'A') + (el.brilho != null ? ', brilho ' + Math.round(el.brilho * 100) + ' %' : '') : '') + '</div>'
           + campo('Peça', '<select data-le="slot" data-s="' + en.id + '">' + opts(PECAS, s.tipo) + '</select>');

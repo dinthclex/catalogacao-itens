@@ -79,6 +79,20 @@
     return (x, z) => { for (const r of rotas) if (r.pts.some((p) => Math.hypot(p[0] - x, p[1] - z) <= 1.5)) return acha(r.id); return null; };
   }
 
+  /** [378ª] em que cômodo está cada peça e a rede de água gelada: só são refeitos quando alguma coisa muda de lugar. CAUSA: a cada passo da simulação (10
+   *  por segundo) todas as peças do mapa eram testadas contra todos os cômodos; na torre do projeto de exemplo (8.847 × 112) isso era o maior gasto da
+   *  lógica, uns 3 ms por quadro. A conferência agora é uma soma das posições. */
+  let lugAnt = null;
+  function lugares(H, map, objs, cs) {
+    let h = objs.length * 7 + cs.length * 13, n = 0;
+    const p = (v) => { n = (n + 1) % 9973; h = (h * 1.000003 + (+v || 0) * (n + 1)) % 1e12; };
+    for (let i = 0; i < objs.length; i++) { const o = objs[i], ed = o.edificio; p(o.x); p(o.y); p((o.piso || 0) + (ed && +ed.andar || 0) * 101); if (o.tipo === 'ct-af-rota' || o.tipo === 'ct-aq-rota') { p(o.angulo); (((o.calha || {}).pontos) || []).forEach((q) => { if (Array.isArray(q)) { p(q[0]); p(q[1]); p(q[2]); } else { p(q.x); p(q.y); p(q.z); } }); } }
+    for (let i = 0; i < cs.length; i++) { const c = cs[i]; p(c.piso); (c.pontos || []).forEach((q) => { p(q.x); p(q.y); }); }
+    if (lugAnt && lugAnt.map === map && lugAnt.h === h && lugAnt.cs.length === cs.length && lugAnt.cs.every((c, i) => c === cs[i].id)) { const v = lugAnt; if (objs.length === v.lista.length && objs.every((o, i) => o === v.lista[i])) return v; }
+    const porComodo = new Map(cs.map((c) => [c.id, []])); objs.forEach((o) => { const c = H.comodoDe(map, o, cs); if (c) porComodo.get(c.id).push(o); });
+    return (lugAnt = { map, h, lista: objs.slice(), cs: cs.map((c) => c.id), porComodo, rede: redeHidraulica(map) });
+  }
+
   const HVACSystem = {
     CHILLERS, FANCOIL_CAP,
     mapaTermico: false,
@@ -113,8 +127,7 @@
       const map = IT().mapaAtivo(); if (!map || !TM() || !(dtH > 0)) return;
       const objs = map.objects || [], temHVAC = objs.some((o) => /^(chiller_ar|fancoil|termostato|torre_resfriamento)$/.test(o.tipo)); if (!temHVAC && !this.mapaTermico) return;
       const cs = this.comodos(map), dh = this.dados(map), Text = TM().estado.temperatura == null ? TM().temperaturaExterna() : TM().estado.temperatura;
-      const ctx = { chillers: objs.filter((o) => o.tipo === 'chiller_ar'), rede: redeHidraulica(map) };
-      const porComodo = new Map(cs.map((c) => [c.id, []])); objs.forEach((o) => { const c = this.comodoDe(map, o, cs); if (c) porComodo.get(c.id).push(o); });
+      const lug = lugares(this, map, objs, cs), ctx = { chillers: objs.filter((o) => o.tipo === 'chiller_ar'), rede: lug.rede }, porComodo = lug.porComodo;
       let cargaChiller = 0; const estFc = {};
       cs.forEach((c) => {
         if (window.MapaExtenso && !MapaExtenso.comodoAtivo(c)) return;   /* [170ª] cômodo fora da vista (mapa extenso): simulação térmica hiberna, o estado fica parado */

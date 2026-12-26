@@ -219,6 +219,7 @@
       .docapp-tx p{margin:3px 0;font-size:13px;opacity:.9}
       .docapp-op{font-size:12px;opacity:.85;margin:3px 0}.docapp-op span{display:inline-block;padding:1px 6px;margin:2px 3px 0 0;border-radius:10px;background:rgba(127,127,127,.18)}
       .docapp-dica{margin:5px 0 0;padding:6px 8px;border-left:3px solid #f59e0b;background:rgba(245,158,11,.10);border-radius:6px;font-size:12.5px}
+      .docapp-html363{font-size:13px;line-height:1.5}.docapp-html363 h3{font-size:14px;margin:12px 0 4px}.docapp-html363 code{background:rgba(148,163,184,.15);padding:0 4px;border-radius:4px}.docapp-tab363{border-collapse:collapse;width:100%;margin:6px 0;font-size:12.5px}.docapp-tab363 th,.docapp-tab363 td{border:1px solid rgba(148,163,184,.25);padding:3px 6px;text-align:left;vertical-align:top}.docapp-tab363 th{background:rgba(148,163,184,.12)}
       .docapp-dica b{display:block;font-size:12.5px}
       .docapp-btns{display:flex;gap:6px;margin-top:5px;flex-wrap:wrap}
       .docapp-hl{background:rgba(250,204,21,.35);border-radius:3px}
@@ -299,9 +300,10 @@
     const dicasFiltradas = termos.length ? DADOS().DICAS.filter((d) => termos.every((w) => norm(d.titulo + ' ' + d.texto).indexOf(w) >= 0)) : DADOS().DICAS;
     DADOS().AREAS.forEach((A) => {
       const g = porArea.get(A.id), ehDicas = A.id === 'dicas', ehInicio = A.id === 'inicio';
-      if (!g && !(ehDicas && dicasFiltradas.length) && !(ehInicio && !termos.length)) return;
+      const ehTexto363 = !!A.html && (!termos.length || termos.every((w) => norm(A.titulo + ' ' + (A.texto || '') + ' ' + A.html.replace(/<[^>]+>/g, ' ')).indexOf(w) >= 0));   /* [363ª] área só de texto (ex.: Arquivos do app) */
+      if (!g && !(ehDicas && dicasFiltradas.length) && !(ehInicio && !termos.length) && !ehTexto363) return;
       const n = g ? Array.from(g.values()).reduce((s, l) => s + l.length, 0) : (ehDicas ? dicasFiltradas.length : 0);
-      h += '<section class="docapp-area" id="docapp-a-' + A.id + '"><h2>' + A.icone + ' ' + esc(A.titulo) + '</h2>' + (A.texto ? '<p>' + esc(A.texto) + '</p>' : '');
+      h += '<section class="docapp-area" id="docapp-a-' + A.id + '"><h2>' + A.icone + ' ' + esc(A.titulo) + '</h2>' + (A.html ? '<div class="docapp-html363">' + A.html + '</div>' : (A.texto ? '<p>' + esc(A.texto) + '</p>' : ''));   /* [363ª] A.html: texto com tabela/listas, escrito à mão em doc-app-dados.js */
       ih += '<details' + (termos.length ? ' open' : '') + '><summary data-docapp-ir="docapp-a-' + A.id + '">' + A.icone + ' ' + esc(A.titulo) + (n ? '<span class="n">' + n + '</span>' : '') + '</summary>';
       dicasDaArea(A.id).forEach((d) => { if (!ehDicas) h += dicaHtml(d); });
       if (A.id === 'paineis' && g && !termos.length) h += janelasHtml(g, A.id);   /* [287ª] o desenho de cada janela de propriedades */
@@ -337,7 +339,7 @@
       + '<input type="search" placeholder="Buscar botão, opção, dica… (ex.: snap, rotação, carpete)" class="docapp-q">'
       + '<button type="button" class="btn sm docapp-pres-btn" title="Apresentação passo a passo de cada botão e opção">▶ Apresentação</button>'
       + '<button type="button" class="btn sm docapp-atual" title="Varre de novo a interface montada agora (2D, 3D, configurações abertas)">⟳ Atualizar</button>'
-      + '<button type="button" class="btn sm docapp-lista338" title="[338ª] 📌 Lista personalizada: junte a explicação só dos botões e partes que você escolher (pelo ➕ de cada cartão ou apontando na tela)">📌 Minha lista</button>'
+      + '<button type="button" class="btn sm docapp-lista338" title="📌 Lista personalizada: junte a explicação só dos botões e partes que você escolher (pelo ➕ de cada cartão ou apontando na tela)">📌 Minha lista</button>'
       /* [352ª] "Deve ter dois modos: o atual (em que todas as seções ficam na mesma rolagem vertical) e um outro modo que, quando ativado, ao se
          estar em uma seção (clicada na parte esquerda da janela), na rolagem vertical, fica só o conteúdo dessa seção [...] Um simples botão de
          toggle" + "Deve ter um botão para poder baixar a documentação em PDF." */
@@ -608,7 +610,7 @@
     const n = _cache ? _cache.length : ((window.DOC_APP_INVENTARIO && DOC_APP_INVENTARIO.itens) || []).length;   /* [287ª] sem varrer a tela ao abrir as Configurações (deixava lento) */
     return '<div class="mapconfig-section" id="mc-sec-docapp"><h4 title="Explicação de cada botão e opção do app, com o desenho do botão, índice, busca, dicas de uso e uma apresentação passo a passo">📖 Documentação do app</h4>'
       + '<p class="d" style="font-size:12px;color:var(--text-dim);margin:2px 0 6px">' + n + ' botões e opções documentados (com o desenho de cada um), índice, busca e ' + DADOS().DICAS.length + ' dicas de uso. A apresentação passa por cada botão destacando-o na tela, com narração (roteiro por prompt de IA).</p>'
-      + '<div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn sm" id="mc-docapp-abrir">📖 Abrir a documentação</button><button type="button" class="btn sm" id="mc-docapp-apresentar">▶ Apresentação</button><button type="button" class="btn sm" id="mc-docapp-dicas">💡 Dicas de uso</button><button type="button" class="btn sm" id="mc-docapp-lista338" title="[338ª] Lista personalizada: escolha botões e partes do app (apontando na tela ou pela documentação) e tenha só a explicação deles, para ler, apresentar ou exportar">📌 Lista personalizada</button><button type="button" class="btn sm" id="mc-docapp-janelas287" title="[287ª] As janelas de propriedades desenhadas (parede, porta, janela, objetos) e a explicação de cada campo">🪟 Janela de propriedades</button></div></div>';
+      + '<div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn sm" id="mc-docapp-abrir">📖 Abrir a documentação</button><button type="button" class="btn sm" id="mc-docapp-apresentar">▶ Apresentação</button><button type="button" class="btn sm" id="mc-docapp-dicas">💡 Dicas de uso</button><button type="button" class="btn sm" id="mc-docapp-lista338" title="Lista personalizada: escolha botões e partes do app (apontando na tela ou pela documentação) e tenha só a explicação deles, para ler, apresentar ou exportar">📌 Lista personalizada</button><button type="button" class="btn sm" id="mc-docapp-janelas287" title="As janelas de propriedades desenhadas (parede, porta, janela, objetos) e a explicação de cada campo">🪟 Janela de propriedades</button></div></div>';
   }
   /* [338ª] "Por algum motivo, logo que se acessa as 'configurações 2D', o botão '📖 Documentação do app' aparece só depois, enquanto os demais
    *  botões de cabeçalho já estão ali." — a seção só entrava depois de MapConfig.open terminar (leituras do banco) e o botão de atalho dela

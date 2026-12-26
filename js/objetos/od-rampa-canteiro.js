@@ -78,7 +78,20 @@
     const g = new T.ExtrudeGeometry(sh, { depth: x1 - x0, bevelEnabled: false });
     /* (u, y, w) → (x = x1 − w, y, z = z0 + u): determinante +1 (faces continuam para fora) */
     g.applyMatrix4(new T.Matrix4().set(0, 0, -1, x1, 0, 1, 0, 0, 1, 0, 0, z0, 0, 0, 0, 1)); g.computeVertexNormals();
-    P.add(g, mat, 0, 0, 0, opc);
+    porMaterial(P, T, g, mat, opc);
+  }
+  /** [375ª] põe a geometria com textura em metros (Piso/Parede) e, se o material vier por face ({ porFace, topo, plano, lado, fundo }), separada */
+  function porMaterial(P, T, g, mat, opc) {
+    const X = window.Texturas375, metros = (m) => !!(X && m && m.userData && X.emMetros(m.userData.t375));
+    if (mat && mat.porFace) { const gs = separarFaces(T, g); ['topo', 'plano', 'lado', 'fundo'].forEach((k) => { if (gs[k]) P.add(gs[k], (k === 'plano' && mat.plano) || mat[k === 'plano' ? 'topo' : k], 0, 0, 0, opc); }); g.dispose(); return; }
+    P.add(metros(mat) ? X.uv(T, g.index ? g.toNonIndexed() : g) : g, mat, 0, 0, 0, opc);
+  }
+  /** [375ª] separa uma geometria nas faces de cima (inclinada = topo, horizontal = plano), de baixo e dos lados, com UV em metros */
+  function separarFaces(T, g0, junto) {
+    const g = g0.index ? g0.toNonIndexed() : g0, at = Object.keys(g.attributes), P = g.attributes.position, a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3(), L = { topo: [], plano: [], fundo: [], lado: [] };
+    for (let i = 0; i + 2 < P.count; i += 3) { a.fromBufferAttribute(P, i); b.fromBufferAttribute(P, i + 1); c.fromBufferAttribute(P, i + 2); b.sub(a); c.sub(a); b.cross(c).normalize(); L[b.y > 0.99999 && !junto ? 'plano' : b.y > 0.6 ? 'topo' : b.y < -0.6 ? 'fundo' : 'lado'].push(i); }
+    const out = {}; Object.keys(L).forEach((k) => { if (!L[k].length) return; const n = new T.BufferGeometry(); at.forEach((nm) => { const s = g.attributes[nm], t = s.itemSize, arr = new Float32Array(L[k].length * 3 * t); L[k].forEach((i, j) => { for (let q = 0; q < 3 * t; q++) arr[j * 3 * t + q] = s.array[i * t + q]; }); n.setAttribute(nm, new T.BufferAttribute(arr, t)); }); if (window.Texturas375) Texturas375.uv(T, n); out[k] = n; });
+    return out;
   }
 
   /* ═══════════════════════════════════════ RAMPA ═══════════════════════════════════════ */
@@ -342,7 +355,7 @@
 
   /* ─────────────────────────── modelos ─────────────────────────── */
   const RAMPA_MODELOS = {
-    elevada_vigas: { rotulo: 'Rampa elevada de concreto com vigas e pilares — 1,60 × 12,0 m, desnível 0,96 m (8 %)', info: 'Como na foto: vigas de borda, viga transversal sobre pilares, corrimão duplo amarelo e guia de balizamento', w: 1.6, d: 12, h: 0.96,
+    elevada_vigas: { rotulo: 'Rampa elevada de concreto com vigas e pilares — 1,60 × 12,0 m, desnível 0,96 m (8 %)', info: 'Vigas de borda, viga transversal sobre pilares, corrimão duplo amarelo e guia de balizamento', w: 1.6, d: 12, h: 0.96,
       cfg: { pilares: 2, arranjo: 'lados' } },
     elevada_parede: { rotulo: 'Rampa elevada com patamar sobre pilares-parede — 1,50 × 20,4 m, desnível 1,50 m (8,33 % + patamares de 1,20 m)', info: '2 segmentos de 0,75 m (NBR 9050: ≤ 0,80 m a 8,33 %), patamar intermediário e de chegada', w: 1.5, d: 20.4, h: 1.5,
       cfg: { inter: 1, fim: true, compPat: 1.2, pilares: 3, arranjo: 'parede', pilarD: 0.2 } },
@@ -352,7 +365,7 @@
   };
   Object.keys(RAMPA_MODELOS).forEach((k) => { RAMPA_MODELOS[k].build = construirRampa; });
   const CANT_MODELOS = {
-    alto_folhagens: { rotulo: 'Canteiro alto de pedra grês — 6 fiadas de blocos 30 × 15 cm (96 cm), com folhagens', info: 'Como na foto: face rústica, juntas claras, amarração nas quinas', w: 2.4, d: 1.2, h: 0.96,
+    alto_folhagens: { rotulo: 'Canteiro alto de pedra grês — 6 fiadas de blocos 30 × 15 cm (96 cm), com folhagens', info: 'Face rústica, juntas claras, amarração nas quinas', w: 2.4, d: 1.2, h: 0.96,
       cfg: { blocoC: 0.3, blocoA: 0.16, blocoE: 0.15, arbustos: 8, tipoArbusto: 'folhagem', nivel: 0.04 } },
     baixo_arvore: { rotulo: 'Canteiro baixo — 2 fiadas de blocos 60 × 20 cm, com árvore (dracena) e capim', info: 'Como na foto do canteiro menor', w: 1.8, d: 0.9, h: 0.42,
       cfg: { blocoC: 0.6, blocoA: 0.21, blocoE: 0.18, arbustos: 5, tipoArbusto: 'capim', arvore: 'dracena', alturaArvore: 2.6, limo: true, tom: 'cinza' } },
@@ -448,7 +461,7 @@
         + campo('Junta (cm)', 'ct-j', cm(num(s.junta, 0.012)), ' min="0.2" max="4" step="0.1"', 'Argamassa entre as pedras.')
         + sel('ct-acab', 'Acabamento', [['rustico', 'Rústico (face picotada)'], ['serrado', 'Serrado (face lisa)']], s.acabamento === 'serrado' ? 'serrado' : 'rustico', '')
         + sel('ct-tom', 'Tom da pedra', [['natural', 'Natural (bege)'], ['rosado', 'Rosado'], ['cinza', 'Acinzentado'], ['amarelado', 'Amarelado']], s.tom, 'Cada pedra sorteia uma variação do tom.')
-        + chk('ct-limo', 'Envelhecido (limo nas fiadas de baixo)', !!s.limo, 'Manchas esverdeadas de umidade, como nas fotos.')
+        + chk('ct-limo', 'Envelhecido (limo nas fiadas de baixo)', !!s.limo, 'Manchas esverdeadas de umidade.')
         + cor('ct-junc', 'Cor da junta', s.corJunta || '#d9d2c3')
         + '</div><div class="map-panel-section"><div class="map-panel-section-title">🌱 Preenchimento e plantio</div>'
         + sel('ct-pre', 'Dentro', [['terra', 'Terra'], ['vazio', 'Vazio']], s.preench === 'vazio' ? 'vazio' : 'terra', '')
@@ -543,7 +556,7 @@
   };
   reg('rampa', DEF_RAMPA, 'estrutura', 0x9c9d98, '<path d="M2 19h20L22 9z"/><path d="M5 19v-2M9 19v-3.5M13 19v-5M17 19v-7"/>', draw2DRampa);
   reg('canteiro', DEF_CANT, 'externa', 0xb9a48e, '<rect x="3" y="12" width="18" height="8"/><path d="M3 16h18M8 12v4M14 12v4M11 16v4M17 16v4"/><path d="M12 12V6M12 8l-3-3M12 7l3-3"/>', draw2DCanteiro);
-  window.ODRampaCanteiro = { rampaCfg, cantCfg, perfilRampa, maxNbr, contornoCanteiro, paraDentro, SUPERFICIE, _plantas: plantas, RAMPA_PAD, CANT_PAD,
+  window.ODRampaCanteiro = { separarFaces, porMaterial, dentroPol, rampaCfg, cantCfg, perfilRampa, maxNbr, contornoCanteiro, paraDentro, SUPERFICIE, _plantas: plantas, RAMPA_PAD, CANT_PAD,
     /* [282ª] peças reaproveitadas pela rampa/canteiro da 282ª (rampa-canteiro.js) */
     valor, abaixar, fundoLaje, recortar, cruza, solidoUY, texConcreto, matPedra, blocoGeo, TONS, folha, pontoDentro, dentroPol, areaPol,
     DEF_RAMPA, DEF_CANT, RAMPA_MODELOS, CANT_MODELOS, construirRampa, construirCanteiro, draw2DRampa, draw2DCanteiro, campo, sel, chk, cor, ligar, reabrir, modeloDe };

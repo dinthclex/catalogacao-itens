@@ -1,0 +1,1475 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Desempenho do Ver em 3D — bancada da 372ª rodada</title>
+<style>
+:root{--bg:#f7f7f5;--fg:#1d232b;--mut:#5d6672;--card:#ffffff;--bd:#dfe2e6;--a:#2f6fe0;--antes:#9aa4b2;--depois:#2f6fe0;--bom:#0f7b3a;--ruim:#b42318;--cod:#eef1f5}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171c;--fg:#e6e9ee;--mut:#9aa4b2;--card:#1c2027;--bd:#2c323c;--a:#6ea2ff;--antes:#5b6472;--depois:#6ea2ff;--bom:#4ade80;--ruim:#f87171;--cod:#232831}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{padding:28px 16px 8px;max-width:1080px;margin:0 auto}
+h1{font-size:26px;margin:0 0 6px}h2{font-size:21px;margin:34px 0 10px;border-bottom:1px solid var(--bd);padding-bottom:6px}h3{font-size:18px;margin:26px 0 8px}h4{font-size:15px;margin:16px 0 6px}
+main{max-width:1080px;margin:0 auto;padding:0 16px 60px}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}nav a{font-size:13px;padding:4px 10px;border:1px solid var(--bd);border-radius:999px;text-decoration:none;color:var(--fg);background:var(--card)}nav a:hover{border-color:var(--a)}
+.sub{color:var(--mut)}
+section{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px 16px;margin:18px 0}
+.rol{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}th,td{padding:5px 8px;border-bottom:1px solid var(--bd);text-align:left;white-space:nowrap}th{color:var(--mut);font-weight:600}
+td.bom{color:var(--bom);font-weight:600}td.ruim{color:var(--ruim);font-weight:600}
+.graf{width:100%;max-width:760px;height:auto;margin:8px 0;display:block}.graf .gt{font-size:13px;font-weight:600;fill:var(--fg)}.graf .gl,.graf .gv{font-size:11px;fill:var(--mut)}.graf .ba{fill:var(--antes)}.graf .bd{fill:var(--depois)}
+.leg{display:flex;gap:14px;font-size:13px;color:var(--mut);margin:4px 0 10px}.leg i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:4px}
+.figs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:10px}figure{margin:0}figure img{width:100%;height:auto;border-radius:8px;border:1px solid var(--bd);display:block}figcaption{font-size:12px;color:var(--mut);margin-top:3px}
+ul.meta{margin:4px 0 8px;padding-left:18px;color:var(--mut);font-size:13px}
+.diag{width:100%;height:auto;max-width:900px;display:block;margin:10px auto}
+.diag text{font-family:system-ui,sans-serif;fill:var(--fg)}.diag .m{fill:var(--mut)}.diag .cx{fill:var(--card);stroke:var(--bd)}.diag .cA{fill:var(--a)}.diag .lin{stroke:var(--mut);fill:none}
+code{background:var(--cod);padding:1px 5px;border-radius:5px;font-size:13px}
+.aviso{border-left:4px solid var(--a);background:var(--card);padding:10px 14px;border-radius:6px;margin:12px 0}
+p,li{max-width:900px}
+@media (max-width:640px){h1{font-size:22px}th,td{padding:4px 5px}}
+.nota{font-size:13px;color:var(--mut);margin:2px 0 6px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:14px 0}.kpis div{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}.kpis b{font-size:14px}.kpis span,.kpis small{font-size:12px;color:var(--mut)}.kpis em{font-style:normal;font-size:20px;font-weight:700;color:var(--depois)}
+.texto td,.texto th{white-space:normal;vertical-align:top;min-width:140px}
+</style>
+</head>
+<body>
+<header>
+<h1>Desempenho do Ver em 3D — bancada da 372ª rodada</h1>
+<div class="sub">Testes antes e depois das otimizações: mapas de teste, IF-mapa com e sem telhados, distâncias de 50 m a 5 km, resoluções, qualidade, FrontSide × DoubleSide, olhar em volta, andar, interagir e abrir janelas.</div>
+<nav><a href="#resumo">Resumo</a><a href="#como">Como foi medido</a><a href="#if">Por que o IF-mapa é lento</a><a href="#feito">O que mudou</a><a href="#IF">IF-mapa</a><a href="#IF-sem-telhado">IF-mapa sem os telhados</a><a href="#predio-unico">Um bloco de 2 andares</a><a href="#predios-repetidos">O mesmo bloco repetido 12 vezes</a><a href="#cidade">Cidade 3 × 3 km com 22 avenidas</a><a href="#sala-densa">Salão denso</a><a href="#fauna">Fauna e flora animadas</a><a href="#multi">Vários cenários no mesmo mapa</a><a href="#mundo">Mundo de blocos e água</a><a href="#falhas">Falhas encontradas</a><a href="#proximo">O que ainda pode mudar</a></nav>
+</header>
+<main>
+<section id="resumo">
+<h2 style="margin-top:0;border:0">Resumo</h2>
+<p>Foram montados 7 mapas de teste (guardados em <code>assets/testes-desempenho/</code>) e usado o IF-mapa com e sem os telhados. Uma bancada automática andou e olhou em volta em cada um, com distâncias de 50 m a 5 km, três resoluções, texturas, sombras, vidro, low poly, só FrontSide e DoubleSide, e capturou os quadros. Depois das correções, tudo foi medido de novo, o que sobrou foi pesquisado outra vez e corrigido numa segunda leva.</p>
+<div class="kpis">
+<div><b>IF-mapa</b><span>do alto, 300 m, 500 × 300</span><em>5,5 → 20 fps</em><small>chamadas de desenho 1.420 → 264</small></div>
+<div><b>IF-mapa a 5 km</b><span>olhando em volta do alto</span><em>6 → 15 fps</em><small>chamadas 929 → 256</small></div>
+<div><b>12 prédios repetidos</b><span>300 m</span><em>1,4 → 30 fps</em><small>chamadas 6.091 → 637</small></div>
+<div><b>Cidade 3 × 3 km</b><span>100 m</span><em>0,1 → 20 fps</em><small>triângulos 1,1 mi → 278 mil</small></div>
+<div><b>Cidade, andando 2,8 km</b><span>nós na cena</span><em>25 mil → 4,6 mil</em><small>antes o navegador de teste ficava sem memória</small></div>
+<div><b>Assado do IF-mapa</b><span>ao abrir</span><em>~75 s → ~10 s</em><small>e não é refeito ao virar a câmera</small></div>
+</div>
+<p><b>Por que o IF-mapa era mais lento que um prédio só</b>: as cópias repetidas só ficam baratas depois de fundidas (🔥 Assar), e o assar chegava tarde (minutos), ficava incompleto conforme a direção para onde se olhava e era refeito ao virar a câmera; além disso, as 3.688 medidas viravam 44 mil nós no 3D e vários módulos varriam a cena inteira várias vezes por segundo. Detalhes abaixo.</p>
+<p class="nota">Números do navegador de teste sem placa de vídeo (desenho por software, 2 núcleos): os fps absolutos são bem menores que num PC; vale a comparação antes (v1271) × depois (v1272) e as grandezas que não dependem da placa. fps = mediana dos quadros de cada teste.</p>
+
+</section>
+
+<h2 id="como">Como foi medido</h2>
+<ul>
+<li><b>Bancada automática</b> (Playwright + Chrome sem janela, na nuvem): abre o app, importa o mapa, abre o Ver em 3D, espera a cena <i>assentar</i> (montagem em segundo plano e assar automático) e mede cada teste durante 5 a 20 s: fps médio, fps do pior 10 % dos quadros, maior quadro, quadros longos (&gt; 50 ms), chamadas de desenho e triângulos por quadro (renderer.info), tempo de JavaScript do desenho e os scripts dos quadros longos (Long Animation Frames). Cada teste gera uma captura.</li>
+<li><b>Testes</b>: distância de renderização = plano de corte em 5000, 2000, 1000, 500, 300, 200, 100 e 50 m (olhando em volta, 360°, num ponto alto sem gravidade); resoluções total (1280 × 684), 800 × 500 e 500 × 300; texturas ligadas/desligadas; sombras desligadas/médias/altas; vidro simples/atual; low poly; <b>só FrontSide × DoubleSide</b>; olhar em volta em pontos fixos por dentro e por fora (carga e descarga de setores); andar por caminhos por fora, por dentro e no alto; e ações: abrir/rolar/fechar as Configurações 3D, apertar E, ir à Planta e voltar.</li>
+<li><b>Mapas</b> (em <code>assets/testes-desempenho/</code>, para testes futuros): um bloco de 2 andares; o mesmo bloco repetido 12 vezes (como no IF-mapa); cidade de 3 × 3 km com 22 avenidas, ~600 prédios, árvores, postes e carros; salão denso com ~1.300 objetos em 30 × 30 m; ~770 animais, aves, insetos, flores e árvores; vários cenários no mesmo mapa (salão, prédios, natureza, muralha, pirâmide, Partenon e uma estrada de 5 km); mundo de blocos com lagos e cachoeiras. E o <b>IF-mapa</b> (da área de trabalho, não copiado para assets) com todas as camadas, com e sem os telhados, sem gravidade a 15 m de altura.</li>
+</ul>
+<div class="aviso"><b>Atenção aos números absolutos.</b> O navegador de teste não tem placa de vídeo: o desenho é feito por software (SwiftShader) e disputa os 2 núcleos com o JavaScript. Os fps daqui são bem menores que num PC com gráfico integrado — o que vale é a <b>comparação antes × depois</b> e as grandezas que não dependem da placa (chamadas de desenho, triângulos, nós na cena, tempo de JavaScript, tempo de abertura). Para medir no seu PC: <b>Configurações 3D › 🧪 Bancada de desempenho (372ª)</b>.</div>
+
+<h2 id="if">Por que o IF-mapa não é tão rápido quanto um prédio só</h2>
+<p>O IF-mapa tem 7.220 objetos, 1.555 paredes, 207 portas, 70 janelas e 3.688 medidas. Muita coisa é repetida (os blocos têm as mesmas vigas-calha, emendas, vigas e pilares), mas, para o motor, <b>repetir não é de graça</b>: cada cópia é um objeto separado, com a sua malha, a sua matriz e os seus triângulos. A repetição só fica barata quando as cópias são <b>juntadas</b> (o 🔥 Assar funde as peças de cada célula de 40 m por material) ou <b>instanciadas</b> (uma geometria e uma matriz por cópia). Medido:</p>
+<ul>
+<li><b>No primeiro minuto quase nada estava assado.</b> Olhando o campus do alto: 8.145 chamadas de desenho e 2,3 milhões de triângulos — 7.092 chamadas só das peças soltas. O assar automático avançava 12 ms por vez (e só a cada 2 s enquanto o cenário montava); com o quadro de ~1 s, levava minutos. É por isso que "o assar não resolvia": resolvia, mas chegava tarde. Um prédio só tem poucas células para fundir e fica pronto em segundos.</li>
+<li><b>As medidas pesavam mais que os prédios.</b> As 3.688 medidas viravam 44.746 nós no 3D (os prédios inteiros eram 28.040) e 3.688 rótulos HTML reposicionados a cada quadro — e um observador de mutações da página recebia todas essas mudanças (923 ms de CPU a cada 8 s).</li>
+<li><b>A cena era varrida inteira várias vezes por segundo</b> por uns dez módulos (72 mil nós); o robô ainda procurava cada nó no mapa com <code>.find()</code>.</li>
+<li><b>Triângulos sem nível de detalhe</b>: os textos 3D ("prédio H" etc.) têm ~30 mil triângulos cada — 21 deles somavam 644 mil triângulos olhando o campus.</li>
+<li>O mapa de referência com o mesmo bloco repetido 12 vezes mostra a mesma coisa em escala menor: o custo cresce com o número de cópias enquanto não estão assadas (veja a seção do mapa).</li>
+</ul>
+<!-- diagrama 1: o círculo vicioso do assar -->
+<svg class="diag" viewBox="0 0 900 250" role="img" aria-label="Antes: peças soltas deixam o quadro lento, o assar ganha 12 ms por vez e demora minutos. Depois: orçamento adaptativo funde tudo em segundos.">
+  <text x="10" y="20" font-size="15" font-weight="600">Por que "o assar não resolvia": ele resolvia, mas chegava tarde</text>
+  <rect class="cx" x="10" y="40" width="200" height="70" rx="10"/><text x="110" y="64" text-anchor="middle" font-size="13">Abrir o 3D: 7.220 objetos</text><text x="110" y="82" text-anchor="middle" font-size="12" class="m">montados peça a peça</text><text x="110" y="99" text-anchor="middle" font-size="12" class="m">(61 mil malhas)</text>
+  <rect class="cx" x="250" y="40" width="200" height="70" rx="10"/><text x="350" y="64" text-anchor="middle" font-size="13">8.145 chamadas de desenho</text><text x="350" y="82" text-anchor="middle" font-size="12" class="m">2,3 milhões de triângulos</text><text x="350" y="99" text-anchor="middle" font-size="12" class="m">quadro de ~1 s</text>
+  <rect class="cx" x="490" y="40" width="200" height="70" rx="10"/><text x="590" y="64" text-anchor="middle" font-size="13">Assar: 12 ms por vez</text><text x="590" y="82" text-anchor="middle" font-size="12" class="m">e só a cada 2 s</text><text x="590" y="99" text-anchor="middle" font-size="12" class="m">enquanto o cenário monta</text>
+  <rect class="cx" x="730" y="40" width="160" height="70" rx="10"/><text x="810" y="64" text-anchor="middle" font-size="13">Minutos até</text><text x="810" y="82" text-anchor="middle" font-size="13">fundir tudo</text>
+  <path class="lin" d="M210 75 H250 M450 75 H490 M690 75 H730" stroke-width="2" marker-end="url(#se)"/>
+  <path class="lin" d="M590 110 C590 150 350 150 350 112" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#se)"/><text x="470" y="160" text-anchor="middle" font-size="12" class="m">quadro lento → menos vezes por segundo → assa ainda mais devagar</text>
+  <rect x="10" y="185" width="880" height="54" rx="10" class="cA" opacity=".14"/><text x="24" y="207" font-size="13" font-weight="600">Depois (372ª): orçamento adaptativo</text><text x="24" y="227" font-size="12">com 8 ou mais células por fundir, até 90 ms por vez e a cada 0,5 s (3 a 7: 40 ms; menos: os 12 ms de sempre) — o quadro já estava lento por causa das peças soltas; fundi-las logo é o que o deixa rápido.</text>
+  <defs><marker id="se" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" class="m"/></marker></defs>
+</svg>
+
+<!-- diagrama 2: LOD por tamanho na tela e malhas longas em pedaços -->
+<svg class="diag" viewBox="0 0 900 230" role="img" aria-label="LOD por tamanho na tela: original, nível 1 com 35 por cento, nível 2 com 10 por cento. Malha longa dividida em pedaços de 100 metros.">
+  <text x="10" y="20" font-size="15" font-weight="600">Menos triângulos onde não se vê: LOD pelo tamanho na tela e malhas longas em pedaços</text>
+  <circle cx="90" cy="110" r="52" class="cx"/><text x="90" y="114" text-anchor="middle" font-size="12">original</text><text x="90" y="185" text-anchor="middle" font-size="12" class="m">raio ÷ distância ≥ 0,06</text>
+  <circle cx="230" cy="110" r="30" class="cx"/><text x="230" y="114" text-anchor="middle" font-size="12">~35 %</text><text x="230" y="185" text-anchor="middle" font-size="12" class="m">0,02 a 0,06</text>
+  <circle cx="330" cy="110" r="14" class="cx"/><text x="330" y="114" text-anchor="middle" font-size="10">10 %</text><text x="330" y="185" text-anchor="middle" font-size="12" class="m">&lt; 0,02 (aproximada)</text>
+  <text x="210" y="215" text-anchor="middle" font-size="12" class="m">mesmos vértices, só um índice novo (meshoptimizer)</text>
+  <rect x="430" y="60" width="450" height="26" rx="5" class="cx"/><text x="655" y="78" text-anchor="middle" font-size="12">avenida de 3 km = UMA malha (vai inteira para a placa)</text>
+  <g><rect x="430" y="120" width="70" height="26" class="cA" opacity=".85"/><rect x="505" y="120" width="70" height="26" class="cA" opacity=".85"/><rect x="580" y="120" width="70" height="26" class="cx"/><rect x="655" y="120" width="70" height="26" class="cx"/><rect x="730" y="120" width="70" height="26" class="cx"/><rect x="805" y="120" width="75" height="26" class="cx"/></g>
+  <text x="655" y="170" text-anchor="middle" font-size="12">pedaços de 100 m: só os que estão no campo de visão e antes do plano de corte são desenhados</text>
+  <text x="655" y="190" text-anchor="middle" font-size="12" class="m">a malha original fica no lugar (selecionar, mover, apagar iguais) e não desenha nada</text>
+</svg>
+
+<!-- diagrama 3: medidas e varreduras -->
+<svg class="diag" viewBox="0 0 900 170" role="img" aria-label="As 3.688 medidas viravam 44.746 nós e 3.688 rótulos; agora só as de perto.">
+  <text x="10" y="20" font-size="15" font-weight="600">O que pesava sem aparecer: medidas, varreduras e observadores</text>
+  <rect class="cx" x="10" y="36" width="280" height="120" rx="10"/><text x="20" y="58" font-size="13" font-weight="600">3.688 medidas da planta</text><text x="20" y="80" font-size="12">viravam 44.746 nós no 3D</text><text x="20" y="98" font-size="12">e 3.688 rótulos movidos por quadro</text><text x="20" y="122" font-size="12" class="m">→ só as a até 40 m (máx. 300)</text>
+  <rect class="cx" x="310" y="36" width="280" height="120" rx="10"/><text x="320" y="58" font-size="13" font-weight="600">~10 módulos varriam a cena</text><text x="320" y="80" font-size="12">72 mil nós de 0,4 em 0,4 s</text><text x="320" y="98" font-size="12">robô: .find() em 7.220 objetos</text><text x="320" y="122" font-size="12" class="m">→ índice da cena, refeito só</text><text x="320" y="140" font-size="12" class="m">quando a estrutura muda</text>
+  <rect class="cx" x="610" y="36" width="280" height="120" rx="10"/><text x="620" y="58" font-size="13" font-weight="600">Observador da página inteira</text><text x="620" y="80" font-size="12">923 ms de CPU a cada 8 s</text><text x="620" y="98" font-size="12">por causa dos rótulos</text><text x="620" y="122" font-size="12" class="m">→ só os filhos diretos do body,</text><text x="620" y="140" font-size="12" class="m">sem os rótulos de medida</text>
+</svg>
+
+
+<h2 id="feito">O que mudou (v1272)</h2>
+<div class="rol texto"><table>
+<tr><th>Problema medido</th><th>Técnica das engines</th><th>No app</th></tr>
+<tr><td>Assar lento ao abrir (peças soltas por minutos)</td><td>static batching feito na carga, não aos poucos</td><td>orçamento adaptativo do 🔥 Assar: 90 ms por vez com muitas células por fundir, a cada 0,5 s (js/assador.js)</td></tr>
+<tr><td>Milhares de medidas = dezenas de milhares de nós</td><td>cull distance de detalhes pequenos</td><td>só as medidas a até 40 m (máx. 300) com mais de 200 no mapa (js/medidas-3d-372.js; Configurações 3D › 📏)</td></tr>
+<tr><td>Varreduras da cena inteira por tique</td><td>lista de componentes mantida pela engine</td><td>índice da cena por versão da estrutura (js/cena-indice-372.js), usado por 9 módulos</td></tr>
+<tr><td>Observador e leituras de layout da página inteira</td><td>não forçar layout no laço; observar só o necessário</td><td>ajustes-351, campos-cor-359, app-362, vigia-travamento-362, ferramentas-3d-362</td></tr>
+<tr><td>Triângulos de malhas pesadas ao longe</td><td>LOD pelo tamanho na tela, gerado automaticamente</td><td>níveis de ~35 % e ~10 % com os mesmos vértices (js/lod-malhas-372.js; Configurações 3D › 🔻)</td></tr>
+<tr><td>Avenidas de 3 km desenhadas inteiras</td><td>dividir o mundo em células (World Partition)</td><td>malhas de mais de 150 m viram pedaços (de 100 m ou mais, conforme o tamanho) cortados um a um</td></tr>
+<tr><td>Andando pela cidade, tudo o que já foi visto continuava carregado (o navegador de teste ficou sem memória)</td><td>World Partition: células fora do alcance são descarregadas</td><td>as estruturas além da distância visível também saem e voltam ao chegar perto (js/scene-streamer.js); os objetos detalhados saem inteiros (js/engine3d.js); a sincronização da Planta não remonta mais o que está descarregado</td></tr>
+<tr><td>Trocar texturas/sombras remontava a cena (memória dobrava)</td><td>trocar o material, não a cena</td><td>texturas trocadas ao vivo (js/sem-texturas.js); desligar as sombras não remonta (js/view3d.js)</td></tr>
+<tr><td>Abrir a cidade levava 40 s</td><td>fase larga (caixas) antes do teste fino</td><td>greide das estradas só testa as estradas/objetos cuja caixa cruza a dela (js/objetos/od-tracado.js): 40 s → 2,4 s</td></tr>
+<tr><td>A 1–2 fps o desenho direto desligava (cópia por quadro)</td><td>—</td><td>motor só é dado como parado após 4 s sem quadro (js/fluidez-369.js)</td></tr>
+<tr><td>PCs iguais refaziam a correção de z-fighting</td><td>cache de pré-processamento</td><td>resultado guardado pela assinatura das geometrias (js/anti-zfighting-365.js)</td></tr>
+<tr><td>Medir no PC de verdade</td><td>—</td><td>🧪 Bancada de desempenho nas Configurações 3D (js/bancada-desempenho-372.js)</td></tr>
+</table></div>
+
+<h2 id="mapas">Resultados por mapa</h2>
+<div class="leg"><span><i style="background:var(--antes)"></i>antes (v1271)</span><span><i style="background:var(--depois)"></i>depois (v1272)</span></div>
+<section id="IF"><h3>IF-mapa (todas as camadas, com telhados)</h3>
+<ul class="meta"><li><b>Antes</b>: 7220 objetos, 1555 paredes · importar 2947 ms · abrir o 3D 22056 ms · cena assentada em 34 s</li><li><b>Depois</b>: 7220 objetos, 1555 paredes · importar 3564 ms · abrir o 3D 12289 ms · cena assentada em 9 s</li></ul>
+<svg class="graf" viewBox="0 0 620 210" role="img" aria-label="fps por distância de renderização = plano de corte (olhando em volta do ponto alto)">
+<text x="0" y="14" class="gt">fps por distância de renderização = plano de corte (olhando em volta do ponto alto)</text>
+<text x="194" y="38" class="gl" text-anchor="end">5000 m</text>
+<rect x="200" y="28" width="93.0" height="8" class="ba"><title>antes: 6 </title></rect>
+<rect x="200" y="37" width="232.5" height="8" class="bd"><title>depois: 15 </title></rect>
+<text x="514" y="38" class="gv">6 → 15</text>
+<text x="194" y="60" class="gl" text-anchor="end">2000 m</text>
+<rect x="200" y="50" width="54.2" height="8" class="ba"><title>antes: 3.5 </title></rect>
+<rect x="200" y="59" width="232.5" height="8" class="bd"><title>depois: 15 </title></rect>
+<text x="514" y="60" class="gv">3.5 → 15</text>
+<text x="194" y="82" class="gl" text-anchor="end">1000 m</text>
+<rect x="200" y="72" width="85.2" height="8" class="ba"><title>antes: 5.5 </title></rect>
+<rect x="200" y="81" width="310.0" height="8" class="bd"><title>depois: 20 </title></rect>
+<text x="514" y="82" class="gv">5.5 → 20</text>
+<text x="194" y="104" class="gl" text-anchor="end">500 m</text>
+<rect x="200" y="94" width="71.3" height="8" class="ba"><title>antes: 4.6 </title></rect>
+<rect x="200" y="103" width="310.0" height="8" class="bd"><title>depois: 20 </title></rect>
+<text x="514" y="104" class="gv">4.6 → 20</text>
+<text x="194" y="126" class="gl" text-anchor="end">300 m</text>
+<rect x="200" y="116" width="85.2" height="8" class="ba"><title>antes: 5.5 </title></rect>
+<rect x="200" y="125" width="310.0" height="8" class="bd"><title>depois: 20 </title></rect>
+<text x="514" y="126" class="gv">5.5 → 20</text>
+<text x="194" y="148" class="gl" text-anchor="end">200 m</text>
+<rect x="200" y="138" width="93.0" height="8" class="ba"><title>antes: 6 </title></rect>
+<rect x="200" y="147" width="310.0" height="8" class="bd"><title>depois: 20 </title></rect>
+<text x="514" y="148" class="gv">6 → 20</text>
+<text x="194" y="170" class="gl" text-anchor="end">100 m</text>
+<rect x="200" y="160" width="62.0" height="8" class="ba"><title>antes: 4 </title></rect>
+<rect x="200" y="169" width="310.0" height="8" class="bd"><title>depois: 20 </title></rect>
+<text x="514" y="170" class="gv">4 → 20</text>
+<text x="194" y="192" class="gl" text-anchor="end">50 m</text>
+<rect x="200" y="182" width="66.7" height="8" class="ba"><title>antes: 4.3 </title></rect>
+<rect x="200" y="191" width="232.5" height="8" class="bd"><title>depois: 15 </title></rect>
+<text x="514" y="192" class="gv">4.3 → 15</text>
+</svg>
+<svg class="graf" viewBox="0 0 620 210" role="img" aria-label="chamadas de desenho por quadro (média) por distância">
+<text x="0" y="14" class="gt">chamadas de desenho por quadro (média) por distância</text>
+<text x="194" y="38" class="gl" text-anchor="end">5000 m</text>
+<rect x="200" y="28" width="190.7" height="8" class="ba"><title>antes: 929 </title></rect>
+<rect x="200" y="37" width="52.6" height="8" class="bd"><title>depois: 256 </title></rect>
+<text x="514" y="38" class="gv">929 → 256</text>
+<text x="194" y="60" class="gl" text-anchor="end">2000 m</text>
+<rect x="200" y="50" width="310.0" height="8" class="ba"><title>antes: 1510 </title></rect>
+<rect x="200" y="59" width="65.1" height="8" class="bd"><title>depois: 317 </title></rect>
+<text x="514" y="60" class="gv">1510 → 317</text>
+<text x="194" y="82" class="gl" text-anchor="end">1000 m</text>
+<rect x="200" y="72" width="223.2" height="8" class="ba"><title>antes: 1087 </title></rect>
+<rect x="200" y="81" width="55.4" height="8" class="bd"><title>depois: 270 </title></rect>
+<text x="514" y="82" class="gv">1087 → 270</text>
+<text x="194" y="104" class="gl" text-anchor="end">500 m</text>
+<rect x="200" y="94" width="234.7" height="8" class="ba"><title>antes: 1143 </title></rect>
+<rect x="200" y="103" width="59.9" height="8" class="bd"><title>depois: 292 </title></rect>
+<text x="514" y="104" class="gv">1143 → 292</text>
+<text x="194" y="126" class="gl" text-anchor="end">300 m</text>
+<rect x="200" y="116" width="291.5" height="8" class="ba"><title>antes: 1420 </title></rect>
+<rect x="200" y="125" width="54.2" height="8" class="bd"><title>depois: 264 </title></rect>
+<text x="514" y="126" class="gv">1420 → 264</text>
+<text x="194" y="148" class="gl" text-anchor="end">200 m</text>
+<rect x="200" y="138" width="239.6" height="8" class="ba"><title>antes: 1167 </title></rect>
+<rect x="200" y="147" width="61.8" height="8" class="bd"><title>depois: 301 </title></rect>
+<text x="514" y="148" class="gv">1167 → 301</text>
+<text x="194" y="170" class="gl" text-anchor="end">100 m</text>
+<rect x="200" y="160" width="173.9" height="8" class="ba"><title>antes: 847 </title></rect>
+<rect x="200" y="169" width="54.6" height="8" class="bd"><title>depois: 266 </title></rect>
+<text x="514" y="170" class="gv">847 → 266</text>
+<text x="194" y="192" class="gl" text-anchor="end">50 m</text>
+<rect x="200" y="182" width="18.3" height="8" class="ba"><title>antes: 89 </title></rect>
+<rect x="200" y="191" width="22.8" height="8" class="bd"><title>depois: 111 </title></rect>
+<text x="514" y="192" class="gv">89 → 111</text>
+</svg>
+<svg class="graf" viewBox="0 0 620 672" role="img" aria-label="fps: olhar em volta, andar, resoluções e qualidade">
+<text x="0" y="14" class="gt">fps: olhar em volta, andar, resoluções e qualidade</text>
+<text x="194" y="38" class="gl" text-anchor="end">res total · alto</text>
+<rect x="200" y="28" width="41.3" height="8" class="ba"><title>antes: 4 </title></rect>
+<rect x="200" y="37" width="69.2" height="8" class="bd"><title>depois: 6.7 </title></rect>
+<text x="514" y="38" class="gv">4 → 6.7</text>
+<text x="194" y="60" class="gl" text-anchor="end">res 800x500 · alto</text>
+<rect x="200" y="50" width="36.2" height="8" class="ba"><title>antes: 3.5 </title></rect>
+<rect x="200" y="59" width="206.7" height="8" class="bd"><title>depois: 20 </title></rect>
+<text x="514" y="60" class="gv">3.5 → 20</text>
+<text x="194" y="82" class="gl" text-anchor="end">res 500x300 · alto</text>
+<rect x="200" y="72" width="27.9" height="8" class="ba"><title>antes: 2.7 </title></rect>
+<rect x="200" y="81" width="309.0" height="8" class="bd"><title>depois: 29.9 </title></rect>
+<text x="514" y="82" class="gv">2.7 → 29.9</text>
+<text x="194" y="104" class="gl" text-anchor="end">qual texturas off · alto</text>
+<rect x="200" y="94" width="26.9" height="8" class="ba"><title>antes: 2.6 </title></rect>
+<rect x="200" y="103" width="103.3" height="8" class="bd"><title>depois: 10 </title></rect>
+<text x="514" y="104" class="gv">2.6 → 10</text>
+<text x="194" y="126" class="gl" text-anchor="end">qual texturas on · alto</text>
+<rect x="200" y="116" width="25.8" height="8" class="ba"><title>antes: 2.5 </title></rect>
+<rect x="200" y="125" width="124.0" height="8" class="bd"><title>depois: 12 </title></rect>
+<text x="514" y="126" class="gv">2.5 → 12</text>
+<text x="194" y="148" class="gl" text-anchor="end">qual sombras off · alto</text>
+<rect x="200" y="138" width="19.6" height="8" class="ba"><title>antes: 1.9 </title></rect>
+<rect x="200" y="147" width="124.0" height="8" class="bd"><title>depois: 12 </title></rect>
+<text x="514" y="148" class="gv">1.9 → 12</text>
+<text x="194" y="170" class="gl" text-anchor="end">qual sombras alta · alto</text>
+<rect x="200" y="160" width="14.5" height="8" class="ba"><title>antes: 1.4 </title></rect>
+<rect x="200" y="169" width="44.4" height="8" class="bd"><title>depois: 4.3 </title></rect>
+<text x="514" y="170" class="gv">1.4 → 4.3</text>
+<text x="194" y="192" class="gl" text-anchor="end">faces FrontSide · alto</text>
+<rect x="200" y="182" width="62.0" height="8" class="ba"><title>antes: 6 </title></rect>
+<rect x="200" y="191" width="206.7" height="8" class="bd"><title>depois: 20 </title></rect>
+<text x="514" y="192" class="gv">6 → 20</text>
+<text x="194" y="214" class="gl" text-anchor="end">faces DoubleSide · alto</text>
+<rect x="200" y="204" width="39.3" height="8" class="ba"><title>antes: 3.8 </title></rect>
+<rect x="200" y="213" width="309.0" height="8" class="bd"><title>depois: 29.9 </title></rect>
+<text x="514" y="214" class="gv">3.8 → 29.9</text>
+<text x="194" y="236" class="gl" text-anchor="end">olhar alto d1000</text>
+<rect x="200" y="226" width="51.7" height="8" class="ba"><title>antes: 5 </title></rect>
+<rect x="200" y="235" width="206.7" height="8" class="bd"><title>depois: 20 </title></rect>
+<text x="514" y="236" class="gv">5 → 20</text>
+<text x="194" y="258" class="gl" text-anchor="end">olhar alto d300</text>
+<rect x="200" y="248" width="39.3" height="8" class="ba"><title>antes: 3.8 </title></rect>
+<rect x="200" y="257" width="206.7" height="8" class="bd"><title>depois: 20 </title></rect>
+<text x="514" y="258" class="gv">3.8 → 20</text>
+<text x="194" y="280" class="gl" text-anchor="end">olhar corredor d1000</text>
+<rect x="200" y="270" width="26.9" height="8" class="ba"><title>antes: 2.6 </title></rect>
+<rect x="200" y="279" width="56.8" height="8" class="bd"><title>depois: 5.5 </title></rect>
+<text x="514" y="280" class="gv">2.6 → 5.5</text>
+<text x="194" y="302" class="gl" text-anchor="end">olhar corredor d300</text>
+<rect x="200" y="292" width="33.1" height="8" class="ba"><title>antes: 3.2 </title></rect>
+<rect x="200" y="301" width="62.0" height="8" class="bd"><title>depois: 6 </title></rect>
+<text x="514" y="302" class="gv">3.2 → 6</text>
+<text x="194" y="324" class="gl" text-anchor="end">olhar laboratorio d1000</text>
+<rect x="200" y="314" width="24.8" height="8" class="ba"><title>antes: 2.4 </title></rect>
+<rect x="200" y="323" width="51.7" height="8" class="bd"><title>depois: 5 </title></rect>
+<text x="514" y="324" class="gv">2.4 → 5</text>
+<text x="194" y="346" class="gl" text-anchor="end">olhar laboratorio d300</text>
+<rect x="200" y="336" width="26.9" height="8" class="ba"><title>antes: 2.6 </title></rect>
+<rect x="200" y="345" width="62.0" height="8" class="bd"><title>depois: 6 </title></rect>
+<text x="514" y="346" class="gv">2.6 → 6</text>
+<text x="194" y="368" class="gl" text-anchor="end">olhar longe d1000</text>
+<rect x="200" y="358" width="47.5" height="8" class="ba"><title>antes: 4.6 </title></rect>
+<rect x="200" y="367" width="310.0" height="8" class="bd"><title>depois: 30 </title></rect>
+<text x="514" y="368" class="gv">4.6 → 30</text>
+<text x="194" y="390" class="gl" text-anchor="end">olhar longe d300</text>
+<rect x="200" y="380" width="36.2" height="8" class="ba"><title>antes: 3.5 </title></rect>
+<rect x="200" y="389" width="310.0" height="8" class="bd"><title>depois: 30 </title></rect>
+<text x="514" y="390" class="gv">3.5 → 30</text>
+<text x="194" y="412" class="gl" text-anchor="end">andar externo d1000</text>
+<rect x="200" y="402" width="30.0" height="8" class="ba"><title>antes: 2.9 </title></rect>
+<rect x="200" y="411" width="51.7" height="8" class="bd"><title>depois: 5 </title></rect>
+<text x="514" y="412" class="gv">2.9 → 5</text>
+<text x="194" y="434" class="gl" text-anchor="end">andar externo d300</text>
+<rect x="200" y="424" width="24.8" height="8" class="ba"><title>antes: 2.4 </title></rect>
+<rect x="200" y="433" width="47.5" height="8" class="bd"><title>depois: 4.6 </title></rect>
+<text x="514" y="434" class="gv">2.4 → 4.6</text>
+<text x="194" y="456" class="gl" text-anchor="end">andar interno d1000</text>
+<rect x="200" y="446" width="20.7" height="8" class="ba"><title>antes: 2 </title></rect>
+<rect x="200" y="455" width="34.1" height="8" class="bd"><title>depois: 3.3 </title></rect>
+<text x="514" y="456" class="gv">2 → 3.3</text>
+<text x="194" y="478" class="gl" text-anchor="end">andar interno d300</text>
+<rect x="200" y="468" width="23.8" height="8" class="ba"><title>antes: 2.3 </title></rect>
+<rect x="200" y="477" width="39.3" height="8" class="bd"><title>depois: 3.8 </title></rect>
+<text x="514" y="478" class="gv">2.3 → 3.8</text>
+<text x="194" y="500" class="gl" text-anchor="end">andar alto d1000</text>
+<rect x="200" y="490" width="38.2" height="8" class="ba"><title>antes: 3.7 </title></rect>
+<rect x="200" y="499" width="155.0" height="8" class="bd"><title>depois: 15 </title></rect>
+<text x="514" y="500" class="gv">3.7 → 15</text>
+<text x="194" y="522" class="gl" text-anchor="end">andar alto d300</text>
+<rect x="200" y="512" width="34.1" height="8" class="ba"><title>antes: 3.3 </title></rect>
+<rect x="200" y="521" width="124.0" height="8" class="bd"><title>depois: 12 </title></rect>
+<text x="514" y="522" class="gv">3.3 → 12</text>
+<text x="194" y="544" class="gl" text-anchor="end">qual sombras media · alto</text>
+<rect x="200" y="543" width="69.2" height="8" class="bd"><title>depois: 6.7 </title></rect>
+<text x="514" y="544" class="gv">– → 6.7</text>
+<text x="194" y="566" class="gl" text-anchor="end">qual vidro simples · alto</text>
+<rect x="200" y="565" width="47.5" height="8" class="bd"><title>depois: 4.6 </title></rect>
+<text x="514" y="566" class="gv">– → 4.6</text>
+<text x="194" y="588" class="gl" text-anchor="end">qual vidro atual · alto</text>
+<rect x="200" y="587" width="77.5" height="8" class="bd"><title>depois: 7.5 </title></rect>
+<text x="514" y="588" class="gv">– → 7.5</text>
+<text x="194" y="610" class="gl" text-anchor="end">qual lowpoly on · alto</text>
+<rect x="200" y="609" width="69.2" height="8" class="bd"><title>depois: 6.7 </title></rect>
+<text x="514" y="610" class="gv">– → 6.7</text>
+<text x="194" y="632" class="gl" text-anchor="end">qual lowpoly off · alto</text>
+<rect x="200" y="631" width="26.9" height="8" class="bd"><title>depois: 2.6 </title></rect>
+<text x="514" y="632" class="gv">– → 2.6</text>
+<text x="194" y="654" class="gl" text-anchor="end">qualint sombras off · laborato</text>
+<rect x="200" y="653" width="27.9" height="8" class="bd"><title>depois: 2.7 </title></rect>
+<text x="514" y="654" class="gv">– → 2.7</text>
+</svg>
+<div class="rol"><table><tr><th>Teste</th><th colspan="2">fps (antes → depois)</th><th colspan="2">pior 10 %</th><th colspan="2">maior quadro (ms)</th><th colspan="2">chamadas</th><th colspan="2">triângulos</th></tr><tr><td>dist 5000 @alto</td><td>6</td><td class="bom">15</td><td>1.2</td><td class="bom">2.9</td><td>1200</td><td class="bom">650</td><td>929</td><td class="bom">256</td><td>315.779</td><td>297.705</td></tr><tr><td>dist 2000 @alto</td><td>3.5</td><td class="bom">15</td><td>1.5</td><td class="bom">4.6</td><td>767</td><td class="bom">317</td><td>1510</td><td class="bom">317</td><td>509.303</td><td class="bom">362.350</td></tr><tr><td>dist 1000 @alto</td><td>5.5</td><td class="bom">20</td><td>1.3</td><td class="bom">4.6</td><td>817</td><td class="bom">533</td><td>1087</td><td class="bom">270</td><td>361.148</td><td class="bom">282.318</td></tr><tr><td>dist 500 @alto</td><td>4.6</td><td class="bom">20</td><td>1.5</td><td class="bom">5</td><td>767</td><td class="bom">467</td><td>1143</td><td class="bom">292</td><td>407.482</td><td class="bom">318.244</td></tr><tr><td>dist 300 @alto</td><td>5.5</td><td class="bom">20</td><td>1.6</td><td class="bom">4</td><td>717</td><td class="bom">383</td><td>1420</td><td class="bom">264</td><td>466.764</td><td class="bom">295.202</td></tr><tr><td>dist 200 @alto</td><td>6</td><td class="bom">20</td><td>1.6</td><td class="bom">4.6</td><td>683</td><td class="bom">350</td><td>1167</td><td class="bom">301</td><td>407.632</td><td class="bom">324.051</td></tr><tr><td>dist 100 @alto</td><td>4</td><td class="bom">20</td><td>1.9</td><td class="bom">5.5</td><td>517</td><td class="bom">317</td><td>847</td><td class="bom">266</td><td>433.021</td><td class="bom">296.954</td></tr><tr><td>dist 50 @alto</td><td>4.3</td><td class="bom">15</td><td>0.1</td><td class="bom">6</td><td>12049</td><td class="bom">2933</td><td>89</td><td class="ruim">111</td><td>112.711</td><td class="ruim">210.797</td></tr><tr><td>res total @alto</td><td>4</td><td class="bom">6.7</td><td>1</td><td class="bom">1.9</td><td>1200</td><td class="bom">600</td><td>1410</td><td class="bom">350</td><td>424.127</td><td class="bom">315.960</td></tr><tr><td>res 800x500 @alto</td><td>3.5</td><td class="bom">20</td><td>1.3</td><td class="bom">4</td><td>767</td><td class="bom">400</td><td>1490</td><td class="bom">248</td><td>449.294</td><td class="bom">220.218</td></tr><tr><td>res 500x300 @alto</td><td>2.7</td><td class="bom">29.9</td><td>1.3</td><td class="bom">3.5</td><td>833</td><td class="ruim">20016</td><td>1373</td><td class="bom">296</td><td>402.230</td><td class="bom">254.118</td></tr><tr><td>qual texturas off @alto ¹</td><td>2.6</td><td class="bom">10</td><td>0.4</td><td class="bom">2.9</td><td>2467</td><td class="bom">433</td><td>865</td><td class="bom">738</td><td>227.952</td><td class="ruim">289.651</td></tr><tr><td>qual texturas on @alto ¹</td><td>2.5</td><td class="bom">12</td><td>0.6</td><td class="bom">3</td><td>1550</td><td class="bom">583</td><td>2057</td><td class="bom">648</td><td>339.363</td><td class="bom">268.910</td></tr><tr><td>qual sombras off @alto ¹</td><td>1.9</td><td class="bom">12</td><td>0.3</td><td class="bom">1.5</td><td>3233</td><td class="bom">733</td><td>1404</td><td class="bom">660</td><td>265.991</td><td>249.713</td></tr><tr><td>qual sombras alta @alto ¹</td><td>1.4</td><td class="bom">4.3</td><td>0.6</td><td class="bom">1.5</td><td>1700</td><td class="bom">1067</td><td>3504</td><td class="bom">1077</td><td>507.267</td><td class="bom">274.250</td></tr><tr><td>faces FrontSide @alto</td><td>6</td><td class="bom">20</td><td>0.9</td><td class="bom">6</td><td>1167</td><td class="bom">517</td><td>1448</td><td class="bom">197</td><td>414.713</td><td class="bom">187.002</td></tr><tr><td>faces DoubleSide @alto</td><td>3.8</td><td class="bom">29.9</td><td>1.6</td><td class="bom">5</td><td>667</td><td class="bom">317</td><td>1564</td><td class="bom">250</td><td>482.901</td><td class="bom">223.426</td></tr><tr><td>olhar alto d1000</td><td>5</td><td class="bom">20</td><td>1.6</td><td class="bom">4.6</td><td>733</td><td class="bom">367</td><td>1213</td><td class="bom">240</td><td>414.056</td><td class="bom">217.601</td></tr><tr><td>olhar alto d300</td><td>3.8</td><td class="bom">20</td><td>1.5</td><td class="bom">4.3</td><td>683</td><td class="bom">333</td><td>1403</td><td class="bom">232</td><td>479.604</td><td class="bom">209.600</td></tr><tr><td>olhar corredor d1000</td><td>2.6</td><td class="bom">5.5</td><td>2.3</td><td class="bom">4.6</td><td>667</td><td class="bom">233</td><td>928</td><td class="bom">252</td><td>362.608</td><td class="bom">324.640</td></tr><tr><td>olhar corredor d300</td><td>3.2</td><td class="bom">6</td><td>2.3</td><td class="bom">5</td><td>567</td><td class="bom">250</td><td>857</td><td class="bom">261</td><td>399.330</td><td class="bom">326.836</td></tr><tr><td>olhar laboratorio d1000</td><td>2.4</td><td class="bom">5</td><td>1.5</td><td class="bom">2.7</td><td>700</td><td class="bom">433</td><td>1317</td><td class="bom">606</td><td>664.797</td><td class="bom">567.468</td></tr><tr><td>olhar laboratorio d300</td><td>2.6</td><td class="bom">6</td><td>1.2</td><td class="bom">3.3</td><td>833</td><td class="bom">383</td><td>1269</td><td class="bom">578</td><td>623.759</td><td class="bom">568.830</td></tr><tr><td>olhar longe d1000</td><td>4.6</td><td class="bom">30</td><td>1.3</td><td class="bom">12</td><td>833</td><td class="bom">433</td><td>834</td><td class="bom">158</td><td>425.421</td><td class="bom">139.139</td></tr><tr><td>olhar longe d300</td><td>3.5</td><td class="bom">30</td><td>1.7</td><td class="bom">8.6</td><td>883</td><td class="bom">317</td><td>756</td><td class="bom">181</td><td>514.130</td><td class="bom">152.999</td></tr><tr><td>andar externo d1000</td><td>2.9</td><td class="bom">5</td><td>1.2</td><td class="bom">2.4</td><td>983</td><td class="bom">750</td><td>814</td><td class="bom">473</td><td>744.758</td><td class="bom">628.518</td></tr><tr><td>andar externo d300</td><td>2.4</td><td class="bom">4.6</td><td>1.5</td><td class="bom">2.9</td><td>917</td><td class="bom">733</td><td>875</td><td class="bom">542</td><td>770.884</td><td class="bom">668.937</td></tr><tr><td>andar interno d1000</td><td>2</td><td class="bom">3.3</td><td>1.1</td><td class="bom">2.2</td><td>1017</td><td class="bom">567</td><td>1156</td><td class="bom">733</td><td>731.327</td><td class="bom">638.800</td></tr><tr><td>andar interno d300</td><td>2.3</td><td class="bom">3.8</td><td>1.6</td><td class="bom">2.6</td><td>733</td><td class="ruim">1017</td><td>1126</td><td class="bom">772</td><td>686.144</td><td>676.305</td></tr><tr><td>andar alto d1000</td><td>3.7</td><td class="bom">15</td><td>1.8</td><td class="bom">4.6</td><td>650</td><td class="bom">467</td><td>567</td><td class="bom">194</td><td>454.833</td><td class="bom">304.283</td></tr><tr><td>andar alto d300</td><td>3.3</td><td class="bom">12</td><td>1.9</td><td class="bom">4.6</td><td>900</td><td class="bom">400</td><td>593</td><td class="bom">236</td><td>495.582</td><td class="bom">319.299</td></tr><tr><td>qual sombras media @alto ¹</td><td>–</td><td>6.7</td><td>–</td><td>1.8</td><td>–</td><td>700</td><td>–</td><td>983</td><td>–</td><td>274.296</td></tr><tr><td>qual vidro simples @alto ¹</td><td>–</td><td>4.6</td><td>–</td><td>1.4</td><td>–</td><td>933</td><td>–</td><td>641</td><td>–</td><td>192.642</td></tr><tr><td>qual vidro atual @alto ¹</td><td>–</td><td>7.5</td><td>–</td><td>1.1</td><td>–</td><td>1050</td><td>–</td><td>1780</td><td>–</td><td>386.964</td></tr><tr><td>qual lowpoly on @alto ¹</td><td>–</td><td>6.7</td><td>–</td><td>1.8</td><td>–</td><td>2050</td><td>–</td><td>639</td><td>–</td><td>214.762</td></tr><tr><td>qual lowpoly off @alto ¹</td><td>–</td><td>2.6</td><td>–</td><td>0.8</td><td>–</td><td>1250</td><td>–</td><td>2478</td><td>–</td><td>331.077</td></tr><tr><td>qualint sombras off @laboratorio ¹</td><td>–</td><td>2.7</td><td>–</td><td>1.5</td><td>–</td><td>700</td><td>–</td><td>1</td><td>–</td><td>2</td></tr></table></div><p class="nota">¹ medido depois da 1ª leva (o teste de qualidade não foi repetido na 2ª: religar sombras/vidro/low poly remonta a cena e o navegador de teste fica sem memória).</p>
+<h4>Interagir e abrir janelas</h4><div class="rol"><table><tr><th>Ação</th><th>duração (ms)</th><th>maior quadro (ms)</th><th>quadros longos</th></tr><tr><td>abrir Configurações 3D</td><td>4678 → 3477</td><td>650 → 467</td><td>33 → 30</td></tr><tr><td>fechar Configurações 3D</td><td>71 → 39</td><td>217 → 117</td><td>12 → 6</td></tr><tr><td>rolar Configurações 3D</td><td>5461 → 2014</td><td>500 → 150</td><td>51 → 18</td></tr><tr><td>E no objeto mais perto</td><td>10 → 12</td><td>233 → 100</td><td>14 → 8</td></tr><tr><td>abrir Planta e voltar ao 3D</td><td>13975 → 13871</td><td>7300 → 6617</td><td>13 → 10</td></tr></table></div>
+<div class="figs"><figure><img loading="lazy" src="img/IF-antes-dist-5000.jpg" alt="distância 5000 m"><figcaption>distância 5000 m — antes</figcaption></figure><figure><img loading="lazy" src="img/IF-depois-dist-5000.jpg" alt="distância 5000 m"><figcaption>distância 5000 m — depois</figcaption></figure><figure><img loading="lazy" src="img/IF-antes-dist-300.jpg" alt="distância 300 m"><figcaption>distância 300 m — antes</figcaption></figure><figure><img loading="lazy" src="img/IF-depois-dist-300.jpg" alt="distância 300 m"><figcaption>distância 300 m — depois</figcaption></figure><figure><img loading="lazy" src="img/IF-antes-olhar-alto-300.jpg" alt="olhar em volta, alto"><figcaption>olhar em volta, alto — antes</figcaption></figure><figure><img loading="lazy" src="img/IF-depois-olhar-alto-300.jpg" alt="olhar em volta, alto"><figcaption>olhar em volta, alto — depois</figcaption></figure><figure><img loading="lazy" src="img/IF-antes-andar-externo-300.jpg" alt="andando por fora"><figcaption>andando por fora — antes</figcaption></figure><figure><img loading="lazy" src="img/IF-depois-andar-externo-300.jpg" alt="andando por fora"><figcaption>andando por fora — depois</figcaption></figure><figure><img loading="lazy" src="img/IF-antes-andar-interno-300.jpg" alt="andando por dentro"><figcaption>andando por dentro — antes</figcaption></figure><figure><img loading="lazy" src="img/IF-depois-andar-interno-300.jpg" alt="andando por dentro"><figcaption>andando por dentro — depois</figcaption></figure><figure><img loading="lazy" src="img/IF-antes-faces-front.jpg" alt="só FrontSide"><figcaption>só FrontSide — antes</figcaption></figure><figure><img loading="lazy" src="img/IF-depois-faces-front.jpg" alt="só FrontSide"><figcaption>só FrontSide — depois</figcaption></figure></div>
+<h4>Assado do IF-mapa ao abrir (olhando para os blocos, 180°): chamadas de desenho ao longo do tempo</h4><p class="nota">barra de cima = 1ª leva da 372ª (orçamento fixo de 90 ms); de baixo = 2ª leva (orçamento acompanhando o quadro e peças fora da vista fundidas)</p><svg class="graf" viewBox="0 0 620 232" role="img" aria-label="chamadas de desenho">
+<text x="0" y="14" class="gt">chamadas de desenho</text>
+<text x="194" y="38" class="gl" text-anchor="end">5 s depois de abrir</text>
+<rect x="200" y="28" width="310.0" height="8" class="ba"><title>antes: 17811 </title></rect>
+<rect x="200" y="37" width="104.7" height="8" class="bd"><title>depois: 6015 </title></rect>
+<text x="514" y="38" class="gv">17811 → 6015</text>
+<text x="194" y="60" class="gl" text-anchor="end">10 s depois de abrir</text>
+<rect x="200" y="50" width="296.0" height="8" class="ba"><title>antes: 17009 </title></rect>
+<rect x="200" y="59" width="37.5" height="8" class="bd"><title>depois: 2153 </title></rect>
+<text x="514" y="60" class="gv">17009 → 2153</text>
+<text x="194" y="82" class="gl" text-anchor="end">15 s depois de abrir</text>
+<rect x="200" y="72" width="268.3" height="8" class="ba"><title>antes: 15416 </title></rect>
+<rect x="200" y="81" width="37.1" height="8" class="bd"><title>depois: 2132 </title></rect>
+<text x="514" y="82" class="gv">15416 → 2132</text>
+<text x="194" y="104" class="gl" text-anchor="end">20 s depois de abrir</text>
+<rect x="200" y="94" width="178.6" height="8" class="ba"><title>antes: 10262 </title></rect>
+<rect x="200" y="103" width="37.1" height="8" class="bd"><title>depois: 2132 </title></rect>
+<text x="514" y="104" class="gv">10262 → 2132</text>
+<text x="194" y="126" class="gl" text-anchor="end">25 s depois de abrir</text>
+<rect x="200" y="116" width="124.1" height="8" class="ba"><title>antes: 7130 </title></rect>
+<rect x="200" y="125" width="37.1" height="8" class="bd"><title>depois: 2132 </title></rect>
+<text x="514" y="126" class="gv">7130 → 2132</text>
+<text x="194" y="148" class="gl" text-anchor="end">35 s depois de abrir</text>
+<rect x="200" y="138" width="66.2" height="8" class="ba"><title>antes: 3804 </title></rect>
+<rect x="200" y="147" width="37.1" height="8" class="bd"><title>depois: 2132 </title></rect>
+<text x="514" y="148" class="gv">3804 → 2132</text>
+<text x="194" y="170" class="gl" text-anchor="end">45 s depois de abrir</text>
+<rect x="200" y="160" width="61.2" height="8" class="ba"><title>antes: 3518 </title></rect>
+<rect x="200" y="169" width="37.1" height="8" class="bd"><title>depois: 2132 </title></rect>
+<text x="514" y="170" class="gv">3518 → 2132</text>
+<text x="194" y="192" class="gl" text-anchor="end">60 s depois de abrir</text>
+<rect x="200" y="182" width="45.3" height="8" class="ba"><title>antes: 2600 </title></rect>
+<rect x="200" y="191" width="37.1" height="8" class="bd"><title>depois: 2132 </title></rect>
+<text x="514" y="192" class="gv">2600 → 2132</text>
+<text x="194" y="214" class="gl" text-anchor="end">75 s depois de abrir</text>
+<rect x="200" y="204" width="41.6" height="8" class="ba"><title>antes: 2390 </title></rect>
+<rect x="200" y="213" width="37.1" height="8" class="bd"><title>depois: 2132 </title></rect>
+<text x="514" y="214" class="gv">2390 → 2132</text>
+</svg><h4>Olhando para cada lado do alto (15 m, 5 km de distância), depois da cena assentada</h4><svg class="graf" viewBox="0 0 620 210" role="img" aria-label="chamadas de desenho por direção">
+<text x="0" y="14" class="gt">chamadas de desenho por direção</text>
+<text x="194" y="38" class="gl" text-anchor="end">0°</text>
+<rect x="200" y="28" width="0.1" height="8" class="ba"><title>antes: 3 </title></rect>
+<rect x="200" y="37" width="0.1" height="8" class="bd"><title>depois: 3 </title></rect>
+<text x="514" y="38" class="gv">3 → 3</text>
+<text x="194" y="60" class="gl" text-anchor="end">45°</text>
+<rect x="200" y="50" width="0.6" height="8" class="ba"><title>antes: 15 </title></rect>
+<rect x="200" y="59" width="0.6" height="8" class="bd"><title>depois: 15 </title></rect>
+<text x="514" y="60" class="gv">15 → 15</text>
+<text x="194" y="82" class="gl" text-anchor="end">90°</text>
+<rect x="200" y="72" width="19.8" height="8" class="ba"><title>antes: 492 </title></rect>
+<rect x="200" y="81" width="7.0" height="8" class="bd"><title>depois: 175 </title></rect>
+<text x="514" y="82" class="gv">492 → 175</text>
+<text x="194" y="104" class="gl" text-anchor="end">135°</text>
+<rect x="200" y="94" width="153.4" height="8" class="ba"><title>antes: 3814 </title></rect>
+<rect x="200" y="103" width="53.6" height="8" class="bd"><title>depois: 1334 </title></rect>
+<text x="514" y="104" class="gv">3814 → 1334</text>
+<text x="194" y="126" class="gl" text-anchor="end">180°</text>
+<rect x="200" y="116" width="310.0" height="8" class="ba"><title>antes: 7709 </title></rect>
+<rect x="200" y="125" width="86.5" height="8" class="bd"><title>depois: 2150 </title></rect>
+<text x="514" y="126" class="gv">7709 → 2150</text>
+<text x="194" y="148" class="gl" text-anchor="end">225°</text>
+<rect x="200" y="138" width="203.7" height="8" class="ba"><title>antes: 5065 </title></rect>
+<rect x="200" y="147" width="43.1" height="8" class="bd"><title>depois: 1071 </title></rect>
+<text x="514" y="148" class="gv">5065 → 1071</text>
+<text x="194" y="170" class="gl" text-anchor="end">270°</text>
+<rect x="200" y="160" width="56.2" height="8" class="ba"><title>antes: 1398 </title></rect>
+<rect x="200" y="169" width="9.7" height="8" class="bd"><title>depois: 242 </title></rect>
+<text x="514" y="170" class="gv">1398 → 242</text>
+<text x="194" y="192" class="gl" text-anchor="end">315°</text>
+<rect x="200" y="182" width="0.1" height="8" class="ba"><title>antes: 3 </title></rect>
+<rect x="200" y="191" width="0.2" height="8" class="bd"><title>depois: 4 </title></rect>
+<text x="514" y="192" class="gv">3 → 4</text>
+</svg><svg class="graf" viewBox="0 0 620 210" role="img" aria-label="triângulos por direção (milhares)">
+<text x="0" y="14" class="gt">triângulos por direção (milhares)</text>
+<text x="194" y="38" class="gl" text-anchor="end">0°</text>
+<rect x="200" y="28" width="31.6" height="8" class="ba"><title>antes: 208 </title></rect>
+<rect x="200" y="37" width="31.6" height="8" class="bd"><title>depois: 208 </title></rect>
+<text x="514" y="38" class="gv">208 → 208</text>
+<text x="194" y="60" class="gl" text-anchor="end">45°</text>
+<rect x="200" y="50" width="2.6" height="8" class="ba"><title>antes: 17 </title></rect>
+<rect x="200" y="59" width="2.6" height="8" class="bd"><title>depois: 17 </title></rect>
+<text x="514" y="60" class="gv">17 → 17</text>
+<text x="194" y="82" class="gl" text-anchor="end">90°</text>
+<rect x="200" y="72" width="32.4" height="8" class="ba"><title>antes: 213 </title></rect>
+<rect x="200" y="81" width="37.1" height="8" class="bd"><title>depois: 244 </title></rect>
+<text x="514" y="82" class="gv">213 → 244</text>
+<text x="194" y="104" class="gl" text-anchor="end">135°</text>
+<rect x="200" y="94" width="165.9" height="8" class="ba"><title>antes: 1091 </title></rect>
+<rect x="200" y="103" width="151.7" height="8" class="bd"><title>depois: 998 </title></rect>
+<text x="514" y="104" class="gv">1091 → 998</text>
+<text x="194" y="126" class="gl" text-anchor="end">180°</text>
+<rect x="200" y="116" width="310.0" height="8" class="ba"><title>antes: 2039 </title></rect>
+<rect x="200" y="125" width="305.3" height="8" class="bd"><title>depois: 2008 </title></rect>
+<text x="514" y="126" class="gv">2039 → 2008</text>
+<text x="194" y="148" class="gl" text-anchor="end">225°</text>
+<rect x="200" y="138" width="229.3" height="8" class="ba"><title>antes: 1508 </title></rect>
+<rect x="200" y="147" width="219.2" height="8" class="bd"><title>depois: 1442 </title></rect>
+<text x="514" y="148" class="gv">1508 → 1442</text>
+<text x="194" y="170" class="gl" text-anchor="end">270°</text>
+<rect x="200" y="160" width="98.7" height="8" class="ba"><title>antes: 649 </title></rect>
+<rect x="200" y="169" width="104.9" height="8" class="bd"><title>depois: 690 </title></rect>
+<text x="514" y="170" class="gv">649 → 690</text>
+<text x="194" y="192" class="gl" text-anchor="end">315°</text>
+<rect x="200" y="182" width="31.6" height="8" class="ba"><title>antes: 208 </title></rect>
+<rect x="200" y="191" width="31.8" height="8" class="bd"><title>depois: 209 </title></rect>
+<text x="514" y="192" class="gv">208 → 209</text>
+</svg>
+</section><section id="IF-sem-telhado"><h3>IF-mapa sem os telhados (interior à vista)</h3>
+<ul class="meta"><li><b>Antes</b>: 7220 objetos, 1555 paredes · importar 3215 ms · abrir o 3D 17924 ms · cena assentada em 26 s</li><li><b>Depois</b>: 7220 objetos, 1555 paredes · importar 3111 ms · abrir o 3D 11608 ms · cena assentada em 10 s</li></ul>
+<svg class="graf" viewBox="0 0 620 122" role="img" aria-label="fps por distância de renderização = plano de corte (olhando em volta do ponto alto)">
+<text x="0" y="14" class="gt">fps por distância de renderização = plano de corte (olhando em volta do ponto alto)</text>
+<text x="194" y="38" class="gl" text-anchor="end">5000 m</text>
+<rect x="200" y="28" width="133.3" height="8" class="ba"><title>antes: 8.6 </title></rect>
+<rect x="200" y="37" width="310.0" height="8" class="bd"><title>depois: 20 </title></rect>
+<text x="514" y="38" class="gv">8.6 → 20</text>
+<text x="194" y="60" class="gl" text-anchor="end">1000 m</text>
+<rect x="200" y="50" width="49.6" height="8" class="ba"><title>antes: 3.2 </title></rect>
+<rect x="200" y="59" width="310.0" height="8" class="bd"><title>depois: 20 </title></rect>
+<text x="514" y="60" class="gv">3.2 → 20</text>
+<text x="194" y="82" class="gl" text-anchor="end">300 m</text>
+<rect x="200" y="72" width="93.0" height="8" class="ba"><title>antes: 6 </title></rect>
+<rect x="200" y="81" width="103.8" height="8" class="bd"><title>depois: 6.7 </title></rect>
+<text x="514" y="82" class="gv">6 → 6.7</text>
+<text x="194" y="104" class="gl" text-anchor="end">100 m</text>
+<rect x="200" y="94" width="54.2" height="8" class="ba"><title>antes: 3.5 </title></rect>
+<rect x="200" y="103" width="310.0" height="8" class="bd"><title>depois: 20 </title></rect>
+<text x="514" y="104" class="gv">3.5 → 20</text>
+</svg>
+<svg class="graf" viewBox="0 0 620 122" role="img" aria-label="chamadas de desenho por quadro (média) por distância">
+<text x="0" y="14" class="gt">chamadas de desenho por quadro (média) por distância</text>
+<text x="194" y="38" class="gl" text-anchor="end">5000 m</text>
+<rect x="200" y="28" width="1.5" height="8" class="ba"><title>antes: 5 </title></rect>
+<rect x="200" y="37" width="59.1" height="8" class="bd"><title>depois: 200 </title></rect>
+<text x="514" y="38" class="gv">5 → 200</text>
+<text x="194" y="60" class="gl" text-anchor="end">1000 m</text>
+<rect x="200" y="50" width="192.7" height="8" class="ba"><title>antes: 652 </title></rect>
+<rect x="200" y="59" width="144.5" height="8" class="bd"><title>depois: 489 </title></rect>
+<text x="514" y="60" class="gv">652 → 489</text>
+<text x="194" y="82" class="gl" text-anchor="end">300 m</text>
+<rect x="200" y="72" width="287.8" height="8" class="ba"><title>antes: 974 </title></rect>
+<rect x="200" y="81" width="99.3" height="8" class="bd"><title>depois: 336 </title></rect>
+<text x="514" y="82" class="gv">974 → 336</text>
+<text x="194" y="104" class="gl" text-anchor="end">100 m</text>
+<rect x="200" y="94" width="310.0" height="8" class="ba"><title>antes: 1049 </title></rect>
+<rect x="200" y="103" width="66.2" height="8" class="bd"><title>depois: 224 </title></rect>
+<text x="514" y="104" class="gv">1049 → 224</text>
+</svg>
+<svg class="graf" viewBox="0 0 620 474" role="img" aria-label="fps: olhar em volta, andar, resoluções e qualidade">
+<text x="0" y="14" class="gt">fps: olhar em volta, andar, resoluções e qualidade</text>
+<text x="194" y="38" class="gl" text-anchor="end">res total · alto</text>
+<rect x="200" y="28" width="49.6" height="8" class="ba"><title>antes: 3.2 </title></rect>
+<rect x="200" y="37" width="155.0" height="8" class="bd"><title>depois: 10 </title></rect>
+<text x="514" y="38" class="gv">3.2 → 10</text>
+<text x="194" y="60" class="gl" text-anchor="end">res 800x500 · alto</text>
+<rect x="200" y="50" width="21.7" height="8" class="ba"><title>antes: 1.4 </title></rect>
+<rect x="200" y="59" width="77.5" height="8" class="bd"><title>depois: 5 </title></rect>
+<text x="514" y="60" class="gv">1.4 → 5</text>
+<text x="194" y="82" class="gl" text-anchor="end">res 500x300 · alto</text>
+<rect x="200" y="72" width="41.9" height="8" class="ba"><title>antes: 2.7 </title></rect>
+<rect x="200" y="81" width="310.0" height="8" class="bd"><title>depois: 20 </title></rect>
+<text x="514" y="82" class="gv">2.7 → 20</text>
+<text x="194" y="104" class="gl" text-anchor="end">qual texturas off · alto</text>
+<rect x="200" y="94" width="62.0" height="8" class="ba"><title>antes: 4 </title></rect>
+<rect x="200" y="103" width="186.0" height="8" class="bd"><title>depois: 12 </title></rect>
+<text x="514" y="104" class="gv">4 → 12</text>
+<text x="194" y="126" class="gl" text-anchor="end">qual sombras off · alto</text>
+<rect x="200" y="116" width="41.9" height="8" class="ba"><title>antes: 2.7 </title></rect>
+<rect x="200" y="125" width="133.3" height="8" class="bd"><title>depois: 8.6 </title></rect>
+<text x="514" y="126" class="gv">2.7 → 8.6</text>
+<text x="194" y="148" class="gl" text-anchor="end">qual sombras media · alto</text>
+<rect x="200" y="138" width="62.0" height="8" class="ba"><title>antes: 4 </title></rect>
+<rect x="200" y="147" width="232.5" height="8" class="bd"><title>depois: 15 </title></rect>
+<text x="514" y="148" class="gv">4 → 15</text>
+<text x="194" y="170" class="gl" text-anchor="end">faces FrontSide · alto</text>
+<rect x="200" y="160" width="15.5" height="8" class="ba"><title>antes: 1 </title></rect>
+<rect x="200" y="169" width="310.0" height="8" class="bd"><title>depois: 20 </title></rect>
+<text x="514" y="170" class="gv">1 → 20</text>
+<text x="194" y="192" class="gl" text-anchor="end">faces DoubleSide · alto</text>
+<rect x="200" y="182" width="85.2" height="8" class="ba"><title>antes: 5.5 </title></rect>
+<rect x="200" y="191" width="310.0" height="8" class="bd"><title>depois: 20 </title></rect>
+<text x="514" y="192" class="gv">5.5 → 20</text>
+<text x="194" y="214" class="gl" text-anchor="end">olhar alto d300</text>
+<rect x="200" y="204" width="54.2" height="8" class="ba"><title>antes: 3.5 </title></rect>
+<rect x="200" y="213" width="85.2" height="8" class="bd"><title>depois: 5.5 </title></rect>
+<text x="514" y="214" class="gv">3.5 → 5.5</text>
+<text x="194" y="236" class="gl" text-anchor="end">olhar corredor d300</text>
+<rect x="200" y="226" width="46.5" height="8" class="ba"><title>antes: 3 </title></rect>
+<rect x="200" y="235" width="103.8" height="8" class="bd"><title>depois: 6.7 </title></rect>
+<text x="514" y="236" class="gv">3 → 6.7</text>
+<text x="194" y="258" class="gl" text-anchor="end">olhar laboratorio d300</text>
+<rect x="200" y="248" width="37.2" height="8" class="ba"><title>antes: 2.4 </title></rect>
+<rect x="200" y="257" width="103.8" height="8" class="bd"><title>depois: 6.7 </title></rect>
+<text x="514" y="258" class="gv">2.4 → 6.7</text>
+<text x="194" y="280" class="gl" text-anchor="end">olhar longe d300</text>
+<rect x="200" y="270" width="85.2" height="8" class="ba"><title>antes: 5.5 </title></rect>
+<rect x="200" y="279" width="310.0" height="8" class="bd"><title>depois: 20 </title></rect>
+<text x="514" y="280" class="gv">5.5 → 20</text>
+<text x="194" y="302" class="gl" text-anchor="end">andar externo d300</text>
+<rect x="200" y="292" width="49.6" height="8" class="ba"><title>antes: 3.2 </title></rect>
+<rect x="200" y="301" width="71.3" height="8" class="bd"><title>depois: 4.6 </title></rect>
+<text x="514" y="302" class="gv">3.2 → 4.6</text>
+<text x="194" y="324" class="gl" text-anchor="end">andar interno d300</text>
+<rect x="200" y="314" width="37.2" height="8" class="ba"><title>antes: 2.4 </title></rect>
+<rect x="200" y="323" width="71.3" height="8" class="bd"><title>depois: 4.6 </title></rect>
+<text x="514" y="324" class="gv">2.4 → 4.6</text>
+<text x="194" y="346" class="gl" text-anchor="end">andar alto d300</text>
+<rect x="200" y="336" width="57.4" height="8" class="ba"><title>antes: 3.7 </title></rect>
+<rect x="200" y="345" width="310.0" height="8" class="bd"><title>depois: 20 </title></rect>
+<text x="514" y="346" class="gv">3.7 → 20</text>
+<text x="194" y="368" class="gl" text-anchor="end">qual texturas on · alto</text>
+<rect x="200" y="367" width="310.0" height="8" class="bd"><title>depois: 20 </title></rect>
+<text x="514" y="368" class="gv">– → 20</text>
+<text x="194" y="390" class="gl" text-anchor="end">qualint sombras off · laborato</text>
+<rect x="200" y="389" width="27.9" height="8" class="bd"><title>depois: 1.8 </title></rect>
+<text x="514" y="390" class="gv">– → 1.8</text>
+<text x="194" y="412" class="gl" text-anchor="end">qualint sombras media · labora</text>
+<rect x="200" y="411" width="45.0" height="8" class="bd"><title>depois: 2.9 </title></rect>
+<text x="514" y="412" class="gv">– → 2.9</text>
+<text x="194" y="434" class="gl" text-anchor="end">qualint texturas off · laborat</text>
+<rect x="200" y="433" width="103.8" height="8" class="bd"><title>depois: 6.7 </title></rect>
+<text x="514" y="434" class="gv">– → 6.7</text>
+<text x="194" y="456" class="gl" text-anchor="end">qualint texturas on · laborato</text>
+<rect x="200" y="455" width="71.3" height="8" class="bd"><title>depois: 4.6 </title></rect>
+<text x="514" y="456" class="gv">– → 4.6</text>
+</svg>
+<div class="rol"><table><tr><th>Teste</th><th colspan="2">fps (antes → depois)</th><th colspan="2">pior 10 %</th><th colspan="2">maior quadro (ms)</th><th colspan="2">chamadas</th><th colspan="2">triângulos</th></tr><tr><td>dist 5000 @alto</td><td>8.6</td><td class="bom">20</td><td>0.2</td><td class="bom">3.2</td><td>6166</td><td class="bom">583</td><td>5</td><td class="ruim">200</td><td>81.507</td><td class="ruim">219.268</td></tr><tr><td>dist 1000 @alto</td><td>3.2</td><td class="bom">20</td><td>1.1</td><td class="bom">4.3</td><td>1067</td><td class="ruim">4900</td><td>652</td><td class="bom">489</td><td>262.675</td><td>247.874</td></tr><tr><td>dist 300 @alto</td><td>6</td><td class="bom">6.7</td><td>1.5</td><td class="bom">2.7</td><td>6950</td><td class="bom">433</td><td>974</td><td class="bom">336</td><td>377.880</td><td>354.857</td></tr><tr><td>dist 100 @alto</td><td>3.5</td><td class="bom">20</td><td>1</td><td class="bom">6.7</td><td>983</td><td class="bom">400</td><td>1049</td><td class="bom">224</td><td>190.496</td><td class="ruim">249.042</td></tr><tr><td>res total @alto</td><td>3.2</td><td class="bom">10</td><td>1.2</td><td class="bom">8.6</td><td>867</td><td class="ruim">4917</td><td>1669</td><td class="bom">36</td><td>466.437</td><td class="bom">55.154</td></tr><tr><td>res 800x500 @alto</td><td>1.4</td><td class="bom">5</td><td>0.6</td><td class="bom">2.6</td><td>1700</td><td class="bom">700</td><td>1016</td><td class="bom">391</td><td>218.474</td><td class="ruim">376.733</td></tr><tr><td>res 500x300 @alto</td><td>2.7</td><td class="bom">20</td><td>1.4</td><td class="bom">4.3</td><td>933</td><td class="bom">317</td><td>986</td><td class="bom">259</td><td>348.745</td><td class="bom">252.272</td></tr><tr><td>qual texturas off @alto ¹</td><td>4</td><td class="bom">12</td><td>1.4</td><td class="bom">3.8</td><td>783</td><td class="bom">517</td><td>768</td><td class="bom">465</td><td>203.662</td><td class="ruim">280.701</td></tr><tr><td>qual sombras off @alto ¹</td><td>2.7</td><td class="bom">8.6</td><td>0.4</td><td class="bom">2.6</td><td>2617</td><td class="bom">650</td><td>1349</td><td class="bom">361</td><td>235.478</td><td class="bom">214.537</td></tr><tr><td>qual sombras media @alto ¹</td><td>4</td><td class="bom">15</td><td>1</td><td class="bom">1.7</td><td>1383</td><td class="bom">1067</td><td>733</td><td class="bom">342</td><td>151.192</td><td>143.261</td></tr><tr><td>faces FrontSide @alto</td><td>1</td><td class="bom">20</td><td>0.5</td><td class="bom">4</td><td>1933</td><td class="bom">300</td><td>1875</td><td class="bom">249</td><td>324.037</td><td class="bom">251.380</td></tr><tr><td>faces DoubleSide @alto</td><td>5.5</td><td class="bom">20</td><td>1.5</td><td class="bom">5</td><td>717</td><td class="bom">250</td><td>437</td><td class="bom">300</td><td>214.673</td><td class="ruim">282.460</td></tr><tr><td>olhar alto d300</td><td>3.5</td><td class="bom">5.5</td><td>1.3</td><td class="bom">2.1</td><td>1033</td><td class="bom">717</td><td>877</td><td class="bom">375</td><td>230.814</td><td class="ruim">442.764</td></tr><tr><td>olhar corredor d300</td><td>3</td><td class="bom">6.7</td><td>2.4</td><td class="bom">4.6</td><td>483</td><td class="bom">267</td><td>646</td><td class="bom">225</td><td>225.443</td><td class="ruim">300.727</td></tr><tr><td>olhar laboratorio d300</td><td>2.4</td><td class="bom">6.7</td><td>1.5</td><td class="bom">3.2</td><td>1000</td><td class="bom">467</td><td>1</td><td class="ruim">519</td><td>2</td><td class="ruim">447.637</td></tr><tr><td>olhar longe d300</td><td>5.5</td><td class="bom">20</td><td>2.4</td><td class="bom">6.7</td><td>633</td><td class="bom">500</td><td>645</td><td class="bom">237</td><td>330.821</td><td class="bom">178.084</td></tr><tr><td>andar externo d300</td><td>3.2</td><td class="bom">4.6</td><td>1.5</td><td class="bom">2.7</td><td>850</td><td class="ruim">1150</td><td>835</td><td class="bom">506</td><td>625.022</td><td class="bom">516.920</td></tr><tr><td>andar interno d300</td><td>2.4</td><td class="bom">4.6</td><td>1.5</td><td class="bom">2.7</td><td>1317</td><td class="bom">550</td><td>1349</td><td class="bom">737</td><td>484.639</td><td>476.070</td></tr><tr><td>andar alto d300</td><td>3.7</td><td class="bom">20</td><td>2</td><td class="bom">5.5</td><td>800</td><td class="ruim">1217</td><td>400</td><td class="bom">146</td><td>380.326</td><td class="bom">179.567</td></tr><tr><td>qual texturas on @alto ¹</td><td>–</td><td>20</td><td>–</td><td>4</td><td>–</td><td>4500</td><td>–</td><td>594</td><td>–</td><td>268.905</td></tr><tr><td>qualint sombras off @laboratorio ¹</td><td>–</td><td>1.8</td><td>–</td><td>0.9</td><td>–</td><td>1117</td><td>–</td><td>1</td><td>–</td><td>2</td></tr><tr><td>qualint sombras media @laboratorio ¹</td><td>–</td><td>2.9</td><td>–</td><td>1.1</td><td>–</td><td>883</td><td>–</td><td>1</td><td>–</td><td>2</td></tr><tr><td>qualint texturas off @laboratorio ¹</td><td>–</td><td>6.7</td><td>–</td><td>3.2</td><td>–</td><td>5667</td><td>–</td><td>139</td><td>–</td><td>86.782</td></tr><tr><td>qualint texturas on @laboratorio ¹</td><td>–</td><td>4.6</td><td>–</td><td>1.8</td><td>–</td><td>817</td><td>–</td><td>1004</td><td>–</td><td>359.556</td></tr></table></div><p class="nota">¹ medido depois da 1ª leva (o teste de qualidade não foi repetido na 2ª: religar sombras/vidro/low poly remonta a cena e o navegador de teste fica sem memória).</p>
+<h4>Interagir e abrir janelas</h4><div class="rol"><table><tr><th>Ação</th><th>duração (ms)</th><th>maior quadro (ms)</th><th>quadros longos</th></tr><tr><td>abrir Configurações 3D</td><td>4380 → 2229</td><td>300 → 200</td><td>34 → 10</td></tr><tr><td>fechar Configurações 3D</td><td>39 → 30</td><td>583 → 67</td><td>7 → 3</td></tr><tr><td>rolar Configurações 3D</td><td>3943 → 1562</td><td>217 → 67</td><td>53 → 4</td></tr><tr><td>E no objeto mais perto</td><td>51 → 14</td><td>217 → 50</td><td>14 → 0</td></tr><tr><td>abrir Planta e voltar ao 3D</td><td>– → 11852</td><td>– → 4383</td><td>– → 18</td></tr></table></div>
+<div class="figs"><figure><img loading="lazy" src="img/IF-sem-telhado-antes-dist-5000.jpg" alt="distância 5000 m"><figcaption>distância 5000 m — antes</figcaption></figure><figure><img loading="lazy" src="img/IF-sem-telhado-depois-dist-5000.jpg" alt="distância 5000 m"><figcaption>distância 5000 m — depois</figcaption></figure><figure><img loading="lazy" src="img/IF-sem-telhado-antes-dist-300.jpg" alt="distância 300 m"><figcaption>distância 300 m — antes</figcaption></figure><figure><img loading="lazy" src="img/IF-sem-telhado-depois-dist-300.jpg" alt="distância 300 m"><figcaption>distância 300 m — depois</figcaption></figure><figure><img loading="lazy" src="img/IF-sem-telhado-antes-olhar-alto-300.jpg" alt="olhar em volta, alto"><figcaption>olhar em volta, alto — antes</figcaption></figure><figure><img loading="lazy" src="img/IF-sem-telhado-depois-olhar-alto-300.jpg" alt="olhar em volta, alto"><figcaption>olhar em volta, alto — depois</figcaption></figure><figure><img loading="lazy" src="img/IF-sem-telhado-antes-andar-externo-300.jpg" alt="andando por fora"><figcaption>andando por fora — antes</figcaption></figure><figure><img loading="lazy" src="img/IF-sem-telhado-depois-andar-externo-300.jpg" alt="andando por fora"><figcaption>andando por fora — depois</figcaption></figure><figure><img loading="lazy" src="img/IF-sem-telhado-antes-andar-interno-300.jpg" alt="andando por dentro"><figcaption>andando por dentro — antes</figcaption></figure><figure><img loading="lazy" src="img/IF-sem-telhado-depois-andar-interno-300.jpg" alt="andando por dentro"><figcaption>andando por dentro — depois</figcaption></figure><figure><img loading="lazy" src="img/IF-sem-telhado-antes-faces-front.jpg" alt="só FrontSide"><figcaption>só FrontSide — antes</figcaption></figure><figure><img loading="lazy" src="img/IF-sem-telhado-depois-faces-front.jpg" alt="só FrontSide"><figcaption>só FrontSide — depois</figcaption></figure></div>
+</section><section id="predio-unico"><h3>Um bloco de 2 andares (referência)</h3>
+<ul class="meta"><li><b>Antes</b>: 332 objetos, 44 paredes · importar 1212 ms · abrir o 3D 8150 ms · cena assentada em 6 s</li><li><b>Depois</b>: 332 objetos, 44 paredes · importar 1032 ms · abrir o 3D 7553 ms · cena assentada em 6 s</li></ul>
+<svg class="graf" viewBox="0 0 620 122" role="img" aria-label="fps por distância de renderização = plano de corte (olhando em volta do ponto alto)">
+<text x="0" y="14" class="gt">fps por distância de renderização = plano de corte (olhando em volta do ponto alto)</text>
+<text x="194" y="38" class="gl" text-anchor="end">5000 m</text>
+<rect x="200" y="28" width="309.0" height="8" class="ba"><title>antes: 29.9 </title></rect>
+<rect x="200" y="37" width="309.0" height="8" class="bd"><title>depois: 29.9 </title></rect>
+<text x="514" y="38" class="gv">29.9 → 29.9</text>
+<text x="194" y="60" class="gl" text-anchor="end">1000 m</text>
+<rect x="200" y="50" width="309.0" height="8" class="ba"><title>antes: 29.9 </title></rect>
+<rect x="200" y="59" width="309.0" height="8" class="bd"><title>depois: 29.9 </title></rect>
+<text x="514" y="60" class="gv">29.9 → 29.9</text>
+<text x="194" y="82" class="gl" text-anchor="end">300 m</text>
+<rect x="200" y="72" width="206.7" height="8" class="ba"><title>antes: 20 </title></rect>
+<rect x="200" y="81" width="309.0" height="8" class="bd"><title>depois: 29.9 </title></rect>
+<text x="514" y="82" class="gv">20 → 29.9</text>
+<text x="194" y="104" class="gl" text-anchor="end">100 m</text>
+<rect x="200" y="94" width="309.0" height="8" class="ba"><title>antes: 29.9 </title></rect>
+<rect x="200" y="103" width="310.0" height="8" class="bd"><title>depois: 30 </title></rect>
+<text x="514" y="104" class="gv">29.9 → 30</text>
+</svg>
+<svg class="graf" viewBox="0 0 620 122" role="img" aria-label="chamadas de desenho por quadro (média) por distância">
+<text x="0" y="14" class="gt">chamadas de desenho por quadro (média) por distância</text>
+<text x="194" y="38" class="gl" text-anchor="end">5000 m</text>
+<rect x="200" y="28" width="271.8" height="8" class="ba"><title>antes: 128 </title></rect>
+<rect x="200" y="37" width="310.0" height="8" class="bd"><title>depois: 146 </title></rect>
+<text x="514" y="38" class="gv">128 → 146</text>
+<text x="194" y="60" class="gl" text-anchor="end">1000 m</text>
+<rect x="200" y="50" width="231.4" height="8" class="ba"><title>antes: 109 </title></rect>
+<rect x="200" y="59" width="290.9" height="8" class="bd"><title>depois: 137 </title></rect>
+<text x="514" y="60" class="gv">109 → 137</text>
+<text x="194" y="82" class="gl" text-anchor="end">300 m</text>
+<rect x="200" y="72" width="252.7" height="8" class="ba"><title>antes: 119 </title></rect>
+<rect x="200" y="81" width="254.8" height="8" class="bd"><title>depois: 120 </title></rect>
+<text x="514" y="82" class="gv">119 → 120</text>
+<text x="194" y="104" class="gl" text-anchor="end">100 m</text>
+<rect x="200" y="94" width="239.9" height="8" class="ba"><title>antes: 113 </title></rect>
+<rect x="200" y="103" width="231.4" height="8" class="bd"><title>depois: 109 </title></rect>
+<text x="514" y="104" class="gv">113 → 109</text>
+</svg>
+<svg class="graf" viewBox="0 0 620 430" role="img" aria-label="fps: olhar em volta, andar, resoluções e qualidade">
+<text x="0" y="14" class="gt">fps: olhar em volta, andar, resoluções e qualidade</text>
+<text x="194" y="38" class="gl" text-anchor="end">res total · alto</text>
+<rect x="200" y="28" width="38.8" height="8" class="ba"><title>antes: 7.5 </title></rect>
+<rect x="200" y="37" width="38.8" height="8" class="bd"><title>depois: 7.5 </title></rect>
+<text x="514" y="38" class="gv">7.5 → 7.5</text>
+<text x="194" y="60" class="gl" text-anchor="end">res 800x500 · alto</text>
+<rect x="200" y="50" width="62.1" height="8" class="ba"><title>antes: 12 </title></rect>
+<rect x="200" y="59" width="103.5" height="8" class="bd"><title>depois: 20 </title></rect>
+<text x="514" y="60" class="gv">12 → 20</text>
+<text x="194" y="82" class="gl" text-anchor="end">res 500x300 · alto</text>
+<rect x="200" y="72" width="103.5" height="8" class="ba"><title>antes: 20 </title></rect>
+<rect x="200" y="81" width="154.7" height="8" class="bd"><title>depois: 29.9 </title></rect>
+<text x="514" y="82" class="gv">20 → 29.9</text>
+<text x="194" y="104" class="gl" text-anchor="end">qual texturas off · alto</text>
+<rect x="200" y="94" width="154.7" height="8" class="ba"><title>antes: 29.9 </title></rect>
+<rect x="200" y="103" width="155.3" height="8" class="bd"><title>depois: 30 </title></rect>
+<text x="514" y="104" class="gv">29.9 → 30</text>
+<text x="194" y="126" class="gl" text-anchor="end">qual texturas on · alto</text>
+<rect x="200" y="116" width="154.7" height="8" class="ba"><title>antes: 29.9 </title></rect>
+<rect x="200" y="125" width="155.3" height="8" class="bd"><title>depois: 30 </title></rect>
+<text x="514" y="126" class="gv">29.9 → 30</text>
+<text x="194" y="148" class="gl" text-anchor="end">qual sombras off · alto</text>
+<rect x="200" y="138" width="155.3" height="8" class="ba"><title>antes: 30 </title></rect>
+<rect x="200" y="147" width="310.0" height="8" class="bd"><title>depois: 59.9 </title></rect>
+<text x="514" y="148" class="gv">30 → 59.9</text>
+<text x="194" y="170" class="gl" text-anchor="end">qual sombras media · alto</text>
+<rect x="200" y="160" width="154.7" height="8" class="ba"><title>antes: 29.9 </title></rect>
+<rect x="200" y="169" width="155.3" height="8" class="bd"><title>depois: 30 </title></rect>
+<text x="514" y="170" class="gv">29.9 → 30</text>
+<text x="194" y="192" class="gl" text-anchor="end">qualint sombras off · sala</text>
+<rect x="200" y="182" width="38.8" height="8" class="ba"><title>antes: 7.5 </title></rect>
+<rect x="200" y="191" width="51.8" height="8" class="bd"><title>depois: 10 </title></rect>
+<text x="514" y="192" class="gv">7.5 → 10</text>
+<text x="194" y="214" class="gl" text-anchor="end">qualint sombras media · sala</text>
+<rect x="200" y="204" width="34.7" height="8" class="ba"><title>antes: 6.7 </title></rect>
+<rect x="200" y="213" width="44.5" height="8" class="bd"><title>depois: 8.6 </title></rect>
+<text x="514" y="214" class="gv">6.7 → 8.6</text>
+<text x="194" y="236" class="gl" text-anchor="end">qualint texturas off · sala</text>
+<rect x="200" y="226" width="62.1" height="8" class="ba"><title>antes: 12 </title></rect>
+<rect x="200" y="235" width="103.5" height="8" class="bd"><title>depois: 20 </title></rect>
+<text x="514" y="236" class="gv">12 → 20</text>
+<text x="194" y="258" class="gl" text-anchor="end">qualint texturas on · sala</text>
+<rect x="200" y="248" width="31.1" height="8" class="ba"><title>antes: 6 </title></rect>
+<rect x="200" y="257" width="44.5" height="8" class="bd"><title>depois: 8.6 </title></rect>
+<text x="514" y="258" class="gv">6 → 8.6</text>
+<text x="194" y="280" class="gl" text-anchor="end">faces FrontSide · alto</text>
+<rect x="200" y="270" width="154.7" height="8" class="ba"><title>antes: 29.9 </title></rect>
+<rect x="200" y="279" width="154.7" height="8" class="bd"><title>depois: 29.9 </title></rect>
+<text x="514" y="280" class="gv">29.9 → 29.9</text>
+<text x="194" y="302" class="gl" text-anchor="end">faces DoubleSide · alto</text>
+<rect x="200" y="292" width="154.7" height="8" class="ba"><title>antes: 29.9 </title></rect>
+<rect x="200" y="301" width="155.3" height="8" class="bd"><title>depois: 30 </title></rect>
+<text x="514" y="302" class="gv">29.9 → 30</text>
+<text x="194" y="324" class="gl" text-anchor="end">olhar alto d300</text>
+<rect x="200" y="314" width="103.5" height="8" class="ba"><title>antes: 20 </title></rect>
+<rect x="200" y="323" width="154.7" height="8" class="bd"><title>depois: 29.9 </title></rect>
+<text x="514" y="324" class="gv">20 → 29.9</text>
+<text x="194" y="346" class="gl" text-anchor="end">olhar sala d300</text>
+<rect x="200" y="336" width="34.7" height="8" class="ba"><title>antes: 6.7 </title></rect>
+<rect x="200" y="345" width="51.8" height="8" class="bd"><title>depois: 10 </title></rect>
+<text x="514" y="346" class="gv">6.7 → 10</text>
+<text x="194" y="368" class="gl" text-anchor="end">olhar fora d300</text>
+<rect x="200" y="358" width="77.6" height="8" class="ba"><title>antes: 15 </title></rect>
+<rect x="200" y="367" width="154.7" height="8" class="bd"><title>depois: 29.9 </title></rect>
+<text x="514" y="368" class="gv">15 → 29.9</text>
+<text x="194" y="390" class="gl" text-anchor="end">andar externo d300</text>
+<rect x="200" y="380" width="62.1" height="8" class="ba"><title>antes: 12 </title></rect>
+<rect x="200" y="389" width="154.7" height="8" class="bd"><title>depois: 29.9 </title></rect>
+<text x="514" y="390" class="gv">12 → 29.9</text>
+<text x="194" y="412" class="gl" text-anchor="end">andar interno d300</text>
+<rect x="200" y="402" width="23.8" height="8" class="ba"><title>antes: 4.6 </title></rect>
+<rect x="200" y="411" width="44.5" height="8" class="bd"><title>depois: 8.6 </title></rect>
+<text x="514" y="412" class="gv">4.6 → 8.6</text>
+</svg>
+<div class="rol"><table><tr><th>Teste</th><th colspan="2">fps (antes → depois)</th><th colspan="2">pior 10 %</th><th colspan="2">maior quadro (ms)</th><th colspan="2">chamadas</th><th colspan="2">triângulos</th></tr><tr><td>dist 5000 @alto</td><td>29.9</td><td>29.9</td><td>10</td><td class="bom">12</td><td>150</td><td class="bom">117</td><td>128</td><td class="ruim">146</td><td>74.388</td><td class="ruim">82.456</td></tr><tr><td>dist 1000 @alto</td><td>29.9</td><td>29.9</td><td>8.6</td><td class="bom">12</td><td>167</td><td class="bom">117</td><td>109</td><td class="ruim">137</td><td>65.664</td><td class="ruim">76.929</td></tr><tr><td>dist 300 @alto</td><td>20</td><td class="bom">29.9</td><td>8.6</td><td class="bom">10</td><td>183</td><td class="bom">150</td><td>119</td><td>120</td><td>69.379</td><td>72.322</td></tr><tr><td>dist 100 @alto</td><td>29.9</td><td>30</td><td>8.6</td><td class="bom">12</td><td>150</td><td class="bom">133</td><td>113</td><td>109</td><td>69.304</td><td>66.166</td></tr><tr><td>res total @alto</td><td>7.5</td><td>7.5</td><td>3.5</td><td class="bom">4.6</td><td>383</td><td class="bom">267</td><td>203</td><td>202</td><td>111.010</td><td>108.868</td></tr><tr><td>res 800x500 @alto</td><td>12</td><td class="bom">20</td><td>5.5</td><td class="ruim">5</td><td>267</td><td>250</td><td>132</td><td class="bom">112</td><td>76.180</td><td>70.956</td></tr><tr><td>res 500x300 @alto</td><td>20</td><td class="bom">29.9</td><td>10</td><td class="bom">12</td><td>183</td><td class="bom">133</td><td>130</td><td class="bom">119</td><td>76.133</td><td class="bom">68.705</td></tr><tr><td>qual texturas off @alto</td><td>29.9</td><td>30</td><td>12</td><td class="bom">15</td><td>567</td><td class="bom">100</td><td>87</td><td class="ruim">139</td><td>57.881</td><td class="ruim">78.195</td></tr><tr><td>qual texturas on @alto</td><td>29.9</td><td>30</td><td>10</td><td class="bom">12</td><td>433</td><td class="bom">133</td><td>93</td><td class="ruim">138</td><td>57.057</td><td class="ruim">76.616</td></tr><tr><td>qual sombras off @alto</td><td>30</td><td class="bom">59.9</td><td>10</td><td class="bom">15</td><td>167</td><td class="ruim">217</td><td>106</td><td>113</td><td>65.882</td><td>67.068</td></tr><tr><td>qual sombras media @alto</td><td>29.9</td><td>30</td><td>8.6</td><td class="bom">12</td><td>167</td><td class="bom">117</td><td>118</td><td>125</td><td>69.486</td><td>72.188</td></tr><tr><td>qualint sombras off @sala</td><td>7.5</td><td class="bom">10</td><td>6</td><td class="bom">8.6</td><td>183</td><td class="ruim">283</td><td>74</td><td>75</td><td>153.536</td><td>153.515</td></tr><tr><td>qualint sombras media @sala</td><td>6.7</td><td class="bom">8.6</td><td>6</td><td class="bom">6.7</td><td>183</td><td>183</td><td>73</td><td>75</td><td>153.245</td><td>153.725</td></tr><tr><td>qualint texturas off @sala</td><td>12</td><td class="bom">20</td><td>10</td><td class="bom">12</td><td>150</td><td class="bom">117</td><td>55</td><td class="ruim">73</td><td>150.170</td><td>153.226</td></tr><tr><td>qualint texturas on @sala</td><td>6</td><td class="bom">8.6</td><td>5</td><td class="bom">7.5</td><td>200</td><td class="ruim">300</td><td>73</td><td>72</td><td>153.453</td><td>152.983</td></tr><tr><td>faces FrontSide @alto</td><td>29.9</td><td>29.9</td><td>8.6</td><td class="bom">10</td><td>217</td><td>233</td><td>102</td><td class="ruim">134</td><td>61.979</td><td class="ruim">77.235</td></tr><tr><td>faces DoubleSide @alto</td><td>29.9</td><td>30</td><td>8.6</td><td class="bom">12</td><td>167</td><td class="ruim">217</td><td>115</td><td>123</td><td>68.334</td><td>73.760</td></tr><tr><td>olhar alto d300</td><td>20</td><td class="bom">29.9</td><td>7.5</td><td class="bom">10</td><td>200</td><td class="bom">150</td><td>114</td><td class="ruim">124</td><td>69.925</td><td>73.085</td></tr><tr><td>olhar sala d300</td><td>6.7</td><td class="bom">10</td><td>5</td><td class="bom">7.5</td><td>200</td><td class="ruim">250</td><td>72</td><td>74</td><td>152.782</td><td>153.342</td></tr><tr><td>olhar fora d300</td><td>15</td><td class="bom">29.9</td><td>6</td><td class="bom">12</td><td>317</td><td class="bom">233</td><td>129</td><td>131</td><td>91.497</td><td>88.657</td></tr><tr><td>andar externo d300</td><td>12</td><td class="bom">29.9</td><td>6</td><td class="bom">15</td><td>700</td><td class="bom">250</td><td>107</td><td>101</td><td>90.895</td><td>87.844</td></tr><tr><td>andar interno d300</td><td>4.6</td><td class="bom">8.6</td><td>2.9</td><td class="bom">7.5</td><td>667</td><td class="bom">350</td><td>209</td><td>206</td><td>177.557</td><td class="bom">161.104</td></tr></table></div>
+<h4>Interagir e abrir janelas</h4><div class="rol"><table><tr><th>Ação</th><th>duração (ms)</th><th>maior quadro (ms)</th><th>quadros longos</th></tr><tr><td>abrir Configurações 3D</td><td>3708 → 2015</td><td>350 → 217</td><td>29 → 8</td></tr><tr><td>fechar Configurações 3D</td><td>40 → 29</td><td>83 → 33</td><td>5 → 0</td></tr><tr><td>rolar Configurações 3D</td><td>2250 → 1408</td><td>300 → 67</td><td>14 → 1</td></tr><tr><td>E no objeto mais perto</td><td>4 → 2</td><td>167 → 67</td><td>12 → 1</td></tr><tr><td>abrir Planta e voltar ao 3D</td><td>2567 → 1492</td><td>617 → 233</td><td>13 → 6</td></tr></table></div>
+<div class="figs"><figure><img loading="lazy" src="img/predio-unico-antes-dist-5000.jpg" alt="distância 5000 m"><figcaption>distância 5000 m — antes</figcaption></figure><figure><img loading="lazy" src="img/predio-unico-depois-dist-5000.jpg" alt="distância 5000 m"><figcaption>distância 5000 m — depois</figcaption></figure><figure><img loading="lazy" src="img/predio-unico-antes-dist-300.jpg" alt="distância 300 m"><figcaption>distância 300 m — antes</figcaption></figure><figure><img loading="lazy" src="img/predio-unico-depois-dist-300.jpg" alt="distância 300 m"><figcaption>distância 300 m — depois</figcaption></figure><figure><img loading="lazy" src="img/predio-unico-antes-olhar-alto-300.jpg" alt="olhar em volta, alto"><figcaption>olhar em volta, alto — antes</figcaption></figure><figure><img loading="lazy" src="img/predio-unico-depois-olhar-alto-300.jpg" alt="olhar em volta, alto"><figcaption>olhar em volta, alto — depois</figcaption></figure><figure><img loading="lazy" src="img/predio-unico-antes-olhar-sala-300.jpg" alt="olhar em volta, dentro"><figcaption>olhar em volta, dentro — antes</figcaption></figure><figure><img loading="lazy" src="img/predio-unico-depois-olhar-sala-300.jpg" alt="olhar em volta, dentro"><figcaption>olhar em volta, dentro — depois</figcaption></figure><figure><img loading="lazy" src="img/predio-unico-antes-andar-externo-300.jpg" alt="andando por fora"><figcaption>andando por fora — antes</figcaption></figure><figure><img loading="lazy" src="img/predio-unico-depois-andar-externo-300.jpg" alt="andando por fora"><figcaption>andando por fora — depois</figcaption></figure><figure><img loading="lazy" src="img/predio-unico-antes-andar-interno-300.jpg" alt="andando por dentro"><figcaption>andando por dentro — antes</figcaption></figure><figure><img loading="lazy" src="img/predio-unico-depois-andar-interno-300.jpg" alt="andando por dentro"><figcaption>andando por dentro — depois</figcaption></figure></div>
+</section><section id="predios-repetidos"><h3>O mesmo bloco repetido 12 vezes</h3>
+<ul class="meta"><li><b>Antes</b>: 3984 objetos, 528 paredes · importar 1638 ms · abrir o 3D 13117 ms · cena assentada em 87 s</li><li><b>Depois</b>: 3984 objetos, 528 paredes · importar 1071 ms · abrir o 3D 7621 ms · cena assentada em 39 s</li></ul>
+<svg class="graf" viewBox="0 0 620 122" role="img" aria-label="fps por distância de renderização = plano de corte (olhando em volta do ponto alto)">
+<text x="0" y="14" class="gt">fps por distância de renderização = plano de corte (olhando em volta do ponto alto)</text>
+<text x="194" y="38" class="gl" text-anchor="end">5000 m</text>
+<rect x="200" y="28" width="206.7" height="8" class="ba"><title>antes: 20 </title></rect>
+<rect x="200" y="37" width="309.0" height="8" class="bd"><title>depois: 29.9 </title></rect>
+<text x="514" y="38" class="gv">20 → 29.9</text>
+<text x="194" y="60" class="gl" text-anchor="end">1000 m</text>
+<rect x="200" y="50" width="206.7" height="8" class="ba"><title>antes: 20 </title></rect>
+<rect x="200" y="59" width="310.0" height="8" class="bd"><title>depois: 30 </title></rect>
+<text x="514" y="60" class="gv">20 → 30</text>
+<text x="194" y="82" class="gl" text-anchor="end">300 m</text>
+<rect x="200" y="72" width="14.5" height="8" class="ba"><title>antes: 1.4 </title></rect>
+<rect x="200" y="81" width="310.0" height="8" class="bd"><title>depois: 30 </title></rect>
+<text x="514" y="82" class="gv">1.4 → 30</text>
+<text x="194" y="104" class="gl" text-anchor="end">100 m</text>
+<rect x="200" y="94" width="88.9" height="8" class="ba"><title>antes: 8.6 </title></rect>
+<rect x="200" y="103" width="310.0" height="8" class="bd"><title>depois: 30 </title></rect>
+<text x="514" y="104" class="gv">8.6 → 30</text>
+</svg>
+<svg class="graf" viewBox="0 0 620 122" role="img" aria-label="chamadas de desenho por quadro (média) por distância">
+<text x="0" y="14" class="gt">chamadas de desenho por quadro (média) por distância</text>
+<text x="194" y="38" class="gl" text-anchor="end">5000 m</text>
+<rect x="200" y="28" width="53.5" height="8" class="ba"><title>antes: 1052 </title></rect>
+<rect x="200" y="37" width="30.5" height="8" class="bd"><title>depois: 600 </title></rect>
+<text x="514" y="38" class="gv">1052 → 600</text>
+<text x="194" y="60" class="gl" text-anchor="end">1000 m</text>
+<rect x="200" y="50" width="56.9" height="8" class="ba"><title>antes: 1118 </title></rect>
+<rect x="200" y="59" width="31.8" height="8" class="bd"><title>depois: 624 </title></rect>
+<text x="514" y="60" class="gv">1118 → 624</text>
+<text x="194" y="82" class="gl" text-anchor="end">300 m</text>
+<rect x="200" y="72" width="310.0" height="8" class="ba"><title>antes: 6091 </title></rect>
+<rect x="200" y="81" width="32.4" height="8" class="bd"><title>depois: 637 </title></rect>
+<text x="514" y="82" class="gv">6091 → 637</text>
+<text x="194" y="104" class="gl" text-anchor="end">100 m</text>
+<rect x="200" y="94" width="23.9" height="8" class="ba"><title>antes: 469 </title></rect>
+<rect x="200" y="103" width="9.4" height="8" class="bd"><title>depois: 185 </title></rect>
+<text x="514" y="104" class="gv">469 → 185</text>
+</svg>
+<svg class="graf" viewBox="0 0 620 474" role="img" aria-label="fps: olhar em volta, andar, resoluções e qualidade">
+<text x="0" y="14" class="gt">fps: olhar em volta, andar, resoluções e qualidade</text>
+<text x="194" y="38" class="gl" text-anchor="end">res total · alto</text>
+<rect x="200" y="28" width="77.5" height="8" class="ba"><title>antes: 7.5 </title></rect>
+<rect x="200" y="37" width="124.0" height="8" class="bd"><title>depois: 12 </title></rect>
+<text x="514" y="38" class="gv">7.5 → 12</text>
+<text x="194" y="60" class="gl" text-anchor="end">res 800x500 · alto</text>
+<rect x="200" y="50" width="124.0" height="8" class="ba"><title>antes: 12 </title></rect>
+<rect x="200" y="59" width="206.7" height="8" class="bd"><title>depois: 20 </title></rect>
+<text x="514" y="60" class="gv">12 → 20</text>
+<text x="194" y="82" class="gl" text-anchor="end">res 500x300 · alto</text>
+<rect x="200" y="72" width="206.7" height="8" class="ba"><title>antes: 20 </title></rect>
+<rect x="200" y="81" width="309.0" height="8" class="bd"><title>depois: 29.9 </title></rect>
+<text x="514" y="82" class="gv">20 → 29.9</text>
+<text x="194" y="104" class="gl" text-anchor="end">qual texturas off · alto</text>
+<rect x="200" y="94" width="62.0" height="8" class="ba"><title>antes: 6 </title></rect>
+<rect x="200" y="103" width="206.7" height="8" class="bd"><title>depois: 20 </title></rect>
+<text x="514" y="104" class="gv">6 → 20</text>
+<text x="194" y="126" class="gl" text-anchor="end">qual texturas on · alto</text>
+<rect x="200" y="116" width="69.2" height="8" class="ba"><title>antes: 6.7 </title></rect>
+<rect x="200" y="125" width="206.7" height="8" class="bd"><title>depois: 20 </title></rect>
+<text x="514" y="126" class="gv">6.7 → 20</text>
+<text x="194" y="148" class="gl" text-anchor="end">qual sombras off · alto</text>
+<rect x="200" y="138" width="41.3" height="8" class="ba"><title>antes: 4 </title></rect>
+<rect x="200" y="147" width="309.0" height="8" class="bd"><title>depois: 29.9 </title></rect>
+<text x="514" y="148" class="gv">4 → 29.9</text>
+<text x="194" y="170" class="gl" text-anchor="end">qual sombras media · alto</text>
+<rect x="200" y="160" width="13.4" height="8" class="ba"><title>antes: 1.3 </title></rect>
+<rect x="200" y="169" width="155.0" height="8" class="bd"><title>depois: 15 </title></rect>
+<text x="514" y="170" class="gv">1.3 → 15</text>
+<text x="194" y="192" class="gl" text-anchor="end">qualint sombras off · sala</text>
+<rect x="200" y="182" width="47.5" height="8" class="ba"><title>antes: 4.6 </title></rect>
+<rect x="200" y="191" width="69.2" height="8" class="bd"><title>depois: 6.7 </title></rect>
+<text x="514" y="192" class="gv">4.6 → 6.7</text>
+<text x="194" y="214" class="gl" text-anchor="end">qualint sombras media · sala</text>
+<rect x="200" y="204" width="44.4" height="8" class="ba"><title>antes: 4.3 </title></rect>
+<rect x="200" y="213" width="56.8" height="8" class="bd"><title>depois: 5.5 </title></rect>
+<text x="514" y="214" class="gv">4.3 → 5.5</text>
+<text x="194" y="236" class="gl" text-anchor="end">qualint texturas off · sala</text>
+<rect x="200" y="226" width="69.2" height="8" class="ba"><title>antes: 6.7 </title></rect>
+<rect x="200" y="235" width="103.3" height="8" class="bd"><title>depois: 10 </title></rect>
+<text x="514" y="236" class="gv">6.7 → 10</text>
+<text x="194" y="258" class="gl" text-anchor="end">qualint texturas on · sala</text>
+<rect x="200" y="248" width="36.2" height="8" class="ba"><title>antes: 3.5 </title></rect>
+<rect x="200" y="257" width="62.0" height="8" class="bd"><title>depois: 6 </title></rect>
+<text x="514" y="258" class="gv">3.5 → 6</text>
+<text x="194" y="280" class="gl" text-anchor="end">faces FrontSide · alto</text>
+<rect x="200" y="270" width="19.6" height="8" class="ba"><title>antes: 1.9 </title></rect>
+<rect x="200" y="279" width="206.7" height="8" class="bd"><title>depois: 20 </title></rect>
+<text x="514" y="280" class="gv">1.9 → 20</text>
+<text x="194" y="302" class="gl" text-anchor="end">faces DoubleSide · alto</text>
+<rect x="200" y="292" width="88.9" height="8" class="ba"><title>antes: 8.6 </title></rect>
+<rect x="200" y="301" width="309.0" height="8" class="bd"><title>depois: 29.9 </title></rect>
+<text x="514" y="302" class="gv">8.6 → 29.9</text>
+<text x="194" y="324" class="gl" text-anchor="end">olhar alto d300</text>
+<rect x="200" y="314" width="69.2" height="8" class="ba"><title>antes: 6.7 </title></rect>
+<rect x="200" y="323" width="310.0" height="8" class="bd"><title>depois: 30 </title></rect>
+<text x="514" y="324" class="gv">6.7 → 30</text>
+<text x="194" y="346" class="gl" text-anchor="end">olhar sala d300</text>
+<rect x="200" y="336" width="38.2" height="8" class="ba"><title>antes: 3.7 </title></rect>
+<rect x="200" y="345" width="69.2" height="8" class="bd"><title>depois: 6.7 </title></rect>
+<text x="514" y="346" class="gv">3.7 → 6.7</text>
+<text x="194" y="368" class="gl" text-anchor="end">olhar meio d300</text>
+<rect x="200" y="358" width="69.2" height="8" class="ba"><title>antes: 6.7 </title></rect>
+<rect x="200" y="367" width="88.9" height="8" class="bd"><title>depois: 8.6 </title></rect>
+<text x="514" y="368" class="gv">6.7 → 8.6</text>
+<text x="194" y="390" class="gl" text-anchor="end">olhar longe d300</text>
+<rect x="200" y="380" width="309.0" height="8" class="ba"><title>antes: 29.9 </title></rect>
+<rect x="200" y="389" width="206.7" height="8" class="bd"><title>depois: 20 </title></rect>
+<text x="514" y="390" class="gv">29.9 → 20</text>
+<text x="194" y="412" class="gl" text-anchor="end">andar externo d300</text>
+<rect x="200" y="402" width="88.9" height="8" class="ba"><title>antes: 8.6 </title></rect>
+<rect x="200" y="411" width="206.7" height="8" class="bd"><title>depois: 20 </title></rect>
+<text x="514" y="412" class="gv">8.6 → 20</text>
+<text x="194" y="434" class="gl" text-anchor="end">andar interno d300</text>
+<rect x="200" y="424" width="34.1" height="8" class="ba"><title>antes: 3.3 </title></rect>
+<rect x="200" y="433" width="51.7" height="8" class="bd"><title>depois: 5 </title></rect>
+<text x="514" y="434" class="gv">3.3 → 5</text>
+<text x="194" y="456" class="gl" text-anchor="end">andar alto d300</text>
+<rect x="200" y="446" width="88.9" height="8" class="ba"><title>antes: 8.6 </title></rect>
+<rect x="200" y="455" width="206.7" height="8" class="bd"><title>depois: 20 </title></rect>
+<text x="514" y="456" class="gv">8.6 → 20</text>
+</svg>
+<div class="rol"><table><tr><th>Teste</th><th colspan="2">fps (antes → depois)</th><th colspan="2">pior 10 %</th><th colspan="2">maior quadro (ms)</th><th colspan="2">chamadas</th><th colspan="2">triângulos</th></tr><tr><td>dist 5000 @alto</td><td>20</td><td class="bom">29.9</td><td>2.4</td><td class="bom">6.7</td><td>900</td><td class="bom">800</td><td>1052</td><td class="bom">600</td><td>427.047</td><td class="bom">279.535</td></tr><tr><td>dist 1000 @alto</td><td>20</td><td class="bom">30</td><td>1.8</td><td class="bom">7.5</td><td>917</td><td class="bom">467</td><td>1118</td><td class="bom">624</td><td>468.334</td><td class="bom">288.478</td></tr><tr><td>dist 300 @alto</td><td>1.4</td><td class="bom">30</td><td>0.4</td><td class="bom">7.5</td><td>2283</td><td class="bom">450</td><td>6091</td><td class="bom">637</td><td>2.382.518</td><td class="bom">293.592</td></tr><tr><td>dist 100 @alto</td><td>8.6</td><td class="bom">30</td><td>2</td><td class="bom">8.6</td><td>783</td><td class="bom">467</td><td>469</td><td class="bom">185</td><td>217.329</td><td class="bom">118.442</td></tr><tr><td>res total @alto</td><td>7.5</td><td class="bom">12</td><td>1.2</td><td class="bom">2.1</td><td>1033</td><td class="bom">633</td><td>1869</td><td class="bom">1392</td><td>676.845</td><td>642.072</td></tr><tr><td>res 800x500 @alto</td><td>12</td><td class="bom">20</td><td>2</td><td class="bom">4</td><td>950</td><td class="bom">483</td><td>1417</td><td class="bom">849</td><td>538.507</td><td class="bom">395.847</td></tr><tr><td>res 500x300 @alto</td><td>20</td><td class="bom">29.9</td><td>2.9</td><td class="bom">4.3</td><td>883</td><td class="bom">533</td><td>1071</td><td class="bom">645</td><td>401.946</td><td class="bom">300.366</td></tr><tr><td>qual texturas off @alto ¹</td><td>6</td><td class="bom">20</td><td>1.2</td><td class="bom">3.2</td><td>1450</td><td class="bom">783</td><td>4039</td><td class="bom">1223</td><td>808.002</td><td class="bom">416.264</td></tr><tr><td>qual texturas on @alto ¹</td><td>6.7</td><td class="bom">20</td><td>1.2</td><td class="bom">3.8</td><td>1533</td><td class="bom">533</td><td>3936</td><td class="bom">1038</td><td>817.531</td><td class="bom">415.661</td></tr><tr><td>qual sombras off @alto ¹</td><td>4</td><td class="bom">29.9</td><td>1</td><td class="bom">6.7</td><td>1533</td><td class="bom">600</td><td>4171</td><td class="bom">693</td><td>831.181</td><td class="bom">295.144</td></tr><tr><td>qual sombras media @alto ¹</td><td>1.3</td><td class="bom">15</td><td>0.5</td><td class="bom">1.8</td><td>1933</td><td class="bom">667</td><td>6094</td><td class="bom">1232</td><td>1.182.450</td><td class="bom">404.740</td></tr><tr><td>qualint sombras off @sala ¹</td><td>4.6</td><td class="bom">6.7</td><td>3.2</td><td class="bom">5.5</td><td>333</td><td class="bom">250</td><td>207</td><td class="bom">123</td><td>121.413</td><td class="ruim">172.189</td></tr><tr><td>qualint sombras media @sala ¹</td><td>4.3</td><td class="bom">5.5</td><td>2.7</td><td class="bom">4.6</td><td>400</td><td class="bom">233</td><td>189</td><td class="bom">113</td><td>121.500</td><td class="ruim">173.395</td></tr><tr><td>qualint texturas off @sala ¹</td><td>6.7</td><td class="bom">10</td><td>5</td><td class="bom">7.5</td><td>300</td><td class="bom">167</td><td>180</td><td class="bom">97</td><td>129.974</td><td class="ruim">179.243</td></tr><tr><td>qualint texturas on @sala ¹</td><td>3.5</td><td class="bom">6</td><td>2.1</td><td class="bom">4.3</td><td>1150</td><td class="bom">367</td><td>375</td><td class="bom">107</td><td>135.530</td><td class="ruim">183.638</td></tr><tr><td>faces FrontSide @alto</td><td>1.9</td><td class="bom">20</td><td>0.4</td><td class="bom">5.5</td><td>2250</td><td class="bom">417</td><td>6373</td><td class="bom">736</td><td>1.613.066</td><td class="bom">341.283</td></tr><tr><td>faces DoubleSide @alto</td><td>8.6</td><td class="bom">29.9</td><td>1.6</td><td class="bom">3.7</td><td>1033</td><td class="bom">550</td><td>2655</td><td class="bom">679</td><td>659.978</td><td class="bom">315.782</td></tr><tr><td>olhar alto d300</td><td>6.7</td><td class="bom">30</td><td>0.8</td><td class="bom">15</td><td>1867</td><td class="bom">433</td><td>2720</td><td class="bom">477</td><td>676.935</td><td class="bom">220.300</td></tr><tr><td>olhar sala d300</td><td>3.7</td><td class="bom">6.7</td><td>2.9</td><td class="bom">5</td><td>400</td><td class="bom">300</td><td>259</td><td class="bom">112</td><td>139.227</td><td class="ruim">280.611</td></tr><tr><td>olhar meio d300</td><td>6.7</td><td class="bom">8.6</td><td>4</td><td class="bom">6.7</td><td>383</td><td class="bom">283</td><td>260</td><td class="bom">173</td><td>23.854</td><td class="ruim">566.926</td></tr><tr><td>olhar longe d300</td><td>29.9</td><td class="ruim">20</td><td>7.5</td><td class="ruim">5</td><td>483</td><td class="ruim">1933</td><td>399</td><td class="bom">331</td><td>102.009</td><td class="ruim">176.969</td></tr><tr><td>andar externo d300</td><td>8.6</td><td class="bom">20</td><td>2.6</td><td class="bom">5.5</td><td>9550</td><td class="bom">533</td><td>938</td><td class="bom">264</td><td>212.296</td><td class="ruim">258.826</td></tr><tr><td>andar interno d300</td><td>3.3</td><td class="bom">5</td><td>2.7</td><td class="bom">3.5</td><td>700</td><td class="bom">450</td><td>765</td><td class="bom">240</td><td>178.790</td><td class="ruim">681.934</td></tr><tr><td>andar alto d300</td><td>8.6</td><td class="bom">20</td><td>1.5</td><td class="bom">5.5</td><td>1483</td><td class="bom">567</td><td>1982</td><td class="bom">791</td><td>461.620</td><td class="bom">362.624</td></tr></table></div><p class="nota">¹ medido depois da 1ª leva (o teste de qualidade não foi repetido na 2ª: religar sombras/vidro/low poly remonta a cena e o navegador de teste fica sem memória).</p>
+<h4>Interagir e abrir janelas</h4><div class="rol"><table><tr><th>Ação</th><th>duração (ms)</th><th>maior quadro (ms)</th><th>quadros longos</th></tr><tr><td>abrir Configurações 3D</td><td>10332 → 3650</td><td>1017 → 450</td><td>27 → 15</td></tr><tr><td>fechar Configurações 3D</td><td>150 → 30</td><td>1083 → 367</td><td>5 → 5</td></tr><tr><td>rolar Configurações 3D</td><td>14717 → 2170</td><td>6683 → 600</td><td>45 → 6</td></tr><tr><td>E no objeto mais perto</td><td>15 → 20</td><td>767 → 250</td><td>6 → 2</td></tr><tr><td>abrir Planta e voltar ao 3D</td><td>3967 → 3599</td><td>1483 → 1617</td><td>16 → 14</td></tr></table></div>
+<div class="figs"><figure><img loading="lazy" src="img/predios-repetidos-antes-dist-5000.jpg" alt="distância 5000 m"><figcaption>distância 5000 m — antes</figcaption></figure><figure><img loading="lazy" src="img/predios-repetidos-depois-dist-5000.jpg" alt="distância 5000 m"><figcaption>distância 5000 m — depois</figcaption></figure><figure><img loading="lazy" src="img/predios-repetidos-antes-dist-300.jpg" alt="distância 300 m"><figcaption>distância 300 m — antes</figcaption></figure><figure><img loading="lazy" src="img/predios-repetidos-depois-dist-300.jpg" alt="distância 300 m"><figcaption>distância 300 m — depois</figcaption></figure><figure><img loading="lazy" src="img/predios-repetidos-antes-olhar-alto-300.jpg" alt="olhar em volta, alto"><figcaption>olhar em volta, alto — antes</figcaption></figure><figure><img loading="lazy" src="img/predios-repetidos-depois-olhar-alto-300.jpg" alt="olhar em volta, alto"><figcaption>olhar em volta, alto — depois</figcaption></figure><figure><img loading="lazy" src="img/predios-repetidos-antes-olhar-sala-300.jpg" alt="olhar em volta, dentro"><figcaption>olhar em volta, dentro — antes</figcaption></figure><figure><img loading="lazy" src="img/predios-repetidos-depois-olhar-sala-300.jpg" alt="olhar em volta, dentro"><figcaption>olhar em volta, dentro — depois</figcaption></figure><figure><img loading="lazy" src="img/predios-repetidos-antes-andar-externo-300.jpg" alt="andando por fora"><figcaption>andando por fora — antes</figcaption></figure><figure><img loading="lazy" src="img/predios-repetidos-depois-andar-externo-300.jpg" alt="andando por fora"><figcaption>andando por fora — depois</figcaption></figure><figure><img loading="lazy" src="img/predios-repetidos-antes-andar-interno-300.jpg" alt="andando por dentro"><figcaption>andando por dentro — antes</figcaption></figure><figure><img loading="lazy" src="img/predios-repetidos-depois-andar-interno-300.jpg" alt="andando por dentro"><figcaption>andando por dentro — depois</figcaption></figure></div>
+</section><section id="cidade"><h3>Cidade 3 × 3 km com 22 avenidas</h3>
+<ul class="meta"><li><b>Antes</b>: 1954 objetos, 0 paredes · importar 27114 ms · abrir o 3D 14580 ms · cena assentada em 10 s</li><li><b>Depois</b>: 1954 objetos, 0 paredes · importar 1727 ms · abrir o 3D 10047 ms · cena assentada em 41 s</li></ul>
+<svg class="graf" viewBox="0 0 620 122" role="img" aria-label="fps por distância de renderização = plano de corte (olhando em volta do ponto alto)">
+<text x="0" y="14" class="gt">fps por distância de renderização = plano de corte (olhando em volta do ponto alto)</text>
+<text x="194" y="38" class="gl" text-anchor="end">5000 m</text>
+<rect x="200" y="28" width="4.7" height="8" class="ba"><title>antes: 0.3 </title></rect>
+<rect x="200" y="37" width="26.4" height="8" class="bd"><title>depois: 1.7 </title></rect>
+<text x="514" y="38" class="gv">0.3 → 1.7</text>
+<text x="194" y="60" class="gl" text-anchor="end">1000 m</text>
+<rect x="200" y="50" width="31.0" height="8" class="ba"><title>antes: 2 </title></rect>
+<rect x="200" y="59" width="34.1" height="8" class="bd"><title>depois: 2.2 </title></rect>
+<text x="514" y="60" class="gv">2 → 2.2</text>
+<text x="194" y="82" class="gl" text-anchor="end">300 m</text>
+<rect x="200" y="72" width="93.0" height="8" class="ba"><title>antes: 6 </title></rect>
+<rect x="200" y="81" width="103.8" height="8" class="bd"><title>depois: 6.7 </title></rect>
+<text x="514" y="82" class="gv">6 → 6.7</text>
+<text x="194" y="104" class="gl" text-anchor="end">100 m</text>
+<rect x="200" y="94" width="1.6" height="8" class="ba"><title>antes: 0.1 </title></rect>
+<rect x="200" y="103" width="310.0" height="8" class="bd"><title>depois: 20 </title></rect>
+<text x="514" y="104" class="gv">0.1 → 20</text>
+</svg>
+<svg class="graf" viewBox="0 0 620 122" role="img" aria-label="chamadas de desenho por quadro (média) por distância">
+<text x="0" y="14" class="gt">chamadas de desenho por quadro (média) por distância</text>
+<text x="194" y="38" class="gl" text-anchor="end">5000 m</text>
+<rect x="200" y="28" width="310.0" height="8" class="ba"><title>antes: 3495 </title></rect>
+<rect x="200" y="37" width="301.2" height="8" class="bd"><title>depois: 3396 </title></rect>
+<text x="514" y="38" class="gv">3495 → 3396</text>
+<text x="194" y="60" class="gl" text-anchor="end">1000 m</text>
+<rect x="200" y="50" width="87.1" height="8" class="ba"><title>antes: 982 </title></rect>
+<rect x="200" y="59" width="173.0" height="8" class="bd"><title>depois: 1950 </title></rect>
+<text x="514" y="60" class="gv">982 → 1950</text>
+<text x="194" y="82" class="gl" text-anchor="end">300 m</text>
+<rect x="200" y="72" width="26.1" height="8" class="ba"><title>antes: 294 </title></rect>
+<rect x="200" y="81" width="36.5" height="8" class="bd"><title>depois: 411 </title></rect>
+<text x="514" y="82" class="gv">294 → 411</text>
+<text x="194" y="104" class="gl" text-anchor="end">100 m</text>
+<rect x="200" y="94" width="20.5" height="8" class="ba"><title>antes: 231 </title></rect>
+<rect x="200" y="103" width="17.4" height="8" class="bd"><title>depois: 196 </title></rect>
+<text x="514" y="104" class="gv">231 → 196</text>
+</svg>
+<svg class="graf" viewBox="0 0 620 364" role="img" aria-label="fps: olhar em volta, andar, resoluções e qualidade">
+<text x="0" y="14" class="gt">fps: olhar em volta, andar, resoluções e qualidade</text>
+<text x="194" y="38" class="gl" text-anchor="end">res total · alto</text>
+<rect x="200" y="28" width="103.3" height="8" class="ba"><title>antes: 4 </title></rect>
+<rect x="200" y="37" width="118.8" height="8" class="bd"><title>depois: 4.6 </title></rect>
+<text x="514" y="38" class="gv">4 → 4.6</text>
+<text x="194" y="60" class="gl" text-anchor="end">res 800x500 · alto</text>
+<rect x="200" y="50" width="129.2" height="8" class="ba"><title>antes: 5 </title></rect>
+<rect x="200" y="59" width="142.1" height="8" class="bd"><title>depois: 5.5 </title></rect>
+<text x="514" y="60" class="gv">5 → 5.5</text>
+<text x="194" y="82" class="gl" text-anchor="end">res 500x300 · alto</text>
+<rect x="200" y="72" width="74.9" height="8" class="ba"><title>antes: 2.9 </title></rect>
+<rect x="200" y="81" width="258.3" height="8" class="bd"><title>depois: 10 </title></rect>
+<text x="514" y="82" class="gv">2.9 → 10</text>
+<text x="194" y="104" class="gl" text-anchor="end">qual texturas off · alto</text>
+<rect x="200" y="94" width="111.1" height="8" class="ba"><title>antes: 4.3 </title></rect>
+<rect x="200" y="103" width="310.0" height="8" class="bd"><title>depois: 12 </title></rect>
+<text x="514" y="104" class="gv">4.3 → 12</text>
+<text x="194" y="126" class="gl" text-anchor="end">qual texturas on · alto</text>
+<rect x="200" y="116" width="111.1" height="8" class="ba"><title>antes: 4.3 </title></rect>
+<rect x="200" y="125" width="310.0" height="8" class="bd"><title>depois: 12 </title></rect>
+<text x="514" y="126" class="gv">4.3 → 12</text>
+<text x="194" y="148" class="gl" text-anchor="end">qual sombras off · alto</text>
+<rect x="200" y="138" width="118.8" height="8" class="ba"><title>antes: 4.6 </title></rect>
+<rect x="200" y="147" width="310.0" height="8" class="bd"><title>depois: 12 </title></rect>
+<text x="514" y="148" class="gv">4.6 → 12</text>
+<text x="194" y="170" class="gl" text-anchor="end">qual sombras media · alto</text>
+<rect x="200" y="160" width="129.2" height="8" class="ba"><title>antes: 5 </title></rect>
+<rect x="200" y="169" width="118.8" height="8" class="bd"><title>depois: 4.6 </title></rect>
+<text x="514" y="170" class="gv">5 → 4.6</text>
+<text x="194" y="192" class="gl" text-anchor="end">faces FrontSide · alto</text>
+<rect x="200" y="182" width="111.1" height="8" class="ba"><title>antes: 4.3 </title></rect>
+<rect x="200" y="191" width="193.8" height="8" class="bd"><title>depois: 7.5 </title></rect>
+<text x="514" y="192" class="gv">4.3 → 7.5</text>
+<text x="194" y="214" class="gl" text-anchor="end">faces DoubleSide · alto</text>
+<rect x="200" y="204" width="49.1" height="8" class="ba"><title>antes: 1.9 </title></rect>
+<rect x="200" y="213" width="258.3" height="8" class="bd"><title>depois: 10 </title></rect>
+<text x="514" y="214" class="gv">1.9 → 10</text>
+<text x="194" y="236" class="gl" text-anchor="end">olhar cruzamento d300</text>
+<rect x="200" y="226" width="129.2" height="8" class="ba"><title>antes: 5 </title></rect>
+<rect x="200" y="235" width="222.2" height="8" class="bd"><title>depois: 8.6 </title></rect>
+<text x="514" y="236" class="gv">5 → 8.6</text>
+<text x="194" y="258" class="gl" text-anchor="end">olhar alto d300</text>
+<rect x="200" y="248" width="129.2" height="8" class="ba"><title>antes: 5 </title></rect>
+<rect x="200" y="257" width="310.0" height="8" class="bd"><title>depois: 12 </title></rect>
+<text x="514" y="258" class="gv">5 → 12</text>
+<text x="194" y="280" class="gl" text-anchor="end">olhar quadra d300</text>
+<rect x="200" y="270" width="85.2" height="8" class="ba"><title>antes: 3.3 </title></rect>
+<rect x="200" y="279" width="310.0" height="8" class="bd"><title>depois: 12 </title></rect>
+<text x="514" y="280" class="gv">3.3 → 12</text>
+<text x="194" y="302" class="gl" text-anchor="end">andar avenida d300</text>
+<rect x="200" y="292" width="98.2" height="8" class="ba"><title>antes: 3.8 </title></rect>
+<rect x="200" y="301" width="142.1" height="8" class="bd"><title>depois: 5.5 </title></rect>
+<text x="514" y="302" class="gv">3.8 → 5.5</text>
+<text x="194" y="324" class="gl" text-anchor="end">andar rua d300</text>
+<rect x="200" y="314" width="67.2" height="8" class="ba"><title>antes: 2.6 </title></rect>
+<rect x="200" y="323" width="111.1" height="8" class="bd"><title>depois: 4.3 </title></rect>
+<text x="514" y="324" class="gv">2.6 → 4.3</text>
+<text x="194" y="346" class="gl" text-anchor="end">andar voo d300</text>
+<rect x="200" y="336" width="69.8" height="8" class="ba"><title>antes: 2.7 </title></rect>
+<rect x="200" y="345" width="103.3" height="8" class="bd"><title>depois: 4 </title></rect>
+<text x="514" y="346" class="gv">2.7 → 4</text>
+</svg>
+<div class="rol"><table><tr><th>Teste</th><th colspan="2">fps (antes → depois)</th><th colspan="2">pior 10 %</th><th colspan="2">maior quadro (ms)</th><th colspan="2">chamadas</th><th colspan="2">triângulos</th></tr><tr><td>dist 5000 @alto</td><td>0.3</td><td class="bom">1.7</td><td>0.3</td><td class="bom">1.2</td><td>3133</td><td class="bom">850</td><td>3495</td><td>3396</td><td>2.339.970</td><td class="bom">1.478.688</td></tr><tr><td>dist 1000 @alto</td><td>2</td><td class="bom">2.2</td><td>1.3</td><td class="bom">1.5</td><td>783</td><td class="bom">717</td><td>982</td><td class="ruim">1950</td><td>1.205.183</td><td class="bom">958.312</td></tr><tr><td>dist 300 @alto</td><td>6</td><td class="bom">6.7</td><td>2.1</td><td class="ruim">1.9</td><td>533</td><td>550</td><td>294</td><td class="ruim">411</td><td>1.181.484</td><td class="bom">325.953</td></tr><tr><td>dist 100 @alto</td><td>0.1</td><td class="bom">20</td><td>0.1</td><td class="bom">7.5</td><td>10283</td><td class="bom">267</td><td>231</td><td class="bom">196</td><td>1.108.883</td><td class="bom">278.425</td></tr><tr><td>res total @alto</td><td>4</td><td class="bom">4.6</td><td>2</td><td class="ruim">1.8</td><td>567</td><td>583</td><td>221</td><td class="ruim">260</td><td>704.037</td><td class="bom">265.807</td></tr><tr><td>res 800x500 @alto</td><td>5</td><td class="bom">5.5</td><td>1.7</td><td class="bom">2.4</td><td>733</td><td class="ruim">1317</td><td>249</td><td class="ruim">333</td><td>1.108.904</td><td class="bom">280.062</td></tr><tr><td>res 500x300 @alto</td><td>2.9</td><td class="bom">10</td><td>1.8</td><td class="bom">3.3</td><td>717</td><td class="bom">417</td><td>295</td><td class="ruim">331</td><td>1.201.502</td><td class="bom">288.519</td></tr><tr><td>qual texturas off @alto</td><td>4.3</td><td class="bom">12</td><td>2.2</td><td class="bom">3.7</td><td>533</td><td class="bom">417</td><td>118</td><td class="ruim">128</td><td>551.065</td><td class="bom">139.215</td></tr><tr><td>qual texturas on @alto</td><td>4.3</td><td class="bom">12</td><td>1.4</td><td class="bom">2.9</td><td>750</td><td class="bom">383</td><td>265</td><td class="bom">193</td><td>1.052.335</td><td class="bom">207.026</td></tr><tr><td>qual sombras off @alto</td><td>4.6</td><td class="bom">12</td><td>2.4</td><td class="bom">2.6</td><td>533</td><td class="bom">433</td><td>195</td><td class="bom">175</td><td>721.850</td><td class="bom">158.464</td></tr><tr><td>qual sombras media @alto</td><td>5</td><td class="ruim">4.6</td><td>2.5</td><td class="ruim">1.7</td><td>550</td><td class="ruim">600</td><td>221</td><td class="bom">132</td><td>933.514</td><td class="bom">461.269</td></tr><tr><td>faces FrontSide @alto</td><td>4.3</td><td class="bom">7.5</td><td>1.7</td><td class="bom">2.4</td><td>700</td><td class="bom">500</td><td>305</td><td class="bom">183</td><td>1.249.504</td><td class="bom">359.647</td></tr><tr><td>faces DoubleSide @alto</td><td>1.9</td><td class="bom">10</td><td>1.6</td><td class="bom">2.9</td><td>633</td><td>600</td><td>250</td><td class="ruim">377</td><td>934.374</td><td class="bom">463.081</td></tr><tr><td>olhar cruzamento d300</td><td>5</td><td class="bom">8.6</td><td>2.7</td><td class="bom">3.5</td><td>700</td><td class="bom">383</td><td>173</td><td class="bom">109</td><td>561.141</td><td class="bom">98.862</td></tr><tr><td>olhar alto d300</td><td>5</td><td class="bom">12</td><td>2.4</td><td class="bom">3.3</td><td>533</td><td class="bom">400</td><td>231</td><td class="ruim">274</td><td>782.789</td><td class="bom">250.081</td></tr><tr><td>olhar quadra d300</td><td>3.3</td><td class="bom">12</td><td>1.6</td><td class="bom">4.6</td><td>1050</td><td class="bom">583</td><td>110</td><td class="bom">80</td><td>412.140</td><td class="bom">72.926</td></tr><tr><td>andar avenida d300</td><td>3.8</td><td class="bom">5.5</td><td>0.6</td><td class="bom">1.1</td><td>4650</td><td class="bom">2317</td><td>272</td><td>263</td><td>1.137.706</td><td class="bom">356.889</td></tr><tr><td>andar rua d300</td><td>2.6</td><td class="bom">4.3</td><td>1.7</td><td class="bom">2.5</td><td>10750</td><td class="bom">1150</td><td>1</td><td>1</td><td>2</td><td>2</td></tr><tr><td>andar voo d300</td><td>2.7</td><td class="bom">4</td><td>1.1</td><td>1.1</td><td>1233</td><td class="ruim">5400</td><td>366</td><td class="bom">208</td><td>1.302.175</td><td class="bom">1.005.367</td></tr></table></div>
+<h4>Interagir e abrir janelas</h4><div class="rol"><table><tr><th>Ação</th><th>duração (ms)</th><th>maior quadro (ms)</th><th>quadros longos</th></tr><tr><td>abrir Configurações 3D</td><td>9182 → 3936</td><td>5500 → 650</td><td>35 → 16</td></tr><tr><td>fechar Configurações 3D</td><td>70 → 72</td><td>567 → 133</td><td>12 → 7</td></tr><tr><td>rolar Configurações 3D</td><td>3450 → 2197</td><td>233 → 1700</td><td>42 → 14</td></tr><tr><td>E no objeto mais perto</td><td>19 → 10</td><td>233 → 283</td><td>16 → 11</td></tr><tr><td>abrir Planta e voltar ao 3D</td><td>4688 → 4015</td><td>2966 → 2417</td><td>9 → 11</td></tr></table></div>
+<div class="figs"><figure><img loading="lazy" src="img/cidade-antes-dist-5000.jpg" alt="distância 5000 m"><figcaption>distância 5000 m — antes</figcaption></figure><figure><img loading="lazy" src="img/cidade-depois-dist-5000.jpg" alt="distância 5000 m"><figcaption>distância 5000 m — depois</figcaption></figure><figure><img loading="lazy" src="img/cidade-antes-dist-300.jpg" alt="distância 300 m"><figcaption>distância 300 m — antes</figcaption></figure><figure><img loading="lazy" src="img/cidade-depois-dist-300.jpg" alt="distância 300 m"><figcaption>distância 300 m — depois</figcaption></figure><figure><img loading="lazy" src="img/cidade-antes-olhar-alto-300.jpg" alt="olhar em volta, alto"><figcaption>olhar em volta, alto — antes</figcaption></figure><figure><img loading="lazy" src="img/cidade-depois-olhar-alto-300.jpg" alt="olhar em volta, alto"><figcaption>olhar em volta, alto — depois</figcaption></figure><figure><img loading="lazy" src="img/cidade-antes-faces-front.jpg" alt="só FrontSide"><figcaption>só FrontSide — antes</figcaption></figure><figure><img loading="lazy" src="img/cidade-depois-faces-front.jpg" alt="só FrontSide"><figcaption>só FrontSide — depois</figcaption></figure><figure><img loading="lazy" src="img/cidade-antes-qual-sombras-off.jpg" alt="sem sombras"><figcaption>sem sombras — antes</figcaption></figure><figure><img loading="lazy" src="img/cidade-depois-qual-sombras-off.jpg" alt="sem sombras"><figcaption>sem sombras — depois</figcaption></figure></div>
+<h4>Andando 2,8 km pela avenida (300 m de distância, 500 × 300): memória a cada 200 m</h4><svg class="graf" viewBox="0 0 620 364" role="img" aria-label="geometrias na placa (renderer.info) — cresce até o fim do caminho">
+<text x="0" y="14" class="gt">geometrias na placa (renderer.info) — cresce até o fim do caminho</text>
+<text x="194" y="38" class="gl" text-anchor="end">z = 1400 m</text>
+<rect x="200" y="28" width="36.0" height="8" class="ba"><title>antes: 392 </title></rect>
+<rect x="200" y="37" width="22.3" height="8" class="bd"><title>depois: 243 </title></rect>
+<text x="514" y="38" class="gv">392 → 243</text>
+<text x="194" y="60" class="gl" text-anchor="end">z = 1200 m</text>
+<rect x="200" y="50" width="43.3" height="8" class="ba"><title>antes: 472 </title></rect>
+<rect x="200" y="59" width="34.1" height="8" class="bd"><title>depois: 371 </title></rect>
+<text x="514" y="60" class="gv">472 → 371</text>
+<text x="194" y="82" class="gl" text-anchor="end">z = 1000 m</text>
+<rect x="200" y="72" width="75.7" height="8" class="ba"><title>antes: 824 </title></rect>
+<rect x="200" y="81" width="67.9" height="8" class="bd"><title>depois: 739 </title></rect>
+<text x="514" y="82" class="gv">824 → 739</text>
+<text x="194" y="104" class="gl" text-anchor="end">z = 800 m</text>
+<rect x="200" y="94" width="77.4" height="8" class="ba"><title>antes: 843 </title></rect>
+<rect x="200" y="103" width="66.6" height="8" class="bd"><title>depois: 725 </title></rect>
+<text x="514" y="104" class="gv">843 → 725</text>
+<text x="194" y="126" class="gl" text-anchor="end">z = 600 m</text>
+<rect x="200" y="116" width="105.4" height="8" class="ba"><title>antes: 1148 </title></rect>
+<rect x="200" y="125" width="96.4" height="8" class="bd"><title>depois: 1050 </title></rect>
+<text x="514" y="126" class="gv">1148 → 1050</text>
+<text x="194" y="148" class="gl" text-anchor="end">z = 400 m</text>
+<rect x="200" y="138" width="123.9" height="8" class="ba"><title>antes: 1349 </title></rect>
+<rect x="200" y="147" width="100.6" height="8" class="bd"><title>depois: 1096 </title></rect>
+<text x="514" y="148" class="gv">1349 → 1096</text>
+<text x="194" y="170" class="gl" text-anchor="end">z = 200 m</text>
+<rect x="200" y="160" width="134.9" height="8" class="ba"><title>antes: 1469 </title></rect>
+<rect x="200" y="169" width="116.6" height="8" class="bd"><title>depois: 1270 </title></rect>
+<text x="514" y="170" class="gv">1469 → 1270</text>
+<text x="194" y="192" class="gl" text-anchor="end">z = 0 m</text>
+<rect x="200" y="182" width="140.7" height="8" class="ba"><title>antes: 1532 </title></rect>
+<rect x="200" y="191" width="123.2" height="8" class="bd"><title>depois: 1342 </title></rect>
+<text x="514" y="192" class="gv">1532 → 1342</text>
+<text x="194" y="214" class="gl" text-anchor="end">z = -200 m</text>
+<rect x="200" y="204" width="171.5" height="8" class="ba"><title>antes: 1868 </title></rect>
+<rect x="200" y="213" width="137.6" height="8" class="bd"><title>depois: 1499 </title></rect>
+<text x="514" y="214" class="gv">1868 → 1499</text>
+<text x="194" y="236" class="gl" text-anchor="end">z = -400 m</text>
+<rect x="200" y="226" width="208.6" height="8" class="ba"><title>antes: 2272 </title></rect>
+<rect x="200" y="235" width="153.0" height="8" class="bd"><title>depois: 1666 </title></rect>
+<text x="514" y="236" class="gv">2272 → 1666</text>
+<text x="194" y="258" class="gl" text-anchor="end">z = -600 m</text>
+<rect x="200" y="248" width="235.5" height="8" class="ba"><title>antes: 2565 </title></rect>
+<rect x="200" y="257" width="139.2" height="8" class="bd"><title>depois: 1516 </title></rect>
+<text x="514" y="258" class="gv">2565 → 1516</text>
+<text x="194" y="280" class="gl" text-anchor="end">z = -800 m</text>
+<rect x="200" y="270" width="260.9" height="8" class="ba"><title>antes: 2841 </title></rect>
+<rect x="200" y="279" width="165.8" height="8" class="bd"><title>depois: 1806 </title></rect>
+<text x="514" y="280" class="gv">2841 → 1806</text>
+<text x="194" y="302" class="gl" text-anchor="end">z = -1000 m</text>
+<rect x="200" y="292" width="273.5" height="8" class="ba"><title>antes: 2978 </title></rect>
+<rect x="200" y="301" width="162.0" height="8" class="bd"><title>depois: 1764 </title></rect>
+<text x="514" y="302" class="gv">2978 → 1764</text>
+<text x="194" y="324" class="gl" text-anchor="end">z = -1200 m</text>
+<rect x="200" y="314" width="297.1" height="8" class="ba"><title>antes: 3236 </title></rect>
+<rect x="200" y="323" width="177.5" height="8" class="bd"><title>depois: 1933 </title></rect>
+<text x="514" y="324" class="gv">3236 → 1933</text>
+<text x="194" y="346" class="gl" text-anchor="end">z = -1400 m</text>
+<rect x="200" y="336" width="310.0" height="8" class="ba"><title>antes: 3376 </title></rect>
+<rect x="200" y="345" width="171.0" height="8" class="bd"><title>depois: 1862 </title></rect>
+<text x="514" y="346" class="gv">3376 → 1862</text>
+</svg><svg class="graf" viewBox="0 0 620 364" role="img" aria-label="nós na cena (milhares)">
+<text x="0" y="14" class="gt">nós na cena (milhares)</text>
+<text x="194" y="38" class="gl" text-anchor="end">z = 1400 m</text>
+<rect x="200" y="28" width="246.1" height="8" class="ba"><title>antes: 21.2 mil</title></rect>
+<rect x="200" y="37" width="19.7" height="8" class="bd"><title>depois: 1.7 mil</title></rect>
+<text x="514" y="38" class="gv">21.2 → 1.7</text>
+<text x="194" y="60" class="gl" text-anchor="end">z = 1200 m</text>
+<rect x="200" y="50" width="250.8" height="8" class="ba"><title>antes: 21.6 mil</title></rect>
+<rect x="200" y="59" width="26.7" height="8" class="bd"><title>depois: 2.3 mil</title></rect>
+<text x="514" y="60" class="gv">21.6 → 2.3</text>
+<text x="194" y="82" class="gl" text-anchor="end">z = 1000 m</text>
+<rect x="200" y="72" width="255.4" height="8" class="ba"><title>antes: 22.0 mil</title></rect>
+<rect x="200" y="81" width="37.2" height="8" class="bd"><title>depois: 3.2 mil</title></rect>
+<text x="514" y="82" class="gv">22.0 → 3.2</text>
+<text x="194" y="104" class="gl" text-anchor="end">z = 800 m</text>
+<rect x="200" y="94" width="262.4" height="8" class="ba"><title>antes: 22.6 mil</title></rect>
+<rect x="200" y="103" width="37.2" height="8" class="bd"><title>depois: 3.2 mil</title></rect>
+<text x="514" y="104" class="gv">22.6 → 3.2</text>
+<text x="194" y="126" class="gl" text-anchor="end">z = 600 m</text>
+<rect x="200" y="116" width="265.9" height="8" class="ba"><title>antes: 22.9 mil</title></rect>
+<rect x="200" y="125" width="44.1" height="8" class="bd"><title>depois: 3.8 mil</title></rect>
+<text x="514" y="126" class="gv">22.9 → 3.8</text>
+<text x="194" y="148" class="gl" text-anchor="end">z = 400 m</text>
+<rect x="200" y="138" width="268.2" height="8" class="ba"><title>antes: 23.1 mil</title></rect>
+<rect x="200" y="147" width="46.4" height="8" class="bd"><title>depois: 4.0 mil</title></rect>
+<text x="514" y="148" class="gv">23.1 → 4.0</text>
+<text x="194" y="170" class="gl" text-anchor="end">z = 200 m</text>
+<rect x="200" y="160" width="262.4" height="8" class="ba"><title>antes: 22.6 mil</title></rect>
+<rect x="200" y="169" width="48.8" height="8" class="bd"><title>depois: 4.2 mil</title></rect>
+<text x="514" y="170" class="gv">22.6 → 4.2</text>
+<text x="194" y="192" class="gl" text-anchor="end">z = 0 m</text>
+<rect x="200" y="182" width="275.2" height="8" class="ba"><title>antes: 23.7 mil</title></rect>
+<rect x="200" y="191" width="55.7" height="8" class="bd"><title>depois: 4.8 mil</title></rect>
+<text x="514" y="192" class="gv">23.7 → 4.8</text>
+<text x="194" y="214" class="gl" text-anchor="end">z = -200 m</text>
+<rect x="200" y="204" width="275.2" height="8" class="ba"><title>antes: 23.7 mil</title></rect>
+<rect x="200" y="213" width="52.2" height="8" class="bd"><title>depois: 4.5 mil</title></rect>
+<text x="514" y="214" class="gv">23.7 → 4.5</text>
+<text x="194" y="236" class="gl" text-anchor="end">z = -400 m</text>
+<rect x="200" y="226" width="282.1" height="8" class="ba"><title>antes: 24.3 mil</title></rect>
+<rect x="200" y="235" width="53.4" height="8" class="bd"><title>depois: 4.6 mil</title></rect>
+<text x="514" y="236" class="gv">24.3 → 4.6</text>
+<text x="194" y="258" class="gl" text-anchor="end">z = -600 m</text>
+<rect x="200" y="248" width="287.9" height="8" class="ba"><title>antes: 24.8 mil</title></rect>
+<rect x="200" y="257" width="58.1" height="8" class="bd"><title>depois: 5.0 mil</title></rect>
+<text x="514" y="258" class="gv">24.8 → 5.0</text>
+<text x="194" y="280" class="gl" text-anchor="end">z = -800 m</text>
+<rect x="200" y="270" width="290.3" height="8" class="ba"><title>antes: 25.0 mil</title></rect>
+<rect x="200" y="279" width="56.9" height="8" class="bd"><title>depois: 4.9 mil</title></rect>
+<text x="514" y="280" class="gv">25.0 → 4.9</text>
+<text x="194" y="302" class="gl" text-anchor="end">z = -1000 m</text>
+<rect x="200" y="292" width="289.1" height="8" class="ba"><title>antes: 24.9 mil</title></rect>
+<rect x="200" y="301" width="53.4" height="8" class="bd"><title>depois: 4.6 mil</title></rect>
+<text x="514" y="302" class="gv">24.9 → 4.6</text>
+<text x="194" y="324" class="gl" text-anchor="end">z = -1200 m</text>
+<rect x="200" y="314" width="308.8" height="8" class="ba"><title>antes: 26.6 mil</title></rect>
+<rect x="200" y="323" width="54.6" height="8" class="bd"><title>depois: 4.7 mil</title></rect>
+<text x="514" y="324" class="gv">26.6 → 4.7</text>
+<text x="194" y="346" class="gl" text-anchor="end">z = -1400 m</text>
+<rect x="200" y="336" width="310.0" height="8" class="ba"><title>antes: 26.7 mil</title></rect>
+<rect x="200" y="345" width="51.1" height="8" class="bd"><title>depois: 4.4 mil</title></rect>
+<text x="514" y="346" class="gv">26.7 → 4.4</text>
+</svg>
+</section><section id="sala-densa"><h3>Salão denso (~1.300 objetos em 30 × 30 m)</h3>
+<ul class="meta"><li><b>Antes</b>: 1277 objetos, 4 paredes · importar 1010 ms · abrir o 3D 12896 ms · cena assentada em 11 s</li><li><b>Depois</b>: 1277 objetos, 4 paredes · importar 1004 ms · abrir o 3D 12322 ms · cena assentada em 6 s</li></ul>
+<svg class="graf" viewBox="0 0 620 122" role="img" aria-label="fps por distância de renderização = plano de corte (olhando em volta do ponto alto)">
+<text x="0" y="14" class="gt">fps por distância de renderização = plano de corte (olhando em volta do ponto alto)</text>
+<text x="194" y="38" class="gl" text-anchor="end">5000 m</text>
+<rect x="200" y="28" width="180.4" height="8" class="ba"><title>antes: 3.2 </title></rect>
+<rect x="200" y="37" width="242.4" height="8" class="bd"><title>depois: 4.3 </title></rect>
+<text x="514" y="38" class="gv">3.2 → 4.3</text>
+<text x="194" y="60" class="gl" text-anchor="end">1000 m</text>
+<rect x="200" y="50" width="225.5" height="8" class="ba"><title>antes: 4 </title></rect>
+<rect x="200" y="59" width="310.0" height="8" class="bd"><title>depois: 5.5 </title></rect>
+<text x="514" y="60" class="gv">4 → 5.5</text>
+<text x="194" y="82" class="gl" text-anchor="end">300 m</text>
+<rect x="200" y="72" width="259.3" height="8" class="ba"><title>antes: 4.6 </title></rect>
+<rect x="200" y="81" width="281.8" height="8" class="bd"><title>depois: 5 </title></rect>
+<text x="514" y="82" class="gv">4.6 → 5</text>
+<text x="194" y="104" class="gl" text-anchor="end">100 m</text>
+<rect x="200" y="94" width="225.5" height="8" class="ba"><title>antes: 4 </title></rect>
+<rect x="200" y="103" width="310.0" height="8" class="bd"><title>depois: 5.5 </title></rect>
+<text x="514" y="104" class="gv">4 → 5.5</text>
+</svg>
+<svg class="graf" viewBox="0 0 620 122" role="img" aria-label="chamadas de desenho por quadro (média) por distância">
+<text x="0" y="14" class="gt">chamadas de desenho por quadro (média) por distância</text>
+<text x="194" y="38" class="gl" text-anchor="end">5000 m</text>
+<rect x="200" y="28" width="248.1" height="8" class="ba"><title>antes: 1163 </title></rect>
+<rect x="200" y="37" width="301.0" height="8" class="bd"><title>depois: 1411 </title></rect>
+<text x="514" y="38" class="gv">1163 → 1411</text>
+<text x="194" y="60" class="gl" text-anchor="end">1000 m</text>
+<rect x="200" y="50" width="310.0" height="8" class="ba"><title>antes: 1453 </title></rect>
+<rect x="200" y="59" width="292.9" height="8" class="bd"><title>depois: 1373 </title></rect>
+<text x="514" y="60" class="gv">1453 → 1373</text>
+<text x="194" y="82" class="gl" text-anchor="end">300 m</text>
+<rect x="200" y="72" width="278.2" height="8" class="ba"><title>antes: 1304 </title></rect>
+<rect x="200" y="81" width="287.6" height="8" class="bd"><title>depois: 1348 </title></rect>
+<text x="514" y="82" class="gv">1304 → 1348</text>
+<text x="194" y="104" class="gl" text-anchor="end">100 m</text>
+<rect x="200" y="94" width="286.3" height="8" class="ba"><title>antes: 1342 </title></rect>
+<rect x="200" y="103" width="264.6" height="8" class="bd"><title>depois: 1240 </title></rect>
+<text x="514" y="104" class="gv">1342 → 1240</text>
+</svg>
+<svg class="graf" viewBox="0 0 620 210" role="img" aria-label="fps: olhar em volta, andar, resoluções e qualidade">
+<text x="0" y="14" class="gt">fps: olhar em volta, andar, resoluções e qualidade</text>
+<text x="194" y="38" class="gl" text-anchor="end">res total · alto</text>
+<rect x="200" y="28" width="54.2" height="8" class="ba"><title>antes: 2.1 </title></rect>
+<rect x="200" y="37" width="56.8" height="8" class="bd"><title>depois: 2.2 </title></rect>
+<text x="514" y="38" class="gv">2.1 → 2.2</text>
+<text x="194" y="60" class="gl" text-anchor="end">res 800x500 · alto</text>
+<rect x="200" y="50" width="82.7" height="8" class="ba"><title>antes: 3.2 </title></rect>
+<rect x="200" y="59" width="90.4" height="8" class="bd"><title>depois: 3.5 </title></rect>
+<text x="514" y="60" class="gv">3.2 → 3.5</text>
+<text x="194" y="82" class="gl" text-anchor="end">res 500x300 · alto</text>
+<rect x="200" y="72" width="129.2" height="8" class="ba"><title>antes: 5 </title></rect>
+<rect x="200" y="81" width="142.1" height="8" class="bd"><title>depois: 5.5 </title></rect>
+<text x="514" y="82" class="gv">5 → 5.5</text>
+<text x="194" y="104" class="gl" text-anchor="end">qual texturas off · alto</text>
+<rect x="200" y="94" width="142.1" height="8" class="ba"><title>antes: 5.5 </title></rect>
+<rect x="200" y="103" width="155.0" height="8" class="bd"><title>depois: 6 </title></rect>
+<text x="514" y="104" class="gv">5.5 → 6</text>
+<text x="194" y="126" class="gl" text-anchor="end">qual texturas on · alto</text>
+<rect x="200" y="125" width="111.1" height="8" class="bd"><title>depois: 4.3 </title></rect>
+<text x="514" y="126" class="gv">– → 4.3</text>
+<text x="194" y="148" class="gl" text-anchor="end">qual sombras off · alto</text>
+<rect x="200" y="147" width="142.1" height="8" class="bd"><title>depois: 5.5 </title></rect>
+<text x="514" y="148" class="gv">– → 5.5</text>
+<text x="194" y="170" class="gl" text-anchor="end">qual sombras media · alto</text>
+<rect x="200" y="169" width="90.4" height="8" class="bd"><title>depois: 3.5 </title></rect>
+<text x="514" y="170" class="gv">– → 3.5</text>
+<text x="194" y="192" class="gl" text-anchor="end">qualint sombras off · canto</text>
+<rect x="200" y="191" width="310.0" height="8" class="bd"><title>depois: 12 </title></rect>
+<text x="514" y="192" class="gv">– → 12</text>
+</svg>
+<div class="rol"><table><tr><th>Teste</th><th colspan="2">fps (antes → depois)</th><th colspan="2">pior 10 %</th><th colspan="2">maior quadro (ms)</th><th colspan="2">chamadas</th><th colspan="2">triângulos</th></tr><tr><td>dist 5000 @alto</td><td>3.2</td><td class="bom">4.3</td><td>2.2</td><td class="bom">3.3</td><td>617</td><td class="bom">367</td><td>1163</td><td class="ruim">1411</td><td>824.678</td><td>864.394</td></tr><tr><td>dist 1000 @alto</td><td>4</td><td class="bom">5.5</td><td>2.4</td><td class="bom">3.5</td><td>467</td><td class="bom">333</td><td>1453</td><td>1373</td><td>1.026.801</td><td class="bom">839.169</td></tr><tr><td>dist 300 @alto</td><td>4.6</td><td class="bom">5</td><td>2.3</td><td class="bom">3.3</td><td>600</td><td class="bom">467</td><td>1304</td><td>1348</td><td>920.953</td><td class="bom">827.707</td></tr><tr><td>dist 100 @alto</td><td>4</td><td class="bom">5.5</td><td>1.6</td><td class="bom">3.3</td><td>633</td><td class="bom">450</td><td>1342</td><td>1240</td><td>957.718</td><td class="bom">757.514</td></tr><tr><td>res total @alto</td><td>2.1</td><td>2.2</td><td>1.8</td><td>1.9</td><td>583</td><td>617</td><td>1222</td><td class="ruim">1475</td><td>832.830</td><td>875.883</td></tr><tr><td>res 800x500 @alto</td><td>3.2</td><td class="bom">3.5</td><td>2.4</td><td>2.5</td><td>517</td><td class="bom">433</td><td>1312</td><td>1317</td><td>940.558</td><td class="bom">831.929</td></tr><tr><td>res 500x300 @alto</td><td>5</td><td class="bom">5.5</td><td>3</td><td class="bom">3.5</td><td>400</td><td class="bom">283</td><td>1297</td><td>1236</td><td>904.702</td><td class="bom">762.642</td></tr><tr><td>qual texturas off @alto</td><td>5.5</td><td class="bom">6</td><td>3.5</td><td class="bom">4</td><td>317</td><td>300</td><td>1326</td><td>1235</td><td>925.901</td><td class="bom">753.233</td></tr><tr><td>qual texturas on @alto</td><td>–</td><td>4.3</td><td>–</td><td>2.7</td><td>–</td><td>467</td><td>–</td><td>1314</td><td>–</td><td>810.081</td></tr><tr><td>qual sombras off @alto</td><td>–</td><td>5.5</td><td>–</td><td>3.5</td><td>–</td><td>300</td><td>–</td><td>1354</td><td>–</td><td>835.809</td></tr><tr><td>qual sombras media @alto</td><td>–</td><td>3.5</td><td>–</td><td>2.3</td><td>–</td><td>450</td><td>–</td><td>1514</td><td>–</td><td>941.532</td></tr><tr><td>qualint sombras off @canto</td><td>–</td><td>12</td><td>–</td><td>4.3</td><td>–</td><td>433</td><td>–</td><td>447</td><td>–</td><td>784.010</td></tr></table></div>
+
+<div class="figs"><figure><img loading="lazy" src="img/sala-densa-antes-dist-5000.jpg" alt="distância 5000 m"><figcaption>distância 5000 m — antes</figcaption></figure><figure><img loading="lazy" src="img/sala-densa-depois-dist-5000.jpg" alt="distância 5000 m"><figcaption>distância 5000 m — depois</figcaption></figure><figure><img loading="lazy" src="img/sala-densa-antes-dist-300.jpg" alt="distância 300 m"><figcaption>distância 300 m — antes</figcaption></figure><figure><img loading="lazy" src="img/sala-densa-depois-dist-300.jpg" alt="distância 300 m"><figcaption>distância 300 m — depois</figcaption></figure><figure><img loading="lazy" src="img/sala-densa-depois-qual-sombras-off.jpg" alt="sem sombras"><figcaption>sem sombras — depois</figcaption></figure></div>
+</section><section id="fauna"><h3>Fauna e flora animadas (~770 seres)</h3>
+<ul class="meta"><li><b>Antes</b>: 770 objetos, 0 paredes · importar 1129 ms · abrir o 3D 6670 ms · cena assentada em 13 s</li><li><b>Depois</b>: 770 objetos, 0 paredes · importar 1008 ms · abrir o 3D 4686 ms · cena assentada em 10 s</li></ul>
+<svg class="graf" viewBox="0 0 620 122" role="img" aria-label="fps por distância de renderização = plano de corte (olhando em volta do ponto alto)">
+<text x="0" y="14" class="gt">fps por distância de renderização = plano de corte (olhando em volta do ponto alto)</text>
+<text x="194" y="38" class="gl" text-anchor="end">5000 m</text>
+<rect x="200" y="28" width="206.7" height="8" class="ba"><title>antes: 20 </title></rect>
+<rect x="200" y="37" width="206.7" height="8" class="bd"><title>depois: 20 </title></rect>
+<text x="514" y="38" class="gv">20 → 20</text>
+<text x="194" y="60" class="gl" text-anchor="end">1000 m</text>
+<rect x="200" y="50" width="206.7" height="8" class="ba"><title>antes: 20 </title></rect>
+<rect x="200" y="59" width="310.0" height="8" class="bd"><title>depois: 30 </title></rect>
+<text x="514" y="60" class="gv">20 → 30</text>
+<text x="194" y="82" class="gl" text-anchor="end">300 m</text>
+<rect x="200" y="72" width="206.7" height="8" class="ba"><title>antes: 20 </title></rect>
+<rect x="200" y="81" width="310.0" height="8" class="bd"><title>depois: 30 </title></rect>
+<text x="514" y="82" class="gv">20 → 30</text>
+<text x="194" y="104" class="gl" text-anchor="end">100 m</text>
+<rect x="200" y="94" width="206.7" height="8" class="ba"><title>antes: 20 </title></rect>
+<rect x="200" y="103" width="309.0" height="8" class="bd"><title>depois: 29.9 </title></rect>
+<text x="514" y="104" class="gv">20 → 29.9</text>
+</svg>
+<svg class="graf" viewBox="0 0 620 122" role="img" aria-label="chamadas de desenho por quadro (média) por distância">
+<text x="0" y="14" class="gt">chamadas de desenho por quadro (média) por distância</text>
+<text x="194" y="38" class="gl" text-anchor="end">5000 m</text>
+<rect x="200" y="28" width="310.0" height="8" class="ba"><title>antes: 549 </title></rect>
+<rect x="200" y="37" width="109.0" height="8" class="bd"><title>depois: 193 </title></rect>
+<text x="514" y="38" class="gv">549 → 193</text>
+<text x="194" y="60" class="gl" text-anchor="end">1000 m</text>
+<rect x="200" y="50" width="170.0" height="8" class="ba"><title>antes: 301 </title></rect>
+<rect x="200" y="59" width="50.3" height="8" class="bd"><title>depois: 89 </title></rect>
+<text x="514" y="60" class="gv">301 → 89</text>
+<text x="194" y="82" class="gl" text-anchor="end">300 m</text>
+<rect x="200" y="72" width="297.6" height="8" class="ba"><title>antes: 527 </title></rect>
+<rect x="200" y="81" width="159.8" height="8" class="bd"><title>depois: 283 </title></rect>
+<text x="514" y="82" class="gv">527 → 283</text>
+<text x="194" y="104" class="gl" text-anchor="end">100 m</text>
+<rect x="200" y="94" width="260.3" height="8" class="ba"><title>antes: 461 </title></rect>
+<rect x="200" y="103" width="118.6" height="8" class="bd"><title>depois: 210 </title></rect>
+<text x="514" y="104" class="gv">461 → 210</text>
+</svg>
+<svg class="graf" viewBox="0 0 620 408" role="img" aria-label="fps: olhar em volta, andar, resoluções e qualidade">
+<text x="0" y="14" class="gt">fps: olhar em volta, andar, resoluções e qualidade</text>
+<text x="194" y="38" class="gl" text-anchor="end">res total · alto</text>
+<rect x="200" y="28" width="77.5" height="8" class="ba"><title>antes: 7.5 </title></rect>
+<rect x="200" y="37" width="103.3" height="8" class="bd"><title>depois: 10 </title></rect>
+<text x="514" y="38" class="gv">7.5 → 10</text>
+<text x="194" y="60" class="gl" text-anchor="end">res 800x500 · alto</text>
+<rect x="200" y="50" width="155.0" height="8" class="ba"><title>antes: 15 </title></rect>
+<rect x="200" y="59" width="155.0" height="8" class="bd"><title>depois: 15 </title></rect>
+<text x="514" y="60" class="gv">15 → 15</text>
+<text x="194" y="82" class="gl" text-anchor="end">res 500x300 · alto</text>
+<rect x="200" y="72" width="206.7" height="8" class="ba"><title>antes: 20 </title></rect>
+<rect x="200" y="81" width="206.7" height="8" class="bd"><title>depois: 20 </title></rect>
+<text x="514" y="82" class="gv">20 → 20</text>
+<text x="194" y="104" class="gl" text-anchor="end">qual texturas off · alto</text>
+<rect x="200" y="94" width="103.3" height="8" class="ba"><title>antes: 10 </title></rect>
+<rect x="200" y="103" width="310.0" height="8" class="bd"><title>depois: 30 </title></rect>
+<text x="514" y="104" class="gv">10 → 30</text>
+<text x="194" y="126" class="gl" text-anchor="end">qual texturas on · alto</text>
+<rect x="200" y="116" width="103.3" height="8" class="ba"><title>antes: 10 </title></rect>
+<rect x="200" y="125" width="309.0" height="8" class="bd"><title>depois: 29.9 </title></rect>
+<text x="514" y="126" class="gv">10 → 29.9</text>
+<text x="194" y="148" class="gl" text-anchor="end">qual sombras off · alto</text>
+<rect x="200" y="138" width="88.9" height="8" class="ba"><title>antes: 8.6 </title></rect>
+<rect x="200" y="147" width="310.0" height="8" class="bd"><title>depois: 30 </title></rect>
+<text x="514" y="148" class="gv">8.6 → 30</text>
+<text x="194" y="170" class="gl" text-anchor="end">qual sombras media · alto</text>
+<rect x="200" y="160" width="51.7" height="8" class="ba"><title>antes: 5 </title></rect>
+<rect x="200" y="169" width="103.3" height="8" class="bd"><title>depois: 10 </title></rect>
+<text x="514" y="170" class="gv">5 → 10</text>
+<text x="194" y="192" class="gl" text-anchor="end">qualint sombras off · meio</text>
+<rect x="200" y="182" width="30.0" height="8" class="ba"><title>antes: 2.9 </title></rect>
+<rect x="200" y="191" width="34.1" height="8" class="bd"><title>depois: 3.3 </title></rect>
+<text x="514" y="192" class="gv">2.9 → 3.3</text>
+<text x="194" y="214" class="gl" text-anchor="end">qualint sombras media · meio</text>
+<rect x="200" y="204" width="18.6" height="8" class="ba"><title>antes: 1.8 </title></rect>
+<rect x="200" y="213" width="34.1" height="8" class="bd"><title>depois: 3.3 </title></rect>
+<text x="514" y="214" class="gv">1.8 → 3.3</text>
+<text x="194" y="236" class="gl" text-anchor="end">qualint texturas off · meio</text>
+<rect x="200" y="226" width="22.7" height="8" class="ba"><title>antes: 2.2 </title></rect>
+<rect x="200" y="235" width="38.2" height="8" class="bd"><title>depois: 3.7 </title></rect>
+<text x="514" y="236" class="gv">2.2 → 3.7</text>
+<text x="194" y="258" class="gl" text-anchor="end">qualint texturas on · meio</text>
+<rect x="200" y="248" width="21.7" height="8" class="ba"><title>antes: 2.1 </title></rect>
+<rect x="200" y="257" width="36.2" height="8" class="bd"><title>depois: 3.5 </title></rect>
+<text x="514" y="258" class="gv">2.1 → 3.5</text>
+<text x="194" y="280" class="gl" text-anchor="end">faces FrontSide · alto</text>
+<rect x="200" y="270" width="155.0" height="8" class="ba"><title>antes: 15 </title></rect>
+<rect x="200" y="279" width="309.0" height="8" class="bd"><title>depois: 29.9 </title></rect>
+<text x="514" y="280" class="gv">15 → 29.9</text>
+<text x="194" y="302" class="gl" text-anchor="end">faces DoubleSide · alto</text>
+<rect x="200" y="292" width="103.3" height="8" class="ba"><title>antes: 10 </title></rect>
+<rect x="200" y="301" width="310.0" height="8" class="bd"><title>depois: 30 </title></rect>
+<text x="514" y="302" class="gv">10 → 30</text>
+<text x="194" y="324" class="gl" text-anchor="end">olhar borda d300</text>
+<rect x="200" y="314" width="88.9" height="8" class="ba"><title>antes: 8.6 </title></rect>
+<rect x="200" y="323" width="206.7" height="8" class="bd"><title>depois: 20 </title></rect>
+<text x="514" y="324" class="gv">8.6 → 20</text>
+<text x="194" y="346" class="gl" text-anchor="end">olhar meio d300</text>
+<rect x="200" y="336" width="21.7" height="8" class="ba"><title>antes: 2.1 </title></rect>
+<rect x="200" y="345" width="31.0" height="8" class="bd"><title>depois: 3 </title></rect>
+<text x="514" y="346" class="gv">2.1 → 3</text>
+<text x="194" y="368" class="gl" text-anchor="end">olhar alto d300</text>
+<rect x="200" y="358" width="124.0" height="8" class="ba"><title>antes: 12 </title></rect>
+<rect x="200" y="367" width="206.7" height="8" class="bd"><title>depois: 20 </title></rect>
+<text x="514" y="368" class="gv">12 → 20</text>
+<text x="194" y="390" class="gl" text-anchor="end">andar trilha d300</text>
+<rect x="200" y="380" width="36.2" height="8" class="ba"><title>antes: 3.5 </title></rect>
+<rect x="200" y="389" width="51.7" height="8" class="bd"><title>depois: 5 </title></rect>
+<text x="514" y="390" class="gv">3.5 → 5</text>
+</svg>
+<div class="rol"><table><tr><th>Teste</th><th colspan="2">fps (antes → depois)</th><th colspan="2">pior 10 %</th><th colspan="2">maior quadro (ms)</th><th colspan="2">chamadas</th><th colspan="2">triângulos</th></tr><tr><td>dist 5000 @alto</td><td>20</td><td>20</td><td>2.4</td><td class="bom">3.3</td><td>2033</td><td class="bom">883</td><td>549</td><td class="bom">193</td><td>140.146</td><td class="bom">51.703</td></tr><tr><td>dist 1000 @alto</td><td>20</td><td class="bom">30</td><td>3.2</td><td class="bom">4.3</td><td>967</td><td class="bom">583</td><td>301</td><td class="bom">89</td><td>79.206</td><td class="bom">23.971</td></tr><tr><td>dist 300 @alto</td><td>20</td><td class="bom">30</td><td>3.5</td><td class="bom">10</td><td>767</td><td class="bom">700</td><td>527</td><td class="bom">283</td><td>134.777</td><td class="bom">72.941</td></tr><tr><td>dist 100 @alto</td><td>20</td><td class="bom">29.9</td><td>2</td><td class="bom">4.3</td><td>1783</td><td class="bom">733</td><td>461</td><td class="bom">210</td><td>119.980</td><td class="bom">55.529</td></tr><tr><td>res total @alto</td><td>7.5</td><td class="bom">10</td><td>1.2</td><td class="bom">1.5</td><td>1083</td><td class="bom">783</td><td>257</td><td class="ruim">785</td><td>68.037</td><td class="ruim">200.123</td></tr><tr><td>res 800x500 @alto</td><td>15</td><td>15</td><td>1.5</td><td class="bom">2.4</td><td>1650</td><td class="bom">817</td><td>1043</td><td class="bom">206</td><td>263.532</td><td class="bom">55.973</td></tr><tr><td>res 500x300 @alto</td><td>20</td><td>20</td><td>3.3</td><td class="ruim">2.9</td><td>800</td><td class="ruim">967</td><td>502</td><td>508</td><td>128.586</td><td>130.076</td></tr><tr><td>qual texturas off @alto</td><td>10</td><td class="bom">30</td><td>1.6</td><td class="bom">6.7</td><td>1000</td><td class="bom">683</td><td>715</td><td class="bom">211</td><td>182.957</td><td class="bom">55.878</td></tr><tr><td>qual texturas on @alto</td><td>10</td><td class="bom">29.9</td><td>1.6</td><td class="bom">4</td><td>900</td><td class="bom">767</td><td>665</td><td class="bom">475</td><td>169.661</td><td class="bom">122.015</td></tr><tr><td>qual sombras off @alto</td><td>8.6</td><td class="bom">30</td><td>1.2</td><td class="bom">6</td><td>983</td><td class="bom">750</td><td>867</td><td class="bom">427</td><td>221.015</td><td class="bom">109.309</td></tr><tr><td>qual sombras media @alto</td><td>5</td><td class="bom">10</td><td>1.4</td><td class="bom">2.6</td><td>1000</td><td class="bom">667</td><td>319</td><td class="ruim">530</td><td>84.486</td><td class="ruim">134.618</td></tr><tr><td>qualint sombras off @meio</td><td>2.9</td><td class="bom">3.3</td><td>2.1</td><td class="bom">2.6</td><td>700</td><td class="bom">400</td><td>929</td><td class="bom">140</td><td>232.025</td><td class="bom">34.803</td></tr><tr><td>qualint sombras media @meio</td><td>1.8</td><td class="bom">3.3</td><td>0.7</td><td class="bom">1.9</td><td>1417</td><td class="bom">533</td><td>852</td><td class="bom">307</td><td>221.922</td><td class="bom">83.031</td></tr><tr><td>qualint texturas off @meio</td><td>2.2</td><td class="bom">3.7</td><td>1.5</td><td class="bom">2.1</td><td>783</td><td class="bom">500</td><td>624</td><td class="bom">139</td><td>165.529</td><td class="bom">34.484</td></tr><tr><td>qualint texturas on @meio</td><td>2.1</td><td class="bom">3.5</td><td>1.5</td><td class="bom">2.1</td><td>867</td><td class="bom">500</td><td>558</td><td class="bom">289</td><td>145.009</td><td class="bom">76.406</td></tr><tr><td>faces FrontSide @alto</td><td>15</td><td class="bom">29.9</td><td>1.3</td><td class="bom">4.3</td><td>1467</td><td class="bom">750</td><td>315</td><td>336</td><td>82.408</td><td>86.588</td></tr><tr><td>faces DoubleSide @alto</td><td>10</td><td class="bom">30</td><td>0.7</td><td class="bom">8.6</td><td>2233</td><td class="bom">567</td><td>1293</td><td class="bom">270</td><td>326.876</td><td class="bom">69.437</td></tr><tr><td>olhar borda d300</td><td>8.6</td><td class="bom">20</td><td>1.1</td><td class="bom">4.3</td><td>2500</td><td class="bom">583</td><td>92</td><td class="ruim">107</td><td>28.782</td><td class="ruim">31.617</td></tr><tr><td>olhar meio d300</td><td>2.1</td><td class="bom">3</td><td>1.2</td><td class="bom">1.7</td><td>883</td><td>883</td><td>838</td><td class="bom">452</td><td>219.456</td><td class="bom">113.556</td></tr><tr><td>olhar alto d300</td><td>12</td><td class="bom">20</td><td>1.2</td><td class="bom">3.8</td><td>1167</td><td class="bom">717</td><td>516</td><td class="bom">400</td><td>133.099</td><td class="bom">102.350</td></tr><tr><td>andar trilha d300</td><td>3.5</td><td class="bom">5</td><td>1.3</td><td class="bom">2.4</td><td>1100</td><td class="ruim">1600</td><td>1125</td><td class="bom">1013</td><td>282.554</td><td class="bom">258.302</td></tr></table></div>
+<h4>Interagir e abrir janelas</h4><div class="rol"><table><tr><th>Ação</th><th>duração (ms)</th><th>maior quadro (ms)</th><th>quadros longos</th></tr><tr><td>abrir Configurações 3D</td><td>3934 → 2261</td><td>383 → 200</td><td>36 → 8</td></tr><tr><td>fechar Configurações 3D</td><td>88 → 33</td><td>317 → 117</td><td>10 → 2</td></tr><tr><td>rolar Configurações 3D</td><td>3264 → 1404</td><td>333 → 50</td><td>24 → 1</td></tr><tr><td>E no objeto mais perto</td><td>26 → 6</td><td>183 → 67</td><td>15 → 1</td></tr><tr><td>abrir Planta e voltar ao 3D</td><td>2457 → 1965</td><td>1000 → 567</td><td>16 → 22</td></tr></table></div>
+<div class="figs"><figure><img loading="lazy" src="img/fauna-antes-dist-5000.jpg" alt="distância 5000 m"><figcaption>distância 5000 m — antes</figcaption></figure><figure><img loading="lazy" src="img/fauna-depois-dist-5000.jpg" alt="distância 5000 m"><figcaption>distância 5000 m — depois</figcaption></figure><figure><img loading="lazy" src="img/fauna-antes-dist-300.jpg" alt="distância 300 m"><figcaption>distância 300 m — antes</figcaption></figure><figure><img loading="lazy" src="img/fauna-depois-dist-300.jpg" alt="distância 300 m"><figcaption>distância 300 m — depois</figcaption></figure><figure><img loading="lazy" src="img/fauna-antes-olhar-alto-300.jpg" alt="olhar em volta, alto"><figcaption>olhar em volta, alto — antes</figcaption></figure><figure><img loading="lazy" src="img/fauna-depois-olhar-alto-300.jpg" alt="olhar em volta, alto"><figcaption>olhar em volta, alto — depois</figcaption></figure><figure><img loading="lazy" src="img/fauna-antes-faces-front.jpg" alt="só FrontSide"><figcaption>só FrontSide — antes</figcaption></figure><figure><img loading="lazy" src="img/fauna-depois-faces-front.jpg" alt="só FrontSide"><figcaption>só FrontSide — depois</figcaption></figure><figure><img loading="lazy" src="img/fauna-antes-qual-sombras-off.jpg" alt="sem sombras"><figcaption>sem sombras — antes</figcaption></figure><figure><img loading="lazy" src="img/fauna-depois-qual-sombras-off.jpg" alt="sem sombras"><figcaption>sem sombras — depois</figcaption></figure></div>
+</section><section id="multi"><h3>Vários cenários no mesmo mapa (salão, prédios, natureza, obras grandes, estrada de 5 km)</h3>
+<ul class="meta"><li><b>Antes</b>: 1909 objetos, 180 paredes · importar 1442 ms · abrir o 3D 9122 ms · cena assentada em 122 s</li><li><b>Depois</b>: 1909 objetos, 180 paredes · importar 1269 ms · abrir o 3D 6581 ms · cena assentada em 8 s</li></ul>
+<svg class="graf" viewBox="0 0 620 210" role="img" aria-label="fps por distância de renderização = plano de corte (olhando em volta do ponto alto)">
+<text x="0" y="14" class="gt">fps por distância de renderização = plano de corte (olhando em volta do ponto alto)</text>
+<text x="194" y="38" class="gl" text-anchor="end">5000 m</text>
+<rect x="200" y="28" width="155.0" height="8" class="ba"><title>antes: 7.5 </title></rect>
+<rect x="200" y="37" width="310.0" height="8" class="bd"><title>depois: 15 </title></rect>
+<text x="514" y="38" class="gv">7.5 → 15</text>
+<text x="194" y="60" class="gl" text-anchor="end">2000 m</text>
+<rect x="200" y="50" width="248.0" height="8" class="ba"><title>antes: 12 </title></rect>
+<rect x="200" y="59" width="310.0" height="8" class="bd"><title>depois: 15 </title></rect>
+<text x="514" y="60" class="gv">12 → 15</text>
+<text x="194" y="82" class="gl" text-anchor="end">1000 m</text>
+<rect x="200" y="72" width="248.0" height="8" class="ba"><title>antes: 12 </title></rect>
+<rect x="200" y="81" width="248.0" height="8" class="bd"><title>depois: 12 </title></rect>
+<text x="514" y="82" class="gv">12 → 12</text>
+<text x="194" y="104" class="gl" text-anchor="end">500 m</text>
+<rect x="200" y="94" width="248.0" height="8" class="ba"><title>antes: 12 </title></rect>
+<rect x="200" y="103" width="248.0" height="8" class="bd"><title>depois: 12 </title></rect>
+<text x="514" y="104" class="gv">12 → 12</text>
+<text x="194" y="126" class="gl" text-anchor="end">300 m</text>
+<rect x="200" y="116" width="310.0" height="8" class="ba"><title>antes: 15 </title></rect>
+<rect x="200" y="125" width="310.0" height="8" class="bd"><title>depois: 15 </title></rect>
+<text x="514" y="126" class="gv">15 → 15</text>
+<text x="194" y="148" class="gl" text-anchor="end">200 m</text>
+<rect x="200" y="138" width="310.0" height="8" class="ba"><title>antes: 15 </title></rect>
+<rect x="200" y="147" width="248.0" height="8" class="bd"><title>depois: 12 </title></rect>
+<text x="514" y="148" class="gv">15 → 12</text>
+<text x="194" y="170" class="gl" text-anchor="end">100 m</text>
+<rect x="200" y="160" width="138.5" height="8" class="ba"><title>antes: 6.7 </title></rect>
+<rect x="200" y="169" width="138.5" height="8" class="bd"><title>depois: 6.7 </title></rect>
+<text x="514" y="170" class="gv">6.7 → 6.7</text>
+<text x="194" y="192" class="gl" text-anchor="end">50 m</text>
+<rect x="200" y="182" width="310.0" height="8" class="ba"><title>antes: 15 </title></rect>
+<rect x="200" y="191" width="310.0" height="8" class="bd"><title>depois: 15 </title></rect>
+<text x="514" y="192" class="gv">15 → 15</text>
+</svg>
+<svg class="graf" viewBox="0 0 620 210" role="img" aria-label="chamadas de desenho por quadro (média) por distância">
+<text x="0" y="14" class="gt">chamadas de desenho por quadro (média) por distância</text>
+<text x="194" y="38" class="gl" text-anchor="end">5000 m</text>
+<rect x="200" y="28" width="310.0" height="8" class="ba"><title>antes: 1709 </title></rect>
+<rect x="200" y="37" width="168.5" height="8" class="bd"><title>depois: 929 </title></rect>
+<text x="514" y="38" class="gv">1709 → 929</text>
+<text x="194" y="60" class="gl" text-anchor="end">2000 m</text>
+<rect x="200" y="50" width="194.1" height="8" class="ba"><title>antes: 1070 </title></rect>
+<rect x="200" y="59" width="176.1" height="8" class="bd"><title>depois: 971 </title></rect>
+<text x="514" y="60" class="gv">1070 → 971</text>
+<text x="194" y="82" class="gl" text-anchor="end">1000 m</text>
+<rect x="200" y="72" width="195.0" height="8" class="ba"><title>antes: 1075 </title></rect>
+<rect x="200" y="81" width="181.8" height="8" class="bd"><title>depois: 1002 </title></rect>
+<text x="514" y="82" class="gv">1075 → 1002</text>
+<text x="194" y="104" class="gl" text-anchor="end">500 m</text>
+<rect x="200" y="94" width="178.7" height="8" class="ba"><title>antes: 985 </title></rect>
+<rect x="200" y="103" width="175.8" height="8" class="bd"><title>depois: 969 </title></rect>
+<text x="514" y="104" class="gv">985 → 969</text>
+<text x="194" y="126" class="gl" text-anchor="end">300 m</text>
+<rect x="200" y="116" width="12.9" height="8" class="ba"><title>antes: 71 </title></rect>
+<rect x="200" y="125" width="11.4" height="8" class="bd"><title>depois: 63 </title></rect>
+<text x="514" y="126" class="gv">71 → 63</text>
+<text x="194" y="148" class="gl" text-anchor="end">200 m</text>
+<rect x="200" y="138" width="14.1" height="8" class="ba"><title>antes: 78 </title></rect>
+<rect x="200" y="147" width="9.6" height="8" class="bd"><title>depois: 53 </title></rect>
+<text x="514" y="148" class="gv">78 → 53</text>
+<text x="194" y="170" class="gl" text-anchor="end">100 m</text>
+<rect x="200" y="160" width="13.2" height="8" class="ba"><title>antes: 73 </title></rect>
+<rect x="200" y="169" width="8.5" height="8" class="bd"><title>depois: 47 </title></rect>
+<text x="514" y="170" class="gv">73 → 47</text>
+<text x="194" y="192" class="gl" text-anchor="end">50 m</text>
+<rect x="200" y="182" width="10.5" height="8" class="ba"><title>antes: 58 </title></rect>
+<rect x="200" y="191" width="9.1" height="8" class="bd"><title>depois: 50 </title></rect>
+<text x="514" y="192" class="gv">58 → 50</text>
+</svg>
+<svg class="graf" viewBox="0 0 620 738" role="img" aria-label="fps: olhar em volta, andar, resoluções e qualidade">
+<text x="0" y="14" class="gt">fps: olhar em volta, andar, resoluções e qualidade</text>
+<text x="194" y="38" class="gl" text-anchor="end">res total · salao</text>
+<rect x="200" y="28" width="77.5" height="8" class="ba"><title>antes: 7.5 </title></rect>
+<rect x="200" y="37" width="77.5" height="8" class="bd"><title>depois: 7.5 </title></rect>
+<text x="514" y="38" class="gv">7.5 → 7.5</text>
+<text x="194" y="60" class="gl" text-anchor="end">res 800x500 · salao</text>
+<rect x="200" y="50" width="124.0" height="8" class="ba"><title>antes: 12 </title></rect>
+<rect x="200" y="59" width="88.9" height="8" class="bd"><title>depois: 8.6 </title></rect>
+<text x="514" y="60" class="gv">12 → 8.6</text>
+<text x="194" y="82" class="gl" text-anchor="end">res 500x300 · salao</text>
+<rect x="200" y="72" width="155.0" height="8" class="ba"><title>antes: 15 </title></rect>
+<rect x="200" y="81" width="155.0" height="8" class="bd"><title>depois: 15 </title></rect>
+<text x="514" y="82" class="gv">15 → 15</text>
+<text x="194" y="104" class="gl" text-anchor="end">qual texturas off · salao</text>
+<rect x="200" y="94" width="206.7" height="8" class="ba"><title>antes: 20 </title></rect>
+<rect x="200" y="103" width="206.7" height="8" class="bd"><title>depois: 20 </title></rect>
+<text x="514" y="104" class="gv">20 → 20</text>
+<text x="194" y="126" class="gl" text-anchor="end">qual texturas on · salao</text>
+<rect x="200" y="116" width="206.7" height="8" class="ba"><title>antes: 20 </title></rect>
+<rect x="200" y="125" width="155.0" height="8" class="bd"><title>depois: 15 </title></rect>
+<text x="514" y="126" class="gv">20 → 15</text>
+<text x="194" y="148" class="gl" text-anchor="end">qual sombras off · salao</text>
+<rect x="200" y="138" width="309.0" height="8" class="ba"><title>antes: 29.9 </title></rect>
+<rect x="200" y="147" width="206.7" height="8" class="bd"><title>depois: 20 </title></rect>
+<text x="514" y="148" class="gv">29.9 → 20</text>
+<text x="194" y="170" class="gl" text-anchor="end">qual sombras alta · salao</text>
+<rect x="200" y="160" width="206.7" height="8" class="ba"><title>antes: 20 </title></rect>
+<rect x="200" y="169" width="155.0" height="8" class="bd"><title>depois: 15 </title></rect>
+<text x="514" y="170" class="gv">20 → 15</text>
+<text x="194" y="192" class="gl" text-anchor="end">qual sombras media · salao</text>
+<rect x="200" y="182" width="155.0" height="8" class="ba"><title>antes: 15 </title></rect>
+<rect x="200" y="191" width="206.7" height="8" class="bd"><title>depois: 20 </title></rect>
+<text x="514" y="192" class="gv">15 → 20</text>
+<text x="194" y="214" class="gl" text-anchor="end">qual vidro simples · salao</text>
+<rect x="200" y="204" width="206.7" height="8" class="ba"><title>antes: 20 </title></rect>
+<rect x="200" y="213" width="206.7" height="8" class="bd"><title>depois: 20 </title></rect>
+<text x="514" y="214" class="gv">20 → 20</text>
+<text x="194" y="236" class="gl" text-anchor="end">qual vidro atual · salao</text>
+<rect x="200" y="226" width="206.7" height="8" class="ba"><title>antes: 20 </title></rect>
+<rect x="200" y="235" width="155.0" height="8" class="bd"><title>depois: 15 </title></rect>
+<text x="514" y="236" class="gv">20 → 15</text>
+<text x="194" y="258" class="gl" text-anchor="end">qual lowpoly on · salao</text>
+<rect x="200" y="248" width="206.7" height="8" class="ba"><title>antes: 20 </title></rect>
+<rect x="200" y="257" width="309.0" height="8" class="bd"><title>depois: 29.9 </title></rect>
+<text x="514" y="258" class="gv">20 → 29.9</text>
+<text x="194" y="280" class="gl" text-anchor="end">qual lowpoly off · salao</text>
+<rect x="200" y="270" width="155.0" height="8" class="ba"><title>antes: 15 </title></rect>
+<rect x="200" y="279" width="155.0" height="8" class="bd"><title>depois: 15 </title></rect>
+<text x="514" y="280" class="gv">15 → 15</text>
+<text x="194" y="302" class="gl" text-anchor="end">qualint sombras off · salao</text>
+<rect x="200" y="292" width="206.7" height="8" class="ba"><title>antes: 20 </title></rect>
+<rect x="200" y="301" width="309.0" height="8" class="bd"><title>depois: 29.9 </title></rect>
+<text x="514" y="302" class="gv">20 → 29.9</text>
+<text x="194" y="324" class="gl" text-anchor="end">qualint sombras media · salao</text>
+<rect x="200" y="314" width="155.0" height="8" class="ba"><title>antes: 15 </title></rect>
+<rect x="200" y="323" width="206.7" height="8" class="bd"><title>depois: 20 </title></rect>
+<text x="514" y="324" class="gv">15 → 20</text>
+<text x="194" y="346" class="gl" text-anchor="end">qualint texturas off · salao</text>
+<rect x="200" y="336" width="206.7" height="8" class="ba"><title>antes: 20 </title></rect>
+<rect x="200" y="345" width="206.7" height="8" class="bd"><title>depois: 20 </title></rect>
+<text x="514" y="346" class="gv">20 → 20</text>
+<text x="194" y="368" class="gl" text-anchor="end">qualint texturas on · salao</text>
+<rect x="200" y="358" width="155.0" height="8" class="ba"><title>antes: 15 </title></rect>
+<rect x="200" y="367" width="206.7" height="8" class="bd"><title>depois: 20 </title></rect>
+<text x="514" y="368" class="gv">15 → 20</text>
+<text x="194" y="390" class="gl" text-anchor="end">faces FrontSide · salao</text>
+<rect x="200" y="380" width="155.0" height="8" class="ba"><title>antes: 15 </title></rect>
+<rect x="200" y="389" width="206.7" height="8" class="bd"><title>depois: 20 </title></rect>
+<text x="514" y="390" class="gv">15 → 20</text>
+<text x="194" y="412" class="gl" text-anchor="end">faces DoubleSide · salao</text>
+<rect x="200" y="402" width="155.0" height="8" class="ba"><title>antes: 15 </title></rect>
+<rect x="200" y="411" width="206.7" height="8" class="bd"><title>depois: 20 </title></rect>
+<text x="514" y="412" class="gv">15 → 20</text>
+<text x="194" y="434" class="gl" text-anchor="end">olhar salao d1000</text>
+<rect x="200" y="424" width="124.0" height="8" class="ba"><title>antes: 12 </title></rect>
+<rect x="200" y="433" width="155.0" height="8" class="bd"><title>depois: 15 </title></rect>
+<text x="514" y="434" class="gv">12 → 15</text>
+<text x="194" y="456" class="gl" text-anchor="end">olhar salao d300</text>
+<rect x="200" y="446" width="103.3" height="8" class="ba"><title>antes: 10 </title></rect>
+<rect x="200" y="455" width="155.0" height="8" class="bd"><title>depois: 15 </title></rect>
+<text x="514" y="456" class="gv">10 → 15</text>
+<text x="194" y="478" class="gl" text-anchor="end">olhar predios d1000</text>
+<rect x="200" y="468" width="124.0" height="8" class="ba"><title>antes: 12 </title></rect>
+<rect x="200" y="477" width="309.0" height="8" class="bd"><title>depois: 29.9 </title></rect>
+<text x="514" y="478" class="gv">12 → 29.9</text>
+<text x="194" y="500" class="gl" text-anchor="end">olhar predios d300</text>
+<rect x="200" y="490" width="206.7" height="8" class="ba"><title>antes: 20 </title></rect>
+<rect x="200" y="499" width="310.0" height="8" class="bd"><title>depois: 30 </title></rect>
+<text x="514" y="500" class="gv">20 → 30</text>
+<text x="194" y="522" class="gl" text-anchor="end">olhar natureza d1000</text>
+<rect x="200" y="512" width="62.0" height="8" class="ba"><title>antes: 6 </title></rect>
+<rect x="200" y="521" width="27.9" height="8" class="bd"><title>depois: 2.7 </title></rect>
+<text x="514" y="522" class="gv">6 → 2.7</text>
+<text x="194" y="544" class="gl" text-anchor="end">olhar natureza d300</text>
+<rect x="200" y="534" width="44.4" height="8" class="ba"><title>antes: 4.3 </title></rect>
+<rect x="200" y="543" width="124.0" height="8" class="bd"><title>depois: 12 </title></rect>
+<text x="514" y="544" class="gv">4.3 → 12</text>
+<text x="194" y="566" class="gl" text-anchor="end">olhar obras d1000</text>
+<rect x="200" y="556" width="206.7" height="8" class="ba"><title>antes: 20 </title></rect>
+<rect x="200" y="565" width="310.0" height="8" class="bd"><title>depois: 30 </title></rect>
+<text x="514" y="566" class="gv">20 → 30</text>
+<text x="194" y="588" class="gl" text-anchor="end">olhar obras d300</text>
+<rect x="200" y="578" width="206.7" height="8" class="ba"><title>antes: 20 </title></rect>
+<rect x="200" y="587" width="310.0" height="8" class="bd"><title>depois: 30 </title></rect>
+<text x="514" y="588" class="gv">20 → 30</text>
+<text x="194" y="610" class="gl" text-anchor="end">olhar estrada d1000</text>
+<rect x="200" y="600" width="155.0" height="8" class="ba"><title>antes: 15 </title></rect>
+<rect x="200" y="609" width="206.7" height="8" class="bd"><title>depois: 20 </title></rect>
+<text x="514" y="610" class="gv">15 → 20</text>
+<text x="194" y="632" class="gl" text-anchor="end">olhar estrada d300</text>
+<rect x="200" y="622" width="206.7" height="8" class="ba"><title>antes: 20 </title></rect>
+<rect x="200" y="631" width="206.7" height="8" class="bd"><title>depois: 20 </title></rect>
+<text x="514" y="632" class="gv">20 → 20</text>
+<text x="194" y="654" class="gl" text-anchor="end">andar volta d1000</text>
+<rect x="200" y="644" width="69.2" height="8" class="ba"><title>antes: 6.7 </title></rect>
+<rect x="200" y="653" width="77.5" height="8" class="bd"><title>depois: 7.5 </title></rect>
+<text x="514" y="654" class="gv">6.7 → 7.5</text>
+<text x="194" y="676" class="gl" text-anchor="end">andar volta d300</text>
+<rect x="200" y="666" width="155.0" height="8" class="ba"><title>antes: 15 </title></rect>
+<rect x="200" y="675" width="206.7" height="8" class="bd"><title>depois: 20 </title></rect>
+<text x="514" y="676" class="gv">15 → 20</text>
+<text x="194" y="698" class="gl" text-anchor="end">andar estrada d1000</text>
+<rect x="200" y="688" width="309.0" height="8" class="ba"><title>antes: 29.9 </title></rect>
+<rect x="200" y="697" width="310.0" height="8" class="bd"><title>depois: 30 </title></rect>
+<text x="514" y="698" class="gv">29.9 → 30</text>
+<text x="194" y="720" class="gl" text-anchor="end">andar estrada d300</text>
+<rect x="200" y="710" width="309.0" height="8" class="ba"><title>antes: 29.9 </title></rect>
+<rect x="200" y="719" width="310.0" height="8" class="bd"><title>depois: 30 </title></rect>
+<text x="514" y="720" class="gv">29.9 → 30</text>
+</svg>
+<div class="rol"><table><tr><th>Teste</th><th colspan="2">fps (antes → depois)</th><th colspan="2">pior 10 %</th><th colspan="2">maior quadro (ms)</th><th colspan="2">chamadas</th><th colspan="2">triângulos</th></tr><tr><td>dist 5000 @salao</td><td>7.5</td><td class="bom">15</td><td>1.9</td><td class="bom">2.5</td><td>1133</td><td class="bom">600</td><td>1709</td><td class="bom">929</td><td>802.694</td><td class="bom">564.313</td></tr><tr><td>dist 2000 @salao</td><td>12</td><td class="bom">15</td><td>4.3</td><td class="ruim">2.2</td><td>683</td><td class="bom">517</td><td>1070</td><td class="bom">971</td><td>578.891</td><td>607.986</td></tr><tr><td>dist 1000 @salao</td><td>12</td><td>12</td><td>3.8</td><td class="ruim">2.1</td><td>533</td><td>533</td><td>1075</td><td>1002</td><td>567.685</td><td class="ruim">642.141</td></tr><tr><td>dist 500 @salao</td><td>12</td><td>12</td><td>3.8</td><td class="ruim">3.3</td><td>617</td><td class="bom">550</td><td>985</td><td>969</td><td>604.603</td><td>622.701</td></tr><tr><td>dist 300 @salao</td><td>15</td><td>15</td><td>8.6</td><td>8.6</td><td>200</td><td class="bom">167</td><td>71</td><td class="bom">63</td><td>354.724</td><td class="bom">293.013</td></tr><tr><td>dist 200 @salao</td><td>15</td><td class="ruim">12</td><td>12</td><td class="ruim">10</td><td>117</td><td>117</td><td>78</td><td class="bom">53</td><td>349.434</td><td class="bom">266.395</td></tr><tr><td>dist 100 @salao</td><td>6.7</td><td>6.7</td><td>5</td><td class="bom">5.5</td><td>233</td><td class="ruim">367</td><td>73</td><td class="bom">47</td><td>340.866</td><td class="bom">265.013</td></tr><tr><td>dist 50 @salao</td><td>15</td><td>15</td><td>10</td><td>10</td><td>117</td><td class="ruim">133</td><td>58</td><td class="bom">50</td><td>338.472</td><td class="bom">265.413</td></tr><tr><td>res total @salao</td><td>7.5</td><td>7.5</td><td>5.5</td><td class="ruim">4.6</td><td>200</td><td class="ruim">233</td><td>57</td><td class="ruim">67</td><td>341.334</td><td class="bom">293.329</td></tr><tr><td>res 800x500 @salao</td><td>12</td><td class="ruim">8.6</td><td>7.5</td><td class="ruim">6.7</td><td>150</td><td class="ruim">3883</td><td>56</td><td class="ruim">79</td><td>340.955</td><td class="bom">305.307</td></tr><tr><td>res 500x300 @salao</td><td>15</td><td>15</td><td>10</td><td>10</td><td>133</td><td class="ruim">250</td><td>59</td><td>60</td><td>342.287</td><td class="bom">272.111</td></tr><tr><td>qual texturas off @salao</td><td>20</td><td>20</td><td>12</td><td>12</td><td>183</td><td class="bom">117</td><td>50</td><td class="ruim">59</td><td>299.908</td><td class="bom">271.930</td></tr><tr><td>qual texturas on @salao</td><td>20</td><td class="ruim">15</td><td>12</td><td>12</td><td>100</td><td class="ruim">117</td><td>63</td><td>59</td><td>300.678</td><td class="bom">271.484</td></tr><tr><td>qual sombras off @salao</td><td>29.9</td><td class="ruim">20</td><td>15</td><td>15</td><td>100</td><td class="ruim">200</td><td>54</td><td class="ruim">60</td><td>301.703</td><td class="bom">272.025</td></tr><tr><td>qual sombras alta @salao</td><td>20</td><td class="ruim">15</td><td>12</td><td class="ruim">10</td><td>150</td><td>150</td><td>58</td><td class="ruim">65</td><td>337.819</td><td class="bom">267.022</td></tr><tr><td>qual sombras media @salao</td><td>15</td><td class="bom">20</td><td>12</td><td>12</td><td>100</td><td class="ruim">250</td><td>50</td><td class="ruim">59</td><td>304.189</td><td class="bom">271.496</td></tr><tr><td>qual vidro simples @salao</td><td>20</td><td>20</td><td>8.6</td><td class="bom">12</td><td>267</td><td class="bom">100</td><td>65</td><td class="bom">59</td><td>308.037</td><td class="bom">271.784</td></tr><tr><td>qual vidro atual @salao</td><td>20</td><td class="ruim">15</td><td>12</td><td class="ruim">10</td><td>117</td><td>117</td><td>58</td><td>59</td><td>308.974</td><td class="bom">272.153</td></tr><tr><td>qual lowpoly on @salao</td><td>20</td><td class="bom">29.9</td><td>15</td><td class="bom">20</td><td>183</td><td class="ruim">233</td><td>94</td><td class="bom">62</td><td>209.094</td><td class="bom">123.417</td></tr><tr><td>qual lowpoly off @salao</td><td>15</td><td>15</td><td>10</td><td>10</td><td>133</td><td>133</td><td>65</td><td>60</td><td>301.164</td><td class="bom">272.641</td></tr><tr><td>qualint sombras off @salao</td><td>20</td><td class="bom">29.9</td><td>12</td><td class="bom">15</td><td>100</td><td class="bom">83</td><td>58</td><td>59</td><td>338.741</td><td class="bom">271.506</td></tr><tr><td>qualint sombras media @salao</td><td>15</td><td class="bom">20</td><td>10</td><td class="bom">12</td><td>133</td><td class="ruim">300</td><td>55</td><td>58</td><td>337.891</td><td class="bom">271.579</td></tr><tr><td>qualint texturas off @salao</td><td>20</td><td>20</td><td>12</td><td class="bom">15</td><td>100</td><td class="ruim">283</td><td>57</td><td>59</td><td>339.244</td><td class="bom">271.758</td></tr><tr><td>qualint texturas on @salao</td><td>15</td><td class="bom">20</td><td>10</td><td class="bom">15</td><td>133</td><td class="bom">83</td><td>51</td><td class="ruim">59</td><td>312.713</td><td class="bom">271.669</td></tr><tr><td>faces FrontSide @salao</td><td>15</td><td class="bom">20</td><td>10</td><td class="bom">15</td><td>133</td><td class="bom">83</td><td>56</td><td>60</td><td>345.526</td><td class="bom">271.753</td></tr><tr><td>faces DoubleSide @salao</td><td>15</td><td class="bom">20</td><td>12</td><td>12</td><td>117</td><td class="ruim">300</td><td>57</td><td>58</td><td>345.778</td><td class="bom">270.697</td></tr><tr><td>olhar salao d1000</td><td>12</td><td class="bom">15</td><td>3</td><td class="bom">4.6</td><td>767</td><td class="bom">483</td><td>911</td><td>872</td><td>538.982</td><td class="ruim">584.568</td></tr><tr><td>olhar salao d300</td><td>10</td><td class="bom">15</td><td>5.5</td><td class="bom">10</td><td>250</td><td class="ruim">3317</td><td>52</td><td class="ruim">66</td><td>338.954</td><td class="bom">290.094</td></tr><tr><td>olhar predios d1000</td><td>12</td><td class="bom">29.9</td><td>2.7</td><td class="bom">4</td><td>567</td><td class="bom">433</td><td>1331</td><td class="bom">820</td><td>497.000</td><td class="bom">317.657</td></tr><tr><td>olhar predios d300</td><td>20</td><td class="bom">30</td><td>5.5</td><td class="bom">10</td><td>383</td><td class="bom">300</td><td>429</td><td class="bom">358</td><td>236.398</td><td class="bom">162.932</td></tr><tr><td>olhar natureza d1000</td><td>6</td><td class="ruim">2.7</td><td>2.7</td><td class="ruim">2.1</td><td>567</td><td class="ruim">3450</td><td>903</td><td class="ruim">1349</td><td>386.442</td><td class="bom">350.679</td></tr><tr><td>olhar natureza d300</td><td>4.3</td><td class="bom">12</td><td>1.2</td><td class="bom">2.3</td><td>3933</td><td class="bom">533</td><td>474</td><td class="bom">190</td><td>200.957</td><td class="bom">72.867</td></tr><tr><td>olhar obras d1000</td><td>20</td><td class="bom">30</td><td>10</td><td class="bom">15</td><td>150</td><td>150</td><td>105</td><td class="ruim">172</td><td>159.814</td><td class="bom">66.099</td></tr><tr><td>olhar obras d300</td><td>20</td><td class="bom">30</td><td>15</td><td class="bom">29.9</td><td>6267</td><td class="bom">67</td><td>13</td><td>14</td><td>112.374</td><td class="bom">25.272</td></tr><tr><td>olhar estrada d1000</td><td>15</td><td class="bom">20</td><td>12</td><td class="bom">15</td><td>150</td><td class="ruim">5950</td><td>17</td><td class="ruim">41</td><td>130.686</td><td class="bom">38.465</td></tr><tr><td>olhar estrada d300</td><td>20</td><td>20</td><td>8.6</td><td class="bom">20</td><td>2900</td><td class="bom">67</td><td>11</td><td class="ruim">27</td><td>123.410</td><td class="bom">31.592</td></tr><tr><td>andar volta d1000</td><td>6.7</td><td class="bom">7.5</td><td>2.9</td><td class="bom">3.2</td><td>533</td><td class="ruim">3733</td><td>795</td><td>758</td><td>286.813</td><td class="ruim">314.473</td></tr><tr><td>andar volta d300</td><td>15</td><td class="bom">20</td><td>4.6</td><td class="bom">5</td><td>467</td><td class="ruim">2983</td><td>182</td><td class="ruim">337</td><td>136.319</td><td class="ruim">191.269</td></tr><tr><td>andar estrada d1000</td><td>29.9</td><td>30</td><td>15</td><td class="bom">20</td><td>250</td><td>267</td><td>9</td><td class="ruim">22</td><td>111.453</td><td class="bom">18.937</td></tr><tr><td>andar estrada d300</td><td>29.9</td><td>30</td><td>15</td><td class="bom">20</td><td>283</td><td class="bom">217</td><td>8</td><td class="ruim">10</td><td>111.142</td><td class="bom">13.028</td></tr></table></div>
+<h4>Interagir e abrir janelas</h4><div class="rol"><table><tr><th>Ação</th><th>duração (ms)</th><th>maior quadro (ms)</th><th>quadros longos</th></tr><tr><td>abrir Configurações 3D</td><td>2421 → 2401</td><td>250 → 217</td><td>15 → 11</td></tr><tr><td>fechar Configurações 3D</td><td>44 → 32</td><td>167 → 383</td><td>7 → 5</td></tr><tr><td>rolar Configurações 3D</td><td>1664 → 1444</td><td>100 → 133</td><td>4 → 5</td></tr><tr><td>E no objeto mais perto</td><td>16 → 7</td><td>117 → 67</td><td>3 → 1</td></tr><tr><td>abrir Planta e voltar ao 3D</td><td>1816 → 1521</td><td>417 → 317</td><td>10 → 9</td></tr></table></div>
+<div class="figs"><figure><img loading="lazy" src="img/multi-antes-dist-5000.jpg" alt="distância 5000 m"><figcaption>distância 5000 m — antes</figcaption></figure><figure><img loading="lazy" src="img/multi-depois-dist-5000.jpg" alt="distância 5000 m"><figcaption>distância 5000 m — depois</figcaption></figure><figure><img loading="lazy" src="img/multi-antes-dist-300.jpg" alt="distância 300 m"><figcaption>distância 300 m — antes</figcaption></figure><figure><img loading="lazy" src="img/multi-depois-dist-300.jpg" alt="distância 300 m"><figcaption>distância 300 m — depois</figcaption></figure><figure><img loading="lazy" src="img/multi-antes-faces-front.jpg" alt="só FrontSide"><figcaption>só FrontSide — antes</figcaption></figure><figure><img loading="lazy" src="img/multi-depois-faces-front.jpg" alt="só FrontSide"><figcaption>só FrontSide — depois</figcaption></figure><figure><img loading="lazy" src="img/multi-antes-qual-sombras-off.jpg" alt="sem sombras"><figcaption>sem sombras — antes</figcaption></figure><figure><img loading="lazy" src="img/multi-depois-qual-sombras-off.jpg" alt="sem sombras"><figcaption>sem sombras — depois</figcaption></figure></div>
+</section>
+<h2 id="mundo">Mundo de blocos e água</h2>
+<svg class="diag" viewBox="0 0 900 300" role="img" aria-label="Quatro passos do mundo de blocos: sincronizar, simular a água, remalhar com orçamento, visibilidade. Água: fonte nível 8 e corrente perdendo um nível por bloco até 7 blocos.">
+  <text x="10" y="20" font-size="15" font-weight="600">Mundo de blocos: quatro passos fixos por quadro</text>
+  <g font-size="12">
+    <rect class="cx" x="10" y="34" width="205" height="92" rx="10"/><text x="20" y="54" font-weight="600" font-size="13">1. Sincronizar</text><text x="20" y="74">dados (tijolos bloco346)</text><text x="20" y="90">→ grade de chunks 16³</text><text x="20" y="108" class="m">só os chunks que mudaram</text>
+    <rect class="cx" x="232" y="34" width="205" height="92" rx="10"/><text x="242" y="54" font-weight="600" font-size="13">2. Simular a água</text><text x="242" y="74">tique fixo (250 ms)</text><text x="242" y="90">fila só com os vizinhos</text><text x="242" y="108" class="m">água parada não custa nada</text>
+    <rect class="cx" x="454" y="34" width="205" height="92" rx="10"/><text x="464" y="54" font-weight="600" font-size="13">3. Remalhar</text><text x="464" y="74">malha gulosa por chunk</text><text x="464" y="90">orçamento de 4 ms/quadro</text><text x="464" y="108" class="m">os mais perto primeiro</text>
+    <rect class="cx" x="676" y="34" width="214" height="92" rx="10"/><text x="686" y="54" font-weight="600" font-size="13">4. Visibilidade</text><text x="686" y="74">chunk além da distância sai</text><text x="686" y="90">água animada só até 40 m</text><text x="686" y="108" class="m">longe: mesma textura parada</text>
+  </g>
+  <text x="10" y="160" font-size="15" font-weight="600">Água colocada no plano (nível da célula; F = fonte)</text>
+  <g font-size="12" text-anchor="middle">
+    <rect x="10" y="172" width="44" height="44" fill="#1f5fb8"/><text x="32" y="199" fill="#fff">F 8</text>
+    <rect x="58" y="180" width="44" height="36" fill="#2d6fc7"/><text x="80" y="203" fill="#fff">7</text>
+    <rect x="106" y="186" width="44" height="30" fill="#3b7fd2"/><text x="128" y="206" fill="#fff">6</text>
+    <rect x="154" y="191" width="44" height="25" fill="#4a8fdb"/><text x="176" y="208">5</text>
+    <rect x="202" y="196" width="44" height="20" fill="#5c9ee2"/><text x="224" y="210">4</text>
+    <rect x="250" y="200" width="44" height="16" fill="#71ade8"/><text x="272" y="212">3</text>
+    <rect x="298" y="204" width="44" height="12" fill="#88bbec"/><text x="320" y="214">2</text>
+    <rect x="346" y="208" width="44" height="8" fill="#a1c9f0"/><text x="368" y="230" class="m">1</text>
+    <rect x="10" y="216" width="390" height="8" class="cx"/>
+  </g>
+  <g font-size="12"><text x="420" y="186">• corre até 7 blocos, perdendo 1 nível por bloco (Minecraft: 1 bloco a cada 5 tiques)</text><text x="420" y="204">• sem chão embaixo, cai sem limite e volta a correr 7 blocos onde bater</text><text x="420" y="222">• vai para o lado do buraco mais perto (até 4 blocos)</text><text x="420" y="240">• 2 fontes ao lado de uma célula com chão → nova fonte</text><text x="420" y="258">• tirando a fonte, recua 1 nível por tique até secar</text></g>
+</svg>
+<section><p>Mapa <code>teste-372-mundo-blocos-agua.json</code>: 9.886 blocos, 817 fontes (2 lagos, 3 nascentes nos morros, um paredão com cachoeira), casinhas de bloco e objetos do catálogo. Abrir o 3D: 3508 ms.</p><div class="rol"><table><tr><th>Teste</th><th>fps</th><th>pior 10 %</th><th>chamadas</th><th>triângulos</th><th>chunks</th><th>células de água</th><th>água animada / parada</th></tr><tr><td>visao geral alto</td><td>23</td><td>20</td><td>2</td><td>530</td><td>16</td><td>1795</td><td>5 / 8</td></tr><tr><td>lago perto</td><td>13.8</td><td>12</td><td>35</td><td>5.956</td><td>16</td><td>1795</td><td>13 / 0</td></tr><tr><td>cachoeira</td><td>21.2</td><td>20</td><td>5</td><td>1.796</td><td>16</td><td>1795</td><td>11 / 2</td></tr><tr><td>olhar em volta meio</td><td>12.4</td><td>10</td><td>26</td><td>10.069</td><td>16</td><td>1795</td><td>13 / 0</td></tr><tr><td>longe 150 m</td><td>29.6</td><td>20</td><td>2</td><td>530</td><td>16</td><td>1795</td><td>0 / 13</td></tr><tr><td>depois das edicoes</td><td>23.6</td><td>20</td><td>2</td><td>530</td><td>20</td><td>1876</td><td>5 / 9</td></tr></table></div><p><b>400 blocos de uma vez</b> (uma parede de tijolo de 40 × 10): criar 2 ms; sincronizar a grade 19 ms (só os chunks tocados são refeitos, 3 ms por quadro no máximo). <b>Fonte nova no alto do paredão</b>: as células de água foram de 1795 para 1812 em 4 s (a cachoeira escorrendo). <b>Fonte de lago retirada</b>: 1876 → 1862 células em 4 s (a água recua).</p><div class="figs"><figure><img loading="lazy" src="img/mundo-visao-geral-alto.jpg" alt="visao geral alto"><figcaption>visao geral alto</figcaption></figure><figure><img loading="lazy" src="img/mundo-lago-perto.jpg" alt="lago perto"><figcaption>lago perto</figcaption></figure><figure><img loading="lazy" src="img/mundo-cachoeira.jpg" alt="cachoeira"><figcaption>cachoeira</figcaption></figure><figure><img loading="lazy" src="img/mundo-olhar-em-volta-meio.jpg" alt="olhar em volta meio"><figcaption>olhar em volta meio</figcaption></figure><figure><img loading="lazy" src="img/mundo-longe-150-m.jpg" alt="longe 150 m"><figcaption>longe 150 m</figcaption></figure><figure><img loading="lazy" src="img/mundo-depois-das-edicoes.jpg" alt="depois das edicoes"><figcaption>depois das edicoes</figcaption></figure></div></section>
+<h2 id="falhas">Falhas e problemas encontrados durante os testes</h2>
+<ul>
+<li><b>Abrir a cidade de teste levava 40 s</b> (perfil: 93 % do tempo no greide das estradas — cada amostra de cada avenida procurava o ponto mais próximo de todas as outras: ~700 mil buscas). <b>Corrigido</b>: fase larga por caixas; ~2,4 s.</li>
+<li><b>Com o quadro acima de 0,7 s, o desenho direto do 3D desligava</b> e cada quadro passava a ser copiado (drawImage do canvas do WebGL = leitura da placa de vídeo), deixando o quadro ainda mais lento. <b>Corrigido</b> (parado = 4 s sem quadro).</li>
+<li><b>Alternar "Texturas dos objetos" remontava a cena inteira</b>: no IF-mapa e no salão denso, o navegador de teste (8 GB) chegou a ficar sem memória na 2ª ou 3ª remontagem (a cena nova é montada enquanto a antiga ainda está na memória). <b>Corrigido</b>: as texturas saem e voltam trocando só o material de cada malha (no salão denso: memória do Chrome estável em ~2,5 GB nas 4 trocas, antes oscilava até 2,9 GB a cada religada). <b>Ainda remonta tudo</b>: sombras, vidro, low poly, tipo de chão, luminárias e mais algumas — continuam podendo faltar memória em mapas como o IF-mapa num PC com pouca RAM.</li>
+<li><b>Andar 2,8 km pela cidade fazia a memória crescer sem parar</b> e o percurso da bancada pela cidade fazia o navegador de teste ficar sem memória (nas duas versões). Três causas: (1) o carregamento por distância descarregava móveis e detalhes longe, mas <b>nunca as "estruturas"</b> (prédios, estradas); (2) um objeto detalhado (prédio, carro…) <b>saía pela metade</b> — o grupo dele não tem o "pick" no topo e só as partes com pick eram tiradas; ao voltar, era montado de novo ao lado das sobras; (3) ao gravar o mapa, a <b>sincronização da Planta pedia "refazer" para todo objeto sem malha</b> — os 312 prédios descarregados voltavam todos para a cena e nunca mais saíam. <b>Corrigido</b> (js/scene-streamer.js, js/engine3d.js): nós na cena 21–25 mil → 1,6–4,7 mil; geometrias na placa no fim do caminho 3.376 → 1.862; o percurso foi até o fim.</li>
+<li><b>Olhar em volta refazia o assado</b> (IF-mapa, do alto): depois de a cena assentar olhando para um lado, virar para o outro mostrava 5.700 malhas soltas — o corte por frustum escondia as peças fora da vista e o 🔥 Assar não fundia folha escondida, então a célula ficava incompleta e era refeita direção a direção. E a 1 fps o assar só tinha 90 ms por quadro: as 49 células levavam ~75 s. <b>Corrigido</b>: peça escondida só pela vista é fundida; orçamento do assar acompanha o quadro. Assado completo em ~10 s; olhando para os blocos, 7.709 → 2.150 chamadas.</li>
+<li><b>Religar as sombras depois de desligadas remonta a cena</b>: no salão denso (1.300 objetos em 30 × 30 m) o navegador de teste ficou sem memória nessa troca. Desligar não remonta mais; ligar ainda remonta (próximo passo).</li>
+<li><b>Abrir as Configurações 3D com o 3D aberto</b>: 3,4 a 10 s no navegador de teste (dezenas de módulos acrescentando seções depois de abrir; ícones de prévia gerados com toDataURL; campos de cor forçando o layout a cada 0,5 s). Os campos de cor foram corrigidos; o resto continua (próximo passo: montar a janela uma vez e só atualizar os valores ao reabrir).</li>
+<li><b>Ir à Planta e voltar ao 3D</b>: 3 a 5 s, com 1 a 3 s de JavaScript num único trecho depois de uma leitura do banco (IndexedDB).</li>
+<li><b>Por dentro custa muito mais que por fora</b>: no bloco de 2 andares, olhando em volta numa sala, 6 fps contra 23 fps do alto, com menos chamadas — o custo é por pixel (paredes texturizadas, PBR, sombras, várias camadas de objetos uma atrás da outra).</li>
+<li><b>FrontSide × DoubleSide</b>: diferença pequena (≈ 5–15 %) nos mapas testados — a maior parte das malhas já é de um lado só.</li>
+</ul>
+<h2 id="pesquisa2">Segunda pesquisa e segunda leva de correções</h2>
+<p>Depois da primeira leva, a bancada foi rodada de novo e o que continuou aparecendo foi pesquisado (nota 259, <code>assets/pesquisas/otimizacao-segunda-pesquisa-372.md</code>):</p>
+<div class="rol texto"><table>
+<tr><th>O que sobrou</th><th>Como as engines resolvem</th><th>O que foi feito</th></tr>
+<tr><td>Mundo grande: andar acumula tudo na memória</td><td>World Partition (Unreal): grade de células; só as células no alcance da fonte de streaming ficam carregadas</td><td>estruturas além da distância visível saem e voltam; objeto detalhado sai inteiro; a Planta não remonta o que está descarregado</td></tr>
+<tr><td>Virar a câmera refazia o assado; assado lento a 1 fps</td><td>static batching feito uma vez (na build ou na carga), não conforme o que está na tela</td><td>peça fora da vista é fundida; orçamento do assar proporcional ao quadro (até 600 ms) enquanto há muitas células por fundir</td></tr>
+<tr><td>Interior: custo por pixel (6 fps por dentro × 23 fps do alto no bloco de 2 andares)</td><td>pré-passada de profundidade (depth pre-pass); corte por oclusão</td><td>não feito nesta rodada — ganho medido por terceiros ~30 % com shader caro, mas passa a geometria duas vezes; fica como opção para a próxima</td></tr>
+<tr><td>Texturas/sombras/vidro/low poly remontam a cena</td><td>trocar o material, não a cena</td><td>texturas ao vivo; desligar sombras sem remontar. Ligar sombras, vidro e low poly ainda remontam</td></tr>
+<tr><td>Configurações 3D lentas para abrir com o 3D aberto</td><td>—</td><td>campos de cor corrigidos; próximo: montar a janela uma vez</td></tr>
+</table></div>
+
+<h2 id="proximo">O que ainda pode mudar</h2>
+<ul>
+<li><b>Interiores</b>: por dentro o custo é por pixel (paredes texturizadas, PBR, sombras, camadas de objetos uma atrás da outra). Próximo passo medido: pré-passada de profundidade como opção, ligada só nos interiores, e corte por oclusão entre salas.</li>
+<li><b>Ligar sombras, vidro e low poly sem remontar a cena</b> (texturas já trocam ao vivo; desligar sombras já não remonta). Num PC com pouca memória, essas trocas no IF-mapa ainda podem pesar.</li>
+<li><b>Ir à Planta e voltar ao 3D</b>: 2 a 12 s no navegador de teste; no IF-mapa a maior parte (até 4,5 s) é um único trecho de JavaScript logo depois de uma leitura do IndexedDB. Próximo passo: não reler o mapa inteiro se nada mudou na Planta.</li>
+<li><b>Abrir as Configurações 3D com o 3D aberto</b>: 2,7 a 4 s. Montar a janela uma vez e só atualizar os valores ao reabrir.</li>
+<li><b>Cidade a 5 km</b>: com tudo dentro da distância, os prédios distantes ainda são desenhados um a um (milhares de chamadas). Próximo passo: HLOD por quarteirão (uma malha simplificada por célula de 200–400 m para o que está longe), como o HLOD da Unreal.</li>
+<li><b>Abrir o IF-mapa</b>: o assado agora fica pronto em ~10 s no navegador de teste (antes ~75 s), mas é refeito a cada abertura. Próximo passo: guardar o resultado do assado (por assinatura da célula) para a próxima abertura, como o static batching feito na build.</li>
+</ul>
+
+</main>
+</body>
+</html>

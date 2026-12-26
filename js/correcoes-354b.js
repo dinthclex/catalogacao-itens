@@ -85,7 +85,8 @@
   }
   function janelaDeltas() {
     const M = MVf(); if (!M || !M._renderer || !M._renderer.canvas || !M._renderer.canvas.isConnected) { if (jan) { jan.remove(); jan = null; } return; }
-    const quer = !M._navMode && M._ptool === 'move-selected' && temSelecao(M);
+    let oc369 = false; try { oc369 = localStorage.getItem('desloc369') === 'oculta'; } catch (e) { /* ignora */ }   /* [369ª] botão ✋ no cabeçalho / ✕ da janela */
+    const quer = !M._navMode && M._ptool === 'move-selected' && temSelecao(M) && !oc369;
     if (!quer) { if (jan) { jan.remove(); jan = null; } base = null; return; }
     const ks = chaves(M), n = ks.length || 1, sig = ks.slice().sort().join('|');
     if (!base || base.sig !== sig) { const r = ks.length ? elDel355(M, ks[0]) : null; base = { sig, k0: ks[0], p: r ? posDe(r) : null, ps: fotoPos357(M, ks) }; if (jan) jan.querySelectorAll('input[data-d]').forEach((x) => { x.value = '0'; }); }
@@ -97,7 +98,7 @@
     jan = document.createElement('div'); jan.className = 'desloc354';
     jan.style.cssText = 'position:fixed;left:calc(50% - 170px);top:96px;z-index:9000;width:340px;max-width:calc(100vw - 32px);background:var(--panel-bg,#1f2430);color:var(--text,#e5e7eb);border:1px solid var(--border,#334155);border-radius:10px;box-shadow:0 10px 28px rgba(0,0,0,.45);font:13px system-ui,sans-serif';
     const campo = (eixo, seta, cor, dica) => '<label title="' + dica + '" style="display:flex;flex-direction:column;gap:2px"><span><b style="color:' + cor + '">' + seta + '</b> Δ' + eixo.toUpperCase() + ' (m)</span><input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="0" data-d="' + eixo + '" style="width:100%"></label>';
-    jan.innerHTML = '<div data-cab style="display:flex;align-items:center;gap:6px;padding:7px 10px;border-bottom:1px solid var(--border,#334155);cursor:move"><b style="flex:1">✋ Deslocar seleção</b><span data-n style="font-size:11.5px;opacity:.75"></span></div>'
+    jan.innerHTML = '<div data-cab style="display:flex;align-items:center;gap:6px;padding:7px 10px;border-bottom:1px solid var(--border,#334155);cursor:move"><b style="flex:1">✋ Deslocar seleção</b><span data-n style="font-size:11.5px;opacity:.75"></span><button type="button" data-fechar369 title="Ocultar esta janela (a posição fica guardada). Para mostrar de novo: botão ✋ Deslocar no cabeçalho, que aparece com a ferramenta Mover selecionados" style="background:none;border:0;color:inherit;cursor:pointer;font-size:15px;line-height:1;padding:2px 4px;border-radius:5px">✕</button></div>'
       + '<div style="padding:9px 10px;display:flex;flex-direction:column;gap:7px">'
       + '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">' + campo('x', '→', '#ef4444', 'Para a direita na planta (X). Negativo = esquerda.') + campo('z', '↓', '#3b82f6', 'Para baixo na planta (Z do 3D). Negativo = para cima.') + campo('y', '↑', '#22c55e', 'Para cima (altura, Y global). Negativo = para baixo.') + '</div>'
       + '<div style="font-size:11.5px;opacity:.75">Δ desde que a seleção começou. Arrastar ou usar as setas atualiza os campos; digitar leva a seleção até o valor. Todos andam o mesmo valor. Ctrl+Z desfaz.</div>'
@@ -122,6 +123,7 @@
     };
     const aplicar = () => { const a = { x: num(inp('x').value), z: num(inp('z').value), y: num(inp('y').value) }; const m = irPara(a); if (m === false) toast('Nada foi deslocado (a seleção tem só itens que as setas não movem).', { duration: 2400 }); };
     jan.querySelector('[data-ok]').onclick = aplicar;
+    jan.querySelector('[data-fechar369]').onclick = (e) => { e.stopPropagation(); try { localStorage.setItem('desloc369', 'oculta'); } catch (er) { /* ignora */ } janelaDeltas(); try { const M2 = MVf(); M2 && M2._updateToolCtx && M2._updateToolCtx(); } catch (er) { /* ignora */ } };
     jan.querySelectorAll('input[data-d]').forEach((i) => {
       i.addEventListener('input', () => { i._t356 = performance.now(); i._seta359 = false; });
       i.addEventListener('focus', () => { i._seta359 = false; try { i.select(); } catch (e) { /* ignora */ } });
@@ -188,6 +190,10 @@
 
   /* ───────── 4) "A|B" no cabeçalho da grade ───────── */
   function botaoAB() {
+    /* [363ª, lote A] "o botão 'A|B' (que é do objeto Parede), fica aparecendo sempre no cabeçalho. [...] deve aparecer quando a ferramenta
+       Parede estiver selecionada ou quando for selecionado um objeto(s) Parede" — o A|B da ferramenta Parede e o da seleção (js/mapa2d-360.js)
+       já cobrem esses dois casos; este, fixo na 1ª linha, sai. */
+    document.querySelectorAll('#tbm-row0 .fab354-btn').forEach((x) => x.remove()); return;
     const F = window.ParedeFacesAB330; if (!F) return; const row = document.querySelector('#tbm-row0'); if (!row) return;
     let b = row.querySelector('.fab354-btn');
     if (!b) {

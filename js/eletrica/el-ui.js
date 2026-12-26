@@ -20,7 +20,7 @@
       this._garantirOuvintes2D();
       const st = E.estado, map = R.mapData; if (!map || !st || st.mapaId !== map.id) { this._previas(ctx, R); return; }
       const W = (x, z) => R.worldToScreen(x, z), z = R.view.zoom || 32, d = map.eletrica || {};
-      const objs = map.objects || [], porId = new Map(objs.map((o) => [o.id, o]));
+      const objs = map.objects || [], porId = new Map(objs.map((o) => [o.id, o])), fora378 = (o) => !!(R._pisoVisible && !R._pisoVisible(o));
       ctx.save();
       // (1) rotas com circuitos: simbologia de fiação (fase, neutro, terra, retorno) + alerta de ocupação
       if (st.ativo) this._simbologia(ctx, R, st, map);
@@ -30,13 +30,14 @@
       lig.forEach((l) => {
         const a = porId.get(l.de), b = porId.get(l.para); if (!a || !b) return;
         if (R._layerVisible && !R._layerVisible(a.layerId) && !R._layerVisible(b.layerId)) return;   /* [222ª] fio virtual some com as camadas das duas pontas */
+        if (fora378(a) && fora378(b)) return;   /* [378ª] e quando as duas pontas estão em outros andares */
         const pa = W(a.x, a.y), pb = W(b.x, b.y);
         ctx.setLineDash(l.auto ? [2, 4] : [6, 4]); ctx.strokeStyle = l.auto ? 'rgba(61,214,255,0.8)' : 'rgba(255,209,102,0.9)';
         ctx.beginPath(); ctx.moveTo(pa.x, pa.y); const mx = (pa.x + pb.x) / 2, my = (pa.y + pb.y) / 2 - Math.min(40, Math.hypot(pb.x - pa.x, pb.y - pa.y) * 0.15); ctx.quadraticCurveTo(mx, my, pb.x, pb.y); ctx.stroke();
       });
       if (E.flags.debug && st.M) {
         ctx.setLineDash([1, 3]); ctx.strokeStyle = 'rgba(180,190,200,0.6)';
-        st.M.dispositivos.forEach((dv) => { const c = (d.circuitos || []).find((x) => x.id === dv.circuitoId), q = c && porId.get(c.quadroId); if (!q) return; const pa = W(q.x, q.y), pb = W(dv._obj.x, dv._obj.y); ctx.beginPath(); ctx.moveTo(pa.x, pa.y); ctx.lineTo(pb.x, pb.y); ctx.stroke(); });
+        st.M.dispositivos.forEach((dv) => { const c = (d.circuitos || []).find((x) => x.id === dv.circuitoId), q = c && porId.get(c.quadroId); if (!q || (fora378(q) && fora378(dv._obj))) return; const pa = W(q.x, q.y), pb = W(dv._obj.x, dv._obj.y); ctx.beginPath(); ctx.moveTo(pa.x, pa.y); ctx.lineTo(pb.x, pb.y); ctx.stroke(); });
       }
       ctx.setLineDash([]);
       // (3) estado de cada dispositivo (bolinha): lâmpada acesa/apagada, carga energizada, quadro OK/aviso/desarme
@@ -44,6 +45,7 @@
         objs.forEach((o) => {
           const cl = E.classeDe(o.tipo); if (!cl) return;
           if (R._layerVisible && !R._layerVisible(o.layerId)) return;   /* [222ª] bolinha de estado segue a camada */
+          if (fora378(o)) return;   /* [378ª] bolinha de aparelho de outro andar não aparece nesta planta */
           const p = W(o.x, o.y), r = Math.max(3, Math.min(7, z * 0.06));
           let cor;
           if (cl === 'quadro') { const des = E.eDe(o).geralDesarmado || (d.circuitos || []).some((c) => c.quadroId === o.id && c.desarmado); cor = des ? ((Date.now() / 420 | 0) % 2 ? '#ff2a2a' : '#5a0000') : st.alertas.some((a) => a.quadroId === o.id) ? '#ffb300' : '#2ee66b'; if (des) this._redesenharEm(420); }
@@ -340,7 +342,7 @@
       }
       // alertas
       const al = (st.alertas || []).filter((a) => a.tipo !== 'semCircuito' || E.flags.debug);
-      h += sec(`⚠ Alertas (${al.length})`, al.length ? al.map((a) => `<div style="font-size:12px;margin:2px 0;color:${a.nivel === 'erro' ? '#ff8080' : a.nivel === 'aviso' ? '#ffcf66' : 'var(--text-dim)'}">${a.nivel === 'erro' ? '⛔' : a.nivel === 'aviso' ? '⚠' : 'ℹ'} ${esc(a.texto || a.motivo)}</div>`).join('') : '<div style="font-size:12px;color:var(--text-dim)">Nenhum alerta.</div>', 'Sobrecargas (desarmes), queda de tensão acima de 4 %, desequilíbrio de fases, ocupação acima de 40 % e seções abaixo do mínimo.');
+      h += sec(`⚠ Alertas (${al.length})`, al.length ? al.map((a) => `<div style="font-size:12px;margin:2px 0;color:${a.nivel === 'erro' ? '#ff8080' : a.nivel === 'aviso' ? '#ffcf66' : 'var(--text-dim)'}">${a.nivel === 'erro' ? '⛔' : a.nivel === 'aviso' ? '⚠' : 'ℹ'} ${esc(a.texto || a.motivo)}</div>`).join('') + (al.some((a) => a.tipo === 'queda' || (a.tipo === 'fases' && / Sugestão: /.test(a.texto))) ? `<div style="margin-top:4px">${btn('afinar', '🔧 Acertar fios e fases', 'Faz de uma vez o que os avisos sugerem: engrossa o fio onde a queda de tensão passa de 4 % e troca circuitos de fase até equilibrar cada quadro.')}</div>` : '') : '<div style="font-size:12px;color:var(--text-dim)">Nenhum alerta.</div>', 'Sobrecargas (desarmes), queda de tensão acima de 4 %, desequilíbrio de fases, ocupação acima de 40 % e seções abaixo do mínimo.');
       // ocupação
       const oc = st.ocupacao || {}, ocIds = Object.keys(oc);
       h += sec(`📦 Ocupação da infraestrutura (${ocIds.length})`, ocIds.length ? ocIds.map((id) => { const o = oc[id], p = Math.min(100, o.taxa / o.limite * 100); return `<div style="display:flex;gap:6px;align-items:center;font-size:12px" title="${esc(o.nCabos + ' cabos · ' + fmt(o.areaCabos, 0) + ' mm² de cabos em ' + fmt(o.areaUtil, 0) + ' mm² úteis')}"><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(o.nome)}</span><div style="width:90px;height:8px;background:#2a2f37;border-radius:4px;overflow:hidden"><div style="width:${p}%;height:100%;background:${o.excede ? '#ff4d4d' : p > 80 ? '#ffb300' : '#2ee66b'}"></div></div><b style="width:54px;text-align:right;color:${o.excede ? '#ff8080' : 'inherit'}">${fmt(o.taxa, 0)} %</b></div>`; }).join('') : '<div style="font-size:12px;color:var(--text-dim)">Nenhum circuito passando por eletrocalhas/perfilados/canaletas/eletrodutos.</div>', 'Taxa de ocupação = área dos cabos de todos os circuitos que passam pela rota ÷ área útil interna (NBR 5410: 40 % com 3 ou mais condutores).');
@@ -403,6 +405,7 @@
       if (a === 'geral') return E.alternarGeral(this.quadroFoco);
       if (a === 'circ') return E.alternarCircuito(cid);
       if (a === 'det') { if (this._abertos.has(cid)) this._abertos.delete(cid); else this._abertos.add(cid); return this.atualizarPainel(true); }
+      if (a === 'afinar') { const r = E.afinar(map); E.atualizar(map); if (window.Utils && Utils.toast) Utils.toast('🔧 ' + (r.fios || r.fases ? [r.fios ? r.fios + ' circuito(s) com fio mais grosso' : '', r.fases ? r.fases + ' troca(s) de fase' : ''].filter(Boolean).join(' e ') + '.' : 'Nada a trocar.'), { duration: 3200 }); return; }   /* [378ª] ver Eletrica.afinar */
       if (a === 'sugestao') { const c = d.circuitos.find((x) => x.id === cid); if (c) { c.fase = b.dataset.f; E.atualizar(map); } return; }
       if (a === 'c-del') { d.circuitos = d.circuitos.filter((x) => x.id !== cid); (map.objects || []).forEach((o) => { if (o.eletrica && o.eletrica.circuitoId === cid) E.paraTodos(o.id, (x) => { x.eletrica = Object.assign({}, x.eletrica, { circuitoId: null }); }); }); E.atualizar(map); return; }
       if (a === 'cm-del') { d.comodos = d.comodos.filter((x) => x.id !== b.dataset.id); E.atualizar(map); return; }

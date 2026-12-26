@@ -69,6 +69,7 @@
     if (tipo === 'pedestre') { P.cil(0.06, 0.06, 2.9, 0, 1.45, 0, poste, { seg: 10 }); pedestre(P, c, 0, 2.55, 0.12); return; }
     if (tipo === 'coluna') { P.cil(0.08, 0.08, 3.2, 0, 1.6, 0, poste, { seg: 12 }); grupoFocal(P, c, 0, 3.0, 0.15, 0); pedestre(P, c, 0, 2.0, -0.14, Math.PI); return; }
     P.cil(0.11, 0.13, 5.4, 0, 2.7, 0, poste, { seg: 14 }); P.cil(0.06, 0.07, 4.6, 2.3, 5.2, 0, poste, { rz: Math.PI / 2, seg: 10 }); P.tubo([[0, 4.4, 0], [1.2, 5.15, 0]], 0.03, poste, { seg: 6 });
+    P.caixa(0.08, 0.26, 0.08, 4.2, 5.12, 0, poste); P.cil(0.05, 0.05, 0.16, 0, 3.1, 0.14, poste, { rx: Math.PI / 2, seg: 8 });   /* [378ª] suportes dos dois focos (o do braço pendia no ar) */
     grupoFocal(P, c, 4.2, 4.55, 0, 0); grupoFocal(P, c, 0, 3.1, 0.2, 0);   /* um no braço (sobre a pista) e um repetidor na coluna */
     pedestre(P, c, 0.16, 2.6, 0, Math.PI / 2); P.caixa(0.12, 0.2, 0.1, 0.12, 1.15, 0.05, K.pintado(0xf2c230)); P.cil(0.03, 0.03, 0.02, 0.12, 1.18, 0.11, K.emissor(0xf8fafc, 0.6), { rx: Math.PI / 2, seg: 10 });   /* botoeira */
   }
@@ -109,8 +110,8 @@
   function hidrante(P, c) {
     const { K } = c, v = K.pintado(0xc81e1e);
     P.cil(0.16, 0.18, 0.08, 0, 0.04, 0, v, { seg: 16 }); P.cil(0.12, 0.13, 0.62, 0, 0.39, 0, v, { seg: 16 }); P.cil(0.15, 0.15, 0.05, 0, 0.72, 0, v, { seg: 16 });
-    P.esfera(0.12, 0, 0.76, 0, v, { seg: 14, segV: 8, thetaL: Math.PI / 2 }); P.cil(0.03, 0.03, 0.06, 0, 0.9, 0, K.pintado(0x9ca3af), { seg: 6 });
-    [-1, 1].forEach((s) => { P.cilDeitado(0.05, 0.12, 'x', s * 0.17, 0.5, 0, v, { seg: 12 }); P.cilDeitado(0.06, 0.03, 'x', s * 0.24, 0.5, 0, K.pintado(0x9ca3af), { seg: 12 }); });
+    P.esfera(0.12, 0, 0.744, 0, v, { seg: 14, segV: 8, thetaL: Math.PI / 2 }); P.sub(0, 0.888, 0, { parte: 'f378:volante' }, (Q) => Q.cil(0.03, 0.03, 0.06, 0, 0, 0, K.pintado(0x9ca3af), { seg: 6 }));
+    [-1, 1].forEach((s) => { P.cilDeitado(0.05, 0.12, 'x', s * 0.17, 0.5, 0, v, { seg: 12 }); P.sub(s * 0.24, 0.5, 0, { parte: 'f378:tampa' + (s > 0 ? 'D' : 'E') }, (Q) => Q.cilDeitado(0.06, 0.03, 'x', 0, 0, 0, K.pintado(0x9ca3af), { seg: 12 })); P.sub(s * 0.235, 0.5, 0, { parte: 'f378:bico', ry: s * Math.PI / 2 }, () => {}); });   /* [378ª] as tampas saem e a água jorra (E) */
   }
   function arvore(P, c, tipo) {
     const { K } = c, tronco = K.madeira(0x5b3a21);
@@ -121,7 +122,13 @@
       return;
     }
     const copa = tipo === 'ipe' ? K.planta(0xf2c230) : K.planta(0x3e7a2e);
-    P.cil(0.13, 0.2, 3.0, 0, 1.5, 0, tronco, { seg: 10 }); P.tubo([[0, 2.4, 0], [0.7, 3.4, 0.2]], 0.07, tronco, { seg: 6 }); P.tubo([[0, 2.6, 0], [-0.6, 3.5, -0.3]], 0.07, tronco, { seg: 6 });
+    P.cil(0.13, 0.2, 3.0, 0, 1.5, 0, tronco, { seg: 10 });
+    /* [363ª G] "transição entre o tronco e os ramos [...] mais natural": os 2 galhos eram tubos retos saindo do eixo do tronco (corte reto na casca).
+       Agora nascem dentro do tronco, encostados na casca, engrossam na base com o "colar" e afinam ao se abrir. */
+    [[0.7, 3.4, 0.2, 2.4], [-0.6, 3.5, -0.3, 2.6]].forEach(([x, y, z, y0]) => { const a = Math.atan2(z, x), ca = Math.cos(a), sa = Math.sin(a), rt = 0.2 + (0.13 - 0.2) * y0 / 3;
+      P.tubo([[ca * 0.02, y0 - 0.35, sa * 0.02], [ca * rt * 0.8, y0 - 0.05, sa * rt * 0.8], [ca * (rt + 0.2), y0 + 0.3, sa * (rt + 0.2)]], 0.1, tronco, { curvo: true, seg: 7 });
+      P.tubo([[ca * rt * 0.8, y0 - 0.05, sa * rt * 0.8], [ca * (rt + 0.2), y0 + 0.3, sa * (rt + 0.2)], [x, y, z]], 0.065, tronco, { curvo: true, seg: 6 });
+      P.esfera(1, ca * rt * 0.9, y0 - 0.05, sa * rt * 0.9, tronco, { seg: 8, segV: 6, sx: 0.12, sy: 0.22, sz: 0.12 }); });
     [[0, 4.1, 0, 1.7], [0.9, 3.7, 0.4, 1.2], [-0.9, 3.8, -0.4, 1.25], [0.2, 3.6, -1.0, 1.1], [-0.3, 3.6, 1.0, 1.1]].forEach(([x, y, z, r]) => P.esfera(r, x, y, z, copa, { seg: 12, segV: 8 }));
   }
 
@@ -158,5 +165,16 @@
     palmeira: { rotulo: 'Palmeira imperial (9 m)', w: 4.5, d: 4.5, h: 9.2, build: (P, c) => arvore(P, c, 'palmeira') },
   } });
   if (window.EnvironmentTimeSystem && EnvironmentTimeSystem.porQuadro) EnvironmentTimeSystem.porQuadro.push(quadroSemaforos);
-  window.ODVias = { estadoSemaforo, semaforos: _semaforos, CICLO };
+  /** [378ª] botoeira do pedestre: adianta o amarelo (nunca menos de 3 s de verde para os carros). Os semáforos do mesmo cruzamento (até 45 m) andam
+   *  juntos, senão as duas vias poderiam abrir ao mesmo tempo. "Para objetos que deveriam ter algum funcionamento mecânico ou outro tipo, porém não
+   *  tem […] Implemente uma funcionalidade": o poste tinha a botoeira desenhada, sem função. */
+  function pedirTravessia(o) {
+    const S = [..._semaforos].find((q) => q.obj.id === o.id); if (!S) return null; const t = performance.now() / 1000 + S.fase, s = ((t % CICLO) + CICLO) % CICLO;
+    if (s >= VERDE + AMARELO) return 0; const falta = VERDE - s, pula = falta > 3 ? falta - 3 : 0;
+    if (pula) _semaforos.forEach((q) => { if (Math.hypot(q.obj.x - o.x, q.obj.y - o.y) < 45 && (q.obj.piso || 0) === (o.piso || 0)) q.fase += pula; }); return Math.max(0, VERDE - s - pula) + AMARELO;
+  }
+  (function botoeira() { const I = window.Interacao; if (!I || !I.registrar) { setTimeout(botoeira, 400); return; }
+    I.registrar({ id: 'botoeira378', prioridade: 13, alvo(m) { const o = m.obj; if (!o || o.tipo !== 'semaforo' || m.dist > 4) return null; return { rotulo: 'apertar a botoeira (travessia de pedestre)', executar: () => { const r = pedirTravessia(o); try { UnifiedAudioManager.clique(o.id, 0.6, false); } catch (e) { /* sem áudio */ } if (window.Utils && Utils.toast) Utils.toast(r == null ? '🚦 Este semáforo ainda não entrou no ciclo.' : r > 0 ? '🚶 Pedido registrado: verde para o pedestre em ' + Math.ceil(r) + ' s.' : '🚶 O sinal já está verde para o pedestre: atravesse.', { duration: 2600 }); } }; } });
+  })();
+  window.ODVias = { estadoSemaforo, semaforos: _semaforos, CICLO, pedirTravessia };
 })();

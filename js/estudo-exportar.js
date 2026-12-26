@@ -43,17 +43,19 @@
     if (!cvs.length) return null; const c = cvs.sort((a, b) => b.width * b.height - a.width * a.height)[0];
     try { const k = Math.min(1, 900 / c.width), o = document.createElement('canvas'); o.width = Math.round(c.width * k); o.height = Math.round(c.height * k); o.getContext('2d').drawImage(c, 0, 0, o.width, o.height); return o.toDataURL('image/png'); } catch (e) { return null; }
   }
+  /* [375ª I] janelas próprias (TV de tubo, rádio, placa, direção, cinematógrafo, laboratórios) têm o título em <header>, não em .cab */
+  const tituloDe = (api) => (api.el.querySelector('.cab b, header b') || {}).textContent;
   async function coletar(api, aoProgresso) {
-    const titulo = (api.el.querySelector('.cab b') || {}).textContent || 'Estudo', abas = [...api.el.querySelectorAll('[data-aba]')].map((b) => ({ id: b.dataset.aba, rotulo: b.textContent.trim(), titulo: b.title }));
+    const titulo = tituloDe(api) || 'Estudo', abas = api.abas || [...api.el.querySelectorAll('[data-aba]')].map((b) => ({ id: b.dataset.aba, rotulo: b.textContent.trim(), titulo: b.title }));
     const atual = api.aba, out = [];
     for (let i = 0; i < abas.length; i++) {
       const A = abas[i]; if (aoProgresso) aoProgresso(i, abas.length, A.rotulo);
-      api.trocar(A.id); await espera(1300);
-      const quadros = []; for (let f = 0; f < 16; f++) { const q = quadro(api); if (q && quadros[quadros.length - 1] !== q) quadros.push(q); await espera(125); }
+      (api.mostrar || api.trocar)(A.id); await espera(1300);   /* [375ª H] sem refazer: a página sai com as modificações feitas em cada aba */
+      const quadros = []; for (let f = 0; f < 16; f++) { await new Promise((r) => requestAnimationFrame(r));   /* [375ª I] logo depois do desenho: a cena 3D só pode ser lida no mesmo quadro (saía preta) */ const q = quadro(api); if (q && quadros[quadros.length - 1] !== q) quadros.push(q); await espera(125); }
       const ctl = [...api.ctl.querySelectorAll('label, button, .lbl')].map((x) => x.textContent.trim().replace(/\s+/g, ' ')).filter(Boolean).slice(0, 30);
       out.push({ id: A.id, rotulo: A.rotulo, titulo: A.titulo, texto: api.txtEl.innerHTML, quadros, ctl });
     }
-    if (atual) api.trocar(atual);
+    if (atual) (api.mostrar || api.trocar)(atual);
     return { titulo, abas: out, em: new Date().toLocaleString('pt-BR') };
   }
   const CSS = 'body{margin:0;font:15px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0f141b;color:#e5e9f0}header{padding:18px 22px;background:#151b24;border-bottom:1px solid #2a3340}h1{margin:0;font-size:22px}header p{margin:4px 0 0;opacity:.7;font-size:13px}nav{display:flex;flex-wrap:wrap;gap:6px;padding:10px 22px;position:sticky;top:0;background:#0f141bee;border-bottom:1px solid #2a3340}nav a{color:#9ec5ff;text-decoration:none;padding:4px 10px;border:1px solid #2a3a52;border-radius:999px;font-size:13px}main{max-width:1000px;margin:0 auto;padding:10px 22px 60px}section{margin:26px 0;padding:16px;border:1px solid #2a3340;border-radius:14px;background:#141a22}h2{margin:0 0 10px;font-size:18px}.anim{position:relative;background:#000;border-radius:10px;overflow:hidden}.anim img{display:block;width:100%;height:auto}.barra{display:flex;gap:8px;align-items:center;margin:6px 0 10px;font-size:13px}.barra button{background:#24324a;color:#fff;border:0;border-radius:8px;padding:4px 10px;cursor:pointer}.barra input{flex:1}.ctl{font-size:12.5px;opacity:.75;margin:8px 0}.ctl span{display:inline-block;border:1px solid #33435a;border-radius:6px;padding:1px 6px;margin:2px}.txt b{color:#fff}footer{text-align:center;opacity:.5;font-size:12px;padding:20px}';
@@ -105,13 +107,17 @@ de=function(u){var p=rel(u);if(!p||!EMB[p])return null;if(!urls[p]){var e=EMB[p]
 [[HTMLScriptElement,'src'],[HTMLImageElement,'src'],[HTMLLinkElement,'href']].forEach(function(x){try{var d=Object.getOwnPropertyDescriptor(x[0].prototype,x[1]);Object.defineProperty(x[0].prototype,x[1],{configurable:true,enumerable:true,get:function(){return d.get.call(this)},set:function(v){d.set.call(this,de(v)||v)}})}catch(e){}});
 var sa=Element.prototype.setAttribute;Element.prototype.setAttribute=function(n,v){if((n==='src'||n==='href')&&(this.tagName==='SCRIPT'||this.tagName==='IMG'||this.tagName==='LINK')){var r=de(v);if(r)v=r}return sa.call(this,n,v)};
 var f2=window.fetch;if(f2)window.fetch=function(u,o){var r=typeof u==='string'?de(u):null;return r?f2.call(this,r,o):f2.apply(this,arguments)}}
-var st=document.createElement('style');st.textContent='html.estudo-autonomo,html.estudo-autonomo body{background:#0f172a!important;overflow:hidden}html.estudo-autonomo body>*:not(.e320):not(#ea349){display:none!important}html.estudo-autonomo .e320{left:0!important;top:0!important;transform:none!important;width:100vw!important;max-width:100vw!important;height:100vh!important;max-height:100vh!important;border-radius:0!important;border:0!important}html.estudo-autonomo .e320 .cab{cursor:default}html.estudo-autonomo .e320 .x348{display:none}#ea349{position:fixed;inset:0;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;color:#e2e8f0;font:15px system-ui,sans-serif;background:#0f172a;z-index:10400;text-align:center;padding:20px}#ea349 button{font:15px system-ui;padding:8px 18px;border-radius:8px;border:1px solid #38bdf8;background:#0369a1;color:#fff;cursor:pointer}';(document.head||document.documentElement).appendChild(st);
+var st=document.createElement('style');st.textContent='html.estudo-autonomo,html.estudo-autonomo body{background:#0f172a!important;overflow:hidden}html.estudo-autonomo body>*:not(.e320):not(.eL357):not(.radE):not(.pcbE):not(.dirE):not(.cineE):not(.crtE):not(.dosE):not(#ea349){display:none!important}html.estudo-autonomo .crtE{inset:0!important;border-radius:0!important;border:0!important}html.estudo-autonomo .e320{left:0!important;top:0!important;transform:none!important;width:100vw!important;max-width:100vw!important;height:100vh!important;max-height:100vh!important;border-radius:0!important;border:0!important}html.estudo-autonomo .e320 .cab{cursor:default}html.estudo-autonomo .x348{display:none!important}html.estudo-autonomo .eL357,html.estudo-autonomo .radE,html.estudo-autonomo .pcbE,html.estudo-autonomo .dirE,html.estudo-autonomo .cineE,html.estudo-autonomo .dosE{left:0!important;top:0!important;right:0!important;bottom:0!important;transform:none!important;width:100vw!important;max-width:100vw!important;height:100vh!important;max-height:100vh!important;border-radius:0!important;border:0!important}#ea349{position:fixed;inset:0;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;color:#e2e8f0;font:15px system-ui,sans-serif;background:#0f172a;z-index:10400;text-align:center;padding:20px}#ea349 button{font:15px system-ui;padding:8px 18px;border-radius:8px;border:1px solid #38bdf8;background:#0369a1;color:#fff;cursor:pointer}';(document.head||document.documentElement).appendChild(st);
+/* [374ª D] "Acabou indo junto os botões 'Ocultar o cabeçalho do app' e 'Telas do app'" — botões que o app põe fora do <body> ou com estilo
+   próprio passavam pela regra acima: agora TUDO que não é o estudo fica escondido com estilo inline !important (vale sobre qualquer CSS) */
+var EST='.e320,.eL357,.radE,.pcbE,.dirE,.cineE,.crtE,.dosE,#ea349';function esconder(){var r=[document.documentElement];if(document.body)r.push(document.body);r.forEach(function(p){for(var i=0;i<p.children.length;i++){var el=p.children[i];if(el===document.head||el===document.body||/^(SCRIPT|STYLE|LINK|META|TITLE)$/.test(el.tagName))continue;if(el.matches&&el.matches(EST))continue;if(el.style.getPropertyValue('display')!=='none'||el.style.getPropertyPriority('display')!=='important')el.style.setProperty('display','none','important')}})}
+try{new MutationObserver(esconder).observe(document.documentElement,{childList:true,subtree:false});var ob=setInterval(function(){if(document.body){clearInterval(ob);new MutationObserver(esconder).observe(document.body,{childList:true});esconder()}},50)}catch(e){}
 var capa=null,abriu=false,tent=0;function tela(t,botao){if(!document.body)return;if(!capa){capa=document.createElement('div');capa.id='ea349';document.body.appendChild(capa)}capa.innerHTML='<div style="font-size:20px"><b></b></div><div class="m"></div>';capa.querySelector('b').textContent=C.titulo||'Modo estudo';capa.querySelector('.m').textContent=t;if(botao){var b=document.createElement('button');b.textContent=botao;b.onclick=function(){abrir(true)};capa.appendChild(b)}capa.style.display='flex'}
 function abrir(deNovo){var D=window.ObjDocsEstudos,L=D&&D[C.tipo],it=L&&L[C.i];if(!it||typeof it.abrir!=='function')return false;if(!window.Estudo320||!window.MapConfig||!MapConfig._cache)return false;
-try{it.abrir({})}catch(e){tela('Não deu para abrir o estudo: '+e.message,'Tentar de novo');return true}
-abriu=true;if(capa)capa.style.display='none';if(C.aba&&!deNovo)setTimeout(function(){var b=document.querySelector('.e320 [data-aba="'+C.aba+'"]');if(b)b.click()},400);return true}
+try{it.abrir(C.opc||{})}catch(e){tela('Não deu para abrir o estudo: '+e.message,'Tentar de novo');return true}
+abriu=true;if(capa)capa.style.display='none';if(C.aba&&!deNovo)setTimeout(function(){var b=document.querySelector('.e320 [data-aba="'+C.aba+'"],.eL357 [data-aba="'+C.aba+'"],.radE [data-aba="'+C.aba+'"],.pcbE [data-aba="'+C.aba+'"],.dirE [data-aba="'+C.aba+'"],.cineE [data-aba="'+C.aba+'"],.crtE [data-aba="'+C.aba+'"]');if(b)b.click()},400);return true}
 var iv=setInterval(function(){if(!document.body)return;if(!abriu){if(!capa)tela('Carregando o modo estudo…');if(abrir()||++tent>240){if(!abriu)tela('O modo estudo não carregou. Recarregue a página.');}return}
-if(!document.querySelector('.e320'))tela('O estudo foi fechado.','🔬 Abrir de novo')},500);
+if(!document.querySelector('.e320,.eL357,.radE,.pcbE,.dirE,.cineE,.crtE,.dosE'))tela('O estudo foi fechado.','🔬 Abrir de novo')},500);
 document.title=C.titulo||document.title})();`;
   function fonteDoApp() {
     const X = window.ExportarApp; if (!X || !X._obterFonte) return Promise.reject(new Error('o leitor de arquivos do app (js/exportar-app.js) não carregou'));
@@ -137,11 +143,34 @@ document.title=C.titulo||document.title})();`;
     const quer = new Set(estaticos); usados.forEach((p) => { if (tem.has(p)) quer.add(p); });
     F.caminhos.forEach((p) => { if (/^assets\/texturas\//.test(p) || /^(manifest\.json|favicon\.ico)$/.test(p) || /^assets\/icones?\//.test(p)) quer.add(p); });
     ['sw.js', 'index.html', 'index.php'].forEach((p) => quer.delete(p)); [...quer].forEach((p) => { if (/^(server|storage|extensoes\/servidor|tst)\//.test(p) || /\.(zip|opm)$/i.test(p)) quer.delete(p); });
-    const titulo = (api.el.querySelector('.cab b') || {}).textContent || 'Modo estudo', nome = slug(titulo) + '-interativo';
-    const cfgJs = 'window.ESTUDO_AUTONOMO349=' + JSON.stringify({ tipo: origem.tipo, i: origem.i, rotulo: origem.rotulo, titulo, aba: api.aba || null, exportadoEm: new Date().toISOString(), versao: (window.Utils && Utils.APP_VERSION) || '' }) + ';';
+    /* [374ª D] "Faça uma depuração na exportação tanto do modo estudo dos objetos quanto do app ou partes dele, verifique a real necessidade de
+       cada dependência, testando e verificando o que realmente é necessário que seja exportado junto." — js/estudo-dependencias-374.js decide,
+       para o tipo deste estudo, quais scripts do index.html ele precisa (núcleo medido + quem cita o tipo + quem define cada nome que esses
+       scripts usam sem proteção); os demais ficam fora do pacote e do index.html exportado. Validado na bancada em 15 estudos de todas as
+       famílias de janela (abre, todas as abas trocam, o desenho sai igual, sem erros). EstudoExportar348.completo = true exporta tudo. */
+    const DEP = window.EstudoDeps374, fora = new Set();
+    if (DEP && DEP.resolver && !(window.EstudoExportar348 && EstudoExportar348.completo)) {
+      prog('vendo quais scripts este estudo usa…');
+      const ordem = estaticos.filter((p) => /\.js$/i.test(p)), textos = new Map();
+      { let k = 0; const um = async () => { while (k < ordem.length) { const p = ordem[k++]; try { textos.set(p, txt(await F.ler(p))); } catch (e) { textos.set(p, ''); } } }; await Promise.all(Array.from({ length: 12 }, um)); }
+      try {
+        const R = DEP.resolver(origem.tipo, textos, ordem); R.fora.forEach((p) => { if (quer.has(p)) { quer.delete(p); fora.add(p); } });
+        /* os arquivos pedidos DURANTE a sessão (mapas, modelos, imagens, scripts carregados depois) só vão se algum script do estudo cita o nome
+           deles — antes, tudo o que o app tinha carregado até ali (texturas do mapa aberto, modelos, dados) ia junto */
+        const base = new Set(estaticos), citado = [...R.precisa].map((p) => textos.get(p) || '').join('\n'); let n = 0;
+        [...quer].forEach((p) => { if (base.has(p) || /^assets\/(texturas|icones?)\//.test(p) || /^(manifest\.json|favicon\.ico)$/.test(p)) return; const nm = p.split('/').pop(); if (nm && citado.indexOf(nm) >= 0) return; quer.delete(p); n++; });
+        if (n) prog(n + ' arquivos carregados na sessão que o estudo não usa ficaram de fora');
+        /* [378ª] arquivos que o estudo pede só quando precisa (texto da Bíblia, gravuras): ele diz quais; antes, ia só o que já tinha sido aberto na sessão */
+        const RE = api.arquivosExportar378 ? api.arquivosExportar378() : []; F.caminhos.forEach((p) => { if (RE.some((r) => r.test(p))) quer.add(p); });
+      } catch (e) { console.warn('[EstudoExportar] dependências', e); }
+      prog('dependências: ' + (ordem.length - fora.size) + ' de ' + ordem.length + ' scripts vão junto (' + fora.size + ' ficam de fora)');
+    }
+    const titulo = tituloDe(api) || 'Modo estudo', nome = slug(titulo) + '-interativo';
+    const cfgJs = 'window.ESTUDO_AUTONOMO349=' + JSON.stringify({ tipo: origem.tipo, i: origem.i, rotulo: origem.rotulo, titulo, aba: api.aba || null, opc: api.estadoExportar378 ? api.estadoExportar378() : null, exportadoEm: new Date().toISOString(), versao: (window.Utils && Utils.APP_VERSION) || '' }) + ';';
     const lista = [...quer].sort(), dados = new Map(); let n = 0;
-    for (const p of lista) { try { dados.set(p, await F.ler(p)); } catch (e) { /* arquivo listado mas ausente: segue */ } if (++n % 25 === 0) prog('lendo ' + n + ' de ' + lista.length + ' arquivos…'); }
-    const cabeca = (h) => h.replace(/<title>[\s\S]*?<\/title>/i, () => '<title>' + esc(titulo) + '</title>');
+    /* [374ª D] leitura em paralelo (12 por vez): a exportação lia um arquivo de cada vez (minutos com ~1000 arquivos) */
+    { let k = 0; const um = async () => { while (k < lista.length) { const p = lista[k++]; try { dados.set(p, await F.ler(p)); } catch (e) { /* arquivo listado mas ausente: segue */ } if (++n % 25 === 0) prog('lendo ' + n + ' de ' + lista.length + ' arquivos…'); } }; await Promise.all(Array.from({ length: 12 }, um)); }
+    const cabeca = (h) => h.replace(/<title>[\s\S]*?<\/title>/i, () => '<title>' + esc(titulo) + '</title>').replace(/<script[^>]*\ssrc="([^"]+)"[^>]*>\s*<\/script>[^\n]*\n?/g, (m, src) => (fora.has(src.split(/[?#]/)[0]) ? '' : m));
     if (formato === 'pasta') {
       if (!window.JSZip) await carregar('lib/jszip.min.js');
       const z = new JSZip(), raiz = z.folder(nome);

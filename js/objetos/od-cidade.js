@@ -57,10 +57,10 @@
     P.caixa(W, H - 1.8, D, x, y + 1.8 + (H - 1.8) / 2, z, K.pintado(cor), { r: 0.03, tinta: true });                                  /* testeira da marca */
     const lcd = K.textura('lcd_bomba', (g, w, h) => { g.fillStyle = '#0b1a10'; g.fillRect(0, 0, w, h); g.fillStyle = '#7dff9b'; g.font = 'bold 26px monospace'; g.fillText('R$  000,00', 10, 36); g.fillText('L    00,000', 10, 72); g.fillStyle = '#ffd166'; g.fillText('R$/L  6,19', 10, 108); }, 256, 128, { emissive: 0xffffff, emissiveIntensity: 0.6 });
     [-1, 1].forEach((k) => {
-      P.caixa(0.004, 0.32, 0.5, x + k * (W * 0.45 + 0.002), y + 1.45, z, lcd, { ry: k > 0 ? 0 : Math.PI });
+      P.caixa(0.003, 0.33, 0.51, x + k * (W * 0.45 + 0.001), y + 1.45, z, K.plastico(0x111111, 0.4)); P.sub(x + k * (W * 0.45 + 0.0032), y + 1.45, z, { parte: 'f378:lcd', ry: k * Math.PI / 2 }, (Q) => Q.plano(0.5, 0.32, 0, 0, 0, lcd));   /* [378ª] visor próprio de cada lado: conta litros e reais */
       for (let i = 0; i < 3; i++) P.caixa(0.004, 0.09, 0.12, x + k * (W * 0.45 + 0.003), y + 1.08, z - 0.25 + i * 0.25, K.pintado([0x16a34a, 0xdc2626, 0x111111][i]));   /* seletores de produto */
       [-0.35, 0.35].forEach((dz, i) => {   /* bico no coldre + mangueira */
-        P.caixa(0.05, 0.16, 0.07, x + k * (W / 2 + 0.03), y + 1.05, z + dz, K.pintado(i ? 0x16a34a : 0x111111), { r: 0.01 });
+        P.sub(x + k * (W / 2 + 0.03), y + 1.05, z + dz, { parte: 'f378:bico' + (k > 0 ? 'D' : 'E') + i }, (Q) => Q.caixa(0.05, 0.16, 0.07, 0, 0, 0, K.pintado(i ? 0x16a34a : 0x111111), { r: 0.01 }));
         P.tubo([[x + k * (W / 2 + 0.04), y + 0.98, z + dz], [x + k * (W / 2 + 0.12), y + 0.55, z + dz * 1.1], [x + k * (W / 2 + 0.06), y + 0.2, z + dz * 1.2], [x + k * (W / 2 + 0.02), y + 1.9, z + dz * 0.8]], 0.014, K.borracha(), { curvo: true, seg: 6 });
       });
     });
@@ -69,7 +69,7 @@
     const { K } = c, conc = fachada(c, 'concreto_ilha', 64, 64, desConcreto, comp, 1);
     P.caixa(1.25, 0.2, comp, x, 0.1, z, conc, { r: 0.04 }); [-1, 1].forEach((k) => P.caixa(1.29, 0.04, 0.2, x, 0.21, z + k * (comp / 2 - 0.1), K.pintado(0xf2c230)));
     for (let i = 0; i < n; i++) bomba(P, c, x, 0.2, z - comp / 2 + (i + 0.5) * comp / n, {});
-    [-1, 1].forEach((k) => { P.cil(0.08, 0.08, 1.0, x, 0.7, z + k * (comp / 2 + 0.25), K.pintado(0xf2c230), { seg: 12 }); });   /* protetores (pilaretes) */
+    [-1, 1].forEach((k) => { P.cil(0.08, 0.08, 1.2, x, 0.6, z + k * (comp / 2 + 0.25), K.pintado(0xf2c230), { seg: 12 }); });   /* protetores (pilaretes) — [378ª] do chão (nasciam 20 cm acima dele) */
     P.cil(0.09, 0.09, 0.45, x + 0.45, 0.43, z - comp / 2 + 0.3, K.pintado(0xb91c1c), { seg: 12 });                            /* extintor */
   }
   function tanque(P, c, x, y, z, comp, diam, prod) {
@@ -89,7 +89,7 @@
     [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => { P.caixa(0.5, hc, 0.5, cx + a * cw * 0.3, hc / 2, cz + b * cd * 0.25, K.pintado(0xe5e7eb), { r: 0.04 }); P.caixa(0.7, 0.9, 0.7, cx + a * cw * 0.3, 0.45 + 0.08, cz + b * cd * 0.25, K.pintado(0xf2c230), { r: 0.04 }); });
     P.caixa(cw, 0.35, cd, cx, hc + 0.18, cz, K.pintado(0xf8fafc));
     const test = K.textura('testeira_posto_' + (s.bandeira || 'g'), (g, w, h) => { g.fillStyle = '#f8fafc'; g.fillRect(0, 0, w, h); g.fillStyle = s.corBandeira || '#1d4ed8'; g.fillRect(0, h * 0.35, w, h * 0.45); g.fillStyle = s.corFaixa || '#f2c230'; g.fillRect(0, h * 0.8, w, h * 0.2); g.fillStyle = '#fff'; g.font = 'bold ' + (h * 0.32 | 0) + 'px Arial'; g.textAlign = 'center'; g.fillText(s.nome || 'POSTO', w / 2, h * 0.68); }, 1024, 128, { emissive: 0xffffff, emissiveIntensity: 0.15 });
-    [-1, 1].forEach((k) => { P.caixa(cw + 0.2, 1.0, 0.06, cx, hc + 0.5, cz + k * (cd / 2 + 0.1), test, { ry: k > 0 ? 0 : Math.PI }); P.caixa(0.06, 1.0, cd + 0.2, cx + k * (cw / 2 + 0.1), hc + 0.5, cz, test, { ry: k > 0 ? Math.PI / 2 : -Math.PI / 2 }); });
+    [-1, 1].forEach((k) => { P.caixa(cw + 0.2, 1.0, 0.06, cx, hc + 0.5, cz + k * (cd / 2 + 0.1), test, { ry: k > 0 ? 0 : Math.PI }); P.caixa(cd + 0.2, 1.0, 0.06, cx + k * (cw / 2 + 0.1), hc + 0.5, cz, test, { ry: k > 0 ? Math.PI / 2 : -Math.PI / 2 }); });   /* [378ª] as testeiras dos lados estavam viradas duas vezes: ficavam atravessadas, paralelas à da frente, soltas da cobertura */
     for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) P.caixa(1.2, 0.04, 0.3, cx - cw * 0.36 + i * cw * 0.24, hc - 0.01, cz - cd * 0.33 + j * cd * 0.33, K.emissor(0xf4f7ff, 1.0));   /* luminárias LED */
     /* ilhas de abastecimento */
     const nI = s.ilhas || 2; for (let i = 0; i < nI; i++) ilha(P, c, cx - cw * 0.3 + (i + 0.5) * cw * 0.6 / nI, cz, Math.min(6.5, cd * 0.62), 2);
@@ -126,14 +126,53 @@
   // ─────────────────────────── CONES E BARREIRAS ───────────────────────────
   function cone(P, c, s) {
     const { K, H } = c, lar = K.borracha(s.cor || 0xff6a13), br = K.pintado(0xf4f4f0), base = s.base || 0.4;
-    if (s.tipo === 'balizador') { P.cil(0.05, 0.06, H - 0.05, 0, 0.05 + (H - 0.05) / 2, 0, lar, { seg: 16, tinta: true }); P.cil(0.13, 0.15, 0.05, 0, 0.025, 0, K.borracha(0x1b1b1b), { seg: 20 }); [0.6, 0.78].forEach((f) => P.cil(0.052, 0.052, 0.06, 0, H * f, 0, br, { seg: 16 })); return; }
-    if (s.tipo === 'cavalete') { const pr = K.pintado(0x1b1b1b); [-1, 1].forEach((k) => { P.tubo([[k * 0.5, 0, -0.3], [k * 0.5, H, 0], [k * 0.5, 0, 0.3]], 0.02, pr, { seg: 6 }); }); P.caixa(1.2, 0.25, 0.02, 0, H - 0.2, 0, K.textura('zebra_cav', (g, w, h) => { for (let x = -h; x < w + h; x += 32) { g.fillStyle = (x / 32) % 2 ? '#f97316' : '#f8fafc'; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 16, 0); g.lineTo(x + 16 - h, h); g.lineTo(x - h, h); g.fill(); } }, 256, 64)); return; }
+    /* [377ª] "os anéis brancos estão voando" — causa: cada faixa era um cilindro com raio calculado de cabeça (até 12 mm maior que o cone). Agora a
+       faixa é uma cinta fechada de 1,2 mm que segue a parede do corpo (raioEm = raio do corpo na altura y) e fica encostada nela. */
+    const cinta = (raioEm, y0, y1, mat, seg) => P.torno([[raioEm(y0) - 0.0015, y0], [raioEm(y0) + 0.0012, y0 + 0.0006], [raioEm(y1) + 0.0012, y1 - 0.0006], [raioEm(y1) - 0.0015, y1], [raioEm(y0) - 0.0015, y0]], 0, 0, 0, mat, { seg: seg || 24 });
+    if (s.tipo === 'balizador') {
+      /* [377ª] "faça a manutenção do z-fighting" — causa: as faixas eram cilindros cheios com 1 mm a mais que o poste em cima e 6 mm a MENOS embaixo (as
+         duas paredes se cruzavam), e a base do poste coincidia com o tampo da base de borracha. */
+      const r0 = 0.045, r1 = 0.038, y0 = 0.03, rEm = (y) => r0 + (r1 - r0) * (y - y0) / (H - y0);
+      P.torno([[0, 0], [0.142, 0], [0.148, 0.006], [0.148, 0.018], [0.125, 0.032], [0.066, 0.045], [0.052, 0.05], [0, 0.05]], 0, 0, 0, K.borracha(0x1b1b1b), { seg: 32 });
+      P.torno([[r0, y0], [r1, H - 0.012], [r1 - 0.004, H - 0.003], [r1 - 0.012, H], [0, H]], 0, 0, 0, lar, { seg: 24, tinta: true });
+      P.torno([[r0, 0.05], [r0 + 0.007, 0.05], [r0 + 0.007, 0.062], [r0 + 0.002, 0.068], [r0 - 0.002, 0.068]], 0, 0, 0, K.borracha(0x1b1b1b), { seg: 24 });
+      [[0.52, 0.62], [0.72, 0.82]].forEach(([a, b]) => cinta(rEm, H * a, H * b, br, 24));
+      for (let i = 0; i < 4; i++) { const a = Math.PI / 4 + i * Math.PI / 2; P.cil(0.009, 0.009, 0.008, Math.cos(a) * 0.108, 0.038, Math.sin(a) * 0.108, K.metal(0xb8bdc2, 0.35), { seg: 6 }); }
+      return;
+    }
+    if (s.tipo === 'cavalete') {
+      /* [377ª] "deixe as hastes com seções circulares, e a listra acompanhando-as, sem ficar no ar" — causa: as hastes eram um tubo com quina seca no topo
+         (seção amassada) e a tábua ficava na vertical, no meio do A, sem tocar em nada. Agora são dois quadros de tubo redondo com dobradiça no topo, e as
+         tábuas ficam parafusadas nas pernas, com a mesma inclinação. */
+      const pr = K.pintado(0x1b1b1b), r = 0.016, zP = c.D / 2 - r - 0.004, yT = H - 0.03, inc = Math.atan2(zP - 0.018, yT - 0.012), xP = 0.5, cr = K.metal(0xb8bdc2, 0.35);
+      const zeb = K.textura('zebra_cav377', (g, w, h) => { g.fillStyle = '#f8fafc'; g.fillRect(0, 0, w, h); g.fillStyle = '#f97316'; const passo = 64; for (let x = -h - passo; x < w + h; x += passo) { g.beginPath(); g.moveTo(x, h); g.lineTo(x + passo / 2, h); g.lineTo(x + passo / 2 + h, 0); g.lineTo(x + h, 0); g.fill(); } }, 512, 96);
+      const zEm = (y) => 0.018 + (yT - y) / (yT - 0.012) * (zP - 0.018);
+      [-1, 1].forEach((s1) => {
+        /* quadro: uma perna, a travessa de cima e a outra perna num tubo só */
+        P.tuboDobrado([[-xP, 0.012, s1 * zP], [-xP, yT, s1 * 0.018], [xP, yT, s1 * 0.018], [xP, 0.012, s1 * zP]], r, pr, { raio: 0.06, seg: 14 });
+        P.tuboDobrado([[-xP, 0.24, s1 * zEm(0.24)], [xP, 0.24, s1 * zEm(0.24)]], r * 0.8, pr, { seg: 12 });
+        [-1, 1].forEach((k) => P.torno([[0, 0], [r + 0.006, 0], [r + 0.006, 0.008], [r + 0.003, 0.03], [r - 0.002, 0.03]], k * xP, 0, s1 * (zP - 0.002), K.borracha(0x2a2a2a), { seg: 16 }));
+        /* tábuas zebradas na face de fora, encostadas nas pernas (mesma inclinação) */
+        [[H - 0.2, 0.2], [H - 0.5, 0.14]].forEach(([y, alt]) => {
+          const n = r + 0.0085, cz = zEm(y) + n * Math.cos(inc), cy = y + n * Math.sin(inc);
+          P.sub(0, cy, s1 * cz, { ry: s1 > 0 ? 0 : Math.PI }, (Q0) => Q0.sub(0, 0, 0, { rx: -inc }, (Q) => {
+            Q.caixa(1.18, alt, 0.018, 0, 0, 0, K.pintado(0xf8fafc)); Q.plano(1.176, alt - 0.004, 0, 0, 0.0094, zeb);
+            [-1, 1].forEach((k) => { Q.cil(0.009, 0.009, 0.007, k * xP, 0, 0.0125, cr, { rx: Math.PI / 2, seg: 6 }); });
+          }));
+        });
+      });
+      [-0.32, 0.32].forEach((x) => { P.caixa(0.07, 0.05, 0.004, x, yT + r + 0.001, 0, cr, { rx: Math.PI / 2 }); P.cil(0.006, 0.006, 0.07, x, yT + r + 0.004, 0, cr, { rz: Math.PI / 2, seg: 10 }); });   /* dobradiças: unem os dois quadros */
+      [-1, 1].forEach((k) => P.tuboDobrado([[k * (xP - 0.03), 0.24, -zEm(0.24)], [k * (xP - 0.03), 0.24, zEm(0.24)]], 0.005, cr, { seg: 8 }));   /* trava que limita a abertura */
+      return;
+    }
     if (s.tipo === 'newjersey') { const conc = fachada(c, 'concreto_nj', 64, 64, desConcreto, c.W / 1.5, 1); P.extrudar((() => { const sh = new c.T.Shape(); const b = c.D / 2; sh.moveTo(-b, 0); sh.lineTo(b, 0); sh.lineTo(b, 0.075); sh.lineTo(b * 0.62, 0.33); sh.lineTo(0.075, H); sh.lineTo(-0.075, H); sh.lineTo(-b * 0.62, 0.33); sh.lineTo(-b, 0.075); sh.closePath(); return sh; })(), c.W, 0, 0, 0, conc, { ry: Math.PI / 2 }); return; }
     if (s.tipo === 'barreira_agua') { const pl = K.plastico(s.cor || 0xf97316, 0.45); P.caixa(c.W, H * 0.7, c.D, 0, H * 0.35, 0, pl, { r: 0.08, tinta: true }); P.caixa(c.W * 0.9, H * 0.3, c.D * 0.45, 0, H * 0.85, 0, pl, { r: 0.06 }); P.caixa(c.W * 0.6, 0.1, 0.01, 0, H * 0.55, c.D / 2 + 0.002, br); P.cil(0.06, 0.06, 0.04, -c.W * 0.3, H + 0.01, 0, K.plastico(0x111111)); return; }
     /* cone: base quadrada, corpo cônico, faixas refletivas */
     P.caixa(base, 0.03, base, 0, 0.015, 0, K.borracha(0x1b1b1b), { r: 0.03 });
-    P.cil(0.025, base * 0.36, H - 0.03, 0, 0.03 + (H - 0.03) / 2, 0, lar, { seg: 24, tinta: true });
-    (s.faixas || [0.55, 0.78]).forEach((f) => { const r1 = 0.025 + (base * 0.36 - 0.025) * (1 - f), y = 0.03 + (H - 0.03) * f; P.cil(r1 + 0.001, r1 + 0.012, (H - 0.03) * 0.09, 0, y, 0, br, { seg: 24, aberto: true }); });
+    const rb = base * 0.36, rt = Math.min(0.025, base * 0.09), yb = 0.024, rEm = (y) => rb + (rt - rb) * (y - yb) / (H - yb), e = rt * 0.3;
+    P.torno([[rb, yb], [rt, H - 0.002], [rt - 0.002, H], [rt - e, H], [rt - e, H - 0.02], [0, H - 0.02]], 0, 0, 0, lar, { seg: 32, tinta: true });
+    P.torno([[rb - 0.004, 0.029], [rb + 0.012, 0.03], [rb + 0.004, 0.036], [rEm(0.05) - 0.001, 0.05]], 0, 0, 0, lar, { seg: 32, tinta: true });   /* rodapé que une o cone à base */
+    const meia = (H - yb) * 0.055; (s.faixas || [0.55, 0.78]).forEach((f) => { const y = yb + (H - yb) * f; cinta(rEm, y - meia, y + meia, br, 32); });
   }
 
   // ─────────────────────────── EDIFÍCIOS (casca otimizada) ───────────────────────────

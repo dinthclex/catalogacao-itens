@@ -49,22 +49,32 @@
   const st = document.createElement('style');
   st.textContent = `
     .sa347-segurando{position:relative;touch-action:none}
-    .sa347-segurando.sa350-contorno{animation:sa347-resp .9s ease-in-out infinite}
+    .sa350-contorno{animation:sa347-resp .9s ease-in-out infinite}
     .sa350-barra{position:fixed;pointer-events:none;z-index:2147483600;overflow:hidden;border-radius:8px}
     .sa350-barra>i{position:absolute;left:0;top:0;bottom:0;width:calc(var(--p)*100%);background:linear-gradient(90deg,rgba(106,169,255,.28),rgba(106,169,255,.5));box-shadow:inset -2px 0 0 rgba(160,200,255,.9)}
     .sa350-sombra{position:fixed;pointer-events:none;z-index:2147483600;border-radius:9px;box-shadow:0 0 calc(var(--p)*22px) calc(var(--p)*6px) rgba(0,0,0,calc(.15 + var(--p)*.6)),0 0 0 calc(var(--p)*2px) rgba(106,169,255,calc(var(--p)*.9))}
     .sa347-anel{position:fixed;pointer-events:none;z-index:2147483600;border-radius:10px;--p:0;background:conic-gradient(var(--accent,#6aa9ff) calc(var(--p)*1turn),rgba(255,255,255,.12) 0);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;padding:3px;box-sizing:border-box}
     @keyframes sa347-resp{0%,100%{transform:scale(1)}50%{transform:scale(.94)}}
-    .sa347-cartao{position:fixed!important;z-index:2147483601;margin:0!important;pointer-events:none;transform:scale(1.08) rotate(-2deg);box-shadow:0 10px 24px rgba(0,0,0,.55),0 0 0 2px var(--accent,#6aa9ff);border-radius:8px;transition:transform .12s ease;opacity:.97;cursor:grabbing}
+    .sa347-cartao{position:fixed!important;z-index:2147483647!important;margin:0!important;pointer-events:none;transform:scale(1.08) rotate(-2deg);box-shadow:0 10px 24px rgba(0,0,0,.55),0 0 0 2px var(--accent,#6aa9ff);border-radius:8px;transition:transform .12s ease;opacity:.97;cursor:grabbing}
     .sa347-cartao.sa347-indo{transition:left .18s ease,top .18s ease,transform .18s ease}
     .sa347-vaga{box-sizing:border-box;border:2px dashed rgba(140,190,255,.75);border-radius:8px;background:rgba(120,170,255,.08);flex:none}
-    .sa347-destino{border-color:rgba(120,220,150,.9);background:rgba(110,220,140,.12)}
-    .sa347-regiao{outline:2px dashed rgba(140,190,255,.45);outline-offset:3px;border-radius:8px;transition:outline-color .12s}
-    .sa347-regiao.sa347-alvo{outline:2px solid var(--accent,#6aa9ff);background-color:rgba(106,169,255,.08)}
+    /* [375ª H] "os retângulo tracejados que representam os botões devem ter as mesmas dimensões desses botões. Em verde, o retângulo tracejado do
+       botão destacado e, em azul, os outros botões." — verde: a vaga de origem (fraca) e o lugar onde ele vai cair (forte); azul: contorno
+       tracejado do tamanho exato de cada um dos outros botões dos grupos que recebem este. As marcas finas entre os botões (367ª) saíram. */
+    .sa347-vaga{border-color:rgba(74,222,128,.6);background:rgba(74,222,128,.07)}
+    .sa347-destino{border-color:rgb(74,222,128);background:rgba(74,222,128,.22)}
+    .sa375-azul{outline:2px dashed rgb(96,165,250)!important;outline-offset:-2px!important}
+    .sa375-abrir{box-shadow:inset 0 0 0 2px #facc15!important;background-image:linear-gradient(0deg,rgba(250,204,21,.3),rgba(250,204,21,.3))!important}
+    /* [375ª H] "Todas as bandejas (grupos de botões) devem ficar salientas." */
+    .sa347-regiao{outline:2px solid rgba(96,165,250,.55);outline-offset:3px;border-radius:8px;box-shadow:0 0 0 6px rgba(96,165,250,.14),0 8px 22px rgba(0,0,0,.5);transition:outline-color .12s,box-shadow .12s}
+    .sa347-regiao.sa347-alvo{outline:3px solid var(--accent,#6aa9ff);box-shadow:0 0 0 7px rgba(96,165,250,.3),0 10px 26px rgba(0,0,0,.6);background-color:rgba(106,169,255,.08)}
     .sa347-info{position:fixed;z-index:2147483602;pointer-events:none;font:12px/1.35 system-ui,sans-serif;background:rgba(18,20,26,.94);color:#e8e8e8;border:1px solid rgba(255,255,255,.14);border-radius:8px;padding:6px 9px;max-width:300px;box-shadow:0 4px 12px rgba(0,0,0,.4)}
     .sa347-info b{color:#fff}.sa347-info .k{display:inline-block;border:1px solid rgba(255,255,255,.3);border-radius:4px;padding:0 4px;margin:0 2px;font-size:11px}
     .sa347-bandeja{position:fixed;right:16px;bottom:90px;z-index:2147483599;min-width:220px;min-height:64px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:10px;border-radius:12px;background:rgba(24,28,36,.95);border:2px dashed rgba(140,190,255,.6);color:#ddd;font:12px system-ui,sans-serif;box-shadow:0 8px 20px rgba(0,0,0,.45)}
-    .sa347-bandeja::before{content:'🧰 Soltar nas Ferramentas';width:100%;opacity:.8}`;
+    .sa367-camada{position:fixed;left:0;top:0;width:0;height:0;z-index:2147483600;pointer-events:none}
+    .sa367-marca{position:fixed;border-radius:3px;background:rgba(140,190,255,.25);outline:1px dashed rgba(160,205,255,.85);transition:background .12s,outline-color .12s,transform .12s}
+    .sa367-marca.perto{background:rgba(110,220,140,.55);outline:1px solid rgba(120,230,150,.95);transform:scale(1.6,1)}.sa367-marca.v.perto{transform:scale(1,1.6)}
+    .sa347-bandeja::before{content:'🧰 Ferramentas — solte o botão aqui';width:100%;opacity:.8}`;
   (document.head || document.documentElement).appendChild(st);
 
   /* ── regiões ── */
@@ -112,11 +122,13 @@
     const bts = [...nav.children].filter((b) => b.dataset && b.dataset.view), quer = bts.slice().sort((a, b) => { const ia = ord.indexOf(a.dataset.view), ib = ord.indexOf(b.dataset.view); return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib); });
     if (quer.every((b, i) => b === bts[i])) return; quer.forEach((b) => nav.appendChild(b));
   }, 700);
-  const aceitaDe = (r, de) => (G && G.b && G.b.tagName === 'SELECT' ? r.id === 'cab' : (r.aceita ? r.aceita(de) : de !== 'rodape'));   /* [352ª] o <select> só muda de lugar no cabeçalho */
+  /* [375ª H] grupo automático (abaixo): o botão só anda dentro do próprio grupo; região com soAqui(b): aquele botão não sai dela */
+  const lista = () => (G && G.r && G.r.auto375 ? [G.r] : regioes);
+  const aceitaDe = (r, de) => (G && G.r && (G.r.auto375 || (G.r.soAqui && G.r.soAqui(G.b))) ? r === G.r : G && G.b && G.b.tagName === 'SELECT' ? r.id === 'cab' : (r.aceita ? r.aceita(de) : de !== 'rodape'));   /* [352ª] o <select> só muda de lugar no cabeçalho */
 
   /* gravar: de (região, chave) para (região, posição) */
   function gravar(de, k, para, antes) {
-    const Bd = B(); if (!Bd) return;
+    const Bd = B(); if (!Bd) return; if (window.Bandejas375 && Bandejas375.cuida(de, k, para)) return Bandejas375.levar(de, k, para, antes);   /* [375ª H] rodapé, faixa dos botões verticais e bandejas */
     const noCab = Bd.noCab().slice(), naFerr = Bd.naFerr().slice(), mud = {};
     let kFerr = null, kCab = null;   /* a chave do botão na região de destino */
     if (de === 'cab') {
@@ -155,27 +167,29 @@
 
   /* ── o gesto ── */
   let G = null;   /* estado do gesto em andamento */
-  function regiaoDoBotao(b) { for (const r of regioes) { if (!regAtiva(r.id)) continue; const c = r.conteiner(); if (c && c !== bandejaFlutuante && c.contains(b) && r.itens(c).indexOf(b) >= 0 && (!r.arrastavel || r.arrastavel(b))) return { r, c }; } return null; }
+  const GR = () => window.GruposBotoes375;
+  function regiaoDoBotao(b) { for (const r of regioes) { if (!regAtiva(r.id)) continue; const c = r.conteiner(); if (c && c !== bandejaFlutuante && c.contains(b) && r.itens(c).indexOf(b) >= 0 && (!r.arrastavel || r.arrastavel(b))) return { r, c, b }; } return null; }
   function limparContagem() {
     if (!G) return; clearTimeout(G.tm); clearTimeout(G.tmA); cancelAnimationFrame(G.raf); if (G.anel) G.anel.remove(); if (G.b) G.b.classList.remove('sa347-segurando', 'sa350-contorno');
     window.removeEventListener('pointermove', moverAntes, true); window.removeEventListener('pointerup', soltarAntes, true); window.removeEventListener('pointercancel', soltarAntes, true);
   }
   function aoPressionar(e) {
     if (G || e.button !== 0 || !e.isPrimary || seg() <= 0) return;
-    const b = e.target.closest && e.target.closest('button, select'); if (!b) return;
-    const rc = regiaoDoBotao(b); if (!rc) return;
+    if (window.SegurarTudo365 && SegurarTudo365.modo() === 'nenhum') return;   /* [365ª] efeito ao segurar: Desligado */
+    const b = e.target.closest && e.target.closest('button, select, [role="button"], .btn'); if (!b) return;
+    /* [375ª H] botão fora das regiões registradas: o grupo dele é achado na hora (os botões irmãos) — js/grupos-botoes-375.js. Antes qualquer
+       botão sem região era "solto na tela" (365ª) e ficava flutuando, como a aba da janela Camadas. */
+    const rc = regiaoDoBotao(b) || (GR() && window.SegurarTudo365 && SegurarTudo365.modo() !== 'solto' ? GR().regiaoDe(b) : null); if (!rc) return;
     /* [352ª] "o botão dropdown (com 'Sólido' e 'Wireframe') no cabeçalho não está sendo possível movê-lo com a sistemática de manter pressionado
        por 3s" — a lista nativa abria no mesmo instante e engolia o resto do toque. Agora, num <select>, o pressionar não abre a lista: segurando
        3 s ele vira o cartão como os botões; soltando antes (um clique comum), a lista abre (showPicker, ou o foco + teclado nos navegadores
        sem ele). */
     const ehSel = b.tagName === 'SELECT'; if (ehSel) e.preventDefault();
-    G = { b, r: rc.r, c: rc.c, x0: e.clientX, y0: e.clientY, id: e.pointerId, t0: performance.now(), ms: seg() * 1000, fase: 'contando', sel: ehSel };
+    G = { b: rc.b || b, r: rc.r, c: rc.c, x0: e.clientX, y0: e.clientY, id: e.pointerId, t0: performance.now(), ms: seg() * 1000, fase: 'contando', sel: ehSel };
     const at = Math.min(atraso() * 1000, G.ms * 0.8), tipo = animTipo();
     G.tmA = setTimeout(() => {   /* a animação só aparece depois do atraso (um clique comum não a vê) */
       if (!G || G.fase !== 'contando' || tipo === 'nenhuma' || !b.isConnected) return;
-      const rr = b.getBoundingClientRect(); G.anel = document.createElement('div'); G.anel.className = tipo === 'barra' ? 'sa350-barra' : tipo === 'sombra' ? 'sa350-sombra' : 'sa347-anel';
-      const m = tipo === 'contorno' ? 4 : 0; Object.assign(G.anel.style, { left: rr.left - m + 'px', top: rr.top - m + 'px', width: rr.width + 2 * m + 'px', height: rr.height + 2 * m + 'px' });
-      if (tipo === 'barra') G.anel.appendChild(document.createElement('i')); document.body.appendChild(G.anel);
+      G.anel = criarAnel(b, tipo);
       b.classList.add('sa347-segurando'); if (tipo === 'contorno') b.classList.add('sa350-contorno');
       const t1 = performance.now(), dur = Math.max(50, G.ms - at);
       const anima = () => { if (!G || G.fase !== 'contando' || !G.anel) return; if (!G.b.isConnected) { limparContagem(); G = null; return; } const f = Math.min(1, (performance.now() - t1) / dur); G.anel.style.setProperty('--p', f.toFixed(3)); G.raf = requestAnimationFrame(anima); };
@@ -183,6 +197,20 @@
     }, at);
     G.tm = setTimeout(() => { if (G && G.b && !G.b.isConnected) { limparContagem(); G = null; return; } destacar(); }, G.ms);
     window.addEventListener('pointermove', moverAntes, true); window.addEventListener('pointerup', soltarAntes, true); window.addEventListener('pointercancel', soltarAntes, true);
+  }
+  /* [375ª H] "Alguns botões estão com um animação diferente. Ao retornar para as configurações de fábrica, todos os botões devem ter a mesma
+     animação de quando se está pressionando" — causa: havia TRÊS animações escritas à parte (esta, a dos botões soltos da 365ª e a dos botões
+     flutuantes da 362ª, que ignoravam o tipo escolhido nas Configurações). Agora todos usam esta: anel(el) → { parar }. */
+  function criarAnel(el, tipo) {
+    const rr = el.getBoundingClientRect(), a = document.createElement('div'); a.className = tipo === 'barra' ? 'sa350-barra' : tipo === 'sombra' ? 'sa350-sombra' : 'sa347-anel';
+    const m = tipo === 'contorno' ? 4 : 0; Object.assign(a.style, { left: rr.left - m + 'px', top: rr.top - m + 'px', width: rr.width + 2 * m + 'px', height: rr.height + 2 * m + 'px' });
+    if (tipo === 'barra') a.appendChild(document.createElement('i')); document.body.appendChild(a); return a;
+  }
+  function anel(el, ms) {
+    const tipo = animTipo(); if (tipo === 'nenhuma') return { parar() {} };
+    const a = criarAnel(el, tipo), t1 = performance.now(), dur = Math.max(50, ms); let raf = 0, fim0 = false; if (tipo === 'contorno') el.classList.add('sa350-contorno');
+    const anima = () => { if (fim0) return; if (!el.isConnected) { fim0 = true; a.remove(); return; } a.style.setProperty('--p', Math.min(1, (performance.now() - t1) / dur).toFixed(3)); raf = requestAnimationFrame(anima); }; raf = requestAnimationFrame(anima);
+    return { parar() { fim0 = true; cancelAnimationFrame(raf); a.remove(); el.classList.remove('sa350-contorno'); } };
   }
   function moverAntes(e) { if (G && G.fase === 'contando' && e.pointerId === G.id && Math.hypot(e.clientX - G.x0, e.clientY - G.y0) > LIMIAR) { const s = G.sel ? G.b : null; limparContagem(); G = null; if (s) abrirLista(s); } else if (G && G.fase === 'contando') { G.xa = e.clientX; G.ya = e.clientY; } }
   function soltarAntes(e) { if (G && G.fase === 'contando' && (e.pointerId === G.id || e.type === 'blur' || e.type === 'click')) { const s = G.sel && e.type === 'pointerup' ? G.b : null; limparContagem(); G = null; if (s) abrirLista(s); } }
@@ -197,38 +225,52 @@
     G.fase = 'arrastando'; G.ox = G.x0 - rr.left; G.oy = G.y0 - rr.top; G.origem = rr;
     /* a vaga: mesmo tamanho, no lugar do botão */
     const vaga = document.createElement('div'); vaga.className = 'sa347-vaga'; vaga.style.cssText = 'width:' + rr.width + 'px;min-width:' + rr.width + 'px;height:' + rr.height + 'px;flex:0 0 auto';   /* exatamente do tamanho do botão (a barra não encolhe) */
-    const cs = getComputedStyle(b); vaga.style.margin = cs.margin; vaga.style.gridColumn = cs.gridColumn; b.parentNode.insertBefore(vaga, b); G.vaga = vaga; G.vagaOrig = { pai: b.parentNode, prox: b };
+    const cs = getComputedStyle(b); vaga.style.margin = cs.margin; vaga.style.gridColumn = cs.gridColumn; if (cs.order && cs.order !== '0') vaga.style.order = cs.order;   /* [366ª] o fantasma aparece no lugar do botão mesmo onde ainda há CSS order */ b.parentNode.insertBefore(vaga, b); G.vaga = vaga; G.vagaOrig = { pai: b.parentNode, prox: b };
     /* o cartão: uma cópia que segue o ponteiro (o original fica escondido, intacto) */
     const ca = b.cloneNode(true); ca.removeAttribute('id'); ca.querySelectorAll('[id]').forEach((x) => x.removeAttribute('id')); ca.classList.remove('sa347-segurando'); ca.classList.add('sa347-cartao');
-    Object.assign(ca.style, { left: rr.left + 'px', top: rr.top + 'px', width: rr.width + 'px', height: rr.height + 'px' }); document.body.appendChild(ca); G.cartao = ca;
+    Object.assign(ca.style, { left: rr.left + 'px', top: rr.top + 'px', width: rr.width + 'px', height: rr.height + 'px' }); document.body.appendChild(ca); G.cartao = ca; if (b.classList.contains('v3d-objcat-tab')) ca.style.setProperty('transform', 'rotate(180deg) scale(1.08)', 'important');
     b.style.display = 'none'; G.dispAnt = '';
     const bar = barra(); if (bar) bar._arrastando347 = true; const g = B() && B().grade(); if (g) g._arrastando347 = true;
     try { G_ord0 = { cabOrdem347: bar ? [...bar.children].map((x) => B().chaveCab(x)).filter(Boolean) : null, ferrOrdem347: g ? (g._ordem347 || [...g.children].filter((x) => x.classList.contains('v3d-ferr-btn')).map((x) => B().chave(x))).slice() : null }; } catch (er) { G_ord0 = {}; }   /* [349ª] para o Ctrl+Z */
     /* Ferramentas fechadas: bandeja flutuante */
     /* [348ª] "O botão lateral direito do 'Ver em 3D' deve ser expandido e o botão vertical 'Ferramentas' deve ser selecionado. Como se tivesse
      * clicado ali para aparecer os botões." — abre o painel (o mesmo do "+") já na aba Ferramentas; a bandeja flutuante fica só de reserva */
-    if (G.r.id === 'cab' && regAtiva('ferr') && !visivel(B() && B().grade())) {
-      try { const V = V3(), pn = V && V._container && V._container.querySelector('#v3d-objcat-panel'); if (pn && pn.classList.contains('hidden')) V._toggleObjectCatalogPanel(); if (V && V._setV3dRightTab) V._setV3dRightTab('ferramentas'); } catch (er) { /* ignora */ }
-      setTimeout(() => { if (G && G.fase === 'arrastando' && !visivel(B() && B().grade()) && !bandejaFlutuante) { bandejaFlutuante = document.createElement('div'); bandejaFlutuante.className = 'sa347-bandeja'; document.body.appendChild(bandejaFlutuante); regioes.forEach((r) => { const c = r.conteiner(); if (c) c.classList.add('sa347-regiao'); }); } }, 400);
-    }
-    regioes.forEach((r) => { if (!regAtiva(r.id) || !aceitaDe(r, G.r.id)) return; const c = r.conteiner(); if (c) c.classList.add('sa347-regiao'); });
+    /* [375ª H] "ao destacar um botão do cabeçalho deve ser possível depositá-lo na bandeja do canto inferior direito, no botão lateral direito
+       ('+'), ao levar o cursor do mouse até o botão lateral direito, ele deve abrir" — a bandeja do canto aparece logo e o ＋ só abre quando o
+       cartão passa por ele (js/bandejas-375.js). Antes (348ª) o painel abria sozinho e a bandeja do canto quase nunca aparecia. */
+    if (/^(cab|v3d-rodape|bdj:)/.test(G.r.id) && !(G.r.soAqui && G.r.soAqui(b)) && regAtiva('ferr') && !visivel(B() && B().grade()) && !bandejaFlutuante) { bandejaFlutuante = document.createElement('div'); bandejaFlutuante.className = 'sa347-bandeja'; document.body.appendChild(bandejaFlutuante); }
+    salientar();
     G.info = document.createElement('div'); G.info.className = 'sa347-info'; document.body.appendChild(G.info);
+    /* [374ª D] carimbo com os comandos + áreas de soltar "Origem de fábrica"/"Cancelar" (celular sem teclado) */
+    try { CarimboArraste374.mostrar({ nome: nomeDe(b), soltar: window.SegurarTudo365 && SegurarTudo365.modo() === 'solto' && !G.r.semSoltar ? 'no lugar marcado de um grupo, ou solto naquele ponto da tela' : 'no retângulo verde de um grupo (fora de um grupo ele volta para o lugar)', origem: () => paraOrigem(), cancelar: () => cancelar() }); } catch (er) { /* ignora */ }
+    try { CarimboArraste374.desviar(); } catch (er) { /* ignora */ }
     G.alvo = { r: G.r, c: G.c }; G.W = rr.width; G.H = rr.height;
-    setTimeout(() => { if (G && G.fase === 'arrastando') regioes.forEach((r) => { if (!regAtiva(r.id) || !aceitaDe(r, G.r.id)) return; const c = r.conteiner(); if (c) c.classList.add('sa347-regiao'); }); }, 260);   /* o painel das Ferramentas acabou de abrir */
+setTimeout(salientar, 260);   /* um painel pode ter acabado de abrir */
     try { navigator.vibrate && navigator.vibrate(18); } catch (er) { /* ignora */ }
     window.addEventListener('pointermove', mover, true); window.addEventListener('pointerup', soltar, true); window.addEventListener('pointercancel', cancelar, true); window.addEventListener('keydown', tecla, true);
     mover({ clientX: G.xa != null ? G.xa : G.x0, clientY: G.ya != null ? G.ya : G.y0, pointerId: G.id });
   }
+  /* [375ª H] todas as bandejas que recebem o botão ficam salientes, e os botões delas ganham o contorno azul do próprio tamanho */
+  function limparAzul() { document.querySelectorAll('.sa375-azul').forEach((x) => x.classList.remove('sa375-azul')); }
+  function salientar() {
+    if (!G || G.fase !== 'arrastando') return; const novos = new Set();
+    lista().forEach((r) => { const c = r.conteiner(); if (!c) return; const ok = regAtiva(r.id) && aceitaDe(r, G.r.id) && visivel(c); c.classList.toggle('sa347-regiao', ok); if (ok) r.itens(c).forEach((b) => { if (b !== G.b && b !== G.vaga && b !== G.dest) novos.add(b); }); });
+    document.querySelectorAll('.sa375-azul').forEach((x) => { if (!novos.has(x)) x.classList.remove('sa375-azul'); }); novos.forEach((x) => x.classList.add('sa375-azul'));
+  }
   const nomeDe = (b) => ((b.textContent || '').trim() || (b.title || '').split(/[:.\n]/)[0]).slice(0, 60);
   function info(e) {
     if (!G || !G.info) return; const destino = G.alvo ? G.alvo.r.nome : 'fora (volta para o lugar)';
-    G.info.innerHTML = '<b>' + nomeDe(G.b).replace(/[<>&]/g, '') + '</b><br>De: ' + G.r.nome + ' → <b>' + destino + '</b><br><span class="k">Soltar</span> põe aqui · <span class="k">Esc</span> cancela';
+    const estN = { destacado: 'destacado (fora de um grupo)', 'sobre-grupo': 'sobre o grupo', 'na-vaga': 'na vaga de acomodação', 'na-origem': 'sobre o lugar de origem' }[G.estado367] || G.estado367 || '';
+    G.info.innerHTML = '<b>' + nomeDe(G.b).replace(/[<>&]/g, '') + '</b><br>De: ' + G.r.nome + ' → <b>' + destino + '</b>' + (estN ? '<br><span style="opacity:.75">Estado: ' + estN + '</span>' : '') + '<br><span class="k">Soltar</span> ' + (G.alvo ? 'põe aqui' : 'volta para o lugar') + ' · <span class="k">Esc</span> cancela · <span class="k">O</span> origem de fábrica';
     const w = G.info.offsetWidth, h = G.info.offsetHeight; let x = e.clientX + 18, y = e.clientY + 22; if (x + w > innerWidth - 6) x = e.clientX - w - 18; if (y + h > innerHeight - 6) y = e.clientY - h - 22;
     G.info.style.left = x + 'px'; G.info.style.top = y + 'px';
   }
   function regiaoSob(x, y) {
-    for (const r of regioes) { if (!regAtiva(r.id) || (G && !aceitaDe(r, G.r.id))) continue; const c = r.conteiner(); if (!c || !visivel(c)) continue; const q = c.getBoundingClientRect(); if (x >= q.left - 10 && x <= q.right + 10 && y >= q.top - 10 && y <= q.bottom + 10) return { r, c }; }
-    return null;
+    /* [366ª] regiões uma dentro da outra (a linha 2 do cabeçalho e os grupos do Scripts e do Ver lista simples, dentro dela): vale a mais de
+       dentro — a que tem o ponteiro realmente em cima e a menor área; antes a 1ª registrada (a linha inteira) engolia os grupos. */
+    let melhor = null, mA = Infinity;
+    for (const r of lista()) { if (!regAtiva(r.id) || (G && !aceitaDe(r, G.r.id))) continue; const c = r.conteiner(); if (!c || !visivel(c) || (r.naoAqui && G && r.naoAqui(x, y, G))) continue; const q = c.getBoundingClientRect(); const mx = G && G.W ? Math.max(14, Math.min(48, G.W * 0.75)) : 10, my = G && G.H ? Math.max(10, Math.min(30, G.H * 0.6)) : 10; if (x >= q.left - mx && x <= q.right + mx && y >= q.top - my && y <= q.bottom + my) {   /* [367ª] folga maior: as vagas das EXTREMIDADES (antes do 1º e depois do último) ficam alcançáveis */ const dentro = x >= q.left && x <= q.right && y >= q.top && y <= q.bottom, a = q.width * q.height * (dentro ? 1 : 4); if (a < mA) { mA = a; melhor = { r, c }; } } }
+    return melhor;
   }
   /* [349ª] "o botão que fica na linha de duas colunas fica indo para lá e para cá sozinho [...]. Deve evitar que os botões, ao se reorganizar,
    * fiquem alternando de um lado para o outro rapidamente, mesmo arrastando continualmente o botão de origem no mesmo sentido ou ao deixar o
@@ -245,7 +287,7 @@
   function flip(c, mudar) {
     const irmaos = [...c.children].filter((x) => x !== G.vaga && x !== G.dest && x.style.display !== 'none'), antes = new Map(); irmaos.forEach((x) => antes.set(x, x.getBoundingClientRect()));
     mudar(); let algum = false;
-    irmaos.forEach((x) => { const a = antes.get(x), d = x.getBoundingClientRect(), dx = a.left - d.left, dy = a.top - d.top; if (!dx && !dy) return; algum = true; x.style.transition = 'none'; x.style.transform = 'translate(' + dx + 'px,' + dy + 'px)'; requestAnimationFrame(() => { x.style.transition = 'transform ' + FLIP_MS + 'ms ease'; x.style.transform = ''; setTimeout(() => { x.style.transition = ''; }, FLIP_MS + 30); }); });
+    irmaos.forEach((x) => { const a = antes.get(x), d = x.getBoundingClientRect(), dx = a.left - d.left, dy = a.top - d.top; if (!dx && !dy) return; algum = true; x.style.transition = 'none'; const t0 = getComputedStyle(x).transform; x.style.transform = 'translate(' + dx + 'px,' + dy + 'px)' + (t0 && t0 !== 'none' && x.classList.contains('v3d-objcat-tab') ? ' ' + t0 : ''); requestAnimationFrame(() => { x.style.transition = 'transform ' + FLIP_MS + 'ms ease'; x.style.transform = ''; setTimeout(() => { x.style.transition = ''; }, FLIP_MS + 30); }); });
     if (algum) { G.trava = true; clearTimeout(G.tt); const S = G; requestAnimationFrame(() => { clearTimeout(S.tt); S.tt = setTimeout(() => { if (G === S) { S.trava = false; if (S.fase === 'arrastando' && S.ultEv) mover(S.ultEv); } }, FLIP_MS + 40); }); }   /* [348ª] terminada a animação, recalcula com a última posição do ponteiro; [349ª] a trava conta a partir do início REAL da animação */
   }
   /* [348ª] "Em vez de abrir um espaço entre dois botões, acaba dois botões sendo flipados juntos. Isso deve estar acontecendo, pois eles tem
@@ -259,8 +301,20 @@
    * botão até soltar; o destino é uma 2ª vaga (verde) que anda; com o ponteiro sobre a origem, não há destino (o botão fica onde estava). */
   function lugar(rs, x, y) {
     const d = G.dest, dd = d && d.parentNode ? d.style.display : null; if (d && d.parentNode) d.style.display = 'none';
-    const itens = rs.r.itens(rs.c).filter((b) => b !== G.b && b !== G.vaga && b !== G.dest), R = itens.map((b) => ({ b, q: ret(b) }));
-    const vq = G.vaga.parentNode === rs.c ? ret(G.vaga) : null;
+    /* [365ª] "O espaço que surge para acomodar o botão fica aparecendo e desaparecendo. Faça alguma sistemática por células, de modo que, em
+     * uma célula, fique o espaço para acomodar o botão de acordo com a posição da área do botão que está sendo deslocado." — as CÉLULAS (o
+     * retângulo de cada botão e o da vaga de origem) são medidas UMA vez, quando o ponteiro entra na região, sem a vaga de destino; o lugar
+     * é decidido sempre por essas células paradas. A vaga de destino entrar/sair e os vizinhos deslizando não mudam mais a conta → o
+     * espaço não pisca. As células são medidas de novo só ao mudar de região ou se a região rolar. */
+    const itens = rs.r.itens(rs.c).filter((b) => b !== G.b && b !== G.vaga && b !== G.dest);
+    const rolagem = rs.c.scrollLeft + ':' + rs.c.scrollTop;
+    if (!G.celulas || G.celulas.c !== rs.c || G.celulas.rol !== rolagem || G.celulas.n !== itens.length) {
+      const d0 = G.dest, p0 = d0 && d0.parentNode, n0 = d0 && d0.nextSibling; if (p0) d0.remove();
+      const tr = itens.map((b) => [b, b.style.transform, b.style.transition]); tr.forEach(([b]) => { b.style.transition = 'none'; b.style.transform = 'none'; });
+      G.celulas = { c: rs.c, rol: rolagem, n: itens.length, R: itens.map((b) => ({ b, q: b.getBoundingClientRect() })), vq: G.vaga.parentNode === rs.c ? G.vaga.getBoundingClientRect() : null };
+      tr.forEach(([b, t, tt]) => { b.style.transform = t; b.style.transition = tt; }); if (p0) p0.insertBefore(d0, n0);
+    }
+    const R = G.celulas.R, vq = G.celulas.vq;
     if (d && d.parentNode) d.style.display = dd;
     const L = lugar0(rs, x, y, R, vq);
     /* [349ª] "o recipiente de destino acabou ficando do lado do destaque de origem (não deveria ser, pois deveria ser apenas o destaque de
@@ -292,16 +346,18 @@
     G.ultEv = { clientX: e.clientX, clientY: e.clientY, pointerId: e.pointerId };
     G.cartao.style.left = e.clientX - G.ox + 'px'; G.cartao.style.top = e.clientY - G.oy + 'px';
     const rs = regiaoSob(e.clientX, e.clientY);
-    regioes.forEach((r) => { const c = r.conteiner(); if (c) c.classList.toggle('sa347-alvo', !!(rs && rs.c === c)); });
+    lista().forEach((r) => { const c = r.conteiner(); if (c) c.classList.toggle('sa347-alvo', !!(rs && rs.c === c)); });
+    try { if (window.Bandejas375) Bandejas375.sobre(e.clientX, e.clientY, G); } catch (er) { /* ignora */ }
     if (rs) {
       let parado = false;
       if (G.dest && G.dest.parentNode === rs.c) { const dq = ret(G.dest); if (e.clientX >= dq.left - 1 && e.clientX <= dq.right + 1 && e.clientY >= dq.top - 1 && e.clientY <= dq.bottom + 1) parado = true; }   /* [349ª] em cima da própria vaga de destino: fica como está */
-      if (!parado && G.mud && Math.hypot(e.clientX - G.mud.x, e.clientY - G.mud.y) < 4) parado = true;                                                             /* [349ª] depois de uma troca, só outra se o ponteiro andar */
+      if (!parado && G.mud && (Math.hypot(e.clientX - G.mud.x, e.clientY - G.mud.y) < 12 || performance.now() - (G.mud.t || 0) < 220)) { parado = true; if (performance.now() - (G.mud.t || 0) < 220) { const S0 = G; clearTimeout(S0.tRe367); S0.tRe367 = setTimeout(() => { if (G === S0 && S0.fase === 'arrastando' && S0.ultEv) mover(S0.ultEv); }, 240); } }   /* [367ª] o ponteiro parou durante a folga: reavalia logo depois (antes a vaga ficava no lugar anterior até mexer de novo) */   /* [363ª] "os espaços para ele ser acomodado ficavam pulando rapidamente": mais folga (12 px e 220 ms) entre uma troca e outra */                                                             /* [349ª] depois de uma troca, só outra se o ponteiro andar */
       if (!G.trava && !parado) {
         const L = lugar(rs, e.clientX, e.clientY), antesPai = G.dest && G.dest.parentNode, antesProx = G.dest && G.dest.nextSibling;
         if (L.origem) { if (G.dest && G.dest.parentNode) { const c0 = G.dest.parentNode; flip(c0, () => G.dest.remove()); } G.lugar = null; }
         else {
           if (!G.dest) { G.dest = document.createElement('div'); G.dest.className = 'sa347-vaga sa347-destino'; G.dest.style.cssText = 'width:' + G.W + 'px;min-width:' + G.W + 'px;height:' + G.H + 'px;flex:0 0 auto'; }
+          { const T = (rs.r.vaga375 && rs.r.vaga375(G)) || { w: G.W, h: G.H }; G.dest.style.width = G.dest.style.minWidth = T.w + 'px'; G.dest.style.height = T.h + 'px'; }   /* [375ª H] a faixa dos botões verticais é mais estreita que um botão comum */
           const ref = L.ref && L.ref.parentNode === rs.c ? L.ref : null;
           if (G.dest.parentNode !== rs.c || G.dest.nextSibling !== ref) {
             if (G.dest.parentNode && G.dest.parentNode !== rs.c) { const c0 = G.dest.parentNode; flip(c0, () => G.dest.remove()); }
@@ -309,18 +365,53 @@
           }
           G.lugar = { c: rs.c };
         }
-        if ((G.dest && G.dest.parentNode) !== antesPai || (G.dest && G.dest.nextSibling) !== antesProx) G.mud = { x: e.clientX, y: e.clientY };
+        if ((G.dest && G.dest.parentNode) !== antesPai || (G.dest && G.dest.nextSibling) !== antesProx) G.mud = { x: e.clientX, y: e.clientY, t: performance.now() };
       }
       G.alvo = rs;
     } else { G.alvo = null; if (G.dest && G.dest.parentNode && !G.trava) { const c0 = G.dest.parentNode; flip(c0, () => G.dest.remove()); } }
-    info(e);
+    G.estado367 = !rs ? 'destacado' : (G.dest && G.dest.parentNode === rs.c) ? 'na-vaga' : (G.vaga && G.vaga.parentNode === rs.c && !G.lugar) ? 'na-origem' : 'sobre-grupo';
+    salientar(); info(e);
+    try { CarimboArraste374.sob(e.clientX, e.clientY); } catch (er) { /* ignora */ }
   }
-  function tecla(e) { if (e.key === 'Escape' && G) { e.preventDefault(); e.stopPropagation(); cancelar(); } }
+  /* [367ª] "Deve aparecer o ghost de acomodação nas extremidades, além de entre os demais botões de cada grupo. Monte uma sistemática por
+     estados, as regiões de acomodação devem ser usadas para flipar os botões entre si dentro do grupo. Uma dessas posições é o ghost de
+     acomodação do botão (quando o botão destacado estiver próximo)." — ESTADOS do gesto: ocioso → contando (segurando) → destacado (cartão
+     fora de um grupo) → sobre-grupo → na-vaga (o ghost de acomodação abriu entre/na ponta dos botões; os vizinhos flipam) ou na-origem →
+     soltando (grava) / voltando (Esc ou fora). Com o cartão sobre um grupo, TODAS as posições possíveis aparecem como marcas tracejadas finas:
+     antes do 1º botão, entre cada par e depois do último (as extremidades também). A marca mais perto do cartão vira o ghost de acomodação
+     (do tamanho do botão) e os outros botões deslizam (FLIP) para abrir o lugar. As marcas são desenhadas por cima (não mexem no layout). */
+/* [375ª H] as marcas finas entre os botões deram lugar aos contornos do tamanho dos botões (salientar) */
+  function tecla(e) { if (e.key === 'Escape' && G) { e.preventDefault(); e.stopPropagation(); cancelar(); } else if (G && G.fase === 'arrastando' && window.CarimboArraste374 && CarimboArraste374.ehTeclaO(e)) { e.preventDefault(); e.stopPropagation(); paraOrigem(); } }
+  /* [374ª D] "Um outro botão de comando deve ser o 'O', que servirá para voltar para a origem. Essa origem é a origem de fábrica não a última
+     posição em que estava." — cada região diz como esquecer a posição personalizada de um botão (r.origem); a do cabeçalho do 3D e das
+     Ferramentas tira o botão das listas noCabecalho347/naFerr347/cabOrdem347/ferrOrdem347 (volta ao lado e à ordem de fábrica). O ponto
+     "solto na tela" (SegurarTudo365) também é esquecido. Ctrl+Z desfaz (History). */
+  function origemCabFerr(k) {
+    const c = cfg(), mud = {}, ant = {};
+    const tira = (chaveCfg, v) => { const L = Array.isArray(c[chaveCfg]) ? c[chaveCfg] : null; if (!L || L.indexOf(v) < 0) return; ant[chaveCfg] = L.slice(); mud[chaveCfg] = L.filter((x) => x !== v); };
+    const base = k.replace(/^(cab:|id:|alvo:)/, '');
+    tira('noCabecalho347', base); tira('naFerr347', base); tira('cabOrdem347', k); tira('cabOrdem347', 'cab:' + base); tira('cabOrdem347', 'id:' + base); tira('ferrOrdem347', k); tira('ferrOrdem347', base); tira('ferrOrdem347', 'alvo:' + base);
+    if (!Object.keys(mud).length) return Promise.resolve(false);
+    try { if (window.History && History.push) History.push({ label: '↩️ botão na origem de fábrica', undo: () => setCfg(ant), redo: () => setCfg(mud) }); } catch (e) { /* ignora */ }
+    return Promise.resolve(setCfg(mud)).then(() => true);
+  }
+  function paraOrigem() {
+    const S = G; if (!S || S.fase !== 'arrastando') return; S.fase = 'soltando'; fim();
+    const k = S.r.chave(S.b), b = S.b, nm = nomeDe(b);
+    if (S.dest && S.dest.parentNode) S.dest.remove(); limparVagas(S);
+    try { if (window.SegurarTudo365 && SegurarTudo365.esquecer) SegurarTudo365.esquecer(b); } catch (e) { /* ignora */ }
+    Promise.resolve(S.r.origem ? S.r.origem(k, b) : (S.r.id === 'cab' || S.r.id === 'ferr') ? origemCabFerr(k) : false).catch(() => false).then(() => {
+      try { const V = V3(); if (S.r.id === 'cab' || S.r.id === 'ferr') { if (V && V._renderFerramentasPanel) V._renderFerramentasPanel(); if (B() && B().ordenarCab && barra()) B().ordenarCab(barra()); } } catch (e) { /* ignora */ }
+      try { Utils.toast('↩️ "' + nm + '" voltou para a origem de fábrica (Ctrl+Z desfaz).', { type: 'success', duration: 3500 }); } catch (e) { /* ignora */ }
+    });
+  }
   function fim() {
     window.removeEventListener('pointermove', mover, true); window.removeEventListener('pointerup', soltar, true); window.removeEventListener('pointercancel', cancelar, true); window.removeEventListener('keydown', tecla, true);
-    regioes.forEach((r) => { const c = r.conteiner(); if (c) c.classList.remove('sa347-regiao', 'sa347-alvo'); });
+    document.querySelectorAll('.sa347-regiao').forEach((c) => c.classList.remove('sa347-regiao', 'sa347-alvo'));
     const bar = barra(); if (bar) bar._arrastando347 = false; const g = B() && B().grade(); if (g) g._arrastando347 = false;
     if (G && G.info) G.info.remove();
+    try { CarimboArraste374.esconder(); } catch (er) { /* ignora */ }
+    limparAzul(); try { if (window.Bandejas375) Bandejas375.fim(); } catch (er) { /* ignora */ } if (G) G.estado367 = 'soltando';
     /* o clique que vem logo depois de soltar não aciona o botão */
     const engole = (ev) => { ev.stopPropagation(); ev.preventDefault(); }; window.addEventListener('click', engole, true); setTimeout(() => window.removeEventListener('click', engole, true), 60);
   }
@@ -331,14 +422,19 @@
   function limparVagas(S) { S.b.style.display = S.dispAnt; S.vaga.remove(); if (S.dest) S.dest.remove(); S.cartao.remove(); if (bandejaFlutuante) { bandejaFlutuante.remove(); bandejaFlutuante = null; } if (G === S) G = null; }
   function soltar(e) {
     if (!G || G.fase !== 'arrastando' || (e && e.pointerId !== G.id)) return;
+    /* [374ª D] soltou sobre uma área do carimbo */
+    try { const z = e && CarimboArraste374.sob(e.clientX, e.clientY, false); if (z === 'origem') { paraOrigem(); return; } if (z === 'cancelar') { cancelar(); return; } } catch (er) { /* ignora */ }
     const S = G; S.fase = 'soltando'; fim();
+    /* [365ª] com o efeito "solto na tela" (padrão), soltar FORA de uma região deixa o botão naquele ponto da tela, como a pílula do gravador */
+    /* [367ª] "O botão não deve ficar solto em qualquer lugar" (rodapé do Ver em 3D): regiões com semSoltar nunca deixam o botão solto na tela */
+    if (!S.alvo && window.SegurarTudo365 && SegurarTudo365.modo() === 'solto' && S.cartao && !S.r.semSoltar) { const q = S.cartao.getBoundingClientRect(); S.cartao.style.transform = 'none'; limparVagas(S); SegurarTudo365.fixar(S.b, q.left, q.top, true); return; }
     if (!S.alvo || !S.dest || !S.dest.parentNode) { voltar(S); return; }   /* fora, ou sobre a própria origem: volta para o lugar */
     const para = S.alvo.r.id, dest = S.dest.parentNode; let antes = null;
     for (let x = S.dest.nextElementSibling; x; x = x.nextElementSibling) { if (x === S.b || x === S.vaga) continue; const kx = S.alvo.r.chaveVizinho ? S.alvo.r.chaveVizinho(x) : para === 'cab' ? B().chaveCab(x) : (x.classList.contains('v3d-ferr-btn') ? B().chave(x) : null); if (kx) { antes = kx; break; } }
     const k = S.r.chave(S.b), vr = S.dest.getBoundingClientRect(); G_nome = nomeDe(S.b);
     deslizarPara(vr, () => {
       if (para === S.r.id && dest !== bandejaFlutuante) dest.insertBefore(S.b, S.dest);   /* mesma região: o botão vai para o lugar já (sem esperar a gravação) */
-      limparVagas(S); if (S.alvo.r.gravar) S.alvo.r.gravar(k, antes); else gravar(S.r.id, k, para, antes);
+      limparVagas(S); if (S.alvo.r.gravar) S.alvo.r.gravar(k, antes, S.r.id, S.b); else gravar(S.r.id, k, para, antes);
     });
   }
   function voltar(S) {
@@ -358,7 +454,7 @@
   setInterval(() => {
     /* [350ª] também nas Configurações 2D (o rodapé do app segue a mesma regra), numa seção própria no alto */
     let s = document.getElementById('mc-ferr347');
-    if (!s) { const sh = document.querySelector('.mapconfig-sheet--2d'); if (sh && !sh.querySelector('#mc-segurar350')) { const ref = sh.querySelector(':scope > .mapconfig-section'); if (ref) { const n = document.createElement('div'); n.className = 'mapconfig-section'; n.id = 'mc-segurar350'; n.innerHTML = '<h4>✋ Segurar um botão para reposicionar</h4><span class="d" style="display:block;margin-bottom:4px">Vale no rodapé do app e no cabeçalho e nas Ferramentas do Ver em 3D.</span>'; ref.parentNode.insertBefore(n, ref.nextSibling); } } s = document.getElementById('mc-segurar350'); }
+    if (!s) { const sh = document.querySelector('.mapconfig-sheet--2d'); if (sh && !sh.querySelector('#mc-segurar350')) { const ref = sh.querySelector(':scope > .mapconfig-section'); if (ref) { const n = document.createElement('div'); n.className = 'mapconfig-section'; n.id = 'mc-segurar350'; n.innerHTML = '<h4>✋ Segurar um botão para reposicionar</h4><span class="d" style="display:block;margin-bottom:4px">Vale em todos os botões: cada um anda dentro do grupo dele; no Ver em 3D, também entre as bandejas (cabeçalho, Ferramentas, rodapé e o ＋ lateral).</span>'; ref.parentNode.insertBefore(n, ref.nextSibling); } } s = document.getElementById('mc-segurar350'); }
     if (!s || s.querySelector('.sa347-cfg')) return;
     const d = document.createElement('div'); d.className = 'sa347-cfg'; d.style.cssText = 'display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:6px 0';
     d.innerHTML = '<label title="Segurar um botão do cabeçalho do 3D ou das Ferramentas por este tempo o solta como um cartão para arrastar (0 = desligado)">✋ Segurar para soltar o botão <input type="number" min="0" max="10" step="0.5" style="width:64px" data-k="seg" value="' + seg() + '"> s</label>' +
@@ -372,5 +468,5 @@
     d.querySelectorAll('[data-r]').forEach((i) => i.addEventListener('change', () => { const r = Object.assign({}, cfg().segurarRegioes347 || {}); r[i.dataset.r] = i.checked; setCfg({ segurarRegioes347: r }); }));
   }, 900);
 
-  window.SegurarArrastar347 = { regioes, registrar, gravar, cancelar, _estado: () => (G ? { fase: G.fase, regiao: G.r.id, alvo: G.alvo && G.alvo.r.id } : null) };
+  window.SegurarArrastar347 = { anel, salientar, limparAzul, nomeDe, regiaoDoBotao, estado: () => (G ? (G.fase === 'contando' ? 'contando' : G.estado367 || G.fase) : 'ocioso'), regioes, registrar, gravar, cancelar, controla: (b) => !!(seg() > 0 && regiaoDoBotao(b)), _estado: () => (G ? { fase: G.fase, regiao: G.r.id, alvo: G.alvo && G.alvo.r.id } : null) };
 })();

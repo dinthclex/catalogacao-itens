@@ -15,6 +15,8 @@
 (function () {
   'use strict';
   const S = () => window.PCSim, C = () => window.PCCatalogo;
+  /** [378ª] o aviso diz qual tampa tirar: só quem tem vidro tem "vidro" para clicar; no mini PC a tampa é a de cima */
+  function tampa378(o) { const g = C().get('gabinete', S().dadosPC(o).pecas.gabinete) || {}; return o.tipo === 'pc_mini' ? 'Tire a tampa de cima primeiro (clique nela)' : 'Tire a tampa lateral primeiro (clique ' + (g.tampaSolida ? 'nela' : 'no vidro') + ')'; }
   let _SnapPoint = null;
   /** SnapPoint (pedido: "SnapPoint extends THREE.Object3D com typeAccepted, isOccupied, attachedMesh"). Criada na 1ª vez que há THREE. */
   function SnapPointDe(T) {
@@ -31,11 +33,17 @@
   function fabricaMat(T, wireframe, colWire) {
     // Lambert (mesmo modelo de luz dos demais objetos do catálogo — Standard com metalness fica escuro sem mapa de ambiente); roughness/metalness são ignorados
     /* [340ª] "Os PCs [...] inclusive os seus modelos 3D devem ser mais detalhados": com a tampa aberta o interior ficava quase preto (só a luz do Sol, de fora, chegava nas peças) e os detalhes não se viam. Cada material ganha um pouco de luz própria (34 % da sua cor, levemente clareada), como a luz que rebate dentro do gabinete; LEDs e telas (que já definem `emissive`) ficam como estavam. */
-    return (cor, extra) => { if (wireframe) return new T.MeshBasicMaterial({ color: colWire, wireframe: true }); const e = Object.assign({ color: cor }, extra || {}); delete e.roughness; delete e.metalness; if (e.emissive === undefined && !e.map && typeof cor === 'number') { const r = cor >> 16 & 255, gg = cor >> 8 & 255, bb = cor & 255, cl = (v) => Math.round(v * 0.75 + 128 * 0.25); e.emissive = (cl(r) << 16) | (cl(gg) << 8) | cl(bb); e.emissiveIntensity = 0.34; } return new T.MeshLambertMaterial(e); };
+    const mk = (cor, extra) => { if (wireframe) return new T.MeshBasicMaterial({ color: colWire, wireframe: true }); const e = Object.assign({ color: cor }, extra || {}); delete e.roughness; delete e.metalness; if (e.emissive === undefined && !e.map && typeof cor === 'number') { const r = cor >> 16 & 255, gg = cor >> 8 & 255, bb = cor & 255, cl = (v) => Math.round(v * 0.75 + 128 * 0.25); e.emissive = (cl(r) << 16) | (cl(gg) << 8) | cl(bb); e.emissiveIntensity = 0.34; } return new T.MeshLambertMaterial(e); };
+    mk.arame = !!wireframe; return mk;
   }
   const caixa = (T, mk, w, h, d, cor, extra) => new T.Mesh(new T.BoxGeometry(w, h, d), mk(cor, extra));
   const cil = (T, mk, rt, rb, h, seg, cor, extra) => new T.Mesh(new T.CylinderGeometry(rt, rb, h, seg || 16), mk(cor, extra));
   const pos = (m, x, y, z) => { m.position.set(x, y, z); return m; };
+  /** [378ª] solta geometrias e materiais de um grupo que saiu da cena. A placa-mãe com serigrafia tem um material por face (uma lista): chamar
+   *  dispose() na lista parava tudo com erro ao pôr a placa de volta. Material compartilhado com outros objetos fica. */
+  const descartar378 = (no) => no.traverse((x) => { if (!x.isMesh) return; if (x.geometry && x.geometry.dispose) x.geometry.dispose(); (Array.isArray(x.material) ? x.material : [x.material]).forEach((k) => { if (k && k.dispose && !(k.userData && (k.userData.compartilhado || k.userData.odCompartilhado))) k.dispose(); }); });
+  /* [378ª] cabo que faz parte do aparelho: respeita o desenho simples dos cabos (js/cabos-simples-378.js) */
+  const tuboCabo378 = (T, curva, seg, r, lados) => (window.Cabos378 ? Cabos378.tubo(T, curva, seg, r, lados) : new T.TubeGeometry(curva, seg, r, lados, false));
 
   /** Ventoinha (aro + 7 pás + cubo) virada para o eixo `eixo` ('x'|'y'|'z'); devolve { g, rotor } — o rotor gira no tick. */
   function ventoinha(T, mk, diam, eixo, rgb, quadro) {
@@ -50,7 +58,7 @@
     }
     /* [340ª] "modelos 3D [...] mais detalhados: [...] ventoinhas": 9 pás curvas com passo, cubo com adesivo, hastes e (nas de gabinete) a moldura quadrada com os 4 furos — tudo em 2 malhas + adesivo, no lugar de 14 malhas (js/pc/pc-placa-mae-detalhada.js). Sem o arquivo, vale o desenho antigo, abaixo. */
     if (window.PCPlacaMae340) { let ok = false; try { ok = PCPlacaMae340.ventoinha(T, mk, g, rotor, r, !!quadro); } catch (e) { console.warn('[340ª] ventoinha', e); ok = false; }
-      if (ok) { if (rgb) { const anel = new T.Mesh(new T.TorusGeometry(r * 0.88, r * 0.022, 6, 28), mk(0x222222, { emissive: 0x000000 })); anel.userData.pcLed = 'rgb'; g.add(anel); } g.add(rotor); if (eixo === 'x') g.rotation.y = Math.PI / 2; else if (eixo === 'y') g.rotation.x = Math.PI / 2; return { g, rotor }; }
+      if (ok) { if (rgb) { const anel = new T.Mesh(new T.TorusGeometry(r * 0.945, r * 0.018, 6, 28), mk(0x222222, { emissive: 0x000000 })); anel.position.z = r * 0.045; anel.userData.pcLed = 'rgb'; g.add(anel); } g.add(rotor); /* [377ª] o anel de LED ficava no raio das pás (0,88 r) e era atravessado por elas ao girar: agora vai na frente do aro */ if (eixo === 'x') g.rotation.y = Math.PI / 2; else if (eixo === 'y') g.rotation.x = Math.PI / 2; return { g, rotor }; }
       while (g.children.length) g.remove(g.children[0]); while (rotor.children.length) rotor.remove(rotor.children[0]); }
     const aro = new T.Mesh(new T.TorusGeometry(r * 0.96, r * 0.05, 6, 28), mk(0x1a1a1d));
     g.add(aro);
@@ -92,29 +100,83 @@
      na medida e na cor principal da peça detalhada (medidas guardadas por modelo: a peça detalhada só é montada 1 vez); as ventoinhas
      continuam como discos que giram. A peça continua no mesmo encaixe (SnapPoint), com as mesmas marcações (pcParte, ejetar…): tirar,
      pôr e trocar peças funcionam igual. */
+  /* [378ª] "Testes abrir, trocar peças": uma caixa só por peça escondia as outras. A da placa de rede sem fio ia da placa até a ponta da antena
+     (que fica fora do gabinete) e cobria a placa-mãe e as portas de trás; a da placa-mãe tinha a altura do conector mais alto e cobria memórias,
+     processador e SSD; a do leitor de DVD inteira valia como o botão de abrir a gaveta (não dava para tirar o leitor). Agora a peça detalhada é
+     separada nos pedaços que a formam (partes ligadas de cada malha), os vizinhos que quase não deixam espaço vazio entre si se juntam, e ficam as
+     maiores caixas de cada família, cada uma com a sua cor: 12 triângulos por caixa. Memória, processador, SSD, disco e fonte continuam com 1. */
   const SIMPLES352 = new Map();
+  const CAIXAS378 = { placaMae: 18, cooler: 4, gpu: 5, nic: 5, optico: 12, espelho: 2 };
+  const MARCAS378 = ['pcEjetar', 'pcBandeja', 'pcAntena', 'pcAntenaBase', 'pcAntenaConector', 'pcParteExtra'];
+  /** cor média de uma textura desenhada (serigrafia da placa, etiqueta…), em 0–1 linear; null se não der para ler */
+  function corDoMapa378(T, tx) {
+    if (!tx || !tx.image) return null; if (tx.userData && tx.userData.media378 !== undefined) return tx.userData.media378; let r = null;
+    try { const c = document.createElement('canvas'); c.width = c.height = 16; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(tx.image, 0, 0, 16, 16); const d = x.getImageData(0, 0, 16, 16).data; let a = 0, R = 0, G = 0, B = 0; for (let i = 0; i < d.length; i += 4) { const w = d[i + 3] / 255; a += w; R += d[i] * w; G += d[i + 1] * w; B += d[i + 2] * w; } if (a > 1) r = new T.Color().setRGB(R / a / 255, G / a / 255, B / a / 255, T.SRGBColorSpace); } catch (e) { r = null; }
+    tx.userData = Object.assign({}, tx.userData, { media378: r }); return r;
+  }
+  /** caixas de uma peça montada em `raiz`: [{ ud, gaveta, cx: [{ c, t, cor }] }] — uma lista por marca de interação (botão de ejetar, antena, gaveta…) */
+  function caixasDaPeca378(T, raiz, nos, max) {
+    raiz.updateMatrixWorld(true); const inv = raiz.matrixWorld.clone().invert(), M = new T.Matrix4(), im = new T.Matrix4(), v = new T.Vector3(), grupos = new Map();
+    const caixaDe = (b, cor) => ({ a: [b.min.x, b.min.y, b.min.z], b: [b.max.x, b.max.y, b.max.z], cor, peso: 0 });
+    const vol = (q) => Math.max(0.002, q.b[0] - q.a[0]) * Math.max(0.002, q.b[1] - q.a[1]) * Math.max(0.002, q.b[2] - q.a[2]);
+    const area = (q) => { const x = q.b[0] - q.a[0], y = q.b[1] - q.a[1], z = q.b[2] - q.a[2]; return x * y + y * z + x * z; };
+    const une = (p, q) => ({ a: p.a.map((x, i) => Math.min(x, q.a[i])), b: p.b.map((x, i) => Math.max(x, q.b[i])), cor: p.peso >= q.peso ? p.cor : q.cor, peso: Math.max(p.peso, q.peso) });
+    nos.forEach((no) => no.traverse((m) => {
+      if (!m.isMesh || !m.geometry || !m.geometry.attributes.position) return; for (let q = m; q && q !== raiz; q = q.parent) if (q.visible === false) return;
+      let ud = null, gav = null; for (let q = m; q && q !== raiz; q = q.parent) { if (!ud && q.userData && MARCAS378.some((k) => q.userData[k] != null)) { ud = {}; MARCAS378.forEach((k) => { if (q.userData[k] != null) ud[k] = q.userData[k]; }); } if (q.userData && q.userData.pcGaveta) gav = q; }
+      const chave = JSON.stringify(ud) + '|' + (gav ? gav.id : ''); let e = grupos.get(chave); if (!e) { e = { ud, gav, cx: [] }; grupos.set(chave, e); }
+      M.multiplyMatrices(gav ? gav.matrixWorld.clone().invert() : inv, m.matrixWorld);
+      const mats = Array.isArray(m.material) ? m.material : [m.material], mat = mats.find((k) => k && k.map) || mats[0]; if (!mat || mat.visible === false) return;
+      const cor = mat.color ? mat.color.clone() : new T.Color(0x777777), cm = corDoMapa378(T, mat.map); if (cm) cor.multiply(cm);
+      const g = m.geometry, P = g.attributes.position, VC = mat.vertexColors ? g.attributes.color : null;
+      if (m.isInstancedMesh) { if (!g.boundingBox) g.computeBoundingBox(); for (let i = 0; i < m.count; i++) { m.getMatrixAt(i, im); e.cx.push(caixaDe(g.boundingBox.clone().applyMatrix4(im).applyMatrix4(M), cor)); } return; }
+      /* partes ligadas da malha: pontos na mesma posição (0,1 mm) e os 3 pontos de cada triângulo são do mesmo pedaço */
+      const n = P.count, pai = new Int32Array(n), pos378 = new Map(); for (let i = 0; i < n; i++) pai[i] = i;
+      const topo = (i) => { while (pai[i] !== i) { pai[i] = pai[pai[i]]; i = pai[i]; } return i; }, liga = (x, y) => { x = topo(x); y = topo(y); if (x !== y) pai[y] = x; };
+      for (let i = 0; i < n; i++) { const k = Math.round(P.getX(i) * 1e4) + ',' + Math.round(P.getY(i) * 1e4) + ',' + Math.round(P.getZ(i) * 1e4), j = pos378.get(k); if (j === undefined) pos378.set(k, i); else liga(j, i); }
+      const ix = g.index, nt = ix ? ix.count : n; for (let i = 0; i + 2 < nt; i += 3) { const x = ix ? ix.getX(i) : i; liga(x, ix ? ix.getX(i + 1) : i + 1); liga(x, ix ? ix.getX(i + 2) : i + 2); }
+      const partes = new Map(); for (let i = 0; i < n; i++) { const r = topo(i); let q = partes.get(r); if (!q) { q = { b: new T.Box3(), c: new T.Color(0, 0, 0), n: 0 }; partes.set(r, q); } q.b.expandByPoint(v.fromBufferAttribute(P, i).applyMatrix4(M)); if (VC) { q.c.r += VC.getX(i); q.c.g += VC.getY(i); q.c.b += VC.getZ(i); } q.n++; }
+      partes.forEach((q) => { if (q.n < 3) return; e.cx.push(caixaDe(q.b, VC ? new T.Color(cor.r * q.c.r / q.n, cor.g * q.c.g / q.n, cor.b * q.c.b / q.n) : cor)); });
+    }));
+    const saida = [], poseEm = (o) => { const p = new T.Vector3(), q = new T.Quaternion(); M.multiplyMatrices(inv, o.matrixWorld).decompose(p, q, v); return { p: p.toArray(), q: q.toArray(), ud: Object.assign({}, o.userData) }; };
+    grupos.forEach((e) => {
+      const lim = e.ud || e.gav ? 2 : max; let L = e.cx; L.forEach((q) => { q.peso = area(q); }); if (!L.length) return;
+      if (lim === 1) L = [L.reduce((p, q) => une(p, q))];
+      else {
+        const tam = (q) => Math.max(q.b[0] - q.a[0], q.b[1] - q.a[1], q.b[2] - q.a[2]), grandes = L.filter((q) => tam(q) > 0.006); if (grandes.length) L = grandes; L.sort((p, q) => q.peso - p.peso); L = L.slice(0, 90);
+        for (let mudou = true; mudou;) { mudou = false; for (let i = 0; i < L.length && !mudou; i++) for (let k = i + 1; k < L.length; k++) { const u = une(L[i], L[k]); if (vol(u) <= 1.35 * (vol(L[i]) + vol(L[k]))) { L[i] = u; L.splice(k, 1); mudou = true; break; } } }
+        L.sort((p, q) => area(q) - area(p)); L = L.slice(0, lim);
+      }
+      saida.push({ ud: e.ud, gaveta: e.gav ? poseEm(e.gav) : null, cx: L.map((q) => ({ c: q.a.map((x, i) => (x + q.b[i]) / 2), t: q.a.map((x, i) => Math.max(0.0008, q.b[i] - x)), cor: q.cor.getHex() })) });
+    });
+    return saida;
+  }
+  /** uma malha por cor com todas as caixas da lista */
+  function malhasDeCaixas378(T, mk, dono, cx, ud) {
+    const porCor = new Map(); cx.forEach((b) => { if (!porCor.has(b.cor)) porCor.set(b.cor, []); porCor.get(b.cor).push(b); });
+    porCor.forEach((L, cor) => {
+      const u = new T.BoxGeometry(1, 1, 1), n = u.attributes.position.count, ni = u.index.count, P = new Float32Array(L.length * n * 3), N = new Float32Array(P.length), U = new Float32Array(L.length * n * 2), I = [];
+      L.forEach((b, k) => { for (let i = 0; i < n; i++) for (let a = 0; a < 3; a++) P[(k * n + i) * 3 + a] = u.attributes.position.array[i * 3 + a] * b.t[a] + b.c[a]; N.set(u.attributes.normal.array, k * n * 3); U.set(u.attributes.uv.array, k * n * 2); for (let i = 0; i < ni; i++) I.push(u.index.getX(i) + k * n); }); u.dispose();
+      const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(P, 3)); geo.setAttribute('normal', new T.BufferAttribute(N, 3)); geo.setAttribute('uv', new T.BufferAttribute(U, 2)); geo.setIndex(I);
+      const m = new T.Mesh(geo, mk(cor)); m.userData.simples352 = true; Object.assign(m.userData, ud || {}); dono.add(m);
+    });
+  }
   function malhaPecaSimples352(T, mk, familia, id, ctx) {
-    const k = familia + '|' + id + '|' + JSON.stringify(ctx || {}); let inf = SIMPLES352.get(k), fansOut = [];
-    if (inf && inf.semFan) { const g0 = new T.Group(), m = new T.Mesh(new T.BoxGeometry(Math.max(inf.tam.x, 0.001), Math.max(inf.tam.y, 0.001), Math.max(inf.tam.z, 0.001)), mk(inf.cor)); m.position.copy(inf.c); m.userData.simples352 = true; Object.assign(m.userData, inf.ud || {}); g0.add(m); return { g: g0, fans: [] }; }   /* já medida e sem ventoinha: nem monta a detalhada */
-    const r = malhaPeca(T, mk, familia, id, Object.assign({}, ctx || {}, { _simples352: true })), g = new T.Group(), temFan = (o) => { let t = false; o.traverse((x) => { if (r.fans.indexOf(x) >= 0) t = true; }); return t; };
-    const fixos = r.g.children.filter((c) => !temFan(c)), comFan = r.g.children.filter((c) => temFan(c));
-    if (!inf) {
-      const bb = new T.Box3(), aux = new T.Group(); r.g.updateMatrixWorld(true); fixos.forEach((c) => bb.expandByObject(c));
-      let cor = 0x777777, mv = -1; fixos.forEach((c) => c.traverse((m) => { if (!m.isMesh || !m.material || Array.isArray(m.material) || !m.material.color) return; const b2 = new T.Box3().setFromObject(m), sz = b2.getSize(new T.Vector3()), v = sz.x * sz.y * sz.z; if (v > mv) { mv = v; cor = m.material.color.getHex(); } }));
-      inf = bb.isEmpty() ? null : { tam: bb.getSize(new T.Vector3()), c: bb.getCenter(new T.Vector3()), cor }; SIMPLES352.set(k, inf); void aux;
-    }
-    if (inf) { const m = new T.Mesh(new T.BoxGeometry(Math.max(inf.tam.x, 0.001), Math.max(inf.tam.y, 0.001), Math.max(inf.tam.z, 0.001)), mk(inf.cor)); m.position.copy(inf.c); m.userData.simples352 = true; g.add(m); }
-    /* marcações de interação das peças detalhadas (ejetar, alavanca…) passam para a caixa */
-    fixos.forEach((c) => c.traverse((x) => { if (x.userData && g.children[0]) ['pcEjetar', 'pcParteExtra'].forEach((kk) => { if (x.userData[kk] != null && g.children[0].userData[kk] == null) g.children[0].userData[kk] = x.userData[kk]; }); }));
-    if (inf) { inf.semFan = !comFan.length; inf.ud = {}; if (g.children[0]) ['pcEjetar', 'pcParteExtra'].forEach((kk) => { if (g.children[0].userData[kk] != null) inf.ud[kk] = g.children[0].userData[kk]; }); }
-    comFan.forEach((c) => g.add(c)); r.fans.forEach((f) => fansOut.push(f));
-    r.g.traverse((x) => { if (x.isMesh && x.geometry && fixos.some((c) => c === x || c.getObjectById(x.id))) { try { x.geometry.dispose(); } catch (e) { /* ignora */ } } });
-    return { g, fans: fansOut };
+    const k = familia + '|' + id + '|' + JSON.stringify(ctx || {}) + (mk.arame ? '|arame' : ''), g = new T.Group(); let inf = SIMPLES352.get(k);
+    const montar = () => inf.partes.forEach((q) => { let dono = g; if (q.gaveta) { dono = new T.Group(); dono.position.fromArray(q.gaveta.p); dono.quaternion.fromArray(q.gaveta.q); Object.assign(dono.userData, q.gaveta.ud); g.add(dono); } malhasDeCaixas378(T, mk, dono, q.cx, q.ud); });
+    if (inf && inf.semFan) { montar(); return { g, fans: [] }; }   /* já medida e sem ventoinha: nem monta a detalhada */
+    const r = malhaPeca(T, mk, familia, id, Object.assign({}, ctx || {}, { _simples352: true })), temFan = (o) => { let t = false; o.traverse((x) => { if (r.fans.indexOf(x) >= 0) t = true; }); return t; };
+    const comFan = r.g.children.filter((c) => temFan(c)), fixos = r.g.children.filter((c) => comFan.indexOf(c) < 0);
+    if (!inf) { inf = { partes: caixasDaPeca378(T, r.g, fixos, CAIXAS378[familia] || 1), semFan: !comFan.length }; SIMPLES352.set(k, inf); }
+    montar(); comFan.forEach((c) => g.add(c));
+    r.g.traverse((x) => { if (x.isMesh && x.geometry) { try { x.geometry.dispose(); } catch (e) { /* ignora */ } } });   /* as ventoinhas já saíram de r.g */
+    return { g, fans: r.fans.slice() };
   }
   function malhaPeca(T, mk, familia, id, ctx) {
     if (window.PCPecasSimples352 && !(ctx && ctx._simples352) && familia !== 'gabinete') return malhaPecaSimples352(T, mk, familia, id, ctx);
     const cat = C(), g = new T.Group(), fans = [];
     const fam = familia === 'm2' || familia === 'sata' ? 'armaz' : familia, it = cat.get(fam, id); if (!it) return { g, fans };
+    if ((it.mini || it.externa) && window.MiniPC357 && MiniPC357.peca(T, mk, familia, it, ctx, g, fans)) return { g, fans };   /* [378ª] placa, cooler e fonte do mini PC */
     // [192ª] peças detalhadas por marca/linha (RAM, SSD, HD com discos e tampa que abre, GPU, fonte, placas PCIe) — js/pc/pc-pecas-detalhe.js
     const _H = { caixa, cil, pos, ventoinha, plugue };
     if (familia === 'optico') { if (window.PCOptico) PCOptico.malha(T, mk, it, g, ctx || {}, _H); return { g, fans }; }   /* [273ª] unidade óptica (js/pc/pc-optico.js) */
@@ -130,6 +192,8 @@
       } else if (it.tipo === 'aio') {
         const bomba = cil(T, mk, 0.032, 0.032, 0.03, 24, 0x18181b); bomba.rotation.z = Math.PI / 2; bomba.position.set(-0.015, 0, 0); g.add(bomba);
         const tampa = cil(T, mk, 0.026, 0.026, 0.004, 24, 0x111111, { emissive: 0x000000 }); tampa.rotation.z = Math.PI / 2; tampa.position.set(-0.032, 0, 0); tampa.userData.pcLed = 'rgb'; g.add(tampa);
+      } else if (window.PCPecasDet && PCPecasDet.coolerTorre) {
+        PCPecasDet.coolerTorre(T, mk, it, g, fans, _H);   /* [377ª] base, tubos em U e folhas de alumínio com textura, sem faces no mesmo plano */
       } else {
         const n = it.tipo === 'torre2' ? 2 : 1, hz = it.alturaMm / 1000;
         for (let k = 0; k < n; k++) {
@@ -177,7 +241,7 @@
       // [157ª] cabo de força que saiu JUNTO com a fonte: continua plugado na entrada C14 (traseira) e pende com o plugue NBR 14136 na ponta
       if (ctx && ctx.caboAc) {
         const cv = new T.CatmullRomCurve3([new T.Vector3(-0.035, 0, -0.07), new T.Vector3(-0.035, -0.005, -0.11), new T.Vector3(-0.02, -0.03, -0.17), new T.Vector3(0.02, -0.04, -0.24), new T.Vector3(0.06, -0.042, -0.27)]);
-        g.add(new T.Mesh(new T.TubeGeometry(cv, 24, 0.0035, 6, false), mk(0x1b1b1b)));
+        g.add(new T.Mesh(tuboCabo378(T, cv, 24, 0.0035, 6), mk(0x1b1b1b)));
         g.add(pos(caixa(T, mk, 0.024, 0.02, 0.03, 0x1b1b1b), -0.035, 0, -0.082));
         const pl = plugue(T, 'ac', true); pl.position.set(0.06, -0.042, -0.27); pl.rotation.y = Math.PI / 2; g.add(pl);
       }
@@ -188,7 +252,7 @@
         if (ctx.semChicote24 && i < 2) return;   /* [297ª] ligados ao testador de fonte */
         /* [297ª] os chicotes descem e deitam na superfície (antes terminavam no ar, 10 cm acima da fonte) */
         const yB = -0.043 + r, cv = new T.CatmullRomCurve3([new T.Vector3(x, 0.03, 0.07), new T.Vector3(x, 0.03, 0.095), new T.Vector3(x + 0.008, yB + 0.012, 0.07 + comp * 0.45), new T.Vector3(x + 0.004, yB, 0.07 + comp * 0.75), new T.Vector3(x, yB, 0.07 + comp)]);
-        g.add(new T.Mesh(new T.TubeGeometry(cv, 16, r, 6, false), mk(cor)));
+        g.add(new T.Mesh(tuboCabo378(T, cv, 16, r, 6), mk(cor)));
         const con = caixa(T, mk, i === 0 ? 0.052 : 0.02, 0.012, 0.016, i === 3 ? 0x111111 : 0xf2f2f2); con.position.set(x, -0.043 + 0.006, 0.07 + comp + 0.008); g.add(con);
       });
       const v = ventoinha(T, mk, 0.12, 'y', false); v.g.position.set(0, -0.044, 0); g.add(v.g); fans.push(v.rotor);
@@ -225,6 +289,7 @@
      placas — 2,5 cm atrás do conector — fica encostado por dentro da chapa traseira */
   const U_SLOT = 0.0176;
   function layoutDesktop(p) {
+    if (window.MiniPC357 && (C().get('gabinete', p.gabinete) || {}).tiny) return MiniPC357.layout(p);   /* [378ª] mini PC: placa deitada, slots SO-DIMM e M.2 (js/pc/mini-pc-357.js) */
     const G = S().geomDesktop(p), { gab, mb, L, A, P, xB, zR, yT, hv, wu, vR, vS } = G;
     const B = (u, v, n) => [xB - (n || 0), yT - v, zR + u];   // placa (u: de trás p/ frente, v: de cima p/ baixo, n: saindo da placa)
     const sock = { u: Math.min(0.115, wu * 0.5), v: 0.085 }, uR = sock.u + 0.06;
@@ -372,9 +437,13 @@
     // ficar voando." Cada cabo sai da FRENTE DA FONTE (sob a cobertura), passa pelo vão ATRÁS da bandeja da placa-mãe (cable management, entre a
     // bandeja e a tampa direita), atravessa por um passa-cabo (grommet) rente à borda da placa e termina num PLUGUE encaixado no conector. ──
     const ci = d.cabosInternos, esp2 = 0.004;
+    /* [375ª J] "poder ir clicando nas peças do PC diretamente, laterais, peças internas e conexões": os cabos internos da fonte só se ligavam e
+       desligavam por caixinhas na janela. Agora cada um é uma parte ('cabo:atx24'…): clicar solta; o cabo solto fica pendurado no passa-cabo,
+       com o plugue à vista, e clicar nele encaixa de novo. */
+    let fio375 = null;
     // trechos retos com cantos arredondados (Bézier quadrática no canto): o cabo nunca "estoura" para fora do canal (spline passava da tampa direita)
-    const tubo = (pts, r, cor) => { const cv = caminhoCantos(T, pts, 0.012); return add(new T.Mesh(new T.TubeGeometry(cv, Math.max(32, pts.length * 14), r, 6, false), mk(cor, { roughness: 0.85 }))); };
-    const plugue = (c, w, h, dd, cor, parte) => { const m = caixa(T, mk, w, h, dd, cor || 0x141414); m.position.set(c[0], c[1], c[2]); return add(m, parte); };
+    const tubo = (pts, r, cor) => { const cv = caminhoCantos(T, pts, 0.012); return add(new T.Mesh(tuboCabo378(T, cv, Math.max(32, pts.length * 14), r, 6), mk(cor, { roughness: 0.85 })), fio375); };
+    const plugue = (c, w, h, dd, cor, parte) => { const m = caixa(T, mk, w, h, dd, cor || 0x141414); m.position.set(c[0], c[1], c[2]); return add(m, parte || fio375); };
     const xC = Math.min(L / 2 - esp2 - 0.008, lay.xB + 0.012);                 // canal atrás da bandeja
     /* [299ª] onde está, já montado na baia, o receptáculo SATA ('dados' | 'energia') do disco/drive — o cabo termina num plugue encaixado ali */
     const recep299 = (fam, slot, tipo) => { if (!window.PCSata) return null; const sp = rt.snaps.find((s) => s.typeAccepted === fam && s.slot === slot); return sp && sp.attachedMesh ? PCSata.posicaoEm(T, g, sp.attachedMesh, tipo) : null; };
@@ -386,33 +455,45 @@
     const zG = Math.min(P / 2 - 0.05, lay.zR + lay.wu + 0.022);               // passa-cabo da frente da placa
     const grom = (y, z) => add(pos(caixa(T, mk, 0.003, 0.03, 0.014, 0x0b0b0b), lay.xB + 0.0015, y, z));   // borracha do passa-cabo
     if (p.psu && p.placaMae) {
+      const solto375 = (k, y, w, h) => { fio375 = 'cabo:' + k; const yy = Math.max(0.13, y), xF = lay.xB - 0.04;
+        tubo([[0.03, yFonte, zFonte], [xC, yFonte + 0.005, zFonte + 0.02], [xC, yy, zG], [xF, yy, zG], [xF, yy - 0.035, zG]], k === 'atx24' ? 0.0065 : 0.004, 0x101010);
+        plugue([xF, yy - 0.042, zG], w, 0.014, h, 0x2b2b2b); grom(yy, zG); fio375 = null; };
+      if (!ci.atx24) solto375('atx24', lay.yT - 0.12, 0.012, 0.05);
+      if (!ci.eps) solto375('eps', lay.yT - 0.05, 0.01, 0.022);
+      if (!ci.pcie && C().get('gpu', p.gpu)) solto375('pcie', lay.yT - 0.2, 0.012, 0.024);
+      if (ci.sata === false && (p.sata.some(Boolean) || [].concat(p.optico || []).some(Boolean))) solto375('sata', lay.yT - 0.26, 0.006, 0.016);
+      fio375 = 'cabo:atx24';
       if (ci.atx24) {   // 24 pinos: conector na borda da frente da placa (u ≈ wu − 12 mm)
         const zc = lay.zR + lay.wu - 0.012, yc = lay.yT - 0.12;
         tubo([[0.05, yFonte, zFonte], [xC, yFonte + 0.005, zFonte + 0.02], [xC, cima ? Math.max(yc, yFonte - 0.02) : 0.14, zG], [xC, yc, zG], [lay.xB - 0.03, yc, zG], [lay.xB - 0.03, yc, zc + 0.012], [lay.xB - 0.026, yc, zc]], 0.0065, 0x101010);
         plugue([lay.xB - 0.02, yc, zc], 0.012, 0.052, 0.015, 0x141414); grom(yc, zG);
       }
+      fio375 = 'cabo:eps';
       if (ci.eps) {     // EPS 8 pinos: canto de cima, atrás (perto da tampa de I/O); passa por cima da placa
         const zc = lay.zR + 0.02, yc = lay.yT - 0.012, yTopo = Math.min(lay.A - esp2 - 0.008, lay.yT + 0.014);
         tubo([[0.04, yFonte, zFonte - 0.02], [xC, yFonte + 0.004, -P / 2 + 0.06], [xC, yTopo, -P / 2 + 0.06], [lay.xB - 0.016, yTopo, zc], [lay.xB - 0.016, yc + 0.01, zc]], 0.004, 0x101010);
         plugue([lay.xB - 0.016, yc, zc], 0.01, 0.014, 0.022, 0x141414);
       }
       const gpu = C().get('gpu', p.gpu);
+      fio375 = 'cabo:pcie';
       if (ci.pcie && gpu) {   // PCIe / 12V-2x6: na borda de cima da placa de vídeo (a mais longe da placa-mãe), a ~60 % do comprimento
         const Lg = gpu.comprimentoMm / 1000, espG = Math.max(0.035, gpu.slots * 0.02), xTopo = lay.xB - 0.008 - 0.115 - 0.005, yc = lay.yT - lay.vS - espG / 2 + 0.008, zc = lay.zR + U_SLOT + Math.min(Lg - 0.03, Lg * 0.62);   /* [276ª] U_SLOT */
         tubo([[-0.01, yFonte, zFonte], [xTopo - 0.03, cima ? yFonte - 0.02 : 0.106, Math.min(zc, zFonte + 0.05)], [xTopo - 0.03, cima ? yc + 0.02 : 0.115, zc], [xTopo - 0.03, yc, zc], [xTopo - 0.012, yc, zc]], 0.0045, 0x101010);
         plugue([xTopo - 0.006, yc, zc], 0.012, 0.014, 0.024, 0x141414);
       }
+      fio375 = 'cabo:sata';
       if (ci.sata) p.sata.forEach((k, i) => {   // SATA: chega por trás do disco
         if (!k) return; const e = lay.enc.find((x) => x.familia === 'sata' && x.slot === i); if (!e) return;
         const rp = recep299('sata', i, 'energia');
-        if (rp) { energia299(rp, [[0.0, yFonte - 0.01, zFonte], [rp[0], cima ? yFonte - 0.02 : Math.min(rp[1], 0.1), Math.min(rp[2] - 0.06, zFonte + 0.04)]], 'peca:sata:' + i); return; }   /* [299ª] plugue SATA de verdade, encaixado no receptáculo do disco */
+        if (rp) { energia299(rp, [[0.0, yFonte - 0.01, zFonte], [rp[0], cima ? yFonte - 0.02 : Math.min(rp[1], 0.1), Math.min(rp[2] - 0.06, zFonte + 0.04)]], 'cabo:sata'); return; }   /* [299ª] plugue SATA de verdade, encaixado no receptáculo do disco */
         const e35 = i >= gab.baias25, zc = e.p[2] - (e35 ? 0.0735 : 0.05) - 0.004, xc = e.p[0] + (e35 ? 0.03 : 0.02);
         tubo([[0.0, yFonte - 0.01, zFonte], [xc, cima ? yFonte - 0.02 : Math.min(e.p[1], 0.1), Math.min(zc - 0.02, zFonte + 0.04)], [xc, e.p[1], zc - 0.012], [xc, e.p[1], zc]], 0.0025, 0x101010);
         plugue([xc, e.p[1], zc], 0.016, 0.006, 0.006, 0x141414);
       });
       /* [299ª] a unidade de CD/DVD também recebe energia: cabo SATA de energia da fonte até a traseira do drive */
       if (ci.sata !== false) (Array.isArray(p.optico) ? p.optico : [p.optico]).forEach((k, i) => { if (!k) return; const rp = recep299('optico', i, 'energia'); if (!rp) return;
-        energia299(rp, [[0.02, yFonte - 0.01, zFonte], [rp[0], cima ? Math.max(rp[1] - 0.02, yFonte - 0.03) : Math.min(rp[1], 0.12), Math.min(rp[2] - 0.07, zFonte + 0.03)]], 'peca:optico:' + i); });
+        energia299(rp, [[0.02, yFonte - 0.01, zFonte], [rp[0], cima ? Math.max(rp[1] - 0.02, yFonte - 0.03) : Math.min(rp[1], 0.12), Math.min(rp[2] - 0.07, zFonte + 0.03)]], 'cabo:sata'); });
+      fio375 = null;
     }
     // [154ª/157ª] cabo do painel frontal (F_PANEL + USB 3.0 + HD Audio): do pé da placa-mãe, por trás da bandeja, até o painel frontal; removível
     if (p.placaMae && ci.painelFrontal !== false) {
@@ -420,6 +501,9 @@
       [[0x111111, 0], [0x2156c9, 0.004], [0xc0392b, -0.004]].forEach(([cor, dz]) => tubo([[s0[0] - 0.004, s0[1], s0[2] + dz], [lay.xB - 0.006, yB, s0[2] + dz], [xC, yB, s0[2] + dz], [xC, lay.A - 0.04, Math.min(P / 2 - 0.06, s0[2] + 0.04) + dz], [0.0, lay.A - 0.022, P / 2 - 0.035 + dz]], 0.0022, cor));
       const con = caixa(T, mk, 0.008, 0.012, 0.02, 0x111111); con.position.set(s0[0] - 0.004, s0[1], s0[2]); add(con, 'peca:painelFrontal:0');
       grom(yB, s0[2]);
+    } else if (p.placaMae) {   /* [375ª J] cabo do painel frontal solto: o conector pendurado ao lado da placa */
+      const s0 = lay.B(lay.wu - 0.03, lay.hv - 0.004, 0.006); fio375 = 'cabo:painelFrontal';
+      tubo([[xC, s0[1] + 0.02, s0[2] + 0.02], [lay.xB - 0.02, s0[1] + 0.02, s0[2] + 0.03], [lay.xB - 0.035, s0[1] + 0.005, s0[2] + 0.03]], 0.003, 0x2156c9); plugue([lay.xB - 0.037, s0[1], s0[2] + 0.03], 0.008, 0.012, 0.02, 0x111111); fio375 = null;
     }
     if (gab.gaiola && gab.estilo !== 'galvanizado' && !wireframe && window.PCGabPreto) PCGabPreto.interior({ T, mk, add, caixa, cil, pos, gab, lay, chapa, rt, obj, p, d, tubo, plugue, recep: recep299, plugar: plugar299 });
     else if (gab.estilo === 'galvanizado' && !wireframe && window.PCGabGalv) PCGabGalv.interior({ T, mk, add, caixa, cil, pos, gab, lay, chapa, rt, obj, p, d, tubo, plugue, recep: recep299, plugar: plugar299 });   /* [299ª] + receptáculos/plugues SATA */   // [296ª] chassi galvanizado das fotos   // [263ª] gaiola de baias, DVD, adaptador do SSD, cabos SATA vermelhos, tomada de ar, fundo
@@ -585,7 +669,7 @@
       const ad = caixa(T, mk, 0.105, 0.032, 0.048, 0x111214, { roughness: 0.6 }); ad.position.set(-0.06, 0.016, -0.17); add(ad, 'fonteExterna');
       const ledA = caixa(T, mk, 0.004, 0.002, 0.004, 0x1f7a3a, { emissive: 0x0a3a1a }); ledA.position.set(-0.02, 0.0325, -0.16); add(ledA, 'fonteExterna');
       const ac = S().portas(obj).find((q) => q.id === 'ac');
-      if (ac) { const a0 = new T.Vector3(-0.06, 0.02, -0.146), a1 = new T.Vector3(ac.local[0], ac.local[1], ac.local[2] - 0.004), mid = new T.Vector3((a0.x + a1.x) / 2, 0.01, (a0.z + a1.z) / 2 - 0.03); const cv = new T.QuadraticBezierCurve3(a0, mid, a1); add(new T.Mesh(new T.TubeGeometry(cv, 16, 0.0016, 6, false), mk(0x0d0d0d)), 'fonteExterna'); }
+      if (ac) { const a0 = new T.Vector3(-0.06, 0.02, -0.146), a1 = new T.Vector3(ac.local[0], ac.local[1], ac.local[2] - 0.004), mid = new T.Vector3((a0.x + a1.x) / 2, 0.01, (a0.z + a1.z) / 2 - 0.03); const cv = new T.QuadraticBezierCurve3(a0, mid, a1); add(new T.Mesh(tuboCabo378(T, cv, 16, 0.0016, 6), mk(0x0d0d0d)), 'fonteExterna'); }
     }
     return finalizar(engine, obj, g, rt, { w: W, h: yC + H / 2, d: 0.2, y: g.position.y });
   }
@@ -663,6 +747,7 @@
       c.restore(); return;
     }
     const pc = info.pc, f = info.fase, dt = info.dt || 0;
+    if (window.BiosPC377 && BiosPC377.pintar3D(c, W, H, info)) { c.restore(); return; }   /* [377ª] testes, logotipo e BIOS: a mesma tela do "Acessar o PC" */
     if (f === 'post' || f === 'erroPost' || f === 'semDisco' || f === 'superaquecido') {
       const linhas = posLinhas(pc, info);
       const n = f === 'post' ? Math.min(linhas.length, Math.floor(dt / 260) + 1) : linhas.length;
@@ -757,16 +842,23 @@
    *  TODAS as malhas (no arranha-céu, ~5 mil malhas × 487 cabos ≈ 30 s no 1º quadro). Vale por 400 ms ou até mudar o nº de malhas. */
   function candidatos(engine, x, z) {
     const L = engine._pickMeshes || []; let G = _rc.grade;
-    if (!G || G.eng !== engine || G.lista !== L) G = _rc.grade = { eng: engine, lista: L, n: 0, cel: new Map(), vistos: new WeakSet(), T: 2 };
+    if (!G || G.eng !== engine || G.lista !== L) G = _rc.grade = { eng: engine, lista: L, n: 0, cel: new Map(), vistos: new WeakSet(), T: 2, grandes: [] };
     if (G.n !== L.length) {   /* incremental: só as malhas novas entram (as removidas saem na consulta, por m.parent) */
       const T = G.T; L.forEach((m) => {
         if (G.vistos.has(m)) return; G.vistos.add(m); const g = m.geometry; if (!g) return; if (!g.boundingSphere) g.computeBoundingSphere(); const bs = g.boundingSphere; if (!bs) return;
         m.updateWorldMatrix(true, false); const c = bs.center.clone().applyMatrix4(m.matrixWorld), r = bs.radius * Math.max(m.matrixWorld.getMaxScaleOnAxis ? m.matrixWorld.getMaxScaleOnAxis() : 1, 1) + 0.05;
+        /* [v1249] malha GRANDE (chão de 900 m ou mais, que cresce com o mapa; terreno; ponte de km): antes entrava em TODAS as células de 2 m que
+           cobre — um chão de 2 km vira ~1 milhão de células, cada uma com sua lista, e com cabos de PC no mapa o navegador esgotava a memória e
+           travava. Agora ela fica numa lista à parte, testada em toda consulta (são poucas). */
+        if (r > 24 || !isFinite(r)) { if (isFinite(r)) G.grandes.push({ m, x: c.x, z: c.z, r }); return; }
         for (let i = Math.floor((c.x - r) / T); i <= Math.floor((c.x + r) / T); i++) for (let j = Math.floor((c.z - r) / T); j <= Math.floor((c.z + r) / T); j++) { const k = i + ',' + j; if (!G.cel.has(k)) G.cel.set(k, []); G.cel.get(k).push({ m, x: c.x, z: c.z, r }); }
       });
       G.n = L.length;
     }
-    return (G.cel.get(Math.floor(x / G.T) + ',' + Math.floor(z / G.T)) || []).filter((e) => e.m.parent && Math.abs(e.x - x) < e.r && Math.abs(e.z - z) < e.r).map((e) => e.m);
+    const perto = (e) => e.m.parent && Math.abs(e.x - x) < e.r && Math.abs(e.z - z) < e.r;
+    const L1 = (G.cel.get(Math.floor(x / G.T) + ',' + Math.floor(z / G.T)) || []).filter(perto).map((e) => e.m);
+    if (G.grandes.length) { if (G.grandes.some((e) => !e.m.parent)) G.grandes = G.grandes.filter((e) => e.m.parent); G.grandes.forEach((e) => { if (perto(e)) L1.push(e.m); }); }
+    return L1;
   }
   function perto(m, x, z) {
     const g = m.geometry; if (!g) return false; if (!g.boundingSphere) g.computeBoundingSphere();
@@ -790,7 +882,47 @@
    *   - ponta que fica DEBAIXO de uma superfície (ex.: tomada a 30 cm atrás/abaixo da mesa) sai pelo chão até a borda mais próxima dessa
    *     superfície e só então sobe pela lateral;
    *   - trechos retos com cantos arredondados (sem "barriga" de spline atravessando o tampo). */
-  function trajeto(engine, map, A, B, raio, ignorar) {
+  /* [366ª] "os cabos não devem atravessar os aparelhos (o HDMI do monitor girado 90° passava por baixo da tela para trás) nem flutuar":
+     os aparelhos do simulador (gabinete, monitor, impressora, notebook, rede) viram OBSTÁCULOS no plano (o retângulo do objeto + folga); o
+     trecho no tampo contorna esses retângulos pelo caminho mais curto entre os cantos (grafo de visibilidade, Dijkstra) — antes era uma reta
+     com ondulação, que passava por baixo da tela/por dentro do gabinete e, quando o raio descia em cima do aparelho, subia nele (flutuava). */
+  function retDe366(o, folga) {
+    const ang = +o.angulo || 0, c = Math.cos(ang), s = Math.sin(ang), hw = Math.max(0.01, (+o.largura || 0.2) / 2 + folga), hd = Math.max(0.01, (+o.profundidade || 0.2) / 2 + folga);
+    /* referencial do mapa: x = obj.x, z = obj.y; eixo local "largura" gira com o ângulo (mesmo giro usado nos cantos do 2D) */
+    return { cx: +o.x || 0, cz: +o.y || 0, c, s, hw, hd, id: o.id };
+  }
+  const locR366 = (R, x, z) => { const dx = x - R.cx, dz = z - R.cz; return { u: dx * R.c + dz * R.s, v: -dx * R.s + dz * R.c }; };
+  const dentroR366 = (R, x, z, e) => { const q = locR366(R, x, z); return Math.abs(q.u) < R.hw - (e || 0) && Math.abs(q.v) < R.hd - (e || 0); };
+  /* [379ª] defeito conhecido da 378ª: "tampa solta do mini PC atravessada por cabo". A tampa (ou o painel da frente) deixada na mesa não contava como
+     obstáculo, e o cabo não era refeito quando ela saía ou voltava. Agora o cabo contorna as que estão no mesmo apoio de uma das pontas. */
+  const soltas379 = (map) => (map.objects || []).filter((o) => (o.tipo === 'pc-tampa-lateral' || o.tipo === 'pc-painel-frontal') && o.visibility !== false);
+  const base379 = (map, o) => ((map && map.alturaPiso) || 2.8) * (o.piso || 0) + (+o.elevacao || 0);
+  const perto379 = (map, L, A, B) => (L.length ? L.filter((o) => { const y = base379(map, o), r = Math.hypot(A.x - B.x, A.z - B.z) / 2 + 0.6; return Math.min(Math.abs(A.y - y), Math.abs(B.y - y)) < 0.45 && Math.hypot(o.x - (A.x + B.x) / 2, o.y - (A.z + B.z) / 2) < r; }) : L);
+  function cortaR366(R, x0, z0, x1, z1) {   /* o segmento passa pelo INTERIOR do retângulo? (Liang–Barsky, com 2 mm de tolerância) */
+    const a = locR366(R, x0, z0), b = locR366(R, x1, z1), du = b.u - a.u, dv = b.v - a.v, hw = R.hw - 0.002, hd = R.hd - 0.002; let t0 = 0, t1 = 1;
+    const cl = (p, q) => { if (Math.abs(p) < 1e-12) return q > 0; const r = q / p; if (p < 0) { if (r > t1) return false; if (r > t0) t0 = r; } else { if (r < t0) return false; if (r < t1) t1 = r; } return true; };
+    return cl(-du, a.u + hw) && cl(du, hw - a.u) && cl(-dv, a.v + hd) && cl(dv, hd - a.v) && t1 - t0 > 1e-4;
+  }
+  function foraR366(R, p) {   /* ponta dentro do retângulo do aparelho (porta atrás da tela, sobre a base): sai pelo lado mais perto */
+    const q = locR366(R, p.x, p.z), du = R.hw - Math.abs(q.u), dv = R.hd - Math.abs(q.v); let u = q.u, v = q.v;
+    if (du < dv) u = Math.sign(q.u || 1) * (R.hw + 0.006); else v = Math.sign(q.v || 1) * (R.hd + 0.006);
+    return { x: R.cx + u * R.c - v * R.s, z: R.cz + u * R.s + v * R.c };
+  }
+  function desvio366(S0, E0, obst) {
+    if (!obst || !obst.length) return null;
+    let S = { x: S0.x, z: S0.z }, E = { x: E0.x, z: E0.z }; const pre = [], pos = [];
+    obst.forEach((R) => { if (dentroR366(R, S.x, S.z, 0.001)) { pre.push({ x: S.x, z: S.z }); S = foraR366(R, S); } if (dentroR366(R, E.x, E.z, 0.001)) { pos.unshift({ x: E.x, z: E.z }); E = foraR366(R, E); } });
+    const rel = obst.filter((R) => !dentroR366(R, S.x, S.z, 0.001) && !dentroR366(R, E.x, E.z, 0.001));
+    if (!rel.some((R) => cortaR366(R, S.x, S.z, E.x, E.z))) return pre.length || pos.length ? pre.concat([S, E], pos) : null;
+    const nos = [{ x: S.x, z: S.z }, { x: E.x, z: E.z }];
+    rel.forEach((R) => [[1, 1], [1, -1], [-1, -1], [-1, 1]].forEach(([a, b]) => { const u = a * (R.hw + 0.004), v = b * (R.hd + 0.004); const x = R.cx + u * R.c - v * R.s, z = R.cz + u * R.s + v * R.c; if (!rel.some((Q) => dentroR366(Q, x, z))) nos.push({ x, z }); }));
+    const livre = (p, q) => !rel.some((R) => cortaR366(R, p.x, p.z, q.x, q.z)), N = nos.length, dist = new Array(N).fill(Infinity), ant = new Array(N).fill(-1), feito = new Array(N).fill(false); dist[0] = 0;
+    for (let it = 0; it < N; it++) { let u = -1; for (let i = 0; i < N; i++) if (!feito[i] && (u < 0 || dist[i] < dist[u])) u = i; if (u < 0 || dist[u] === Infinity) break; feito[u] = true; if (u === 1) break;
+      for (let v = 0; v < N; v++) { if (feito[v] || v === u) continue; const d = Math.hypot(nos[u].x - nos[v].x, nos[u].z - nos[v].z); if (dist[u] + d < dist[v] && livre(nos[u], nos[v])) { dist[v] = dist[u] + d; ant[v] = u; } } }
+    if (ant[1] < 0) return pre.length || pos.length ? pre.concat([S, E], pos) : null; const cam = []; for (let i = 1; i >= 0; i = ant[i]) { cam.unshift(nos[i]); if (i === 0) break; }
+    const tudo = pre.concat(cam, pos); return tudo.length > 2 ? tudo : null;
+  }
+  function trajeto(engine, map, A, B, raio, ignorar, obst) {
     const T = engine.THREE, V = T.Vector3, alt = (map && map.alturaPiso) || 2.8;
     const a1 = new V(A.x + A.nx * 0.04, A.y + A.ny * 0.04 - 0.01, A.z + A.nz * 0.04), b1 = new V(B.x + B.nx * 0.04, B.y + B.ny * 0.04 - 0.01, B.z + B.nz * 0.04);
     const chao = Math.floor(Math.min(A.y, B.y) / alt + 1e-6) * alt, topo = Math.max(A.y, B.y) + 0.05, off = raio + 0.008;
@@ -809,11 +941,15 @@
     //   - deita em TODA superfície que estiver por baixo (raycast −Y a cada ~4 cm, + raio) — nunca atravessa o tampo;
     //   - na borda, CAI por cima dela em curva (sai alguns centímetros para fora e pousa mais à frente no chão), como um cabo largado, em vez de
     //     descer colado na lateral; subindo, faz o caminho inverso.
-    const dx = E.x - S.x, dz = E.z - S.z, Lxz = Math.hypot(dx, dz) || 1e-6, n = Math.max(3, Math.min(90, Math.round(Lxz / 0.04)));
+    const dx = E.x - S.x, dz = E.z - S.z; let Lxz = Math.hypot(dx, dz) || 1e-6;
+    const poli = desvio366(S, E, obst); let poliL = null; if (poli) { poliL = [0]; for (let i = 1; i < poli.length; i++) poliL.push(poliL[i - 1] + Math.hypot(poli[i].x - poli[i - 1].x, poli[i].z - poli[i - 1].z)); Lxz = poliL[poliL.length - 1] || Lxz; }
+    const n = Math.max(3, Math.min(120, Math.round(Lxz / 0.04)));
     let sem = 0; [A.x, A.z, B.x, B.z].forEach((v, i) => { sem = (sem * 31 + Math.round(v * 1000) * (i + 7)) >>> 0; });
     const fase = (sem % 628) / 100, ondas = Math.max(1, Math.min(3, Math.round(Lxz / 0.7))), amp = Math.min(0.07, Lxz * 0.09) * (sem % 2 ? 1 : -1);
     const px = -dz / Lxz, pz = dx / Lxz;   // perpendicular no plano
-    const xz = (t) => { const o = amp * Math.sin(Math.PI * t) * Math.sin(2 * Math.PI * ondas * t * 0.5 + fase * 0.3 + Math.PI * 0.5 * (ondas % 2)); return { x: S.x + dx * t + px * o, z: S.z + dz * t + pz * o }; };
+    const xz = (t) => {
+      if (poli) { const d = t * Lxz; let i = 1; while (i < poliL.length - 1 && poliL[i] < d) i++; const a = poli[i - 1], b = poli[i], L = (poliL[i] - poliL[i - 1]) || 1e-9, f = Math.max(0, Math.min(1, (d - poliL[i - 1]) / L)); return { x: a.x + (b.x - a.x) * f, z: a.z + (b.z - a.z) * f }; }   /* [366ª] contorna os aparelhos */
+      const o = amp * Math.sin(Math.PI * t) * Math.sin(2 * Math.PI * ondas * t * 0.5 + fase * 0.3 + Math.PI * 0.5 * (ondas % 2)); return { x: S.x + dx * t + px * o, z: S.z + dz * t + pz * o }; };
     const amostra = (t) => { const q = xz(t); return { t, x: q.x, z: q.z, y: sup(q.x, q.z).y + raio }; };
     let ant = amostra(0), pular = null;
     for (let i = 1; i <= n; i++) {
@@ -916,7 +1052,7 @@
   /** Plugue do conector `tipo`, com o eixo em +z (a ponta que entra na porta fica em z=0; o corpo vai para +z, para fora da porta).
    *  `ladoTomada` = ponta do cabo de força que vai na tomada (plugue NBR 14136 hexagonal); a outra ponta é o conector IEC C13 da fonte/monitor. */
   const PLUGUE = { dvi: [0.04, 0.016, 0.03, 0xe8e8e2, 0.037, 0.0095], paralela: [0.056, 0.017, 0.032, 0x5a5f66, 0.052, 0.0095],   /* [281ª] DVI (com 2 parafusos) e paralela DB-25 */
-    ac: [0.03, 0.022, 0.034, 0x161616], hdmi: [0.021, 0.009, 0.024, 0x1b1b1b, 0.014, 0.0045], dp: [0.022, 0.01, 0.026, 0x1b1b1b, 0.016, 0.005], vga: [0.034, 0.014, 0.026, 0x23408a, 0.03, 0.008], usbc: [0.012, 0.007, 0.022, 0xd8d8d8, 0.0084, 0.0026], usb: [0.016, 0.0085, 0.026, 0x141414, 0.012, 0.0045], p2: [0.0075, 0.0075, 0.024, 0x2e7d32, 0.0035, 0.0035], rj45: [0.013, 0.015, 0.026, 0x2f7fd1, 0.0118, 0.0145] };
+    ac: [0.03, 0.022, 0.034, 0x161616], hdmi: [0.021, 0.009, 0.024, 0x1b1b1b, 0.014, 0.0045], dp: [0.022, 0.01, 0.026, 0x1b1b1b, 0.016, 0.005], vga: [0.034, 0.014, 0.026, 0x23408a, 0.03, 0.008], usbc: [0.012, 0.007, 0.022, 0xd8d8d8, 0.0084, 0.0026], usb: [0.016, 0.0085, 0.026, 0x141414, 0.012, 0.0045], dcmini: [0.0135, 0.009, 0.026, 0x141414, 0.0104, 0.0042] /* [378ª] ponta retangular amarela da fonte do mini PC */, p2: [0.0075, 0.0075, 0.024, 0x2e7d32, 0.0035, 0.0035], rj45: [0.013, 0.015, 0.026, 0x2f7fd1, 0.0118, 0.0145] };
   function plugue(T, tipo, ladoTomada) {
     if (window.PCPlugues && !ladoTomada) { const gd = PCPlugues.criar(T, tipo); if (gd) return gd; }   /* [296ª] plugues detalhados (VGA, DVI, PS/2, USB-B) — js/pc/pc-plugues-detalhados.js */
     const g = new T.Group(), [w, h, comp, cor, mw, mh] = PLUGUE[tipo] || PLUGUE.usb, mat = (c, ex) => new T.MeshLambertMaterial(Object.assign({ color: c }, ex || {}));
@@ -928,7 +1064,7 @@
       const pino = new T.Mesh(new T.CylinderGeometry(0.00175, 0.00175, 0.014, 10), mat(0xc9c9c9)); pino.rotation.x = Math.PI / 2; pino.position.z = -0.006; g.add(pino);
       const corpo = new T.Mesh(new T.CylinderGeometry(0.0038, 0.003, comp, 12), mat(cor)); corpo.rotation.x = Math.PI / 2; corpo.position.z = comp / 2 + 0.001; g.add(corpo);
     } else {
-      if (mw) { const met = new T.Mesh(new T.BoxGeometry(mw, mh, 0.009), mat(tipo === 'rj45' ? 0xe8f0f5 : 0xbfc3c8, tipo === 'rj45' ? { transparent: true, opacity: 0.75 } : {})); met.position.z = -0.002; g.add(met); }
+      if (mw) { const met = new T.Mesh(new T.BoxGeometry(mw, mh, 0.009), mat(tipo === 'rj45' ? 0xe8f0f5 : tipo === 'dcmini' ? 0xf2c200 : 0xbfc3c8, tipo === 'rj45' ? { transparent: true, opacity: 0.75 } : {})); met.position.z = -0.002; g.add(met); }
       const corpo = new T.Mesh(new T.BoxGeometry(w, h, comp), mat(cor)); corpo.position.z = comp / 2 + 0.002; g.add(corpo);
       if (tipo === 'vga') [-1, 1].forEach((sx) => { const p = new T.Mesh(new T.CylinderGeometry(0.0025, 0.0025, 0.012, 10), mat(0xc0c0c0)); p.rotation.x = Math.PI / 2; p.position.set(sx * 0.0195, 0, 0.004); g.add(p); });
       if (tipo === 'ac') { const al = new T.Mesh(new T.BoxGeometry(w * 0.7, h * 0.6, 0.01), mat(0x0e0e0e)); al.position.z = comp + 0.006; g.add(al); }
@@ -961,12 +1097,14 @@
    *  própria placa (mesmo layout de dentro do gabinete, relativo ao encaixe da placa), cada uma com a parte 'sub:<família>:<slot>' (E tira). */
   function montarSub(T, mk, g, mbId, sub) {
     if (!sub || !C().get('placaMae', mbId)) return;
-    const pp = C().normalizar({ gabinete: 'gab_full_eatx', placaMae: mbId }), lay = layoutDesktop(pp), e0 = lay.enc.find((e) => e.familia === 'placaMae'); if (!e0) return;
+    const mini = !!C().get('placaMae', mbId).mini && !!window.MiniPC357;   /* [378ª] na placa do mini PC os pentes e os SSD ficam deitados */
+    const pp = C().normalizar({ gabinete: mini ? 'gab_tiny_orvento' : 'gab_full_eatx', placaMae: mbId }), lay = layoutDesktop(pp), e0 = lay.enc.find((e) => e.familia === 'placaMae'); if (!e0) return;
+    const inv = mini ? MiniPC357.matriz(T, e0).invert() : null;
     lay.enc.forEach((e) => {
       if (['cpu', 'cooler', 'ram', 'm2', 'gpu', 'nic'].indexOf(e.familia) < 0) return;
       const id = Array.isArray(sub[e.familia]) ? sub[e.familia][e.slot] : (e.slot === 0 ? sub[e.familia] : null); if (!id) return;
       const ctxP = e.familia === 'nic' ? { antena: 0, semAntena: true } : undefined;
-      const { g: mp } = malhaPeca(T, mk, e.familia, id, ctxP); mp.position.set(e.p[0] - e0.p[0], e.p[1] - e0.p[1], e.p[2] - e0.p[2]);
+      let { g: mp } = malhaPeca(T, mk, e.familia, id, ctxP); if (mini) { const q = new T.Group(); q.add(mp); mp = q; inv.clone().multiply(MiniPC357.matriz(T, e)).decompose(mp.position, mp.quaternion, mp.scale); } else mp.position.set(e.p[0] - e0.p[0], e.p[1] - e0.p[1], e.p[2] - e0.p[2]);
       mp.traverse((m) => { if (m.isMesh) m.userData.pcSub = e.familia + ':' + e.slot; }); g.add(mp);
     });
   }
@@ -990,9 +1128,40 @@
     return finalizar(engine, obj, g, rt, { w: Math.max(0.02, sz.x), h: Math.max(0.01, sz.y), d: Math.max(0.02, sz.z), y: g.position.y });
   }
 
+  /** [378ª] medidas do plugue `tipo` para o desenho simples: a caixa da maior peça dele (largura, altura, comprimento a partir da porta), a cor
+   *  dela e onde o cabo sai. Medido uma vez no plugue detalhado. */
+  const _plugSimples378 = new Map();
+  function plugueSimples378(T, tipo, tomada) {
+    const ch = tipo + (tomada ? '|t' : ''); let q = _plugSimples378.get(ch); if (q) return q; const pl = plugue(T, tipo, tomada), saida = pl.userData.compPlugue || 0.03, b = new T.Box3(), t = new T.Vector3(); let maior = null, vm = 0; pl.updateMatrixWorld(true);
+    pl.traverse((x) => { if (!x.isMesh) return; const v = b.setFromObject(x).getSize(t).x * t.y * t.z; if (v > vm) { vm = v; const mt = Array.isArray(x.material) ? x.material[0] : x.material; maior = { w: t.x, h: t.y, fim: b.max.z, cor: mt && mt.color ? mt.color.getHex() : 0x1b1b1b }; } });
+    pl.traverse((x) => { if (x.isMesh) { x.geometry.dispose(); (Array.isArray(x.material) ? x.material : [x.material]).forEach((mt) => { if (!(mt.userData && mt.userData.compartilhado)) mt.dispose(); }); } });
+    q = maior ? { w: maior.w, h: maior.h, comp: Math.max(0.006, Math.min(saida, maior.fim)), cor: maior.cor, saida } : { w: 0.014, h: 0.008, comp: 0.024, cor: 0x1b1b1b, saida }; _plugSimples378.set(ch, q); return q;
+  }
+  /** [378ª] caminho de um cabo moldado à mão: sai reto do plugue, passa pelos nós gravados (`pontosExtras`: [{x,y,z,reto}]) e entra reto no outro */
+  function rotaManual378(engine, c, A, B) {
+    const N = c.pontosExtras; if (!Array.isArray(N) || !N.length || typeof engine._curvaDeRotaCabo !== 'function') return null; const alt = (engine.mapData && engine.mapData.alturaPiso) || 2.8, chao = Math.floor(Math.min(A.y, B.y) / alt + 1e-6) * alt + 0.002, sai = (P) => ({ x: P.x + (P.nx || 0) * 0.025, y: P.y + (P.ny || 0) * 0.025, z: P.z + (P.nz || 0) * 0.025 });
+    return semAfundar378(engine._curvaDeRotaCabo([{ x: A.x, y: A.y, z: A.z }, sai(A)].concat(N.map((p) => ({ x: +p.x, y: +p.y, z: +p.z, reto: !!p.reto })), [sai(B), { x: B.x, y: B.y, z: B.z }]), 0), false, chao);
+  }
+
+  /** [378ª] entre dois pontos deitados na mesma superfície a curva suave descia 2 a 3 mm abaixo deles, e esse pedaço do cabo sumia dentro do chão ou da
+   *  mesa: a altura fica presa à do ponto mais baixo do trecho (`todos`) ou, no cabo moldado à mão, à do trecho deitado e à do chão */
+  function semAfundar378(cv, todos, chao) {
+    (cv.curves || [cv]).forEach((q) => { const L = q.points; if (!L || L.length < 2) return; const g = q.getPoint; q.getPoint = function (t, alvo) { const r = g.call(this, t, alvo), n = L.length - 1, i = Math.max(0, Math.min(n - 1, Math.floor(n * t))), a = L[i].y, b = L[i + 1].y, y = todos || Math.abs(a - b) < 0.02 ? Math.min(a, b) : chao; if (r.y < y) r.y = y; return r; }; }); return cv;
+  }
+  /** [378ª] fonte externa do mini PC ("tijolo" de 11,5 × 5 × 3 cm) no cabo de força: no trecho reto e deitado mais perto do meio. { p: começo, n: direção } */
+  function tijolo378(T, pts, raio) {
+    const S_ = [0]; for (let i = 1; i < pts.length; i++) S_.push(S_[i - 1] + pts[i].distanceTo(pts[i - 1])); const L = S_[pts.length - 1], C_ = 0.115; if (!(L > 0.22)) return null;
+    const em = (s) => { let i = 1; while (i < pts.length - 1 && S_[i] < s) i++; const t = (s - S_[i - 1]) / Math.max(1e-6, S_[i] - S_[i - 1]); return pts[i - 1].clone().lerp(pts[i], Math.max(0, Math.min(1, t))); };
+    let m = null; for (let s = 0.09; s < L - 0.09; s += 0.02) { const a = em(s - C_ / 2), b = em(s + C_ / 2), reto = a.distanceTo(b) / C_, nota = (1 - reto) * 20 + Math.abs(a.y - b.y) * 40 + Math.abs(s / L - 0.5); if (!m || nota < m.nota) m = { nota, a, b }; }
+    if (!m) return null; const n = m.b.clone().sub(m.a).normalize(), c = m.a.clone().add(m.b).multiplyScalar(0.5); c.y += 0.015 - raio; return { p: c.addScaledVector(n, -C_ / 2), n };
+  }
+
+  /** [378ª] pontos de uma curva moldada à mão: 10 por trecho curvo, 1 por trecho reto */
+  function amostra378(cv) { const L = []; (cv.curves || [cv]).forEach((q) => { q.getPoints(q.points ? Math.min(200, (q.points.length - 1) * 10) : 1).forEach((v) => { const u = L[L.length - 1]; if (!u || u.distanceToSquared(v) > 1e-10) L.push(v); }); }); return L; }
+
   // ───────────────────────── fachada ─────────────────────────
   const PCSim3D = {
-    SnapPointDe, malhaPeca, layoutDesktop, pintarTela, _telas, plugue, PECAS_OBJ, TIPO_DA_FAMILIA, _posLinhas: (pc, info) => posLinhas(pc, info),
+    rotaManual378, amostra378, SnapPointDe, malhaPeca, layoutDesktop, pintarTela, _telas, plugue, PECAS_OBJ, TIPO_DA_FAMILIA, _posLinhas: (pc, info) => posLinhas(pc, info),
     _cabosSujo: true, _sigCabos: '',
     rtDe(id) { const v = window.View3D, e = v && v._engine; return e && e._pcRuntime ? e._pcRuntime.get(id) : null; },
     marcarCabos() { this._cabosSujo = true; },
@@ -1004,31 +1173,52 @@
       const T = engine.THREE;
       /* [213ª] INCREMENTAL: o cabo cujas pontas não mudaram (mesma posição/rotação dos dois objetos e mesma porta) mantém a malha; só os
          novos/alterados são roteados de novo (no arranha-céu são ~500 patch cords — refazer todos a cada andar montado custava segundos). */
-      const velhos = new Map(); (engine._pcCabosMeshes || []).forEach((m) => { if (m.parent === engine._group && m.userData.pcSig) velhos.set(m.userData.pcCabo, m); else { engine._group.remove(m); m.traverse((x) => { if (x.isMesh) { x.geometry.dispose(); x.material.dispose(); } }); } });
+      const velhos = new Map(); (engine._pcCabosMeshes || []).forEach((m) => { if (m.parent === engine._group && m.userData.pcSig) velhos.set(m.userData.pcCabo, m); else { engine._group.remove(m); descartar378(m); } });
       engine._pcCabosMeshes = [];
-      const ignorar = new Set(), sigO = (o) => [o.x, o.y, o.elevacao, o.angulo, o.piso, o.largura, o.profundidade, o.altura].join(',');
+      /* [378ª] desenho simples (js/cabos-simples-378.js): cada cabo era um grupo com o tubo e 6 a 14 malhas de plugue, todas com chamada de
+         desenho própria (30 postos passavam de mil). Agora a fita dele entra na malha da região; o trajeto só é recalculado quando a ponta muda. */
+      const C378 = window.Cabos378, simp378 = !!(C378 && C378.simples()), regs378 = C378 ? C378.regs(engine, 'pc') : new Map(), vivos378 = new Set(), info378 = engine._pcCabosInfo = new Map();
+      const L379 = soltas379(map); let obst366 = null; const ignorar = new Set(), sigO = (o) => [o.x, o.y, o.elevacao, o.angulo, o.piso, o.largura, o.profundidade, o.altura].join(',');
       S().cabos(map).forEach((c) => {
         const oa = S().obj(c.a.obj, map), ob = S().obj(c.b.obj, map); if (!oa || !ob) return;
         if (oa.visibility === false || ob.visibility === false) return;
         if (window.CullingPredial && (CullingPredial.adiado(engine, oa) || CullingPredial.adiado(engine, ob))) return;   /* [213ª] andar do prédio ainda não montado */
         if (window.SpatialOcclusionVolumeEngine && SpatialOcclusionVolumeEngine.bloqueado && (SpatialOcclusionVolumeEngine.bloqueado(engine, oa) || SpatialOcclusionVolumeEngine.bloqueado(engine, ob))) return;   /* [240ª] ponta num setor de renderização com a câmera fora */
-        const sigC = c.tipo + '|' + c.a.porta + '|' + c.b.porta + '|' + sigO(oa) + '|' + sigO(ob) + '|' + (c.direto ? 1 : 0), velho = velhos.get(c.id);
-        if (velho && velho.userData.pcSig === sigC) { velhos.delete(c.id); engine._pcCabosMeshes.push(velho); return; }
+        const p379 = L379.length && !c.direto ? (() => { const a = S().posPorta(map, oa, c.a.porta), b = S().posPorta(map, ob, c.b.porta); return a && b ? perto379(map, L379, a, b) : []; })() : L379;
+        const sigC = (p379.length ? 'T' + p379.map(sigO).join(';') + '|' : '') + c.tipo + '|' + c.a.porta + '|' + c.b.porta + '|' + sigO(oa) + '|' + sigO(ob) + '|' + (c.direto ? 1 : 0) + (c.pontosExtras && c.pontosExtras.length ? '|' + JSON.stringify(c.pontosExtras) : ''), velho = velhos.get(c.id);
+        const fita378 = simp378 && !C378.inteiro('pc', c.id), reg378 = fita378 && regs378.get(c.id);
+        if (reg378 && reg378.sig === sigC) { vivos378.add(c.id); info378.set(c.id, reg378.info); return; }
+        if (!fita378 && velho && velho.userData.pcSig === sigC) { velhos.delete(c.id); engine._pcCabosMeshes.push(velho); if (velho.userData.info378) info378.set(c.id, velho.userData.info378); return; }
         const A = S().posPorta(map, oa, c.a.porta), B = S().posPorta(map, ob, c.b.porta); if (!A || !B) return;
         const k = S().CONECTORES[c.tipo] || S().CONECTORES.usb;
         // [154ª] terminais: o plugue entra na porta (eixo = normal da porta) e o cabo sai da traseira do plugue
         const m = new T.Group(); m.userData.pcCabo = c.id; m.userData.pcSig = sigC; if (oa.edificioId) m.userData._cpRef = oa;   /* [213ª] o corte por andar do prédio esconde o cabo com o andar */
         if (c.direto) return;   // [155ª] pendrive espetado direto na porta: desenhado pelo próprio objeto
-        const ponta = (P, oPonta) => { if (P.porta && P.porta.fixo) return P; const tomada = c.tipo === 'ac' && (S().ehSaidaAc ? S().ehSaidaAc(oPonta, P.porta) : S().classeDe(oPonta.tipo) === 'tomada');   /* [222ª] tomada de régua (bancada) também recebe o plugue */ const pl = plugue(T, c.tipo, tomada), n = new T.Vector3(P.nx, P.ny, P.nz).normalize(); pl.position.set(P.x, P.y, P.z); pl.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), n); m.add(pl); const L = pl.userData.compPlugue; return { x: P.x + n.x * L, y: P.y + n.y * L, z: P.z + n.z * L, nx: n.x, ny: n.y, nz: n.z }; };
+        const caixas378 = [], ini378 = [], dc378 = c.tipo === 'ac' && (oa.tipo === 'pc_mini' || ob.tipo === 'pc_mini');   /* [378ª] o mini PC tem fonte externa: o cabo dele leva o tijolo e termina na ponta amarela */
+        const ponta = (P, oPonta) => { if (P.porta && P.porta.fixo) { ini378.push(null); return P; } const tomada = c.tipo === 'ac' && (S().ehSaidaAc ? S().ehSaidaAc(oPonta, P.porta) : S().classeDe(oPonta.tipo) === 'tomada');   /* [222ª] tomada de régua (bancada) também recebe o plugue */
+          const tp = dc378 && oPonta.tipo === 'pc_mini' ? 'dcmini' : c.tipo;
+          if (fita378) { const q = plugueSimples378(T, tp, tomada), n = new T.Vector3(P.nx, P.ny, P.nz).normalize(), L = q.saida; caixas378.push(C378.caixaPlugue(T, P, n, q.w, q.h, q.comp, q.cor)); ini378.push({ x: P.x + n.x * q.comp, y: P.y + n.y * q.comp, z: P.z + n.z * q.comp }); return { x: P.x + n.x * L, y: P.y + n.y * L, z: P.z + n.z * L, nx: n.x, ny: n.y, nz: n.z }; }
+          const pl = plugue(T, tp, tomada), n = new T.Vector3(P.nx, P.ny, P.nz).normalize(); pl.position.set(P.x, P.y, P.z); pl.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), n); m.add(pl); const L = pl.userData.compPlugue; return { x: P.x + n.x * L, y: P.y + n.y * L, z: P.z + n.z * L, nx: n.x, ny: n.y, nz: n.z }; };
         const A2 = ponta(A, oa), B2 = ponta(B, ob);
-        const pts = trajeto(engine, map, A2, B2, k.raio, ignorar);
-        const curva = new T.CatmullRomCurve3(pts, false, 'centripetal');   // [165ª] cabo solto: curva suave pelos pontos deitados nas superfícies (centrípeta = sem "laçadas" nem atravessar o tampo)
-        const comp = curva.getLength();
+        const curva378 = rotaManual378(engine, c, A2, B2);   /* [378ª] cabo moldado pelos orbs (js/cabos-orbes-378.js): passa pelos nós gravados */
+        if (!curva378 && !obst366) { const CL = { desktop: 1, monitor: 1, impressora: 1, notebook: 1, rede: 1 }; obst366 = (map.objects || []).filter((o) => CL[S().classeDe(o.tipo)] && o.visibility !== false).map((o) => Object.assign(retDe366(o, k.raio + 0.012), { piso: o.piso || 0 })); }
+        const pts = curva378 ? null : trajeto(engine, map, A2, B2, k.raio, ignorar, obst366.filter((R) => R.piso === (oa.piso || 0) && Math.hypot(R.cx - (A.x + B.x) / 2, R.cz - (A.z + B.z) / 2) < Math.hypot(A.x - B.x, A.z - B.z) / 2 + 1.2).concat(p379.map((o) => retDe366(o, k.raio + 0.008))));
+        const curva = curva378 || semAfundar378(new T.CatmullRomCurve3(pts, false, 'centripetal'), true, 0);   // [165ª] cabo solto: curva suave pelos pontos deitados nas superfícies (centrípeta = sem "laçadas" nem atravessar o tampo)
+        const comp = curva.getLength(), info = { pts: curva378 ? amostra378(curva) : curva.getPoints(Math.max(16, Math.min(160, pts.length * 3))), raio: k.raio, comprimentoM: comp, A: A2, B: B2 }; info378.set(c.id, info);
+        const tj378 = dc378 ? tijolo378(T, info.pts, k.raio) : null;
+        if (tj378 && fita378) caixas378.push(C378.caixaPlugue(T, tj378.p, tj378.n, 0.05, 0.03, 0.115, 0x141414));
+        else if (tj378) { const tj = new T.Mesh(new T.BoxGeometry(0.05, 0.03, 0.115), new T.MeshLambertMaterial({ color: 0x141414 })); tj.position.set(tj378.p.x + tj378.n.x * 0.0575, tj378.p.y + tj378.n.y * 0.0575, tj378.p.z + tj378.n.z * 0.0575); tj.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), tj378.n); m.add(tj); }
+        if (fita378) {
+          const P = info.pts.slice(); if (ini378[0]) P.unshift(ini378[0]); if (ini378[1]) P.push(ini378[1]);
+          C378.por(engine, 'pc', c.id, { sig: sigC, itens: [{ p: C378.pontosDe(P, k.raio), r: k.raio, cor: k.cor }], caixas: caixas378, predio: C378.predioDe(oa, ob), info }); vivos378.add(c.id); c._comprimento = Math.round(comp * 100) / 100; return;
+        }
+        m.userData.info378 = info;
         m.add(new T.Mesh(new T.TubeGeometry(curva, Math.max(16, Math.min(160, Math.round(comp * 60))), k.raio, 6, false), new T.MeshLambertMaterial({ color: k.cor })));
         m.userData.comprimento = comp; c._comprimento = Math.round(comp * 100) / 100;
         engine._group.add(m); engine._pcCabosMeshes.push(m);
       });
-      velhos.forEach((m) => { engine._group.remove(m); m.traverse((x) => { if (x.isMesh) { x.geometry.dispose(); x.material.dispose(); } }); });   /* cabos que saíram */
+      velhos.forEach((m) => { engine._group.remove(m); descartar378(m); });   /* cabos que saíram */
+      if (C378) { [...C378.regs(engine, 'pc').keys()].forEach((id) => { if (!vivos378.has(id)) C378.tirar(engine, 'pc', id); }); C378.fechar(engine); }   /* [378ª] */
       this._cabosSujo = false;
     },
     _sigCabosDe(map) {
@@ -1040,6 +1230,7 @@
         const c = L[i]; if (!c) continue; const id = String(c.id); for (let j = 0; j < id.length; j++) mix(id.charCodeAt(j));
         [c.a && c.a.obj, c.b && c.b.obj].forEach((oid) => { if (oid == null || vistos.has(oid)) return; vistos.add(oid); const o = S().obj(oid, map); if (!o) { mix(-1); return; } num(o.x); num(o.y); num(o.elevacao); num(o.angulo); mix(o.piso || 0); mix(o.visibility === false ? 1 : 0); });
       }
+      if (L.length) soltas379(map).forEach((o) => { num(o.x); num(o.y); num(o.elevacao); num(o.angulo); mix(o.piso || 0); });   /* [379ª] tampa posta, movida ou recolhida */
       return String(h);
     },
 
@@ -1172,9 +1363,12 @@
       if (cl === 'impressora') return !!(window.PrinterUI && PrinterUI.clique3D(entity, ctx));   // [155ª] impressora: ver pc-impressora.js
       if (cl === 'teclado' || cl === 'mouse' || cl === 'som' || cl === 'pendrive') {   // [155ª] periférico: o clique pega/solta o cabo (pendrive: conecta direto)
         const view = (ctx && ctx.view3d) || window.View3D; if (!view || this._mao) return true;
-        if (cl === 'pendrive' && ctx && ctx.tecla === 'E' && view._engine) { this.segurarPendrive(view, entity); return true; }   // [157ª] E: pendrive vira fantasma na mira
-        if (cl === 'pendrive' && window.PCPerifericos) { PCPerifericos.alternarPendrive(view, entity); return true; }
-        const ps = S().portas(entity), livre = ps.find((q) => !S().caboNaPorta(view._map, entity.id, q.id)) || ps[0];
+        const direto375 = cl === 'pendrive' && entity.tipo === 'pc_pendrive';   /* [375ª J] HD/SSD externo pega o cabo, como o teclado */
+        if (direto375 && ctx && ctx.tecla === 'E' && view._engine) { this.segurarPendrive(view, entity); return true; }   // [157ª] E: pendrive vira fantasma na mira
+        if (direto375 && window.PCPerifericos) { PCPerifericos.alternarPendrive(view, entity); return true; }
+        /* [378ª] mirando uma das portas (≤ 3 cm do raio), é ela que vale (as caixas de som têm USB e P2); senão, a 1ª livre */
+        const ps = S().portas(entity), rr = this.raioDaView(view), aoRaio = (q) => { const w = S().posPorta(view._map, entity, q.id); if (!w) return 9; const x = w.x - rr.origin.x, y = w.y - rr.origin.y, z = w.z - rr.origin.z, n = Math.hypot(rr.dir.x, rr.dir.y, rr.dir.z) || 1, t = (x * rr.dir.x + y * rr.dir.y + z * rr.dir.z) / n; return Math.hypot(x - rr.dir.x / n * t, y - rr.dir.y / n * t, z - rr.dir.z / n * t); };
+        const perto = ps.map((q) => [aoRaio(q), q]).sort((a, b) => a[0] - b[0])[0], livre = (perto && perto[0] < 0.03 && perto[1]) || ps.find((q) => !S().caboNaPorta(view._map, entity.id, q.id)) || ps[0];
         if (livre) this.iniciarCabo(view, entity.id, livre.id); return true;
       }
       const view = (ctx && ctx.view3d) || window.View3D; if (!view || !view._engine) return false;
@@ -1194,13 +1388,18 @@
       if (window.PCGabPecas && PCGabPecas.acionar(view, entity, parte, hit, ctx)) return true;   /* [297ª] tampas e painel da frente viram peças (vão para a mão) */
       if (parte === 'tampa') { const ab = S().alternarTampa(entity.id); toast(ab ? 'Tampa lateral retirada — peças acessíveis.' : 'Tampa lateral recolocada.'); return true; }
       if (parte && parte.indexOf('porta:') === 0) { this.iniciarCabo(view, entity.id, parte.slice(6)); return true; }
-      if (parte === 'shroud') { if (S().dadosPC(entity).tampaAberta && S().dadosPC(entity).pecas.psu) parte = 'peca:psu:0'; else if (!S().dadosPC(entity).tampaAberta) { toast('Tire a tampa lateral primeiro (clique no vidro) para tirar a fonte.', 'error'); return true; } else parte = null; }   // [157ª]
+      if (parte === 'shroud') { if (S().dadosPC(entity).tampaAberta && S().dadosPC(entity).pecas.psu) parte = 'peca:psu:0'; else if (!S().dadosPC(entity).tampaAberta) { toast(tampa378(entity) + ' para tirar a fonte.', 'error'); return true; } else parte = null; }   // [157ª]
       /* [278ª] "na Mid Tower ATX não está sendo possível retirar a fonte com o E, apenas pelo painel do PC": mirando a fonte PELA TRASEIRA (a
          chapa de trás da fonte, parte 'traseira', ou a própria fonte perto da traseira) o E caía no painel do PC. Agora tira a fonte por trás
          (como se faz de verdade: os parafusos da fonte ficam na traseira), com ou sem a tampa lateral. */
       let psuPorTras = false;
       if ((parte === 'traseira' || parte === 'peca:psu:0') && S().dadosPC(entity).pecas.psu && hit && hit.ponto && rt) {
         try { const lp = rt.grupo.worldToLocal(hit.ponto.clone()), P0 = layoutDesktop(S().dadosPC(entity).pecas).P; if (parte === 'traseira' || lp.z < -P0 / 2 + 0.03) { parte = 'peca:psu:0'; psuPorTras = true; } } catch (e) { /* ignora */ }
+      }
+      if (parte && parte.indexOf('cabo:') === 0) {   /* [375ª J] cabos internos: clicar solta / encaixa */
+        if (!S().dadosPC(entity).tampaAberta) { toast(tampa378(entity) + '.', 'error'); return true; }
+        const k = parte.slice(5), liga = S().dadosPC(entity).cabosInternos[k] === false, mot = S().alternarCaboInterno(entity.id, k), n = { atx24: 'ATX de 24 pinos (placa-mãe)', eps: 'EPS de 8 pinos (processador)', pcie: 'PCIe (placa de vídeo)', sata: 'de força SATA (discos)', painelFrontal: 'do painel frontal' }[k] || k;
+        if (mot) toast(mot, 'error'); else toast('🔌 Cabo ' + n + (liga ? ' encaixado.' : ' solto (fica pendurado: clique nele para encaixar de novo).')); return true;
       }
       if (parte === 'peca:painelFrontal:0' && S().dadosPC(entity).tampaAberta) { S().alternarCaboInterno(entity.id, 'painelFrontal'); toast('Cabo do painel frontal (F_PANEL/USB/áudio) desconectado da placa-mãe.'); return true; }
       if (parte && parte.indexOf('peca:') === 0 && (S().dadosPC(entity).tampaAberta || parte.indexOf('peca:espelho') === 0 || psuPorTras)) {
@@ -1210,7 +1409,7 @@
         if (id) this.segurar(view, entity.id, fam, id, { tipo: 'pc', pcId: entity.id, familia: fam, slot: +slot, sub: fam === 'placaMae' ? S()._subRetirada : null });   /* [281ª] a placa sai com as peças */
         return true;
       }
-      if (parte && parte.indexOf('peca:') === 0 && ctx && ctx.tecla === 'E') { toast('Tire a tampa lateral primeiro (clique no vidro).', 'error'); return true; }
+      if (parte && parte.indexOf('peca:') === 0 && ctx && ctx.tecla === 'E') { toast(tampa378(entity) + '.', 'error'); return true; }
       if (parte === 'tela') {
         const alvo = cl === 'monitor' ? (S().estadoDe(view._map, entity) || {}).sinal : { pcId: entity.id };
         const r = alvo && S().rt[alvo.pcId];
@@ -1236,17 +1435,17 @@
       let recortes297 = null;
       if (familia === 'espelho' && origem) { if (origem.tipo === 'pc') { const rtO = eng._pcRuntime && eng._pcRuntime.get(origem.pcId); recortes297 = rtO && rtO._recortesEspelho || null; } else if (origem.tipo === 'objeto' && origem.dados && origem.dados.peca) recortes297 = origem.dados.peca.recortes || null; }
       if (recortes297 && window.PCGabGalv && PCGabGalv.aplicarRecortes) try { PCGabGalv.aplicarRecortes(T, g, recortes297); } catch (e) { /* ignora */ }
-      g.traverse((m) => { if (m.isMesh) { m.material.transparent = true; m.material.opacity = 0.85; } });
+      g.traverse((m) => { if (m.isMesh) (Array.isArray(m.material) ? m.material : [m.material]).forEach((k) => { if (k && !(k.userData && (k.userData.compartilhado || k.userData.odCompartilhado))) { k.transparent = true; k.opacity = 0.85; } }); });
       /* [276ª] "ao se pegar uma peça com o E, ela deve ficar na mesma orientação que estava ao pressionar o E para deixá-la em um novo lugar":
          a peça na mão fica num grupo externo com a ORIENTAÇÃO DO MUNDO de quando foi pega (a da peça avulsa — obj.angulo — ou a do PC de onde
          saiu) e já deitada como fica no cenário (mesma pose da peça avulsa); ao soltar com E, o objeto recriado recebe essa mesma orientação.
          Encostada num encaixe verde, ela assume a pose do encaixe (como antes). */
       const ext = new T.Group(); ext.add(g); eng._group.add(ext);
-      const livre = this._poseLivre(T, g, familia);
+      const caixa = this._caixaNoEncaixe(T, g, familia), livre = this._poseLivre(T, g, familia);
       let yaw = null;
       if (origem && origem.tipo === 'objeto' && origem.dados) yaw = objAnguloToRotY(origem.dados.angulo || 0);
       else if (origem && origem.tipo === 'pc') { const rtO = eng._pcRuntime && eng._pcRuntime.get(origem.pcId); if (rtO) yaw = rtO.grupo.rotation.y; }
-      this._mao = { tipo: 'peca', pcId, familia, id, malha: ext, peca: g, livre, yaw, view, marcadores: [], origem: origem || null, sub: sub281, recortes: recortes297 };
+      this._mao = { tipo: 'peca', pcId, familia, id, malha: ext, peca: g, livre, caixa, yaw, view, marcadores: [], origem: origem || null, sub: sub281, recortes: recortes297 };
       // [157ª] fonte: o cabo de força "vai junto" — sai do PC de origem (obj.pc.caboFonte) ou da peça avulsa (peca.caboFonte) e vai para a mão
       if (familia === 'psu' && origem) {
         if (origem.tipo === 'pc') { const op = S().obj(origem.pcId); if (op && op.pc && op.pc.caboFonte) { this._mao.caboFonte = op.pc.caboFonte; S().paraTodos(op.id, (x) => { if (x.pc) delete x.pc.caboFonte; }); } }
@@ -1262,7 +1461,7 @@
           mk2.renderOrder = 10; s.add(mk2); Object.assign(mk2.userData, { snap: s, ok, pcId: rt.obj.id }); this._mao.marcadores.push(mk2);
         });
       });
-      this._hud('🖐 ' + ((C().get(familia === 'm2' || familia === 'sata' ? 'armaz' : familia, id) || {}).rotulo || 'Peça') + ' na mão', 'aproxime de um encaixe verde (≤ 5 cm) e clique ou aperte E · E fora de um encaixe solta a peça no cenário');
+      this._hud('🖐 ' + ((C().get(familia === 'm2' || familia === 'sata' ? 'armaz' : familia, id) || {}).rotulo || 'Peça') + ' na mão', 'aponte para o lugar dela (ponto verde) e clique ou aperte E · E fora de um encaixe solta a peça no cenário');
     },
     iniciarCabo(view, objId, portaId) {
       this.soltar(true);
@@ -1276,7 +1475,7 @@
     /** Larga o que está na mão. `cancelar` = devolve a peça para onde estava (PC de origem ou objeto avulso). */
     soltar(cancelar) {
       const m = this._mao; if (!m) return; this._mao = null;
-      if (m.malha && m.malha.parent) { m.malha.parent.remove(m.malha); m.malha.traverse((x) => { if (x.isMesh) { x.geometry.dispose(); x.material.dispose(); } }); }
+      if (m.malha && m.malha.parent) { m.malha.parent.remove(m.malha); descartar378(m.malha); }
       (m.marcadores || []).forEach((k) => { if (k.parent) k.parent.remove(k); k.geometry.dispose(); k.material.dispose(); });
       if (m.bolinha && m.bolinha.parent) { m.bolinha.parent.remove(m.bolinha); m.bolinha.geometry.dispose(); m.bolinha.material.dispose(); }
       this._desligarEntrada(); this._hud(null);
@@ -1334,8 +1533,10 @@
       const v = window.View3D, ct = v && v._container; let el = document.getElementById('pc-mao-hud');
       if (!titulo) { if (el) el.remove(); return; }
       if (!ct) return;
-      if (!el) { el = document.createElement('div'); el.id = 'pc-mao-hud'; el.style.cssText = 'position:absolute;left:50%;top:58px;transform:translateX(-50%);z-index:60;display:flex;gap:10px;align-items:center;background:rgba(15,20,28,.92);color:#e8ecf2;border:1px solid #3d7bd9;border-radius:10px;padding:6px 8px 6px 12px;font:13px system-ui,sans-serif;max-width:94vw;box-shadow:0 6px 18px rgba(0,0,0,.4)'; ct.appendChild(el); }
-      el.innerHTML = `<div><b>${titulo}</b><br><span style="color:#aab4c3;font-size:12px">${dica} · <b>Esc / X / Q / botão direito</b> cancelam</span></div><button type="button" class="btn sm" id="pc-mao-cancelar" style="background:#b42318;color:#fff;border:0;border-radius:7px;padding:5px 10px;cursor:pointer" title="Cancelar a operação (a peça volta para onde estava)">✖ Cancelar</button>`;
+      if (!el) { el = document.createElement('div'); el.id = 'pc-mao-hud'; el.style.cssText = 'position:absolute;left:50%;top:58px;transform:translateX(-50%);z-index:60;display:flex;gap:10px;align-items:center;background:rgba(15,20,28,.92);color:#e8ecf2;border:1px solid #3d7bd9;border-radius:10px;padding:6px 8px 6px 12px;font:13px system-ui,sans-serif;max-width:94vw;box-shadow:0 6px 18px rgba(0,0,0,.4);pointer-events:none'; ct.appendChild(el); }
+      /* [378ª] o aviso ficava em cima do alto do gabinete e engolia o clique (fonte e unidade de CD não voltavam ao lugar): só o botão recebe clique, e no "Mexer nas peças" ele vai para o canto */
+      if (window.GabineteMexer375 && GabineteMexer375.ativo && ct.clientWidth > 860) Object.assign(el.style, { left: '12px', transform: 'none', maxWidth: '270px' });
+      el.innerHTML = `<div><b>${titulo}</b><br><span style="color:#aab4c3;font-size:12px">${dica} · <b>Esc / X / Q / botão direito</b> cancelam</span></div><button type="button" class="btn sm" id="pc-mao-cancelar" style="pointer-events:auto;background:#b42318;color:#fff;border:0;border-radius:7px;padding:5px 10px;cursor:pointer" title="Cancelar a operação (a peça volta para onde estava)">✖ Cancelar</button>`;
       el.querySelector('#pc-mao-cancelar').onclick = (e) => { e.stopPropagation(); this.cancelar(); };
     },
     _ligarEntrada(view) {
@@ -1344,7 +1545,7 @@
       // O "Ver em 3D" mira pelo CENTRO da tela com o ponteiro travado (pointer lock) e age no evento 'click' do canvas: com algo na mão, o 'click'
       // (fase de captura) é nosso; sem o ponteiro travado, o clique fica com o 3D (ele trava o ponteiro de novo). Esc solta o ponteiro E cancela.
       const travado = () => document.pointerLockElement === cv;
-      const mv = (e) => { const r = cv.getBoundingClientRect(); this._ndc = { x: ((e.clientX - r.left) / r.width) * 2 - 1, y: -(((e.clientY - r.top) / r.height) * 2 - 1) }; };
+      const mv = (e) => { const r = ((window.View3D && View3D._caixaImagem3D329 && View3D._caixaImagem3D329()) || cv.getBoundingClientRect()); /* [375ª J] com resolução personalizada + "Caber" a imagem não ocupa o canvas inteiro: a peça na mão ficava longe do ponteiro */ this._ndc = { x: ((e.clientX - r.left) / r.width) * 2 - 1, y: -(((e.clientY - r.top) / r.height) * 2 - 1) }; };
       const md = (e) => { if (!this._mao) return; if (e.button === 2) { e.preventDefault(); e.stopImmediatePropagation(); this.cancelar(); return; } if (e.button === 0 && travado()) { e.stopImmediatePropagation(); } };
       const ck = (e) => { if (!this._mao || !travado()) return; e.preventDefault(); e.stopImmediatePropagation(); this._cliqueMao(); };
       const kd = (e) => { if (!this._mao) return; if (['Escape', 'Backspace', 'KeyX', 'KeyQ'].indexOf(e.code) >= 0 && !(e.target && /input|textarea|select/i.test(e.target.tagName))) { e.preventDefault(); e.stopImmediatePropagation(); this.cancelar(); } else if (e.code === 'KeyE' && !e.repeat) { e.preventDefault(); e.stopImmediatePropagation(); this._cliqueMao(true); } };
@@ -1359,7 +1560,20 @@
       const pontoNoRaio = (P) => { const t = Math.max(0.05, P.clone().sub(O).dot(D)); return O.clone().addScaledVector(D, t); };
       if (m.tipo === 'peca') {
         let melhor = null;
-        (m.marcadores || []).forEach((k) => { if (!k.userData.ok) return; const w = new T.Vector3(); k.userData.snap.getWorldPosition(w); const q = pontoNoRaio(w), dd = q.distanceTo(w); if (dd < 0.05 && (!melhor || dd < melhor.d)) melhor = { s: k.userData.snap, d: dd, w, pcId: k.userData.pcId }; k.material.color.setHex(0x22c55e); k.scale.setScalar(1); });
+        if (!m.raio0) m.raio0 = { O: O.clone(), D: D.clone() }; const parada = O.distanceTo(m.raio0.O) < 0.01 && D.dot(m.raio0.D) > 0.99998;   /* mira ainda onde a peça foi pega (≈ 4 pixels) */
+        /* [378ª] "Testes abrir, trocar peças": o ponto do encaixe da placa-mãe fica num canto dela, e só valia a menos de 5 cm dele — quem tirava a
+           placa clicando no meio não conseguia pôr de volta no mesmo lugar. Agora o encaixe pega quando a mira passa pelo espaço que a peça ocupa
+           encaixada (até 2 cm dele e a 3 m da câmera), ou a 5 cm do ponto. Com vários na mira (slots de memória lado a lado), vale o que ela
+           atravessa primeiro; empatando (placas de vídeo em slots vizinhos), o de ponto mais perto. */
+        const raio = new T.Ray(), inv = new T.Matrix4(), meio = new T.Vector3(), a1 = new T.Vector3(), b1 = new T.Vector3();
+        const noLugar = (s) => { if (!m.caixa) return null; inv.copy(s.matrixWorld).invert(); raio.set(O, D).applyMatrix4(inv); if (raio.intersectBox(m.caixa, a1)) return { db: 0, t: a1.distanceTo(raio.origin) }; m.caixa.getCenter(meio); b1.copy(meio); for (let i = 0; i < 4; i++) { raio.closestPointToPoint(b1, a1); m.caixa.clampPoint(a1, b1); } return { db: a1.distanceTo(b1), t: a1.distanceTo(raio.origin) }; };
+        const antes = (p, q) => (Math.abs(p.db - q.db) > 0.002 ? p.db < q.db : Math.abs(p.t - q.t) > 0.002 ? p.t < q.t : p.d < q.d);
+        (m.marcadores || []).forEach((k) => {
+          if (!k.userData.ok) return; k.material.color.setHex(0x22c55e); k.scale.setScalar(1); const w = new T.Vector3(); k.userData.snap.getWorldPosition(w); const d = pontoNoRaio(w).distanceTo(w), l = noLugar(k.userData.snap) || { db: d, t: w.distanceTo(O) };
+          const deLa = !!(m.origem && m.origem.tipo === 'pc' && m.origem.pcId === k.userData.pcId && m.origem.slot === k.userData.snap.slot); if (!(deLa && parada) && d >= 0.05 && !(l.db < 0.02 && l.t < 3)) return; const c = { s: k.userData.snap, d, w, db: l.db, t: l.t, pcId: k.userData.pcId };
+          if (deLa) c.db = parada ? -1 : Math.max(0, c.db - 0.005);   /* tirar e clicar de novo sem mexer o mouse devolve ao mesmo slot; mexendo, o de onde ela saiu ainda puxa um pouco */
+          if (!melhor || antes(c, melhor)) melhor = c;
+        });
         if (melhor) {
           m.ext297 = null;
           // ≤ 5 cm de um encaixe compatível: a peça "gruda" (mesma pose do encaixe) e o marcador cresce
@@ -1369,13 +1583,14 @@
         } else {
           /* [297ª] encaixes externos (PCSim3D.encaixesExternos: fn(m, view) → [{ w, q, rotulo, aplicar() }]) — a ≤ 4 cm do raio */
           m.ext297 = null;
-          (this.encaixesExternos || []).forEach((fn) => { let lst = []; try { lst = fn(m, view) || []; } catch (e) { lst = []; } lst.forEach((a) => { const d = pontoNoRaio(a.w).distanceTo(a.w); if (d < 0.04 && (!m.ext297 || d < m.ext297.d)) m.ext297 = Object.assign({ d }, a); }); });
+          (this.encaixesExternos || []).forEach((fn) => { let lst = []; try { lst = fn(m, view) || []; } catch (e) { lst = []; } lst.forEach((a) => { const d = pontoNoRaio(a.w).distanceTo(a.w); if ((d < 0.04 || (a.dentro && a.dentro(O, D))) && (!m.ext297 || d < m.ext297.d)) m.ext297 = Object.assign({ d }, a); }); });   /* [378ª] dentro(O, D): a mira passa pelo lugar da peça */
           if (m.ext297) { m.malha.position.copy(m.ext297.w); if (m.ext297.q) m.malha.quaternion.copy(m.ext297.q); m.malha.scale.set(1, 1, 1); if (m.peca && m.livre) { m.peca.rotation.copy(m.livre.rot); m.peca.position.set(0, 0, 0); } this._hudDica('🟢 ' + m.ext297.rotulo + ' — aperte E (ou clique) para encaixar'); return; }
           m.snap = null; m.snapPc = null; const rt = eng._pcRuntime && eng._pcRuntime.get(m.pcId);
           const dist = rt ? Math.min(0.9, Math.max(0.3, O.distanceTo(rt.grupo.position) * 0.8)) : 0.55;
           if (m.yaw == null) m.yaw = Math.atan2(-D.x, -D.z);   /* [276ª] peça nova (da bancada): orientação de quando apareceu na mão, fixa daí em diante */
           m.malha.position.copy(O).addScaledVector(D, dist); m.malha.rotation.set(0, m.yaw, 0); m.malha.scale.set(1, 1, 1);
           if (m.peca && m.livre) { m.peca.rotation.copy(m.livre.rot); m.peca.position.copy(m.livre.pos); }
+          if (window.Interacao && Interacao.limiteParede) { const d9 = Interacao.limiteParede(eng, O, D, dist, Interacao.meiaDe(T, m.malha, m.yaw)); if (d9 < dist) m.malha.position.copy(O).addScaledVector(D, d9); }   /* [379ª] não entra na parede */
         }
       } else if (m.tipo === 'pendrive') {
         // [157ª] fantasma onde a mira bate (mesa, chão…); perto (≤ 5 cm do raio) de uma USB livre de um computador: snap na porta (verde)
@@ -1401,10 +1616,11 @@
           if (d < 0.05 && (!alvo || d < alvo.d)) alvo = { obj: o.id, porta: pt.id, d, W, motivo: S().validarCabo(map, m.de, { obj: o.id, porta: pt.id }) };
         }); });
         m.alvo = alvo;
-        const fim = alvo ? alvo.W.clone() : O.clone().addScaledVector(D, Math.max(0.35, Math.min(1.5, O.distanceTo(new T.Vector3(A.x, A.y, A.z)))));
+        let dF = Math.max(0.35, Math.min(1.5, O.distanceTo(new T.Vector3(A.x, A.y, A.z)))); if (!alvo && window.Interacao && Interacao.limiteParede) dF = Interacao.limiteParede(eng, O, D, dF, null);   /* [379ª] a ponta solta do cabo também para na parede */
+        const fim = alvo ? alvo.W.clone() : O.clone().addScaledVector(D, dF);
         const pts = [new T.Vector3(A.x, A.y, A.z), new T.Vector3(A.x + A.nx * 0.05, A.y - 0.02, A.z + A.nz * 0.05), new T.Vector3((A.x + fim.x) / 2, Math.min(A.y, fim.y) - 0.08, (A.z + fim.z) / 2), fim];
         const k = S().CONECTORES[m.conector];
-        if (m.malha) { eng._group.remove(m.malha); m.malha.traverse((x) => { if (x.isMesh) { x.geometry.dispose(); x.material.dispose(); } }); }
+        if (m.malha) { eng._group.remove(m.malha); descartar378(m.malha); }
         const gc = new T.Group(); gc.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 32, k.raio, 6, false), new T.MeshLambertMaterial({ color: k.cor })));
         const pl = plugue(T, m.conector, false), dir = fim.clone().sub(pts[2]).normalize(); pl.position.copy(fim); pl.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), dir.negate()); gc.add(pl);   // o terminal vai na ponta solta
         m.malha = gc; eng._group.add(gc);
@@ -1418,7 +1634,7 @@
       const toast = (s, ty) => { if (window.Utils && Utils.toast) Utils.toast(s, { type: ty || 'ok', duration: 2400 }); };
       if (m.tipo === 'peca') {
         if (!m.snap && m.ext297) { const a = m.ext297; m.origem = null; this.soltar(false); try { a.aplicar(); } catch (e) { console.warn('[297ª] encaixe externo', e); } return; }   /* [297ª] encaixes de outros módulos (ex.: SATA do painel do case de HD) */
-        if (!m.snap) { if (porTeclaE) { if (this._porNaPlacaAvulsa(m)) return; this._largarNoCenario(m); return; } toast('Aproxime a peça de um encaixe verde (≤ 5 cm) para encaixar — ou aperte E para soltá-la no cenário.', 'error'); return; }
+        if (!m.snap) { if (porTeclaE) { if (this._porNaPlacaAvulsa(m)) return; this._largarNoCenario(m); return; } toast('Aponte para o lugar da peça (ponto verde) para encaixar — ou aperte E para soltá-la no cenário.', 'error'); return; }
         const pcId = m.snapPc || m.pcId, o = S().obj(pcId);
         if (o && !S().dadosPC(o).tampaAberta && m.familia !== 'sata' && m.familia !== 'espelho') S().gravarPC(pcId, { tampaAberta: true }, { rebuild: false });
         if (m.familia === 'psu' && m.caboFonte && o) S().paraTodos(pcId, (x) => { x.pc = Object.assign({}, x.pc || {}, { caboFonte: m.caboFonte }); });   // [157ª] religa o cabo que veio junto
@@ -1436,6 +1652,15 @@
       }
     },
     /** [276ª] Pose da peça "livre" na mão = a da peça avulsa no cenário (deitada, base em y = 0, centrada) — a mesma conta de construirPecaAvulsa. */
+    /** [378ª] caixa da peça na pose do encaixe (nas coordenadas do próprio encaixe): serve para o encaixe pegar em qualquer ponto do lugar dela */
+    _caixaNoEncaixe(T, g, familia) {
+      if (familia === 'psu') return new T.Box3(new T.Vector3(-0.075, -0.043, -0.07), new T.Vector3(0.075, 0.043, 0.07));   /* só o corpo: na mão ela leva os chicotes pendurados */
+      const p0 = g.position.clone(), r0 = g.rotation.clone(), b = new T.Box3(), q = new T.Box3(), M = new T.Matrix4(), inv = new T.Matrix4();
+      g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); g.updateMatrixWorld(true); inv.copy(g.matrixWorld).invert();
+      g.traverse((m) => { if (!m.isMesh || !m.geometry) return; if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); b.union(q.copy(m.geometry.boundingBox).applyMatrix4(M.multiplyMatrices(inv, m.matrixWorld))); });
+      g.position.copy(p0); g.rotation.copy(r0); g.updateMatrixWorld(true);
+      return b.isEmpty() ? null : b;
+    },
     _poseLivre(T, g, familia) {
       const rot = new T.Euler(['ram', 'placaMae', 'gpu', 'nic', 'cpu', 'm2', 'cooler'].indexOf(familia) >= 0 ? 0 : familia === 'espelho' ? -Math.PI / 2 : 0, 0, ['ram', 'placaMae', 'gpu', 'nic', 'cpu', 'm2', 'cooler'].indexOf(familia) >= 0 ? -Math.PI / 2 : 0);
       const piv = new T.Group(), r0 = g.rotation.clone(), p0 = g.position.clone(), pai = g.parent; piv.add(g); g.rotation.copy(rot); g.position.set(0, 0, 0); piv.updateMatrixWorld(true);
@@ -1520,7 +1745,7 @@
       const eng = view._engine;
       if (eng && eng._group) {
         const eDeste = (n) => n && n.userData && n.userData.pick && n.userData.pick.ref === obj;
-        eng._group.children.filter((n) => { let a = eDeste(n); if (!a && n.traverse) n.traverse((x) => { if (eDeste(x)) a = true; }); return a; }).forEach((n) => { eng._group.remove(n); n.traverse((x) => { if (x.isMesh) { x.geometry && x.geometry.dispose(); if (x.material && x.material.dispose) x.material.dispose(); } }); });
+        eng._group.children.filter((n) => { let a = eDeste(n); if (!a && n.traverse) n.traverse((x) => { if (eDeste(x)) a = true; }); return a; }).forEach((n) => { eng._group.remove(n); descartar378(n); });
         eng._pickMeshes = (eng._pickMeshes || []).filter((x) => !eDeste(x)); eng.pickables = (eng.pickables || []).filter((p) => p.ref !== obj);
       }
       S().mapas().forEach((mp) => { const i = (mp.objects || []).findIndex((x) => x.id === obj.id); if (i >= 0) mp.objects.splice(i, 1); });
@@ -1537,10 +1762,15 @@
     /** Tecla E (gancho no teclado do 3D, antes da sistemática de rede): pega peça avulsa mirada, retira peça de um PC aberto, ou pega o cabo da porta mirada. */
     teclaE(view) {
       if (this._mao || !view._engine || !view._camera) return false;
-      const eng = view._engine, ray = eng.centerRay(view._camera), hit = eng.pickFromRay(ray.origin, ray.dir);
-      if (!hit || hit.type !== 'object' || !hit.ref) return false;
-      const o = hit.ref, dist = Math.hypot(hit.pos ? hit.pos.x - view._camera.x : 0, hit.pos ? hit.pos.z - view._camera.z : 0);
-      if (dist > 3) return false;
+      if (window.GabineteMexer375 && GabineteMexer375.cuidaDoE(view)) return false;   /* [375ª J] gabinetes: a lista do E (js/pc/gabinete-mexer-375.js) */
+      /* [378ª] pedido: "fazer ligações". O E usava a caixa de cada aparelho (pickFromRay): mirando a porta do teclado por cima das caixas de som, ele
+         pegava o cabo DELAS, e uma parede no caminho não segurava a mira. Agora vale a mesma mira por malha que escreve a dica na tela
+         (Interacao.mira); a caixa só entra quando a mira não toca em nenhum objeto, e nunca através do que está na frente. */
+      const eng = view._engine, ray = eng.centerRay(view._camera), mi = window.Interacao && Interacao.mira ? Interacao.mira(view, 3.2) : null; let o = mi && mi.obj;
+      if (!o) {
+        const hit = eng.pickFromRay(ray.origin, ray.dir); if (!hit || hit.type !== 'object' || !hit.ref || !hit.pos) return false;
+        const d = Math.hypot(hit.pos.x - ray.origin.x, (hit.pos.y || 0) - ray.origin.y, hit.pos.z - ray.origin.z); if (d > 3.2 || (mi && d > mi.dist + 0.4)) return false; o = hit.ref;
+      }
       if (o.tipo === 'pc_peca_mb' && o.peca && o.peca.sub && this.tirarDaPlacaAvulsa(view)) return true;   /* [281ª] E numa peça da placa avulsa: tira só a peça */
       if (PECAS_OBJ[o.tipo]) return this.pegarAvulsa(view, o);
       if (S().classeDe(o.tipo) && S().classeDe(o.tipo) !== 'tomada') return this.trataClique3D(o.tipo, o, { view3d: view, map: view._map, tecla: 'E' });
@@ -1554,6 +1784,7 @@
     },
   };
   PCSim3D._aplicarInterior350 = aplicarInterior350;
+  PCSim3D._fabricaMat378 = fabricaMat;
   PCSim3D._finalizar357 = (engine, obj, g, rt, dim) => finalizar(engine, obj, g, rt, dim);   /* [357ª] o mini PC monta o próprio grupo e registra por aqui */
   window.PCSim3D = PCSim3D;
 

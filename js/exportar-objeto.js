@@ -108,6 +108,7 @@
       return { partes, medidas: { w: mx[0] - mn[0], h: mx[1] - mn[1], d: mx[2] - mn[2] } };
     }
   }
+  const _png365 = new WeakMap();
   function infoMaterial(mat, T) {
     const m = mat || {};
     const cor = m.color && m.color.isColor ? [m.color.r, m.color.g, m.color.b] : (m.uniforms && m.uniforms.cor && m.uniforms.cor.value && m.uniforms.cor.value.isColor ? [m.uniforms.cor.value.r, m.uniforms.cor.value.g, m.uniforms.cor.value.b] : [0.7, 0.7, 0.72]);
@@ -115,10 +116,12 @@
     let textura = null;
     try {
       const img = m.map && m.map.image;
-      if (img && (img.width || img.videoWidth) > 1) {
+      /* [365ª] a textura vira PNG UMA vez por imagem (antes: uma vez por PARTE — 66 codificações de PNG de até 1024² num gabinete) */
+      if (img && typeof img === 'object' && _png365.has(img)) textura = _png365.get(img);
+      else if (img && (img.width || img.videoWidth) > 1) {
         const w = Math.min(1024, img.width || img.videoWidth), h = Math.min(1024, img.height || img.videoHeight);
         const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(img, 0, 0, w, h);
-        textura = c.toDataURL('image/png');
+        textura = c.toDataURL('image/png'); try { _png365.set(img, textura); } catch (e2) { /* ignora */ }
       }
     } catch (e) { textura = null; }   // imagem de outra origem/sem leitura: fica só a cor
     return {
@@ -227,7 +230,7 @@
     });
     alinha();
     const corpo = new Uint8Array(tam); let o = 0; bin.forEach((u) => { corpo.set(u, o); o += u.byteLength; });
-    const g = { asset: { version: '2.0', generator: 'Catalogação de Itens — exportar objeto (322ª)' }, scene: 0, scenes: [{ name: base, nodes: [nodes.length] }],
+    const g = { asset: { version: '2.0', generator: 'Catalogação de Itens — exportar objeto' }, scene: 0, scenes: [{ name: base, nodes: [nodes.length] }],
       nodes: nodes.concat([{ name: base, children: nodes.map((n, i) => i) }]), meshes, materials, accessors, bufferViews,
       buffers: [binario ? { byteLength: tam } : { byteLength: tam, uri: 'data:application/octet-stream;base64,' + u8aB64(corpo) }] };
     if (images.length) { g.images = images; g.textures = textures; g.samplers = samplers; }

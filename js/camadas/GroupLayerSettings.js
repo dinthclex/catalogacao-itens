@@ -29,6 +29,9 @@
       this._el = el; this._st = { mv, id: noId, sel: null, bloco: null, ret: null };
       ['pointerdown', 'click', 'dblclick', 'keydown', 'wheel', 'contextmenu'].forEach((ev) => el.addEventListener(ev, (e) => e.stopPropagation()));
       this.desenhar();
+      /* [368ª] "duplo clique numa aba ou pasta deve selecionar o nome automaticamente na janela de propriedades (como nas camadas)" —
+       *  foca e seleciona o campo Nome ao abrir; Enter confirma (sai do campo, o onchange renomeia). */
+      const ne = el.querySelector('#gls-nome'); if (ne) { try { ne.focus({ preventScroll: true }); ne.select(); } catch (e) { /* ignora */ } }
       return el;
     },
     fechar() { if (this._el) this._el.remove(); this._el = null; this._st = null; },
@@ -115,6 +118,7 @@
       const st = this._st, el = this._el, mv = st.mv, m = mv._map, q = (s) => el.querySelector(s);
       el.querySelectorAll('[data-a="fechar"]').forEach((b) => { b.onclick = () => this.fechar(); });
       this._arrastarJanela(q('.grupoConfig-head'));
+      q('#gls-nome').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } };   /* [368ª] */
       q('#gls-nome').onchange = (e) => this._aplicar(n.tipo === 'aba' ? 'Aba renomeada' : n.formato === 'compacto' ? 'Camadas fundidas renomeadas' : 'Pasta renomeada', () => { n.nome = e.target.value || n.nome; });
       const ex = q('#gls-exibicao'); if (ex) ex.onchange = (e) => this._aplicar('Formato de exibição da pasta', () => { if (e.target.value === 'arvore') { n.exibicao = 'arvore'; n.expandido = true; if (st.mv._camadasPasta === n.id) st.mv._camadasPasta = n.pai && T().no(m, n.pai) && T().no(m, n.pai).tipo !== 'aba' ? n.pai : null; } else delete n.exibicao; });   /* [319ª] */
       const ep = q('[data-a="em-pasta"]'); if (ep) ep.onclick = () => this._aplicar('Camadas fundidas transformadas em pasta', () => { n.formato = 'pasta'; n.expandido = true; });   /* [319ª] */

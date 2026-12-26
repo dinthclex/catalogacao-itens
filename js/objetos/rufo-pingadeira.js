@@ -44,7 +44,7 @@
     ['beiral', 'Pingadeira de beiral / contorno do telhado (testeira)'],
   ];
   const CONTORNOS = [['reto', 'Reto (ao longo da Profundidade)'], ['L', 'Em L (dois lados)'], ['U', 'Em U (três lados)'], ['retangulo', 'Retangular fechado (contorno inteiro)']];
-  const ACABS = [['natural', 'Alumínio natural'], ['galvalume', 'Galvalume / galvanizado'], ['branco', 'Pintado branco'], ['preto', 'Pintado preto'], ['cor', 'Cor do objeto']];
+  const ACABS = [['natural', 'Alumínio natural'], ['galvalume', 'Galvalume / galvanizado'], ['gasto362', 'Chapa galvanizada envelhecida (textura)'], ['branco', 'Pintado branco'], ['preto', 'Pintado preto'], ['cor', 'Cor do objeto']];
   const PAD = { perfil: 'capa-muro', contorno: 'reto', L: 0.15, abaF: 0.05, abaD: 0.05, afast: 0.01, gola: 0.012, cai: 0.03, caiPara: 'duas', incl: 0.3, hv: 0.1, ls: 0.15, la: 0.18, friso: 0.02, esp: 0.0006, acab: 'natural', emenda: 3, prolIni: false, prolFim: false, prolComp: 0.05, tampaIni: false, tampaFim: false, recortes: [] };
   const cfgDe = (o, m) => Object.assign({}, PAD, (m && m.cfg) || {}, (o && o.rufo284) || {});
 
@@ -53,30 +53,35 @@
     const g = cl(num(s.gola, 0.012), 0, 0.06), f = cl(num(s.afast, 0.01), 0, 0.1), e = [];   /* e = [{ p: [x, y], tag }] (tag do trecho que COMEÇA no ponto) */
     const P = (x, y, tag) => e.push({ p: [x, y], tag });
     const al = Math.atan(cl(num(s.incl, 0.3), 0, 3)), ca = Math.cos(al), sa = Math.sin(al);
+    /* [362ª] "As abas laterais de todas as versões devem poder ser colocadas para dentro opcionalmente, como na foto" — a dobra da ponta da aba
+       pode ir PARA DENTRO (volta rente, na direção da parede/do muro: a bainha da foto 'rufo, pingadeira de muro.jpg') em vez da pingadeira a
+       45° para fora. ox = sentido "para fora" daquela aba (±1). */
+    const dentro362 = s.golaPara362 === 'dentro';
+    const GP = (x, y, ox, tag) => { if (dentro362) P(x - ox * g, y, tag); else P(x + ox * g * S45, y - g * S45, tag); };
     switch (s.perfil) {
       case 'externo': case 'interno': {
         const hv = cl(num(s.hv, 0.1), 0.02, 0.5), ls = cl(num(s.ls, 0.15), 0.03, 0.6), fr = s.perfil === 'interno' ? Math.max(0.03, num(s.friso, 0.03)) : cl(num(s.friso, 0.02), 0, 0.1);
-        if (fr > 0.001) P(-fr, hv, 'dentro'); P(0, hv, 'dentro'); P(0, 0, 'topo'); P(ls * ca, -ls * sa, 'fora'); if (g > 0.001) P(ls * ca, -ls * sa - g, null); else e[e.length - 1].tag = null;
+        if (fr > 0.001) P(-fr, hv, 'dentro'); P(0, hv, 'dentro'); P(0, 0, 'topo'); P(ls * ca, -ls * sa, 'fora'); if (g > 0.001) { if (dentro362) P(ls * ca - g, -ls * sa, null); else P(ls * ca, -ls * sa - g, null); } else e[e.length - 1].tag = null;
         break;
       }
       case 'cumeeira': {
         const la = cl(num(s.la, 0.18), 0.03, 0.6), x = la * ca, y = -la * sa;
-        if (g > 0.001) P(-x, y - g, 'dentro'); P(-x, y, 'dentro'); P(0, 0, 'fora'); P(x, y, 'fora'); if (g > 0.001) P(x, y - g, null); else e[e.length - 1].tag = null;
+        if (g > 0.001) P(dentro362 ? -x + g : -x, dentro362 ? y : y - g, 'dentro'); P(-x, y, 'dentro'); P(0, 0, 'fora'); P(x, y, 'fora'); if (g > 0.001) P(dentro362 ? x - g : x, dentro362 ? y : y - g, null); else e[e.length - 1].tag = null;
         break;
       }
       case 'beiral': {
         const ls = cl(num(s.ls, 0.1), 0.03, 0.6), av = cl(num(s.abaF, 0.08), 0.01, 0.4);
-        P(-ls * ca, ls * sa, 'topo'); P(f, 0, 'fora'); P(f, -av, 'fora'); if (g > 0.001) P(f + g * S45, -av - g * S45, null); else e[e.length - 1].tag = null;
+        P(-ls * ca, ls * sa, 'topo'); P(f, 0, 'fora'); P(f, -av, 'fora'); if (g > 0.001) GP(f, -av, 1, null); else e[e.length - 1].tag = null;
         break;
       }
       default: {   /* capa de muro / platibanda */
         const L = cl(num(s.L, 0.15), 0.04, 1.5), xo = L / 2 + f, xi = -xo, c = cl(num(s.cai, 0.03), 0, 0.3), plat = s.perfil === 'platibanda';
         const aF = cl(num(s.abaF, 0.05), 0.01, 0.4), aD = plat ? cl(num(s.abaD, 0.02), 0.005, 0.4) : cl(num(s.abaD, 0.05), 0.01, 0.4), para = s.caiPara || (plat ? 'dentro' : 'duas');
         const yi = para === 'fora' ? 2 * xo * c : 0, yo = para === 'dentro' ? 2 * xo * c : 0;
-        if (!plat && g > 0.001) P(xi - g * S45, yi - aD - g * S45, 'dentro');
+        if (!plat && g > 0.001) { if (dentro362) P(xi + g, yi - aD, 'dentro'); else P(xi - g * S45, yi - aD - g * S45, 'dentro'); }
         P(xi, yi - aD, 'dentro'); P(xi, yi, 'topo');
         if (para === 'duas') P(0, xo * c, 'topo');
-        P(xo, yo, 'fora'); P(xo, yo - aF, 'fora'); if (g > 0.001) P(xo + g * S45, yo - aF - g * S45, null); else e[e.length - 1].tag = null;
+        P(xo, yo, 'fora'); P(xo, yo - aF, 'fora'); if (g > 0.001) GP(xo, yo - aF, 1, null); else e[e.length - 1].tag = null;
       }
     }
     const ymin = Math.min(...e.map((q) => q.p[1])), ymax = Math.max(...e.map((q) => q.p[1])), xmin = Math.min(...e.map((q) => q.p[0])), xmax = Math.max(...e.map((q) => q.p[0]));
@@ -140,6 +145,7 @@
     if (s.acab === 'branco') return K.pintado('#eef0f1');
     if (s.acab === 'preto') return K.pintado('#23262a');
     if (s.acab === 'galvalume') return K.metal(0xa9aeb2, 0.45);
+    if (s.acab === 'gasto362') { try { const B = window.BibliotecaMateriais, eng = (window.View3D && View3D._engine) || window.__engineEstudio362; if (B && B.MAT.galv_gasto362 && eng) return B.materialDe(eng, B.MAT.galv_gasto362, {}, null); } catch (e) { /* ignora */ } return K.metal(0x9ea3a3, 0.6); }
     return K.metal(0xd4d8dc, 0.32);
   }
 
@@ -202,6 +208,7 @@
     externo: { rotulo: 'Rufo externo de encosto (corte ≈ 28) — 10 cm na parede, 15 cm sobre a telha', w: 0.18, d: 3, h: 0.12, cfg: { perfil: 'externo', hv: 0.1, ls: 0.15, incl: 0 } },
     interno: { rotulo: 'Rufo interno embutido (corte ≈ 33) — friso de 3 cm na alvenaria', w: 0.2, d: 3, h: 0.16, cfg: { perfil: 'interno', hv: 0.13, ls: 0.15, friso: 0.03, incl: 0 } },
     cumeeira: { rotulo: 'Rufo capa de cumeeira (corte ≈ 40) — abas de 18 cm, telhado 30 %', w: 0.36, d: 3, h: 0.07, cfg: { perfil: 'cumeeira', la: 0.18, incl: 0.3 } },
+    muro362: { rotulo: 'Capa de muro galvanizada 30 cm — abas rentes com bainha para dentro, chapa envelhecida', info: 'Topo quase plano, abas de 6 cm encostadas no muro com a dobra voltada para dentro (bainha), chapa galvanizada com o aspecto gasto do tempo.', w: 0.32, d: 3, h: 0.08, cfg: { perfil: 'capa-muro', L: 0.3, abaF: 0.06, abaD: 0.06, afast: 0.004, cai: 0.01, caiPara: 'duas', gola: 0.012, golaPara362: 'dentro', acab: 'gasto362' } },
     beiral: { rotulo: 'Pingadeira de beiral — contorno retangular do telhado 6 × 8 m (testeira 8 cm)', w: 6, d: 8, h: 0.1, cfg: { perfil: 'beiral', contorno: 'retangulo', ls: 0.1, abaF: 0.08, incl: 0.3, prolComp: 0.05 } },
   };
   Object.keys(MODELOS).forEach((k) => { MODELOS[k].build = construir; });
@@ -230,7 +237,8 @@
       if (p === 'cumeeira') h += campo('Aba de cada lado (cm)', 'rf-la', cm(num(s.la, 0.18)), ' min="3" max="60"');
       if (p === 'beiral') h += campo('Sobre o telhado (cm)', 'rf-ls', cm(num(s.ls, 0.1)), ' min="3" max="60"') + campo('Testeira / aba vertical (cm)', 'rf-af', cm(num(s.abaF, 0.08)), ' min="1" max="40"');
       if (!muro) h += campo('Inclinação do telhado (%)', 'rf-incl', +(num(s.incl, 0.3) * 100).toFixed(1), ' min="0" max="300" step="1"', 'Telha cerâmica ≈ 30–35 %; fibrocimento/metálica ≈ 10–15 %; 0 = encontro lateral (sem inclinação na seção)');
-      h += campo('Pingadeira — dobra (cm)', 'rf-gola', cm(num(s.gola, 0.012)), ' min="0" max="6" step="0.1"', 'Dobra a 45° para fora na ponta da aba: a gota cai longe da parede (0 = sem)')
+      h += campo('Pingadeira — dobra (cm)', 'rf-gola', cm(num(s.gola, 0.012)), ' min="0" max="6" step="0.1"', 'Dobra na ponta da aba (0 = sem)')
+        + sel('rf-gpara', 'Dobra das abas', [['fora', 'Para fora, a 45° (pingadeira: a gota cai longe da parede)'], ['dentro', 'Para dentro (bainha rente, voltada para a parede)']], s.golaPara362 === 'dentro' ? 'dentro' : 'fora', 'Vale para as abas de todos os perfis')
         + (muro || p === 'beiral' ? campo('Afastamento da parede (cm)', 'rf-afs', cm(num(s.afast, 0.01)), ' min="0" max="10" step="0.1"') : '')
         + campo('Espessura da chapa (mm)', 'rf-esp', +(num(s.esp, 0.0006) * 1000).toFixed(2), ' min="0.3" max="5" step="0.05"', 'Alumínio/galvanizado: 0,5–0,65 mm')
         + sel('rf-acab', 'Acabamento', ACABS, s.acab) + campo('Emendas a cada (m)', 'rf-em', num(s.emenda, 3), ' min="0" max="12" step="0.5"', 'Barras de 2, 3 ou 6 m, transpasse de 5 cm (0 = peça inteira, sem emendas)');
@@ -248,7 +256,7 @@
       const nm = (id, f) => box.querySelector('#' + id)?.addEventListener('change', (e) => { const v = parseFloat(String(e.target.value).replace(',', '.')); if (Number.isFinite(v)) up(f(v), true); });
       const sl = (id, k) => box.querySelector('#' + id)?.addEventListener('change', (e) => up({ [k]: e.target.value }, true));
       const ck = (id, k) => box.querySelector('#' + id)?.addEventListener('change', (e) => up({ [k]: e.target.checked }, true));
-      sl('rf-perfil', 'perfil'); sl('rf-para', 'caiPara'); sl('rf-acab', 'acab');
+      sl('rf-perfil', 'perfil'); sl('rf-para', 'caiPara'); sl('rf-acab', 'acab'); sl('rf-gpara', 'golaPara362');
       box.querySelector('#rf-cont')?.addEventListener('change', (e) => { const v = e.target.value, o = vivo(), patch = { contorno: v }; up(patch, false); if (v !== 'reto' && num(o.largura, 0) < 0.5) salvar({ largura: Math.max(1, num(o.profundidade, 3)) }); reabrir(); });
       nm('rf-L', (v) => ({ L: cl(v / 100, 0.04, 1.5) })); nm('rf-af', (v) => ({ abaF: cl(v / 100, 0.01, 0.4) })); nm('rf-ad', (v) => ({ abaD: cl(v / 100, 0.005, 0.4) })); nm('rf-cai', (v) => ({ cai: cl(v / 100, 0, 0.3) }));
       nm('rf-hv', (v) => ({ hv: cl(v / 100, 0.02, 0.5) })); nm('rf-ls', (v) => ({ ls: cl(v / 100, 0.03, 0.6) })); nm('rf-fr', (v) => ({ friso: cl(v / 100, 0, 0.1) })); nm('rf-la', (v) => ({ la: cl(v / 100, 0.03, 0.6) }));

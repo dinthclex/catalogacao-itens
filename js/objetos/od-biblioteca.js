@@ -135,13 +135,13 @@
     rotunda: { rot: 'Biblioteca — rotunda (sala circular com cúpula, galeria e balcão central)', W: 34, D: 40, H: 22, dentro: (p) => (Math.hypot(p.x, p.z) < 15.0 || (Math.abs(p.x) < 1.6 && p.z > 14 && p.z < 16)) && p.y < 20,
       build(P, c) {
         const K = c.K, T = P.T, ped = K.pintado(0xe6dcc6), ped2 = K.pintado(0xcdbf9f), R = 15.4, H = 11;
-        P.cil(R + 0.6, R + 0.6, 0.12, 0, 0.06, 0, ped2, { seg: 64 });
+        P.cil(R + 0.6, R + 0.6, 0.1, 0, 0.05, 0, ped2, { seg: 64 });   /* [367ª] topo a 0,10 m: o piso de madeira do interior (0,10–0,12) não briga mais com a base (z-fighting) */
         const gv = 1.3 / R, pedD = ped.clone(); pedD.side = T.DoubleSide;   /* tambor com o vão da porta em +z (θ = 0) e verga acima dela */
         [[R, ped], [R - 0.5, pedD]].forEach(([rr, mt]) => { P.add(new T.CylinderGeometry(rr, rr, H, 64, 1, true, gv, TAU - 2 * gv), mt, 0, H / 2, 0); P.add(new T.CylinderGeometry(rr, rr, H - 4.3, 4, 1, true, -gv, 2 * gv), mt, 0, 4.3 + (H - 4.3) / 2, 0); });
         for (let k = 0; k < 24; k++) { const a = (k + 0.5) * TAU / 24; P.caixa(1.3, 2.6, 0.12, Math.sin(a) * (R + 0.04), 8.4, Math.cos(a) * (R + 0.04), K.vidro(0x8fb3c9, 0.6), { ry: a }); P.caixa(0.5, H, 0.4, Math.sin(a + TAU / 48) * (R + 0.15), H / 2, Math.cos(a + TAU / 48) * (R + 0.15), ped2, { ry: a }); }
         P.cil(R + 0.5, R + 0.5, 0.7, 0, H + 0.35, 0, ped2, { seg: 64 });
         P.esfera(R, 0, H + 0.7, 0, K.pintado(0x6f9f8c), { seg: 48, segV: 16, thetaL: Math.PI / 2, sy: 0.6 });
-        P.cil(2.2, 2.2, 1.8, 0, H + 0.7 + R * 0.6 - 0.3, 0, K.vidro(0xcfe8f5, 0.4), { seg: 20 }); P.esfera(2.4, 0, H + 0.7 + R * 0.6 + 0.6, 0, K.pintado(0x6f9f8c), { seg: 20, segV: 6, thetaL: Math.PI / 2, sy: 0.5 });
+        P.cil(2.2, 2.2, 1.8, 0, H + 0.7 + R * 0.6 - 0.3, 0, K.vidro(0xcfe8f5, 0.4), { seg: 20 }); P.esfera(2.4, 0, H + 0.7 + R * 0.6 + 0.6, 0, K.pintado(0x6f9f8c), { seg: 20, segV: 6, thetaL: Math.PI / 2, sy: 0.5 }); P.cil(2.4, 2.4, 0.1, 0, H + 0.7 + R * 0.6 + 0.56, 0, K.pintado(0x6f9f8c), { seg: 20 });   /* [378ª] beiral fechado por baixo */
         /* pórtico de entrada (+z) */
         P.caixa(8, 0.5, 4.6, 0, 0.25, R + 2.0, ped2); for (let i = 0; i < 4; i++) { const x = -3 + i * 2; P.cil(0.32, 0.36, 6.4, x, 0.5 + 3.2, R + 3.6, ped, { seg: 16 }); } P.caixa(8.2, 0.9, 4.8, 0, 7.35, R + 2.0, ped2);
         const tri = new T.Shape(); tri.moveTo(-4.2, 0); tri.lineTo(4.2, 0); tri.lineTo(0, 1.8); tri.closePath(); P.extrudar(tri, 0.6, 0, 7.8, R + 4.0, ped2);
@@ -163,10 +163,30 @@
   /* ═════════════════════════════ interior ═════════════════════════════ */
   function texLombada(eng) { if (texLombada.t) return texLombada.t; const T = eng.THREE, cv = document.createElement('canvas'); cv.width = 32; cv.height = 128; const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 32, 128); g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(0, 12, 32, 4); g.fillRect(0, 112, 32, 4); g.fillStyle = 'rgba(255,240,200,.85)'; g.fillRect(6, 30, 20, 26); g.fillStyle = 'rgba(0,0,0,.3)'; for (let i = 0; i < 3; i++) g.fillRect(9, 35 + i * 7, 14, 2); const t = new T.CanvasTexture(cv); if (T.SRGBColorSpace) t.colorSpace = T.SRGBColorSpace; return (texLombada.t = t); }
   function texClasse(eng, cl) { const T = eng.THREE, cv = document.createElement('canvas'); cv.width = 256; cv.height = 48; const g = cv.getContext('2d'); g.fillStyle = '#1f2937'; g.fillRect(0, 0, 256, 48); g.fillStyle = '#fbbf24'; g.font = 'bold 22px system-ui'; g.textBaseline = 'middle'; g.fillText(CLASSES[cl].slice(0, 22), 8, 24); const t = new T.CanvasTexture(cv); if (T.SRGBColorSpace) t.colorSpace = T.SRGBColorSpace; return t; }
+  /** [367ª] "Assa" um grupo estático: junta todas as malhas simples (inclusive as de P.sub — mesas, cadeiras, balcão) numa malha por material.
+   *  Ficam de fora: InstancedMesh (livros), partes móveis (odMovel), malhas com userData próprio (pick, robô…), multimaterial e skinned. */
+  function assar367(T, raiz) {
+    const J = window.ObjDet && ObjDet.juntar; if (!J) return 0; raiz.updateMatrixWorld(true);
+    const inv = new T.Matrix4().copy(raiz.matrixWorld).invert(), baldes = new Map(), OK = { tinta: 1, odLampada: 1 };
+    const vai = (o) => { o.children.slice().forEach((c) => {
+      if (c.userData && c.userData.odMovel) return;
+      if (c.isMesh && !c.isInstancedMesh && !c.isSkinnedMesh && !Array.isArray(c.material) && c.geometry && c.geometry.attributes.position && !c.morphTargetInfluences && Object.keys(c.userData || {}).every((k) => OK[k])) {
+        const ch = c.material.uuid + (c.userData.odLampada ? '|L' : ''); let b = baldes.get(ch); if (!b) baldes.set(ch, (b = { mat: c.material, lamp: !!c.userData.odLampada, tinta: !!c.userData.tinta, itens: [], malhas: [] }));
+        b.itens.push({ geo: c.geometry, m: new T.Matrix4().multiplyMatrices(inv, c.matrixWorld) }); b.malhas.push(c);
+      }
+      vai(c);
+    }); };
+    vai(raiz); let n = 0;
+    baldes.forEach((b) => { if (b.malhas.length < 2) return; b.malhas.forEach((m) => m.parent && m.parent.remove(m)); const geo = J(T, b.itens); if (!geo) return; const m = new T.Mesh(geo, b.mat); m.castShadow = !b.lamp; m.receiveShadow = true; if (b.tinta) m.userData.tinta = true; if (b.lamp) m.userData.odLampada = true; raiz.add(m); n += b.malhas.length; });
+    const limpar = (o) => { o.children.slice().forEach((c) => { limpar(c); if (!c.isMesh && !c.isLight && !c.children.length && !(c.userData && c.userData.odMovel)) o.remove(c); }); }; limpar(raiz);
+    return n;
+  }
   function construirInterior(R) {
     const eng = R.eng, T = eng.THREE, K = OD.kit(eng, false), L = R.L, g = new T.Group(); g.name = 'bibliotecaTex:interior'; R.g.add(g);
     const zonas = [], porNome = new Map(), mats = [], geos = [], TIT = titulos(), nT = TIT.length || 1;
-    const zona = (nome) => { if (porNome.has(nome)) return porNome.get(nome); const gz = new T.Group(); gz.name = 'bibliotecaTex:zona:' + nome; g.add(gz); const z = { nome, g: gz, P: new OD.Pecas(T, K), est: [] }; porNome.set(nome, z); zonas.push(z); return z; };
+    /* [367ª] rotunda (sala única de 30 m, sempre inteira dentro da distância de renderização): todas as zonas usam UM só conjunto de peças estáticas, mesclado por material ("assado") — de ~250 para ~10 chamadas de desenho; os livros continuam em InstancedMesh por zona */
+    const Pcomum = R.mid === 'rotunda' ? new OD.Pecas(T, K) : null;
+    const zona = (nome) => { if (porNome.has(nome)) return porNome.get(nome); const gz = new T.Group(); gz.name = 'bibliotecaTex:zona:' + nome; g.add(gz); const z = { nome, g: gz, P: Pcomum || new OD.Pecas(T, K), est: [] }; porNome.set(nome, z); zonas.push(z); return z; };
     const mad = K.madeira(R.mid === 'moderna' ? 0xc8a77a : 0x6b3f1f), madC = K.madeira(0x8a5a33), ferro = K.metal(0x2f3640), verde = K.pintado(0x1f5f3a), lum = K.emissor(0xfff1c8, 1.4), lumV = K.emissor(0x9ee6a8, 0.9);
     /* estantes: caixa de madeira + prateleiras; cada prateleira guarda um título (ordem CDD) */
     L.E.forEach((e) => {
@@ -180,7 +200,8 @@
     /* plaquinhas de classe (uma textura por classe usada) */
     const plq = new Map(); L.E.forEach((e) => { const t0 = TIT[e.titulos[0]]; if (!t0) return; const cl = classeDe(t0.cdd); if (!plq.has(cl)) { const tx = texClasse(eng, cl), mt = new T.MeshBasicMaterial({ map: tx }); mats.push(mt); plq.set(cl, mt); } const pz = zona(e.grupo).P, [px, pz2] = rot(e, 0, e.prof / 2 + 0.03); pz.add(new T.PlaneGeometry(0.62, 0.12), plq.get(cl), px, e.y + e.h - 0.05, pz2, { ry: e.ry }); });
     /* livros: InstancedMesh por zona (BookEntity: instanceId → título, estante, prateleira) */
-    const geoL = new T.BoxGeometry(1, 1, 1); geos.push(geoL); const matL = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.78, map: texLombada(eng) }); mats.push(matL);
+    const geoL = new T.BoxGeometry(1, 1, 1); { const ix = geoL.index.array, nv = []; for (let f = 0; f < 6; f++) if (f !== 3 && f !== 5) for (let i = 0; i < 6; i++) nv.push(ix[f * 6 + i]); geoL.setIndex(nv); geoL.clearGroups(); }   /* [367ª] livro sem as faces de baixo e de trás (nunca vistas na prateleira): 12 → 8 triângulos por livro */
+    geos.push(geoL); const matL = new T.MeshLambertMaterial({ color: 0xffffff, map: texLombada(eng) });   /* [367ª] Lambert: bem mais leve por pixel que o Standard, com aparência igual na lombada fosca */ mats.push(matL);
     const r = rnd(R.semente), m4 = new T.Matrix4(), q = new T.Quaternion(), ey = new T.Vector3(0, 1, 0), pv = new T.Vector3(), sv = new T.Vector3(), cor = new T.Color(); let total = 0;
     R.livrosMalhas = [];
     zonas.forEach((z) => {
@@ -202,14 +223,14 @@
     /* mesas e luminárias */
     L.M.forEach((m) => { const P = zona(m.zona).P;
       P.sub(m.x, R.L.yP || 0.1, m.z, { ry: m.ry }, (Q) => {
-        if (m.tipo === 'longa') { Q.caixa(m.w, 0.06, m.d, 0, 0.76, 0, madC); for (let i = 0; i <= Math.round(m.w / 2.2); i++) Q.caixa(0.08, 0.73, m.d - 0.2, -m.w / 2 + 0.2 + (m.w - 0.4) * i / Math.round(m.w / 2.2), 0.365, 0, mad); const n = Math.round(m.w / 1.3); for (let i = 0; i < n; i++) { const x = -m.w / 2 + m.w * (i + 0.5) / n; Q.cil(0.012, 0.012, 0.3, x, 0.94, 0, ferro, { seg: 6 }); Q.cil(0.05, 0.12, 0.1, x, 1.1, 0, verde, { seg: 12 }); Q.cil(0.04, 0.04, 0.02, x, 1.06, 0, lumV, { seg: 10 }); [-1, 1].forEach((sg) => { Q.caixa(0.42, 0.04, 0.42, x, 0.45, sg * (m.d / 2 + 0.3), mad); Q.caixa(0.42, 0.45, 0.04, x, 0.68, sg * (m.d / 2 + 0.5), mad); }); } }
-        else if (m.tipo === 'radial') { Q.caixa(m.w, 0.05, m.d, 0, 0.76, 0, madC); Q.caixa(0.08, 0.3, m.d, 0, 0.95, 0, mad); Q.caixa(m.w - 0.1, 0.74, 0.1, 0, 0.37, -m.d / 2 + 0.1, mad); Q.caixa(m.w - 0.1, 0.74, 0.1, 0, 0.37, m.d / 2 - 0.1, mad); for (let i = 0; i < 5; i++) [-1, 1].forEach((sg) => { const zz = -m.d / 2 + m.d * (i + 0.5) / 5; Q.caixa(0.42, 0.04, 0.42, sg * 0.75, 0.45, zz, mad); Q.caixa(0.04, 0.45, 0.42, sg * 0.95, 0.68, zz, mad); }); for (let i = 0; i < 3; i++) Q.cil(0.04, 0.04, 0.02, 0, 1.11, -m.d / 2 + m.d * (i + 0.5) / 3, lumV, { seg: 10 }); }
+        if (m.tipo === 'longa') { Q.caixa(m.w, 0.06, m.d, 0, 0.76, 0, madC); for (let i = 0; i <= Math.round(m.w / 2.2); i++) Q.caixa(0.08, 0.73, m.d - 0.2, -m.w / 2 + 0.2 + (m.w - 0.4) * i / Math.round(m.w / 2.2), 0.365, 0, mad); const n = Math.round(m.w / 1.3); for (let i = 0; i < n; i++) { const x = -m.w / 2 + m.w * (i + 0.5) / n; Q.cil(0.012, 0.012, 0.3, x, 0.94, 0, ferro, { seg: 6 }); Q.cil(0.05, 0.12, 0.1, x, 1.1, 0, verde, { seg: 12 }); Q.cil(0.04, 0.04, 0.02, x, 1.06, 0, lumV, { seg: 10 }); [-1, 1].forEach((sg) => { Q.caixa(0.42, 0.04, 0.42, x, 0.45, sg * (m.d / 2 + 0.3), mad); Q.caixa(0.42, 0.45, 0.04, x, 0.68, sg * (m.d / 2 + 0.49), mad); [-0.18, 0.18].forEach((dx) => Q.caixa(0.035, 0.44, 0.38, x + dx, 0.22, sg * (m.d / 2 + 0.3), mad, { semArred: true })); });   /* [378ª] pés das cadeiras (eram só assento e encosto, no ar) */ } }
+        else if (m.tipo === 'radial') { Q.caixa(m.w, 0.05, m.d, 0, 0.76, 0, madC); Q.caixa(0.08, 0.3, m.d, 0, 0.95, 0, mad); Q.caixa(m.w - 0.1, 0.74, 0.1, 0, 0.37, -m.d / 2 + 0.1, mad); Q.caixa(m.w - 0.1, 0.74, 0.1, 0, 0.37, m.d / 2 - 0.1, mad); for (let i = 0; i < 5; i++) [-1, 1].forEach((sg) => { const zz = -m.d / 2 + m.d * (i + 0.5) / 5; Q.caixa(0.42, 0.04, 0.42, sg * 0.75, 0.45, zz, mad); Q.caixa(0.04, 0.45, 0.42, sg * 0.94, 0.68, zz, mad); [-0.18, 0.18].forEach((dz) => Q.caixa(0.38, 0.44, 0.035, sg * 0.75, 0.22, zz + dz, mad, { semArred: true })); }); for (let i = 0; i < 3; i++) Q.cil(0.04, 0.04, 0.02, 0, 1.11, -m.d / 2 + m.d * (i + 0.5) / 3, lumV, { seg: 10 }); }
         else { Q.cil(m.w / 2, m.w / 2, 0.05, 0, 0.74, 0, K.pintado(0xf8fafc), { seg: 24 }); Q.cil(0.05, 0.05, 0.72, 0, 0.36, 0, ac(K), { seg: 8 }); for (let i = 0; i < 4; i++) { const a = i * TAU / 4; Q.cil(0.22, 0.22, 0.45, Math.sin(a) * 1.0, 0.225, Math.cos(a) * 1.0, K.pintado([0xf97316, 0x22c55e, 0x3b82f6, 0xeab308][i]), { seg: 14 }); } }
       }); });
     /* estrutura: piso, colunas, abóbadas, galerias, escadas, balcão */
     const ze = zona('estrutura'), P = ze.P, yP = R.L.yP || 0.1;
     const degraus = (x, z0, z1, ya, yb, w) => { const n = Math.max(2, Math.round((yb - ya) / 0.18)); for (let k = 0; k < n; k++) { const t = (k + 0.5) / n, z = z0 + (z1 - z0) * t, h = (yb - ya) / n * (k + 1); P.caixa(w, h, Math.abs(z1 - z0) / n + 0.02, x, ya + h / 2, z, madC); } };
-    const parapeito = (x0, z0, x1, z1, y) => { const l = Math.hypot(x1 - x0, z1 - z0), a = Math.atan2(-(z1 - z0), x1 - x0); P.caixa(l, 0.06, 0.08, (x0 + x1) / 2, y + 1.0, (z0 + z1) / 2, ferro, { ry: a }); P.caixa(l, 0.04, 0.04, (x0 + x1) / 2, y + 0.12, (z0 + z1) / 2, ferro, { ry: a }); const n = Math.max(1, Math.round(l / 0.15)); for (let i = 0; i <= n; i++) { const t = i / n; P.caixa(0.02, 0.9, 0.02, x0 + (x1 - x0) * t, y + 0.55, z0 + (z1 - z0) * t, ferro); } };
+    const parapeito = (x0, z0, x1, z1, y) => { const l = Math.hypot(x1 - x0, z1 - z0), a = Math.atan2(-(z1 - z0), x1 - x0); P.caixa(l, 0.06, 0.08, (x0 + x1) / 2, y + 1.0, (z0 + z1) / 2, ferro, { ry: a }); P.caixa(l, 0.04, 0.04, (x0 + x1) / 2, y + 0.12, (z0 + z1) / 2, ferro, { ry: a }); const n = Math.max(1, Math.round(l / 0.15)); for (let i = 0; i <= n; i++) { const t = i / n, m = i === 0 || i === n || i % 12 === 0; P.caixa(m ? 0.035 : 0.02, m ? 1.0 : 0.9, m ? 0.035 : 0.02, x0 + (x1 - x0) * t, y + (m ? 0.5 : 0.55), z0 + (z1 - z0) * t, ferro); } };   /* [378ª] montantes até o piso: o guarda-corpo pairava 10 cm acima dele */
     if (R.mid === 'classica') {
       P.caixa(43.4, 0.02, 17.4, 0, 0.11, 0, K.madeira(0x9a6b3f));
       for (let i = 0; i < 9; i++) { const x = -18 + i * 4.5; P.cil(0.13, 0.16, 9.1, x, 0.1 + 4.55, 0, ferro, { seg: 12 }); P.cil(0.26, 0.16, 0.35, x, 9.1, 0, ferro, { seg: 12 }); P.cil(0.3, 0.3, 0.3, x, 0.25, 0, K.pintado(0xbfb39a), { seg: 12 }); [-1, 1].forEach((sg) => P.toro(4.375, 0.07, x, 9.2, sg * 4.375, ferro, { arco: Math.PI, ry: Math.PI / 2, segT: 6, seg: 20 })); }
@@ -219,7 +240,7 @@
       P.caixa(1.6, 0.12, 4.55, 20.7, 2.94, -5.9, madC); P.caixa(1.6, 0.12, 4.55, -20.7, 2.94, 5.9, madC);
       const dg = (x, z0, z1) => { const n = 17; for (let k = 0; k < n; k++) { const t = (k + 0.5) / n, zz = z0 + (z1 - z0) * t, h = 2.9 / n * (k + 1); P.caixa(1.3, h, Math.abs(z1 - z0) / n + 0.02, x, 0.1 + h / 2, zz, madC); } };
       dg(20.55, 3.0, -3.6); dg(-20.55, -3.0, 3.6);
-      for (let i = 0; i < 9; i++) [-1, 1].forEach((sg) => { const x = -18 + i * 4.5; P.cil(0.06, 0.06, 0.6, x, 8.5, sg * 4.375, ferro, { seg: 6 }); P.cil(0.35, 0.2, 0.25, x, 8.1, sg * 4.375, lum, { seg: 12 }); });
+      for (let i = 0; i < 9; i++) [-1, 1].forEach((sg) => { const x = -18 + i * 4.5; P.cil(0.03, 0.03, 5.36, x, 8.2 + 2.68, sg * 4.375, ferro, { seg: 6 });   /* [378ª] a haste vai até a abóbada (as luminárias pairavam 5 m abaixo dela) */ P.cil(0.35, 0.2, 0.25, x, 8.1, sg * 4.375, lum, { seg: 12 }); });
     } else if (R.mid === 'rotunda') {
       P.cil(14.8, 14.8, 0.02, 0, 0.11, 0, K.madeira(0x9a6b3f), { seg: 64 });
       const cup = K.pintado(0x9fb7c9).clone(); cup.side = T.DoubleSide; mats.push(cup); P.add(new T.SphereGeometry(14.8, 48, 14, 0, TAU, 0.16, Math.PI / 2 - 0.16), cup, 0, 11, 0, { sy: 0.6 });
@@ -236,18 +257,18 @@
       [3.4, 6.4].forEach((y) => P.caixa(0.85, 0.08, 0.95, -12.9, y - 0.04, 0, madC));   /* pontes entre a galeria e a escada */
       for (let k = 0; k < 16; k++) { const a = (k + 0.5) * TAU / 16; P.cil(0.08, 0.08, 3.3, Math.sin(a) * 13.4, 1.75, Math.cos(a) * 13.4, ferro, { seg: 8 }); }
       degraus(0, -7.5, -13.3, 0.1, 3.4, 1.2); [-0.65, 0.65].forEach((x) => { const n = 12; for (let i = 0; i <= n; i++) { const t = i / n; P.caixa(0.03, 0.9, 0.03, x, 0.1 + 3.3 * t + 0.55, -7.5 - 5.8 * t, ferro); } P.caixa(0.06, 0.06, Math.hypot(5.8, 3.3), x, 0.1 + 1.65 + 1.0, -10.4, ferro, { rx: Math.atan2(3.3, 5.8) }); });
-      for (let k = 0; k < 8; k++) { const a = k * TAU / 8; P.cil(0.05, 0.05, 2.5, Math.sin(a) * 9, 9.3, Math.cos(a) * 9, ferro, { seg: 6 }); P.cil(0.6, 0.3, 0.3, Math.sin(a) * 9, 7.9, Math.cos(a) * 9, lum, { seg: 14 }); }
+      for (let k = 0; k < 8; k++) { const a = k * TAU / 8; P.cil(0.03, 0.03, 9.98, Math.sin(a) * 9, 8.05 + 4.99, Math.cos(a) * 9, ferro, { seg: 6 });   /* [378ª] a haste vai até a cúpula */ P.cil(0.6, 0.3, 0.3, Math.sin(a) * 9, 7.9, Math.cos(a) * 9, lum, { seg: 14 }); }
     } else {
       P.caixa(39.5, 0.02, 29.5, 0, 0.06, 0, K.pintado(0x94a3b8)); P.caixa(39.5, 0.2, 3.15, 0, 4.1, -14.75 + 1.575, K.pintado(0xe2e8f0));
       const vg = K.vidro(0xcfe8f5, 0.35); P.caixa(37.65, 1.0, 0.04, -0.93, 4.7, -11.6, vg); P.caixa(37.65, 0.05, 0.08, -0.93, 5.22, -11.6, K.metal(0x94a3b8));
       const n = 23; for (let k = 0; k < n; k++) { const t = (k + 0.5) / n, zz = -1.6 - 10 * t, h = 4.15 / n * (k + 1); P.caixa(1.4, 0.08, 10 / n + 0.02, 18.6, 0.05 + h - 0.04, zz, K.pintado(0xe2e8f0)); } P.caixa(0.04, 1.0, 10.4, 17.85, 2.6, -6.6, vg, { rx: Math.atan2(4.15, 10) });
-      for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) P.caixa(2.4, 0.06, 0.4, -15 + i * 6, 8.7, -10 + j * 7, lum);
+      for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) P.caixa(2.4, 0.06, 0.4, -15 + i * 6, 8.975, -10 + j * 7, lum);
       [[-14, 10, 0xf97316], [-15.6, 11.6, 0x22c55e], [-12.4, 12, 0x3b82f6]].forEach(([x, z, c2]) => P.cil(0.4, 0.45, 0.4, x, 0.25, z, K.tecido(c2), { seg: 16 })); P.caixa(3, 0.9, 0.4, -14, 0.45, 13.6, mad);
       P.caixa(0.5, 1.4, 0.4, -2.5, 0.7, 11.5, K.pintado(0x1e293b)); P.caixa(0.36, 0.26, 0.02, -2.5, 1.25, 11.71, K.tela(0x38bdf8));
     }
-    const b = L.balcao; if (b.tipo === 'anel') { for (let k = 0; k < 20; k++) { const a0 = 0.45 + k * (TAU - 0.9) / 20, a1 = 0.45 + (k + 1) * (TAU - 0.9) / 20, am = (a0 + a1) / 2; P.caixa(2 * b.r * Math.sin((a1 - a0) / 2) + 0.04, 1.05, 0.5, Math.sin(am) * b.r, yP + 0.52, Math.cos(am) * b.r, madC, { ry: am }); } P.caixa(1.2, 0.5, 0.6, 0.8, yP + 1.3, -0.6, K.pintado(0x1f2937)); }
+    const b = L.balcao; if (b.tipo === 'anel') { for (let k = 0; k < 20; k++) { const a0 = 0.45 + k * (TAU - 0.9) / 20, a1 = 0.45 + (k + 1) * (TAU - 0.9) / 20, am = (a0 + a1) / 2; P.caixa(2 * b.r * Math.sin((a1 - a0) / 2) + 0.04, 1.05, 0.5, Math.sin(am) * b.r, yP + 0.52, Math.cos(am) * b.r, madC, { ry: am }); } /* [378ª] mesa do bibliotecário com computador (era um bloco solto no ar) */ P.caixa(1.2, 0.04, 0.6, 0.8, yP + 0.74, -0.6, madC); [-0.56, 0.56].forEach((dx) => P.caixa(0.04, 0.72, 0.55, 0.8 + dx, yP + 0.36, -0.6, madC, { semArred: true })); P.caixa(0.5, 0.32, 0.03, 0.8, yP + 1.05, -0.72, K.pintado(0x1f2937)); P.caixa(0.05, 0.16, 0.05, 0.8, yP + 0.83, -0.74, K.pintado(0x1f2937)); P.caixa(0.22, 0.015, 0.16, 0.8, yP + 0.767, -0.72, K.pintado(0x1f2937)); P.caixa(0.46, 0.28, 0.006, 0.8, yP + 1.05, -0.702, K.tela(0x38bdf8)); }
     else P.sub(b.x, yP, b.z, { ry: b.ry }, (Q) => { Q.caixa(b.w, 1.05, 0.6, 0, 0.525, 0, madC); Q.caixa(b.w + 0.1, 0.05, 0.75, 0, 1.08, 0.05, K.pintado(0x1f2937)); Q.caixa(0.45, 0.32, 0.03, 0.6, 1.3, -0.15, K.tela(0x38bdf8)); });
-    zonas.forEach((z) => { z.P.finalizar(z.g); });
+    { const feitos = new Set(); zonas.forEach((z) => { if (feitos.has(z.P)) return; feitos.add(z.P); z.P.finalizar(z.g); if (z.P === Pcomum) assar367(T, z.g); }); }
     /* robô bibliotecário */
     const Gr = window.MuseumGuideAI, gm = R.obj.biblioteca && R.obj.biblioteca.robo, pick = (eng.pickables || []).find((p) => p.id === R.id); R.pickMeshes = [];
     if (Gr) {
@@ -260,7 +281,7 @@
     L.M.forEach((m) => { const half = (m.tipo === 'redonda' ? 0 : m.tipo === 'radial' ? m.d / 2 : m.w / 2), ext = m.tipo === 'redonda' ? 2.0 : m.tipo === 'radial' ? m.w : m.d + 0.4, ax = m.x - Math.cos(m.ry) * half, az = m.z + Math.sin(m.ry) * half; if (m.tipo === 'radial') paredes.push([m.x - Math.sin(m.ry) * half, m.z - Math.cos(m.ry) * half, m.x + Math.sin(m.ry) * half, m.z + Math.cos(m.ry) * half, 0, 1.0, ext]); else paredes.push([ax, az, m.x + Math.cos(m.ry) * half + (m.tipo === 'redonda' ? 0.01 : 0), m.z - Math.sin(m.ry) * half, 0, 1.0, ext]); });
     if (b.tipo === 'anel') { for (let k = 0; k < 20; k++) { const a0 = 0.45 + k * (TAU - 0.9) / 20, a1 = a0 + (TAU - 0.9) / 20; paredes.push([Math.sin(a0) * b.r, Math.cos(a0) * b.r, Math.sin(a1) * b.r, Math.cos(a1) * b.r, 0, 1.1, 0.5]); } } else { const ca = Math.cos(b.ry), sa = Math.sin(b.ry); paredes.push([b.x - ca * b.w / 2, b.z + sa * b.w / 2, b.x + ca * b.w / 2, b.z - sa * b.w / 2, 0, 1.1, 0.6]); }
     if (window.Estruturas) Estruturas.extra(R.obj, 'interior', { paredes });
-    const cull = window.InteriorCulling ? InteriorCulling.criar(zonas.map((z) => ({ nome: z.nome, g: z.g }))) : null;
+    const cull = window.InteriorCulling ? InteriorCulling.criar(zonas.map((z) => ({ nome: z.nome, g: z.g })), { blocos: !Pcomum }) : null;
     return { g, zonas, cull, mats, geos };
   }
   function ac(K) { return K.metal(0x64748b); }
@@ -381,7 +402,7 @@
 
   /* ═════════════════════════════ estruturas (colisão) ═════════════════════════════ */
   function estruturas(o) {
-    const mid = OD.modeloDe(o) || 'classica', out = { paredes: [], lajes: [], rampas: [], aneis: [], setores: [] };
+    const mid = OD.modeloDe(o) || 'classica', out = { paredes: [], lajes: [], rampas: [], aneis: [], setores: [], cilindros: [] };   /* [379ª] faltava a lista dos cilindros: na rotunda (coluna do caracol) a conta parava com erro e o prédio inteiro ficava sem parede, piso e rampa para quem anda */
     if (mid === 'classica') {
       const W = 44, D = 18, H = 14; out.paredes.push([-W / 2, -D / 2, W / 2, -D / 2, 0, H, 0.5], [-W / 2, -D / 2, -W / 2, D / 2, 0, H, 0.5], [W / 2, -D / 2, W / 2, D / 2, 0, H, 0.5], [-W / 2, D / 2, -1.4, D / 2, 0, H, 0.5], [1.4, D / 2, W / 2, D / 2, 0, H, 0.5], [-1.4, D / 2, 1.4, D / 2, 4.6, H, 0.5]);
       out.lajes.push({ x: 0, z: 0, w: W, d: D, y: 0.1 }, { x: 0, z: -(8.75 - 0.675), w: 43.5, d: 1.35, y: 3.0 }, { x: 0, z: 8.75 - 0.675, w: 43.5, d: 1.35, y: 3.0 }, { x: 20.7, z: -5.9, w: 1.6, d: 4.55, y: 3.0 }, { x: -20.7, z: 5.9, w: 1.6, d: 4.55, y: 3.0 });

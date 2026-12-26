@@ -22,10 +22,35 @@
 (function (raiz) {
   'use strict';
 
-  var VS = 'attribute vec3 aPos; attribute vec4 aCor; uniform mat4 uMVP; varying vec3 vCor; varying float vDist; varying float vY;' +
-    'void main(){ gl_Position = uMVP * vec4(aPos, 1.0); vCor = aCor.rgb; vDist = gl_Position.w; vY = aPos.y; }';
-  var FS = 'precision mediump float; uniform vec3 uNeb; uniform vec2 uFaixa; uniform float uCorte; uniform float uBrilho; varying vec3 vCor; varying float vDist; varying float vY;' +
-    'void main(){ if (vY > uCorte) discard; float f = clamp((vDist - uFaixa.x) / (uFaixa.y - uFaixa.x), 0.0, 1.0); gl_FragColor = vec4(mix(vCor * uBrilho, uNeb, f * 0.85), 1.0); }';
+  /* [362ª, lote J] "Sobre a qualidade dos mapas [...] pode gerar-se um mapa com texturas, sombra, efeitos. Atualmente, só gera mapas, com cores e
+   * desenhos muito simples." — o mapa simples traz ms.qualidade = { texturas, sombras, efeitos } (Configurações 3D › 🧩 Mapa das extensões).
+   * Texturas: padrões calculados no próprio sombreador pela posição no mundo (piso em placas de 60 cm, tijolo nas paredes, telhas, grama no
+   * terreno, veio de madeira nos móveis) — nenhum arquivo de imagem a mais; o tipo de cada caixa vai no canal alfa da cor (20, 40, 60…; 255 =
+   * sem padrão). Sombras: oclusão no pé e no alto de cada andar das paredes e sombra dos prédios projetada no chão na direção do sol (até 16
+   * prédios). Efeitos: luz quente do sol, mais contraste e névoa suave na distância. Tudo desligado = o desenho de antes. */
+  var VS = 'attribute vec3 aPos; attribute vec4 aCor; uniform mat4 uMVP; varying vec3 vCor; varying float vDist; varying float vY; varying vec3 vPos; varying float vPad;' +
+    'void main(){ gl_Position = uMVP * vec4(aPos, 1.0); vCor = aCor.rgb; vDist = gl_Position.w; vY = aPos.y; vPos = aPos; vPad = aCor.a; }';
+  var FS = 'precision mediump float; uniform vec3 uNeb; uniform vec2 uFaixa; uniform float uCorte; uniform float uBrilho; uniform vec3 uQual; uniform vec2 uSol; uniform float uAndarH; uniform vec4 uPred[16]; uniform float uPredH[16]; uniform float uNPred;' +
+    'varying vec3 vCor; varying float vDist; varying float vY; varying vec3 vPos; varying float vPad;' +
+    'float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }' +
+    'void main(){ if (vY > uCorte) discard; vec3 c = vCor * uBrilho; float pad = vPad > 0.99 ? 0.0 : floor(vPad * 255.0 / 20.0 + 0.5);' +
+    ' if (uQual.x > 0.5 && pad > 0.5) {' +
+    '  if (pad < 1.5) { vec2 g = abs(fract(vPos.xz / 0.6) - 0.5); c *= 1.0 - 0.14 * step(0.47, max(g.x, g.y)); c *= 0.95 + 0.08 * h21(floor(vPos.xz / 0.6)); }' +
+    '  else if (pad < 2.5) { float row = floor(vPos.y / 0.075); float uu = (vPos.x + vPos.z) / 0.2 + 0.5 * mod(row, 2.0); float m = max(step(0.88, fract(vPos.y / 0.075)), step(0.93, fract(uu))); c *= (1.0 - 0.09 * m) * (0.96 + 0.06 * h21(vec2(floor(uu), row))); }' +
+    '  else if (pad < 3.5) { c *= 0.88 + 0.12 * abs(sin(vPos.x * 14.3)); c *= 1.0 - 0.08 * step(0.9, fract(vPos.z / 0.33)); }' +
+    '  else if (pad < 4.5) { float n = 0.5 * h21(floor(vPos.xz * 2.0)) + 0.5 * h21(floor(vPos.xz * 9.0)); c *= 0.86 + 0.26 * n; }' +
+    '  else { c *= 0.9 + 0.1 * sin(vPos.x * 38.0 + sin(vPos.z * 5.0) * 3.0 + vPos.y * 9.0); }' +
+    ' }' +
+    ' if (uQual.y > 0.5) {' +
+    '  if (pad > 1.5 && pad < 2.5) { float hh = mod(vPos.y + 0.001, uAndarH); c *= mix(0.72, 1.0, smoothstep(0.0, 0.5, hh)) * mix(1.0, 0.9, smoothstep(uAndarH - 0.3, uAndarH, hh)); }' +
+    '  if (pad > 3.5 && pad < 4.5) { float sh = 1.0; for (int i = 0; i < 16; i++) { if (float(i) >= uNPred) break; vec4 r = uPred[i]; vec2 o = uSol * uPredH[i]; vec2 lo = min(r.xy, r.xy + o); vec2 hi = max(r.zw, r.zw + o); vec2 d = max(lo - vPos.xz, vPos.xz - hi); sh = min(sh, mix(0.6, 1.0, smoothstep(-0.3, 1.5, max(d.x, d.y)))); } c *= sh; }' +
+    ' }' +
+    ' float f = clamp((vDist - uFaixa.x) / (uFaixa.y - uFaixa.x), 0.0, 1.0);' +
+    ' if (uQual.z > 0.5) { c = mix(c, c * c * 1.25, 0.18) * vec3(1.05, 1.0, 0.93); f = f * f * (3.0 - 2.0 * f); }' +
+    ' gl_FragColor = vec4(mix(c, uNeb, f * 0.85), 1.0); }';
+  /* padrão de textura por categoria (CAT_NOMES): parede e parede interna = tijolo, piso e rampa = placas, telhado = telha, terreno = grama,
+     porta e móvel = madeira, pilar e viga = tijolo/reboco */
+  var PAD_CAT = [2, 1, 3, 0, 2, 2, 5, 0, 5, 1, 4, 2];
 
   var LUZ = (function () { var v = [0.42, 0.82, 0.38], n = Math.hypot(v[0], v[1], v[2]); return [v[0] / n, v[1] / n, v[2] / n]; })();
   var CAT_NOMES = ['parede', 'piso', 'telhado', 'forro', 'pilar', 'viga', 'porta', 'janela', 'movel', 'rampa', 'terreno', 'paredeInterna'];
@@ -93,7 +118,7 @@
     [[2, 6, 7, 3], [0, 1, 0]], [[0, 1, 5, 4], [0, -1, 0]], [[1, 3, 7, 5], [1, 0, 0]], [[0, 4, 6, 2], [-1, 0, 0]], [[4, 5, 7, 6], [0, 0, 1]], [[0, 2, 3, 1], [0, 0, -1]]
   ];
   function Montador(n) { this.buf = new ArrayBuffer(n * 36 * 16); this.f = new Float32Array(this.buf); this.b = new Uint8Array(this.buf); this.v = 0; this.cap = n * 36; }
-  Montador.prototype.caixa = function (x, y, z, w, h, d, a, rgb, inc, semBase) {
+  Montador.prototype.caixa = function (x, y, z, w, h, d, a, rgb, inc, semBase, pad) {
     if (this.v + 36 > this.cap) return;
     var ca = Math.cos(a), sa = Math.sin(a), hw = w / 2, hd = d / 2, P = [], i, k;
     for (i = 0; i < 8; i++) {
@@ -107,7 +132,7 @@
       var luz = Math.max(0, nx * LUZ[0] + ny * LUZ[1] + nz * LUZ[2]), s = k === 1 ? 0.5 : 0.58 + 0.42 * luz;
       var r = Math.min(255, rgb[0] * s), g = Math.min(255, rgb[1] * s), bl = Math.min(255, rgb[2] * s);
       var q = F[0], ordem = [q[0], q[1], q[2], q[0], q[2], q[3]];
-      for (i = 0; i < 6; i++) { var p = P[ordem[i]], o = this.v * 4, ob = this.v * 16 + 12; this.f[o] = p[0]; this.f[o + 1] = p[1]; this.f[o + 2] = p[2]; this.b[ob] = r; this.b[ob + 1] = g; this.b[ob + 2] = bl; this.b[ob + 3] = 255; this.v++; }
+      for (i = 0; i < 6; i++) { var p = P[ordem[i]], o = this.v * 4, ob = this.v * 16 + 12; this.f[o] = p[0]; this.f[o + 1] = p[1]; this.f[o + 2] = p[2]; this.b[ob] = r; this.b[ob + 1] = g; this.b[ob + 2] = bl; this.b[ob + 3] = pad ? pad * 20 : 255; this.v++; }
     }
   };
 
@@ -135,7 +160,7 @@
     var p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(p);
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
     gl.useProgram(p); this.prog = p;
-    this.loc = { aPos: gl.getAttribLocation(p, 'aPos'), aCor: gl.getAttribLocation(p, 'aCor'), uMVP: gl.getUniformLocation(p, 'uMVP'), uNeb: gl.getUniformLocation(p, 'uNeb'), uFaixa: gl.getUniformLocation(p, 'uFaixa'), uCorte: gl.getUniformLocation(p, 'uCorte'), uBrilho: gl.getUniformLocation(p, 'uBrilho') };
+    this.loc = { aPos: gl.getAttribLocation(p, 'aPos'), aCor: gl.getAttribLocation(p, 'aCor'), uMVP: gl.getUniformLocation(p, 'uMVP'), uNeb: gl.getUniformLocation(p, 'uNeb'), uFaixa: gl.getUniformLocation(p, 'uFaixa'), uCorte: gl.getUniformLocation(p, 'uCorte'), uBrilho: gl.getUniformLocation(p, 'uBrilho'), uQual: gl.getUniformLocation(p, 'uQual'), uSol: gl.getUniformLocation(p, 'uSol'), uAndarH: gl.getUniformLocation(p, 'uAndarH'), uPred: gl.getUniformLocation(p, 'uPred'), uPredH: gl.getUniformLocation(p, 'uPredH'), uNPred: gl.getUniformLocation(p, 'uNPred') };
     gl.enableVertexAttribArray(this.loc.aPos); gl.enableVertexAttribArray(this.loc.aCor);
     gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
     this.ceu = [0.74, 0.83, 0.92];
@@ -145,7 +170,7 @@
   };
   V._malha = function (lista, cores, filtro) { /* lista de caixas codificadas → { buf, n } */
     var gl = this.gl, m = new Montador(lista.length), i;
-    for (i = 0; i < lista.length; i++) { var b = lista[i]; if (filtro && !filtro(b)) continue; m.caixa(b[0], b[1], b[2], b[3], b[4], b[5], b[6], cores[b[7]] || [200, 200, 200], b[9] || 0, b[1] < 0.02 && !b[9]); }
+    for (i = 0; i < lista.length; i++) { var b = lista[i]; if (filtro && !filtro(b)) continue; m.caixa(b[0], b[1], b[2], b[3], b[4], b[5], b[6], cores[b[7]] || [200, 200, 200], b[9] || 0, b[1] < 0.02 && !b[9], PAD_CAT[b[8]] || 0); }
     if (!m.v) return { buf: null, n: 0 };
     var buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Uint8Array(m.buf, 0, m.v * 16), gl.STATIC_DRAW);
     return { buf: buf, n: m.v };
@@ -165,7 +190,10 @@
       eu.predios.push({ id: p.id, nome: p.nome, lim: p.lim, andares: p.andares || [{ nome: 'Térreo', y: 0 }], temParede: (p.celulas || []).some(function (c) { return (c.longe || []).some(function (x) { return x[8] === 0 || x[8] === 11; }); }), celulas: (p.celulas || []).map(function (c) { return { lim: c.lim, longe: c.longe || [], perto: c.perto || null, mLonge: null, mPerto: null, nivel: 0 }; }) });
     });
     var L = ms.limites || { minX: -20, minZ: -20, maxX: 20, maxZ: 20, maxY: 6 }, mg = 80;
-    var ch = new Montador(1); ch.caixa((L.minX + L.maxX) / 2, -0.25, (L.minZ + L.maxZ) / 2, L.maxX - L.minX + 2 * mg, 0.2, L.maxZ - L.minZ + 2 * mg, 0, [126, 140, 112], 0, true);
+    var ch = new Montador(1); ch.caixa((L.minX + L.maxX) / 2, -0.25, (L.minZ + L.maxZ) / 2, L.maxX - L.minX + 2 * mg, 0.2, L.maxZ - L.minZ + 2 * mg, 0, [126, 140, 112], 0, true, 4);
+    /* [362ª, J] qualidade do mapa e os prédios para a sombra no chão */
+    var Q = ms.qualidade || {}; this.qualidade = [Q.texturas ? 1 : 0, Q.sombras ? 1 : 0, Q.efeitos ? 1 : 0]; this.andarH = +ms.alturaPiso > 0 ? +ms.alturaPiso : 2.8;
+    var pr = new Float32Array(64), ph = new Float32Array(16), np = 0; (ms.predios || []).forEach(function (q) { if (np >= 16 || !q.lim) return; pr[np * 4] = q.lim[0]; pr[np * 4 + 1] = q.lim[1]; pr[np * 4 + 2] = q.lim[2]; pr[np * 4 + 3] = q.lim[3]; ph[np] = Math.max(0.5, +q.lim[4] || 3); np++; }); this._pred = pr; this._predH = ph; this._nPred = np;
     var buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Uint8Array(ch.buf, 0, ch.v * 16), gl.STATIC_DRAW); this.mChao = { buf: buf, n: ch.v };
     if (!manterCamera) {
       if (ms.camera && isFinite(ms.camera.x)) { this.cam = { x: ms.camera.x, y: ms.camera.y || 1.65, z: ms.camera.z, yaw: isFinite(ms.camera.yaw) ? ms.camera.yaw : 0, pitch: isFinite(ms.camera.pitch) ? Math.max(-1.5, Math.min(1.5, ms.camera.pitch)) : -0.05 }; this.modo = ms.camera.modo === 'voar' ? 'voar' : 'andar';   /* [344ª] o app manda também para onde a câmera olha */ this.andarY = Math.max(0, this.cam.y - this.alturaOlho); }
@@ -315,14 +343,31 @@
     var eu = this, c = this.canvas, arr = null, moveu = 0;
     c.tabIndex = 0; c.style.outline = 'none'; c.style.touchAction = 'none';
     c.addEventListener('contextmenu', function (e) { e.preventDefault(); });
-    c.addEventListener('pointerdown', function (e) { c.focus(); try { c.setPointerCapture(e.pointerId); } catch (x) { /* ok */ } arr = { x: e.clientX, y: e.clientY, bt: e.button, id: e.pointerId }; moveu = 0; });
+    /* [363ª] "O 'Modo simples' deve proporcionar uma opção de mesma sistemática do mouse como no 'Ver em 3D' e movimentação (ou seja, o
+       apontamento da câmera com o cursor e clique nos objetos)" — com eu.mira363 ligado (o app manda { cz342: 'mira', on }): clicar no
+       quadro trava o cursor (como o Ver em 3D); mover o mouse vira a câmera, a mira fica no centro e o clique seleciona o que está na mira;
+       W/A/S/D andam; Esc solta o cursor. Desligado: o arrastar de sempre. */
+    var travado = function () { var d = c.ownerDocument; return d.pointerLockElement === c; };
+    c.ownerDocument.addEventListener('pointerlockchange', function () { var m = c.parentNode && c.parentNode.querySelector('.mira363'); if (m) m.style.display = travado() ? '' : 'none'; eu._sujo = true; });
+    c.addEventListener('mousemove', function (e) { if (!eu.mira363 || !travado() || eu.modo === 'planta') return; var cam = eu.cam; eu._anim = null; cam.yaw += (e.movementX || 0) * 0.0025; cam.pitch = Math.max(-1.5, Math.min(1.5, cam.pitch - (e.movementY || 0) * 0.0025)); eu._sujo = true; });
+    /* [375ª H] "Ao manter o botão do meio do mouse pressionado, deve ficar 1/10 da velocidade normal, assim como é no 'Ver em 3D'." — vale para
+       andar, voar, a planta e a roda; com o meio pressionado, mover o mouse continua virando a câmera (deslocar é com o direito ou Shift) */
+    var meio = function (e) { var m = !!(e.buttons & 4); if (m !== !!eu._meio) { eu._meio = m; eu._sujo = true; } };
+    ['pointerdown', 'pointermove', 'pointerup', 'mousedown', 'mousemove', 'mouseup'].forEach(function (n) { c.ownerDocument.addEventListener(n, meio, true); });
+    c.addEventListener('mousedown', function (e) { if (e.button === 1) e.preventDefault(); }); c.addEventListener('auxclick', function (e) { if (e.button === 1) e.preventDefault(); });
+    c.addEventListener('pointerdown', function (e) {
+      if (eu.mira363 && eu.modo !== 'planta' && e.pointerType === 'mouse') {
+        if (!travado()) { try { c.focus(); var pr = c.requestPointerLock && c.requestPointerLock(); if (pr && pr.catch) pr.catch(function () { /* ok */ }); } catch (x) { /* ok */ } if (!c.parentNode.querySelector('.mira363')) { var mi = c.ownerDocument.createElement('div'); mi.className = 'mira363'; mi.style.cssText = 'position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;pointer-events:none;z-index:5;display:none;background:radial-gradient(circle,#fff 0 1.5px,transparent 2px),linear-gradient(#fff,#fff) center/2px 14px no-repeat,linear-gradient(#fff,#fff) center/14px 2px no-repeat;mix-blend-mode:difference'; if (getComputedStyle(c.parentNode).position === 'static') c.parentNode.style.position = 'relative'; c.parentNode.appendChild(mi); } e.preventDefault(); return; }
+        if (e.button === 0) { var r = c.getBoundingClientRect(); eu._clique({ clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }); e.preventDefault(); return; }
+      }
+      c.focus(); try { c.setPointerCapture(e.pointerId); } catch (x) { /* ok */ } arr = { x: e.clientX, y: e.clientY, bt: e.button, id: e.pointerId }; moveu = 0; });
     c.addEventListener('pointermove', function (e) {
       if (eu.pegarChao) { var rr = c.getBoundingClientRect(); eu._raioUlt = [e.clientX - rr.left, e.clientY - rr.top]; try { eu._raioNaTela(eu._raioUlt[0], eu._raioUlt[1]); } catch (x) { /* ok */ } } else if (eu._cvRaio && eu._cvRaio.style.display !== 'none') eu._raioNaTela(null);   /* [347ª] raio do Pôr no mapa */
       if (!arr || arr.id !== e.pointerId) return;
       var dx = e.clientX - arr.x, dy = e.clientY - arr.y; arr.x = e.clientX; arr.y = e.clientY; moveu += Math.abs(dx) + Math.abs(dy);
       var cam = eu.cam; eu._anim = null;
       if (eu.modo === 'planta') { var k = (cam.y - eu.andarY) * 0.0021 * (900 / Math.max(300, c.clientHeight)); cam.x -= (dx * Math.cos(cam.yaw) - dy * Math.sin(cam.yaw)) * k; cam.z -= (dx * Math.sin(cam.yaw) + dy * Math.cos(cam.yaw)) * k; }
-      else if (arr.bt === 2 || arr.bt === 1 || e.shiftKey) { var v = Math.max(0.01, (eu.modo === 'andar' ? 0.012 : 0.03 + cam.y * 0.002)); cam.x -= dx * Math.cos(cam.yaw) * v; cam.z -= dx * Math.sin(cam.yaw) * v; if (eu.modo === 'voar') cam.y = Math.max(0.3, cam.y + dy * v); }
+      else if (arr.bt === 2 || e.shiftKey) { var v = Math.max(0.01, (eu.modo === 'andar' ? 0.012 : 0.03 + cam.y * 0.002)); cam.x -= dx * Math.cos(cam.yaw) * v; cam.z -= dx * Math.sin(cam.yaw) * v; if (eu.modo === 'voar') cam.y = Math.max(0.3, cam.y + dy * v); }
       else { cam.yaw += dx * 0.0042; cam.pitch = Math.max(-1.5, Math.min(1.5, cam.pitch - dy * 0.0042)); }
       eu._sujo = true;
     });
@@ -333,8 +378,8 @@
     c.addEventListener('pointerup', solta); c.addEventListener('pointercancel', function () { arr = null; });
     c.addEventListener('wheel', function (e) {
       if (eu.pegarChao && eu._snapCands && eu._snapCands.length > 1) { e.preventDefault(); e.stopPropagation(); eu._snapIdx = Math.max(0, Math.min(eu._snapCands.length - 1, (eu._snapIdx || 0) + (e.deltaY < 0 ? 1 : -1))); eu._snapManual = eu._snapIdx; if (eu._raioUlt) eu._raioNaTela(eu._raioUlt[0], eu._raioUlt[1]); return; }   /* [347ª] snap vertical */
-      e.preventDefault(); var cam = eu.cam, s = (e.deltaY > 0 ? 1 : -1) * (e.shiftKey ? 3 : 1); eu._anim = null;
-      if (eu.modo === 'planta') { eu.alturaPlanta = Math.max(4, Math.min(600, eu.alturaPlanta * (s > 0 ? 1.15 : 1 / 1.15))); cam.y = eu.andarY + eu.alturaPlanta; }
+      e.preventDefault(); var cam = eu.cam, s = (e.deltaY > 0 ? 1 : -1) * (e.shiftKey ? 3 : 1) * (eu._meio ? 0.1 : 1); eu._anim = null;
+      if (eu.modo === 'planta') { eu.alturaPlanta = Math.max(4, Math.min(600, eu.alturaPlanta * Math.pow(1.15, (s > 0 ? 1 : -1) * (eu._meio ? 0.1 : 1)))); cam.y = eu.andarY + eu.alturaPlanta; }
       else { var p = eu.modo === 'andar' ? 1.2 : Math.max(1.5, cam.y * 0.12), cp = eu.modo === 'andar' ? 1 : Math.cos(cam.pitch); cam.x -= Math.sin(cam.yaw) * cp * p * s; cam.z += Math.cos(cam.yaw) * cp * p * s; if (eu.modo === 'voar') cam.y = Math.max(0.3, cam.y - Math.sin(cam.pitch) * p * s); }
       eu._sujo = true;
     }, { passive: false });
@@ -343,7 +388,7 @@
       if (['w', 'a', 's', 'd', 'q', 'e', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Shift', 'PageUp', 'PageDown', ' '].indexOf(k) >= 0) { eu._teclas[k] = true; eu._sujo = true; e.preventDefault(); }
     });
     c.addEventListener('keyup', function (e) { var k = e.key.length === 1 ? e.key.toLowerCase() : e.key; delete eu._teclas[k]; });
-    c.addEventListener('blur', function () { eu._teclas = {}; });
+    c.addEventListener('blur', function () { eu._teclas = {}; eu._meio = false; });
     if (raiz.ResizeObserver) new raiz.ResizeObserver(function () { eu._sujo = true; }).observe(c); else raiz.addEventListener('resize', function () { eu._sujo = true; });
   };
   V._raio = function (px, py) { /* raio do olho pelo pixel (em CSS px) */
@@ -473,14 +518,14 @@
   V.fov = 62 * Math.PI / 180;
   V.pedirQuadro = function () { this._sujo = true; };
   V._mover = function (dt) {
-    var T = this._teclas, cam = this.cam, mexeu = false, rapido = T.Shift ? 3 : 1, v, f = 0, l = 0, s = 0;
+    var T = this._teclas, cam = this.cam, mexeu = false, rapido = (T.Shift ? 3 : 1) * (this._meio ? 0.1 : 1), v, f = 0, l = 0, s = 0;
     /* [343ª] "O botão de seta para cima e de seta para baixo deve servir para subir e descer a câmera do personagem quando o botão Voar (…) estiver ativo." */
     var voando = this.modo === 'voar';
     if (T.w || (!voando && T.ArrowUp)) f += 1; if (T.s || (!voando && T.ArrowDown)) f -= 1; if (T.d) l += 1; if (T.a) l -= 1; if (T.e || T.PageUp || T[' '] || (voando && T.ArrowUp)) s += 1; if (T.q || T.PageDown || (voando && T.ArrowDown)) s -= 1;
     if (T.ArrowLeft) { cam.yaw -= 1.6 * dt; mexeu = true; } if (T.ArrowRight) { cam.yaw += 1.6 * dt; mexeu = true; }
     if (f || l || s) {
       this._anim = null; mexeu = true;
-      if (this.modo === 'planta') { v = (cam.y - this.andarY) * 0.9 * rapido * dt; cam.x += (l * Math.cos(cam.yaw) + f * Math.sin(cam.yaw)) * v; cam.z += (l * Math.sin(cam.yaw) - f * Math.cos(cam.yaw)) * v; if (s) { this.alturaPlanta = Math.max(4, Math.min(600, this.alturaPlanta * (1 - s * 1.2 * dt))); cam.y = this.andarY + this.alturaPlanta; } }
+      if (this.modo === 'planta') { v = (cam.y - this.andarY) * 0.9 * rapido * dt; cam.x += (l * Math.cos(cam.yaw) + f * Math.sin(cam.yaw)) * v; cam.z += (l * Math.sin(cam.yaw) - f * Math.cos(cam.yaw)) * v; if (s) { this.alturaPlanta = Math.max(4, Math.min(600, this.alturaPlanta * (1 - s * 1.2 * dt * (this._meio ? 0.1 : 1)))); cam.y = this.andarY + this.alturaPlanta; } }
       else {
         v = (this.modo === 'andar' ? 4.2 : Math.max(8, cam.y * 0.9)) * rapido * dt;
         var cp = this.modo === 'voar' ? Math.cos(cam.pitch) : 1;
@@ -537,6 +582,8 @@
     gl.uniformMatrix4fv(this.loc.uMVP, false, new Float32Array(MVP)); gl.uniform3f(this.loc.uNeb, this.ceu[0], this.ceu[1], this.ceu[2]);
     var planta = this.modo === 'planta';
     gl.uniform2f(this.loc.uFaixa, planta ? 1e6 : 120, planta ? 2e6 : 700); gl.uniform1f(this.loc.uCorte, this._corteY()); gl.uniform1f(this.loc.uBrilho, 1);
+    var qq = this.qualidade || [0, 0, 0]; gl.uniform3f(this.loc.uQual, qq[0], qq[1], qq[2]); gl.uniform2f(this.loc.uSol, -LUZ[0] / LUZ[1] * 0.9, -LUZ[2] / LUZ[1] * 0.9); gl.uniform1f(this.loc.uAndarH, this.andarH || 2.8);
+    if (this._pred) { gl.uniform4fv(this.loc.uPred, this._pred); gl.uniform1fv(this.loc.uPredH, this._predH); } gl.uniform1f(this.loc.uNPred, this._nPred || 0);
     var E = this.estat, eu = this; E.chamadas = 0; E.triangulos = 0; E.celulasPerto = 0; E.celulasLonge = 0;
     var desenha = function (m) { if (!m || !m.buf) return; gl.bindBuffer(gl.ARRAY_BUFFER, m.buf); gl.vertexAttribPointer(eu.loc.aPos, 3, gl.FLOAT, false, 16, 0); gl.vertexAttribPointer(eu.loc.aCor, 4, gl.UNSIGNED_BYTE, true, 16, 12); gl.drawArrays(gl.TRIANGLES, 0, m.n); E.chamadas++; E.triangulos += m.n / 3; };
     desenha(this.mChao);

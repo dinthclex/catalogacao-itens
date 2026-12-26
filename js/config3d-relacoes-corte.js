@@ -34,7 +34,7 @@
       neb: on('mc-neblina-3d', C.neblina3DAtiva !== false), nebLim: on('mc-neblina-limite292', C.neblinaNoLimite292 === true),
       modo: sv('mc-objeto-render-modo', C.objetoRenderModo || 'chunk'), tam: nv('mc-objeto-chunk-tam', +C.objetoChunkTamanho || 16),
       ativos: on('mc-chunks-ativos', C.chunksAtivos !== false), raio: nv('mc-raio-chunks', +C.raioChunksAtivos || 32), grande: nv('mc-raio-grande', +C.raioObjetoGrande || 2),
-      cabos: nv('mc-raio-cabos', +C.raioCabos || 10), hlod: on('mc-hlodRaiz', C.hlodPortasJanelas !== false), hcel: nv('mc-hlod-cel', +C.hlodCelula || 48),
+      cabos: nv('mc-raio-cabos', +C.raioCabos || 10), cabDet: sv('mc-cabos378-aspecto', (C.cabos378 || {}).aspecto || 'fita') === 'tubo', hlod: on('mc-hlodRaiz', C.hlodPortasJanelas !== false), hcel: nv('mc-hlod-cel', +C.hlodCelula || 48),
       logica: on('mc-logica-chunks', C.logicaChunksAtivos !== false), raioLog: nv('mc-raio-logica', +C.raioLogica || 40),
       c3d: on('mc-chunk3d', C.chunk3D !== false), alt: nv('mc-chunk-alt', +C.chunkAltura || 12),
       carga: on('mc-carga', C.cargaPorDistancia !== false), descarga: on('mc-descarga', C.descarregarLonge !== false),
@@ -58,7 +58,7 @@
   const MANDA_TXT = (v) => ['⏸', 'Sem efeito dentro de ' + n1(v.corte) + ' m: "A distância de renderização manda" está ligada (tudo dentro dela é desenhado). Volta a valer se ela for desligada.'];
   const REL = [
     { id: 'mc-distancia-manda299', nome: 'A distância de renderização manda', conj: true, sim: 'manda',
-      estado: (v) => v.manda ? ['✅', 'Tudo a até ' + n1(v.corte) + ' m é desenhado. As opções marcadas com ⏸ não tiram nada de dentro dessa distância.'] : ['✂️', 'Desligada: chunks ativos, raio dos cabos, limites por quadro, objetos pequenos só de perto e a distância adaptativa podem tirar objetos de dentro de ' + n1(v.corte) + ' m.'] },
+      estado: (v) => v.manda ? ['✅', 'Tudo a até ' + n1(v.corte) + ' m é desenhado. As opções marcadas com ⏸ não tiram nada de dentro dessa distância. Os limites por quadro, quando habilitados, continuam valendo.'] : ['✂️', 'Desligada: chunks ativos, raio dos cabos, objetos pequenos só de perto e a distância adaptativa podem tirar objetos de dentro de ' + n1(v.corte) + ' m.'] },
     { id: 'mc-neblina-3d', nome: 'Neblina', conj: true, sim: 'neblina',
       estado: (v) => v.neb ? ['🌫️', 'A neblina engrossa até ' + n1(v.corte) + ' m (o corte fica escondido nela).'] : ['👁️', 'Sem neblina: o corte em ' + n1(v.corte) + ' m aparece como uma borda.'] },
     { id: 'mc-neblina-limite292', nome: 'Neblina marca o limite da cena', conj: true, sim: 'nebLim', dep: [['mc-neblina-3d', '"Neblina no Ver em 3D"', (v) => v.neb]],
@@ -73,7 +73,7 @@
       estado: (v) => !v.ativos ? ['✅', 'Desligado: todo bloco a até ' + n1(v.corte) + ' m com tudo.'] : v.raio >= v.corte ? ['✅', 'O raio (' + n1(v.raio) + ' m) já cobre a distância (' + n1(v.corte) + ' m): nada é cortado.'] : ['✂️', 'De ' + n1(v.raio) + ' a ' + n1(v.corte) + ' m só objetos com raio ≥ ' + n1(v.grande) + ' m, paredes e estrutura; o resto não é desenhado.'] },
     { id: 'mc-raio-chunks', nome: 'Raio dos chunks ativos', conj: true, dep: [CHUNK, ATIVOS], sim: 'raio', anula: true },
     { id: 'mc-raio-grande', nome: 'Além do raio, só objetos com raio ≥', conj: true, dep: [CHUNK, ATIVOS], sim: 'grande', anula: true },
-    { id: 'mc-raio-cabos', nome: 'Raio dos cabos', conj: true, dep: [CHUNK, ATIVOS], sim: 'cabos', anula: true,
+    { id: 'mc-raio-cabos', nome: 'Raio dos cabos', conj: true, dep: [CHUNK, ATIVOS, ['mc-cabos378-aspecto', 'Desenho dos cabos "Detalhado"', (v) => v.cabDet]], sim: 'cabos', anula: true,
       estado: (v) => v.cabos >= v.corte ? ['✅', 'Cobre a distância inteira.'] : ['✂️', 'Cabos e patch cords só a até ' + n1(v.cabos) + ' m (fios finos a até ' + n1(Math.min(3, v.cabos)) + ' m).'] },
     { id: 'mc-hlodRaiz', nome: 'HLOD (fundidos ao longe)', conj: true, dep: [CHUNK, ATIVOS], sim: 'hlod', anula: true,
       estado: (v) => !v.hlod ? ['—', 'Desligado.'] : v.raio >= v.corte ? ['—', 'Sem células distantes dentro da distância (o raio cobre tudo).'] : ['▦', 'De ' + n1(v.raio) + ' a ' + n1(v.corte) + ' m, paredes, portas, janelas e objetos grandes de cada célula de ' + n1(v.hcel) + ' m viram uma malha só (são os mesmos objetos, desenhados juntos).'] },
@@ -95,12 +95,12 @@
       estado: (v) => v.ocl ? ['🧱', 'Dentro de ' + n1(v.corte) + ' m, o que está escondido atrás das paredes não é desenhado (não apareceria na tela). Vale mesmo com "A distância manda".'] : ['—', 'Desligada.'] },
     { id: 'mc-oclusao-gpu', nome: 'Oclusão na GPU', conj: true, sim: 'oclGpu',
       estado: (v) => v.oclGpu ? ['🧱', 'Blocos tapados por qualquer coisa saem do desenho (1 a 3 quadros de atraso ao girar). Vale mesmo com "A distância manda".'] : ['—', 'Desligada.'] },
-    { id: 'mc-limite-frame-ativo', nome: 'Limite de objetos por quadro', conj: true, sim: 'limite', anula: true,
+    { id: 'mc-limite-frame-ativo', nome: 'Limite de objetos por quadro', conj: true, sim: 'limite', anulaLim: true,
       estado: (v) => v.lim ? ['✂️', 'Mais de ' + v.limN + ' objetos na vista: o resto (do mais longe) não é desenhado naquele quadro.'] : ['✅', 'Sem limite.'] },
-    { id: 'mc-limite-frame-valor', nome: 'Limite de objetos', conj: true, dep: [['mc-limite-frame-ativo', '"Limitar objetos renderizados por quadro"', (v) => v.lim]], sim: 'limite', anula: true },
-    { id: 'mc-limite-dc-ativo', nome: 'Limite de chamadas de desenho', conj: true, sim: 'limDc', anula: true,
+    { id: 'mc-limite-frame-valor', nome: 'Limite de objetos', conj: true, dep: [['mc-limite-frame-ativo', '"Limitar objetos renderizados por quadro"', (v) => v.lim]], sim: 'limite', anulaLim: true },
+    { id: 'mc-limite-dc-ativo', nome: 'Limite de chamadas de desenho', conj: true, sim: 'limDc', anulaLim: true,
       estado: (v) => v.dc ? ['✂️', 'Mais de ' + v.dcN + ' chamadas de desenho: o resto não é desenhado naquele quadro.'] : ['✅', 'Sem limite.'] },
-    { id: 'mc-limite-dc', nome: 'Limite de chamadas', conj: true, dep: [['mc-limite-dc-ativo', '"Limitar chamadas de desenho por quadro"', (v) => v.dc]], sim: 'limDc', anula: true },
+    { id: 'mc-limite-dc', nome: 'Limite de chamadas', conj: true, dep: [['mc-limite-dc-ativo', '"Limitar chamadas de desenho por quadro"', (v) => v.dc]], sim: 'limDc', anulaLim: true },
     { id: 'mc-lod-pequenos', nome: 'Objetos pequenos só de perto', conj: true, dep: [OBJETO], sim: 'lod', anula: true,
       estado: (v) => !v.lod ? ['✅', 'Desligado.'] : ['✂️', 'Objetos com raio < 25 cm só a até ' + v.lod + ' m.'] },
     { id: 'mc-adapt-dist', nome: 'Distância adaptativa', conj: true, sim: 'adaptDist', anula: true,
@@ -187,7 +187,7 @@
         const faltando = (r.dep || []).filter((d) => !d[2](v));
         let ic, txt, cls = '';
         if (faltando.length) { ic = '⛔'; txt = 'Inativa: ' + faltando.map((d) => d[1]).join(' e ') + (faltando.length > 1 ? ' não estão' : ' não está') + ' ligado/escolhido.'; cls = 'i'; }
-        else if (r.anula && v.manda && !(r.id === 'mc-raio-cabos' && v.cabos >= v.corte)) { [ic, txt] = MANDA_TXT(v); cls = 'p'; }
+        else if ((r.anula || (r.anulaLim && v.limSusp)) && v.manda && !(r.id === 'mc-raio-cabos' && v.cabos >= v.corte)) { [ic, txt] = MANDA_TXT(v); cls = 'p'; }
         else if (r.estado) { [ic, txt] = r.estado(v); cls = ic === '✂️' ? 'x' : ''; }
         else { ic = ''; txt = ''; }
         est.textContent = txt ? ic + ' ' + txt : ''; est.className = 'mc-rel-estado ' + cls; est.style.display = txt ? '' : 'none';
@@ -196,6 +196,7 @@
         linha.querySelectorAll('input,select,textarea').forEach((i) => { i.disabled = !!faltando.length; });
         const extra = [];
         if (r.conj) extra.push('🔗 Atua junto com a Distância de renderização (' + n1(v.rd) + ' m) e o Fim/far (' + n1(v.far) + ' m' + (v.farU == null ? ', automático' : '') + '): vale o menor, ' + n1(v.corte) + ' m.');
+        if (r.anulaLim) extra.push('Limite habilitado vale sempre; só fica suspenso com "A distância manda também suspende os limites" marcada em Orçamento do quadro.');   /* [375ª C] */
         if (r.anula) extra.push('⏸ Com "A distância de renderização manda" ligada (padrão), não tira nada de dentro dessa distância.');
         if (r.dep && r.dep.length) extra.push(ICONE_DEP + ' Depende de: ' + r.dep.map((d) => d[1]).join(' e ') + '.');
         if (txt) extra.push('Agora: ' + txt);
@@ -224,7 +225,7 @@
   }
   function irPara(sheet, id) {
     const el = sheet.querySelector('#' + id); if (!el) return; const det = el.closest('details'); if (det && !det.open) det.open = true;
-    const l = linhaDe(el) || el; try { l.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { l.scrollIntoView(); }
+    const l = linhaDe(el) || el; try { if (window.Blindagem378) Blindagem378.rolarAte(l); else l.scrollIntoView({ block: 'center' }); } catch (e) { l.scrollIntoView(); }
     l.classList.remove('mc-rel-pisca'); void l.offsetWidth; l.classList.add('mc-rel-pisca');
   }
   window.Config3DRelacoesCorte = { aplicar, leitor, REL };

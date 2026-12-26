@@ -25,7 +25,7 @@
       + '@media (max-width:760px){.eL357{inset:0;border-radius:0}.eL357 main{flex-direction:column}.eL357 .palco{min-height:46vh}.eL357 .txt{border-left:0;border-top:1px solid #1e293b}}';
     document.head.appendChild(s);
   }
-  function fechar() { if (!J) return; J.vivo = false; try { speechSynthesis.cancel(); } catch (e) { /* ignora */ } document.removeEventListener('keydown', J.tecla, true); J.el.remove(); J = null; }
+  function fechar() { if (!J) return; J.vivo = false; Roteiro375.cancelar(J); try { speechSynthesis.cancel(); } catch (e) { /* ignora */ } document.removeEventListener('keydown', J.tecla, true); J.el.remove(); J = null; }
   function abrir(def, opc) {
     fechar(); css(); opc = opc || {};
     const st = Object.assign({ vel: 1, pausa: false, t: 0, voz: false }, def.st || {}), el = document.createElement('div'); el.className = 'eL357';
@@ -44,17 +44,23 @@
       ctl2.innerHTML = '';
       (a.ctl || []).forEach((c) => {
         const l = document.createElement('label'); if (c.tit) l.title = c.tit;
-        if (c.tipo === 'botao') { const b = document.createElement('button'); b.className = 'bt'; b.textContent = c.rot; b.onclick = () => { c.acao(st); textar(); }; ctl2.appendChild(b); return; }
+        if (c.tipo === 'botao') { const b = document.createElement('button'); b.className = 'bt'; b.textContent = c.rot; b.onclick = () => { c.acao(st); textar(); if (c.k !== false) controles(S.aba); }; /* [366ª] re-desenha os controles (o select acompanha o botão) */ ctl2.appendChild(b); return; }
         if (c.tipo === 'select') { l.innerHTML = esc(c.rot) + ' <select>' + c.ops.map(([v, r]) => '<option value="' + esc(v) + '"' + (String(st[c.k]) === String(v) ? ' selected' : '') + '>' + esc(r) + '</option>').join('') + '</select>'; l.querySelector('select').onchange = (e) => { const v = e.target.value; st[c.k] = isNaN(+v) || v === '' ? v : +v; if (c.acao) c.acao(st); textar(); }; }
         else if (c.tipo === 'check') { l.innerHTML = '<input type="checkbox"' + (st[c.k] ? ' checked' : '') + '> ' + esc(c.rot); l.querySelector('input').onchange = (e) => { st[c.k] = e.target.checked; if (c.acao) c.acao(st); textar(); }; }
         else { l.innerHTML = esc(c.rot) + ' <input type="range" min="' + c.min + '" max="' + c.max + '" step="' + (c.step || 0.01) + '" value="' + st[c.k] + '"> <span></span>'; const i = l.querySelector('input'), sp = l.querySelector('span'), mo = () => { sp.textContent = c.fmt ? c.fmt(st[c.k], st) : String(Math.round(st[c.k] * 100) / 100).replace('.', ','); }; mo(); i.oninput = () => { st[c.k] = +i.value; mo(); if (c.acao) c.acao(st); if (c.texto) textar(); }; i.onchange = () => textar(); }
         ctl2.appendChild(l);
       });
     }
-    const aba = (k) => { const a = def.abas.find((x) => x.k === k) || def.abas[0]; S.aba = a; el.querySelectorAll('.abas button').forEach((b) => b.classList.toggle('on', b.dataset.aba === a.k)); controles(a); textar(); if (a.entrar) a.entrar(st); };
-    el.querySelectorAll('.abas button').forEach((b) => { b.onclick = () => aba(b.dataset.aba); });
+    /* [375ª H] a aba volta como ficou: os valores já ficam em st; o clique na aba aberta não refaz nada, a rolagem do texto é lembrada e
+       entrar(st, volta) diz à aba se é a 1ª vez (só nela os experimentos são iniciados) */
+    const rolT = {}, jaFoi = {};
+    const aba = (k) => { const a = def.abas.find((x) => x.k === k) || def.abas[0]; if (S.aba) rolT[S.aba.k] = txt.scrollTop; S.aba = a; el.querySelectorAll('.abas button').forEach((b) => b.classList.toggle('on', b.dataset.aba === a.k)); controles(a); textar(); txt.scrollTop = rolT[a.k] || 0; const volta = !!jaFoi[a.k]; jaFoi[a.k] = true; if (a.entrar) a.entrar(st, volta); };
+    el.querySelectorAll('.abas button').forEach((b) => { b.onclick = () => { if (S.aba && S.aba.k === b.dataset.aba) return; aba(b.dataset.aba); }; });
     const falar = (t) => { if (!st.voz) return; try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(String(t).replace(/<[^>]+>/g, '')); u.lang = 'pt-BR'; u.rate = 1.02; speechSynthesis.speak(u); } catch (e) { /* ignora */ } };
-    const passo = (i) => { const R = def.roteiro || []; if (i < 0 || i >= R.length) { S.rot = -1; el.querySelector('.rot').hidden = true; return; } S.rot = i; const p = R[i]; if (p.st) Object.assign(st, p.st); if (p.aba) aba(p.aba); el.querySelector('.rot').hidden = false; el.querySelector('.passo').innerHTML = '<b>' + (i + 1) + '/' + R.length + '</b> ' + p.txt; falar(p.txt); };
+    const passo = (i) => { const R = def.roteiro || []; if (i < 0 || i >= R.length) { S.rot = -1; el.querySelector('.rot').hidden = true; Roteiro375.cancelar(S); return; } S.rot = i; const p = R[i]; if (p.st) Object.assign(st, p.st); if (p.aba) aba(p.aba); el.querySelector('.rot').hidden = false; el.querySelector('.passo').innerHTML = '<b>' + (i + 1) + '/' + R.length + '</b> ' + p.txt; falar(p.txt);
+      /* [375ª I] "Roteiro guiado … deve ser possível pausá-lo": aqui os passos só andavam com ▶; agora seguem sozinhos (tempo de ler ou ouvir), como nos outros estudos, com pausa */
+      Roteiro375.agendar(S, () => { if (J === S && S.rot === i) passo(i + 1); }, Math.max(10000, String(p.txt).replace(/<[^>]+>/g, '').length * 80)); };
+    Roteiro375.ligar(S, { topo: el.querySelector('[data-a="roteiro"]'), barra: el.querySelector('.rot'), comecar: () => passo(0), encerrar: () => passo(-1) });
     el.addEventListener('click', (e) => { const a = e.target.closest('[data-a]'); if (!a) return; const k = a.dataset.a;
       if (k === 'fechar') fechar(); else if (k === 'pausa') { st.pausa = !st.pausa; a.textContent = st.pausa ? '▶' : '⏸'; } else if (k === 'roteiro') passo(0); else if (k === 'prox') passo((S.rot || 0) + 1); else if (k === 'ant') passo(Math.max(0, (S.rot || 0) - 1)); });
     const vz = el.querySelector('[data-a="voz"]'); if (vz) vz.onchange = (e) => { st.voz = e.target.checked; if (!st.voz) try { speechSynthesis.cancel(); } catch (er) { /* ignora */ } };

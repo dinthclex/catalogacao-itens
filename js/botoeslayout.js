@@ -8,7 +8,7 @@
  * Sem estado salvo = ordem original, todos os botões padrão visíveis e nenhum extra (o layout de fábrica).
  *
  * cfg: { chave, defs() -> botões padrão [{ id, ... }], defExtra(id) -> def de um extra (ou null),
- *        catalogoExtras() -> [{ id, ... }] que podem ser acrescentados, grid() -> elemento da barra,
+ *        catalogoExtras() -> [{ id, ... }] que podem ser acrescentados, gruposExtras() -> [{ titulo, itens }] ([375ª H] outros grupos), grid() -> elemento da barra,
  *        htmlBotao(def), aoMudar?() (depois de salvar), ligar?(grid), aoRenderizar?(grid), rotulo?(def), iconeHtml?(def),
  *        permanente?: true (edição sempre ligada, usada nas seções de configurações), eixo?: 'x'|'y'|'auto' }
  */
@@ -141,14 +141,16 @@
           const removidos = cfg.defs().filter((d) => this.est.ocultos.includes(d.id));
           const jaTem = new Set(this.est.extras || []);
           const catalogo = (cfg.catalogoExtras ? cfg.catalogoExtras() : []).filter((d) => !jaTem.has(d.id));
+          const grupos = (cfg.gruposExtras ? cfg.gruposExtras() : []).map((g) => ({ titulo: g.titulo, itens: g.itens.filter((d) => !jaTem.has(d.id)) })).filter((g) => g.itens.length);
           /* [352ª] "Ao clicar em 'Adicionar', a lista de resultados acaba ficando escondida dentro do scroll. A barra de busca deve ficar acima dos
              resultados, não à esquerda como está atualmente." — a busca vai no TOPO (filtra os dois grupos), a lista é uma coluna só
              (sem quebrar em colunas para a direita) e rola até ficar visível ao abrir */
           lista.innerHTML = `
             ${removidos.length + catalogo.length > 6 ? '<input type="search" class="bl-add-busca" placeholder="Buscar botão ou objeto…">' : ''}
             ${removidos.length ? `<div class="bl-add-tit">Botões removidos</div><div class="bl-add-grp" data-cat="1">${removidos.map((d) => itemBtn(d, 'padrao')).join('')}</div>` : ''}
+            ${grupos.map((g) => `<div class="bl-add-tit">${esc(g.titulo)}</div><div class="bl-add-grp" data-cat="1">${g.itens.map((d) => itemBtn(d, 'extra')).join('')}</div>`).join('')}
             ${catalogo.length ? `<div class="bl-add-tit">Objetos do catálogo</div><div class="bl-add-grp" data-cat="1">${catalogo.map((d) => itemBtn(d, 'extra')).join('')}</div>` : ''}
-            ${!removidos.length && !catalogo.length ? '<div class="bl-add-tit">Nada para adicionar.</div>' : ''}`;
+            ${!removidos.length && !catalogo.length && !grupos.length ? '<div class="bl-add-tit">Nada para adicionar.</div>' : ''}`;
           lista.hidden = false;
           const busca = lista.querySelector('.bl-add-busca');
           if (busca) busca.oninput = () => {

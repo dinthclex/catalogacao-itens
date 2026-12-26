@@ -69,9 +69,10 @@
   };
   const uid = (p) => (p || 'job') + '_' + Math.random().toString(36).slice(2, 8);
 
+  const IP0 = '192.168.1.250';
   function dados(o) {
     const f = familia(o), d = o.impressora || {};
-    return Object.assign({ ligado: true, conexao: f.rj45 ? 'rede' : 'usb', ip: '192.168.1.250', mascara: '255.255.255.0', gateway: '192.168.1.1', papel: Math.round(f.bandeja * 0.6), toner: 85, fila: [], atolada: null, contador: 0, chanceAtolamento: 0.03, compartilhada: false }, d, { fila: Array.isArray(d.fila) ? d.fila : [] });
+    return Object.assign({ ligado: true, conexao: f.rj45 ? 'rede' : 'usb', ip: IP0, mascara: '255.255.255.0', gateway: '192.168.1.1', papel: Math.round(f.bandeja * 0.6), toner: 85, fila: [], atolada: null, contador: 0, chanceAtolamento: 0.03, compartilhada: false }, d, { fila: Array.isArray(d.fila) ? d.fila : [] });
   }
 
   const PrinterEngine = {
@@ -92,7 +93,7 @@
       if (f.rj45) P('rj45', 'rj45', 'Rede RJ45 (10/100)', W * 0.22, Math.min(0.06, H * 0.4));
       return out;
     },
-    rede(o) { const d = dados(o); let h = 0; String(o.id).split('').forEach((ch) => { h = (h * 33 + ch.charCodeAt(0)) >>> 0; }); return { modo: 'estatico', hostname: String(o.nome || 'IMPRESSORA').replace(/[^A-Za-z0-9]+/g, '-').toUpperCase().slice(0, 15), ip: d.ip, mascara: d.mascara, gateway: d.gateway, dns: '', mac: '00:1B:A9:' + [(h >>> 16) & 255, (h >>> 8) & 255, h & 255].map((x) => x.toString(16).padStart(2, '0')).join(':').toUpperCase() }; },
+    rede(o) { const d = dados(o); let h = 0; String(o.id).split('').forEach((ch) => { h = (h * 33 + ch.charCodeAt(0)) >>> 0; }); return { modo: 'estatico', hostname: String(o.nome || 'IMPRESSORA').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '-').toUpperCase().slice(0, 15).replace(/^-+|-+$/g, '') || 'IMPRESSORA', ip: d.ip, mascara: d.mascara, gateway: d.gateway, dns: '', mac: '00:1B:A9:' + [(h >>> 16) & 255, (h >>> 8) & 255, h & 255].map((x) => x.toString(16).padStart(2, '0')).join(':').toUpperCase() }; },
     energizada(map, o) { const e = S().fonteDeEnergia(map, o); return e.ok; },
     fase(o) { return (this.rt[o.id] || {}).fase || 'desligado'; },
     erro(o) { return (this.rt[o.id] || {}).erro || null; },
@@ -108,7 +109,7 @@
       if (r.erro === 'atolada') return 'Erro: Papel Atolado nos Roletes';
       if (r.erro === 'semPapel') return 'Sem papel — coloque papel na bandeja';
       if (r.erro === 'semToner') return /toner/.test(familia(o).consumivel) ? 'Substitua o toner' : 'Reabasteça: ' + familia(o).consumivel;
-      if (r.erro === 'offline') return 'Offline (sem rede)';
+      if (r.erro === 'offline') return r.offUsb ? 'Offline (cabo USB solto)' : 'Offline (sem rede)';
       return d.toner < 10 ? 'Pronta — ' + familia(o).consumivel + ' baixo' : 'Pronta';
     },
     led(o) { const r = this.rt[o.id] || {}; if (!r.fase || r.fase === 'desligado') return 'off'; if (r.erro) return 'vermelho'; if (r.fase === 'imprimindo' || r.fase === 'aquecendo' || r.fase === 'iniciando') return 'laranja'; return 'verde'; },
@@ -154,7 +155,7 @@
       const map = S() && S().mapaAtivo(); if (!map) return;
       const agora = performance.now();
       /* [241ª] lista das impressoras refeita só quando o nº de objetos muda (ou a cada 3 s) — antes: os 23 mil objetos a cada quadro */
-      const n0 = (map.objects || []).length; if (!this._lst || this._lst.m !== map || this._lst.n !== n0 || agora - this._lst.t > 3000) this._lst = { m: map, n: n0, t: agora, lista: (map.objects || []).filter((o) => ehImp(o)) };
+      const n0 = (map.objects || []).length; if (!this._lst || this._lst.m !== map || this._lst.n !== n0 || agora - this._lst.t > 3000) this._lst = { m: map, n: n0, t: agora, lista: this._ips378((map.objects || []).filter((o) => ehImp(o))) };
       this._lst.lista.forEach((o) => {
         if (!ehImp(o)) return;
         const d = dados(o), f = familia(o), r = this.rt[o.id] || (this.rt[o.id] = { fase: 'desligado', t0: agora, erro: null });
@@ -174,8 +175,16 @@
         if (r.fase === 'aquecendo' && agora - r.t0 > f.aquecimentoS * 1000) { r.fase = 'pronta'; r.t0 = agora; this._mudou(o); return; }
         if (r.fase === 'iniciando' || r.fase === 'aquecendo') return;
         // erros que travam a fila
-        const semRede = d.conexao !== 'usb' && window.NetworkManager && !NetworkManager.estado(map, o).link && d.fila.some((j) => j.status === 'na fila' || j.status === 'retido' || j.status === 'imprimindo');
-        const erro = d.atolada ? 'atolada' : semRede ? 'offline' : null;
+        /* [378ª] "será uma oportunidade para ver se tudo funciona": ligada no computador só pelo cabo USB, a impressora ficava em "Offline (sem rede)" e nunca
+           imprimia, porque a conta era uma só, a do cabo de rede, para qualquer trabalho. E a impressora só USB imprimia mesmo com o cabo solto. Agora
+           cada trabalho espera o caminho por onde veio: USB = o cabo entre os dois; rede = o link; página de teste (pedida nela mesma) = nenhum. */
+        let _lk = null, _us = null; const pend = (j) => j.status === 'na fila' || j.status === 'retido' || j.status === 'imprimindo';
+        const link = () => (_lk == null ? (_lk = d.conexao !== 'usb' && (!window.NetworkManager || !!NetworkManager.estado(map, o).link)) : _lk);
+        const pcsUsb = () => _us || (_us = new Set((S().cabosDe ? S().cabosDe(map, o.id) : S().cabos(map)).filter((k) => k.tipo === 'usb' && (k.a.obj === o.id || k.b.obj === o.id)).map((k) => (k.a.obj === o.id ? k.b.obj : k.a.obj))));
+        const chega = (j) => !j.via || (j.origem != null && pcsUsb().has(j.origem)) || (j.via !== 'usb' && link());
+        const presos = d.fila.filter((j) => pend(j) && !chega(j)), semCaminho = presos.length && !d.fila.some((j) => pend(j) && chega(j));
+        r.offUsb = !!semCaminho && presos.every((j) => j.via === 'usb');
+        const erro = d.atolada ? 'atolada' : semCaminho ? 'offline' : null;
         if (r.fase === 'imprimindo' && r.pag) {
           if (erro === 'offline') { /* a página em curso termina; os próximos ficam retidos */ }
           const prog = (agora - r.pag.t0) / r.pag.dur;
@@ -185,7 +194,7 @@
         }
         r.erro = erro;
         if (erro) { d.fila.forEach((j) => { if (j.status === 'na fila' && erro === 'offline') j.status = 'retido'; }); this._mudou(o); return; }
-        d.fila.forEach((j) => { if (j.status === 'retido' && !d.atolada) j.status = 'na fila'; });
+        d.fila.forEach((j) => { if (j.status === 'retido' && chega(j)) j.status = 'na fila'; else if (j.status === 'na fila' && !chega(j)) j.status = 'retido'; });
         const job = d.fila.find((j) => j.status === 'na fila' || j.status === 'imprimindo'); if (!job) { this._mudou(o); return; }
         if (d.papel <= 0) { r.erro = 'semPapel'; this._mudou(o); return; }
         if (d.toner <= 0) { r.erro = 'semToner'; this._mudou(o); return; }
@@ -193,6 +202,14 @@
         r.fase = 'imprimindo'; r.pag = { jobId: job.id, n: job.feitas + 1, t0: agora, dur: Math.max(1800, 60000 / f.ppm) }; this._mudou(o);
       });
     },
+    /** [378ª] cada impressora nova recebe o seu IP: todas nasciam com 192.168.1.250, e com duas no mapa o ping e o "Adicionar pelo IP" achavam sempre a
+     *  mesma. Vale para as que nunca tiveram o IP gravado; as outras ficam como estão (o painel avisa quando duas têm o mesmo). */
+    _ips378(l) {
+      const novas = l.filter((o) => !(o.impressora && o.impressora.ip)); if (!novas.length || l.length < 2) return l;
+      const usados = new Set(l.filter((o) => o.impressora && o.impressora.ip).map((o) => o.impressora.ip));
+      novas.forEach((o) => { const ip = this.ipLivre378(usados); usados.add(ip); if (ip !== IP0) this.gravar(o.id, { ip }); }); return l;
+    },
+    ipLivre378(usados) { if (!usados) { const m = S().mapaAtivo(); usados = new Set(((m && m.objects) || []).filter((o) => ehImp(o)).map((o) => dados(o).ip)); } for (let k = 250; k <= 254; k++) if (!usados.has('192.168.1.' + k)) return '192.168.1.' + k; for (let k = 249; k >= 200; k--) if (!usados.has('192.168.1.' + k)) return '192.168.1.' + k; return IP0; },
     _concluirPagina(map, o, d, f, r) {
       const job = d.fila.find((j) => j.id === r.pag.jobId);
       d.papel = Math.max(0, d.papel - 1); d.toner = Math.max(0, Math.round((d.toner - 0.2) * 10) / 10); d.contador++;

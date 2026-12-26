@@ -33,7 +33,7 @@
   /** Estado do sistema (um só jogador dirigindo por vez). */
   const S = {
     cam: cl(lerLS('carroCamera', 1) | 0, 0, 3), trans: null, olhar: { yaw: 0, pitch: 0, t: 0 }, camAng: null, tremor: 0,
-    farol: lerLS('carroFarol316', 'auto'), seta: 0, alerta: false, anim: null, ultimaGravacao: 0, abastecendo: false, vPorId: new Map(), spots: null, hud: null, tHud: 0,
+    farol: lerLS('carroFarol316', 'auto'), lanterna: lerLS('carroLanterna363', 'auto'), seta: 0, alerta: false, anim: null, ultimaGravacao: 0, abastecendo: false, vPorId: new Map(), spots: null, hud: null, tHud: 0,
     marcha: 1, rpm: 800, danoVisto: new Map(), trocaAte: 0, deriva: 0, som: null, buzina: false, explosoes: [], marcas: null,
   };
 
@@ -180,7 +180,9 @@
       lz.setaD.emissiveIntensity = (alerta || seta > 0) && pisca ? 2.8 : 0;
       lz.re.emissiveIntensity = o._re && !morto ? 2.2 : 0;
     }
-    if (V.freio) V.freio.emissiveIntensity = morto || est.nivel >= 3 ? 0 : o._freando ? 3 : farol ? 1.1 : 0.35;
+    /* [363ª G] lanternas traseiras com controle próprio (auto = acompanham os faróis; acesas; apagadas) — a luz de freio continua acendendo */
+    const lant = ctrl && S.lanterna !== 'auto' ? S.lanterna === 'on' : farol;
+    if (V.freio) V.freio.emissiveIntensity = morto || est.nivel >= 3 ? 0 : o._freando ? 3 : lant ? 1.1 : 0.35;
     try { fachos(V, farol, alto); } catch (e) { /* nunca derruba o quadro */ }
     if (ctrl) { holofotes(V, farol, alto); if ((alerta || seta) && pisca !== S._piscaAnt) clique(pisca ? 0.06 : 0.04); S._piscaAnt = pisca; }
   }
@@ -254,6 +256,8 @@
   /** Chamado por od-veiculos `dirigir` (this = View3D). X = { estadoDe, colisao, danificar, pisoPredio }. */
   function dirigir(dt, X) {
     const o = this._carroControlado; if (!o) return;
+    /* [378ª] abaixo de 20 quadros por segundo o carro andava em câmera lenta (o passo era cortado em 0,05 s): agora o tempo real do quadro é percorrido em passos de até 0,05 s, cada um com a sua colisão */
+    if (dt > 0.051) { for (let q = Math.min(dt, 0.2); q > 0.001 && this._carroControlado === o; q -= 0.05) dirigir.call(this, Math.min(0.05, q), X); return; }
     dt = Math.min(dt || 0.016, 0.05);
     const m = especDe(o), est = X.estadoDe(o), k = S.anim ? {} : (this._keys || {});
     const comb = combustivelDe(o), morto = est.nivel >= 3, seco = comb <= 0, ele = !!m.eletrico;
@@ -379,7 +383,7 @@
   }
   function atualizarCamera(view, dt) {
     const o = view._carroControlado; if (!o) return false; const cam = view._camera; if (!cam) return false;
-    dt = Math.min(0.05, dt || 0.016);
+    dt = Math.min(0.1, dt || 0.016);
     /* [287ª] a câmera só volta para trás do veículo sozinha acima de 20 km/h E com o mouse parado há 2,5 s (antes: 1,6 s em qualquer velocidade —
        parado ou manobrando, a vista escolhida com o mouse fica onde está) */
     const ag = performance.now(); if (Math.abs(o._velocidade || 0) * 3.6 > 20 && ag - S.olhar.t > 2500) { const f = Math.exp(-dt * (CAMS[S.cam].id === 'dentro' ? 1.2 : 2.5)); S.olhar.yaw *= f; S.olhar.pitch *= f; }
@@ -415,14 +419,15 @@
     garantirHud(view);
   }
   function desembarcar(view) {
-    const o = view._carroControlado; if (!o || S.anim) return;
+    const o = view._carroControlado; if (!o) return;
+    if (S.anim) { if (S.anim.tipo === 'entrar') S.anim.sairDepois = true; return; }   /* [378ª] "Além de como sair dele": E apertado com a porta ainda fechando (1 s) era engolido sem aviso; agora sai assim que ela fecha */
     if (Math.abs(o._vx || o._velocidade || 0) > 2) { toast('Pare o carro para sair (velocidade abaixo de 7 km/h).', 1600); return; }
     S.anim = { tipo: 'sair', t: 0, o }; o._portaAberta = true; porta(true); o._freando = false;
   }
   /** Sequências da porta no relógio do quadro (não em setTimeout: com o quadro lento a animação acompanha). */
   function animarPorta(view, dt) {
     const A = S.anim; if (!A) return; const o = A.o; A.t += dt;
-    if (A.tipo === 'entrar') { if (A.t >= 0.65 && o._portaAberta) o._portaAberta = false; if (A.t >= 1.03) { porta(false); S.anim = null; partida(o); } }
+    if (A.tipo === 'entrar') { if (A.t >= 0.65 && o._portaAberta) o._portaAberta = false; if (A.t >= 1.03) { porta(false); S.anim = null; if (A.sairDepois) desembarcar(view); else partida(o); } }
     else if (A.tipo === 'sair' && A.t >= 0.52) {
       S.anim = { tipo: 'fechar', t: 0, o }; pararSom(); soltarHolofotes(); gravarVeic(o, { combustivel: +combustivelDe(o).toFixed(2), sujeira: +sujeiraDe(o).toFixed(1) }, false); o._vx = 0; o._vy = 0; o._r = 0; o._acel = 0; o._lateral = 0; o._re = false;
       if (view._carroControlado === o) view._sairDoCarro(); esconderHud(view); S.anim = { tipo: 'fechar', t: 0, o };
@@ -533,7 +538,26 @@
     + '.carro-dica{position:absolute;z-index:30;transform:translate(-50%,-100%);padding:5px 10px;border-radius:8px;background:rgba(10,14,20,.82);color:#fff;font:600 13px system-ui,sans-serif;pointer-events:none;white-space:nowrap}.carro-dica kbd{display:inline-block;min-width:16px;padding:0 5px;margin-right:6px;border-radius:4px;background:#fbbf24;color:#111;text-align:center;font:700 12px/18px system-ui}';
   function garantirCss() { if (document.getElementById('carro-sistema-css')) return; const s = document.createElement('style'); s.id = 'carro-sistema-css'; s.textContent = CSS; document.head.appendChild(s); }
   const wrapDe = (view) => view && view._container && (view._container.querySelector('.view3d-wrap') || view._container);
-  function garantirHud(view) { garantirCss(); const w = wrapDe(view); if (!w) return null; let h = w.querySelector('.carro-hud'); if (!h) { h = document.createElement('div'); h.className = 'carro-hud'; w.appendChild(h); } h.style.display = ''; S.hud = h; return h; }
+  /* [363ª G] "Certifique-se de que tem controles para sirene, buzina, faróis dianteiros e traseiros, luzes [...] que ficam alternando [...]
+     Deve aparecer na tela os controles não somente para a Ambulância, mas também para todos os veículos." — antes só havia a lista de
+     teclas no rodapé do painel de direção. Agora há uma barra de BOTÕES na tela (clique; Esc solta o mouse preso) para qualquer veículo
+     dirigido: buzina (segure), faróis (auto → baixo → alto → desligados), lanternas traseiras (auto/acesas/apagadas), pisca-alerta e, nos
+     veículos com sinalizador, giroflex (luzes alternando, com luz real) e som da sirene separados. As teclas continuam (B, L, G, H). */
+  function acaoHud(view, ac, solta) {
+    const o = view._carroControlado; if (!o) return;
+    if (ac === 'buzina') { S.buzina = !solta; return; } if (solta) return;
+    if (ac === 'farol') { const i = MODOS_FAROL.indexOf(S.farol === 'on' ? 'baixo' : S.farol); S.farol = MODOS_FAROL[(i + 1) % MODOS_FAROL.length]; gravarLS('carroFarol316', S.farol); toast('💡 Faróis: ' + ROT_FAROL[S.farol], 1500); }
+    else if (ac === 'lanterna') { const L3 = ['auto', 'on', 'off']; S.lanterna = L3[(L3.indexOf(S.lanterna) + 1) % 3]; gravarLS('carroLanterna363', S.lanterna); toast('🔴 Lanternas traseiras: ' + ({ auto: 'automáticas (com os faróis)', on: 'acesas', off: 'apagadas' })[S.lanterna], 1500); }
+    else if (ac === 'alerta') S.alerta = !S.alerta;
+    else if (ac === 'giro' && especDe(o).sirene) { const on = !veic(o).sirene; gravarVeic(o, { sirene: on }, false); toast(on ? '🚨 Giroflex ligado' : 'Giroflex desligado', 1200); }
+    else if (ac === 'sirsom' && especDe(o).sirene) { const mu = !veic(o).sireneMuda; gravarVeic(o, { sireneMuda: mu }, false); toast(mu ? '🔇 Sirene sem som' : '🔊 Som da sirene ligado', 1200); }
+    clique(0.08); atualizarHud(view);
+  }
+  function garantirHud(view) { garantirCss(); const w = wrapDe(view); if (!w) return null; let h = w.querySelector('.carro-hud'); if (!h) { h = document.createElement('div'); h.className = 'carro-hud'; w.appendChild(h);
+      const alvo = (e) => e.target && e.target.closest && e.target.closest('[data-ac363]'); h.style.pointerEvents = 'auto';
+      h.addEventListener('mousedown', (e) => { const b = alvo(e); if (!b) return; e.preventDefault(); e.stopPropagation(); acaoHud(V3(), b.getAttribute('data-ac363'), false); });
+      ['mouseup', 'mouseleave'].forEach((ev) => h.addEventListener(ev, () => { if (S.buzina) S.buzina = false; }));
+      h.addEventListener('click', (e) => { if (alvo(e)) { e.preventDefault(); e.stopPropagation(); } }); } h.style.display = ''; S.hud = h; return h; }
   function esconderHud(view) { const w = wrapDe(view), h = w && w.querySelector('.carro-hud'); if (h) h.style.display = 'none'; }
   const barra = (p, cor) => '<div class="bar"><i style="width:' + Math.round(cl(p, 0, 100)) + '%;background:' + cor + '"></i></div>';
   function atualizarHud(view) {
@@ -549,6 +573,9 @@
       + (srv ? '<div class="lin"><span>' + srv.rot + '</span>' + Math.round(srv.p * 100) + '%</div>' + barra(srv.p * 100, '#38bdf8') : '')
       + '<div class="ic"><b class="' + (farol ? 'on' : '') + '" title="Faróis (L): ' + S.farol + '">💡</b><b class="' + (S.seta < 0 || S.alerta ? 'on' : '') + '">⬅️</b><b class="' + (S.seta > 0 || S.alerta ? 'on' : '') + '">➡️</b><b class="' + (S.alerta ? 'on' : '') + '">⚠️</b><b class="' + ((view._keys || {}).Space ? 'on' : '') + '">🅿️</b><b class="' + (est.nivel >= 2 ? 'on' : '') + '">🔧</b><span style="flex:1"></span><span style="font-size:11px">📷 ' + CAMS[S.cam].rot + '</span></div>'
       + (window.ODPassageiro ? '<div class="lin"><span>💰 Carteira</span>' + ODPassageiro.Carteira.texto() + '</div>' : '')
+      + (() => { const v = veic(o), bt = (ac, txt, on, tit) => '<button type="button" data-ac363="' + ac + '" title="' + tit + '" style="cursor:pointer;border:1px solid rgba(255,255,255,.18);border-radius:8px;padding:3px 7px;font:12px system-ui;color:#e5e7eb;background:' + (on ? 'rgba(59,130,246,.55)' : 'rgba(255,255,255,.06)') + '">' + txt + '</button>';
+          return '<div class="bt363" style="display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 2px">' + bt('buzina', '📯 Buzina', S.buzina, 'Segure (ou B)') + bt('farol', '💡 Faróis: ' + ({ auto: 'auto', on: 'baixo', baixo: 'baixo', alto: 'alto', off: 'desl.' })[S.farol], farol, 'Faróis dianteiros (L)') + bt('lanterna', '🔴 Lanternas: ' + ({ auto: 'auto', on: 'acesas', off: 'apag.' })[S.lanterna], S.lanterna === 'on' || (S.lanterna === 'auto' && farol), 'Lanternas traseiras') + bt('alerta', '⚠️ Alerta', S.alerta, 'Pisca-alerta (G)')
+            + (m.sirene ? bt('giro', '🚨 Giroflex', !!v.sirene, 'Luzes do teto alternando (H liga giroflex e sirene)') + bt('sirsom', v.sireneMuda ? '🔇 Sirene' : '🔊 Sirene', !!v.sirene && !v.sireneMuda, 'Som da sirene') : '') + '</div>'; })()
       + '<div class="aj">E sair · C câmera ·' + (m.sirene ? ' H sirene ·' : '') + (o.tipo === 'onibus' ? ' F portas ·' : '') + ' L faróis (' + ({ auto: 'auto', on: 'baixo', baixo: 'baixo', alto: 'ALTO', off: 'desligados' })[S.farol] + ') · Z/X setas · G alerta · B buzina · Espaço freio de mão · mouse olha em volta</div>';
   }
   function dicaEntrar(view) {
@@ -596,17 +623,27 @@
   window.addEventListener('keyup', (e) => { if (e.code === 'KeyB') S.buzina = false; if (e.code === 'Space') { const v = V3(); if (v && v._keys) v._keys.Space = false; } }, true);
   document.addEventListener('mousemove', (e) => { const v = V3(); if (!v || !v._carroControlado || !document.pointerLockElement || naMissao(v)) return; S.olhar.yaw += (e.movementX || 0) * 0.0025; S.olhar.pitch = cl(S.olhar.pitch + (e.movementY || 0) * 0.002, -0.6, 0.7); if (CAMS[S.cam].id === 'dentro') S.olhar.yaw = cl(S.olhar.yaw, -2.3, 2.3); S.olhar.t = performance.now(); }, true);
 
+  /** [365ª] "Ao dirigir, fica tremendo o veículo, em vez de ser fluido": a câmera era posta com a posição NOVA do veículo (logo depois da
+   *  física, em _update) e a malha só andava no quadro seguinte (od-veiculos › quadro, na fila porQuadro, que roda ANTES de _update). A
+   *  malha ficava sempre v·dt atrás da câmera — e, como o dt varia de quadro a quadro, o veículo "tremia" para frente e para trás na tela
+   *  (pior nos pesados e lentos de acelerar, como a ambulância, cujo quadro custa mais). Agora a malha do veículo dirigido é posta na
+   *  mesma posição usada pela câmera, no mesmo quadro. */
+  function sincronizarGrupo(view) {
+    const o = view && view._carroControlado; if (!o) return; const V = S.vPorId.get(o.id), g = V && V._grupo; if (!g) return;
+    const ang = o.angulo || 0; g.position.x = o.x; g.position.z = o.y; g.rotation.y = -ang; V._ux = o.x; V._uz = o.y; V._ua = ang;
+    if (V.pick) { V.pick.pos.x = o.x; V.pick.pos.z = o.y; if (V.pick.center && V.pick.center !== V.pick.pos) { V.pick.center.x = o.x; V.pick.center.z = o.y; } if (V.pick.obb) V.pick.obb.rotY = -ang; }
+  }
   // ─────────────────────────── ganchos no View3D ───────────────────────────
   function ganchos() {
     const V = V3(); if (!V || !V._updateCarroCamera || V._carroSistema) return !!(V && V._carroSistema); V._carroSistema = true;
-    const c0 = V._updateCarroCamera; V._updateCarroCamera = function () { if (naMissao(this)) return c0.apply(this, arguments); const ag = performance.now(), dt = S._tCam ? (ag - S._tCam) / 1000 : 0.016; S._tCam = ag; if (!atualizarCamera(this, dt)) return c0.apply(this, arguments); };
+    const c0 = V._updateCarroCamera; V._updateCarroCamera = function () { if (naMissao(this)) return c0.apply(this, arguments); const ag = performance.now(), dt = S._tCam ? (ag - S._tCam) / 1000 : 0.016; S._tCam = ag; sincronizarGrupo(this); if (!atualizarCamera(this, dt)) return c0.apply(this, arguments); };
     const e0 = V._entrarNoCarro; V._entrarNoCarro = function (o) { const antes = this._carroControlado; const r = e0.apply(this, arguments); if (!antes && o && this._carroControlado === o && !naMissao(this)) aoEntrar(this, o); return r; };
     const s0 = V._sairDoCarro; V._sairDoCarro = function () { const o = this._carroControlado; const r = s0.apply(this, arguments); if (o) { pararSom(); soltarHolofotes(); esconderHud(this); if (S.anim && S.anim.tipo !== 'fechar') S.anim = null; } return r; };
     return true;
   }
   function quadro(dt, view) {
     if (!view) return; ganchos();
-    quadroExplosoes(Math.min(0.05, dt || 0.016)); animarPorta(view, Math.min(0.05, dt || 0.016));
+    quadroExplosoes(Math.min(0.1, dt || 0.016)); animarPorta(view, Math.min(0.15, dt || 0.016));
     const ag = performance.now(); if (ag - S.tHud > 100) { S.tHud = ag; if (view._carroControlado && !naMissao(view)) atualizarHud(view); else esconderHud(view);   /* na perseguição vale o painel da missão */ dicaEntrar(view); }
     if (!view._carroControlado && S.som) pararSom();
   }

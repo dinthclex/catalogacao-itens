@@ -186,10 +186,27 @@
 
   // ═════════════════════════════ MALHAS ═════════════════════════════
   const _avisados = {};
+  /* [378ª] num prédio inteiro, cada tubo em conflito abria o seu aviso: oito seguidos ao entrar no 3D da torre do projeto, um por cima do outro. Os que aparecem
+     juntos (0,9 s) viram um aviso só, com a quantidade e com o que eles cruzam. */
+  let _filaConf = null;
+  function avisarConflito(nome, com) {
+    if (_filaConf) { _filaConf.n++; com.forEach((c) => _filaConf.com.add(c)); return; } const f = _filaConf = { n: 1, nome, com: new Set(com) };
+    setTimeout(() => { _filaConf = null; if (!window.InfraUI) return; const x = [...f.com].join(', '); InfraUI.toast(f.n === 1 ? '⚠️ Conflito de engenharia: esgoto "' + f.nome + '" cruza ' + x + ' (trecho em vermelho).' : '⚠️ Conflito de engenharia: ' + f.n + ' tubos de esgoto cruzam ' + x + ' (trechos em vermelho). A lista está no painel do esgoto.', 'error', f.n === 1 ? 4500 : 6500); }, 900);
+  }
   function cilindroEntre(T, a, b, r, mat, seg) {
     const v = new T.Vector3(b.x - a.x, b.y - a.y, b.z - a.z), L = v.length(); if (L < 1e-5) return null;
     const m = new T.Mesh(new T.CylinderGeometry(r, r, L, seg || 14, 1, false), mat);
     m.position.set((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), v.normalize()); return m;
+  }
+  /** [378ª] vala de infiltração: camada de brita debaixo do tubo (0,50 m de largura, 0,30 m de altura) e duas fileiras de furos de 10 mm a cada 15 cm, numa malha só */
+  function valaInfiltra(T, g, P, r, e, matW) {
+    const pos = [], brita = matW || new T.MeshStandardMaterial({ color: 0x8d8a83, roughness: 1 }), furo = matW || new T.MeshBasicMaterial({ color: 0x2a2623, side: T.DoubleSide });
+    for (let k = 0; k < P.length - 1; k++) {
+      const a = P[k], b = P[k + 1], dx = b.x - a.x, dz = b.z - a.z, L = Math.hypot(dx, dz); if (L < 0.4) continue; const ux = dx / L, uz = dz / L, inc = (b.y - a.y) / L;
+      const m = new T.Mesh(new T.BoxGeometry(L, 0.3, 0.5), brita); m.position.set((a.x + b.x) / 2, (a.y + b.y) / 2 - 0.15, (a.z + b.z) / 2); m.rotation.order = 'YXZ'; m.rotation.y = -Math.atan2(uz, ux); m.rotation.z = Math.atan(inc); m.userData.parte = 'brita'; g.add(m);
+      for (let s = 0.15; s < L - 0.1; s += 0.15) [-1, 1].forEach((l) => { const t = 0.75, R = r * 1.006, n = [-uz * l * Math.cos(t), Math.sin(t), ux * l * Math.cos(t)], c = [a.x + ux * s + n[0] * R, a.y + inc * s + n[1] * R, a.z + uz * s + n[2] * R], h = 0.005, v = [n[1] * uz - n[2] * 0, n[2] * ux - n[0] * uz, 0 - n[1] * ux]; const q = (i, j) => pos.push(c[0] + ux * h * i + v[0] * h * j, c[1] + v[1] * h * j, c[2] + uz * h * i + v[2] * h * j); q(-1, -1); q(1, -1); q(1, 1); q(-1, -1); q(1, 1); q(-1, 1); });
+    }
+    if (!pos.length) return; const G = new T.BufferGeometry(); G.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); G.computeVertexNormals(); const f = new T.Mesh(G, furo); f.userData.parte = 'furos'; g.add(f);
   }
   function construirTubo(engine, obj, baseY, wf, cw) {
     const T = engine.THREE, e = dadosTubo(obj), g = new T.Group(), map = engine.mapData;
@@ -234,7 +251,8 @@
         const st = cilindroEntre(T, c, fim, rb * 1.08, mat, 14); if (st) { st.userData.parte = (d.tipo || 'juncao') + '-derivacao'; g.add(st); } bolsa(fim, ub, 1, rb, d.tipo);
       });
     });
-    if (!wf && cl.length) { const k = obj.id + cl.length; if (!_avisados[k]) { _avisados[k] = true; if (window.InfraUI) InfraUI.toast('⚠️ Conflito de engenharia: esgoto "' + (obj.nome || obj.id) + '" cruza ' + [...new Set(cl.map((c) => c.com))].join(', ') + ' (trecho em vermelho).', 'error', 4500); } }
+    if (e.infiltra) valaInfiltra(T, g, P, r, e, wf ? mat : null);
+    if (!wf && cl.length) { const k = obj.id + cl.length; if (!_avisados[k]) { _avisados[k] = true; avisarConflito(obj.nome || obj.id, cl.map((c) => c.com)); } }
     if (!wf && ruins.some((x) => x.tipo === 'sobe')) { const k = obj.id + 'sobe'; if (!_avisados[k]) { _avisados[k] = true; if (window.InfraUI) InfraUI.toast('⛔ ' + ERRO_DECLIVE + ' — "' + (obj.nome || obj.id) + '".', 'error', 4500); } }
     // pick: caixa envolvente
     const xs = P.map((p) => p.x), ys = P.map((p) => p.y), zs = P.map((p) => p.z), c = { x: obj.x + (Math.min(...xs) + Math.max(...xs)) / 2, y: g.position.y + (Math.min(...ys) + Math.max(...ys)) / 2, z: obj.y + (Math.min(...zs) + Math.max(...zs)) / 2 };
@@ -255,7 +273,7 @@
       else {
         const W = 0.6, t = 0.06; [[0, -(W + t) / 2, W + 2 * t, t], [0, (W + t) / 2, W + 2 * t, t], [-(W + t) / 2, 0, t, W], [(W + t) / 2, 0, t, W]].forEach(([x, z, w, d]) => add(new T.BoxGeometry(w, prof, d), conc, x, -prof / 2, z, 'parede'));
         add(new T.BoxGeometry(W, 0.05, W), conc, 0, -prof - 0.025, 0); add(new T.BoxGeometry(W + 2 * t, 0.05, W + 2 * t), tampa, 0, -0.02, 0, 'tampa');
-        [-0.2, 0.2].forEach((x) => add(new T.TorusGeometry(0.03, 0.006, 6, 12), ferro, x, 0.006, 0).rotation.x = Math.PI / 2);
+        [-0.2, 0.2].forEach((x) => add(new T.TorusGeometry(0.03, 0.006, 6, 12), ferro, x, 0.006, 0, 'tampa').rotation.x = Math.PI / 2);   /* [378ª] as alças vão junto com a tampa quando ela abre */
       }
     } else {
       const R = obj.tipo === 'biodigestor' ? 0.57 : obj.tipo === 'rede_publica' ? 0.5 : 0.75, Hc = obj.tipo === 'biodigestor' ? 1.5 : obj.tipo === 'rede_publica' ? 1.6 : 1.8, topo = -0.05;
@@ -267,7 +285,7 @@
         add(new T.CylinderGeometry(R + 0.05, R + 0.05, 0.1, 28), conc, 0, topo, 0, 'laje');
         add(new T.CylinderGeometry(0.31, 0.31, 0.03, 24), obj.tipo === 'rede_publica' ? ferro : tampa, 0, topo + 0.065, 0, 'tampa');
         if (obj.tipo === 'filtro_anaerobio') add(new T.CylinderGeometry(R - 0.02, R - 0.02, 0.6, 28), std(0x6f6f6a, 1), 0, topo - Hc + 0.65, 0, 'brita');   /* leito filtrante */
-        if (obj.tipo === 'fossa_septica') add(new T.CircleGeometry(R - 0.01, 28), std(0x5d4a2e, 0.3), 0, fundo - 0.05, 0).rotation.x = -Math.PI / 2;   /* lâmina líquida na cota de saída */
+        if (obj.tipo === 'fossa_septica' && !(window.Agua378 && Agua378.cfg().ativo !== false)) add(new T.CircleGeometry(R - 0.01, 28), std(0x5d4a2e, 0.3), 0, fundo - 0.05, 0).rotation.x = -Math.PI / 2;   /* lâmina líquida na cota de saída */
       }
     }
     // pick + registro
@@ -302,7 +320,7 @@
     const percorrer = (t) => { const cam = [t.id], vistos = new Set([t.id]); let atual = t, comp = 0;
       for (let n = 0; n < 200; n++) {
         const P = pontosMundo(atual); for (let k = 1; k < P.length; k++) comp += Math.hypot(P[k].x - P[k - 1].x, P[k].z - P[k - 1].z);
-        const j = jusante(atual); if (!j) return { ok: false, caminho: cam, motivo: 'tubo "' + (atual.nome || atual.id) + '" termina solto', comprimento: comp };
+        const j = jusante(atual); if (!j && dadosTubo(atual).infiltra) return { ok: true, caminho: cam, terminal: 'infiltra', comprimento: comp };   /* [378ª] vala de infiltração: a água volta para o solo pelos furos do tubo */ if (!j) return { ok: false, caminho: cam, motivo: 'tubo "' + (atual.nome || atual.id) + '" termina solto', comprimento: comp };
         if (j.tubo) { if (vistos.has(j.tubo.id)) return { ok: false, caminho: cam, motivo: 'laço na rede' }; vistos.add(j.tubo.id); cam.push(j.tubo.id); atual = j.tubo; continue; }
         cam.push(j.eq.id); if (j.eq.tipo === 'rede_publica') return { ok: true, caminho: cam, terminal: j.eq.tipo, comprimento: comp };
         const s = saidas(j.eq).filter((x) => !vistos.has(x.id)); if (!s.length) return { ok: TERMINAL[j.eq.tipo] >= 2, caminho: cam, terminal: j.eq.tipo, comprimento: comp, motivo: TERMINAL[j.eq.tipo] >= 2 ? null : 'caixa sem saída' };
@@ -591,10 +609,12 @@
         let r = iR >= 0 ? objs[iR] : null;
         if (!r) {
           r = Mapping.addObject(map, q.x, q.z, 'esgoto_tubo', { piso: q.piso, elevacao: 0, angulo: 0 }); if (o.layerId) r.layerId = o.layerId; if (o.grupoId) r.grupoId = o.grupoId;   /* [340ª] o ramal embutido fica na camada (e no grupo) do tubo que ele alimenta */
+          if (o.edificioId) { r.edificioId = o.edificioId; r.edificio = Object.assign({}, o.edificio); }   /* [378ª] "sistema de água e esgoto… Pode distribuir em outros prédios": sem o andar, o ramal aparecia na planta 2D de todos os andares e era montado no 3D com o prédio inteiro descarregado */
           r.esgoto = { material: 'pvc', dn: dnR, derivacoes: [], conexoes: [], ramalDe: q.id, de: { peca: q.id, tipo: q.tipo }, para: { tubo: o.id } };
           r.nome = 'Ramal de descarga DN ' + dnR + ' (embutido na parede)'; gravarPontos(r, pts); mud++;
         } else {
           const R = pontosMundo(r); r.esgoto.dn = dnR; r.esgoto.para = { tubo: o.id };
+          if (o.edificioId && !r.edificioId) { r.edificioId = o.edificioId; r.edificio = Object.assign({}, o.edificio); mud++; }
           if (R.length !== 2 || !perto(R[0], pts[0]) || !perto(R[1], pts[1])) { gravarPontos(r, pts); mud++; }
         }
       } else if (iR >= 0) { objs.splice(iR, 1); mud++; }
@@ -653,6 +673,8 @@
     return '<div class="map-panel-section"><div class="map-panel-section-title">🚽 Esgoto enterrado</div>' +
       '<label class="map-panel-field"><span>Material</span><select data-uss="material">' + Object.keys(MATERIAIS).map((k) => '<option value="' + k + '"' + (k === e.material ? ' selected' : '') + '>' + esc(MATERIAIS[k].rotulo) + '</option>').join('') + '</select></label>' +
       '<label class="map-panel-field"><span>DN (mm)</span><select data-uss="dn">' + MATERIAIS[e.material].dns.map((d) => '<option' + (d === e.dn ? ' selected' : '') + '>' + d + '</option>').join('') + '</select></label>' +
+      /* [378ª] fim da rede onde não há esgoto na rua: depois da fossa e do filtro a água volta para o solo por um tubo furado sobre brita */
+      '<label class="map-panel-field" title="Tubo furado sobre uma camada de brita: a água tratada na fossa e no filtro volta para o solo. A rede pode terminar aqui."><span>Vala de infiltração (tubo furado)</span><input type="checkbox" data-uss="infiltra"' + (e.infiltra ? ' checked' : '') + '></label>' +
       '<div style="font-size:12px;line-height:1.5">Comprimento ' + f2(L) + ' m · declividade média ' + (hor > 0 ? f2(queda / hor * 100) : '—') + ' % (mín. ' + declividade(e.dn, e.material) * 100 + ' %)<br>Cota de fundo: entrada ' + f2(P[0][1]) + ' m → saída ' + f2(P[P.length - 1][1]) + ' m</div>' +
       (con.length ? '<div style="font-size:11px;opacity:.8">Conexões: ' + con.map((c) => ({ curva45: 'curva 45°', curva90: 'curva 90° longa', caixa: 'caixa de inspeção', queda: 'tubo de queda' }[c.tipo] || c.tipo)).join(', ') + '</div>' : '') +
       ((e.derivacoes || []).length ? '<div style="font-size:11px;opacity:.8">Chegadas: ' + e.derivacoes.map((d) => ({ juncao: 'junção simples 45°', juncao_dupla: 'junção dupla', te: 'tê sanitário' }[d.tipo] || d.tipo)).join(', ') + '</div>' : '') +
@@ -665,6 +687,7 @@
     const regravar = (patch) => { IT().paraTodos(obj.id, (o) => { o.esgoto = Object.assign({}, o.esgoto || {}, patch); if (patch.material && MATERIAIS[patch.material].dns.indexOf(o.esgoto.dn) < 0) o.esgoto.dn = MATERIAIS[patch.material].dns[MATERIAIS[patch.material].dns.length > 3 ? 3 : 0]; }); IT().refazer(obj.id); IT().salvar(); };
     panel.querySelector('[data-uss="material"]')?.addEventListener('change', (ev) => regravar({ material: ev.target.value }));
     panel.querySelector('[data-uss="dn"]')?.addEventListener('change', (ev) => regravar({ dn: +ev.target.value }));
+    panel.querySelector('[data-uss="infiltra"]')?.addEventListener('change', (ev) => regravar({ infiltra: ev.target.checked || undefined }));
     panel.querySelector('[data-uss-acao="declive"]')?.addEventListener('click', () => {
       const e = dadosTubo(obj), mundo = pontosMundo(obj), S = applyHydraulicSlope(mundo.map((p) => ({ x: p.x, z: p.z })), { dn: e.dn, material: e.material, yInicio: mundo[0].y });
       IT().paraTodos(obj.id, (o) => gravarPontos(o, mundo.map((p, k) => ({ x: p.x, z: p.z, y: S.ys[k] })))); IT().refazer(obj.id); IT().salvar(); if (window.InfraUI) InfraUI.toast('📐 Cotas recalculadas com ' + S.declividade * 100 + ' %.');
@@ -688,7 +711,7 @@
       '<div style="font-size:11px;opacity:.75;margin-bottom:6px">Declividade automática: ' + declividade(Desenho.dn, Desenho.material) * 100 + ' % (NBR 8160: 2 % abaixo de DN 100; 1 % em DN ≥ 100 e manilhas). Caixa de inspeção sozinha em quebra > 90° e a cada 15 m.</div>' +
       '<div style="display:flex;flex-wrap:wrap;gap:4px">' + Object.keys(EQ).map((k) => '<button type="button" class="btn sm secondary" data-uss-por="' + k + '" title="' + esc(EQ[k].rotulo) + '">📍 ' + esc(EQ[k].rotulo.split(' (')[0]) + '</button>').join('') + '</div>' +
       '<div class="map-panel-section-title" style="margin-top:8px">🧭 Grafo hidráulico (peças → rede → destino)</div>' +
-      (G.pecas.length ? '<div style="font-size:12px;max-height:150px;overflow:auto">' + G.pecas.map((p) => (p.ok && p.dnOk !== false ? '✔ ' : '✖ ') + esc(nomePeca(p.id)) + ' → ' + (p.ok ? esc((EQ[p.terminal] || {}).rotulo ? EQ[p.terminal].rotulo.split(' (')[0] : p.terminal) + ' (' + f2(p.comprimento || 0) + ' m)' : '<span style="color:#ef4444">' + esc(p.motivo || '') + '</span>') + (p.ok && p.dnOk === false ? ' <span style="color:#ef4444">(' + esc(p.motivo) + ')</span>' : '')).join('<br>') + '</div>' : '<div style="font-size:12px;opacity:.7">Nenhuma peça sanitária no mapa.</div>') +
+      (G.pecas.length ? '<div style="font-size:12px;max-height:150px;overflow:auto">' + G.pecas.map((p) => (p.ok && p.dnOk !== false ? '✔ ' : '✖ ') + esc(nomePeca(p.id)) + ' → ' + (p.ok ? esc((EQ[p.terminal] || {}).rotulo ? EQ[p.terminal].rotulo.split(' (')[0] : p.terminal === 'infiltra' ? 'Vala de infiltração' : p.terminal) + ' (' + f2(p.comprimento || 0) + ' m)' : '<span style="color:#ef4444">' + esc(p.motivo || '') + '</span>') + (p.ok && p.dnOk === false ? ' <span style="color:#ef4444">(' + esc(p.motivo) + ')</span>' : '')).join('<br>') + '</div>' : '<div style="font-size:12px;opacity:.7">Nenhuma peça sanitária no mapa.</div>') +
       '<div style="font-size:12px;margin-top:6px">' + tubos.length + ' trecho(s): ' + (Object.keys(porDn).map((k) => k + ' ' + f2(porDn[k]) + ' m').join(' · ') || '—') + '</div>' +
       (tubos.length ? '<details style="font-size:11px;margin-top:4px"><summary>🧾 Lista de peças da rede (tubos, conexões, anéis, caixas)</summary>' + (() => { const t = {}; tubos.forEach((o) => Object.entries(listaPecas(o)).forEach(([k, n]) => { t[k] = (t[k] || 0) + n; })); (map.objects || []).filter((o) => ehEq(o.tipo)).forEach((o) => { const k = EQ[o.tipo].rotulo; t[k] = (t[k] || 0) + 1; }); return Object.keys(t).sort().map((k) => t[k] + ' × ' + esc(k)).join('<br>'); })() + '</details>' : '') +
       (conflitos ? '<div style="font-size:12px;color:#ef4444">⚠️ ' + conflitos + ' trecho(s) com conflito (água/cabos) — em vermelho no 3D.</div>' : '') +

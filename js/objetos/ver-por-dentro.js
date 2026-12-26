@@ -47,7 +47,10 @@
   function duplo(T, m) {
     if (!m || m.side === T.DoubleSide) return m; let d = DUP.get(m.uuid); if (d) return d;
     const ud = m.userData; m.userData = {}; try { d = m.clone(); } finally { m.userData = ud; } d.side = T.DoubleSide;   /* userData fora do clone (o clone o copiaria por JSON) */ if (m.onBeforeCompile) d.onBeforeCompile = m.onBeforeCompile; if (m.customProgramCacheKey) d.customProgramCacheKey = m.customProgramCacheKey;
-    d.userData = Object.assign({}, ud || {}, { dup328: true }); DUP.set(m.uuid, d); return d;
+    d.userData = Object.assign({}, ud || {}, { dup328: true }); DUP.set(m.uuid, d);
+    /* [379ª] VAZAMENTO: a cópia de dois lados ficava guardada mesmo depois de o objeto sair da cena. Medido no mapa dos objetos animados: ~170 materiais a mais (e 3 a 4 programas de
+       shader) a cada cena refeita; andando num mapa grande, o mesmo a cada objeto que sai de perto e volta. A cópia agora sai da placa junto com o material original */
+    const solta = () => { m.removeEventListener('dispose', solta); if (DUP.get(m.uuid) === d) { DUP.delete(m.uuid); d.dispose(); } }; m.addEventListener('dispose', solta); return d;
   }
   function doisLados(eng, o, on) {
     const T = eng.THREE || window.THREE;
@@ -66,13 +69,13 @@
     if (!eng || eng._estudio3d || !eng.renderer || !eng._group) return; const T = eng.THREE || window.THREE; let P = PREPARO.get(eng);
     if (!P) { P = { feitos: new Set(), fila: [], t0: performance.now(), cena: new T.Scene() }; PREPARO.set(eng, P); }
     if (P.rodando) return; P.rodando = true;
-    const juntar = () => { eng._group.traverse((x) => { if (!x.isMesh || x.isInstancedMesh || x.isSkinnedMesh || !x.geometry || !x.material || (x.userData && x.userData.dup328)) return; (Array.isArray(x.material) ? x.material : [x.material]).forEach((m) => { if (!m || m.side === T.DoubleSide || P.feitos.has(m.uuid)) return; P.feitos.add(m.uuid); P.fila.push({ m, g: x.geometry }); }); }); };
+    const juntar = () => { eng._group.traverse((x) => { if (!x.isMesh || x.isInstancedMesh || x.isSkinnedMesh || !x.geometry || !x.material || (x.userData && x.userData.dup328)) return; (Array.isArray(x.material) ? x.material : [x.material]).forEach((m) => { if (!m || m.side === T.DoubleSide || P.feitos.has(m.uuid)) return; P.feitos.add(m.uuid); P.fila.push({ m, g: x.geometry, x }); }); }); };
     const passo = (dl) => {
       if (!window.View3D || View3D._engine !== eng || !eng.renderer) { P.rodando = false; return; }
       if (!P.fila.length) juntar();
       if (!P.fila.length) { P.rodando = false; setTimeout(() => preparar(eng), 5000); return; }   /* cena nova/lotes novos: olha de novo daqui a pouco */
       const lim = performance.now() + (dl && dl.timeRemaining ? Math.max(2, Math.min(8, dl.timeRemaining() - 1)) : 4), ms = [];
-      while (P.fila.length && ms.length < 12 && performance.now() < lim) { const it = P.fila.shift(); const me = new T.Mesh(it.g, duplo(T, it.m)); me.frustumCulled = false; P.cena.add(me); ms.push(me); }
+      while (P.fila.length && ms.length < 12 && performance.now() < lim) { const it = P.fila.shift(); let r = it.x; while (r && r !== eng._group) r = r.parent; if (!r) { P.feitos.delete(it.m.uuid); continue; }   /* [379ª] o objeto saiu da cena enquanto esperava na fila: compilar a cópia do material já liberado deixava os dois na placa */ const me = new T.Mesh(it.g, duplo(T, it.m)); me.frustumCulled = false; P.cena.add(me); ms.push(me); }
       try { if (ms.length && eng.camera3) eng.renderer.compile(P.cena, eng.camera3, eng.scene); } catch (e) { /* segue */ }
       ms.forEach((me) => P.cena.remove(me));
       (window.requestIdleCallback || ((f) => setTimeout(f, 40)))(passo, { timeout: 1500 });
@@ -153,6 +156,10 @@
     const filhos = (eng._group && eng._group.children) || [];
     for (const n of filhos) {
       let p = PCACHE.get(n); if (p === undefined) { p = pickDe(n) || null; PCACHE.set(n, p); } if (!p || !p.ref || (p.type !== 'object' && p.type !== 'wall')) continue;
+      /* [378ª] "Faça vários prédios de cinema, salas de cinema.": num prédio em que se anda por dentro, voar no saguão ligava este modo no prédio
+         inteiro (os dois lados de cada parede, corte da câmera em 1 cm e a lanterna) e as paredes encostadas umas nas outras piscavam. O tipo que já
+         tem o interior feito avisa com interiorProprio e fica de fora. */
+      if (p.type === 'object' && window.ObjDet && ObjDet.REG[p.ref.tipo] && ObjDet.REG[p.ref.tipo].interiorProprio) continue;
       const ce = p.center || p.pos, h = p.obb && p.obb.half; if (!ce || !h) continue;
       const raio = Math.hypot(h.x || 0, h.z != null ? h.z : (h.x || 0)) + 0.3; if (Math.abs(ce.x - c.x) > raio || Math.abs(ce.z - c.z) > raio) continue;
       if (dentroDoPick(p, c.x, c.y, c.z)) { entrar(V, eng, p.ref, p.type); return; }

@@ -210,7 +210,7 @@
   /** Monta/descarrega em lote (orçamento por quadro): montar = _buildOneObjectMesh direto (como o SceneStreamer); descarregar = tira da cena e
    *  libera (dispose) as malhas do objeto, e no fim do lote refaz as listas de clique/corte UMA vez. */
   function processarFilas(eng) {
-    const t0 = performance.now(), dtQ = SOVE._tPF ? t0 - SOVE._tPF : 16, orc = Math.min(40, Math.max(6, dtQ * 0.3)); SOVE._tPF = t0;   /* [241ª] orçamento adaptativo (como o SceneStreamer): máquina lenta (quadro longo) monta mais por quadro, senão entrar num prédio levava minutos */
+    const t0 = performance.now(), dtQ = SOVE._tPF ? t0 - SOVE._tPF : 16, orc = eng._andando378 && eng._andando378() ? 8 : Math.min(40, Math.max(6, dtQ * 0.3)); SOVE._tPF = t0;   /* [241ª] orçamento adaptativo (como o SceneStreamer): máquina lenta (quadro longo) monta mais por quadro, senão entrar num prédio levava minutos */
     if (SOVE._filaSaida.length) {
       const lote = new Set(); while (SOVE._filaSaida.length && (lote.size < 4000) && performance.now() - t0 < orc) { const { o, z } = SOVE._filaSaida.pop(); if (bloqueado(eng, o)) lote.add(o); z.carregados.delete(o.id); }
       if (lote.size) descarregar(eng, lote);
@@ -230,7 +230,8 @@
       if (!wf && nos.length && eng.pickables.length === nP + 1 && clonavel(nos)) (z._tpl = z._tpl || new Map()).set(sg, { o, nos, pick: eng.pickables[nP] });
       z.carregados.add(o.id); n++;
     }
-    if (n) { try { eng._setupCullMeshes(); } catch (e) { /* ignora */ } }
+    if (n) SOVE._cullSujo378 = true;
+    if (SOVE._cullSujo378 && !(eng._andando378 && eng._andando378() && t0 - (SOVE._tCull378 || 0) < 4000)) { SOVE._cullSujo378 = false; SOVE._tCull378 = t0; try { eng._setupCullMeshes(); } catch (e) { /* ignora */ } }   /* [378ª] andando, as listas de corte são refeitas no máximo a cada 4 s */
     SOVE.zonas.forEach((z) => { if (z.ativo && z._novos && z._novos.length && !SOVE._fila.some((e) => e.z === z)) { const novos = z._novos; z._novos = []; instanciar(z, novos, eng); fade(novos.concat(z._pools || []), eng); SOVE.emit('carregado', z); } });
   }
   /** Assinatura de "cópia idêntica": todos os campos do objeto menos identidade e posição. */
@@ -276,6 +277,7 @@
    *  → uma THREE.InstancedMesh por malha do modelo (geometria/material da 1ª cópia, matriz de mundo de cada cópia); as malhas individuais
    *  ficam invisíveis (os itens clicáveis — pickables/OBB — continuam valendo). */
   function instanciar(z, novos, eng) {
+    try { if (window.CelulaUnica378 && CelulaUnica378.ativa(eng)) return; } catch (e) { /* ignora */ }   /* [378ª] as cópias entram na célula única, com níveis de detalhe */
     const T = eng.THREE, grupos = new Map();
     novos.forEach((n) => {
       const ref = n.userData && n.userData.pick && n.userData.pick.ref; let r = ref; const folhas = [];
@@ -322,32 +324,63 @@
     g.fillStyle = 'rgba(255,236,190,0.10)'; g.fillRect(40, 20, 50, 30);
     _texInt = new T.CanvasTexture(cv); _texInt.wrapS = _texInt.wrapT = T.RepeatWrapping; _texInt.userData = { compartilhado: true, odCompartilhado: true }; return _texInt;
   }
-  function casca(T, W, D, H, pe, bay, interna) {
-    const g = new T.Group(), tex = interna ? texInterior(T) : texVidro(T);
-    const face = (w, rx, rz, ry, x, z) => { const t = tex.clone(); t.userData = {}; t.needsUpdate = true; t.repeat.set(Math.max(1, w / (bay * 4)), Math.max(1, H / (pe * 2))); const m = new T.Mesh(new T.PlaneGeometry(w, H), new T.MeshStandardMaterial({ map: t, roughness: interna ? 0.9 : 0.25, metalness: interna ? 0 : 0.55 })); m.position.set(x, H / 2, z); m.rotation.y = ry; g.add(m); };
-    face(W, 0, 0, 0, 0, D / 2); face(W, 0, 0, Math.PI, 0, -D / 2); face(D, 0, 0, Math.PI / 2, W / 2, 0); face(D, 0, 0, -Math.PI / 2, -W / 2, 0);
+  /* [378ª] a casca é UMA malha para as quatro fachadas (antes, quatro malhas com quatro cópias da textura), dividida por andar: assim o andar em que se está
+     entrando abre a fachada de verdade e os outros continuam cobertos. As portas do térreo são furos nela, com um vão escuro atrás (de fora não se vê o
+     interior, que nem está na cena). Causa: a casca era um retângulo inteiro por fachada; cobria a porta de entrada e, para deixar entrar, saía inteira. */
+  function casca(T, W, D, H, pe, bay, interna, portas) {
+    const g = new T.Group(), tex = interna ? texInterior(T) : texVidro(T), pos = [], nor = [], uv = [], faixas = [], N = Math.max(1, Math.round(H / pe)), VAO = 0.55;
+    const quad = (o, ex, n, a0, a1, y0, y1) => { if (a1 - a0 < 1e-4 || y1 - y0 < 1e-4) return; const P = (a, y) => [o[0] + ex[0] * a, y, o[1] + ex[1] * a], A = P(a0, y0), B = P(a1, y0), C = P(a1, y1), E = P(a0, y1); [A, B, C, A, C, E].forEach((q) => { pos.push(q[0], q[1], q[2]); nor.push(n[0], 0, n[1]); }); [[a0, y0], [a1, y0], [a1, y1], [a0, y0], [a1, y1], [a0, y1]].forEach((q) => uv.push(q[0] / (bay * 4), q[1] / (pe * 2))); };
+    /* fachadas: origem no canto esquerdo de quem olha de fora, direção ao longo dela e normal */
+    const F4 = [{ o: [-W / 2, D / 2], ex: [1, 0], n: [0, 1], L: W, a: (p) => p.u + W / 2, d: (p) => Math.abs(p.v - D / 2) }, { o: [W / 2, -D / 2], ex: [-1, 0], n: [0, -1], L: W, a: (p) => W / 2 - p.u, d: (p) => Math.abs(p.v + D / 2) }, { o: [W / 2, D / 2], ex: [0, -1], n: [1, 0], L: D, a: (p) => D / 2 - p.v, d: (p) => Math.abs(p.u - W / 2) }, { o: [-W / 2, -D / 2], ex: [0, 1], n: [-1, 0], L: D, a: (p) => p.v + D / 2, d: (p) => Math.abs(p.u + W / 2) }];
+    const vp = [], vc = [];
+    F4.forEach((f) => { f.furos = (portas || []).filter((p) => f.d(p) < 0.6 && F4.every((q) => q === f || q.d(p) >= f.d(p))).map((p) => ({ a0: Math.max(0, f.a(p) - p.l / 2), a1: Math.min(f.L, f.a(p) + p.l / 2), h: Math.min(pe - 0.05, p.h) })).sort((a, b) => a.a0 - b.a0); });
+    for (let k = 0; k < N; k++) {
+      const ini = pos.length / 3, y0 = k * pe, y1 = k === N - 1 ? H : (k + 1) * pe;
+      F4.forEach((f) => {
+        if (k || !f.furos.length) { quad(f.o, f.ex, f.n, 0, f.L, y0, y1); return; }
+        let a = 0; f.furos.forEach((q) => { quad(f.o, f.ex, f.n, a, q.a0, 0, y1); quad(f.o, f.ex, f.n, q.a0, q.a1, q.h, y1); a = Math.max(a, q.a1); }); quad(f.o, f.ex, f.n, a, f.L, 0, y1);
+      });
+      faixas.push([ini, pos.length / 3 - ini]);
+    }
+    const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+    const pele = new T.Mesh(geo, new T.MeshStandardMaterial({ map: tex, roughness: interna ? 0.9 : 0.25, metalness: interna ? 0 : 0.55 })); g.add(pele);
+    /* vão atrás de cada porta: fundo, lados, teto e piso, do mais claro (na porta) ao mais escuro (no fundo) */
+    F4.forEach((f) => f.furos.forEach((q) => {
+      const P = (a, y, d) => [f.o[0] + f.ex[0] * a - f.n[0] * d, y, f.o[1] + f.ex[1] * a - f.n[1] * d], c = (d) => (d ? [0.045, 0.06, 0.08] : [0.16, 0.19, 0.23]);
+      const face = (...v) => [0, 1, 2, 0, 2, 3].forEach((i) => { vp.push(...P(...v[i])); vc.push(...c(v[i][2])); }), { a0, a1, h } = q, E = VAO;
+      face([a0, 0, E], [a1, 0, E], [a1, h, E], [a0, h, E]); face([a0, 0, 0], [a0, 0, E], [a0, h, E], [a0, h, 0]); face([a1, 0, E], [a1, 0, 0], [a1, h, 0], [a1, h, E]); face([a0, h, E], [a1, h, E], [a1, h, 0], [a0, h, 0]); face([a0, 0.01, 0], [a1, 0.01, 0], [a1, 0.01, E], [a0, 0.01, E]);
+    }));
+    let vao = null; if (vp.length) { const gv = new T.BufferGeometry(); gv.setAttribute('position', new T.Float32BufferAttribute(vp, 3)); gv.setAttribute('color', new T.Float32BufferAttribute(vc, 3)); vao = new T.Mesh(gv, new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide })); g.add(vao); }
     const teto = new T.Mesh(new T.PlaneGeometry(W, D), new T.MeshStandardMaterial({ color: 0x6b7280, roughness: 0.8 })); teto.rotation.x = -Math.PI / 2; teto.position.y = H + 0.05; g.add(teto);
-    g.traverse((x) => { if (x.isMesh) x.raycast = () => {}; }); g.userData.cascaPredio = true; return g;
+    g.traverse((x) => { if (x.isMesh) x.raycast = () => {}; }); g.userData.cascaPredio = true;
+    /** abre só a faixa do andar k (null = tudo coberto) */
+    g.userData.abrir = (k) => {
+      if (g.userData.aberto === k) return; g.userData.aberto = k; if (vao) vao.visible = k !== 0; const f = k == null ? null : faixas[k], tot = pos.length / 3; if (!f) { geo.setIndex(null); return; }
+      const ix = []; for (let i = 0; i < tot; i++) if (i < f[0] || i >= f[0] + f[1]) ix.push(i); geo.setIndex(ix);
+    };
+    g.userData.aberto = null; return g;
   }
   SOVE.casca = casca;
   /** Prédios de peças (totem 'edificio-modular' gerado): com a câmera FORA, nenhuma peça do prédio é desenhada (nem a pele de vidro — o corte
    *  por andar do CullingPredial recebe "fora" para todas as classes, inclusive a casca, e os pedaços fundidos do BuildingBakingManager
-   *  somem junto) e entra a CASCA opaca (4 fachadas + cobertura, 6 chamadas de desenho). DENTRO, a casca sai e o corte por andar volta ao
-   *  normal (andar da câmera ±1). */
+   *  somem junto) e entra a CASCA opaca (fachadas + cobertura, 3 chamadas de desenho). DENTRO, a casca sai e o corte por andar volta ao
+   *  normal (andar da câmera ±1). [378ª] NA PORTA (a menos de 4 m dela), a casca abre só a faixa do térreo, e só depois que a estrutura dele está pronta. */
   function fachadas(eng, view, m, dt) {
     SOVE._tFach = Math.min(1.5, (SOVE._tFach || 0) - (dt > 0 ? dt : 0.016));   /* [238ª] nunca mais de 1,5 s de espera (delta negativo) */
-    if (SOVE._tFach <= 0) { SOVE._tFach = 1.5; SOVE._totens = cfg3D(m).fachada === false ? [] : (m.objects || []).filter((o) => o.tipo === 'edificio-modular' && o.modular && o.modular.gerado !== false && o.modular.cx != null); }   /* [232ª] todos os prédios de peças: vidro → casca opaca na fachada; alvenaria → casca interna escura (atrás das janelas) */
+    if (SOVE._tFach <= 0) { SOVE._tFach = 1.5; SOVE._totens = cfg3D(m).fachada === false ? [] : (m.objects || []).filter((o) => o.tipo === 'edificio-modular' && o.modular && o.modular.gerado !== false && o.modular.cx != null); SOVE._entradas = SOVE._totens.length && window.CullingPredial && eng._cp ? new Map(CullingPredial._predios(eng).map((P) => [P.id, P.ent || []])) : null; }   /* [232ª] todos os prédios de peças: vidro → casca opaca na fachada; alvenaria → casca interna escura (atrás das janelas) */
     const totens = SOVE._totens || []; const c = view._camera; if (!c) return;
     if (!totens.length) { if (SOVE._fachadas.size) restaurarFachadas(eng); return; }
     const H = altPiso(m), vivos = new Set();
     totens.forEach((o) => {
       vivos.add(o.id); const md = o.modular; let F = SOVE._fachadas.get(o.id); if (!F) { F = { o, estado: null, casca: null }; SOVE._fachadas.set(o.id, F); } const vid = cascaPara(o, m);
-      const sig = [md.cx, md.cy, md.ang, md.largura, md.profundidade, md.andares, vid].join(','); F.vidro = vid; if (F.sig !== sig) { if (F.casca && F.casca.parent) F.casca.parent.remove(F.casca); F.casca = null; F.sig = sig; F.estado = null; }
-      const dx = c.x - md.cx, dz = c.z - md.cy, a = md.ang || 0, lx = dx * Math.cos(a) + dz * Math.sin(a), lz = -dx * Math.sin(a) + dz * Math.cos(a);
-      const dentro = Math.abs(lx) <= md.largura / 2 + 0.8 && Math.abs(lz) <= md.profundidade / 2 + 0.8 && c.y >= -((md.subsolos || 0) * H) - 1 && c.y <= (md.andares || 1) * H + 3;
-      F.dentro = dentro; if (F.estado === dentro) return; F.estado = dentro;
-      if (!F.casca) { const ins = vid ? 0 : 0.45, cs = casca(eng.THREE, md.largura - ins * 2, md.profundidade - ins * 2, (md.andares || 1) * H - (vid ? 0 : 0.2), H, 1.5, !vid); cs.position.set(md.cx, vid ? 0 : 0.1, md.cy); cs.rotation.y = -(md.ang || 0); F.casca = cs; }
-      if (dentro) { if (F.casca.parent) F.casca.parent.remove(F.casca); } else if (!F.casca.parent) eng.scene.add(F.casca);
+      const ent = (vid && SOVE._entradas && SOVE._entradas.get(o.id)) || [], sig = [md.cx, md.cy, md.ang, md.largura, md.profundidade, md.andares, vid, H].join(',') + '|' + ent.map((p) => [p.u, p.v, p.l, p.h].map((x) => x.toFixed(2)).join(' ')).join(';'); F.vidro = vid; if (F.sig !== sig) { if (F.casca && F.casca.parent) F.casca.parent.remove(F.casca); F.casca = null; F.sig = sig; F.estado = null; }
+      const CP = window.CullingPredial, P = CP && CP.ativo && eng._cp ? CP._predios(eng).find((p) => p.id === o.id) : null, R = P ? CP._rel(P, c, (window.View3D && View3D.EYE_HEIGHT) || 1.65) : null;
+      let dentro; if (R) dentro = R.dentro ? 'dentro' : R.entrando && CP.estruturaPronta(eng, o.id, 0) && CP.estruturaPronta(eng, o.id, 1) ? 'porta' : 'fora';
+      else { const dx = c.x - md.cx, dz = c.z - md.cy, a = md.ang || 0, lx = dx * Math.cos(a) + dz * Math.sin(a), lz = -dx * Math.sin(a) + dz * Math.cos(a); dentro = Math.abs(lx) <= md.largura / 2 + 0.3 && Math.abs(lz) <= md.profundidade / 2 + 0.3 && c.y >= -((md.subsolos || 0) * H) - 1 && c.y <= (md.andares || 1) * H + 3 ? 'dentro' : 'fora'; }
+      F.dentro = dentro === 'dentro'; if (F.estado === dentro) return; F.estado = dentro;
+      if (!F.casca) { const ins = vid ? 0 : 0.45, cs = casca(eng.THREE, md.largura - ins * 2, md.profundidade - ins * 2, (md.andares || 1) * H - (vid ? 0 : 0.2), H, 1.5, !vid, ent); cs.position.set(md.cx, vid ? 0 : 0.1, md.cy); cs.rotation.y = -(md.ang || 0); F.casca = cs; }
+      if (dentro === 'dentro') { if (F.casca.parent) F.casca.parent.remove(F.casca); return; }
+      F.casca.userData.abrir(dentro === 'porta' ? 0 : null); if (!F.casca.parent) eng.scene.add(F.casca);
     });
     SOVE._fachadas.forEach((F, id) => { if (!vivos.has(id)) { if (F.casca && F.casca.parent) F.casca.parent.remove(F.casca); SOVE._fachadas.delete(id); } });
   }
@@ -360,7 +393,7 @@
   }
   SOVE.cascaPara = cascaPara;
   /** O prédio (id do totem) está com a oclusão de fachada ativa (câmera fora)? */
-  SOVE.fachadaFechada = (id) => { const F = SOVE._fachadas.get(id); return !!(F && F.estado === false && F.vidro); };   /* [232ª] só a pele de vidro some por fora (a alvenaria fica com fachada + janelas) */
+  SOVE.fachadaFechada = (id) => { const F = SOVE._fachadas.get(id); return !!(F && F.estado === 'fora' && F.vidro); };   /* [232ª] só a pele de vidro some por fora (a alvenaria fica com fachada + janelas) */
   function restaurarFachadas(eng) { SOVE._fachadas.forEach((F) => { if (F.casca && F.casca.parent) F.casca.parent.remove(F.casca); }); SOVE._fachadas.clear(); void eng; }
   SOVE.restaurarFachadas = () => restaurarFachadas(SOVE._eng);
 
@@ -538,7 +571,7 @@
       const s0 = E.prototype.setScene; if (typeof s0 === 'function') E.prototype.setScene = function () { SOVE.zonas.forEach((z) => { z.carregados.clear(); z._pools = []; }); SOVE._fila = []; SOVE._filaSaida = []; SOVE._fachadas.forEach((F) => { if (F.casca && F.casca.parent) F.casca.parent.remove(F.casca); }); SOVE._fachadas.clear(); const r = s0.apply(this, arguments); SOVE.zonas.forEach((z) => { if (z.ativo) z.membros.forEach((o) => z.carregados.add(o.id)); }); if (SOVE.ligado(this.mapData)) setTimeout(() => SOVE._recabear && SOVE._recabear(), 600); return r; };   /* [240ª] cabos refeitos já sabendo dos setores */
     }
     if (window.EnvironmentTimeSystem && EnvironmentTimeSystem.porQuadro && !SOVE._pq) { SOVE._pq = true; EnvironmentTimeSystem.porQuadro.push(quadro); }
-    const CP = window.CullingPredial; if (CP && typeof CP._mostrar === 'function' && !CP._sovePatch) { CP._sovePatch = true; const m0 = CP._mostrar; CP._mostrar = function (eng, e, deve) { if (deve && e && SOVE.fachadaFechada(e.id) && !(CP.EXT_SEMPRE && CP.EXT_SEMPRE.has(e.papel))) deve = false; return m0.call(this, eng, e, deve); }; }   /* [231ª] câmera fora do prédio: só a casca opaca */
+    const CP = window.CullingPredial; if (CP && typeof CP._mostrar === 'function' && !CP._sovePatch) { CP._sovePatch = true; const m0 = CP._mostrar; CP._mostrar = function (eng, e, deve) { if (deve && e && !e.externo378 && SOVE.fachadaFechada(e.id) && !(CP.EXT_SEMPRE && CP.EXT_SEMPRE.has(e.papel))) deve = false; return m0.call(this, eng, e, deve); }; }   /* [231ª] câmera fora do prédio: só a casca opaca; [378ª] externo378: calçada, jardim e o que está na cobertura vista de cima não ficam atrás da casca */
     const MV = window.MapView; if (MV && Array.isArray(MV.PTOOLS) && !MV.PTOOLS.some((t) => t.id === 'setores')) {
       MV.PTOOLS.push({ id: 'setores', icon: '🧊', label: 'Setores', title: 'Setores de renderização: caixas volumétricas (manual ou por busca automática) — objeto de setor só é montado no 3D quando a câmera está dentro dele.' });
       if (typeof MV._setPTool === 'function' && !MV._sovePatch) { MV._sovePatch = true; const s0 = MV._setPTool; MV._setPTool = function (tool) { if (tool === 'setores') { abrirModo(); return; } return s0.apply(this, arguments); }; }

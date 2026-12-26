@@ -60,7 +60,7 @@
   const EB = () => window.EdificioEB339;   /* [339ª] escadas, banheiros e água/esgoto */
   const rotSala = (t) => (TIPOS_SALA.find((x) => x[0] === t) || [, t])[1].replace(/^\S+\s/, '');
   const JANELAS = [['aluminio_correr3', 'Alumínio — correr 3 folhas'], ['vidro_correr', 'Vidro de correr'], ['aluminio_basculante', 'Alumínio — basculante alta'], ['madeira_aba', 'Madeira — basculante'], ['maximar_2', 'Maxim-ar — 2 lado a lado']];
-  const PORTAS_SALA = [['azul_visor_oval', 'Azul com visor oval (IF)'], ['azul_visor_ret', 'Azul com visor retangular'], ['azul_lisa', 'Azul lisa'], ['madeira', 'Madeira']];
+  const PORTAS_SALA = [['azul_visor_oval', 'Azul com visor oval'], ['azul_visor_ret', 'Azul com visor retangular'], ['azul_lisa', 'Azul lisa'], ['madeira', 'Madeira']];
   const nomeNivel = (k) => (k === 0 ? 'térreo' : 'piso ' + (k + 1));
 
   /* ═════════ estado padrão e prédios de exemplo ═════════ */
@@ -68,9 +68,9 @@
   const BASE = { nome: 'P', exemplo: 'if_o', pilares: 7, vao: 7.5, largura: 17.4, andares: 2, peDireito: 3.66, laje: 0.13, esp: 0.19, internas: 2, orientacao: 'horizontal', x0: null, y0: null, destino: '', det: null, and: null, vis: {}, nomes: {}, esc: null, banh: null, hid: null };
   const andarPadrao = (o) => Object.assign({ corrA: 5.4, corrL: 2.4, entEsq: true, entDir: true, salaoEsq: 0, salaoDir: 0, salaA: 'gabinete', salaB: 'escritorio', salas: null }, o || {});
   const EXEMPLOS = [
-    { id: 'if_o', nome: '🏫 IF — bloco O (como no IF-mapa)', desc: '6 vãos de 7,5 m, 2 andares, corredor de 2,4 m a 5,4 m da fachada A, entradas nas duas pontas.',
+    { id: 'if_o', nome: '🏫 Bloco de salas — corredor lateral, entradas nas duas pontas', desc: '6 vãos de 7,5 m, 2 andares, corredor de 2,4 m a 5,4 m da fachada A, entradas nas duas pontas.',
       p: { pilares: 7, vao: 7.5, largura: 17.4, andares: 2 }, and: [andarPadrao({ salaB: 'escritorio' }), andarPadrao({ salaA: 'gabinete', salaB: 'reuniao', entEsq: true })], esc: { tipo: 'if', externa: 'esquerda' } },
-    { id: 'if_l', nome: '🏫 IF — bloco L (salão na entrada, corredor muda de lugar)', desc: 'Térreo com salão de 19,8 m na entrada da esquerda e corredor a 8,72 m da fachada A; piso 2 com o corredor a 5,22 m.',
+    { id: 'if_l', nome: '🏫 Bloco com salão de entrada — o corredor muda de lugar no 2º andar', desc: 'Térreo com salão de 19,8 m na entrada da esquerda e corredor a 8,72 m da fachada A; piso 2 com o corredor a 5,22 m.',
       p: { pilares: 7, vao: 7.5, largura: 17.31, andares: 2 }, and: [andarPadrao({ corrA: 8.72, corrL: 2.54, salaoEsq: 19.77, salaA: 'escritorio', salaB: 'gabinete' }), andarPadrao({ corrA: 5.22, corrL: 2.54, salaA: 'gabinete', salaB: 'escritorio', entDir: true })], esc: { tipo: 'rampa_if', externa: 'direita' } },
     { id: 'escola', nome: '🎓 Escola — 3 andares de salas de aula', desc: '8 vãos de 7,2 m, corredor de 2,8 m no meio, salão de entrada à esquerda no térreo.',
       p: { pilares: 9, vao: 7.2, largura: 16.8, andares: 3, peDireito: 3.4 }, and: [andarPadrao({ corrA: 7, corrL: 2.8, salaoEsq: 7.2, entDir: false, salaA: 'aula', salaB: 'aula' }), andarPadrao({ corrA: 7, corrL: 2.8, entEsq: false, entDir: false, salaA: 'aula', salaB: 'aula' }), andarPadrao({ corrA: 7, corrL: 2.8, entEsq: false, entDir: false, salaA: 'aula', salaB: 'laboratorio' })] },
@@ -81,12 +81,24 @@
       and: [andarPadrao({ corrA: 6.6, corrL: 2.4, salas: { A: ['banheiro_f', 'gabinete', 'escada', 'escritorio', 'reuniao'], B: ['banheiro_m', 'escritorio', 'escritorio', 'escritorio', 'reuniao'] } }), andarPadrao({ corrA: 6.6, corrL: 2.4, entEsq: false, entDir: false, salas: { A: ['banheiro_f', 'aula', 'escada', 'aula', 'laboratorio'], B: ['banheiro_m', 'aula', 'aula', 'aula', 'aula'] } })] },
     { id: 'labs', nome: '🔬 Laboratórios — 1 andar', desc: '4 vãos de 7,5 m, 20 m de largura, corredor de 2,8 m no meio, laboratórios dos dois lados.',
       p: { pilares: 5, vao: 7.5, largura: 20, andares: 1, peDireito: 4 }, and: [andarPadrao({ corrA: 8.6, corrL: 2.8, salaA: 'laboratorio', salaB: 'laboratorio' })] },
+    /* [362ª] "os exemplos 'IF - bloco O (como no IF-mapa)' e 'IF - bloco L' devem ter seus nomes alterados de forma que sejam mais
+       generalistas. Coloque mais exemplos de edificações com outros tipos de arquitetura" */
+    { id: 'clinica', nome: '🏥 Clínica térrea — recepção e consultórios', desc: '5 vãos de 6 m, 14 m de largura, 1 andar de pé-direito 3 m: recepção (salão) na entrada, consultórios dos dois lados de um corredor de 2 m, janelas de vidro de correr, sem brises.',
+      p: { pilares: 6, vao: 6, largura: 14, andares: 1, peDireito: 3 }, det: { janela: 'vidro_correr', quebraSol: false, peitoril: 1.1, hJanela: 1.1 }, and: [andarPadrao({ corrA: 6, corrL: 2, salaoEsq: 6, entDir: false, salaA: 'gabinete', salaB: 'gabinete' })] },
+    { id: 'alojamento', nome: '🛏️ Alojamento / hotel — 5 andares de quartos', desc: '10 vãos de 4 m (um quarto por vão), 13 m de largura, corredor central estreito de 1,8 m, janelas maxim-ar, térreo com recepção à direita.',
+      p: { pilares: 11, vao: 4, largura: 13, andares: 5, peDireito: 2.9, internas: 2 }, det: { janela: 'maximar_2', quebraSol: false, peitoril: 1.1, hJanela: 1 }, and: [andarPadrao({ corrA: 5.6, corrL: 1.8, salaoDir: 8, entEsq: false, salaA: 'escritorio', salaB: 'escritorio' })].concat([1, 2, 3, 4].map(() => andarPadrao({ corrA: 5.6, corrL: 1.8, entEsq: false, entDir: false, salaA: 'gabinete', salaB: 'gabinete' }))) },
+    { id: 'pavilhao', nome: '🏛️ Pavilhão de pé-direito alto — biblioteca / exposição', desc: '4 vãos de 9 m, 24 m de largura, 1 andar com 6 m de pé-direito, sem paredes internas (um salão só), janelas altas basculantes e brises.',
+      p: { pilares: 5, vao: 9, largura: 24, andares: 1, peDireito: 6, internas: 0 }, det: { janela: 'aluminio_basculante', peitoril: 2.6, hJanela: 2.4, quebraSol: true }, and: [andarPadrao({ corrA: 10.8, corrL: 2.4, salaA: 'vazia', salaB: 'vazia' })] },
+    { id: 'galpao', nome: '🏭 Galpão / oficina — vãos largos', desc: '3 vãos de 10 m, 20 m de largura, 1 andar com 7 m de pé-direito, sem divisões, janelas basculantes no alto, telhado aparente, sem forro nem brises.',
+      p: { pilares: 4, vao: 10, largura: 20, andares: 1, peDireito: 7, internas: 0 }, det: { janela: 'aluminio_basculante', peitoril: 4.5, hJanela: 1.5, quebraSol: false, forro: false, mobilia: false }, and: [andarPadrao({ corrA: 8.8, corrL: 2.4, salaA: 'vazia', salaB: 'vazia' })] },
+    { id: 'misto', nome: '🏬 Uso misto — lojas no térreo, salas em cima', desc: '6 vãos de 5 m, 12 m de largura, 3 andares: térreo com lojas abertas para a fachada A (salões), andares de cima com salas e corredor de 1,6 m junto à fachada B.',
+      p: { pilares: 7, vao: 5, largura: 12, andares: 3, peDireito: 3.2 }, det: { janela: 'aluminio_correr3', quebraSol: false }, and: [andarPadrao({ corrA: 9, corrL: 1.6, salaoEsq: 15, salaoDir: 15, salaA: 'vazia', salaB: 'vazia' })].concat([1, 2].map(() => andarPadrao({ corrA: 9.4, corrL: 1.6, entEsq: false, entDir: false, salaA: 'escritorio', salaB: 'vazia' }))) },
     { id: 'pequeno', nome: '🏠 Prédio pequeno — 2 vãos', desc: '2 vãos de 6 m, 12 m de largura, 1 andar, corredor de 2 m no meio, entrada só à esquerda.',
       p: { pilares: 3, vao: 6, largura: 12, andares: 1, internas: 0 }, and: [andarPadrao({ corrA: 5, corrL: 2, entDir: false, salaA: 'gabinete', salaB: 'reuniao' })] },
   ];
   function deExemplo(id, manter) {
     const ex = EXEMPLOS.find((e) => e.id === id) || EXEMPLOS[0];
-    const s = Object.assign({}, BASE, ex.p, { exemplo: ex.id, det: Object.assign({}, DET), and: ex.and.map((a) => Object.assign({}, a, a.salas ? { salas: { A: a.salas.A.slice(), B: a.salas.B.slice() } } : {})), vis: {}, nomes: {}, esc: Object.assign({}, ex.esc || {}), banh: Object.assign({}, ex.banh || {}), hid: Object.assign({}, ex.hid || {}) });
+    const s = Object.assign({}, BASE, ex.p, { exemplo: ex.id, det: Object.assign({}, DET, ex.det || {}), and: ex.and.map((a) => Object.assign({}, a, a.salas ? { salas: { A: a.salas.A.slice(), B: a.salas.B.slice() } } : {})), vis: {}, nomes: {}, esc: Object.assign({}, ex.esc || {}), banh: Object.assign({}, ex.banh || {}), hid: Object.assign({}, ex.hid || {}) });
     if (manter) Object.assign(s, { nome: manter.nome || s.nome, destino: manter.destino || '', orientacao: manter.orientacao || s.orientacao });
     ajustar(s); return s;
   }
@@ -314,7 +326,7 @@
     st = st ? ajustar(st) : deExemplo('if_o');
     css();
     jan = document.createElement('div'); jan.className = 'eif337'; jan.setAttribute('role', 'dialog');
-    jan.innerHTML = '<div class="eCab"><b>🏢 Editor de prédios</b><span class="eSub">o do IF-mapa e outros de exemplo</span><span style="flex:1"></span><button type="button" class="icon-btn sm" data-a="fechar" title="Fechar">✕</button></div>'
+    jan.innerHTML = '<div class="eCab"><b>🏢 Editor de prédios</b><span class="eSub">blocos de salas, clínica, alojamento, pavilhão, galpão, uso misto…</span><span style="flex:1"></span><button type="button" class="icon-btn sm" data-a="fechar" title="Fechar">✕</button></div>'
       + '<div class="eCorpo"><div class="eForm"></div><div class="ePrev"><div class="eAbas"><button type="button" data-p="2d">🗺️ Prévia 2D</button><button type="button" data-p="3d">🧊 Prévia 3D</button><select data-andar title="Andar mostrado na prévia 2D"></select><span class="eDica" data-dica3d style="margin-left:auto">arraste para girar · roda do mouse aproxima</span></div><div class="eTela"><canvas class="e2d"></canvas><div class="e3d"></div></div><div class="eInfo"></div></div></div>'
       + '<div class="eRod"><span class="eResumo"></span><button type="button" class="btn sm" data-a="gerar">🏗️ Gerar no mapa</button></div>';
     document.body.appendChild(jan);
@@ -566,7 +578,7 @@
     /* [343ª] "No mapa 2D, na janela 'Camadas', os botões 'Editor de prédios' e 'Mapa simples' devem ir para a janela 'Ferramentas'." */
     const cont = MV() && MV()._container, tb = cont && cont.querySelector('#map-toolsidebar .map2d-toolsidebar-grid'); if (!tb || tb.querySelector('[data-act="edificio337"]')) return;
     const b = document.createElement('button'); b.type = 'button'; b.className = 'icon-btn map2d-ptool-btn'; b.dataset.act = 'edificio337'; b.innerHTML = '🏢<span>Editor de prédios</span>';
-    b.title = '🏢 Editor de prédios (o do IF-mapa e outros de exemplo): gera um prédio inteiro — pastas por andar, camadas com os nomes do IF, paredes, portas, janelas, pilares, vigas, lajes, telhado e mobília por tipo de sala — numa aba nova ou dentro da aba/pasta escolhida';
+    b.title = '🏢 Editor de prédios (blocos de salas, escola, escritórios, clínica, alojamento, pavilhão, galpão, uso misto…): gera um prédio inteiro — pastas por andar, camadas com os nomes do IF, paredes, portas, janelas, pilares, vigas, lajes, telhado e mobília por tipo de sala — numa aba nova ou dentro da aba/pasta escolhida';
     b.addEventListener('click', (e) => { e.stopPropagation(); e.stopImmediatePropagation(); e.preventDefault(); abrir(); }, true);
     tb.appendChild(b);
   }, 800);

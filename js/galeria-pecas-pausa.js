@@ -68,7 +68,11 @@
 
   // ─────────────────────────── mapa de trás parado ───────────────────────────
   const visivel = (el) => !!(el && el.isConnected && el.style.display !== 'none' && el.getClientRects().length);
-  function catalogoAberto() {
+  /* [369ª lote 1] era chamado a cada quadro do mapa 2D (pelo _organizeIsOpen) e o getClientRects obrigava o navegador a medir a página
+     inteira (~1 s a cada 8 s com a galeria de 2.600 cartões atrás das Configurações). Agora a resposta vale por 250 ms. */
+  let memoT = -1e9, memoV = false;
+  function catalogoAberto() { const t = performance.now(); if (t - memoT < 250) return memoV; memoT = t; memoV = catalogoAberto0(); return memoV; }
+  function catalogoAberto0() {
     const M = window.MapView;
     if (M && visivel(M._acessarModelosOverlay)) return true;
     if (window.App && App.currentView === 'modelos3d') return true;

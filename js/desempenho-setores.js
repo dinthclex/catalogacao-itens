@@ -59,17 +59,26 @@
    *  filter/some nos 23 mil objetos só para achar meia dúzia de estradas, carros ou ETEs. */
   function porTipo(m, tipo) {
     if (!m) return []; const objs = m.objects || [], ag = performance.now(); let I = D._pt;
-    if (!I || I.objs !== objs || I.n !== objs.length || ag - I.t > 5000) {   /* [242ª] 5 s (era 1 s) */ const mp = new Map(); for (let i = 0; i < objs.length; i++) { const o = objs[i], t = o && o.tipo; if (!t) continue; let L = mp.get(t); if (!L) { L = []; mp.set(t, L); } L.push(o); } I = D._pt = { objs, n: objs.length, t: ag, mp }; }
+    if (!I || I.objs !== objs || I.n !== objs.length || I.u !== objs[objs.length - 1] || ag - I.t > 5000) {   /* [378ª] u: apagar um e pôr outro deixa o mesmo tamanho; o último objeto denuncia a troca na hora */   /* [242ª] 5 s (era 1 s) */ const mp = new Map(); for (let i = 0; i < objs.length; i++) { const o = objs[i], t = o && o.tipo; if (!t) continue; let L = mp.get(t); if (!L) { L = []; mp.set(t, L); } L.push(o); } I = D._pt = { objs, n: objs.length, u: objs[objs.length - 1], t: ag, mp }; }
     return I.mp.get(tipo) || [];
   }
   D.porTipo = porTipo;
+  /** [378ª] "sem tipo": nenhum objeto do mapa tem um tipo que casa com `re` (texto = tipo exato). 160 ganchos rodam a cada quadro e quase todos
+   *  percorriam os 7 mil objetos (ou os nós da cena) só para descobrir que não há nada deles no mapa — 28 ms somados, medido. Só responde "sim"
+   *  depois de 2 s sem o tipo, para o gancho ainda ter tempo de limpar o que deixou (som, malha solta). */
+  const _st378 = new Map();
+  D.semTipo = function (m, re) {
+    if (!m) return false; porTipo(m, ''); const I = D._pt, ch = typeof re === 'string' ? re : re.source; let E = _st378.get(ch); if (!E) { E = { I: null, tem: true, desde: 0 }; _st378.set(ch, E); }
+    if (E.I !== I) { E.I = I; let tem = false; if (typeof re === 'string') tem = I.mp.has(re); else for (const t of I.mp.keys()) if (re.test(t)) { tem = true; break; } if (tem !== E.tem || !E.desde) { E.tem = tem; E.desde = performance.now(); } }
+    return !E.tem && performance.now() - E.desde > 2000;
+  };
   /** [242ª] filtro guardado por mapa e chave (refeito quando o array de objetos muda de tamanho ou a cada 3 s) — para os laços por quadro
    *  que percorriam os 23 mil objetos só para achar meia dúzia de APs, impressoras etc. */
   const _filtros = new WeakMap();
   D.filtro = function (m, chave, fn) {
     if (!m) return []; const objs = m.objects || []; let M = _filtros.get(m); if (!M) { M = {}; _filtros.set(m, M); }
-    const L = M[chave], t = performance.now(); if (L && L.objs === objs && L.n === objs.length && t - L.t < 3000) return L.v;
-    const v = objs.filter(fn); M[chave] = { objs, n: objs.length, t, v }; return v;
+    const L = M[chave], t = performance.now(); if (L && L.objs === objs && L.n === objs.length && L.u === objs[objs.length - 1] && t - L.t < 3000) return L.v;
+    const v = objs.filter(fn); M[chave] = { objs, n: objs.length, u: objs[objs.length - 1], t, v }; return v;
   };
 
   // ─────────────────────────── 2. lógica só no setor carregado ───────────────────────────
@@ -203,10 +212,30 @@
     return out;
   }
   D.candidatos = candidatos;
+  /** [378ª] ÍNDICE id do elemento → malhas clicáveis dele. Vários vigias (faces da rampa, elétrica, fachadas) percorriam as ~20 mil malhas clicáveis
+   *  inteiras a cada volta (44 ms por volta só as faces das rampas): agora perguntam aqui. Refeito quando a lista muda ou a cada 4 s. */
+  function malhasPorId(eng) {
+    const P = (eng && eng._pickMeshes) || [], ag = performance.now(); let I = eng && eng._pid378;
+    if (I && I.P === P && P.length > I.n && ag - I.t <= 4000) { for (let i = I.n; i < P.length; i++) { const u = P[i].userData, r = u && u.pick && u.pick.ref; if (!r || r.id == null) continue; const k = String(r.id); let L = I.mp.get(k); if (!L) { L = []; I.mp.set(k, L); } L.push(P[i]); } I.n = P.length; return I.mp; }   /* só chegaram malhas novas: entram no fim */
+    if (I && (I.P !== P || I.n !== P.length) && ag - I.t < 700 && eng._ms378 > 45) return I.mp;   /* andando, a lista troca a cada lote: refaz no máximo a cada 0,7 s */
+    if (!I || I.P !== P || I.n !== P.length || ag - I.t > 4000) { const mp = new Map(); for (let i = 0; i < P.length; i++) { const u = P[i].userData, r = u && u.pick && u.pick.ref; if (!r || r.id == null) continue; const k = String(r.id); let L = mp.get(k); if (!L) { L = []; mp.set(k, L); } L.push(P[i]); } I = { P, n: P.length, t: ag, mp }; if (eng) eng._pid378 = I; }
+    return I.mp;
+  }
+  D.malhasPorId = malhasPorId; D.malhasDoId = (eng, id) => malhasPorId(eng).get(String(id)) || [];
   /** Modo "pixel perfect": das malhas clicáveis, só as dos itens candidatos ao raio (mais as que não são itens: paredes, chão, portas). */
   function malhasDoRaio(eng, meshes, ray, maxD) {
-    const G = grade(eng), cand = new Set(candidatos(eng, ray.origin, ray.dir, maxD));
-    return meshes.filter((m) => { const pk = m.userData && m.userData.pick; return !pk || !G.todos.has(pk) || cand.has(pk); });
+    const G = grade(eng), C = candidatos(eng, ray.origin, ray.dir, maxD);
+    /* [378ª] índice item → malhas (antes: as ~20 mil malhas clicáveis filtradas a cada mira, ~10 ms). As que não são de item (paredes, piso) ficam
+       numa lista à parte, sem as que já saíram do desenho (assadas) — essas são miradas pela caixa/malha em _pickAssados e _pickParedesAssadas. */
+    const ag = performance.now(); let I = eng._mr378;
+    if (!I || ((I.P !== meshes || I.n !== meshes.length || I.G !== G) && !(eng._ms378 > 45 && ag - I.t < 500)) || ag - I.t > 5000) {
+      const mp = new Map(), soltas = [];
+      for (let i = 0; i < meshes.length; i++) { const m = meshes[i], pk = m.userData && m.userData.pick; if (!pk || !G.todos.has(pk)) { soltas.push(m); continue; } let L = mp.get(pk); if (!L) { L = []; mp.set(pk, L); } L.push(m); }
+      I = eng._mr378 = { P: meshes, n: meshes.length, G, t: ag, mp, soltas, vivas: null, tv: 0 };
+    }
+    if (!I.vivas || ag - I.tv > 600) { I.tv = ag; I.vivas = eng._foraDoDesenho ? I.soltas.filter((m) => !eng._foraDoDesenho(m)) : I.soltas; }
+    const out = I.vivas.slice(); for (let i = 0; i < C.length; i++) { const L = I.mp.get(C[i]); if (L) for (let j = 0; j < L.length; j++) out.push(L[j]); }
+    return out;
   }
   D.malhasDoRaio = malhasDoRaio;
 

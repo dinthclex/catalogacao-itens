@@ -135,7 +135,7 @@
     { tipo: 'access_point', grupo: 'tomadas', nome: 'Access Point Wi-Fi (AP)',
       resumo: 'Ponto de acesso sem fio semi-direcional: 1 porta RJ-45 (PoE) na frente; o sinal sai pelo lado da frente (+Z) e enfraquece nas laterais e atrás.',
       faz: ['Gera um mapa volumétrico 3D de cobertura Wi-Fi (verde = excelente, amarelo = médio, vermelho = fraco), considerando paredes, portas, janelas, pilares e vigas.'],
-      pode: ['Ligar/desligar; escolher faixa (2,4/5/6 GHz) e potência; receber 1 cabo de rede (sem cabo, não emite sinal); refazer a varredura com densidade ajustável.'], teclas: T_PASSO },
+      pode: ['Ligar/desligar; escolher faixa (2,4/5/6 GHz) e potência; receber 1 cabo de rede (sem cabo o Wi-Fi continua no ar, mas sem acesso à rede); refazer a varredura com densidade ajustável.'], teclas: T_PASSO },
     { tipo: 'espelho1', grupo: 'tomadas', nome: 'Espelho de parede 1 módulo',
       resumo: 'Placa 4x4" com 1 módulo (keystone RJ-45).', faz: ['Ponto de rede na parede, onde o usuário liga o notebook/telefone.'],
       pode: ['Ser posicionado na parede (mapa 2D ou pegando com E no 3D); receber 1 cabo.'], teclas: T_PASSO },
@@ -186,6 +186,11 @@
       // modo (`_caboMoldarDesenharHud`), mas nunca tinha sido acrescentada aqui -- esta tabela geral de
       // teclas de "Descrição dos objetos de rede" (Configurações 2D) ficou desatualizada desde então.
       ['Q (Moldar cabo, com um nó em mãos)', 'Desseleciona o nó SEM confirmar a posição atual (ao contrário do clique, que sempre fixa onde a mira está). Um nó recém-CRIADO neste "pegar" é removido de volta (desfaz a criação); um nó que já EXISTIA volta pra posição que tinha antes de ser pego.'],
+      // [378ª] pedido: "A ligação por orbs, nos cabos do cenário 3D, é no 'Modo Edição', quando aquele cabo estiver selecionado." (js/cabos-orbes-378.js)
+      ['Clique num cabo (Modo Edição)', 'Seleciona o cabo e mostra os orbs. Ponta branca: segure e leve até uma porta verde para mudar a ligação. No corpo do cabo ou num nó azul: segure e mova para moldar. Vale para rede, computador, telefonia e laboratório (este só tem pontas).'],
+      ['Ctrl, Shift, T e roda (levando um nó)', 'Ctrl só sobe e desce; Shift alinha com o nó anterior; T liga ou desliga encostar na superfície; a roda traz para perto ou leva para longe. Q ou Esc larga sem mudar.'],
+      ['X, B e Del (cabo selecionado)', 'X tira o nó da mira (Alt+clique também); B troca o trecho entre reto e curvo; Del apaga o cabo. Tudo volta com Ctrl+Z.'],
+      ['🔌 Portas (barra do objeto) ou janela de Propriedades', 'No Modo Edição, mostra um orb em cada porta do aparelho: verde está livre (segure e leve até outra porta para criar o cabo), amarelo está ocupada (clique seleciona o cabo dela).'],
     ],
     regras: [
       'Cobre em porta óptica, ou fibra em porta de cobre = erro (a ligação é recusada).',

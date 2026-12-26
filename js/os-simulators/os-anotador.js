@@ -259,7 +259,7 @@
         [{ t: 'Enviar', p: true, fn: (f) => { const t = f.querySelector('[data-t]').value.trim(); if (!t) return false; const u = unidades()[0]; if (!u) { ctx.aviso('Nenhuma unidade para guardar o comentário.'); return false; } const nome = 'Comentários do ' + NOME + '.txt', ant = ((P.arquivos(u.id) || []).find((a) => a.nome === nome) || {}).texto || ''; const r = P.salvarArquivo(u.id, nome, ant + (ant ? '\r\n\r\n' : '') + '[' + new Date().toLocaleString('pt-BR') + ']\r\n' + t); ctx.aviso(r.ok ? '💬 Obrigado! Comentário guardado em ' + u.letra + '\\' + nome + '.' : (r.motivo || 'Não foi possível guardar.')); } }, { t: 'Cancelar' }]);
     }
     function sobre() {
-      dialogo('Sobre o ' + NOME, '<div style="display:flex;gap:14px;align-items:center"><div style="font-size:44px">🗒️</div><div><b style="font-size:16px">' + NOME + '</b><br>Versão 1.0 (312ª rodada)<br><span style="color:#6b7484">Editor de texto simples do ' + esc(CONF.nome || 'sistema simulado') + '.<br>Programa fictício do simulador de PCs do app.</span></div></div>', [{ t: 'OK', p: true }]);
+      dialogo('Sobre o ' + NOME, '<div style="display:flex;gap:14px;align-items:center"><div style="font-size:44px">🗒️</div><div><b style="font-size:16px">' + NOME + '</b><br>Versão 1.0<br><span style="color:#6b7484">Editor de texto simples do ' + esc(CONF.nome || 'sistema simulado') + '.<br>Programa fictício do simulador de PCs do app.</span></div></div>', [{ t: 'OK', p: true }]);
     }
 
     /* ───────── ações ───────── */

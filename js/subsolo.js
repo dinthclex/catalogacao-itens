@@ -252,7 +252,7 @@
       const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.computeBoundingSphere();
       /* [221ª] polygonOffset empurra o oclusor (só profundidade, 2 mm abaixo do chão) para trás: de longe, em ângulo rasante, a precisão do depth buffer
        *  não distingue 2 mm e o chão "perdia" para o oclusor (pixels do chão sumindo/piscando = Z-fighting) */
-      const oc = new T.Mesh(g, new T.MeshBasicMaterial({ colorWrite: false, depthWrite: true, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 4 }));
+      const oc = new T.Mesh(g, new T.MeshBasicMaterial({ colorWrite: false, depthWrite: true, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: 0.25, polygonOffsetUnits: 2 }));   /* [363ª D] era 2/4: em ângulo rasante o oclusor empurrado demais deixava o piso a −16,5 cm "aparecer" pelo chão (Exemplo 359ª F) */
       oc.renderOrder = -1990; oc.frustumCulled = false; oc.userData.subsoloOclusor = true;
       engine._group.add(oc); rt.oclusor = oc;
     }

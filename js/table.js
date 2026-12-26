@@ -111,7 +111,7 @@ const TableView = {
           <span id="tbl-select-count">0 selecionado(s)</span>
           <button class="btn secondary sm" id="tbl-select-all" title="Selecionar todos os itens filtrados/visíveis na lista atual">Marcar todos os filtrados</button>
           <button class="btn secondary sm" id="tbl-select-none" title="Desmarcar todos">Desmarcar todos</button>
-          <button class="btn sm" id="tbl-select-export" title="[352ª] Exportar só os patrimônios marcados — com a foto dele, as fotos de ambiente em que ele foi marcado e o mapa dele já marcados (se 'Vincular itens associados' de Patrimônios estiver ligado). Shift+clique marca/desmarca o intervalo desde o último clique.">⬇️ Exportar selecionados</button>
+          <button class="btn sm" id="tbl-select-export" title="Exportar só os patrimônios marcados — com a foto dele, as fotos de ambiente em que ele foi marcado e o mapa dele já marcados (se 'Vincular itens associados' de Patrimônios estiver ligado). Shift+clique marca/desmarca o intervalo desde o último clique.">⬇️ Exportar selecionados</button>
           <button class="btn danger sm" id="tbl-select-delete" title="Excluir definitivamente todos os itens selecionados">🗑️ Excluir selecionados</button>
           <button class="btn secondary sm" id="tbl-select-cancel" title="Sair do modo de seleção">Cancelar</button>
         </div>
@@ -148,7 +148,9 @@ const TableView = {
       if (window.SettingsView && SettingsView._openExportModal) SettingsView._openExportModal({ onlyItemIds: ordem.concat(resto) });
     };
     const scroll = container.querySelector('#tbl-scroll');
-    scroll.addEventListener('scroll', () => { this._scrollTop = scroll.scrollTop; this._renderWindow(); });
+    /* [378ª] rolar só põe as linhas que entram e tira as que saem, uma vez por quadro (antes a janela inteira era refeita a cada evento de
+       rolagem: 57 ms por quadro com a CPU 4× mais lenta) */
+    scroll.addEventListener('scroll', () => { this._scrollTop = scroll.scrollTop; if (this._rolaRaf378) return; this._rolaRaf378 = requestAnimationFrame(() => { this._rolaRaf378 = 0; this._renderWindow(true); }); }, { passive: true });
     window.addEventListener('resize', this._onResize = () => this._renderWindow());
 
     this._ensureColOrder();
@@ -748,7 +750,7 @@ const TableView = {
     }
   },
 
-  _renderWindow() {
+  _renderWindow(soRolou) {
     if (!this._container) return;
     const scroll = this._container.querySelector('#tbl-scroll');
     const spacer = this._container.querySelector('#tbl-spacer');
@@ -768,8 +770,11 @@ const TableView = {
     const end = Math.min(this._filtered.length, Math.ceil((scrollTop + viewH) / ROW_H) + 6);
 
     const cols = (this._colOrder || COL_KEYS).filter((c) => !this._colVisible || this._colVisible[c]);
-    let html = '';
+    let html = ''; const vivas = this._vivas378 || (this._vivas378 = new Map()), rolou = soRolou === true && this._spacer378 === spacer && this._lista378 === this._filtered;
+    if (rolou) vivas.forEach((el, i) => { if (i < start || i >= end || !el.isConnected) { el.remove(); vivas.delete(i); } }); else { vivas.clear(); spacer.textContent = ''; }
+    this._spacer378 = spacer; this._lista378 = this._filtered; const novas = [];
     for (let i = start; i < end; i++) {
+      if (vivas.has(i)) continue; novas.push(i);
       const it = this._filtered[i];
       const marcado = this._selected.has(it.id);
       const iconSvg = Avatar.itemIconSvg(it, this._iconState, { size: 32 });
@@ -784,8 +789,9 @@ const TableView = {
           ${celulas}
         </div>`;
     }
-    spacer.innerHTML = html;
-    spacer.querySelectorAll('.vtable-row').forEach((row) => {
+    if (!novas.length) return;
+    const molde = document.createElement('template'); molde.innerHTML = html; const linhas = [...molde.content.querySelectorAll('.vtable-row')]; linhas.forEach((row, k) => vivas.set(novas[k], row));
+    linhas.forEach((row) => {
       row.onclick = (ev) => {
         if (this._selectMode) {
           const id = row.dataset.id;
@@ -806,6 +812,7 @@ const TableView = {
         }
       };
     });
+    spacer.appendChild(molde.content);
   },
 };
 

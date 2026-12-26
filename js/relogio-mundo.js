@@ -299,9 +299,11 @@
       const relogioEl = el.querySelector('[data-rp-hora]');
       const statusEl = el.querySelector('[data-rp-status]');
       const velEl = el.querySelector('[data-rp-vel]');
-      if (relogioEl) relogioEl.textContent = `🕐 ${DIAS[h.diaDaSemana]} ${formatarHora(h)}`;
-      if (statusEl) statusEl.textContent = _statusTexto();
-      if (velEl) velEl.textContent = `${_config.velocidade}x`;
+      /* [374ª A] só escreve quando o texto muda (antes reescrevia os 3 textos a cada tique, iguais, acordando os vigias de mudanças da página) */
+      const t1 = `🕐 ${DIAS[h.diaDaSemana]} ${formatarHora(h)}`, t2 = _statusTexto(), t3 = `${_config.velocidade}x`;
+      if (relogioEl && relogioEl.textContent !== t1) relogioEl.textContent = t1;
+      if (statusEl && statusEl.textContent !== t2) statusEl.textContent = t2;
+      if (velEl && velEl.textContent !== t3) velEl.textContent = t3;
     }
   }
 

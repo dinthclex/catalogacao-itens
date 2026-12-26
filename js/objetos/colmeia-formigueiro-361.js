@@ -63,26 +63,34 @@
   }
 
   /* ══════════════ FORMIGUEIRO ══════════════ (túneis em coordenadas locais; y < 0 = embaixo do chão) */
-  function tuneis(k, W) {
+  const GAL = new Map();   /* [378ª] as galerias eram recalculadas a cada quadro para cada formigueiro */
+  function tuneis(k, W) { const ch = k + '|' + W; let g = GAL.get(ch); if (!g) GAL.set(ch, g = tuneisDe(k, W)); return g; }
+  function tuneisDe(k, W) {
     const r = rnd(k === 'sauveiro' ? 77 : 33), cam = [], tun = [], ent = [];
     if (k === 'sauveiro') {
       for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + r() * 0.4, d = W * (0.18 + r() * 0.25); ent.push([Math.cos(a) * d, 0, Math.sin(a) * d]); }
       const prof = [-0.6, -1.1, -1.6]; for (let i = 0; i < 9; i++) { const a = r() * TAU, d = r() * W * 0.35; cam.push([Math.cos(a) * d, prof[i % 3] - r() * 0.2, Math.sin(a) * d, 0.18 + r() * 0.12, ['fungo', 'fungo', 'rainha', 'cria', 'fungo', 'lixo', 'fungo', 'cria', 'fungo'][i]]); }
     } else {
-      ent.push([0, 0, 0]); if (k === 'monte') ent.push([W * 0.2, 0, -W * 0.1]);
+      ent.push([0, 0, k === 'tronco' ? -0.2 : 0]); if (k === 'monte') ent.push([W * 0.2, 0, -W * 0.1]);
       for (let i = 0; i < 5; i++) { const a = r() * TAU, d = W * (0.1 + r() * 0.35); cam.push([Math.cos(a) * d, -0.15 - i * 0.12 - r() * 0.1, Math.sin(a) * d, 0.05 + r() * 0.04, ['rainha', 'cria', 'ovos', 'comida', 'lixo'][i]]); }
     }
     /* cada olheiro desce até a câmara mais próxima; câmaras ligadas em cadeia (corredores) */
-    ent.forEach((e) => { let best = cam[0], bd = 1e9; cam.forEach((q) => { const d = Math.hypot(q[0] - e[0], q[2] - e[2]) - q[1] * 0.3; if (d < bd) { bd = d; best = q; } }); tun.push([e, [e[0] * 0.9 + best[0] * 0.1, -0.06, e[2] * 0.9 + best[2] * 0.1], [(e[0] + best[0]) / 2, best[1] * 0.5, (e[2] + best[2]) / 2], [best[0], best[1], best[2]]]); });
+    /* [378ª] o corredor começa na superfície do monte (começava no chão, 12 cm abaixo do olheiro) */
+    const ySup = (e) => (k === 'sauveiro' ? 0.118 : hPerfil(perfil365(k, W, 0), Math.hypot(e[0], e[2])) || 0);
+    ent.forEach((e) => { let best = cam[0], bd = 1e9; cam.forEach((q) => { const d = Math.hypot(q[0] - e[0], q[2] - e[2]) - q[1] * 0.3; if (d < bd) { bd = d; best = q; } }); tun.push([[e[0], ySup(e), e[2]], [e[0] * 0.9 + best[0] * 0.1, -0.06, e[2] * 0.9 + best[2] * 0.1], [(e[0] + best[0]) / 2, best[1] * 0.5, (e[2] + best[2]) / 2], [best[0], best[1], best[2]]]); });
     for (let i = 1; i < cam.length; i++) { const a = cam[i - 1], b = cam[i]; tun.push([[a[0], a[1], a[2]], [(a[0] + b[0]) / 2 + (r() - 0.5) * 0.1, (a[1] + b[1]) / 2 - 0.03, (a[2] + b[2]) / 2], [b[0], b[1], b[2]]]); }
     return { cam, tun, ent };
   }
   function formigueiro(P, c, k) {
     const { K, T, W } = c, terra = K.plastico(0x7a5a3a, 0.95), dentro = mat(T, 'terraD361', () => new T.MeshStandardMaterial({ color: 0x8a6a48, roughness: 1, side: T.DoubleSide, emissive: 0x2a1a0a, emissiveIntensity: 0.6 })), r = rnd(5);
     const G = tuneis(k, W), rt = k === 'sauveiro' ? 0.035 : 0.012;
-    if (k === 'monte') P.torno([[0, 0.14], [0.03, 0.15], [0.06, 0.13], [W * 0.5, 0]], 0, 0, 0, terra, { seg: 24 });
-    if (k === 'tronco') { P.cilDeitado(0.18, W * 0.9, 'x', 0, 0.16, 0.1, K.madeira(0x5a4030)); P.torno([[0, 0.05], [W * 0.3, 0]], 0, 0, 0, terra, { seg: 16 }); }
-    G.ent.forEach((e) => { if (k === 'sauveiro') P.torno([[0.04, 0.12], [0.08, 0.13], [0.3 + r() * 0.15, 0]], e[0], 0, e[2], terra, { seg: 16 }); P.cil(rt * 1.2, rt * 1.2, 0.004, e[0], k === 'monte' ? 0.142 : 0.12, e[2], K.plastico(0x1a1208), { seg: 10 }); });
+    /* [363ª G] "o objeto formigueiro, acabou ficando com partes invisíveis" — causa: o perfil do torno ia de cima para baixo (do olheiro para a borda), o que vira as faces para DENTRO; vistas de fora eram descartadas (só se via o monte de baixo/por dentro). Perfil agora de baixo para cima. */
+    if (k === 'monte') P.torno([[W * 0.5, 0], [0.06, 0.13], [0.03, 0.15], [0, 0.14]], 0, 0, 0, terra, { seg: 24 });
+    if (k === 'tronco') { P.cilDeitado(0.18, W * 0.9, 'x', 0, 0.16, 0.1, K.madeira(0x5a4030)); P.torno([[W * 0.3, 0], [0, 0.05]], 0, 0, 0, terra, { seg: 16 }); }
+    G.ent.forEach((e) => { if (k === 'sauveiro') P.torno([[0.3 + r() * 0.15, 0], [0.08, 0.13], [0.04, 0.12]], e[0], 0, e[2], terra, { seg: 16 });
+      /* [378ª] "partes voando": o 2º olheiro do monte ficava 5 cm acima da terra e o do tronco, dentro da madeira. Agora cada um tem a sua borda de terra na superfície. */
+      const lado = k !== 'sauveiro' && (e[0] || e[2]), h = k === 'sauveiro' ? 0.12 : lado ? hPerfil(perfil365(k, W, 0), Math.hypot(e[0], e[2])) + 0.009 : 0.142;
+      if (lado) P.torno([[0.038, -0.024], [0.021, 0.013], [0.0145, 0.008]], e[0], h - 0.009, e[2], terra, { seg: 12 }); P.cil(rt * 1.2, rt * 1.2, 0.004, e[0], h, e[2], K.plastico(0x1a1208), { seg: 10 }); });
     G.tun.forEach((p) => P.tubo(p, rt, dentro, { curvo: true, seg: 8 }));
     G.cam.forEach(([x, y, z, rr, tipo]) => { P.esfera(1, x, y, z, dentro, { seg: 14, segV: 8, sx: rr, sy: rr * 0.45, sz: rr * 0.8 });
       const conteudo = tipo === 'fungo' ? K.plastico(0xece6d8, 0.95) : tipo === 'lixo' ? K.plastico(0x4a3a2a) : tipo === 'comida' ? K.plastico(0x5a8a3a) : K.plastico(0xf4f1e6, 0.6);
@@ -100,11 +108,22 @@
     P.esfera(t * 0.16, t * 0.42, t * 0.32, 0, pr, { seg: 10, segV: 6 }); P.esfera(t * 0.06, t * 0.55, t * 0.33, 0, mat(T, 'ledR361', () => new T.MeshBasicMaterial({ color: 0xff3030 })), { seg: 6, segV: 4 });
     [-1, 1].forEach((k) => { const a = P.sub(0, t * 0.45, 0, {}, (A) => A.add(new T.PlaneGeometry(t * 0.35, t * 0.55), mat(T, 'asaR361', () => new T.MeshStandardMaterial({ color: 0xbfdcf2, transparent: true, opacity: 0.4, side: T.DoubleSide, depthWrite: false, metalness: 0.3 })), 0, 0, k * t * 0.28, { rx: -Math.PI / 2 })); a.userData.asa361 = { lado: k }; });
     [-1, 1].forEach((k) => P.tubo([[t * 0.5, t * 0.4, k * t * 0.05], [t * 0.65, t * 0.55, k * t * 0.12]], t * 0.01, pr)); }
-  function roboFormiga(P, c) { const { K, T, W } = c, t = W, ac = K.metal(0x8a9098, 0.25), pr = K.plastico(0x1a1a1a);
-    P.esfera(1, -t * 0.3, t * 0.25, 0, ac, { seg: 10, segV: 6, sx: t * 0.25, sy: t * 0.15, sz: t * 0.15 }); P.esfera(t * 0.08, -t * 0.02, t * 0.25, 0, ac, { seg: 6, segV: 4 }); P.esfera(1, t * 0.2, t * 0.27, 0, ac, { seg: 8, segV: 6, sx: t * 0.15, sy: t * 0.12, sz: t * 0.13 });
-    P.esfera(t * 0.04, t * 0.34, t * 0.3, 0, mat(T, 'ledA361', () => new T.MeshBasicMaterial({ color: 0x30c0ff })), { seg: 6, segV: 4 });
-    for (let i = -1; i <= 1; i++) [-1, 1].forEach((z) => { const g = P.sub(-t * 0.02 + i * t * 0.06, t * 0.22, z * t * 0.04, {}, (Q) => Q.tubo([[0, 0, 0], [i * t * 0.05, t * 0.1, z * t * 0.18], [i * t * 0.08, -t * 0.22, z * t * 0.3]], t * 0.012, pr, { seg: 3 })); g.userData.perna361 = { fase: (i + (z > 0 ? 1 : 0)) % 2 ? Math.PI : 0, z: true }; });
-    [-1, 1].forEach((k) => P.tubo([[t * 0.3, t * 0.33, k * t * 0.03], [t * 0.42, t * 0.48, k * t * 0.08], [t * 0.55, t * 0.45, k * t * 0.14]], t * 0.008, pr, { curvo: true })); }
+  /* [365ª] robô formiga refeito com as articulações de uma formiga: cabeça (antenas cotoveladas e mandíbulas que abrem/fecham), tórax
+     (mesossoma) com 3 pares de pernas — cada perna é um "osso" que balança para a frente/trás e levanta no passo (marcha em TRÍPODE:
+     dianteira e traseira de um lado + a do meio do outro lado se movem juntas) — pecíolo e gáster (abdome) que balança ao andar. */
+  function roboFormiga(P, c) { const { K, T, W } = c, t = W, ac = K.metal(0x8a9098, 0.25), es = K.metal(0x3a3f46, 0.35), pr = K.plastico(0x1a1a1a), led = mat(T, 'ledA361', () => new T.MeshBasicMaterial({ color: 0x30c0ff }));
+    const gs = P.sub(-t * 0.08, t * 0.25, 0, { parte: 'gaster365' }, (Q) => { Q.esfera(1, -t * 0.2, 0, 0, ac, { seg: 12, segV: 8, sx: t * 0.24, sy: t * 0.15, sz: t * 0.15 }); for (let k = 0; k < 3; k++) Q.toro(t * (0.14 - k * 0.025), t * 0.008, -t * (0.12 + k * 0.08), 0, 0, es, { ry: Math.PI / 2, seg: 14, segT: 4 }); });
+    gs.userData.gaster365 = 1;
+    P.esfera(t * 0.055, -t * 0.03, t * 0.24, 0, es, { seg: 8, segV: 6 });   /* pecíolo (a "cintura") */
+    P.esfera(1, t * 0.1, t * 0.26, 0, ac, { seg: 10, segV: 6, sx: t * 0.14, sy: t * 0.09, sz: t * 0.085 }); P.caixa(t * 0.12, t * 0.02, t * 0.1, t * 0.1, t * 0.34, 0, es, { r: t * 0.008 });   /* mesossoma + placa da bateria */
+    const cab = P.sub(t * 0.27, t * 0.29, 0, { parte: 'cabeca365' }, (Q) => {
+      Q.esfera(1, 0, 0, 0, ac, { seg: 12, segV: 8, sx: t * 0.1, sy: t * 0.085, sz: t * 0.1 }); Q.esfera(t * 0.035, t * 0.075, t * 0.02, 0, led, { seg: 8, segV: 6 }); [-1, 1].forEach((z) => Q.esfera(t * 0.022, t * 0.04, t * 0.03, z * t * 0.075, pr, { seg: 6, segV: 4 }));   /* câmera (olho central) e olhos compostos */
+      [-1, 1].forEach((z) => { const m = Q.sub(t * 0.08, -t * 0.03, z * t * 0.035, {}, (M) => M.tubo([[0, 0, 0], [t * 0.06, -t * 0.005, z * t * 0.01], [t * 0.09, -t * 0.01, -z * t * 0.025]], t * 0.009, es, { curvo: true, seg: 4 })); m.userData.mand365 = z;
+        const a = Q.sub(t * 0.05, t * 0.06, z * t * 0.04, {}, (A) => A.tubo([[0, 0, 0], [t * 0.06, t * 0.13, z * t * 0.05], [t * 0.2, t * 0.12, z * t * 0.1], [t * 0.28, t * 0.05, z * t * 0.12]], t * 0.006, pr, { seg: 3 })); a.userData.antena365 = z; });
+    }); cab.userData.cabeca365 = 1;
+    for (let i = -1; i <= 1; i++) [-1, 1].forEach((z) => { const g = P.sub(t * 0.1 + i * t * 0.07, t * 0.22, z * t * 0.06, {}, (Q) => { const dx = i * t * 0.09; Q.esfera(t * 0.022, 0, 0, 0, es, { seg: 6, segV: 4 }); Q.tubo([[0, 0, 0], [dx * 0.5, t * 0.1, z * t * 0.15]], t * 0.013, pr, { seg: 4 }); Q.esfera(t * 0.016, dx * 0.5, t * 0.1, z * t * 0.15, es, { seg: 6, segV: 4 }); Q.tubo([[dx * 0.5, t * 0.1, z * t * 0.15], [dx, -t * 0.2, z * t * 0.29]], t * 0.009, pr, { seg: 4 }); Q.esfera(t * 0.012, dx, -t * 0.21, z * t * 0.3, es, { seg: 5, segV: 3 }); });
+      g.userData.perna361 = { fase: (i + (z > 0 ? 1 : 0)) % 2 ? Math.PI : 0, z: true, lado: z }; });
+  }
 
   /* ══════════════ RUNTIME: abelhas, formigas e o "assumir" ══════════════ */
   const ST = { t: 0, ult: 0, nos: [], modo: null, teclas: {}, rob: null };
@@ -113,7 +132,16 @@
     ST.nos = []; const m = mapa(); if (!m || !eng || !eng._group) return; const porId = new Map((m.objects || []).map((o) => [o.id, o]));
     eng._group.children.forEach((r) => { const id = r.userData && r.userData.odObjId, o = id && porId.get(id); if (!o || !/^(colmeia361|formigueiro361|robo-abelha361|robo-formiga361)$/.test(o.tipo)) return;
       const e = { root: r, obj: o, ab: [], fo: [], asas: [], pernas: [], alvado: null, tun: null }; r.traverse((x) => { const u = x.userData || {}; if (u.abelha361) e.ab.push(x); if (u.formiga361) e.fo.push(x); if (u.alvado361) e.alvado = x; if (u.tuneis361) e.tun = u.tuneis361; if (u.asa361 && !x.parent.userData.abelha361) e.asas.push(x); if (u.perna361) e.pernas.push(x); });
-      ST.nos.push(e); });
+      partesRobo365(e); ST.nos.push(e); });
+  }
+  function partesRobo365(e) { e.ant = []; e.mand = []; e.gaster = null; e.cabeca = null; e.root.traverse((x) => { const u = x.userData || {}; if (u.antena365) e.ant.push(x); if (u.mand365) e.mand.push(x); if (u.gaster365) e.gaster = x; if (u.cabeca365) e.cabeca = x; }); return e; }
+  /* [365ª] altura da superfície do formigueiro (monte de terra) sob (x, z) do mundo — o robô sobe o monte */
+  function perfil365(k, W, rr) { return k === 'monte' ? [[W * 0.5, 0], [0.06, 0.13], [0.03, 0.15], [0, 0.14]] : k === 'tronco' ? [[W * 0.3, 0], [0, 0.05]] : [[rr, 0], [0.08, 0.13], [0.04, 0.12]]; }
+  function hPerfil(p, r) { if (r >= p[0][0]) return null; for (let i = 0; i < p.length - 1; i++) { const a = p[i], b = p[i + 1]; if (r <= a[0] && r >= b[0]) { const f = (a[0] - r) / Math.max(1e-6, a[0] - b[0]); return a[1] + (b[1] - a[1]) * f; } } return p[p.length - 1][1]; }
+  function alturaSup365(x, z) {
+    const T = window.THREE; let best = 0; ST.nos.forEach((e) => { if (!e.tun || !e.root.parent) return; const L = e.root.worldToLocal(new T.Vector3(x, e.root.position.y, z)); if (Math.hypot(L.x, L.z) > e.tun.W * 1.2 + 0.5) return;
+      const G = tuneis(e.tun.k, e.tun.W), r5 = rnd(5); G.ent.forEach((en) => { const rr = e.tun.k === 'sauveiro' ? 0.3 + r5() * 0.15 : 0; const h = hPerfil(perfil365(e.tun.k, e.tun.W, rr), Math.hypot(L.x - (e.tun.k === 'sauveiro' ? en[0] : 0), L.z - (e.tun.k === 'sauveiro' ? en[2] : 0))); if (h != null && e.root.position.y + h > best) best = e.root.position.y + h; }); });
+    return best;
   }
   const floresPerto = (o) => { const m = mapa(); if (!m) return []; return (m.objects || []).filter((a) => a.tipo === 'flor361' && Math.hypot(num(a.x, 0) - num(o.x, 0), num(a.y, 0) - num(o.y, 0)) < 30).map((a) => [num(a.x, 0), num(a.elevacao, 0) + num(a.altura, 0.5) * 0.9, num(a.y, 0)]); };
   function animarColmeia(e, T) {
@@ -126,12 +154,16 @@
       g.children.forEach((ch) => { if (ch.userData.asa361) ch.rotation.x = ch.userData.asa361.lado * Math.sin(ST.t * 70 + u.f) * 0.6; }); });
   }
   function animarFormigas(e) {
-    const G = tuneis(e.tun.k, e.tun.W); e.fo.forEach((g) => { const u = g.userData.formiga361;
+    const k = e.tun.k, W = e.tun.W, G = tuneis(k, W); if (!e.rr361) { const r5 = rnd(5); e.rr361 = G.ent.map(() => 0.3 + r5() * 0.15); }
+    e.fo.forEach((g) => { const u = g.userData.formiga361;
       if (u.sub && G.tun.length) { const p = G.tun[u.i % G.tun.length], s = ((ST.t * 0.05 * u.a + u.f) % 1), n = p.length - 1, i0 = Math.min(n - 1, Math.floor(s * n)), f = s * n - i0, a = p[i0], b = p[i0 + 1]; g.position.set(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f); g.rotation.y = Math.atan2(-(b[2] - a[2]), b[0] - a[0]); }
-      else { const en = G.ent[u.i % G.ent.length], a = u.f + ST.t * 0.15 * u.a, R = e.tun.W * (0.4 + 0.3 * Math.sin(u.f * 3)), d = (Math.sin(a) * 0.5 + 0.5); g.position.set(en[0] + Math.cos(u.f) * R * d, e.tun.k === 'monte' ? Math.max(0, 0.14 * (1 - Math.hypot(Math.cos(u.f) * R * d, Math.sin(u.f) * R * d) / (e.tun.W * 0.5))) : 0.002, en[2] + Math.sin(u.f) * R * d); g.rotation.y = -u.f + (Math.cos(a) > 0 ? 0 : Math.PI); } });
+      else { const en = G.ent[u.i % G.ent.length], a = u.f + ST.t * 0.15 * u.a, R = e.tun.W * (0.4 + 0.3 * Math.sin(u.f * 3)), d = (Math.sin(a) * 0.5 + 0.5), sz = k === 'tronco' ? -Math.abs(Math.sin(u.f)) : Math.sin(u.f), x = en[0] + Math.cos(u.f) * R * d, z = en[2] + sz * R * d;
+        /* [378ª] as formigas pisam no monte (no sauveiro e no tronco passavam por dentro da terra) */
+        const h = hPerfil(perfil365(k, W, e.rr361[u.i % G.ent.length]), k === 'sauveiro' ? R * d : Math.hypot(x, z)); g.position.set(x, (h || 0) + 0.002, z); g.rotation.y = Math.atan2(-sz, Math.cos(u.f)) + (Math.cos(a) > 0 ? 0 : Math.PI); } });
   }
   function quadro(dt, view, eng) {
     if (!eng || !eng._group) return; dt = Math.min(dt || 0.016, 0.1); ST.t += dt; const T = eng.THREE || window.THREE;
+    if (!ST.modo && !ST.nos.length && window.Desempenho && Desempenho.semTipo && Desempenho.semTipo(mapa(), /^(colmeia361|formigueiro361|robo-abelha361|robo-formiga361)$/)) return;
     if (ST.t - ST.ult > 0.6 || !ST.ult) { ST.ult = ST.t; scan(eng); }
     const cam = eng.camera3; ST.nos.forEach((e) => { if (!e.root.parent) return; if (cam && e.root.position.distanceTo(cam.position) > 40 && !(ST.rob && ST.rob.e === e)) return;
       if (e.ab.length) animarColmeia(e, T); if (e.fo.length && e.tun) animarFormigas(e); if (e.asas.length) e.asas.forEach((a) => { a.rotation.x = a.userData.asa361.lado * Math.sin(ST.t * 60) * 0.5; }); });
@@ -190,15 +222,15 @@
       return r0(scene, cam);
     };
   }
-  const TECLAS = /^(KeyW|KeyA|KeyS|KeyD|KeyR|KeyF|KeyE|ArrowUp|ArrowDown|ArrowLeft|ArrowRight|Space|ShiftLeft|ShiftRight|Escape|KeyQ)$/;
+  const TECLAS = /^(KeyW|KeyA|KeyS|KeyD|KeyR|KeyF|KeyE|KeyV|ArrowUp|ArrowDown|ArrowLeft|ArrowRight|Space|ShiftLeft|ShiftRight|Escape|KeyQ)$/;
   function teclado(on) {
-    if (on && !ST.kd) { ST.kd = (ev) => { if (!ST.modo || !TECLAS.test(ev.code)) return; if (ev.target && /INPUT|TEXTAREA|SELECT/.test(ev.target.tagName)) return; ev.preventDefault(); ev.stopImmediatePropagation(); if (ev.type === 'keydown') { if (ev.code === 'Escape') { sair(); return; } if (ev.code === 'KeyE' && !ev.repeat) { acaoE(); return; } ST.teclas[ev.code] = true; } else ST.teclas[ev.code] = false; };
+    if (on && !ST.kd) { ST.kd = (ev) => { if (!ST.modo || !TECLAS.test(ev.code)) return; if (ev.target && /INPUT|TEXTAREA|SELECT/.test(ev.target.tagName)) return; ev.preventDefault(); ev.stopImmediatePropagation(); if (ev.type === 'keydown') { if (ev.code === 'Escape') { sair(); return; } if (ev.code === 'KeyE' && !ev.repeat) { acaoE(); return; } if (ev.code === 'KeyV' && !ev.repeat) { ST.vista365 = ST.vista365 === '1a' ? '3a' : '1a'; hudRobo(); return; } ST.teclas[ev.code] = true; } else ST.teclas[ev.code] = false; };
       window.addEventListener('keydown', ST.kd, true); window.addEventListener('keyup', ST.kd, true); }
     if (!on && ST.kd) { window.removeEventListener('keydown', ST.kd, true); window.removeEventListener('keyup', ST.kd, true); ST.kd = null; ST.teclas = {}; }
   }
   function hud(html) {
     let h = document.getElementById('co361-hud'); if (!html) { if (h) h.remove(); return; }
-    if (!h) { h = document.createElement('div'); h.id = 'co361-hud'; h.style.cssText = 'position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:100001;background:rgba(15,23,42,.88);color:#e2e8f0;border:1px solid #334155;border-radius:10px;padding:8px 12px;font:12.5px system-ui,sans-serif;max-width:min(760px,94vw);line-height:1.45;box-shadow:0 8px 30px rgba(0,0,0,.5)'; document.body.appendChild(h); h.addEventListener('click', (e) => { if (e.target.closest('[data-co="sair"]')) sair(); if (e.target.closest('[data-co="e"]')) acaoE(); }); }
+    if (!h) { h = document.createElement('div'); h.id = 'co361-hud'; h.style.cssText = 'position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:100001;background:rgba(15,23,42,.88);color:#e2e8f0;border:1px solid #334155;border-radius:10px;padding:8px 12px;font:12.5px system-ui,sans-serif;max-width:min(760px,94vw);line-height:1.45;box-shadow:0 8px 30px rgba(0,0,0,.5)'; document.body.appendChild(h); h.addEventListener('click', (e) => { if (e.target.closest('[data-co="sair"]')) sair(); if (e.target.closest('[data-co="e"]')) acaoE(); if (e.target.closest('[data-co="v"]')) { ST.vista365 = ST.vista365 === '1a' ? '3a' : '1a'; hudRobo(); } }); }
     h.innerHTML = html;
   }
   const TXT_COLMEIA = '<b>Rainha</b> (marcada de azul): a única fêmea fértil — põe ovos nas células do centro, cercada pela "corte" de operárias que a limpam e alimentam. <b>Operárias</b>: fêmeas que limpam, alimentam as larvas, constroem os favos, guardam a entrada e buscam néctar e pólen. <b>Zangões</b> (mais escuros e maiores): machos. <b>Favos hexagonais</b>: o hexágono divide o plano com o menor perímetro (a "conjectura do favo", provada por T. Hales em 1999) — menos cera para a mesma área. Do centro para fora: <b>cria</b> (ovos, larvas brancas e cria operculada), <b>pólen</b> (colorido) e <b>mel</b> (âmbar; operculado com cera clara quando maduro). A cria fica perto de 34–35 °C. Uma operária faz a <b>dança do requebrado</b>: a reta abanando aponta a direção da comida em relação ao Sol e a duração indica a distância (K. von Frisch, Nobel de 1973).';
@@ -213,9 +245,22 @@
     ST.rob = { e, o, tipo, cam, x: b.x, y: b.y + (tipo === 'abelha' ? 0.25 : 0), z: b.z, yaw: e.root.rotation.y, pitch: 0, tunel: null };
     ST.modo = 'robo'; teclado(true); hudRobo();
   }
+  /** [365ª] "deve ser possível interagir com o formigueiro, uma das opções deve ser usar a formiga robô" — usa um Robô formiga espião do
+   *  mapa que esteja perto (até 15 m); se não houver, monta um robô na borda do formigueiro só para esta visita (some ao sair). */
+  function usarFormigaRobo(fo) {
+    const V = window.View3D, eng = V && V._engine, T = window.THREE, O = OD(); if (!eng || !eng._ready || !T) { toast('Abra o "Ver em 3D" para usar a formiga robô.', 'error'); return; }
+    instalarRender(eng); scan(eng); const ef = ST.nos.find((x) => x.obj.id === fo.id); if (!ef) { toast('O formigueiro ainda não está no 3D.', 'error'); return; }
+    const perto = ST.nos.filter((x) => x.obj.tipo === 'robo-formiga361').map((x) => [x, x.root.position.distanceTo(ef.root.position)]).filter((a) => a[1] < 15).sort((a, b) => a[1] - b[1])[0];
+    let e = perto && perto[0];
+    if (!e) { try { const K = O.kit(eng), P = new O.Pecas(T, K), g = new T.Group(); roboFormiga(P, { K, T, W: 0.015 }); P.finalizar(g); const L = new T.Vector3(ef.tun ? ef.tun.W * 0.62 : 0.4, 0, 0); ef.root.localToWorld(L); g.position.set(L.x, ef.root.position.y, L.z); g.rotation.y = ef.root.rotation.y + Math.PI; g.userData.semPick = true; (eng.scene || eng._group).add(g);
+      e = partesRobo365({ root: g, obj: { id: 'robo-formiga-365', tipo: 'robo-formiga361', nome: 'Formiga robô' }, ab: [], fo: [], asas: [], pernas: [], alvado: null, tun: null, virtual365: true }); g.traverse((x) => { if (x.userData && x.userData.perna361) e.pernas.push(x); }); } catch (er) { console.warn('[365ª] formiga robô', er); toast('Não foi possível montar a formiga robô.', 'error'); return; } }
+    const cam = new T.PerspectiveCamera(72, 1, 0.0008, 400), b = e.root.position;
+    ST.rob = { e, o: e.obj, tipo: 'formiga', cam, x: b.x, y: b.y, z: b.z, yaw: e.root.rotation.y, pitch: 0, tunel: null }; if (!ST.vista365) ST.vista365 = '3a';
+    ST.modo = 'robo'; teclado(true); hudRobo(); toast('🐜 Formiga robô: suba o monte e, perto de um olheiro, E desce pelos túneis. V troca 1ª/3ª pessoa.');
+  }
   function hudRobo() {
     const R = ST.rob; if (!R) return; const ab = R.tipo === 'abelha';
-    hud((ab ? '🐝 <b>Robô abelha espião</b>' : '🐜 <b>Robô formiga espião</b>') + (ST.modo === 'colmeia' ? ' — dentro da colmeia' : R.tunel ? ' — nos túneis' : '') + ' · W/S frente/trás · A/D girar · ↑/↓ olhar' + (ab ? ' · R/F subir/descer' : '') + ' · Shift rápido · <b>E</b> ' + (ab ? (ST.modo === 'colmeia' ? 'sair da colmeia' : 'entrar na colmeia (perto do alvado)') : (R.tunel ? 'sair na superfície (no olheiro)' : 'descer pelo olheiro (perto da entrada)')) + ' · <b>Esc</b> devolver o controle <button data-co="e">E</button> <button data-co="sair">✕ Sair</button><div class="co361-info" style="margin-top:3px;font-size:12px;opacity:.85"></div>'
+    hud((ab ? '🐝 <b>Robô abelha espião</b>' : '🐜 <b>Robô formiga espião</b>') + (ST.modo === 'colmeia' ? ' — dentro da colmeia' : R.tunel ? ' — nos túneis' : '') + ' · W/S frente/trás · A/D girar · ↑/↓ olhar' + (ab ? ' · R/F subir/descer' : '') + ' · Shift rápido' + (ab ? '' : ' · <b>V</b> ' + (ST.vista365 === '1a' ? '3ª pessoa' : '1ª pessoa (olhos do robô)')) + ' · <b>E</b> ' + (ab ? (ST.modo === 'colmeia' ? 'sair da colmeia' : 'entrar na colmeia (perto do alvado)') : (R.tunel ? 'sair na superfície (no olheiro)' : 'descer pelo olheiro (perto da entrada)')) + ' · <b>Esc</b> devolver o controle <button data-co="e">E</button>' + (ab ? '' : ' <button data-co="v">V</button>') + ' <button data-co="sair">✕ Sair</button><div class="co361-info" style="margin-top:3px;font-size:12px;opacity:.85"></div>'
       + (ST.modo === 'colmeia' ? '<div style="margin-top:4px;font-size:12px;opacity:.9">' + TXT_COLMEIA + '</div>' : R.tunel ? '<div style="margin-top:4px;font-size:12px;opacity:.9">' + TXT_FORMIGA + '</div>' : ''));
   }
   function maisPerto(tipo, x, y, z, max) {
@@ -232,7 +277,8 @@
   }
   function sair() {
     const R = ST.rob; ST.modo = null; teclado(false); hud(null);
-    if (R && !R.pens && R.e) { try { const I = window.Interacao, patch = { x: +R.x.toFixed(3), y: +R.z.toFixed(3), elevacao: Math.max(0, +(R.y - (R.e.root.userData.base0 != null ? 0 : 0)).toFixed(3)), angulo: -R.yaw, semY0: true }; if (R.tipo === 'formiga') patch.elevacao = 0; if (I && I.gravarObj) I.gravarObj(R.o.id, patch); else Object.assign(R.o, patch); } catch (e) { /* ignora */ } }
+    if (R && R.e && R.e.virtual365) { try { R.e.root.parent && R.e.root.parent.remove(R.e.root); } catch (e) { /* ignora */ } ST.rob = null; return; }   /* [365ª] robô "emprestado" pelo formigueiro: some ao sair */
+    if (R && !R.pens && R.e) { try { const I = window.Interacao, patch = { x: +R.x.toFixed(3), y: +R.z.toFixed(3), elevacao: Math.max(0, +(R.y - (R.e.root.userData.base0 != null ? 0 : 0)).toFixed(3)), angulo: -R.yaw, semY0: true }; if (R.tipo === 'formiga') patch.elevacao = R.tunel ? 0 : Math.max(0, +(R.y - 0.0015).toFixed(4)); if (I && I.gravarObj) I.gravarObj(R.o.id, patch); else Object.assign(R.o, patch); } catch (e) { /* ignora */ } }
     ST.rob = null;
   }
   function moverRobo(dt, eng) {
@@ -250,10 +296,23 @@
       const i0 = Math.min(n - 1, Math.floor(tn.s * n)), f = tn.s * n - i0, a = p[i0], b = p[i0 + 1], lp = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f + 0.004, a[2] + (b[2] - a[2]) * f];
       const w = tn.e.root.localToWorld(new T.Vector3(lp[0], lp[1], lp[2])), w2 = tn.e.root.localToWorld(new T.Vector3(b[0], b[1] + 0.004, b[2])); R.x = w.x; R.y = w.y; R.z = w.z; R.yaw = Math.atan2(-(w2.z - w.z), w2.x - w.x); R.pitch = Math.atan2(w2.y - w.y, Math.hypot(w2.x - w.x, w2.z - w.z)) * 0.7; }
     else { let d = 0; if (K.KeyW) d += 1; if (K.KeyS) d -= 1; andou = d; R.x += fx * d * vel * dt * (ab ? Math.cos(R.pitch) : 1); R.z += fz * d * vel * dt * (ab ? Math.cos(R.pitch) : 1);
-      if (ab) { R.y += (Math.sin(R.pitch) * d + ((K.KeyR || K.Space) ? 1 : 0) - (K.KeyF ? 1 : 0)) * vel * dt; R.y = Math.max(0.01, R.y); } else R.y = 0.0015; }
-    const e = R.e; e.root.position.set(R.x, R.y - (ab ? 0.015 : 0), R.z); e.root.rotation.set(0, R.yaw, 0); e.root.userData.base361 = { x: R.x, y: R.y, z: R.z, ry: R.yaw };
-    if (!ab) e.pernas.forEach((g) => { g.rotation.y = Math.sin(ST.t * 18 + g.userData.perna361.fase) * 0.35 * (andou ? 1 : 0); });
-    const olho = ab ? 0.01 : 0.004; R.cam.position.set(R.x + fx * olho, R.y + (ab ? 0 : 0.003), R.z + fz * olho); R.cam.rotation.set(0, 0, 0, 'YXZ'); R.cam.rotation.order = 'YXZ'; R.cam.rotation.y = R.yaw - Math.PI / 2; R.cam.rotation.x = R.pitch;
+      if (ab) { R.y += (Math.sin(R.pitch) * d + ((K.KeyR || K.Space) ? 1 : 0) - (K.KeyF ? 1 : 0)) * vel * dt; R.y = Math.max(0.01, R.y); } else R.y = alturaSup365(R.x, R.z) + 0.0015; }   /* [365ª] anda sobre o monte de terra */
+    const e = R.e; e.root.position.set(R.x, R.y - (ab ? 0.015 : 0), R.z); e.root.userData.base361 = { x: R.x, y: R.y, z: R.z, ry: R.yaw };
+    let inc = 0, lat = 0; if (!ab && !R.tunel) { const dd = 0.006, gx = (alturaSup365(R.x + dd, R.z) - alturaSup365(R.x - dd, R.z)) / (2 * dd), gz = (alturaSup365(R.x, R.z + dd) - alturaSup365(R.x, R.z - dd)) / (2 * dd); inc = Math.atan(gx * fx + gz * fz); lat = -Math.atan(gx * Math.sin(R.yaw) + gz * Math.cos(R.yaw)); }
+    else if (!ab && R.tunel) inc = R.pitch / 0.7;
+    R.inc = (R.inc || 0) + (inc - (R.inc || 0)) * Math.min(1, dt * 10); R.lat = (R.lat || 0) + (lat - (R.lat || 0)) * Math.min(1, dt * 10);
+    e.root.rotation.set(R.lat, R.yaw, R.inc, 'YZX');   /* a formiga acompanha a inclinação do monte e do túnel */
+    if (!ab) {   /* [365ª] marcha em tripé, antenas que tateiam, mandíbulas e o gáster que balança */
+      const pa = ST.t * 16; e.pernas.forEach((g) => { const u = g.userData.perna361, ph = pa + u.fase, lado = u.lado || (g.position.z > 0 ? 1 : -1); g.rotation.y = Math.sin(ph) * 0.35 * (andou ? 1 : 0); g.rotation.x = -lado * Math.max(0, Math.cos(ph)) * 0.35 * (andou ? 1 : 0); });
+      (e.ant || []).forEach((a) => { const z = a.userData.antena365; a.rotation.y = Math.sin(ST.t * 3.1 + z) * 0.3 * z; a.rotation.z = Math.sin(ST.t * 2.3 + z * 1.7) * 0.18; });
+      (e.mand || []).forEach((m) => { m.rotation.y = m.userData.mand365 * (andou ? 0.05 : 0.18 + 0.18 * Math.sin(ST.t * 4)); });
+      if (e.gaster) e.gaster.rotation.z = (andou ? Math.sin(pa * 2) * 0.05 : Math.sin(ST.t * 1.3) * 0.03); if (e.cabeca) e.cabeca.rotation.y = andou ? Math.sin(pa) * 0.06 : Math.sin(ST.t * 0.7) * 0.25; }
+    const terceira = !ab && ST.vista365 !== '1a';
+    if (terceira) {   /* [365ª] 3ª pessoa (padrão): câmera atrás e um pouco acima; nos túneis, atrás no próprio túnel */
+      let cx, cy, cz; if (R.tunel) { const tn = R.tunel, p = tn.G.tun[tn.ramo], n = p.length - 1, sc = Math.max(0, tn.s - 0.16), i0 = Math.min(n - 1, Math.floor(sc * n)), f = sc * n - i0, a = p[i0], b = p[i0 + 1], w = tn.e.root.localToWorld(new T.Vector3(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f + 0.007, a[2] + (b[2] - a[2]) * f)); cx = w.x; cy = w.y; cz = w.z; if (sc <= 0.001) cy = Math.max(cy, R.y + 0.02); }
+      else { const d = 0.055; cx = R.x - fx * d; cz = R.z - fz * d; cy = Math.max(alturaSup365(cx, cz) + 0.012, R.y + 0.024 + Math.sin(R.pitch) * 0.04); }
+      R.cam.position.set(cx, cy, cz); R.cam.lookAt(R.x + fx * 0.01, R.y + 0.005, R.z + fz * 0.01);
+    } else { const olho = ab ? 0.01 : 0.004; R.cam.position.set(R.x + fx * olho, R.y + (ab ? 0 : 0.003), R.z + fz * olho); R.cam.rotation.set(0, 0, 0, 'YXZ'); R.cam.rotation.order = 'YXZ'; R.cam.rotation.y = R.yaw - Math.PI / 2; R.cam.rotation.x = R.pitch + (ab ? 0 : R.inc || 0); }
     const inf = document.querySelector('#co361-hud .co361-info'); if (inf && Math.floor(ST.t * 4) !== R._ti) { R._ti = Math.floor(ST.t * 4); inf.textContent = 'Posição: x ' + R.x.toFixed(2) + ' · z ' + R.z.toFixed(2) + ' · altura ' + (R.y * 100).toFixed(1) + ' cm' + (R.tunel ? ' · túnel ' + (R.tunel.ramo + 1) + '/' + R.tunel.G.tun.length + ' (' + Math.round(R.tunel.s * 100) + '%)' : ''); }
   }
 
@@ -270,11 +329,12 @@
       monte: { rotulo: 'Formigueiro em monte de terra — Ø 60 cm, túneis até ~70 cm', w: 0.6, d: 0.6, h: 0.15, build: (P, c) => formigueiro(P, c, 'monte') },
       sauveiro: { rotulo: 'Sauveiro (saúva) — 3 × 3 m, 6 olheiros, câmaras de fungo até ~1,8 m', w: 3, d: 3, h: 0.14, build: (P, c) => formigueiro(P, c, 'sauveiro') },
       tronco: { rotulo: 'Ninho sob tronco caído (floresta)', w: 1.2, d: 0.6, h: 0.35, build: (P, c) => formigueiro(P, c, 'tronco') } },
-      painelExtra: () => '<div class="map-panel-section co361" style="font-size:11px;opacity:.8">Os túneis e câmaras ficam embaixo do chão: use o <b>Robô formiga espião</b> (objeto à parte) para descer por um olheiro e ver por dentro.</div>' });
+      painelExtra: () => '<div class="map-panel-section co361"><button type="button" class="co365-formiga">🐜 Usar a formiga robô (no 3D)</button><div style="font-size:11px;opacity:.8;margin-top:3px">Os túneis e câmaras ficam embaixo do chão: a formiga robô sobe o monte e, perto de um olheiro, <b>E</b> desce pelos túneis para ver as formigas trabalhando. <b>V</b> troca entre 3ª pessoa e os olhos do robô. Também: E apontando para o formigueiro.</div></div>',
+      wireExtra: (panel, obj) => { const b = panel.querySelector('.co365-formiga'); if (b) b.onclick = () => usarFormigaRobo(obj); } });
     const painelRobo = (tipo) => () => '<div class="map-panel-section co361"><button type="button" class="co361-assumir">🎮 Assumir o robô (ver pelos olhos dele)</button><div style="font-size:11px;opacity:.75;margin-top:3px">' + (tipo === 'abelha' ? 'Voa pelo cenário; perto do alvado de uma colmeia, E entra no mundo da colmeia.' : 'Anda no chão; perto de um olheiro de formigueiro, E desce pelos túneis.') + ' Esc devolve o controle.</div></div>';
     O.registrar('robo-abelha361', { rotulo: 'Robô abelha espião (assumível)', padrao: 'r', icone: '🤖', modelos: { r: { rotulo: 'Microrrobô abelha espião — 3 cm, câmera no olho', w: 0.03, d: 0.03, h: 0.025, build: (P, c) => roboAbelha(P, c) } },
       painelExtra: painelRobo('abelha'), wireExtra: (panel, obj) => { const b = panel.querySelector('.co361-assumir'); if (b) b.onclick = () => assumir(obj, 'abelha'); } });
-    O.registrar('robo-formiga361', { rotulo: 'Robô formiga espião (assumível)', padrao: 'r', icone: '🤖', modelos: { r: { rotulo: 'Microrrobô formiga espião — 1,5 cm, câmera no olho', w: 0.015, d: 0.012, h: 0.008, build: (P, c) => roboFormiga(P, c) } },
+    O.registrar('robo-formiga361', { rotulo: 'Robô formiga espião (assumível)', padrao: 'r', icone: '🤖', modelos: { r: { rotulo: 'Microrrobô formiga espião — 1,5 cm, câmera no olho', w: 0.015, d: 0.012, h: 0.008, semProto353: true, build: (P, c) => roboFormiga(P, c) } },
       painelExtra: painelRobo('formiga'), wireExtra: (panel, obj) => { const b = panel.querySelector('.co361-assumir'); if (b) b.onclick = () => assumir(obj, 'formiga'); } });
   })(0);
   (function interacoes(k) {
@@ -283,7 +343,8 @@
       if (o.tipo === 'colmeia361') return { rotulo: '💭 observar a colmeia por dentro (pensamento)', executar: () => assumir(o, 'pensamento') };
       if (o.tipo === 'robo-abelha361') return { rotulo: '🎮 assumir o robô abelha', executar: () => assumir(o, 'abelha') };
       if (o.tipo === 'robo-formiga361') return { rotulo: '🎮 assumir o robô formiga', executar: () => assumir(o, 'formiga') };
+      if (o.tipo === 'formigueiro361') return { rotulo: '🐜 usar a formiga robô (subir o monte, entrar nos túneis)', executar: () => usarFormigaRobo(o) };   /* [365ª] */
       return null; } });
   })(0);
-  window.Colmeia361 = { ST, MUNDO, tuneis, assumir, sair, acaoE, montarMundo, scan, quadro };
+  window.Colmeia361 = { ST, MUNDO, tuneis, assumir, sair, acaoE, montarMundo, scan, quadro, usarFormigaRobo, alturaSup365 };
 })();

@@ -463,12 +463,12 @@ const View3D = {
             <b style="flex:1; color:#9be89b; font-weight:600;">🐞 Debug câmera (yaw/pitch) — ESC/Pointer Lock</b>
             <button type="button" id="v3d-debug-cam-toggle" title="Mostrar/ocultar o corpo do painel" style="background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.2); color:#d8f0d8; border-radius:4px; padding:2px 6px; font:inherit; cursor:pointer;">Ocultar</button>
             <button type="button" id="v3d-debug-cam-clear" title="Limpar o log" style="background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.2); color:#d8f0d8; border-radius:4px; padding:2px 6px; font:inherit; cursor:pointer;">Limpar</button>
-            <!-- [252ª] "O 'Painel de Debug da câmera' deve ter um botão de fechar" — desliga a opção (Configurações 3D › Debug; também pela barra de debug à esquerda) -->
+            <!-- "O 'Painel de Debug da câmera' deve ter um botão de fechar" — desliga a opção (Configurações 3D › Debug; também pela barra de debug à esquerda) -->
             <button type="button" id="v3d-debug-cam-fechar" title="Fechar (desliga o painel; reabra pela barra de debug à esquerda ou nas Configurações 3D › Debug)" onclick="try{MapConfig.set({debugCameraPanelAtivo:false});if(MapConfig._cache)MapConfig._cache.debugCameraPanelAtivo=false;var p=document.getElementById('v3d-debug-cam');if(p)p.style.display='none';}catch(e){}" style="background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.2); color:#d8f0d8; border-radius:4px; padding:2px 6px; font:inherit; cursor:pointer;">✕</button>
           </div>
           <div id="v3d-debug-cam-body" style="overflow-y:auto; padding:6px 8px; white-space:pre-wrap; word-break:break-word; line-height:1.45;"></div>
         </div>
-        <div class="camera-topbar">
+        <div class="camera-topbar cab3d374">
           <button class="icon-btn" id="v3d-close" title="Sair da visualização 3D e voltar para o Mapa">✕ Sair do 3D</button>
           <!-- [15/09/2026 UTC] ALTERADO — pedido verbatim: "na seleção do
                modo de visualização [...] deixe apenas 'Sólido' e
@@ -595,20 +595,21 @@ const View3D = {
                'AutomationManager._motor3DVivo'/'.iniciarVarredura()' em
                js/automation.js). -->
           <button type="button" class="icon-btn sm v3d-btn-ferr" id="v3d-scripts" title="Scripts: execute/desexecute os scripts de automação globais (mesmo painel do Mapa 2D) direto aqui no 'Ver em 3D'">🎬 Scripts</button>
-          <button type="button" class="icon-btn sm v3d-btn-ferr" id="v3d-console-scripts" title="Console de scripts: escreva e rode scripts com a API app (estilo bpy do Blender) — criar objetos, materiais, animações, mexer na cena e nos botões do app (Ctrl+Enter executa)">📜 Console</button><!-- [253ª] js/console-scripts.js -->
+          <button type="button" class="icon-btn sm v3d-btn-ferr" id="v3d-console-scripts" title="Console de scripts: escreva e rode scripts com a API app (estilo bpy do Blender) — criar objetos, materiais, animações, mexer na cena e nos botões do app (Ctrl+Enter executa)">📜 Console</button><!-- js/console-scripts.js -->
           <button type="button" class="icon-btn sm v3d-btn-ferr" id="v3d-ambiente" title="Tempo e clima: hora e dia do cenário, velocidade do relógio, clima (limpo, nublado, chuva, tempestade), temperatura e consumo por faixa horária">🌦️ Ambiente</button>
           <button type="button" class="icon-btn sm v3d-btn-ferr" id="v3d-etiquetas" title="Etiquetas autoadesivas: patrimônio (código de barras), aviso técnico, identificação — coladas na superfície (decalque) ou de texto (modo debug)">🏷️ Etiquetas</button>
           <button type="button" class="icon-btn sm v3d-btn-ferr" id="v3d-cftv" title="Central CFTV: mosaico das câmeras IP, PTZ, alarme, controle de acesso e cancelas">📹 CFTV</button>
-          <button type="button" class="icon-btn sm v3d-btn-ferr" id="v3d-rede-antipassaros" title="Rede anti-pássaros: clique nas superfícies (paredes, teto, vigas, telhado, objetos) para colocar os ganchos — a rede de corda cobre a região entre eles">🕊️ Rede</button><!-- [253ª] substitui o botão das redes de proteção antigas -->
+          <button type="button" class="icon-btn sm v3d-btn-ferr" id="v3d-rede-antipassaros" title="Rede anti-pássaros: clique nas superfícies (paredes, teto, vigas, telhado, objetos) para colocar os ganchos — a rede de corda cobre a região entre eles">🕊️ Rede</button><!-- substitui o botão das redes de proteção antigas -->
           <button type="button" class="icon-btn sm v3d-btn-ferr" id="v3d-infra" title="Infraestrutura predial: climatização (chiller/fan coils/mapa térmico), energia (no-break, queda da concessionária, fator de potência), serviços de rede (DNS/NAS/firewall), orçamento e chamados de manutenção">🏢 Infra</button>
           <button type="button" class="icon-btn sm v3d-btn-ferr" id="v3d-som" title="Som: ligar/desligar, volume geral e por categoria (ambiente, interruptores e portas, computadores, máquinas, alarmes, insetos, personagens) — som 3D que cai com a distância">🔊 Som</button>
+          <button type="button" class="icon-btn sm v3d-btn-ferr" id="v3d-acess" title="Modo acessibilidade: ondas nos objetos que fazem som, legendas e setas de som, fluxo de ar e calor visíveis, alarme na borda da tela">♿ Acessibilidade</button>
           <button type="button" class="icon-btn sm v3d-btn-ferr" id="v3d-mascote" title="Mascote assistente: Ovelha ou Urso de pelúcia que vivem no cenário, conversam, lembram de pausas e reagem aos chamados">🐑 Mascote</button>
           <button type="button" class="icon-btn sm v3d-btn-ferr" id="v3d-extenso" title="Mapa extenso: origem flutuante, descarregar da memória o que está longe, hibernar o que está fora da vista, terreno em blocos (quadtree) e blocos no banco (IndexedDB)">🗺️ Extenso</button>
           <button type="button" class="icon-btn sm v3d-btn-ferr" id="v3d-esgoto" title="Esgoto subterrâneo: desenhar a rede enterrada (PVC/manilha com declividade), caixas, fossa, filtro, biodigestor, grafo hidráulico e conflitos">🚽 Esgoto</button>
           <button type="button" class="icon-btn sm v3d-btn-ferr" id="v3d-subsolo" title="Visualizar Subsolo: pisos, paredes e móveis ficam translúcidos (opacidade 0,2) e a rede enterrada aparece">🕳️ Subsolo</button>
           <button class="icon-btn icon-btn-corner" id="v3d-config" title="Configurações do 3D (raycasting/destaque)">⚙️<span class="icon-btn-corner-badge">3D</span></button>
         </div>
-        <!-- [238ª] "as informações que aparecem em baixo da tela (X,Y,Z, draw calls, etc) devem aparecer como lista, uma em baixo da outra na
+        <!-- "as informações que aparecem em baixo da tela (X,Y,Z, draw calls, etc) devem aparecer como lista, uma em baixo da outra na
              parte direita da tela, pois algumas, em baixo acabavam não aparecendo" — a dica de teclas fica sozinha no canto inferior esquerdo e
              as informações viram uma coluna à direita (.hud3d.hud3d-lista, css/style.css). -->
         <div class="hud3d-dica">WASD mover · espaço pular · shift correr · clique seleciona</div>
@@ -624,7 +625,7 @@ const View3D = {
                o valor no instante do ESC/saida do pointer lock). Preenchido
                no mesmo lugar do loop de render que ja atualiza #v3d-pos,
                logo abaixo. -->
-          <span id="v3d-clima" style="cursor:pointer" title="Tempo e clima"></span>   <!-- [161ª] hora do cenário, clima e temperatura (js/core/EnvironmentTimeSystem.js) -->
+          <span id="v3d-clima" style="cursor:pointer" title="Tempo e clima"></span>   <!-- hora do cenário, clima e temperatura (js/core/EnvironmentTimeSystem.js) -->
           <span id="v3d-angle"></span>
           <span id="v3d-pos"></span>
           <!-- [13/09/2026] NOVO — pedido verbatim: "Entre eles [posição
@@ -799,7 +800,7 @@ const View3D = {
               <div class="v3d-objcat-panel-list" id="v3d-objcat-panel-list"></div>
             </div>
             <div class="v3d-tijolo-panel hidden" id="v3d-tijolo-panel"></div>
-            <div class="v3d-ferr-panel hidden" id="v3d-objcat-tab-content-ferramentas"></div>   <!-- [221ª] aba Ferramentas -->
+            <div class="v3d-ferr-panel hidden" id="v3d-objcat-tab-content-ferramentas"></div>   <!-- aba Ferramentas -->
             <!-- [15/09/2026] NOVO -- pedido verbatim (Parte B): "o botao
                  dropdown 'Propriedades' [...] deve ficar dentro do botao
                  '+' [...] Ficando vertical junto com os botoes verticais:
@@ -860,7 +861,7 @@ const View3D = {
             </div>
           </div>
           <div class="v3d-objcat-tabs" id="v3d-objcat-tabs">
-            <!-- [221ª] pedido verbatim: "no botão lateral direito ('+'), deve haver um novo botão vertical chamado 'Ferramentas'. Deve ser o primeiro
+            <!-- pedido verbatim: "no botão lateral direito ('+'), deve haver um novo botão vertical chamado 'Ferramentas'. Deve ser o primeiro
                  de cima. Nele, deve ficar os botões: 'Scripts', 'Ambiente', 'Etiquetas', 'CFTV', 'Rede', 'Infra', 'Som', 'Mascote', 'Extenso', 'Esgoto'
                  e 'Subsolo'." Os botões do cabeçalho continuam existindo (os handlers são os mesmos — cada botão daqui clica no do cabeçalho), mas por
                  padrão ficam escondidos (Configurações 3D › 🌐 Geral › "Mostrar os botões das ferramentas no cabeçalho"). -->
@@ -1050,7 +1051,11 @@ const View3D = {
         const fichaAntes = fichaChave(this._engine?._config);
         this._engine?.setConfig(c);
         try { if (fichaChave(c) !== fichaAntes) this._v3dReabrirFichasAbertas(); } catch (err) { console.warn('[View3D] reabrir fichas após mudança de config:', err); }
-        if (c.quadriculadoChao3D !== gradeAntes || c.tipoChao3D !== chaoAntes || c.chaoMundo3D !== chaoMundoAntes || c.chaoSolido3D !== chaoSolidoAntes || !!c.semTexturas3D !== semTexAntes || c.sombras3D !== sombrasAntes || c.modoLuminarias3D !== modoAntes || c.paredeJuncaoTipo !== juncaoAntes
+        /* [372ª] a bancada mediu: cada troca destas opções remontava a CENA INTEIRA (no IF-mapa, o navegador de teste ficou sem memória na
+           2ª/3ª troca). Texturas agora trocam ao vivo (SemTexturas.alternarAoVivo); sombras desligar/mudar de qualidade já vale na hora pelo
+           setConfig (a luz deixa de projetar; o mapa muda de tamanho) — só LIGAR a partir de "desligadas" remonta (as malhas foram montadas sem
+           projetar sombra). */
+        if (c.quadriculadoChao3D !== gradeAntes || c.tipoChao3D !== chaoAntes || c.chaoMundo3D !== chaoMundoAntes || c.chaoSolido3D !== chaoSolidoAntes || (!!c.semTexturas3D !== semTexAntes && !(window.SemTexturas && SemTexturas.alternarAoVivo && SemTexturas.alternarAoVivo(this._engine, !!c.semTexturas3D))) || (c.sombras3D !== sombrasAntes && sombrasAntes === 'desligadas') || c.modoLuminarias3D !== modoAntes || c.paredeJuncaoTipo !== juncaoAntes
           || c.itemAssociado3DContorno !== contornoAntes || c.itemAssociado3DSelo !== seloAntes
           || c.destaqueExtra3DRaioAtivo !== destaqueRaioAntes || c.destaqueExtra3DDouradoAtivo !== destaqueDouradoAntes
           || c.itemBadge3DAtravesParedesAtivo !== atravesParedesPlaquinhaAntes
@@ -1153,6 +1158,9 @@ const View3D = {
     this._map = id ? await DB.getMap(id) : null;
     if (!this._map) { Utils.toast('Nenhum ambiente/mapa selecionado ainda.', { type: 'warn' }); }
     else {
+      /* [378ª] "Faça um projeto com todas as otimizações possíveis, deixando até a resolução mínimo configurada nas 'configurações 3D'": o mapa que
+         tem opções 3D próprias entra com elas (js/config-projeto-378.js); as da pessoa voltam ao sair do 3D. Antes da cena ser montada. */
+      if (window.ConfigProjeto378 && ConfigProjeto378.entrar(this._map)) { const m378 = this._map; setTimeout(() => { if (this._map === m378) ConfigProjeto378.notificar(m378); }, 1200); }
       Mapping.ensureNewFields(this._map); // ambientes salvos antes desta versão não têm objects[] ainda
       // Pedido do usuário (22/08/2026): "só pode haver itens na grade
       // associados a alguma camada" — cura paredes/objetos/etc. SEM camada
@@ -1665,6 +1673,7 @@ const View3D = {
     // vezes esgotaria o limite de contextos WebGL simultâneos do navegador.
     this._engine?.dispose?.();
     this._engine = null;
+    try { if (window.ConfigProjeto378) ConfigProjeto378.sair(); } catch (e) { console.warn('[View3D] configurações do projeto:', e); }   /* [378ª] o mapa com opções 3D próprias devolve as da pessoa */
     // [12/09/2026] CORRIGIDO — bug real reportado: "No 'Trás', a imagem não
     // está aparecendo. No 'Frente' está funcionando tudo." CAUSA RAIZ
     // ENCONTRADA: `this._fotoCamBackdropMesh`/`_fotoCamBackdropCanvas`/
@@ -2077,6 +2086,7 @@ const View3D = {
     if (typeof MapConfig === 'undefined') { Utils.toast('Módulo de configurações não carregado.', { type: 'danger' }); return; }
     await MapConfig.open(this._map, {
       context: '3d',
+      dono: this,   /* [365ª, lote 9] a folha oculta só volta para a mesma tela 3D */
       onSelect: (kind, entity) => {
         const nomes = { wall: 'Parede', object: 'Objeto', itemPin: 'Item' };
         Utils.toast(`${nomes[kind] || kind}: ${entity.label || entity.id}`, { type: 'ok' });
@@ -2627,7 +2637,7 @@ const View3D = {
     // recalcula os números ao entrar/sair da ferramenta (ver _refreshOrbHud).
     this._refreshOrbHud();
     const nomes = { parede: 'Parede — clique no chão pra marcar o 1º ponto, de novo pro 2º (e segue encadeando); botão do meio, Enter ou clicar em 🧱 de novo conclui', porta: 'Porta — mire numa parede pra encaixar, ou em outro lugar pra deixar solta no ar', janela: 'Janela — mire numa parede pra encaixar, ou em outro lugar pra deixar solta no ar', objeto: 'Objeto — role o mouse pra escolher o tipo, clique pra colocar', item: 'Item — role o mouse pra escolher o patrimônio sem lugar, clique pra colocar', 'orbfoto-novo': 'Orb de foto — clique no chão, escolha uma foto sem vínculo pra colocar ali; pode ir clicando pra colocar várias seguidas', remover: 'Remover — mire em item/objeto/parede/porta/janela e clique pra remover da cena', orb: 'Adicionar orb — mire num objeto e clique pra abrir a busca de patrimônio e associá-lo a ele', tijolo: 'Blocos de construção — clique pra colocar 1 tijolo em cima da superfície mirada; segure Ctrl + botão esquerdo pra ir colocando vários seguidos no mesmo nível', 'tijolo-pintar': '🎨 Pintar tijolos — mire num tijolo já colocado e clique pra aplicar a cor/textura atual do menu nele', escavar: '⛏️ Escavar — mire no chão ou na terra de uma escavação e clique pra tirar o bloco de terra (buracos, poços, túneis)', rampa: '🛝 Rampa — mire no fundo de uma escavação e clique: vira uma rampa de terra subindo para onde você olha', aterrar: '🟫 Aterrar — mire numa face da escavação e clique pra devolver o bloco de terra', trena3d: 'Trena 3D — clique em 2 pontos pra medir a distância; segure Ctrl no 2º clique pra medir "no ar" (estabelece uma referência vertical no 1º ponto — o clique seguinte, sem Ctrl, sobe/desce por ela)' };
-    if (tool) Utils.toast(nomes[tool] || tool, { duration: 2600 });
+    if (tool && !(window.Modos378 && Modos378.cfg().ligado)) Utils.toast(nomes[tool] || tool, { duration: 2600 });   /* [378ª] "sempre deve ficar aparecendo na tela todos os botões e meios de interação": o aviso sumia em 2,6 s; agora a barra dos modos mostra isto enquanto a ferramenta estiver ligada */
   },
 
   // =====================================================================
@@ -2871,7 +2881,7 @@ const View3D = {
   },
   /** [221ª] Aba "Ferramentas" do "+" lateral: um botão por ferramenta do cabeçalho (Scripts, Ambiente, Etiquetas, CFTV, Rede, Infra, Som,
    *  Mascote, Extenso, Esgoto, Subsolo). Cada um clica no botão do cabeçalho (mesmos handlers/estado); o estado "ativo" é espelhado. */
-  _FERRAMENTAS_CABECALHO: ['v3d-scripts', 'v3d-console-scripts', 'v3d-ambiente', 'v3d-etiquetas', 'v3d-cftv', 'v3d-rede-antipassaros', 'v3d-infra', 'v3d-som', 'v3d-mascote', 'v3d-extenso', 'v3d-esgoto', 'v3d-subsolo'],
+  _FERRAMENTAS_CABECALHO: ['v3d-scripts', 'v3d-console-scripts', 'v3d-ambiente', 'v3d-etiquetas', 'v3d-cftv', 'v3d-rede-antipassaros', 'v3d-infra', 'v3d-som', 'v3d-acess', 'v3d-mascote', 'v3d-extenso', 'v3d-esgoto', 'v3d-subsolo'],
   _renderFerramentasPanel() {
     const c = this._container, box = c && c.querySelector('#v3d-objcat-tab-content-ferramentas'); if (!box) return;
     box.innerHTML = '<div class="v3d-objcat-panel-title">Ferramentas</div><div class="v3d-ferr-grid"></div>';
@@ -2894,8 +2904,12 @@ const View3D = {
        'Ferramentas') e uma instância do 'Ver em 3D' para aquele mapa." — o Escritório e o Anotador também nas Ferramentas do 3D (janelas
        flutuantes por cima do cenário; o que se digita nelas não anda com a câmera). */
     [['🏢', 'Escritório', 'Documentos, planilhas, placas e imagens deste mapa', () => { if (window.OfficeSuite && OfficeSuite.abrirEscritorio) OfficeSuite.abrirEscritorio(); }],
-      ['🗒️', 'Anotador', 'Bloco de notas (texto simples) — os documentos ficam neste mapa', () => { if (window.Anotador && Anotador.abrir) Anotador.abrir({}); }]].forEach(([ic, nome, tit, fn]) => {
-      if (nome === 'Escritório' && !(window.OfficeSuite && OfficeSuite.abrirEscritorio)) return; if (nome === 'Anotador' && !window.Anotador) return;
+      ['🗒️', 'Anotador', 'Bloco de notas (texto simples) — os documentos ficam neste mapa', () => { if (window.Anotador && Anotador.abrir) Anotador.abrir({}); }],
+      /* [374ª C] "deveria ter um botão de acesso para fazer um filme [...] É um modo de edição de vídeo [...] como o editor de vídeo do Blender. Deve ter
+         um botão de acesso direto a esse editor de vídeo." — é o 🎬 Diretor do Tour pelo mapa (js/cinema-diretor-timeline.js): linha do tempo com
+         trilhas de câmera, de texto e de animação, cenas, câmeras com trilhos (curvas), miniaturas e renderização do filme. */
+      ['🎬', 'Editor de vídeo (Diretor)', 'Linha do tempo como a do editor de vídeo do Blender: trilhas de câmera, de texto e de animação, cenas, câmeras com trilhos pelo cenário, miniaturas dos quadros e renderização do filme', () => { if (window.CinemaTour && CinemaTour.abrirDiretor) CinemaTour.abrirDiretor(); else if (window.CinemaDiretor && CinemaDiretor.abrir) CinemaDiretor.abrir(); }]].forEach(([ic, nome, tit, fn]) => {
+      if (nome === 'Escritório' && !(window.OfficeSuite && OfficeSuite.abrirEscritorio)) return; if (nome === 'Anotador' && !window.Anotador) return; if (/Diretor/.test(nome) && !(window.CinemaTour || window.CinemaDiretor)) return;
       if (vistos.has(chave(nome))) return; vistos.add(chave(nome));   /* [317ª] o 📝 Escritório do cabeçalho já está na lista */
       const b = document.createElement('button'); b.type = 'button'; b.className = 'v3d-ferr-btn'; b.dataset.ferr315 = nome; b.innerHTML = ic + ' ' + nome; b.title = tit;
       b.addEventListener('click', (e) => { e.stopPropagation(); try { document.exitPointerLock && document.exitPointerLock(); } catch (er) { /* ignora */ } fn(); });
@@ -3197,7 +3211,7 @@ const View3D = {
       <h5>🧱 Blocos de construção</h5>
       <button type="button" class="btn ${ativo ? '' : 'secondary'} sm block" id="tj-ativar" title="Clique esquerdo: 1 tijolo por clique, em cima da superfície mirada. Segurando Ctrl + clique: continua colocando (mesmo nível), enquanto a mira variar de alvo.">${ativo ? '✅ Ferramenta ativa' : '▶️ Ativar ferramenta'}</button>
       <button type="button" class="btn ${pintando ? '' : 'secondary'} sm block" id="tj-pintar" title="Mire num tijolo já colocado e clique pra aplicar a cor/textura atual do menu nele.">${pintando ? '✅ Pintura ativa' : '🎨 Pintar tijolos existentes'}</button>
-      <!-- [220ª] construção subterrânea: escavar/aterrar células de terra do chão para baixo (js/subsolo.js) -->
+      <!-- construção subterrânea: escavar/aterrar células de terra do chão para baixo (js/subsolo.js) -->
       <div style="display:flex; gap:4px">
         <button type="button" class="btn ${this._buildTool === 'escavar' ? '' : 'secondary'} sm" id="tj-escavar" style="flex:1" title="Mire no chão (ou na terra de uma escavação) e clique: tira a célula de terra atrás da face mirada — dá para cavar buracos, poços e túneis">${this._buildTool === 'escavar' ? '✅ Escavando' : '⛏️ Escavar'}</button>
         <button type="button" class="btn ${this._buildTool === 'aterrar' ? '' : 'secondary'} sm" id="tj-aterrar" style="flex:1" title="Mire numa face da escavação e clique: devolve a terra na célula vazia em frente a ela">${this._buildTool === 'aterrar' ? '✅ Aterrando' : '🟫 Aterrar'}</button>
@@ -3581,6 +3595,20 @@ const View3D = {
   },
 
   _layerIdParaNovosItens() {
+    /* [374ª C] "Ao apertar o botão 'Novo Cubo' [...] o cubo não está permanecendo no cenário." — quando a camada de destino (a "Adicionados no 3D"
+       ou a camada ativa do 2D) estava OCULTA, o cubo era criado e gravado, mas a cena refeita logo em seguida não desenhava a camada: ele
+       "sumia". Agora a camada de destino oculta é mostrada (com aviso) antes de o item nascer. */
+    const id = this._layerIdParaNovosItens0();
+    try {
+      const L = id && (this._map.layers || []).find((l) => l.id === id);
+      if (L && (L.visivel === false || L.visible === false)) {
+        L.visivel = true; if (L.visible === false) L.visible = true;
+        Utils.toast?.('👁 A camada "' + (L.nome || id) + '" (onde os itens criados no 3D entram) estava oculta e foi mostrada para o novo item aparecer.', { type: 'info', duration: 5000 });
+      }
+    } catch (e) { /* ignora */ }
+    return id;
+  },
+  _layerIdParaNovosItens0() {
     if (!this._map) return null;
     if (this._camada3DConfig === 'atual') return this._layerIdOrigem2D || null;
     // 'separada' (padrão): acha a camada "Adicionados no 3D" já criada
@@ -7517,7 +7545,9 @@ const View3D = {
     this._camera.yaw = p.yaw; this._camera.pitch = p.pitch || 0;
     /* [255ª] "terminando a animação deve ficar para onde se estava apontando ao pousar": o apontamento final é o do ÚLTIMO quadro
        desenhado do voo (no ponto de chegada a direção até o alvo é indefinida — atan2(0, 0) — e o pitch era zerado de golpe). */
-    const ultP = this._flyTo?.ultimaPose;
+    /* [379ª] quando a viagem termina olhando para uma peça (busca, 🧭 Itens do projeto: `olhar`), a direção final é conhecida e vale a dela. CAUSA de a câmera chegar
+       virada para o chão ou de lado em computador lento: o último quadro desenhado podia ser o do meio do caminho, ainda apontado para o rumo do voo. */
+    const ultP = this._flyTo?.olhar ? null : this._flyTo?.ultimaPose;
     if (pose && ultP && Number.isFinite(ultP.yaw)) { this._camera.yaw = ultP.yaw; this._camera.pitch = Utils.clamp(ultP.pitch || 0, -1.3, 1.3); }
     const cb = this._flyTo?.onComplete;
     this._flyToActive = false;
@@ -9247,6 +9277,9 @@ const View3D = {
         // rápido demais; não é um bug funcional (o clique seguinte já
         // funciona normal), só ruído — silenciar aqui.
         canvas.requestPointerLock?.()?.catch?.(() => {});
+      } else if (window.CTMontar377 && CTMontar377.modo3D()) { CTMontar377.clique3D();   /* [377ª] montagem de eletrocalha peça por peça: o clique encaixa */
+      } else if (window.Dutos377 && Dutos377.modo3D()) {
+        Dutos377.clique3D();   /* [377ª] construtor de dutos do ar central: o clique age onde a mira aponta */
       } else if (this._redeCargaSt) {
         // [18/09/2026 UTC] RODADA 167 -- carregando um equipamento de rede: o clique SOLTA/encaixa (ver view3d-rede.js).
         this._redeSoltar();
@@ -9679,6 +9712,7 @@ const View3D = {
       this._ultimoIntervaloDuploCliqueMs = (Array.isArray(ts) && ts.length === 2)
         ? Math.max(1, Math.round(ts[1] - ts[0]))
         : 300;
+      this._dblMods375 = { ctrl: !!(e.ctrlKey || e.metaKey), shift: !!e.shiftKey, alt: !!e.altKey };   /* [375ª D] js/duplo-clique-375.js */
       try { this._dispatchMouseHit3D('DoubleClick'); } catch (err) { console.error('[View3D] onModelDoubleClick/onInstanceDoubleClick falhou:', err); }
     };
     canvas.addEventListener('dblclick', onDblClick);
@@ -10744,6 +10778,7 @@ const View3D = {
       // — não precisa checar de novo aqui. `hit.ref` só existe pra
       // porta/janela/objeto/fotoPin (todos com descrição/especificações
       // suportadas por `ObjectStandard`), nunca pra parede/piso.
+      if (window.DuploClique375 && DuploClique375.agir(this, hit)) return;   /* [375ª D] janela de informações / Ficha do objeto direto, sem o botão ℹ️ no meio */
       if (this._engine?._config?.fichaObjeto3DAtiva !== false) this._armarBotaoInformacoes3D(hit.ref);
     }
   },
@@ -11224,7 +11259,9 @@ const View3D = {
     if (!hit) return;
     const RE = window.RedeEquip;
     const ehRack = hit.type === 'object' && hit.ref && hit.ref.tipo === 'rack' && !!window.RackModular;
-    const ehRede = hit.type === 'object' && hit.ref && !!RE && RE.ehEquipRede(hit.ref.tipo);
+    /* [376ª] Pedido: ao clicar no AP deve aparecer o menu com as opções, dentre elas o botão de Propriedades, como nos demais objetos: o AP segue o clique comum;
+       a janela de configurações dele abre pelo botão das Propriedades ou pela interação (E). */
+    const ehRede = hit.type === 'object' && hit.ref && !!RE && RE.ehEquipRede(hit.ref.tipo) && !RE.ehAP(hit.ref.tipo);
     if (ehRack || ehRede) {
       const alvo = this._engine.redeAlvoSob?.(ray.origin, ray.dir);
       if (alvo && alvo.kind === 'rede') { this._openRedeMenu(alvo.obj, ray); return; }
@@ -11536,7 +11573,7 @@ const View3D = {
     /* [359ª] "Esses valores devem ser os exatos que aparecem nas propriedades, não arredondados." — Utils.fmtExato, como os campos Comprimento
        e Altura da janela de propriedades (antes arredondava a 1 cm); com o topo inclinado (alturaFim359), mostra as duas alturas */
     el.innerHTML = `<div style="text-align:center;font-weight:700;margin-bottom:4px">🧱 ${Utils.escapeHtml(w.nome || 'Parede')}</div>
-      <div style="text-align:center;font-size:12px;opacity:.8;margin-bottom:8px" data-dim359 title="[359ª] Os mesmos valores dos campos Comprimento e Altura da janela de propriedades (sem arredondar)">${String(Utils.fmtExato ? Utils.fmtExato(+L.toFixed(6)) : +L.toFixed(6)).replace('.', ',')} m × ${String(Utils.fmtExato ? Utils.fmtExato(+w.height || 2.6) : (+w.height || 2.6)).replace('.', ',')}${w.alturaFim359 != null && w.alturaFim359 !== '' ? ' → ' + String(Utils.fmtExato ? Utils.fmtExato(+w.alturaFim359) : +w.alturaFim359).replace('.', ',') : ''} m</div>
+      <div style="text-align:center;font-size:12px;opacity:.8;margin-bottom:8px" data-dim359 title="Os mesmos valores dos campos Comprimento e Altura da janela de propriedades (sem arredondar)">${String(Utils.fmtExato ? Utils.fmtExato(+L.toFixed(6)) : +L.toFixed(6)).replace('.', ',')} m × ${String(Utils.fmtExato ? Utils.fmtExato(+w.height || 2.6) : (+w.height || 2.6)).replace('.', ',')}${w.alturaFim359 != null && w.alturaFim359 !== '' ? ' → ' + String(Utils.fmtExato ? Utils.fmtExato(+w.alturaFim359) : +w.alturaFim359).replace('.', ',') : ''} m</div>
       <button class="btn block sm" data-a="props" title="Abre a janela de propriedades da parede (a mesma do mapa 2D)">📐 Propriedades</button>
       <button class="btn block sm secondary" data-a="excluir" style="margin-top:6px">🗑️ Excluir parede</button>
       <button class="btn block sm secondary" data-a="fechar" style="margin-top:6px">Fechar</button>`;
@@ -13057,12 +13094,21 @@ const View3D = {
         if (Math.hypot(x - (w.x1 + t * dx), z - (w.y1 + t * dz)) <= Math.max(0.06, (w.espessura || 0.12) / 2)) h = top;
       }
     }
+    /* [379ª] teste que faltava: "elevador e escada entre andares da torre". DEFEITO: subindo a escada andando, às vezes a pessoa caía do patamar para o
+       andar de baixo. CAUSA: o chão era procurado num ponto só, no centro do corpo; quem parava em cima da fresta de 2,5 cm entre o lance e o patamar
+       (x = 52,95) ficava sem chão. Quando o chão some de repente, valem também quatro pontos a 14 cm (a largura dos pés): só superfícies na altura em que
+       ela já está, nunca mais altas, então não ajuda a subir em nada. */
+    if (feetY - h > 0.25) for (let i = 0; i < 4; i++) { const q = window.Mapping.alturaDoPiso(this._map, x + (i === 0 ? 0.14 : i === 1 ? -0.14 : 0), z + (i === 2 ? 0.14 : i === 3 ? -0.14 : 0), { limite: feetY + 0.02 }); if (q > h) h = q; }
     return h;
   },
 
   _loop(t) {
     if (!this._running) return;
     const delta = Math.min(0.05, (t - this._lastT) / 1000);
+    /* [378ª] o tempo de verdade do quadro (até 0,25 s). O limite de 0,05 s acima fazia o personagem andar em câmera lenta abaixo de 20 quadros por
+       segundo: a 10 fps ele andava na METADE da velocidade (e a 5 fps, a um quarto) — boa parte da sensação de "pesado". Andar, cair e dirigir
+       agora usam este tempo, em passos de até 0,05 s cada um (colisão conferida em cada passo). */
+    this._dtReal378 = Math.max(delta, Math.min(0.25, (t - this._lastT) / 1000 || 0));
     this._lastT = t;
     // [27/09/2026] NOVO -- motor de tween (js/lib/tweenengine.js, window.TWEEN)
     // nunca era "tocado" (nada no app chamava TWEEN.update(...)) -- ou seja,
@@ -13169,7 +13215,7 @@ const View3D = {
     /* [338ª] "A tela de espera não pausa o Ver em 3D que fica aberto atrás dela. Para melhor desempenho, a renderização deve pausar durante a
      *  apresentação da 'Tela de espera'." — com a tela de espera na frente (ela cobre a janela inteira), o laço só se reagenda: nem lógica de
      *  câmera nem desenho; ao sair, o próximo quadro segue de onde estava (o delta é limitado a 50 ms). */
-    if (window.TelaEspera285 && TelaEspera285.D && TelaEspera285.D.ativo && TelaEspera285.D.el) { this._pausadoTE338 = (this._pausadoTE338 || 0) + 1; this._loopHandle = requestAnimationFrame((tt) => this._loop(tt)); return; }
+    if ((window.TelaEspera285 && TelaEspera285.D && TelaEspera285.D.ativo && TelaEspera285.D.el) || (window.MaqueteBancada366 && MaqueteBancada366.S && MaqueteBancada366.S.ativo) || (window.Bancada3D376 && Bancada3D376.S.ativo)) { this._pausadoTE338 = (this._pausadoTE338 || 0) + 1; this._loopHandle = requestAnimationFrame((tt) => this._loop(tt)); return; }
     this._update(delta);
     let fpsLimite = this._engine?._config?.fpsLimite || 0;
     /* [221ª] "Com a janela fora de foco" (Configurações 3D › Desempenho 3D › Mais controles): até 15 fps ou sem desenhar; a lógica segue */
@@ -13458,12 +13504,12 @@ const View3D = {
       const miraEl = this._container?.querySelector('#v3d-mira');
       if (miraEl) { const txt = this._textoMira(this._engine._miraAtual) || this._textoMiraTrena(); if (miraEl.textContent !== txt) { miraEl.textContent = txt; miraEl.style.display = txt ? '' : 'none'; } }
       const objEl = this._container?.querySelector('#v3d-objcount');
-      if (objEl) {
+      if (objEl && (!window.Ritmo375 || Ritmo375.hora())) {   /* [375ª C] o texto mudava a cada quadro (chamadas e triângulos variam sempre) e obrigava o navegador a refazer o leiaute do painel */
         const ri = this._engine.getRenderInfo?.();
         /* [235ª] Pedido: o rodapé mostra os objetos CARREGADOS na cena e o TOTAL de objetos do mapa (antes: "Objetos: 17 de 1" — desenhados no
            quadro × itens clicáveis, que incluíam paredes/portas e não batiam com o mapa). Recalculado no máximo 2× por segundo. */
         const agora = performance.now();
-        if (!this._rodape || agora - this._rodape.t > 500) {
+        if (!this._rodape || agora - this._rodape.t > (this._engine._ms378 > 45 ? 3000 : 500)) {   /* [378ª] com o quadro lento, a cada 3 s (a conta passa por todas as malhas clicáveis) */
           const objs = (this._map && this._map.objects) || [], ids = new Set();
           (this._engine.pickables || []).forEach((p) => { const r = p && (p.ref || (p.userData && p.userData.pick && p.userData.pick.ref)); if (r && r.id != null) ids.add(r.id); });
           (this._engine._pickMeshes || []).forEach((m) => { const r = m && m.userData && m.userData.pick && m.userData.pick.ref; if (r && r.id != null) ids.add(r.id); });
@@ -13471,9 +13517,11 @@ const View3D = {
           this._rodape = { t: agora, carregados, total: objs.length };
         }
         const rf = this._rodape;
-        const txtObj = ri ? `Objetos: ${rf.carregados} carregados na cena de ${rf.total} no mapa` + (ri.desenhados != null ? `\nPeças desenhadas agora: ${ri.desenhados}` : '') + `\nDraw calls: ${ri.drawCalls}` + this._txtLuzes(ri) + this._txtChunk() + this._txtAdaptativa() : '';   /* [238ª] uma informação por linha (lista à direita) · [241ª] luzes, sombras e setores do frustum */
+        /* [375ª A] "deve aparecer qual objeto está servindo de chão [...] também se a gravidade está ligada ou desligada" e "logo abaixo de 'Draw calls: xxx', coloque a quantidade de triângulos" (o chão é conferido 3× por segundo) */
+        if (agora - (this._apoioT375 || 0) > 330) { this._apoioT375 = agora; this._apoio375 = this._gravityEnabled === false ? 'nenhum (gravidade desligada)' : (window.Ver3D3689 && Ver3D3689.apoio && Ver3D3689.apoio()) || ''; }
+        const txtObj = ri ? `Objetos: ${rf.carregados} carregados na cena de ${rf.total} no mapa` + (ri.desenhados != null ? `\nPeças desenhadas agora: ${ri.desenhados}` : '') + `\nDraw calls: ${ri.drawCalls}\nTriângulos: ${(ri.triangles || 0).toLocaleString('pt-BR')}\nChão: ${this._apoio375 || '—'}\nGravidade: ${this._gravityEnabled === false ? 'desligada' : 'ligada'}` + this._txtLuzes(ri) + this._txtChunk() + this._txtAdaptativa() : '';   /* [238ª] uma informação por linha (lista à direita) · [241ª] luzes, sombras e setores do frustum */
         if (objEl.textContent !== txtObj) objEl.textContent = txtObj;
-        objEl.title = 'Carregados na cena: objetos do mapa que estão montados no 3D agora (camadas/andar visíveis e carregamento por distância). Total no mapa: todos os objetos do mapa. Peças desenhadas agora: malhas que passaram pelos cortes de distância/visão neste quadro. Luzes: cada luz acesa encarece cada pixel dos materiais iluminados; cada luz com sombra desenha a cena de novo (1 passada; luz pontual = 6) — as chamadas de desenho da sombra estão dentro do total de draw calls. Setores no frustum: blocos do corte por setor/chunk dentro da visão da câmera. Scripts: scripts rodando agora (só os do setor carregado).';
+        { const tt374 = 'Carregados na cena: objetos do mapa que estão montados no 3D agora (camadas/andar visíveis e carregamento por distância). Total no mapa: todos os objetos do mapa. Peças desenhadas agora: malhas que passaram pelos cortes de distância/visão neste quadro. Luzes: cada luz acesa encarece cada pixel dos materiais iluminados; cada luz com sombra desenha a cena de novo (1 passada; luz pontual = 6) — as chamadas de desenho da sombra estão dentro do total de draw calls. Setores no frustum: blocos do corte por setor/chunk dentro da visão da câmera. Scripts: scripts rodando agora (só os do setor carregado).'; if (objEl.title !== tt374) objEl.title = tt374; }   /* [374ª A] o title era reescrito a cada quadro (igual): acordava os vigias de mudanças da página */
       }
       // O "fps" do HUD reflete o RENDER de verdade (respeitando o limite
       // configurado), não a frequência do requestAnimationFrame em si — senão
@@ -13484,7 +13532,7 @@ const View3D = {
       const geoEl = this._container?.querySelector('#v3d-geom');
       if (geoEl) { const gi = this._engine.getRenderInfo?.()?.geometria, fmt = (n) => Number(n || 0).toLocaleString('pt-BR'); const tx = gi ? `Faces: ${fmt(gi.f)}\nVértices: ${fmt(gi.v)}\nArestas: ${gi.aprox ? '≈' : ''}${fmt(gi.a)}` : ''; if (geoEl.textContent !== tx) geoEl.textContent = tx; }
       const fpsEl = this._container?.querySelector('#v3d-fps');
-      if (fpsEl) fpsEl.textContent = desdeUltimoRender > 0 ? Math.round(1000 / desdeUltimoRender) + ' fps' : '';
+      if (fpsEl) { const f374 = window.App374 && App374.fps3DAtivo && App374.fps3DAtivo() ? App374.fps3D() : (desdeUltimoRender > 0 ? Math.round(1000 / desdeUltimoRender) : 0); const ft366 = f374 > 0 ? String(f374).replace('.', ',') + ' fps' : '';   /* [374ª A] o mesmo fps do HUD e do otimizador (quadros desenhados no último 1 s) */ if (fpsEl.textContent !== ft366) fpsEl.textContent = ft366; }   /* [366ª] só se mudou */
       this._lastRenderT = t;
     }
     // Posição da câmera (x/y/z) associada a esta visualização 3D, pedida pelo
@@ -13501,7 +13549,7 @@ const View3D = {
     const posEl = this._container?.querySelector('#v3d-pos');
     if (posEl) {
       const c = ((this._flyToActive || this._flythroughActive || this._fotoCamMode || this._camTransition) && this._v3dRenderPose) || this._camera;
-      posEl.textContent = `x ${c.x.toFixed(1)} · y ${c.y.toFixed(1)} · z ${c.z.toFixed(1)}`;
+      const pt366 = `x ${c.x.toFixed(1)} · y ${c.y.toFixed(1)} · z ${c.z.toFixed(1)}`; if (posEl.textContent !== pt366) posEl.textContent = pt366;
     }
     // [18/09/2026 UTC] NOVO (RODADA 145) — yaw/pitch ao vivo da câmera, em
     // graus, à ESQUERDA da posição x/y/z (ver comentário grande no HTML do
@@ -13513,7 +13561,7 @@ const View3D = {
       const c = ((this._flyToActive || this._flythroughActive || this._fotoCamMode || this._camTransition) && this._v3dRenderPose) || this._camera;   // [30/09/2026] CORRIGIDO (12ª rodada) — mesma causa do x/y/z acima
       const yawDeg = Math.round((c.yaw || 0) * 180 / Math.PI);
       const pitchDeg = Math.round((c.pitch || 0) * 180 / Math.PI);
-      angleEl.textContent = `Yaw ${yawDeg}° · Pitch ${pitchDeg}°`;
+      const at366 = `Yaw ${yawDeg}° · Pitch ${pitchDeg}°`; if (angleEl.textContent !== at366) angleEl.textContent = at366;
     }
     // Pedido do usuário (03/09/2026): "Conforme gira no mundo 3D, a roda gira
     // na tela" — gira visualmente o anel de bússola a cada quadro conforme o
@@ -13682,7 +13730,7 @@ const View3D = {
       /* [346ª] "a informação 'Chamadas dos objetos: ~736 de 200 (limite)' [...] No teste que fiz, deixei o limite de chamadas de desenho em 200." —
          com "A distância de renderização manda" (299ª, padrão ligado) os limites ficam SUSPENSOS dentro da distância (tudo nela é desenhado), e a
          linha dizia "de 200 (limite)" como se valesse. Agora diz quando o limite está suspenso e por quê. */
-      if (E._config && E._config.limiteChamadasAtivo && est != null) { const lim = E._config.limiteChamadas || 600, susp = E._distObrigatoria299 && E._distObrigatoria299() > 0;
+      if (E._config && E._config.limiteChamadasAtivo && est != null) { const lim = E._config.limiteChamadas || 600, susp = (window.RenderBudget373 && RenderBudget373.cfg ? RenderBudget373.cfg().distSuspende375 === true : false) && E._distObrigatoria299 && E._distObrigatoria299() > 0;
         t += '\nChamadas dos objetos: ~' + est + (susp ? ' — limite de ' + lim + ' SUSPENSO: "A distância de renderização manda" está ligada (tudo dentro de ' + Math.round(E._distObrigatoria299()) + ' m é desenhado)' : ' de ' + lim + ' (limite)'); }
       if (E._arvoreAtivaN != null) t += '\nÁrvore do quadro (grupo dinâmico): ' + E._arvoreAtivaN + ' de ' + E._group.children.length + ' nós';
       const ss = window.SceneStreamer && SceneStreamer.info(E); if (ss && ss.usar && ss.raio != null) t += '\nCarregamento até ' + Math.round(ss.raio) + ' m · na fila ' + ss.fila + (ss.descarregados ? ' · descarregados ' + ss.descarregados : '');
@@ -14566,8 +14614,10 @@ const View3D = {
     // de propósito — scripts de outros objetos (portas automáticas,
     // relógios etc.) continuam rodando normalmente enquanto
     // o jogador dirige, só o PRÓPRIO jogador para de responder a WASD.
+    /* [377ª] a bordo de um balão ou dirigível: a câmera e o andar são da aeronave (js/objetos/dirigiveis-377.js) */
+    if (window.Dirigiveis377 && window.Dirigiveis377.emb && window.Dirigiveis377.quadroEmbarcado(this, delta)) return;
     if (this._carroControlado) {
-      this._updateCarrosControlados(delta);
+      for (let r378 = this._dtReal378 || delta; r378 > 1e-5; r378 -= 0.05) this._updateCarrosControlados(Math.min(0.05, r378));
       this._updateCarroCamera();
       return;
     }
@@ -14616,6 +14666,11 @@ const View3D = {
     const mlen = Math.hypot(mx, mz);
     if (mlen > 0.001) { mx /= mlen; mz /= mlen; }
 
+    for (let r378 = this._dtReal378 || delta; r378 > 1e-5; r378 -= 0.05) this._passoPersonagem378(Math.min(0.05, r378), mx, mz, speed, sprint, middleSlow);
+  },
+  /** [378ª] um passo (até 0,05 s) de andar, pular, cair ou voar do personagem. */
+  _passoPersonagem378(delta, mx, mz, speed, sprint, middleSlow) {
+    const cam = this._camera;
     let nx = cam.x + mx * speed * delta;
     let nz = cam.z + mz * speed * delta;
     // Altura dos pés do quadro ANTERIOR (ainda não recalculada pra este

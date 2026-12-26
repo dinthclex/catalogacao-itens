@@ -35,7 +35,7 @@
       b.addEventListener('click', (e) => { e.stopPropagation(); colarComAberturas(); });
       p.insertAdjacentElement('afterend', b);
     }
-    const ok = temAnexos(); b.disabled = !ok; b.style.opacity = ok ? '' : '.45';
+    const ok = temAnexos(); if (b.disabled !== !ok) b.disabled = !ok; const op = ok ? '' : '0.45'; if (b.style.opacity !== op) b.style.opacity = op;   /* [370ª] só escreve quando muda (cada escrita recalculava o estilo da página) */
   }
   setInterval(botao, 600);
 

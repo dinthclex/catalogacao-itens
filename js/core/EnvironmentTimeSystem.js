@@ -146,7 +146,9 @@ void main(){
       vertexShader: VERT, fragmentShader: FRAG, side: T.BackSide, depthWrite: false, depthTest: true, fog: false,
       uniforms: { uSunDir: { value: new T.Vector3(0, 1, 0) }, uZenith: { value: new T.Color() }, uHorizon: { value: new T.Color() }, uGround: { value: new T.Color() }, uSunColor: { value: new T.Color() }, uNublado: { value: 0 }, uNoite: { value: 0 }, uFlash: { value: 0 }, uSunVis: { value: 1 }, uFogCor: { value: new T.Color() }, uFogForca: { value: 0 }, uFogFaixa: { value: 0.1 } },
     });
-    const m = new T.Mesh(new T.SphereGeometry(10, 24, 12), mat);
+    /* [378ª] com "Low poly" ligado a esfera do céu era montada com 6 × 4 faces, como os objetos. Um triângulo desse tamanho passa por trás da câmera e é
+       cortado bem em cima dela, onde a conta da perspectiva divide por zero: ele não era desenhado e ficavam faixas claras nos lados da tela. */
+    const Esfera = T.SphereGeometry._original || T.SphereGeometry, m = new T.Mesh(new Esfera(10, 24, 12), mat);
     m.frustumCulled = false; m.renderOrder = -3000; m.raycast = () => {}; m.userData.semPick = true; m.userData.skip2D = true; m.name = 'ambiente:ceu';
     eng.scene.add(m); fx.ceu = m;
   }
@@ -191,7 +193,9 @@ void main(){
     }
     if (eng._sunMesh) eng._sunMesh.visible = false;   // o disco do Sol agora é desenhado pelo shader do céu
     // luz de céu/ambiente: a paleta por hora da engine (já usando a hora do TimeManager) com o clima e um mínimo à noite
-    if (eng._hemiLight) { const base = eng._hemiLight.userData.envBase || 0; const pal0 = eng._skyPalette ? eng._skyPalette(T) : null; const hI = pal0 ? pal0.hemiI : 0.6; const minNoite = isFinite(+c.ambienteBrilhoNoite) && c.ambienteBrilhoNoite !== null && c.ambienteBrilhoNoite !== '' ? +c.ambienteBrilhoNoite : 0.25; eng._hemiLight.intensity = Math.max(minNoite, hI * (1 - 0.3 * nub)) + base; }
+    if (eng._hemiLight) { const base = eng._hemiLight.userData.envBase || 0; const pal0 = eng._skyPalette ? eng._skyPalette(T) : null; const hI = pal0 ? pal0.hemiI : 0.6; const minNoite = isFinite(+c.ambienteBrilhoNoite) && c.ambienteBrilhoNoite !== null && c.ambienteBrilhoNoite !== '' ? +c.ambienteBrilhoNoite : 0.25; eng._hemiLight.intensity = Math.max(minNoite, hI * (1 - 0.3 * nub)) + base;
+      /* [378ª] a COR da luz do céu e a luz ambiente só eram refeitas a cada 30 s: ao mudar a hora, o cenário ficava até meio minuto com a cor de antes (noite azulada e clara, depois escurecia de uma vez) */
+      if (pal0) { eng._hemiLight.color.setHex(pal0.hemiSky); eng._hemiLight.groundColor.setHex(pal0.hemiGround); if (eng._ambientLight) { const q = eng._config && eng._config.luzAmbienteIntensidade; eng._ambientLight.intensity = pal0.amb * (q == null ? 1 : q); } } }
     // neblina atmosférica: FogExp2 com a cor do horizonte; mais densa no nascer/pôr e com clima ruim
     const rd = Math.max(eng._renderDistance ? eng._renderDistance() : 30, eng._rdCidade ? eng._rdCidade() : 0);   /* [195ª] prédios altos: neblina/corte até a distância da cidade (o descarte de objetos pequenos continua pela distância de renderização) */
     /* [292ª] "Neblina marca o limite da cena" (cartão 🚀 Prioridade FPS — pedido: "priorize o FPS, mesmo que com 4m de distância e neblina
@@ -201,8 +205,11 @@ void main(){
     const lim292 = window.Desempenho292 && Desempenho292.neblinaNoLimite && Desempenho292.neblinaNoLimite() && !eng._semNeblinaInterior;
     if (lim292) {
       const rdL = Math.max(1, eng._renderDistance ? eng._renderDistance() : 30);
-      if (!(eng.scene.fog && eng.scene.fog.isFog)) eng.scene.fog = new T.Fog(hor, rdL * 0.4, rdL);
-      eng.scene.fog.color.setHex(hor); eng.scene.fog.near = Math.max(0.3, rdL * 0.4); eng.scene.fog.far = rdL;
+      /* [378ª] CAUSA de o campo "Começo da neblina" não ter efeito: a conta estava em dois lugares. A do motor (_fogNear, js/desempenho.js) lia o campo; esta tinha 40 % fixo e
+         roda depois dela, a cada mudança de configuração e de 30 em 30 s. Agora as duas usam a do motor. */
+      const ini = eng._fogNear ? eng._fogNear(rdL) : rdL * 0.4;
+      if (!(eng.scene.fog && eng.scene.fog.isFog)) eng.scene.fog = new T.Fog(hor, ini, rdL);
+      eng.scene.fog.color.setHex(hor); eng.scene.fog.near = ini; eng.scene.fog.far = rdL;
       if (eng.camera3) { const cf = +c.cameraZFar, far = Math.max(rdL + 0.5, isFinite(cf) && cf > 0 ? Math.min(cf, rdL + 2) : rdL + 0.5); fx.farBase = far; if (Math.abs(eng.camera3.far - far) > 0.05) { eng.camera3.far = far; eng.camera3.updateProjectionMatrix(); } }
     } else
     if (c.neblina3DAtiva === false || c.ambienteNeblina === false || eng._semNeblinaInterior || (eng._semNeblinaPredios && Object.keys(eng._semNeblinaPredios).some((k) => eng._semNeblinaPredios[k]))) {   /* [234ª] museu e biblioteca: sem neblina dentro */ if (!(eng.scene.fog && eng.scene.fog.isFogExp2))   /* [233ª] _semNeblinaInterior: dentro da sala do teatro/ópera */ eng.scene.fog = new T.FogExp2(hor, 0); eng.scene.fog.density = 0; }
@@ -283,7 +290,7 @@ void main(){
       const m = eng._moonMesh, s = TM().estado.dir;
       if (m && s) { const R = Math.max(30, cam.far * 0.8); m.visible = -s.y > 0.03; if (m.visible) { m.position.set(cam.position.x - s.x * R, cam.position.y - s.y * R, cam.position.z - s.z * R); m.scale.setScalar(R * 0.022); } }
       // relâmpago clareia também o céu
-      if (fx.weather) { fx.weather.quadro(Math.min(0.05, delta), cam.position, W, { maxGotas: cfg().ambienteMaxGotas, relampagos: cfg().ambienteRelampagos }); fx.ceu.material.uniforms.uFlash.value = fx.weather.flashAtivo() ? 0.55 : 0; }
+      if (fx.weather) { fx.weather.quadro(Math.min(0.12, delta), cam.position, W, { maxGotas: cfg().ambienteMaxGotas, relampagos: cfg().ambienteRelampagos }); fx.ceu.material.uniforms.uFlash.value = fx.weather.flashAtivo() ? 0.55 : 0; }
     },
     atualizarHud(view) {
       const el = view && view._container && view._container.querySelector('#v3d-clima'); if (!el) return;

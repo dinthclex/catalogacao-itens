@@ -458,7 +458,7 @@
         + '<span>Faixa</span><select data-wfm="frequencia" style="' + INP + '" title="Faixa de frequência do rádio — muda o alcance físico e a potência padrão.">' + opts(WS.FAIXAS, ap.signalFrequency) + '</select>'
         + '<span>Potência (W)</span><input data-wfm="potencia" type="number" min="0.01" max="2" step="0.001" value="' + ap.powerWatts + '" style="' + INP + '" title="Potência de transmissão, em watts.">'
         + '<span>Densidade da varredura</span><select data-wfm="densidade" style="' + INP + '" title="Quantos raios são lançados pra medir o sinal. Mais denso = mais fiel, porém mais lento.">' + opts(WS.DENSIDADES, ap.densidade) + '</select>'
-        + '<span>Limiar (dBm)</span><input data-wfm="rssiThreshold" type="number" min="-80" max="20" step="1" value="' + ap.rssiThreshold + '" style="' + INP + '" title="Abaixo deste dBm o sinal deixa de existir -- corta o raio ali, mesmo antes da borda física do nível mais fraco. Mesmo valor usado pela varredura avançada.">'
+        + '<span>Limiar (dBm)</span><input data-wfm="rssiThreshold" type="number" min="-80" max="20" step="1" value="' + Math.round(ap.rssiThreshold * 10) / 10 + '" style="' + INP + '" title="Abaixo deste dBm o sinal deixa de existir -- corta o raio ali, mesmo antes da borda física do nível mais fraco. Mesmo valor usado pela varredura avançada.">'
         + '<span>Modo de malha</span><select data-wfm="meshMode" style="' + INP + '" title="Malha real: 1 vértice por raio. Malha simplificada: funde regiões planas — recomendado.">' + opts(WS.MODOS_MALHA, ap.meshMode) + '</select>'
         + '</div>'
         + '<div style="display:flex;gap:6px;align-items:center;margin-top:5px;flex-wrap:wrap"><button type="button" data-wfm="scan" style="' + BTN + (emite ? '' : ';opacity:.5') + '"' + (ap.scanning ? ' disabled' : '') + '>🔄 Refazer Varredura de Sinal</button>'
@@ -932,14 +932,21 @@
         // AP novo/nunca escaneado) -- aí não há nada pra reanexar.
         const cfg = window.MapConfig && window.MapConfig._cache;
         const refazer = !!(cfg && cfg.apRefazerVarreduraAoEntrarNoVer3D);
+        /* [378ª] "Sobre essas coisas que você está identificando nos testes, já use para aplicar correções no renderizador." — a torre do projeto tem 24
+           pontos de acesso, nenhum com varredura pedida, e ao entrar no 3D os 24 começavam a varrer sozinhos: cada mapa de sinal são 26 mil triângulos
+           em cinco camadas transparentes, e eles apareciam como manchas coloridas pelas salas. Com mais de 4 pontos assim, o mapa só vem dos que a
+           pessoa já mandou varrer; o botão de varrer de cada um continua valendo. */
+        const nuncaPedido = (ap) => !ap._cfg().varrido378, listaAP = (window.Desempenho && Desempenho.filtro ? Desempenho.filtro(this._map, 'filtroAP', (x) => WS.ehAP(x)) : this._map.objects.filter((x) => WS.ehAP(x)));
+        const muitosNovos = listaAP.filter((o) => { const ap = WS.para(o, eng); return !ap.ultimoResultado && nuncaPedido(ap); }).length > 4;
         (window.Desempenho && Desempenho.filtro ? Desempenho.filtro(this._map, 'filtroAP', (x) => WS.ehAP(x)) : this._map.objects).forEach((o) => {   /* [242ª] só os APs (lista guardada) */
           if (!WS.ehAP(o)) return;
           const ap = WS.para(o, eng);
           if (ap.mostrar === false) return;
           const jaNaCenaAtual = ap.malha && ap.malha.parent === eng._group;
           if (jaNaCenaAtual || ap.scanning || !ap.emiteSinal) return;
+          if (!ap.ultimoResultado && muitosNovos && nuncaPedido(ap)) return;
           if (!ap.ultimoResultado || refazer) {
-            ap.startScan({ densidade: ap.densidade, meshMode: ap.meshMode });
+            ap.startScan({ densidade: ap.densidade, meshMode: ap.meshMode, sozinha378: nuncaPedido(ap) });
           } else {
             if (ap.malha) eng._group.add(ap.malha);
             ap.cloudRaycastPorNivel.forEach((p) => { if (p) eng._group.add(p); });
@@ -2008,6 +2015,12 @@
       btnX.onmouseenter = () => { btnX.style.background = 'rgba(255,255,255,.1)'; btnX.style.color = '#e8ecf2'; };
       btnX.onmouseleave = () => { btnX.style.background = 'transparent'; btnX.style.color = '#9aa3ad'; };
       cabecalhoBotoes.appendChild(btnX);
+      /* [376ª] "Deve ser possível mover essa janela." Arrastar pelo título (mouse ou toque); a janela não sai da área visível. */
+      cabecalho.style.cursor = 'move'; cabecalho.style.touchAction = 'none'; cabecalho.style.userSelect = 'none'; cabecalho.title = 'Arraste para mover a janela';
+      { let arr = null;
+        cabecalho.addEventListener('pointerdown', (e) => { if (e.button > 0 || e.target.closest('button,input,select')) return; const r = el.getBoundingClientRect(), base = (el.offsetParent || document.body).getBoundingClientRect(); el.style.transform = 'none'; el.style.margin = '0'; el.style.left = (r.left - base.left) + 'px'; el.style.top = (r.top - base.top) + 'px'; arr = { x: e.clientX, y: e.clientY, l: r.left - base.left, t: r.top - base.top, W: base.width || innerWidth, H: base.height || innerHeight, w: r.width }; try { cabecalho.setPointerCapture(e.pointerId); } catch (_) { /* sem captura */ } e.preventDefault(); });
+        cabecalho.addEventListener('pointermove', (e) => { if (!arr) return; el.style.left = Math.max(60 - arr.w, Math.min(arr.W - 60, arr.l + e.clientX - arr.x)) + 'px'; el.style.top = Math.max(0, Math.min(Math.max(arr.H, innerHeight) - 44, arr.t + e.clientY - arr.y)) + 'px'; });
+        ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((n) => cabecalho.addEventListener(n, () => { arr = null; })); }
       el.appendChild(cabecalho); el.appendChild(corpo); el.appendChild(rodape);
       // [22/09/2026] NOVO -- pedido verbatim: "Toda janela que toma o foco no app, deve ficar mais à
       // frente das outras." Antes, este `el` só tinha um `z-index:60` fixo no `style.cssText` acima, sem
@@ -2108,6 +2121,8 @@
             // montados mais acima em `render()` — o mesmo bloco de sempre, só que agora só aparece AQUI
             // pro AP, em vez de sempre acima das abas.)
             + htmlLigadoAp + htmlCfg
+            /* [376ª] nome da rede, endereços e a página do aparelho (a mesma que abre pelo IP no navegador dos PCs e do celular) */
+            + (raiz.Rede376 ? '<div style="display:grid;grid-template-columns:auto 1fr;gap:4px 8px;align-items:center;margin-top:4px;font-size:12px"><span>Rede (SSID)</span><b>' + esc(raiz.Rede376.cfgAP(obj).ssid) + (raiz.Rede376.cfgAP(obj).seguranca === 'aberta' ? ' · aberta' : ' · com senha') + '</b><span>Endereço IP</span><b>' + esc(raiz.Rede376.ipAP(this._map, obj)) + '</b><span>MAC</span><span style="font-family:monospace">' + esc(raiz.RegistroMAC376.de(obj, 'lan', this._map)) + '</span></div><div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap"><button type="button" data-pag376="1" style="' + BTN + '" title="Nome e senha da rede, faixa, aparelhos conectados e endereço IP">🌐 Página do aparelho</button><button type="button" data-mac376="1" style="' + BTN + '">🏷️ Registro de MAC</button></div><div data-pagcx376="1"></div>' : '')
             // [24/09/2026] NOVO -- pedido verbatim: "[ícone] Ponto de Acesso / [Faixa] [Potência] [número
             // de dispositivos conectados]" no tooltip ao mirar o AP em 3D (ver `_hoverRotulo3D` abaixo) --
             // o número de dispositivos é um CONTADOR PRÓPRIO (Wi-Fi não tem cabo físico por cliente pra
@@ -2124,7 +2139,7 @@
             // para a aba 'Sinal' [...] aparecendo na mesma ordem em que aparece, quando está no modo de
             // visualização 'Normal'" -- ou seja, primeira coisa dentro da aba/seção Sinal, antes de Faixa/
             // Potência (mantém a ordem visual de cima pra baixo que já existia em modo 'Normal').
-            + '<div style="font-size:12px;margin-bottom:4px">📡 <b style="color:' + (emite ? '#3ecb6e' : '#ffb454') + '">' + (emite ? 'Emitindo sinal' : (!ap.isOn ? 'Desligado — sem sinal' : 'Sem cabo na porta RJ-45 — sem sinal')) + '</b> · ' + (ap.hasCableConnected ? 'cabo conectado' : 'sem cabo') + '</div>'
+            + '<div style="font-size:12px;margin-bottom:4px">📡 <b style="color:' + (emite ? '#3ecb6e' : '#ffb454') + '">' + (emite ? 'Emitindo sinal' : 'Desligado: sem sinal') + '</b> · ' + (ap.hasCableConnected ? 'cabo conectado (com acesso à rede)' : 'sem cabo na RJ-45 (sinal no ar, sem acesso à rede)') + '</div>'
             + SEC_HDR('📶', 'Varredura normal')
             + '<div style="display:grid;grid-template-columns:auto 1fr;gap:4px 8px;align-items:center;margin-top:4px"><span>Faixa</span><select data-wf="frequencia" style="' + INP + '" title="Faixa de frequência do rádio (2,4 GHz / 5 GHz / 6 GHz) — muda o alcance físico e a potência padrão usada na varredura.">' + opts(WS.FAIXAS, ap.signalFrequency) + '</select>'
             // [21/09/2026 UTC] CORRIGIDO -- pedido verbatim: "coloque valores reais de potência de sinal de
@@ -2134,7 +2149,7 @@
             // Wi-Fi) pra 2 W -- bem acima de qualquer faixa comercial, só pra não travar valores customizados.
             + '<span>Potência (W)</span><div style="display:flex;gap:6px;align-items:center"><input data-wf="potencia" type="number" min="0.01" max="2" step="0.001" value="' + ap.powerWatts + '" style="' + INP + ';flex:1" title="Potência de transmissão do rádio, em watts. Quanto maior, mais longe o sinal chega antes de cair abaixo do nível mais fraco."><span data-wf-dbm="1" style="font-size:11px;opacity:.7;white-space:nowrap">≈ ' + ap.powerDbm.toFixed(1).replace('.', ',') + ' dBm</span></div>'
             + '<span>Densidade da varredura</span><select data-wf="densidade" style="' + INP + '" title="Quantos raios são lançados pra medir o sinal. Mais denso = malha mais fiel aos obstáculos, porém mais lento.">' + opts(WS.DENSIDADES, ap.densidade) + '</select>'
-            + '<span>Limiar (dBm)</span><input data-wf="rssiThreshold" type="number" min="-80" max="20" step="1" value="' + ap.rssiThreshold + '" style="' + INP + '" title="Abaixo deste dBm o sinal deixa de existir -- corta o raio ali, mesmo antes da borda física do nível mais fraco. Vale pras duas varreduras (normal e avançada).">'
+            + '<span>Limiar (dBm)</span><input data-wf="rssiThreshold" type="number" min="-80" max="20" step="1" value="' + Math.round(ap.rssiThreshold * 10) / 10 + '" style="' + INP + '" title="Abaixo deste dBm o sinal deixa de existir -- corta o raio ali, mesmo antes da borda física do nível mais fraco. Vale pras duas varreduras (normal e avançada).">'
             // [22/09/2026] NOVO -- seletor de `meshMode` (ver `MODOS_MALHA`/`optimizeSignalMesh` em
             // wifi-signal.js): permite aumentar a densidade da varredura sem inflar a malha renderizada.
             + '<span>Modo de malha</span><select data-wf="meshMode" style="' + INP + '" title="Malha real: 1 vértice por raio (sem otimização). Malha simplificada: mesma precisão de varredura, mas funde regiões planas em poucos polígonos e só refina onde há curvatura/obstáculos — recomendado.">' + opts(WS.MODOS_MALHA, ap.meshMode) + '</select></div>'
@@ -2311,6 +2326,8 @@
         // Configurações" no mapa 2D); sem engine, só o estado (`ligado`, config do AP) é sincronizado, a
         // malha 3D em si (se existir) é atualizada na próxima vez que "Ver em 3D" for aberto.
         const apSync = () => { if (!ehAp) return; raiz.WifiSignal.para(obj, this._engine).atualizarVisibilidade(); raiz.WifiSignal.paraAvancado(obj, this._engine).atualizarVisibilidade(); if (this._engine) this._engine.rebuildObjectIncremental(obj); };
+        if (q('[data-mac376]')) q('[data-mac376]').onclick = () => raiz.RegistroMAC376.abrir();
+        if (q('[data-pag376]')) q('[data-pag376]').onclick = () => { const cx = q('[data-pagcx376]'); if (cx.firstChild) { cx.innerHTML = ''; return; } cx.innerHTML = '<div data-ap376="' + esc(obj.id) + '" style="margin-top:8px;border-radius:8px;overflow:hidden"></div>'; raiz.Rede376.montarPagina(cx, 'janela'); };
         if (q('[data-rp]')) q('[data-rp]').onclick = () => { r.ligado = !r.ligado; salvar(); apSync(); render(); };
         if (ehAp) {
           const ap = raiz.WifiSignal.para(obj, this._engine);

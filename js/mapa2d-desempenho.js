@@ -21,6 +21,8 @@
  *    quadro só as células que cruzam a tela (com folga de 4 m para quem se move) são consultadas — o teste "está na tela?" deixa de ser
  *    feito objeto a objeto. A grade é refeita quando o array/número de objetos muda ou a cada 1 s (objetos que andam).
  *
+ * 4) [368ª] HOVER SEM MUDANÇA NÃO REDESENHA (ver hoverLigado/assinatura) e opção de desligar os objetos animados (relógio) no 2D.
+ *
  * Também: a lista de relógios visíveis (que o laço do 2D varria a CADA requestAnimationFrame, mesmo parado) fica em cache por 1 s.
  */
 (function () {
@@ -97,13 +99,20 @@
       const MV = window.MapView; if (!MV) return false;
       return !!(MV._panDragging || MV._pinchAtivo || performance.now() - this._rodaT < 220 || (MV._motivoQuadro2D === 'vista'));
     },
+    /* [374ª E] "Até o clicar e arrastar da grade (com o botão do meio do mouse) pode ser otimizado [...] não fica redesenhando tudo a cada
+       deslocada da grade (sem ter variado o nível de zoom). Ao se variar o nível de zoom, o redesenho é feito. Esse deve ser o padrão" — arrastar
+       a grade SEM mudar o zoom (nem girar) desliza o último quadro (1 drawImage + réguas), em qualquer mapa; o quadro completo é refeito ao
+       soltar (ou a cada N ms durante o arraste, se configurado). Zoom continua redesenhando (ou o cache antigo dos mapas grandes). */
+    panLivre() { return CFG().desempenho2DPanSemRedesenho374 !== false; },
     podeUsarCache(R) {
       const c = CFG(), objs = (R.mapData && R.mapData.objects) || [];
       if (c.desempenho2DCacheMovimento === false) return false;
-      if (objs.length < Math.max(0, +c.desempenho2DCacheLimiar || 1500)) return false;
       const K = this._cache; if (!K || K.cv.width !== R.canvas.width || K.cv.height !== R.canvas.height || K.mapa !== R.mapData) return false;
       if (!this.gesto()) return false;
       const v = R.view; if (v.cx === K.v.cx && v.cy === K.v.cy && v.zoom === K.v.zoom && (v.rot || 0) === K.v.rot) return false;   /* vista igual: algo mudou de verdade */
+      const MV = window.MapView;
+      if (this.panLivre() && MV && MV._panDragging && v.zoom === K.v.zoom && (v.rot || 0) === K.v.rot) { const rf = +c.desempenho2DPanRefino374 || 0; this.est.pan374 = (this.est.pan374 || 0) + 1; return !(rf > 0 && performance.now() - K.t > rf); }
+      if (objs.length < Math.max(0, +c.desempenho2DCacheLimiar || 1500)) return false;
       if (performance.now() - K.t > Math.max(60, +c.desempenho2DRefinoMs || 350)) return false;   /* refina a cada 0,35 s mesmo com o gesto contínuo */
       const k = v.zoom / K.v.zoom; if (k > 6 || k < 1 / 6) return false;
       /* [324ª] "Ao diminuir o zoom [...] objetos grandes (como o piso) aparecem cortados por um momento [...] Ao aumentar o zoom, fica borrado
@@ -113,13 +122,59 @@
       if (k > 1.001 && c.desempenho2DZoomAproximar === 'redesenhar') return false;
       return true;
     },
-    capturar(R) {
+    // ─────────────────────────── [368ª] 4) hover sem mudança não redesenha ───────────────────────────
+    /* Pedido: "Mapas grandes: não redesenhar o que não mudou." Mexer o mouse sobre um mapa com milhares de objetos redesenhava TUDO a
+       cada movimento (6.000 objetos ≈ 40 ms por quadro → o mouse "arrastava"). Agora, quando o quadro foi pedido só pelo hover, a
+       "assinatura" de tudo o que o laço do 2D entrega ao desenho (objeto sob o mouse, prévias de ferramenta, fantasmas, seleção, vista…)
+       é comparada com a do último quadro completo; igual → recoloca o quadro guardado e só redesenha as réguas (marcador do cursor).
+       Vale quando o último quadro completo levou mais de 8 ms (mapas pequenos continuam como antes). Desligável em
+       Configurações 2D › ⚡ Desempenho do 2D. */
+    _msUlt368: 0,
+    /* [374ª E] "Verifique se é mais otimizado, o ghost da ferramenta [...] sobre o desenho da grade no canvas da interface ou simplesmente
+       separado" — medido (Chrome sem placa, 1.277 objetos, fantasma da Parede seguindo o mouse): quadro inteiro 24,6 ms (mediana) × base guardada
+       + só o fantasma 4,9 ms. Separado vence; agora vale a partir de 2 ms por quadro (antes só acima de 8 ms) — abaixo disso a cópia da base
+       custa quase o mesmo que redesenhar. */
+    hoverLigado(R) { const c = CFG(); return c.desempenho2DHoverIgual368 !== false && (this._msUlt368 > 2 || this.cacheLigado(R)); },
+    _ids: new WeakMap(), _idn: 0,
+    _id(x) { let v = this._ids.get(x); if (v == null) { v = ++this._idn; this._ids.set(x, v); } return v; },
+    _s(v, d) {
+      if (v == null) return '_';
+      const t = typeof v;
+      if (t === 'number') return String(Math.round(v * 1000) / 1000);
+      if (t === 'string') return v.length > 80 ? v.length + ':' + v.slice(0, 40) : v;
+      if (t === 'boolean') return v ? 'T' : 'F';
+      if (t !== 'object') return t[0];
+      if (Array.isArray(v)) { if (v.length > 40 || d > 2) return 'A' + this._id(v) + ':' + v.length; let r = '['; for (let i = 0; i < v.length; i++) r += this._s(v[i], d + 1) + ','; return r + ']'; }
+      if (d > 2 || (typeof Node !== 'undefined' && v instanceof Node) || v instanceof Map || v instanceof Set) return 'O' + this._id(v) + (v.size != null ? ':' + v.size : '');
+      let r = '{'; for (const k in v) { if (k[0] === '_' && d > 0) continue; r += k + ':' + this._s(v[k], d + 1) + ';'; } return r + '}';
+    },
+    IGNORAR_OPTS: { cursorScreen: 1, __soHover368: 1, __sobre368: 1 },
+    /* o que o Map2DRenderer._renderFrame usa ANTES do marcador "A partir daqui" (a base); o resto das opções é sobreposição */
+    OPTS_BASE: { formaDraft: 1, toolSelection: 1, curveHover: 1, hoverEl: 1 },
+    assinatura(R, o, soBase) {
+      let r = soBase ? 'B' : '';
+      for (const k in o) { if (this.IGNORAR_OPTS[k] || (soBase && !this.OPTS_BASE[k])) continue; r += k + '=' + this._s(o[k], 0) + '|'; }
+      const v = R.view; r += '#v' + v.cx + ',' + v.cy + ',' + v.zoom + ',' + (v.rot || 0) + ',' + R.canvas.width + 'x' + R.canvas.height + '#m' + this._id(R.mapData || {});
+      /* estado próprio do desenhista (seleção, opções ligadas…) — só os valores simples */
+      for (const k of Object.keys(R)) { const x = R[k], t = typeof x; if ((t === 'number' && !/T$|Tempo|Ms$|_t$|^_ultimo/i.test(k)) || t === 'string' || t === 'boolean') r += k + ':' + x + ';'; }
+      const MV = window.MapView; if (MV) r += '#s' + MV._mode + MV._ptool + (MV._activeLayerId || '') + (MV._selectedIds ? MV._selectedIds.size : '');
+      return r;
+    },
+    hoverIgual(R, assin) {
+      const K = this._cache; if (!K || !K.assin || K.assin !== assin) return false;
+      return K.cv.width === R.canvas.width && K.cv.height === R.canvas.height && K.mapa === R.mapData;
+    },
+    reporHover(R) {
+      const K = this._cache, ctx = R.ctx; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, R.canvas.width, R.canvas.height); ctx.drawImage(K.cv, 0, 0);
+      this.est.hoverPulados = (this.est.hoverPulados || 0) + 1;
+    },
+    capturar(R, assin) {
       const c = CFG(), objs = (R.mapData && R.mapData.objects) || [];
-      if (c.desempenho2DCacheMovimento === false || objs.length < Math.max(0, +c.desempenho2DCacheLimiar || 1500)) { this._cache = null; return; }
+      if (assin == null && (c.desempenho2DCacheMovimento === false || (objs.length < Math.max(0, +c.desempenho2DCacheLimiar || 1500) && !this.panLivre()))) { this._cache = null; return; }
       let K = this._cache; if (!K) K = this._cache = { cv: document.createElement('canvas') };
       if (K.cv.width !== R.canvas.width || K.cv.height !== R.canvas.height) { K.cv.width = R.canvas.width; K.cv.height = R.canvas.height; }
       const g = K.cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, K.cv.width, K.cv.height); g.drawImage(R.canvas, 0, 0);
-      K.v = { cx: R.view.cx, cy: R.view.cy, zoom: R.view.zoom, rot: R.view.rot || 0 }; K.t = performance.now(); K.mapa = R.mapData;
+      K.v = { cx: R.view.cx, cy: R.view.cy, zoom: R.view.zoom, rot: R.view.rot || 0 }; K.t = performance.now(); K.mapa = R.mapData; K.assin = assin || null;
       this.est.quadrosCheios++;
     },
     /** Copia o quadro em cache com a transformação vista antiga → vista nova:
@@ -153,18 +208,18 @@
           <label class="radio-opt"><input type="radio" name="mc-ap2d" value="rapido" ${ap === 'rapido' ? 'checked' : ''}>
             <span><span class="t">⚡ Ultrarrápido — só retângulos preenchidos</span><br><span class="d">Para dezenas de milhares de objetos: todos os retângulos vão num único caminho e são pintados de uma vez por quadro (sem ícones, rótulos, bordas, sombras nem efeitos). Selecionado e sob o mouse continuam destacados.</span></span></label>
           <label class="field" style="margin-top:6px"><span class="lbl">Cor dos retângulos</span><input type="color" id="mc-ap2d-cor" value="${corR}" style="width:64px;height:28px;padding:0"></label>
-          <!-- [330ª] "verifique qual a diferença verdadeira entre a opção 'Retângulos' e '⚡ Ultrarrápido'" — Retângulos: cada objeto, parede,
+          <!-- "verifique qual a diferença verdadeira entre a opção 'Retângulos' e '⚡ Ultrarrápido'" — Retângulos: cada objeto, parede,
                porta e janela é pintado sozinho (preenchimento claro 22 % + borda de 1 px na cor, respeitando a opacidade da camada e do objeto);
                Ultrarrápido: todos entram num único caminho e são pintados de uma vez por quadro (sem borda, cor cheia, sem opacidade por camada). -->
           <div style="font-size:11.5px;opacity:.8;margin:4px 0 2px;line-height:1.45">Diferença: em <b>Retângulos</b> cada elemento é pintado sozinho — preenchimento claro + borda de 1 px na cor, com a opacidade da camada e do objeto. No <b>⚡ Ultrarrápido</b> todos vão num caminho único, pintado de uma vez por quadro — cor cheia, sem borda e sem opacidade por camada (bem mais rápido com dezenas de milhares). Nos dois, paredes, portas e janelas também viram retângulos.</div>
-          <label class="radio-opt" title="[330ª] Objetos, paredes, portas e janelas com a caixa '🚩 Não verificado' marcada nas propriedades ficam vermelhos também nos modos Retângulos e Ultrarrápido (no Ultrarrápido é um segundo caminho único: custa um preenchimento a mais por quadro). No modo Ícones e formas o destaque aparece sempre.">
+          <label class="radio-opt" title="Objetos, paredes, portas e janelas com a caixa '🚩 Não verificado' marcada nas propriedades ficam vermelhos também nos modos Retângulos e Ultrarrápido (no Ultrarrápido é um segundo caminho único: custa um preenchimento a mais por quadro). No modo Ícones e formas o destaque aparece sempre.">
             <input type="checkbox" id="mc-ap2d-nv" ${cfg.destaqueNV2DRetangulos330 === true ? 'checked' : ''}>
             <span><span class="t">🚩 Destacar os "não verificados" também nos modos de retângulos</span><br><span class="d">Desligado por padrão. No modo Ícones e formas, quem tem "🚩 Não verificado" marcado já aparece em vermelho claro com contorno.</span></span></label>
           <h5 class="mc-subtitulo" style="margin-top:12px">📝 Texto</h5>
-          <label class="radio-opt" title="[332ª] O texto fica com o brilho total (ignora a opacidade da camada, como quando está selecionado) e ganha um contorno escuro fino: legível em zoom afastado, em qualquer fundo.">
+          <label class="radio-opt" title="O texto fica com o brilho total (ignora a opacidade da camada, como quando está selecionado) e ganha um contorno escuro fino: legível em zoom afastado, em qualquer fundo.">
             <input type="checkbox" id="mc-txt-brilho" ${cfg.texto2DBrilho332 === true ? 'checked' : ''}>
             <span><span class="t">Textos sempre com brilho total</span><br><span class="d">Desligado: como antes (o texto acompanha a opacidade da camada e só fica brilhante selecionado).</span></span></label>
-          <label class="radio-opt" title="[332ª] Os tracejados claros do hover ganham uma faixa escura por baixo (dois tons): visíveis sobre fundo claro e escuro, com muitos objetos.">
+          <label class="radio-opt" title="Os tracejados claros do hover ganham uma faixa escura por baixo (dois tons): visíveis sobre fundo claro e escuro, com muitos objetos.">
             <input type="checkbox" id="mc-hover-contraste" ${cfg.hover2DContraste332 !== false ? 'checked' : ''}>
             <span><span class="t">Hover com contorno escuro (dois tons)</span><br><span class="d">Padrão: ligado. Desligado: o tracejado claro de sempre.</span></span></label>
           <h5 class="mc-subtitulo" style="margin-top:12px">🗺️ Milhares de objetos</h5>
@@ -183,6 +238,25 @@
           <label class="field" style="margin-top:4px" title="Quanto tempo depois do último movimento vem o redesenho completo."><span class="lbl">Redesenho final depois de parar (ms)</span><input type="number" id="mc-d2-final" min="30" max="3000" step="10" value="${Math.max(30, +cfg.desempenho2DFinalMs || 240)}"></label>
           </div>
           <label class="field" style="margin-top:8px" title="Corte pela tela (viewport culling): objetos fora da tela não são desenhados. Esta é a folga, em pixels de tela, além da borda — aumente se algo grande sumir perto da borda."><span class="lbl">Folga do corte pela tela — culling (px)</span><input type="number" id="mc-d2-margem" min="0" max="2000" step="10" value="${Math.max(0, cfg.desempenho2DMargemCull != null ? +cfg.desempenho2DMargemCull : 40)}"></label>
+          <label class="radio-opt" title="Clicar, arrastar ou rolar janelas (Ferramentas, Camadas, propriedades…), o cabeçalho e o rodapé não redesenham a grade; o mapa só é refeito se o clique mudou algo que ele mostra (camada, ferramenta, seleção…).">
+            <input type="checkbox" id="mc-d2-jan374" ${cfg.desempenho2DJanelasSeparadas374 !== false ? 'checked' : ''}>
+            <span><span class="t">Janelas, cabeçalho e rodapé não redesenham o mapa (padrão: ativado)</span><br><span class="d">A grade só é redesenhada ao mudar o zoom, mexer no mapa ou quando um objeto animado muda.</span></span>
+          </label>
+          <label class="radio-opt" title="Arrastar a grade (botão do meio, ou a mão) sem mudar o zoom desliza o último quadro; o desenho completo é refeito ao soltar.">
+            <input type="checkbox" id="mc-d2-pan374" ${cfg.desempenho2DPanSemRedesenho374 !== false ? 'checked' : ''}>
+            <span><span class="t">Arrastar a grade sem redesenhar (padrão: ativado)</span><br><span class="d">Com zoom igual, o quadro só desliza; o que entra pela borda aparece ao soltar.</span></span>
+          </label>
+          <label class="field" style="margin-top:4px" title="0 = só ao soltar. Outro valor: durante um arraste longo, o quadro completo é refeito a cada X ms (as bordas aparecem durante o arraste).">
+            <span class="lbl">Redesenhar durante o arraste a cada (ms, 0 = só ao soltar)</span><input type="number" id="mc-d2-panrf374" min="0" max="5000" step="50" value="${+cfg.desempenho2DPanRefino374 || 0}">
+          </label>
+          <label class="radio-opt" title="Relógios (e scripts de relógio) andando sozinhos no 2D fazem o mapa inteiro ser redesenhado a cada segundo. Desligado: o relógio mostra a hora do último quadro desenhado e o mapa só redesenha quando algo muda.">
+            <input type="checkbox" id="mc-d2-animados" ${cfg.desempenho2DObjetosAnimados !== false ? 'checked' : ''}>
+            <span><span class="t">Objetos animados no 2D (ex.: relógio) (padrão: ativado)</span><br><span class="d">Desligue em mapas grandes: parado, o 2D não redesenha mais nada sozinho.</span></span>
+          </label>
+          <label class="radio-opt" title="Quando o mouse se mexe sobre o mapa e nada do que o hover mostra mudou (mesmo objeto sob o mouse, nenhuma prévia de ferramenta), o último quadro é reaproveitado e só as réguas são redesenhadas. Só entra em ação quando o quadro completo leva mais de 8 ms.">
+            <input type="checkbox" id="mc-d2-hover" ${cfg.desempenho2DHoverIgual368 !== false ? 'checked' : ''}>
+            <span><span class="t">Não redesenhar quando o mouse se mexe sem mudar nada (padrão: ativado)</span><br><span class="d">Arrastar janelas e painéis por cima do mapa também não redesenha mais a cada movimento (no máximo 4 vezes por segundo).</span></span>
+          </label>
           <label class="radio-opt" title="Índice espacial: só as células da grade que cruzam a tela são consultadas a cada quadro.">
             <input type="checkbox" id="mc-d2-grade" ${cfg.desempenho2DGradeEspacial !== false ? 'checked' : ''}>
             <span><span class="t">Grade espacial (só consulta o que está na tela)</span><br><span class="d">Acima de 800 objetos, os objetos ficam em células; fora da tela nem são testados.</span></span>
@@ -208,6 +282,11 @@
       const q = (s) => modal.querySelector(s);
       q('#mc-d2-cache')?.addEventListener('change', (e) => set({ desempenho2DCacheMovimento: e.target.checked }));
       q('#mc-d2-grade')?.addEventListener('change', (e) => set({ desempenho2DGradeEspacial: e.target.checked }));
+      q('#mc-d2-animados')?.addEventListener('change', (e) => set({ desempenho2DObjetosAnimados: e.target.checked }));   /* [368ª] */
+      q('#mc-d2-jan374')?.addEventListener('change', (e) => set({ desempenho2DJanelasSeparadas374: e.target.checked }));   /* [374ª E] */
+      q('#mc-d2-pan374')?.addEventListener('change', (e) => set({ desempenho2DPanSemRedesenho374: e.target.checked }));   /* [374ª E] */
+      q('#mc-d2-panrf374')?.addEventListener('change', (e) => { const v = Math.max(0, Math.min(5000, Math.round(+e.target.value) || 0)); e.target.value = v; set({ desempenho2DPanRefino374: v }); });
+      q('#mc-d2-hover')?.addEventListener('change', (e) => set({ desempenho2DHoverIgual368: e.target.checked }));   /* [368ª] */
       /* [324ª] zoom/corte configuráveis */
       const num324 = (id, k, a, b) => q(id)?.addEventListener('change', (e) => { const v = Math.max(a, Math.min(b, Math.round(+e.target.value) || 0)); e.target.value = v; set({ [k]: v }); });
       num324('#mc-d2-limiar', 'desempenho2DCacheLimiar', 0, 1000000); num324('#mc-d2-refino', 'desempenho2DRefinoMs', 60, 3000); num324('#mc-d2-final', 'desempenho2DFinalMs', 30, 3000); num324('#mc-d2-margem', 'desempenho2DMargemCull', 0, 2000);
@@ -224,7 +303,7 @@
       q('#mc-txt-brilho')?.addEventListener('change', (e) => { set({ texto2DBrilho332: e.target.checked }); if (window.MapView) MapView._redrawDirty = true; });   /* [332ª] */
       q('#mc-ap2d-nv')?.addEventListener('change', (e) => { set({ destaqueNV2DRetangulos330: e.target.checked }); if (window.MapView) MapView._redrawDirty = true; });   /* [330ª] */
       const redesenha = () => { if (window.MapView) MapView._redrawDirty = true; };
-      modal.querySelectorAll('#mc-d2-cache,#mc-d2-grade,#mc-d2-limite,#mc-d2-criterio,#mc-d2-excedente,#mc-d2-margem,#mc-d2-limiar').forEach((el) => el.addEventListener('change', redesenha));
+      modal.querySelectorAll('#mc-d2-cache,#mc-d2-grade,#mc-d2-animados,#mc-d2-hover,#mc-d2-limite,#mc-d2-criterio,#mc-d2-excedente,#mc-d2-margem,#mc-d2-limiar').forEach((el) => el.addEventListener('change', redesenha));
     },
 
     instalar() {
@@ -237,10 +316,25 @@
       R2.prototype.render = function (opts) {
         const o = opts || {};
         try { if (D.podeUsarCache(this)) { this.resize(); D.blit(this); D.reguas(this, o); return; } } catch (e) { /* cai no desenho normal */ }
-        const cache = D.cacheLigado(this);
+        /* [368ª] quadro pedido só pelo hover: se nada do que o hover desenha mudou, recoloca o último quadro (1 drawImage) + réguas */
+        let assin = null, assinBase = null, soSobre = false;
+        try {
+          if (D.hoverLigado(this)) {
+            assin = D.assinatura(this, o); assinBase = D.assinatura(this, o, true);
+            if (o.__soHover368 && D.hoverIgual(this, assin)) { this.resize(); D.reporHover(this); D.reguas(this, o); return; }
+            /* só a sobreposição mudou (ex.: o quadrado-fantasma da ferramenta Parede seguindo o cursor): base guardada + sobreposição */
+            soSobre = !!(o.__soHover368 && this._base368 && this._base368.assin === assinBase);
+          }
+        } catch (e) { assin = assinBase = null; soSobre = false; }
+        const cache = D.cacheLigado(this) || assin != null || (CFG().desempenho2DCacheMovimento !== false && D.panLivre());   /* [374ª E] o quadro fica guardado para o arraste da grade */
         if (cache) this._reguasDepois321 = true;
-        let r; try { r = r0.apply(this, arguments); } finally { this._reguasDepois321 = false; }
-        try { D.capturar(this); } catch (e) { /* ignora */ }
+        this.__guardarBase368 = soSobre ? null : assinBase;
+        if (soSobre) { o.__sobre368 = true; D.est.sobreposicoes = (D.est.sobreposicoes || 0) + 1; }
+        const t0 = performance.now();
+        let r; try { r = r0.apply(this, arguments); } finally { this._reguasDepois321 = false; this.__guardarBase368 = null; delete o.__sobre368; }
+        if (soSobre) { D.est.msSobre = +(performance.now() - t0).toFixed(1); try { D.capturar(this, assin); } catch (e) { /* ignora */ } if (cache) D.reguas(this, o); return r; }
+        D._msUlt368 = performance.now() - t0; D.est.msQuadro = +D._msUlt368.toFixed(1);
+        try { D.capturar(this, assin); } catch (e) { /* ignora */ }
         if (cache) D.reguas(this, o);
         return r;
       };

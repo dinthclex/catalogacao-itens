@@ -21,7 +21,7 @@
  * Peças miúdas (emenda de calha, pingadeira, medidas, luminárias, tomadas, interruptores, eletrodutos e o que tiver menos de 6 cm) saem; o telhado inteiro vira laje(s). Os dispositivos (PC, impressora, projetor,
  * rack, switch…) vão numa lista à parte, com rede (IP, MAC, máscara…), para o visualizador leve desenhar com 1 a 4 caixas.
  *
- * Uso: MapaSimples342.gerar(mapa, { modo: 'navegavel' | 'extremo' | 'completo' (346ª: todos os objetos), raioDetalhe: 20, pecas (347ª: { 'obj:id'|'porta:id'|'janela:id': [caixas] } do 3D) })  →  objeto pronto para JSON.stringify.
+ * Uso: MapaSimples342.gerar(mapa, { modo: 'navegavel' | 'extremo' | 'completo' (346ª: todos os objetos), raioDetalhe: 20, pecas (347ª: { 'obj:id'|'porta:id'|'janela:id': [caixas] } do 3D), lodCaixaIds (363ª: { id: 1 } objetos que ficam com 1 caixa mesmo com as peças) })  →  objeto pronto para JSON.stringify.
  *      MapaSimples342.baixar('navegavel' | 'extremo')  →  baixa o .json do mapa aberto (no app).
  * JavaScript global puro; sem dependências; funciona em file:/// (e também em Node, para os testes).
  * ===================================================================================================================== */
@@ -549,7 +549,7 @@
         return;
       }
       /* [347ª] "como está": móveis, equipamentos, pilares e vigas com as peças do 3D do app (cada peça uma caixa, na posição e no giro de verdade) */
-      var po = pecas && pecas['obj:' + o.id];
+      var po = pecas && !(opc.lodCaixaIds && opc.lodCaixaIds[o.id]) && pecas['obj:' + o.id];   /* [363ª, J] 📋 LOD por objeto: "Caixa simples" também no Completo */
       if (po && po.length && (cls === 'movel' || cls === 'pilar' || cls === 'viga')) { var catO = cls === 'pilar' ? CAT.pilar : cls === 'viga' ? CAT.viga : CAT.movel, dest = cls === 'pilar' ? p.pilares : cls === 'viga' ? p.vigas : p.moveis;
         po.forEach(function (c) { dest.push(normAng({ x: c.x, z: c.z, y: c.y, w: c.w, d: c.d, h: c.h, a: c.a, cor: c.cor, cat: c.vidro ? CAT.janela : catO })); }); return; }
       if (cls === 'piso') { p.pisos.push(caixaDeObjeto(o, altPiso, CAT.piso, corDe(o.cor, COR_PADRAO.piso))); return; }
@@ -706,10 +706,17 @@
       formato: FORMATO, versao: VERSAO, nome: opc.nome || mapa.nome || 'Mapa', origem: 'catalogacao-itens', geradoEm: new Date().toISOString(),
       modo: modo, raioDetalhe: modo === 'extremo' ? 0 : raio, celula: modo === 'extremo' ? 0 : cel,
       limites: { minX: r3(limG.minX), minZ: r3(limG.minZ), maxX: r3(limG.maxX), maxZ: r3(limG.maxZ), maxY: r3(limG.maxY) },
-      categorias: Object.keys(CAT), cores: paleta, camera: cam, predios: saidaPredios, dispositivos: dispositivos, salas: salas, rotulos: rotulos, mesas: mesas, estatisticas: (function () { try { est.zFighting = zf350; } catch (e) { /* ignora */ } return est; })()
+      categorias: Object.keys(CAT), cores: paleta, camera: cam, alturaPiso: altPiso, qualidade: qualidadeDe(opc), predios: saidaPredios, dispositivos: dispositivos, salas: salas, rotulos: rotulos, mesas: mesas, estatisticas: (function () { try { est.zFighting = zf350; } catch (e) { /* ignora */ } return est; })()
     };
   }
 
+  /* [362ª, lote J] qualidade do mapa gerado (texturas, sombras, efeitos): opc.qualidade ou, dentro do app, Configurações 3D › 🧩 Mapa das
+     extensões (qualidadeExt362; padrão: tudo ligado). O visualizador leve lê ms.qualidade. */
+  function qualidadeDe(opc) {
+    if (opc && opc.qualidade && typeof opc.qualidade === 'object') return { texturas: !!opc.qualidade.texturas, sombras: !!opc.qualidade.sombras, efeitos: !!opc.qualidade.efeitos };
+    var c = null; try { c = raiz.MapConfig && raiz.MapConfig._cache && raiz.MapConfig._cache.qualidadeExt362; } catch (e) { c = null; }
+    c = c && typeof c === 'object' ? c : {}; return { texturas: c.texturas !== false, sombras: c.sombras !== false, efeitos: c.efeitos !== false };
+  }
   /* repete um prédio do mapa simples n vezes (teste de carga: "20 daqueles prédios como na aba 'L'") */
   function repetirPredio(ms, nomePredio, n, colunas) {
     var base = ms.predios.filter(function (p) { return p.nome === nomePredio; })[0] || ms.predios[0];

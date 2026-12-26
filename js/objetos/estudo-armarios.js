@@ -271,9 +271,11 @@
     texto(); setTimeout(furoDePerto, 900);
   }
   function abaRoteiro(api, o) {
-    const h = abaHistoria(api, Object.assign({}, o, { marco: 0 }), true); let i = 0, tm = 0;
-    const passo = () => { if (!api.vivo || api.aba !== 'roteiro') return; h.ir(i); const m = MARCOS[i]; const dur = E3().falar(m.nome + '. ' + m.txt, { voz: api.voz() }).dur; i++; if (i < MARCOS.length) tm = setTimeout(passo, Math.max(6000, dur * 1000 + 600)); else tm = setTimeout(() => { if (api.vivo && api.aba === 'roteiro') api.trocar('metal3d'); }, Math.max(6000, dur * 1000 + 600)); };
-    api.limpezas.push(() => clearTimeout(tm)); E3().controles(api, [['span', 'Roteiro: ' + MARCOS.length + ' marcos, da arca ao porta-paletes; no fim abre os armários de metal em 3D.']]);
+    const h = abaHistoria(api, Object.assign({}, o, { marco: 0 }), true); let i = 0;   /* [375ª I] roteiro que pausa e continua (js/roteiro-pausavel-375.js) */
+    const barra = Roteiro375.barraEm(api.el, api, () => api.trocar('metal3d'));
+    const passo = () => { if (!api.vivo || api.aba !== 'roteiro') return; h.ir(i); const m = MARCOS[i]; const dur = E3().falar(m.nome + '. ' + m.txt, { voz: api.voz() }).dur; i++; barra.dizer(i, MARCOS.length, m.nome); const ms = Math.max(6000, dur * 1000 + 600);
+      Roteiro375.agendar(api, i < MARCOS.length ? passo : () => { if (api.vivo && api.aba === 'roteiro') api.trocar('metal3d'); }, ms); };
+    api.limpezas.push(() => barra.tirar()); E3().controles(api, [['span', 'Roteiro: ' + MARCOS.length + ' marcos, da arca ao porta-paletes; no fim abre os armários de metal em 3D.']]);
     passo();
   }
 

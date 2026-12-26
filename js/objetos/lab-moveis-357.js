@@ -187,8 +187,8 @@
       const x = s * (W / 2 + 0.022), y = H - 0.07, cromo = K.cromo();
       P.tubo([[s * W / 2, y, -0.02], [x, y, -0.02], [x, y, 0.16], [s * W / 2, y, 0.16]], 0.003, cromo);
       if (o.fios357 !== false) [[0x0f9d58, 0.03, 0.28], [0xd32f2f, 0.07, 0.24]].forEach(([corF, zz, L]) => {
-        const f = K.plastico(corF, 0.5); P.tubo([[x, y + 0.004, zz - 0.012], [x + s * 0.004, y - L * 0.5, zz - 0.02], [x + s * 0.002, y - L, zz - 0.01]], 0.0016, f, { curvo: true });
-        P.tubo([[x, y + 0.004, zz + 0.012], [x + s * 0.004, y - L * 0.55, zz + 0.02], [x + s * 0.002, y - L - 0.02, zz + 0.012]], 0.0016, f, { curvo: true });
+        const f = K.plastico(corF, 0.5); P.tubo([[x, y + 0.004, zz - 0.012], [x + s * 0.004, y - L * 0.5, zz - 0.02], [x + s * 0.002, y - L, zz - 0.01]], 0.0016, f, { cabo: 1, curvo: true });
+        P.tubo([[x, y + 0.004, zz + 0.012], [x + s * 0.004, y - L * 0.55, zz + 0.02], [x + s * 0.002, y - L - 0.02, zz + 0.012]], 0.0016, f, { cabo: 1, curvo: true });
         [[zz - 0.01, L], [zz + 0.012, L + 0.02]].forEach(([z2, l2]) => { P.caixa(0.008, 0.028, 0.006, x + s * 0.002, y - l2 - 0.014, z2, K.metal(0xb7bcc2, 0.3)); P.caixa(0.01, 0.018, 0.008, x + s * 0.002, y - l2 + 0.004, z2, f); });   /* jacarés */
       });
     });
@@ -248,7 +248,7 @@
   function folhaVeneziana(Q, K, mad, w, h, t, n, xc, yc) {
     const sw = 0.059, rw = 0.048; [-1, 1].forEach((s) => Q.caixa(sw, h, t, xc + s * (w / 2 - sw / 2), yc, 0, mad));
     Q.caixa(w - 2 * sw, rw, t, xc, yc + h / 2 - rw / 2, 0, mad); Q.caixa(w - 2 * sw, rw, t, xc, yc - h / 2 + rw / 2, 0, mad);
-    const hv = h - 2 * rw, passo = hv / n; for (let i = 0; i < n; i++) Q.caixa(w - 2 * sw, 0.006, 0.038, xc, yc - hv / 2 + passo * (i + 0.5), 0, mad, { rx: -45 * RAD });
+    const hv = h - 2 * rw, passo = hv / n; for (let i = 0; i < n; i++) Q.caixa(w - 2 * sw, 0.006, 0.038, xc, yc - hv / 2 + passo * (i + 0.5), 0, mad, { rx: 45 * RAD });   /* [363ª E] palhetas inclinadas para a FRENTE (a borda da frente mais baixa) */
   }
   function puxadorD(Q, K, x, y, z, alt) { const m = K.brilho(0x123a33); Q.tubo([[x, y + alt / 2 - 0.004, z], [x, y + alt / 2 - 0.004, z + 0.024], [x, y - alt / 2 + 0.004, z + 0.024], [x, y - alt / 2 + 0.004, z]], 0.0045, m); }
   function pia(P, c) {
@@ -257,20 +257,44 @@
     const tr = 0.102, ms = 0.089, hF = 0.547, yF1 = hC - tr, yF0 = yF1 - hF, rb = 0.039, yPl = yF0 - rb;
     /* gabinete: laterais, fundo, base, prateleira de baixo, travessa de cima, montantes e rodapé recuado (caixa de 114,5 cm) */
     [-1, 1].forEach((s) => P.caixa(0.02, hC - yPl, Dc, s * (Wc / 2 - 0.01), yPl + (hC - yPl) / 2, zc, mad));
-    P.caixa(Wc - 0.04, hC - yPl, 0.012, 0, yPl + (hC - yPl) / 2, -D / 2 + 0.006, madI); P.caixa(Wc - 0.04, 0.018, Dc - 0.02, 0, yF0 - 0.009, zc - 0.01, madI);
+    if (c.T && window.PiaKit363 && (c.obj || {}).sifao357 !== false) {   /* [363ª E] fundo com a abertura do sifão */
+      const T = c.T, cxF = -W / 2 + 0.125 + 0.2 + 0.03, yF = (yTop - 0.13) - 0.045 - 0.2, shF = new T.Shape(); shF.moveTo(-(Wc - 0.04) / 2, yPl); shF.lineTo((Wc - 0.04) / 2, yPl); shF.lineTo((Wc - 0.04) / 2, hC); shF.lineTo(-(Wc - 0.04) / 2, hC); shF.closePath();
+      const f = new T.Path(); f.absarc(cxF, yF, 0.045, 0, Math.PI * 2, true); shF.holes.push(f); P.extrudar(shF, 0.012, 0, 0, -D / 2 + 0.006, madI);
+    } else P.caixa(Wc - 0.04, hC - yPl, 0.012, 0, yPl + (hC - yPl) / 2, -D / 2 + 0.006, madI); P.caixa(Wc - 0.04, 0.018, Dc - 0.02, 0, yF0 - 0.009, zc - 0.01, madI);
     P.caixa(Wc, tr, 0.022, 0, yF1 + tr / 2, zfC - 0.011, mad); [-1, 1].forEach((s) => P.caixa(ms, hF + rb, 0.022, s * (Wc / 2 - ms / 2), yPl + (hF + rb) / 2, zfC - 0.011, mad));
     P.caixa(Wc, rb, 0.022, 0, yPl + rb / 2, zfC - 0.011, mad); P.caixa(Math.min(1.145, Wc - 0.02), yPl, Dc - 0.03, 0, yPl / 2, zc - 0.01, mad);
     desenhar(P, K, o, DEF_PIA, yF0, -Wc / 2 + 0.02, Wc / 2 - 0.02, -D / 2 + 0.012, zfC - 0.03, { cor: 0x6a4a33 });
-    /* tampo de inox com cuba (40 × 34,2 × 13 cm, a 12,5 cm da esquerda e 11,5 cm da frente) e rebordo atrás */
-    const cw = 0.40, cd = 0.342, cp = 0.13, cx0 = -W / 2 + 0.125, cz1 = D / 2 - 0.115, cx = cx0 + cw / 2, cz = cz1 - cd / 2, t = 0.0012;
-    P.caixa(cx0 + W / 2, t, D, (-W / 2 + cx0) / 2, yTop - t / 2, 0, inox); P.caixa(W / 2 - (cx0 + cw), t, D, (cx0 + cw + W / 2) / 2, yTop - t / 2, 0, inox);
-    P.caixa(cw, t, D / 2 - cz1, cx, yTop - t / 2, (cz1 + D / 2) / 2, inox); P.caixa(cw, t, (cz1 - cd) + D / 2, cx, yTop - t / 2, (cz1 - cd - D / 2) / 2, inox);
-    P.caixa(W, e, t, 0, yTop - e / 2, D / 2 - t / 2, inox); [-1, 1].forEach((s) => P.caixa(t, e, D, s * (W / 2 - t / 2), yTop - e / 2, 0, inox));   /* abas */
-    P.caixa(W, 0.03, 0.012, 0, yTop + 0.015, -D / 2 + 0.006, inox);   /* rebordo atrás */
-    P.caixa(cw, t, cd, cx, yTop - cp, cz, inoxF); [-1, 1].forEach((s) => { P.caixa(t, cp, cd, cx + s * cw / 2, yTop - cp / 2, cz, inoxF); P.caixa(cw, cp, t, cx, yTop - cp / 2, cz + s * cd / 2, inoxF); });
-    P.cil(0.022, 0.022, 0.003, cx, yTop - cp + 0.002, cz, K.metal(0x9ea3a8, 0.35), { seg: 20 });   /* válvula */
-    if (o.sifao357 !== false) { const pvc = K.plastico(0xf2f2ef, 0.5); P.tubo([[cx, yTop - cp, cz], [cx, yTop - cp - 0.12, cz], [cx, yTop - cp - 0.2, cz - 0.05], [cx, yTop - cp - 0.12, cz - 0.1], [cx, yTop - cp - 0.12, -D / 2 + 0.012]], 0.018, pvc, { curvo: true }); }
-    if (o.torneira357 !== false) { const cr = K.cromo(), yT = yTop + 0.22; P.cilDeitado(0.012, 0.05, 'z', cx, yT, -D / 2 + 0.025, cr); P.tubo([[cx, yT, -D / 2 + 0.045], [cx, yT, cz - 0.02], [cx, yT - 0.05, cz]], 0.008, cr, { curvo: true }); P.cil(0.016, 0.014, 0.03, cx, yT + 0.03, -D / 2 + 0.03, cr); P.caixa(0.05, 0.008, 0.01, cx, yT + 0.047, -D / 2 + 0.03, cr); }
+    /* [363ª E] "A cuba da pia tem quinas arredondadas. A parte de inox tem saliências nas extremidades […]. A parte atrás […] tem, após
+       isso, uma parte que se projeta para trás (como uma dobra no metal) […]. Na parte de trás deve ter uma abertura para o sifão sanfonado
+       (quando estiver habilitado), água deve poder correr de verdade, abrir e fechar a torneira. O 'ralo' da pia deve ter uma abertura
+       verdadeira para a passagem da água." — tampo de inox com o recorte arredondado, cuba do kit (js/objetos/pias-363.js) com furo e
+       válvula vazada, frisos nas bordas, espelho com a dobra para trás, torneira de parede com alavanca e água, sifão sanfonado oco. */
+    const KIT = window.PiaKit363, T = c.T;
+    const cw = 0.40, cd = 0.342, cp = 0.13, cx0 = -W / 2 + 0.125, cz1 = D / 2 - 0.115, cx = cx0 + cw / 2, cz = cz1 - cd / 2, t = 0.0012, zEsp = -D / 2 + 0.012;
+    if (KIT && T) {
+      const sh = new T.Shape(); sh.moveTo(-W / 2, zEsp); sh.lineTo(W / 2, zEsp); sh.lineTo(W / 2, D / 2); sh.lineTo(-W / 2, D / 2); sh.closePath();
+      const fu = new T.Path(); KIT.perimetroRet(cw, cd, 0.04, 6).forEach((q, i) => (i ? fu.lineTo(cx + q.x, cz + q.z) : fu.moveTo(cx + q.x, cz + q.z))); fu.closePath(); sh.holes.push(fu);
+      const gT = new T.ExtrudeGeometry(sh, { depth: t, bevelEnabled: false, curveSegments: 10 }); gT.rotateX(Math.PI / 2); P.add(gT, inox, 0, yTop, 0);
+      P.caixa(W, e, t, 0, yTop - e / 2, D / 2 - t / 2, inox); [-1, 1].forEach((s) => P.caixa(t, e, D - 0.012, s * (W / 2 - t / 2), yTop - e / 2, 0.006, inox));   /* abas */
+      [[0, D / 2 - 0.012, W - 0.03, 0], [-W / 2 + 0.012, 0.006 + 0.006, D - 0.04, Math.PI / 2], [W / 2 - 0.012, 0.012, D - 0.04, Math.PI / 2]].forEach(([x, z, L, ry]) => {
+        const g = new T.CylinderGeometry(0.004, 0.004, L, 10, 1, false, 0, Math.PI); g.rotateZ(Math.PI / 2); g.rotateX(-Math.PI / 2); P.add(g, inox, x, yTop, z, { ry });   /* frisos (saliências) */
+      });
+      /* [378ª] quadro de madeira entre o gabinete e o inox (o tampo ficava 3 cm acima do móvel, sem apoio) */
+      P.caixa(Wc, e - t, 0.022, 0, hC + (e - t) / 2, zfC - 0.011, madI, { semArred: true }); P.caixa(Wc, e - t, 0.022, 0, hC + (e - t) / 2, -D / 2 + 0.024, madI, { semArred: true }); [-1, 1].forEach((s) => P.caixa(0.022, e - t, Dc - 0.058, s * (Wc / 2 - 0.011), hC + (e - t) / 2, zc + 0.006, madI, { semArred: true }));
+      P.caixa(W, 0.04, t, 0, yTop + 0.02, zEsp + t / 2, inox); P.caixa(W, t, 0.012, 0, yTop + 0.04 - t / 2, zEsp - 0.006, inox);   /* espelho + dobra para trás */
+      const cb = KIT.cubaRet(P, { cx, cz, w: cw, d: cd, r: 0.04, prof: cp, rb: 0.025, rF: 0.021, esp: 0.0012, yTopo: yTop }, inoxF);
+      const yV = KIT.valvula(P, K, cx, cb.yFundo, cz, cb.rF, { hCorpo: 0.045 });
+      let rota = null;
+      if (o.sifao357 !== false) {   /* sanfonado da válvula até a abertura do fundo do gabinete e dali para o esgoto da parede */
+        rota = [[cx, yV + 0.003, cz], [cx, yV - 0.09, cz + 0.01], [cx + 0.02, yV - 0.2, cz - 0.06], [cx + 0.03, yV - 0.2, -D / 2 + 0.09], [cx + 0.03, yV - 0.2, -D / 2 + 0.01], [cx + 0.03, yV - 0.2, -D / 2 - 0.03]];
+        P.add(KIT.sanfonado(T, rota, 0.019, 0.011), KIT.matSanfona(T), 0, 0, 0);
+      }
+      if (o.torneira357 !== false) {
+        const boca = KIT.torneira(P, K, { x: cx, y: yTop + 0.22, z: -D / 2, tipo: 'parede', dirZ: 1, alcance: cz - (-D / 2) - 0.02 });
+        KIT.agua(P, { boca, yFundo: cb.yFundo, cx, cz, rx: cw / 2 - 0.03, rz: cd / 2 - 0.03, rF: cb.rF, cano: rota, rCano: 0.01 });
+      }
+      P._fundoFuro357 = o.sifao357 !== false ? { x: cx + 0.03, y: yV - 0.2, r: 0.045 } : null;
+    }
     /* 2 folhas de veneziana (15 palhetas), dobradiças contínuas de latão nas bordas de fora, puxadores "D" junto do meio */
     const wOp = Wc - 2 * ms, wF = Math.min(0.489, wOp / 2 - 0.003), n = Math.max(4, Math.round(o.palhetas357 || 15)), lat = K.metal(0xb08a3e, 0.35);
     [-1, 1].forEach((s) => {
@@ -292,12 +316,8 @@
     else { P.caixa(e, a, comp, x + sb * e / 2, y + sa * a / 2, z, mat); P.caixa(a, e, comp, x + sb * a / 2, y + sa * e / 2, z, mat); }
   }
   function parafusoSext(P, K, x, y, z, eixo, s) { const m = K.metal(0x8f9499, 0.35), o = { seg: 6 }; if (eixo === 'z') P.cilDeitado(0.0065, 0.005, 'z', x, y, z + s * 0.0025, m, o); else P.cilDeitado(0.0065, 0.005, 'x', x + s * 0.0025, y, z, m, o); }
-  function rodizio(P, K, x, z, h, giratorio) {
-    const ac = K.metal(0xb9bdc0, 0.35), bor = K.borracha(0x202122), r = Math.min(0.05, h * 0.42);
-    P.caixa(0.075, 0.004, 0.065, x, h - 0.002, z, ac); [-1, 1].forEach((s) => P.caixa(0.004, h - r - 0.004, 0.05, x + s * 0.024, (h - 0.004 + r) / 2, z, ac));
-    P.cilDeitado(r, 0.032, 'x', x, r, z, bor, { seg: 18 }); P.cilDeitado(r * 0.62, 0.034, 'x', x, r, z, ac, { seg: 14 }); P.cilDeitado(0.007, 0.06, 'x', x, r, z, K.cromo(), { seg: 6 });
-    if (giratorio) P.cil(0.02, 0.02, 0.008, x, h - 0.008, z, ac, { seg: 12 });
-  }
+  /* [376ª] rodízio com o garfo giratório (eixo atrás do pino) e a roda soltos, para girarem de verdade: js/objetos/carrinhos-376.js */
+  const rodizio = (P, K, x, z, h, giratorio, i) => window.Carrinhos376.rodizio(P, K, x, z, h, giratorio, i);
   function tomadaPlaca(P, K, x, y, z, s) {   /* placa 2P+T no lado (face para s·x) */
     const mf = K.plastico(0xe9e4cf, 0.55), esc = K.plastico(0x2c2a26, 0.8);
     P.caixa(0.002, 0.07, 0.11, x + s * 0.001, y, z, mf, { r: 0.0008 }); P.cilDeitado(0.019, 0.004, 'x', x + s * 0.003, y, z, mf, { seg: 20 });
@@ -321,7 +341,7 @@
       P.caixa(L, 0.031, 0.003, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, a[2], aco, { rz: ang }); parafusoSext(P, K, a[0] - sx * 0.012, a[1] + 0.01, a[2], 'z', sz); parafusoSext(P, K, b[0] + sx * 0.012, b[1] - 0.008, a[2], 'z', sz);
       parafusoSext(P, K, sx * (x1 - 0.015), yT - 0.015, sz * (z1 + 0.0015), 'z', sz); parafusoSext(P, K, sx * (x1 - 0.015), yMeio - 0.02, sz * (z1 + 0.0015), 'z', sz); parafusoSext(P, K, sx * (x1 - 0.015), yB + 0.016, sz * (z1 + 0.0015), 'z', sz); }));
     /* rodízios (2 fixos + 2 giratórios) */
-    [[-1, -1, true], [1, -1, true], [-1, 1, false], [1, 1, false]].forEach(([sx, sz, g]) => rodizio(P, K, sx * (x1 - 0.045), sz * (z1 - 0.04), hr, g));
+    [[-1, -1, true], [1, -1, true], [-1, 1, false], [1, 1, false]].forEach(([sx, sz, g], i) => rodizio(P, K, sx * (x1 - 0.045), sz * (z1 - 0.04), hr, g, i));
     /* tomadas na lateral (opcional): tábua de 9,8 cm, caixa de aço de 2 cm atrás, 4 tomadas, disjuntor, cabo e o gancho de 6 mm */
     if (o.tomadas357 !== false) {
       const s = 1, xL = x1 + 0.0035, yc = yT - 0.03 - 0.049, mb = K.madeira(0x8b4f22);
@@ -330,30 +350,30 @@
       P.caixa(0.04, 0.05, 0.02, x1 - 0.01, yc - 0.075, -z1 + 0.06, K.plastico(0x202225, 0.5)); P.caixa(0.012, 0.012, 0.006, x1 + 0.006, yc - 0.075, -z1 + 0.06, K.plastico(0x111111, 0.4));   /* disjuntor (liga/desliga) */
       P.tubo([[xL + 0.016, yc + 0.03, 0], [xL + 0.05, yc + 0.03, 0], [xL + 0.05, yc - 0.01, 0]], 0.003, K.metal(0x9ea3a8, 0.4));   /* gancho */
       const cab = K.plastico(0x111111, 0.6); for (let k = 0; k < 4; k++) P.toro(0.075 + k * 0.004, 0.0035, xL + 0.052, yc - 0.085 + k * 0.003, 0.0, cab, { seg: 24, segT: 6, ry: Math.PI / 2 });
-      P.tubo([[x1 - 0.01, yc - 0.075, -z1 + 0.06], [x1 + 0.03, yc - 0.12, -z1 + 0.1], [xL + 0.05, yc - 0.15, -0.05]], 0.0035, cab, { curvo: true });
+      P.tubo([[x1 - 0.01, yc - 0.075, -z1 + 0.06], [x1 + 0.03, yc - 0.12, -z1 + 0.1], [xL + 0.05, yc - 0.15, -0.05]], 0.0035, cab, { cabo: 1, curvo: true });
     }
   }
   function carrinhoInox(P, c) {   /* carrinho auxiliar de inox 2 bandejas (cozinha/hospital): tubos redondos, bandejas com borda, rodízios giratórios */
     const { K, W, H, D } = c, inox = K.metal(0xcfd3d6, 0.22), hr = 0.1, r = 0.0125;
-    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => { P.cil(r, r, H - hr, sx * (W / 2 - r), hr + (H - hr) / 2, sz * (D / 2 - r), inox); rodizio(P, K, sx * (W / 2 - r), sz * (D / 2 - r), hr, true); });
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz], i) => { P.cil(r, r, H - hr, sx * (W / 2 - r), hr + (H - hr) / 2, sz * (D / 2 - r), inox); rodizio(P, K, sx * (W / 2 - r), sz * (D / 2 - r), hr, true, i); });
     [H - 0.02, hr + 0.2].forEach((y) => { P.caixa(W - 0.01, 0.0012, D - 0.01, 0, y, 0, inox); [-1, 1].forEach((s) => { P.caixa(W - 0.01, 0.025, 0.0012, 0, y + 0.0125, s * (D / 2 - 0.005), inox); P.caixa(0.0012, 0.025, D - 0.01, s * (W / 2 - 0.005), y + 0.0125, 0, inox); }); });
-    P.tubo([[-W / 2 - 0.0, H - 0.05, -D / 2 + 0.05], [-W / 2 - 0.05, H - 0.05, -D / 2 + 0.05], [-W / 2 - 0.05, H - 0.05, D / 2 - 0.05], [-W / 2, H - 0.05, D / 2 - 0.05]], 0.011, inox);   /* alça */
+    P.tubo([[-W / 2 + 0.03, H - 0.05, -D / 2 + 0.05], [-W / 2 - 0.05, H - 0.05, -D / 2 + 0.05], [-W / 2 - 0.05, H - 0.05, D / 2 - 0.05], [-W / 2 + 0.03, H - 0.05, D / 2 - 0.05]], 0.011, inox);   /* alça */
   }
   function carrinhoUtilitario(P, c) {   /* carrinho utilitário de plástico 3 bandejas fundas (oficina/limpeza) */
     const { K, W, H, D } = c, pl = K.plastico(c.cor || 0x1f2a36, 0.7), hr = 0.1;
-    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => { P.cil(0.018, 0.018, H - hr, sx * (W / 2 - 0.03), hr + (H - hr) / 2, sz * (D / 2 - 0.03), pl, { seg: 10 }); rodizio(P, K, sx * (W / 2 - 0.03), sz * (D / 2 - 0.03), hr, true); });
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz], i) => { P.cil(0.018, 0.018, H - hr, sx * (W / 2 - 0.03), hr + (H - hr) / 2, sz * (D / 2 - 0.03), pl, { seg: 10 }); rodizio(P, K, sx * (W / 2 - 0.03), sz * (D / 2 - 0.03), hr, true, i); });
     [hr + 0.05, hr + (H - hr) * 0.48, H - 0.05].forEach((y) => { P.caixa(W, 0.01, D, 0, y - 0.045, 0, pl); [-1, 1].forEach((s) => { P.caixa(W, 0.05, 0.01, 0, y - 0.02, s * (D / 2 - 0.005), pl); P.caixa(0.01, 0.05, D, s * (W / 2 - 0.005), y - 0.02, 0, pl); }); });
     P.caixa(0.03, 0.03, D * 0.8, -W / 2 - 0.02, H - 0.03, 0, pl);   /* pega */
   }
   function carrinhoFerramentas(P, c) {   /* carrinho de ferramentas com 3 gavetas e tampo com borda (oficina) */
     const { K, W, H, D } = c, ch = K.pintado(c.cor || 0xc62828), esc = K.plastico(0x1d1e20, 0.6), hr = 0.11, hc = H - hr - 0.03;
     P.caixa(W, hc, D, 0, hr + hc / 2, 0, ch, { r: 0.004 }); P.caixa(W, 0.03, D, 0, H - 0.015, 0, esc); [-1, 1].forEach((s) => P.caixa(W, 0.025, 0.004, 0, H + 0.0125, s * (D / 2 - 0.002), ch));
-    for (let i = 0; i < 3; i++) { const hg = hc / 3, y = hr + hg * (i + 0.5); P.sub(0, 0, 0, { movel: { chave: 'gaveta:' + i, tipo: 'gaveta', curso: [0, 0, D * 0.7], rotulos: ['abrir a gaveta', 'fechar a gaveta'] } }, (Q) => { Q.caixa(W - 0.02, hg - 0.008, 0.01, 0, y, D / 2 + 0.005, ch); Q.caixa(W * 0.6, 0.012, 0.016, 0, y + hg * 0.25, D / 2 + 0.016, K.cromo()); Q.caixa(W - 0.04, hg - 0.03, D - 0.04, 0, y, 0, K.pintado(0x4a4d52)); }); }
-    [[-1, -1, false], [1, -1, false], [-1, 1, true], [1, 1, true]].forEach(([sx, sz, g]) => rodizio(P, K, sx * (W / 2 - 0.05), sz * (D / 2 - 0.05), hr, g));
+    for (let i = 0; i < 3; i++) { const hg = hc / 3, y = hr + hg * (i + 0.5); P.sub(0, 0, 0, { movel: { chave: 'gaveta:' + i, tipo: 'gaveta', curso: [0, 0, D * 0.7], rotulos: ['abrir a gaveta', 'fechar a gaveta'] } }, (Q) => { Q.caixa(W - 0.02, hg - 0.008, 0.01, 0, y, D / 2 + 0.005, ch); Q.caixa(W * 0.6, 0.012, 0.016, 0, y + hg * 0.25, D / 2 + 0.016, K.cromo()); const gv = K.pintado(0x4a4d52), pg = D - 0.02, zg = 0.01, hb = hg - 0.03, yb = y - hb / 2; Q.caixa(W - 0.04, 0.004, pg, 0, yb + 0.002, zg, gv); [-1, 1].forEach((s) => Q.caixa(0.004, hb, pg, s * (W / 2 - 0.022), y, zg, gv)); Q.caixa(W - 0.04, hb, 0.004, 0, y, zg - pg / 2 + 0.002, gv); [[-0.24, 0xc62828], [-0.12, 0xf59e0b], [0, 0x1d4ed8], [0.13, 0x9ca3af], [0.24, 0x16a34a]].forEach(([fx, cr], k) => { Q.cilDeitado(0.011, 0.1, 'z', fx * W, yb + 0.016, 0.03 + (k % 2) * 0.05, K.plastico(cr, 0.4), { seg: 8 }); Q.cilDeitado(0.004, 0.12, 'z', fx * W, yb + 0.016, -0.08 + (k % 2) * 0.05, K.cromo(), { seg: 6 }); }); }); }   /* [378ª] gaveta aberta em cima, presa na frente e com ferramentas (era um bloco solto dentro do carrinho) */
+    [[-1, -1, false], [1, -1, false], [-1, 1, true], [1, 1, true]].forEach(([sx, sz, g], i) => rodizio(P, K, sx * (W / 2 - 0.05), sz * (D / 2 - 0.05), hr, g, i));
   }
   function carrinhoAudiovisual(P, c) {   /* carrinho de audiovisual (escolar): aço, 3 prateleiras de bordas viradas, alça e régua de tomadas */
     const { K, W, H, D } = c, ac = K.pintado(c.cor || 0x2f3338), hr = 0.1;
-    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => { P.caixa(0.025, H - hr, 0.025, sx * (W / 2 - 0.0125), hr + (H - hr) / 2, sz * (D / 2 - 0.0125), ac); rodizio(P, K, sx * (W / 2 - 0.04), sz * (D / 2 - 0.04), hr, true); });
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz], i) => { P.caixa(0.025, H - hr, 0.025, sx * (W / 2 - 0.0125), hr + (H - hr) / 2, sz * (D / 2 - 0.0125), ac); rodizio(P, K, sx * (W / 2 - 0.04), sz * (D / 2 - 0.04), hr, true, i); });
     [hr + 0.06, hr + (H - hr) * 0.5, H - 0.012].forEach((y) => { P.caixa(W, 0.0015, D, 0, y, 0, ac); [-1, 1].forEach((s) => P.caixa(W, 0.03, 0.0015, 0, y - 0.015, s * D / 2, ac)); });
     P.caixa(0.05, 0.35, 0.03, W / 2 - 0.02, H - 0.25, -D / 2 + 0.03, K.plastico(0x18191b)); for (let i = 0; i < 4; i++) P.caixa(0.002, 0.03, 0.02, W / 2 + 0.006, H - 0.12 - i * 0.07, -D / 2 + 0.03, K.plastico(0xeeeeee));
   }
@@ -379,7 +399,7 @@
     P.caixa(0.22, 0.1, 0.12, 0, yb + 0.058, 0, tr, { r: 0.006 }); [-0.06, 0.06].forEach((xx) => P.caixa(0.022, 0.102, 0.122, xx, yb + 0.058, 0, K.plastico(0xc8a24a, 0.6)));
     [-1, 1].forEach((s) => { for (let i = 0; i < 4; i++) P.cilDeitado(0.022 - (i % 2) * 0.004, 0.009, 'x', s * (0.115 + i * 0.01), yb + 0.07, 0, por, { seg: 14 }); P.cilDeitado(0.004, 0.02, 'x', s * 0.165, yb + 0.07, 0, K.metal(0xc9ced3, 0.3)); });
     const fio = K.metal(0xd8dde2, 0.28), yE0 = yb + 0.16, yE1 = H - et - 0.06, g0 = 0.012, g1 = Math.min(W / 2 - el - 0.04, 0.09);
-    [-1, 1].forEach((s) => P.tubo([[s * 0.175, yb + 0.07, 0], [s * 0.19, yb + 0.1, 0], [s * g0, yE0 - 0.02, 0], [s * g0, yE0, 0], [s * g1, yE1, 0]], 0.0018, fio));
+    [-1, 1].forEach((s) => P.tubo([[s * 0.175, yb + 0.07, 0], [s * 0.19, yb + 0.1, 0], [s * g0, yE0 - 0.02, 0], [s * g0, yE0, 0], [s * g1, yE1, 0]], 0.0018, fio, { cabo: 1 }));
     /* interruptor (frente da tábua de baixo) — E ou 2 cliques liga/desliga */
     P.sub(W / 2 - 0.06, pe + el / 2, D / 2 + 0.002, { movel: { chave: 'liga', tipo: 'porta', eixo: 'x', angulo: 30 * RAD, rotulos: ['ligar a Escada de Jacó', 'desligar a Escada de Jacó'] } }, (Q) => { Q.caixa(0.02, 0.012, 0.008, 0, 0, 0.002, K.plastico(0xc62828, 0.4)); });
     P.caixa(0.03, 0.02, 0.003, W / 2 - 0.06, pe + el / 2, D / 2 + 0.0005, K.plastico(0x1a1a1a, 0.6));
@@ -400,7 +420,7 @@
   function gancho() {
     const E = window.EnvironmentTimeSystem; if (!E || !E.porQuadro || E._jaco357) { if (!E || !E.porQuadro) setTimeout(gancho, 500); return; } E._jaco357 = true;
     E.porQuadro.push((dt) => {
-      if (!JACOS.size) return; dt = Math.min(dt || 0.016, 0.05);
+      if (!JACOS.size) return; dt = Math.min(dt || 0.016, 0.1);
       JACOS.forEach((A) => {
         let p = A.g; while (p && p.parent) p = p.parent; if (!p || !p.isScene) { JACOS.delete(A); return; }
         const on = (A.liga.userData.odMovel.k || 0) > 0.5; A.lin.visible = A.sp.visible = false; if (!on) { A.h = 0; return; }
@@ -460,6 +480,9 @@
   const comEst = (f) => (o) => (f ? f(o) : '') + painel(o);
   const ligaEst = (panel, obj, ctx, salvar) => { ligarLm(panel, obj, ctx, salvar); ligar(panel, obj, ctx, salvar); };
 
+  /** [376ª] "colocar/retirar objetos das suas estantes": alturas de apoio de cada carrinho (proporcionais à altura do objeto) */
+  const apCar = (L) => (o) => { const w = (+o.largura || 0.8) / 2 - 0.02, d = (+o.profundidade || 0.5) / 2 - 0.02, m = window.ObjDet && ObjDet.REG['carrinho-auxiliar-357'], h0 = (m && (m.modelos[ObjDet.modeloDe(o)] || {}).h) || 0.9, k = (+o.altura || h0) / h0; return L.map(([a, r, y]) => ({ k: a, rotulo: r, y: y * k, x0: -w, x1: w, z0: -d, z1: d })); };
+
   /* ═══════════════════════ registro ═══════════════════════ */
   function registrar() {
     const R = CC(); if (!OD() || !OD().REG || !R || !R.reg) return false; if (OD().REG['armario-azul-357']) return true;
@@ -471,13 +494,13 @@
       lab: { rotulo: 'Armário-vitrine de madeira, folhas de vidro de correr em trilhos de alumínio, 4 estantes — 150,5 × 40,1 × 219,4 cm', w: 1.505, d: 0.401, h: 2.194, build: armarioMarrom, cor: 0x5b3320,
         apoios: (obj) => apoios(obj, DEF_MARROM, 0.132, -0.72, 0.72, -0.19, 0.13) } } });
     R.reg('pia-gabinete-357', { rotulo: 'Pia de inox com gabinete de madeira (portas de veneziana) — 120,5 × 57,2 cm, tampo a 77 cm', icone: '🚰', cat: 'copa', painelExtra: comEst(painelPia), wireExtra: ligaEst, modelos: {
-      lab: { rotulo: 'Pia de inox (cuba 40 × 34,2 × 13 cm) sobre gabinete de madeira escura, 2 folhas de veneziana — 120,5 × 57,2 × 77 cm', w: 1.205, d: 0.572, h: 0.77, build: pia, cor: 0x4a2c1d } } });
+      lab: { rotulo: 'Pia de inox (cuba 40 × 34,2 × 13 cm) sobre gabinete de madeira escura, 2 folhas de veneziana — 120,5 × 57,2 × 77 cm', w: 1.205, d: 0.572, h: 0.77, build: pia, cor: 0x4a2c1d, depois: (g) => { if (window.PiaKit363) PiaKit363.ligar(g); } } } });
     R.reg('carrinho-auxiliar-357', { rotulo: 'Carrinho auxiliar / bancada móvel (laboratório, inox, utilitário, ferramentas, audiovisual)', icone: '🛒', cat: 'mobiliario', painelExtra: painelCarrinho, wireExtra: ligarLm, padrao: 'laboratorio', modelos: {
-      laboratorio: { rotulo: 'Bancada móvel de laboratório — cantoneiras 31 × 3 mm, 3 tábuas, tomadas na lateral — 100,1 × 60,2 × 90 cm', w: 1.001, d: 0.602, h: 0.9, build: carrinhoLab, cor: 0x97a39a },
-      inox2: { rotulo: 'Carrinho auxiliar de inox 2 bandejas (cozinha/hospital) — 80 × 50 × 85 cm', w: 0.8, d: 0.5, h: 0.85, build: carrinhoInox },
-      utilitario3: { rotulo: 'Carrinho utilitário de plástico 3 bandejas — 85 × 45 × 95 cm', w: 0.85, d: 0.45, h: 0.95, build: carrinhoUtilitario, cor: 0x1f2a36 },
-      ferramentas: { rotulo: 'Carrinho de ferramentas com 3 gavetas — 70 × 45 × 95 cm', w: 0.7, d: 0.45, h: 0.95, build: carrinhoFerramentas, cor: 0xc62828 },
-      audiovisual: { rotulo: 'Carrinho de audiovisual (escolar), aço, 3 prateleiras — 61 × 46 × 107 cm', w: 0.61, d: 0.46, h: 1.07, build: carrinhoAudiovisual, cor: 0x2f3338 } } });
+      laboratorio: { rotulo: 'Bancada móvel de laboratório — cantoneiras 31 × 3 mm, 3 tábuas, tomadas na lateral — 100,1 × 60,2 × 90 cm', w: 1.001, d: 0.602, h: 0.9, build: carrinhoLab, apoios: apCar([['baixo', 'Tábua de baixo', 0.169], ['meio', 'Tábua do meio', 0.621], ['topo', 'Tampo', 0.897]]), cor: 0x97a39a },
+      inox2: { rotulo: 'Carrinho auxiliar de inox 2 bandejas (cozinha/hospital) — 80 × 50 × 85 cm', w: 0.8, d: 0.5, h: 0.85, build: carrinhoInox, apoios: apCar([['baixo', 'Bandeja de baixo', 0.301], ['topo', 'Bandeja de cima', 0.831]]) },
+      utilitario3: { rotulo: 'Carrinho utilitário de plástico 3 bandejas — 85 × 45 × 95 cm', w: 0.85, d: 0.45, h: 0.95, build: carrinhoUtilitario, apoios: apCar([['baixo', 'Bandeja de baixo', 0.11], ['meio', 'Bandeja do meio', 0.468], ['topo', 'Bandeja de cima', 0.86]]), cor: 0x1f2a36 },
+      ferramentas: { rotulo: 'Carrinho de ferramentas com 3 gavetas — 70 × 45 × 95 cm', w: 0.7, d: 0.45, h: 0.95, build: carrinhoFerramentas, apoios: apCar([['topo', 'Tampo', 0.95]]), cor: 0xc62828 },
+      audiovisual: { rotulo: 'Carrinho de audiovisual (escolar), aço, 3 prateleiras — 61 × 46 × 107 cm', w: 0.61, d: 0.46, h: 1.07, build: carrinhoAudiovisual, apoios: apCar([['baixo', 'Prateleira de baixo', 0.161], ['meio', 'Prateleira do meio', 0.586], ['topo', 'Prateleira de cima', 1.059]]), cor: 0x2f3338 } } });
     R.reg('escada-jaco-357', { rotulo: 'Escada de Jacó — caixa de madeira com vidros, transformador e arco que sobe (física)', icone: '⚡', cat: 'fisica', painelExtra: painelJaco, wireExtra: ligarLm, modelos: {
       vitrine: { rotulo: 'Escada de Jacó em caixa de madeira com vidro na frente e em cima — 42,7 × 23,3 × 110 cm', w: 0.427, d: 0.233, h: 1.1, build: escadaJaco, cor: 0xb46a2c, depois: depoisJaco } } });
     R.reg('mesa-laboratorio-357', { rotulo: 'Mesa de laboratório marrom de tampo branco — 383,1 × 71,5 × 88,8 cm, cavaletes em "H"', icone: '🪵', cat: 'mobiliario', painelExtra: painelMesa, wireExtra: ligarLm, modelos: {

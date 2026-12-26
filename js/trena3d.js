@@ -458,14 +458,20 @@ class Trena3D {
    *  de sempre) — a visibilidade "atrás de paredes/objetos" é decidida à
    *  parte, por raycast (`_trena3DAtualizarOclusao`), não pelo depth buffer
    *  da GPU. */
+  /** [378ª] cilindro e esfera de raio 1, um só para todas as medidas (cada peça só muda a escala). Antes cada linha, ponta e ponto médio criava a sua
+   *  geometria a cada remontagem: ~130 MB de memória jogada fora em 25 s de caminhada, e a limpeza dela (GC) travava o quadro por 0,3 a 0,7 s. */
+  _geoUn378(tipo) {
+    const THREE = window.THREE, C = Trena3D._GU378 || (Trena3D._GU378 = {}); let g = C[tipo];
+    if (!g) { g = tipo === 'cil8' ? new THREE.CylinderGeometry(1, 1, 1, 8, 1, false) : tipo === 'cil6' ? new THREE.CylinderGeometry(1, 1, 1, 6) : tipo === 'esf8' ? new THREE.SphereGeometry(1, 8, 8) : new THREE.SphereGeometry(1, 10, 10); g.dispose = function () { /* compartilhada */ }; C[tipo] = g; }
+    return g;
+  }
   _trena3DBuildFatLine(p1, p2, corInt, raioMetros) {
     const THREE = window.THREE;
     const dir = new THREE.Vector3().subVectors(p2, p1);
     const len = dir.length();
     if (len < 1e-5) return null;
-    const geo = new THREE.CylinderGeometry(raioMetros, raioMetros, len, 8, 1, false);
     const mat = new THREE.MeshBasicMaterial({ color: corInt, depthTest: false, transparent: true, opacity: 0.95 });
-    const mesh = new THREE.Mesh(geo, mat);
+    const mesh = new THREE.Mesh(this._geoUn378('cil8'), mat); mesh.scale.set(raioMetros, len, raioMetros);   /* [378ª] geometria única escalada */
     mesh.position.copy(p1).add(p2).multiplyScalar(0.5);
     mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
     mesh.renderOrder = 999;
@@ -762,8 +768,7 @@ class Trena3D {
       // pra só evitar comprimento zero/negativo.
       const comprMult = Number(cfg?.tracoPerpComprimento) || 7;
       const compr = Math.max(raioMetros * comprMult, 0.005);
-      const geo = new THREE.CylinderGeometry(Math.max(raioMetros * 0.8, 0.006), Math.max(raioMetros * 0.8, 0.006), compr, 6);
-      mesh = new THREE.Mesh(geo, mat);
+      const rP378 = Math.max(raioMetros * 0.8, 0.006); mesh = new THREE.Mesh(this._geoUn378('cil6'), mat); mesh.scale.set(rP378, compr, rP378);
       mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), perp);
       // [16/09/2026 UTC] NOVO (RODADA 91) — "se ele fica centralizado,
       // parte da ponta [...] para cima ou [...] para baixo." Comportamento
@@ -794,8 +799,7 @@ class Trena3D {
       // sempre limitado a [0.01, 1], mesmo que um valor fora da faixa
       // chegue aqui por algum caminho (config salva antiga, etc.).
       const r = Utils.clamp(Number(cfg?.esferaTamanho) || 0.02, 0.01, 1);
-      const geo = new THREE.SphereGeometry(r, 8, 8);
-      mesh = new THREE.Mesh(geo, mat);
+      mesh = new THREE.Mesh(this._geoUn378('esf8'), mat); mesh.scale.setScalar(r);
       mesh.position.copy(pos);
     }
     mesh.renderOrder = 999;
@@ -1619,9 +1623,9 @@ class Trena3D {
       // `cfg.corPontoMedio` em vez do `0xff2d2d` fixo.
       if (cfg.mostrarPontoMedio) {
         const meioEsferaFin = p1.clone().add(p2).multiplyScalar(0.5);
-        const geoMeioFin = new THREE.SphereGeometry(Math.max(raioLinha * 1.4, 0.02), 10, 10);
+        const geoMeioFin = this._geoUn378('esf10');
         const matMeioFin = new THREE.MeshBasicMaterial({ color: this._trena3DHexToInt(cfg.corPontoMedio, 0xff2d2d), depthTest: false });
-        const meshMeioFin = new THREE.Mesh(geoMeioFin, matMeioFin);
+        const meshMeioFin = new THREE.Mesh(geoMeioFin, matMeioFin); meshMeioFin.scale.setScalar(Math.max(raioLinha * 1.4, 0.02));
         meshMeioFin.position.copy(meioEsferaFin);
         meshMeioFin.renderOrder = 999;
         meshMeioFin.userData.medidaId = m.id;
@@ -3666,6 +3670,7 @@ class Trena3D {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'v3d-trena3d-debug-botao-tela';
+    btn.id = 'v3d-trena3d-debug-botao-tela';   // [364ª A] o registro dos botões do canto (botoes-flutuantes-362.js) acha o botão pelo id — sem ele o 🐞 ficava fora da coluna
     btn.textContent = '🐞';
     btn.title = 'Liga/desliga o modo Debug (Configurações 3D → 🐞 Debug)';
     Object.assign(btn.style, {

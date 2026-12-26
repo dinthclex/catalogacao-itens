@@ -32,9 +32,13 @@
   /* ─────────────────────────── textura do asfalto com a sinalização (u ao longo, v através) ─────────────────────────── */
   function texPista(K, modelo) {
     const S = SECOES[modelo] || SECOES.rua, [a, b] = S.pista, larg = b - a;
-    return K.textura('estradaTex_' + modelo, (g, w, h) => {
+    /* [366ª] "textura borrada de perto, mesmo com anisotrópico 16x": era 256 × 256 px para a LARGURA INTEIRA da pista (23 m → 9 cm por pixel: a
+       faixa de 15 cm tinha 1,6 px) e o filtro anisotrópico ficava em 4. Como as engines fazem (sinalização em alta resolução no sentido
+       transversal + mipmaps + anisotrópico no máximo + o detalhe do grão num ladrilho que repete — o AsfaltoHiFi): 512 × 1024 px (≈ 2 cm/px na
+       largura, ≈ 2,3 cm/px no comprimento), anisotrópico no máximo da placa de vídeo. */
+    return K.textura('estradaTex_' + modelo + '@366', (g, w, h) => {
       g.fillStyle = '#3a3d41'; g.fillRect(0, 0, w, h);
-      for (let i = 0; i < 1800; i++) { const v = 48 + Math.random() * 30 | 0; g.fillStyle = 'rgba(' + v + ',' + v + ',' + (v + 3) + ',.5)'; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+      for (let i = 0; i < 1800 * 8; i++) { const v = 48 + Math.random() * 30 | 0; g.fillStyle = 'rgba(' + v + ',' + v + ',' + (v + 3) + ',.5)'; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
       const yDe = (o) => (1 - (o - a) / larg) * h, lw = Math.max(2, h * 0.15 / larg);
       (S.linhas || []).forEach((L) => {
         g.fillStyle = L.cor; const y = yDe(L.o);
@@ -43,8 +47,17 @@
         else g.fillRect(0, y - lw / 2, w, lw);
       });
       if (S.bordas) { g.fillStyle = '#e5e7eb'; g.fillRect(0, yDe(a + 0.15) - lw / 2, w, lw); g.fillRect(0, yDe(b - 0.15) - lw / 2, w, lw); }
-    }, 256, 256, { roughness: 0.95 });
+    }, 512, 1024, { roughness: 0.95 });
   }
+  /** [366ª] material da superfície da pista com "polygon offset" (puxa a pista para a frente no teste de profundidade): o asfalto fica a 3 cm do
+   *  chão e o acostamento a 2,5 cm; de longe (voo livre, curvas vistas do alto) esses centímetros somem na precisão do Z-buffer e as superfícies
+   *  piscavam (z-fighting). É a técnica padrão das engines para estradas e decalques. Um clone por material e por motor. */
+  function comOffset366(c, mat, f) {
+    if (!mat || mat.wireframe) return mat; const E = c.engine || window, C = E._poly366 || (E._poly366 = new Map()), k = mat.uuid + '|' + f; if (C.has(k)) return C.get(k);
+    const m = mat.userData && mat.userData.asfaltoTex ? mat : mat.clone(); m.polygonOffset = true; m.polygonOffsetFactor = -f; m.polygonOffsetUnits = -f;
+    if (m !== mat) m.userData = Object.assign({}, mat.userData, { odCompartilhado: true }); C.set(k, m); return m;
+  }
+  function anisoMax366(c, tex) { try { if (tex && c.engine && c.engine.renderer) { const a = Math.min(16, c.engine.renderer.capabilities.getMaxAnisotropy() || 8); if (tex.anisotropy !== a) { tex.anisotropy = a; tex.needsUpdate = true; } } } catch (e) { /* ignora */ } }
 
   /* ─────────────────────────── 3D ─────────────────────────── */
   function construirEstrada(P, c) {
@@ -54,7 +67,8 @@
     const ob = TR.obraDe ? TR.obraDe(obj, A.L) : null, entre = (a, b) => todos.filter((p) => p.s >= a - 1e-6 && p.s <= b + 1e-6);
     const pts = ob ? entre(0, ob.asf) : todos, ateTerra = ob ? entre(0, ob.terra) : todos;
     let asf0 = wf ? K.plastico() : texPista(K, modelo); if (!wf && window.AsfaltoHiFi && AsfaltoHiFi.aplicar) { try { asf0 = AsfaltoHiFi.aplicar(asf0, c, { chave: 'estrada_' + modelo }); } catch (e) { /* ignora */ } }   /* [247ª] asfalto realista (js/objetos/asfalto-hifi.js) */
-    const asf = asf0, conc = K.pintado(0xa8a29e), calc = K.pintado(0xb8b2a7), meio = K.pintado(0x9ca3af), grama = K.pintado(0x4d7c0f);
+    if (!wf && asf0 && asf0.map) anisoMax366(c, asf0.map);
+    const asf = wf ? asf0 : comOffset366(c, asf0, 2), conc = K.pintado(0xa8a29e), calc = K.pintado(0xb8b2a7), meio = wf ? K.pintado(0x9ca3af) : comOffset366(c, K.pintado(0x9ca3af), 1), grama = K.pintado(0x4d7c0f);
     const dy = 0.03;   /* sobre o chão, sem disputar com ele */
     if (pts.length > 1) {
       /* pista (uma faixa varrida com a textura da sinalização) */

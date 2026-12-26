@@ -74,7 +74,20 @@
     t.anisotropy = 8; t.userData = { compartilhado: true, piso263: true }; t.needsUpdate = true; return t;
   }
   /** mesclado de concreto (ruído fino) */
-  function ruido(g, w, h, n, a, r) { for (let i = 0; i < n; i++) { const v = r(); g.fillStyle = v < 0.5 ? 'rgba(0,0,0,' + (a * r()).toFixed(3) + ')' : 'rgba(255,255,255,' + (a * r()).toFixed(3) + ')'; g.fillRect(r() * w, r() * h, 1 + r() * 2, 1 + r() * 2); } }
+  /* [375ª A] "Otimize a entrada no 'Ver em 3D'": no mapa grande de teste, 6 dos 9 s da montagem eram estes pontinhos — até 84 mil fillRect por
+     piso, um piso de cada vez. Agora o mesmo mesclado (mesma densidade, força e tamanho dos pontos) é desenhado UMA vez num ladrilho de 512 px e
+     carimbado como padrão repetido. */
+  const LAD375 = new Map();
+  function ladrilho375(dens, a) {
+    const N = 512, ch = dens.toFixed(4) + '|' + a; let c = LAD375.get(ch); if (c) return c;
+    c = canvas(N, N); const g = c.getContext('2d'), r = rnd(281 + Math.round(dens * 1e4)), n = Math.min(60000, Math.round(N * N * dens));
+    for (let i = 0; i < n; i++) { const v = r(); g.fillStyle = v < 0.5 ? 'rgba(0,0,0,' + (a * r()).toFixed(3) + ')' : 'rgba(255,255,255,' + (a * r()).toFixed(3) + ')'; g.fillRect(r() * N, r() * N, 1 + r() * 2, 1 + r() * 2); }
+    LAD375.set(ch, c); return c;
+  }
+  function ruido(g, w, h, n, a, r) {
+    const p = g.createPattern(ladrilho375(Math.min(0.25, n / Math.max(1, w * h)), a), 'repeat'); if (!p) return;
+    g.save(); g.fillStyle = p; g.translate(-Math.floor(r() * 512), -Math.floor(r() * 512)); CanvasRenderingContext2D.prototype.fillRect.call(g, 0, 0, w + 512, h + 512); g.restore();
+  }
 
   // ───────────── textura 1: placa cesteiro ─────────────
   /* [279ª] REFEITA pelo pedido: "os 5 filetes que ficam na vertical, quando estão na horizontal, é apenas um giro de 90 graus. Cada conjunto de
@@ -223,7 +236,8 @@
    *  sequência de placas configurável (padrão 125 clara, 125 clara, 250 escura, 250 escura) ao longo do lado comprido */
   function desenharGranilite(W, D, cfg) {
     cfg = Object.assign({}, CFG0.granilite, cfg || {});
-    const k = Math.max(60, Math.min(220, 2048 / Math.max(W, D))), cw = Math.max(8, Math.round(W * k)), ch = Math.max(8, Math.round(D * k));
+    const leve375 = !!(window.App374 && App374.software && App374.software());   /* [375ª A] sem placa de vídeo a textura fica na memória do computador (o mapa grande de teste chegava a 1,26 GB): metade da resolução; as juntas continuam exatas (são do shader) */
+    const k = Math.max(leve375 ? 40 : 60, Math.min(leve375 ? 110 : 220, (leve375 ? 1024 : 2048) / Math.max(W, D))), cw = Math.max(8, Math.round(W * k)), ch = Math.max(8, Math.round(D * k));
     const cv = canvas(cw, ch), g = cv.getContext('2d'), r = rnd(Math.round(W * 100 + D * 7));
     const corClara = cfg.clara || '#d6d0c3', corEscura = cfg.escura || '#8f8a82', corJunta = '#2f2d2a', corBorda = corClara;
     /* [359ª] "'225C 225C 225C' [...] não apresentava a junta entre os pisos para destacar [...] Em uma certa distância, pois de perto aparecia [...]
@@ -554,22 +568,22 @@
     const numV = (g, k, v, rot, tit) => '<label class="map-panel-field" style="flex:1;min-width:92px" title="' + esc(tit || rot) + '"><span>' + rot + '</span><input type="number" data-pr="' + g + '.' + k + '" data-vazio="1" min="0" max="100" step="0.5" placeholder="geral" value="' + (v == null ? '' : esc(v)) + '"></label>';   /* [277ª] vazio = valor geral */
     const sec = (g, h) => '<div data-pr-sec="' + g + '" style="display:' + (g0 === g ? 'grid' : 'none') + ';gap:4px;border-left:3px solid #94a3b8;padding-left:6px;margin:4px 0">' + h + '</div>';
     return '<div id="obj-pisoref-wrap">'
-      + sec('cesteiro', chk('cesteiro', 'bordas', c.bordas, 'Faixa de concreto aparente nas bordas', 'Uma faixa de concreto aparente junto da borda (padrão 21 cm por lado; 0 = sem faixa naquele lado — [277ª] a sobra das placas inteiras não vai para ele) e as laterais do piso (a altura) em concreto')
+      + sec('cesteiro', chk('cesteiro', 'bordas', c.bordas, 'Faixa de concreto aparente nas bordas', 'Uma faixa de concreto aparente junto da borda (padrão 21 cm por lado; 0 = sem faixa naquele lado — a sobra das placas inteiras não vai para ele) e as laterais do piso (a altura) em concreto')
         + linha(num('cesteiro', 'cima', c.cima, 'Cima (cm)', 0, 200, 0.5, 'Lado −y do piso (em cima no 2D)') + num('cesteiro', 'baixo', c.baixo, 'Baixo (cm)', 0, 200, 0.5, 'Lado +y do piso (embaixo no 2D)') + num('cesteiro', 'esq', c.esq, 'Esquerda (cm)', 0, 200, 0.5, 'Lado −x do piso') + num('cesteiro', 'dir', c.dir, 'Direita (cm)', 0, 200, 0.5, 'Lado +x do piso'))
-        + linha(chk('cesteiro', 'inteiras', c.inteiras !== false, 'Apenas blocos inteiros (sobra com cimento)', '[279ª] O bloco tem tamanho fixo (25,27 cm — 15 blocos em 3,79 m). Ligado (padrão): o que não dá um bloco inteiro fica de cimento (nas faixas, se houver; senão dividido entre os dois lados). Desligado: a sobra recebe uma parte cortada do bloco seguinte'))
+        + linha(chk('cesteiro', 'inteiras', c.inteiras !== false, 'Apenas blocos inteiros (sobra com cimento)', 'O bloco tem tamanho fixo (25,27 cm — 15 blocos em 3,79 m). Ligado (padrão): o que não dá um bloco inteiro fica de cimento (nas faixas, se houver; senão dividido entre os dois lados). Desligado: a sobra recebe uma parte cortada do bloco seguinte'))
         + linha(chk('cesteiro', 'limo', c.limo, 'Limo (ação do tempo)', 'Manchas verdes de limo nas juntas e junto das bordas') + num('cesteiro', 'limoInt', c.limoInt, 'Intensidade do limo (%)', 0, 100, 5)))
-      + sec('granilite', '<label class="map-panel-field" title="Sequência das placas ao longo do lado comprido, repetida: medida em cm + C (clara) ou E (escura). Ex.: 125C 125C 250E 250E. [359ª] Só a letra, sem número (ex.: C C C ou C E 225C): a placa usa a medida padrão dos campos dela (Clara: comprimento / Escura: comprimento)."><span>Ordem das placas (C = clara, E = escura; só a letra = medida padrão)</span><input type="text" data-pr="granilite.seq" value="' + esc(gr.seq) + '"></label>'
+      + sec('granilite', '<label class="map-panel-field" title="Sequência das placas ao longo do lado comprido, repetida: medida em cm + C (clara) ou E (escura). Ex.: 125C 125C 250E 250E. Só a letra, sem número (ex.: C C C ou C E 225C): a placa usa a medida padrão dos campos dela (Clara: comprimento / Escura: comprimento)."><span>Ordem das placas (C = clara, E = escura; só a letra = medida padrão)</span><input type="text" data-pr="granilite.seq" value="' + esc(gr.seq) + '"></label>'
         + linha(num('granilite', 'borda', gr.borda, 'Borda (cm)', 0, 100, 0.5, 'Largura da faixa da borda (mesmo material da placa clara) nos lados sem valor próprio; 0 = sem borda') + num('granilite', 'bordaSeg', gr.bordaSeg, 'Peça da borda (cm)', 10, 1000, 1, 'Comprimento de cada peça da faixa da borda (só com "Borda alinhada com as placas" desmarcado)') + num('granilite', 'junta', gr.junta, 'Junta (mm)', 0, 20, 0.5))
         /* [277ª] bordas por lado e largura das placas */
         + linha(numV('granilite', 'bCima', gr.bCima, 'Borda cima (cm)', 'Lado −y do piso (em cima no 2D); vazio = a Borda geral; 0 = sem borda') + numV('granilite', 'bBaixo', gr.bBaixo, 'Borda baixo (cm)', 'Lado +y do piso') + numV('granilite', 'bEsq', gr.bEsq, 'Borda esquerda (cm)', 'Lado −x do piso') + numV('granilite', 'bDir', gr.bDir, 'Borda direita (cm)', 'Lado +x do piso'))
         /* [278ª] medidas próprias da placa clara e da escura + adaptar ou não */
         + linha(num('granilite', 'compClara', gr.compClara, 'Clara: comprimento (cm)', 5, 2000, 0.5, 'Placa clara (padrão 125 × 203 cm)') + num('granilite', 'largClara', gr.largClara, 'Clara: largura (cm)', 5, 2000, 0.5, 'Medida na largura do corredor (paralela à da escura)'))
         + linha(num('granilite', 'compEscura', gr.compEscura, 'Escura: comprimento (cm)', 5, 2000, 0.5, 'Placa escura (padrão 250 × 203 cm)') + num('granilite', 'largEscura', gr.largEscura, 'Escura: largura (cm)', 5, 2000, 0.5, 'Medida na largura do corredor (paralela à da clara)'))
-        + linha(chk('granilite', 'adaptar', gr.adaptar, 'Placas se adaptam ao piso', '[278ª] Ligado: as placas esticam/encolhem para fechar inteiras no piso. Desligado: tamanho fixo, e o que faltar recebe o recorte de uma placa') + num('granilite', 'colunas', gr.colunas, 'Colunas (0 = auto)', 0, 20, 1, 'Quantas placas na largura do corredor (0 = pela largura das placas)'))
-        + linha(chk('granilite', 'bordaAlinhada', gr.bordaAlinhada !== false, 'Borda alinhada com as placas', '[273ª] As peças da borda têm o comprimento da placa do miolo ao lado (125 ou 250 cm), com as juntas na continuação das juntas do miolo'))
+        + linha(chk('granilite', 'adaptar', gr.adaptar, 'Placas se adaptam ao piso', 'Ligado: as placas esticam/encolhem para fechar inteiras no piso. Desligado: tamanho fixo, e o que faltar recebe o recorte de uma placa') + num('granilite', 'colunas', gr.colunas, 'Colunas (0 = auto)', 0, 20, 1, 'Quantas placas na largura do corredor (0 = pela largura das placas)'))
+        + linha(chk('granilite', 'bordaAlinhada', gr.bordaAlinhada !== false, 'Borda alinhada com as placas', 'As peças da borda têm o comprimento da placa do miolo ao lado (125 ou 250 cm), com as juntas na continuação das juntas do miolo'))
         /* [286ª] contagem das placas a partir da borda (ou da beirada do piso) e meia junta nas duas pontas da sequência */
-        + linha(chk('granilite', 'contarDaBorda', gr.contarDaBorda !== false, 'Contar as placas depois da borda', '[286ª] Ligado (como sempre): a 1ª placa da sequência começa depois da borda — a borda empurra a contagem. Desligado: a contagem começa na beirada do piso; a borda cobre o começo da 1ª placa e as juntas ficam nas mesmas posições com ou sem borda')
-          + chk('granilite', 'meiaJunta', !!gr.meiaJunta, 'Meia junta nas pontas da sequência', '[286ª] Metade da junta na beirada das duas pontas da sequência (cima e baixo, ou esquerda e direita, conforme o lado comprido): vários pisos em fila ficam com a junta uniforme'))
+        + linha(chk('granilite', 'contarDaBorda', gr.contarDaBorda !== false, 'Contar as placas depois da borda', 'Ligado (como sempre): a 1ª placa da sequência começa depois da borda — a borda empurra a contagem. Desligado: a contagem começa na beirada do piso; a borda cobre o começo da 1ª placa e as juntas ficam nas mesmas posições com ou sem borda')
+          + chk('granilite', 'meiaJunta', !!gr.meiaJunta, 'Meia junta nas pontas da sequência', 'Metade da junta na beirada das duas pontas da sequência (cima e baixo, ou esquerda e direita, conforme o lado comprido): vários pisos em fila ficam com a junta uniforme'))
         + linha(cor('granilite', 'clara', gr.clara, 'Cor clara') + cor('granilite', 'escura', gr.escura, 'Cor escura')))
       + sec('manta', linha(num('manta', 'larg', m.larg, 'Largura das peças (cm)', 20, 400, 0.5) + num('manta', 'clara', m.clara, 'Manta clara (cm)', 5, 400, 0.5, 'Comprimento da peça clara (padrão 1 m)') + num('manta', 'escura', m.escura, 'Azul-marinho (cm)', 0, 400, 0.5, 'Comprimento da peça azul-marinho (padrão 25 cm); 0 = só a clara'))
         + linha(num('manta', 'junta', m.junta, 'Espaço entre as peças (mm, 0–6)', 0, 6, 0.5, 'Fresta entre as peças, onde aparece o concreto') + num('manta', 'desloc', m.desloc, 'Deslocamento (cm)', -400, 400, 1, 'Onde começa a sequência a partir do canto do piso')

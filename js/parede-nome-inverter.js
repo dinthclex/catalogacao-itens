@@ -25,6 +25,10 @@
     [w.x1, w.x2] = [w.x2, w.x1]; [w.y1, w.y2] = [w.y2, w.y1];
     ['portas', 'janelas'].forEach((c) => (map[c] || []).forEach((d) => { if (!d || d.parentWallId !== w.id) return; d.posAoLongoDaParede = Math.max(0, len - (+d.posAoLongoDaParede || 0)); d.anguloExtra = norm((+d.anguloExtra || 0) + Math.PI); }));
     preservarForma361(w, len);
+    /* [367ª] "Estando duas paredes [...] unidas pelo vértice [...] verifique se a inversão da face A e da face B ficam com a orientação correta" —
+       a ponta de OUTRA parede ligada à aresta desta (ligaAresta288 = { wallId, t }, t contado da ponta 1 desta) ficava com o mesmo t: ao trocar
+       as pontas, a outra parede pulava para a outra ponta (o ângulo entre elas mudava). Agora o t vira 1 − t e a ligação fica no mesmo lugar. */
+    ((map && map.walls) || []).forEach((o) => { if (!o || o === w || !o.ligaAresta288) return; Object.keys(o.ligaAresta288).forEach((k) => { const l = o.ligaAresta288[k]; if (l && l.wallId === w.id && Number.isFinite(+l.t)) o.ligaAresta288[k] = Object.assign({}, l, { t: +(1 - +l.t).toFixed(6) }); }); });
     return w;
   }
   /* [361ª] Pedido: "Ao usar o recurso do botão '⇆ Inverter a parede (face A ↔ face B)', a forma da parede deve ser preservada, por exemplo, se o
@@ -35,9 +39,17 @@
      tela e no 3D; só os nomes A/B (e ponta 1/ponta 2) mudam de lado. */
   function preservarForma361(w, len) {
     const tem = (v) => v != null && v !== '' && Number.isFinite(+v);
-    if (tem(w.alturaFim359)) { const h = +w.height || 2.6; w.height = +w.alturaFim359; w.alturaFim359 = h; }
+    /* [362ª] CORRIGIDO — "defini um formato de triângulo para uma parede, depois, cliquei em 'Inverter a parede' [...] A parede acabou modificando a
+       sua forma ficando reta. Se clicava de novo, ficava alternando entre duas formas distintas." CAUSA: no triângulo a ponta 2 tem altura 0;
+       ao inverter, a altura (ponta 1) virava 0 — e em todo o app "height 0" é lido como "sem altura → 2,6 m". Agora 0 vira 1 mm (mesma forma
+       na tela) e a volta devolve exatamente o que era. */
+    if (tem(w.alturaFim359)) { const h = +w.height > 0 ? +w.height : 2.6; w.height = Math.max(0.001, +w.alturaFim359); w.alturaFim359 = h <= 0.0015 ? 0 : h; }
     { const b0 = w.baseIni360, b1 = w.baseFim360; if (tem(b1)) w.baseIni360 = b1; else delete w.baseIni360; if (tem(b0)) w.baseFim360 = b0; else delete w.baseFim360; }
     if (Array.isArray(w.aberturas359)) w.aberturas359 = w.aberturas359.map((a) => Object.assign({}, a, { t: +(len - (+a.t || 0)).toFixed(6) }));
+    /* [375ª] vértices a mais, giro das faces e inclinação: a forma no mundo fica a mesma */
+    if (w.perfil375) { const p = {}; ['topo', 'base'].forEach((k) => { if (Array.isArray(w.perfil375[k]) && w.perfil375[k].length) p[k] = w.perfil375[k].map((q) => [+(len - q[0]).toFixed(6), q[1]]).reverse(); }); w.perfil375 = p; }
+    if (w.faces375) { const f = w.faces375; w.faces375 = { A: f.B || 0, B: f.A || 0, c1: f.c2 || 0, c2: f.c1 || 0 }; }
+    if (+w.inclinacao367) w.inclinacao367 = -w.inclinacao367;
     if (Array.isArray(w.desligada288) && w.desligada288.length === 2) w.desligada288 = [w.desligada288[1], w.desligada288[0]];
     ['separa326', 'uniao326', 'ligaAresta288'].forEach((c) => { const o = w[c]; if (!o || typeof o !== 'object') return; const n = {}; Object.keys(o).forEach((k) => { n[k === '0' ? '1' : k === '1' ? '0' : k] = o[k]; }); w[c] = n; });
     /* faces: o que estava no lado físico A continua lá (agora chamado B), e vice-versa */

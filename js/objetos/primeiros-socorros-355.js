@@ -49,7 +49,7 @@
     [-1, 1].forEach((s) => P.caixa(0.04, 0.025, 0.012, s * W * 0.3, hB - 0.01, D / 2 + 0.006, escuro));                 /* fechos */
     P.sub(0, hB, -D / 2, { movel: { chave: 'tampa', tipo: 'porta', eixo: 'x', angulo: -105 * RAD, rotulos: ['abrir a tampa', 'fechar a tampa'] } }, (Q) => {
       Q.caixa(W, e, D, 0, hT - e / 2, D / 2, corpo); Q.caixa(W, hT, e, 0, hT / 2, D - e / 2, corpo); Q.caixa(e, hT, D, -W / 2 + e / 2, hT / 2, D / 2, corpo); Q.caixa(e, hT, D, W / 2 - e / 2, hT / 2, D / 2, corpo); Q.caixa(W, hT, e, 0, hT / 2, e / 2, corpo);
-      cruz(Q, K, 0, hT, D / 2, Math.min(W, D) * 0.35, null); Q.caixa(Math.min(W, D) * 0.12, 0.002, Math.min(W, D) * 0.4, 0, hT + 0.003, D / 2, K.plastico(0xffffff, 0.4)); Q.caixa(Math.min(W, D) * 0.4, 0.002, Math.min(W, D) * 0.12, 0, hT + 0.003, D / 2, K.plastico(0xffffff, 0.4));
+      Q.caixa(Math.min(W, D) * 0.12, 0.002, Math.min(W, D) * 0.4, 0, hT + 0.0009, D / 2, K.plastico(0xffffff, 0.4)); Q.caixa(Math.min(W, D) * 0.4, 0.002, Math.min(W, D) * 0.12, 0, hT + 0.0009, D / 2, K.plastico(0xffffff, 0.4));
       Q.caixa(W * 0.35, 0.02, 0.02, 0, hT + 0.012, D * 0.5, escuro);                                                 /* alça (na tampa) */
     });
   }
@@ -82,13 +82,13 @@
       const ve = K.plastico(0xc0c4ca, 0.3), fr = K.plastico(0x9c5a14, 0.3), az = K.plastico(0x2b6cb0, 0.5), br = K.plastico(0xf4f4f0, 0.6);
       [[-3, -1, ve], [-1, -1, fr], [1, -1, az], [3, -1, br], [-3, 1, br], [-1, 1, ve], [1, 1, fr], [3, 1, az]].forEach(([i, j, m], q) => {
         const x = i * W / 8, zz = j * D / 4;
-        if (q % 3 === 1) P.cil(0.014, 0.014, H * 0.7, x, H * 0.35 + e, zz, m, { seg: 8 }); else P.caixa(W / 4 - 0.02, 0.012, D / 2 - 0.03, x, e + 0.006 + (q % 2) * 0.012, zz, m);   /* frascos e cartelas */
+        if (q % 3 === 1) P.cil(0.014, 0.014, H * 0.7, x, H * 0.35 + e, zz, m, { seg: 8 }); else P.caixa(W / 4 - 0.02, 0.012, D / 2 - 0.03, x, e + 0.006, zz, m);   /* frascos e cartelas — [378ª] metade delas pairava 1,2 cm acima do fundo */
       });
     }
     const vidro = K.vidro ? K.vidro() : K.plastico(0xdfefff, 0.1);
     P.sub(0, H, -D / 2, { movel: { chave: 'tampa', tipo: 'porta', eixo: 'x', angulo: -100 * RAD, rotulos: ['abrir a tampa', 'fechar a tampa'] } }, (Q) => {
       Q.caixa(W, 0.004, D, 0, 0.002, D / 2, vidro);
-      cruz(Q, K, 0, 0.0045, D / 2, Math.min(W, D) * 0.25, 0xd62828);
+      Q.sub(0, 0.0055, D / 2, { rx: -Math.PI / 2 }, (R) => cruz(R, K, 0, 0, 0, Math.min(W, D) * 0.25, 0xd62828));   /* [378ª] a cruz estava em pé, atravessada na tampa */
     });
   }
   function painel(obj) {

@@ -517,7 +517,8 @@
     P.caixa(x1 - x0 - 0.1, 0.012, z1 - z0 - 0.1, cx, y + 0.02, cz, K.pintado(0x52525b)); P.caixa(x1 - x0 - 0.1, 0.012, z1 - z0 - 0.1, cx, y + h - 0.02, cz, K.pintado(0xb91c1c));   /* selagem corta-fogo (piso e teto) */
   };
   /** eletrocalha perfurada no forro entre pontos [[x, z]…] (trechos alinhados aos eixos), com os cabos */
-  KIT.leito = function (P, K, pts, y) { const aco = K.metal(0xb8bec5, 0.4); for (let i = 1; i < pts.length; i++) { const [ax, az] = pts[i - 1], [bx, bz] = pts[i], porX = Math.abs(bz - az) < 1e-3, L = Math.hypot(bx - ax, bz - az), cx = (ax + bx) / 2, cz = (az + bz) / 2; if (L < 0.05) continue; P.caixa(porX ? L : 0.3, 0.012, porX ? 0.3 : L, cx, y, cz, aco); [-0.15, 0.15].forEach((s) => P.caixa(porX ? L : 0.012, 0.08, porX ? 0.012 : L, cx + (porX ? 0 : s), y + 0.04, cz + (porX ? s : 0), aco)); P.cil(0.04, 0.04, L, cx, y + 0.04, cz, K.pintado(0x2563eb), { seg: 8, rz: porX ? Math.PI / 2 : 0, rx: porX ? 0 : Math.PI / 2 }); } };
+  KIT.leito = function (P, K, pts, y, teto) { const aco = K.metal(0xb8bec5, 0.4); for (let i = 1; i < pts.length; i++) { const [ax, az] = pts[i - 1], [bx, bz] = pts[i], porX = Math.abs(bz - az) < 1e-3, L = Math.hypot(bx - ax, bz - az), cx = (ax + bx) / 2, cz = (az + bz) / 2; if (L < 0.05) continue; P.caixa(porX ? L : 0.3, 0.012, porX ? 0.3 : L, cx, y, cz, aco); [-0.15, 0.15].forEach((s) => P.caixa(porX ? L : 0.012, 0.08, porX ? 0.012 : L, cx + (porX ? 0 : s), y + 0.04, cz + (porX ? s : 0), aco)); P.cil(0.04, 0.04, L, cx, y + 0.04, cz, K.pintado(0x2563eb), { seg: 8, rz: porX ? Math.PI / 2 : 0, rx: porX ? 0 : Math.PI / 2 });
+    /* [378ª] a eletrocalha pairava: tirantes até o teto a cada 1,5 m */ if (teto > y + 0.05) { const n = Math.max(1, Math.round(L / 1.5)); for (let q = 0; q < n; q++) { const u = (q + 0.5) / n - 0.5; [-0.15, 0.15].forEach((s) => P.caixa(0.012, teto - y, 0.012, cx + (porX ? u * L : s), (y + teto) / 2, cz + (porX ? s : u * L), aco)); } } } };
   /** split hi-wall (frente +z local): aleta que abre ligado e LED; registra a carga */
   KIT.splitEl = function (R, A, pai, x, y, z, yaw, circ) {
     const T = R.T, K = OD.kit(R.eng, false), g = new T.Group(); g.position.set(x, y, z); g.rotation.y = yaw; const Q = new OD.Pecas(T, K), b = K.pintado(0xf8fafc);
@@ -722,8 +723,8 @@
     for (let L = 1; L <= N; L++) {
       const y = L * PE; KIT.retMenos(PL.laje, PL.furos[L]).forEach((r) => P.caixa(r.x1 - r.x0, LAJE, r.z1 - r.z0, (r.x0 + r.x1) / 2, y - LAJE / 2, (r.z0 + r.z1) / 2, conc));
       const q = PL.laje, wq = q.x1 - q.x0, cx = (q.x0 + q.x1) / 2;
-      [[wq, 0.45, 0.2, cx, q.z1 - 0.1], [wq, 0.45, 0.2, cx, q.z0 + 0.1]].forEach(([w, h, d, x, z]) => P.caixa(w, h, d, x, y - LAJE - h / 2 + 0.02, z, concEsc));
-      [q.x0 + 0.1, q.x1 - 0.1].forEach((x) => P.caixa(0.2, 0.45, D - 0.1, x, y - LAJE - 0.2, 0, concEsc));
+      [[wq, 0.45, 0.2, cx, q.z1 - 0.1], [wq, 0.45, 0.2, cx, q.z0 + 0.1]].forEach(([w, h, d, x, z]) => P.caixa(w, h, d, x, y - LAJE - h / 2, z, concEsc));   /* [378ª] encostam embaixo da laje: subiam 2 cm e as faces de fora ficavam no mesmo plano (z-fighting) */
+      [q.x0 + 0.1, q.x1 - 0.1].forEach((x) => P.caixa(0.2, 0.45, D - 0.1, x, y - LAJE - 0.225, 0, concEsc));
     }
     /* pilares (contínuos do chão à cobertura) */
     PL.pilares.forEach(([x, z]) => P.caixa(0.5, H, 0.5, x, H / 2, z, conc));
@@ -737,7 +738,7 @@
         KIT.trechos(a, b, vaos).forEach(([u0, u1]) => {
           const m = (u0 + u1) / 2, l = u1 - u0, X = porX ? m : fixo + dentro, Z = porX ? fixo + dentro : m, w = porX ? l : 0.16, d = porX ? 0.16 : l;
           if (!terraco) { P.caixa(w, 0.8, d, X, y + 0.4, Z, conc); [0.95, 1.1].forEach((hh) => P.cil(0.03, 0.03, l, X, y + hh, Z, metal, { seg: 8, rz: porX ? Math.PI / 2 : 0, rx: porX ? 0 : Math.PI / 2 })); for (let t = u0; t <= u1 + 0.01; t += 2) P.caixa(0.05, 0.35, 0.05, porX ? t : X, y + 0.95, porX ? Z : t, metal); }
-          else { P.caixa(w, 0.25, d, X, y + 0.125, Z, conc); [0.55, 0.85, 1.12].forEach((hh) => P.cil(0.03, 0.03, l, X, y + hh, Z, galv, { seg: 8, rz: porX ? Math.PI / 2 : 0, rx: porX ? 0 : Math.PI / 2 })); for (let t = u0; t <= u1 + 0.01; t += 1.5) P.caixa(0.06, 0.9, 0.06, porX ? t : X, y + 0.7, porX ? Z : t, galv); P.add(new T.PlaneGeometry(l, 0.8), K.metal(0x9ca3af, 0.5), X, y + 0.68, Z, { ry: porX ? 0 : Math.PI / 2 }); }
+          else { P.caixa(w, 0.25, d, X, y + 0.125, Z, conc); [0.55, 0.85, 1.12].forEach((hh) => P.cil(0.03, 0.03, l, X, y + hh, Z, galv, { seg: 8, rz: porX ? Math.PI / 2 : 0, rx: porX ? 0 : Math.PI / 2 })); for (let t = u0; t <= u1 + 0.01; t += 1.5) P.caixa(0.06, 0.9, 0.06, porX ? t : X, y + 0.7, porX ? Z : t, galv); P.caixa(porX ? l : 0.004, 0.8, porX ? 0.004 : l, X, y + 0.68, Z, K.metal(0x9ca3af, 0.5), { semArred: true }); }   /* [378ª] "faces invisíveis": a chapa do parapeito era um plano de um lado só (sumia em dois dos quatro lados do prédio) */
         });
       });
     }
@@ -906,7 +907,7 @@
     KIT.splitEl(R, A, detG, xW + 1.4, y + 2.3, S.disj.z1 - 0.08, Math.PI, 'Split salas técnicas'); KIT.splitEl(R, A, detG, xW + 2.6, y + 2.3, S.tel.z0 + 0.08, 0, 'Split salas técnicas');
     /* sala de telecom: rack, poço de calha (shaft) no canto e eletrocalha até o rack */
     const xr = (xW + xE) / 2 - 0.6, zr = 14.2; KIT.rackEl(R, A, { x: xr, y, z: zr, yaw: -Math.PI / 2, k, circ: 'Rack de telecom', hTeto: yT - y });
-    KIT.shaft(Pb, K, xE - 0.9, xE - 0.08, S.tel.z1 - 0.9, S.tel.z1 - 0.08, y, PE, 'x-'); KIT.leito(Pd, K, [[xE - 0.55, S.tel.z1 - 0.5], [xr, S.tel.z1 - 0.5], [xr, zr]], yT - 0.25);
+    KIT.shaft(Pb, K, xE - 0.9, xE - 0.08, S.tel.z1 - 0.9, S.tel.z1 - 0.08, y, PE, 'x-'); KIT.leito(Pd, K, [[xE - 0.55, S.tel.z1 - 0.5], [xr, S.tel.z1 - 0.5], [xr, zr]], yT - 0.25, yT);
     Pd.caixa(0.02, 0.18, 0.7, xE - 0.94, y + 2.2, S.tel.z1 - 0.5, KIT.placaSala(K, 'POÇO DE CALHA', '#334155'), { ry: 0 });
     /* monitor do CFTV (mostra "SEM REDE" sem o rack/switch/internet) */
     const dm = KIT.display(T, 256, 144, '#020617'); A.disp.push(dm); const mon = new T.Mesh(new T.PlaneGeometry(0.62, 0.36), dm.mat); mon.position.set(xW + 1.1, y + 1.6, S.tel.z0 + 0.1); detG.add(mon); Pd.caixa(0.66, 0.4, 0.04, xW + 1.1, y + 1.6, S.tel.z0 + 0.07, M.preto);

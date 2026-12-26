@@ -6,8 +6,8 @@
  * Causa: com uma Cor escolhida, a textura da parede (tijolo laminado, cerâmica, grês, cobogó, carpete, tecido) era TINGIDA — a cor multiplica
  * o desenho, que continua com as cores dele por baixo; o concreto aparente nem tinha desenho (era só um cinza).
  * O que faz: janela da Parede › 🎨 Material e cor › "🖌️ A cor sobre a textura" (w.pintura357):
- *   • 'tingir' (padrão, como antes): a cor tinge o desenho;
- *   • 'pintura': PINTURA POR CIMA — a face fica com a cor escolhida e o desenho vira só relevo (tons de cinza em torno de 1, mais o mapa de
+ *   • 'tingir' (era o padrão até a 362ª): a cor tinge o desenho;
+ *   • 'pintura' (PADRÃO desde a 363ª — "Não somente a cor, certifique-se que seja como uma pintura sobre a textura aplicada."): PINTURA POR CIMA — a face fica com a cor escolhida e o desenho vira só relevo (tons de cinza em torno de 1, mais o mapa de
  *     relevo): juntas, poros e ranhuras continuam aparecendo, como tinta passada sobre o concreto/tijolo; o concreto ganha o desenho de
  *     concreto liso (Materiais284) para a tinta ter onde "assentar"; o brilho da cerâmica vira o de tinta fosca;
  *   • 'lisa': SÓ A COR — a textura sai e fica a cor lisa.
@@ -20,8 +20,8 @@
   /* [359ª] "No campo 'A cor sobre a textura, deve ter alguma opção que desabilita a cor para ficar só o material da textura. Selecionando esta
      opção, o campo Cor deve ficar esmaecido e desativado." — 'semcor': a cor escolhida fica guardada (w.corGuardada359, com as das faces B e
      outras) e sai da parede: 2D, 3D e exportação mostram só o material; voltar a outra opção devolve a cor. O campo Cor fica esmaecido e travado. */
-  const MODOS = [['tingir', 'A cor tinge o desenho (como antes)'], ['pintura', 'Pintura por cima da textura (o desenho vira relevo)'], ['lisa', 'Só a cor, sem a textura'], ['semcor', 'Sem cor: só o material da textura (a cor fica desativada)']];
-  const modo = (w) => { const v = w && w.pintura357; return v === 'pintura' || v === 'lisa' || v === 'semcor' ? v : 'tingir'; };
+  const MODOS = [['pintura', 'Pintura por cima da textura (padrão: o desenho vira relevo)'], ['tingir', 'A cor tinge o desenho'], ['lisa', 'Só a cor, sem a textura'], ['semcor', 'Sem cor: só o material da textura (a cor fica desativada)']];
+  const modo = (w) => { const v = w && w.pintura357; return v === 'tingir' || v === 'lisa' || v === 'semcor' ? v : 'pintura'; };   /* [363ª D] sem escolha = pintura por cima */
   function guardarCor(w) {
     const g = { a: w.colorRGB ? w.colorRGB.slice() : null, b: w.faceB326 && w.faceB326.cor ? w.faceB326.cor : null, o: w.faceOutras329 && w.faceOutras329.cor ? w.faceOutras329.cor : null };
     if (!g.a && !g.b && !g.o) return; w.corGuardada359 = g; delete w.colorRGB; if (g.b) delete w.faceB326.cor; if (g.o) delete w.faceOutras329.cor;
@@ -132,7 +132,7 @@
       const tmp = document.createElement('div'); tmp.innerHTML = h; const novo = tmp.firstChild; novo.dataset.h = h;
       const fb = pn.querySelector('#faceb326'); if (box) box.replaceWith(novo); else if (fb && fb.parentNode === sec) sec.insertBefore(novo, fb); else sec.appendChild(novo);
       novo.querySelector('select').addEventListener('change', (e) => {
-        const antes = w.pintura357, depois = e.target.value === 'tingir' ? undefined : e.target.value;
+        const antes = w.pintura357, depois = e.target.value === 'pintura' ? undefined : e.target.value;
         const porV = (v) => { if (v === 'semcor') guardarCor(w); else devolverCor(w); if (v) w.pintura357 = v; else delete w.pintura357; M._saveMap('Cor sobre a textura da parede'); M._redrawDirty = true;
           travarCor(pn, w); try { const E = window.View3D && View3D._engine; if (E && E.rebuildWallIncremental) E.rebuildWallIncremental(w); } catch (er) { /* ignora */ } };
         try { if (window.History && History.push) History.push({ label: 'Cor sobre a textura da parede', undo: () => porV(antes), redo: () => porV(depois) }); } catch (er) { /* ignora */ }

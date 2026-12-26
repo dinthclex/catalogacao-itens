@@ -134,7 +134,7 @@
       + '<label class="map-panel-field" title="Entrelaçada 2:1: um campo com as linhas ímpares e outro com as pares; progressiva: todas a cada passada"><span>Varredura</span><select id="crt-var">' + opt('entrelacada', 'Entrelaçada 2:1 (campo ímpar + campo par)', c.prog ? 'p' : 'entrelacada') + opt('progressiva', 'Progressiva (todas as linhas em cada passada)', c.prog ? 'progressiva' : 'x') + '</select></label>'
       + '<label class="map-panel-field"><span title="Frequência da rede elétrica onde o aparelho está ligado">Rede elétrica</span><select id="crt-rede">' + opt('auto', 'Automática (' + (SIS[c.sis].hz || c.camp) + ' Hz, a do sistema)', o.tvRedeHz || 'auto') + opt('50', '50 Hz', o.tvRedeHz) + opt('60', '60 Hz', o.tvRedeHz) + '</select></label>'
       + (tv ? '<label class="map-panel-field"><span title="Padrão em que as emissoras do mapa transmitem">Sinal das emissoras</span><select id="crt-sinal">' + ['palm', 'ntsc', 'pal', 'secam'].map((k) => opt(k, SIS[k].nome + (k === 'palm' ? ' (Brasil)' : ''), c.sinal)).join('') + '</select></label>' : '')
-      + (tv ? '<label class="map-panel-field"><span title="[323ª] Como no aparelho de verdade, a interferência vem da antena: interna (orelha de coelho, hastes abertas ou fechadas), externa (limpa) ou nenhuma (só chiado), e da distância às emissoras. Ou fixe um nível para ver o efeito.">📶 Interferência</span><select id="crt-interf">' + [['', 'Real (pela antena e distância) — padrão'], ['nenhuma', 'Nenhuma (sinal perfeito)'], ['leve', 'Leve (um pouco de chuvisco)'], ['moderada', 'Moderada (chuvisco + fantasma)'], ['forte', 'Forte (sem cor, rasgando)'], ['chiado', 'Só chiado (sem sinal)']].map(([v, r]) => opt(v, r, o.tvInterferencia || '')).join('') + '</select></label>' : '')
+      + (tv ? '<label class="map-panel-field"><span title="Como no aparelho de verdade, a interferência vem da antena: interna (orelha de coelho, hastes abertas ou fechadas), externa (limpa) ou nenhuma (só chiado), e da distância às emissoras. Ou fixe um nível para ver o efeito.">📶 Interferência</span><select id="crt-interf">' + [['', 'Real (pela antena e distância) — padrão'], ['nenhuma', 'Nenhuma (sinal perfeito)'], ['leve', 'Leve (um pouco de chuvisco)'], ['moderada', 'Moderada (chuvisco + fantasma)'], ['forte', 'Forte (sem cor, rasgando)'], ['chiado', 'Só chiado (sem sinal)']].map(([v, r]) => opt(v, r, o.tvInterferencia || '')).join('') + '</select></label>' : '')
       + (tv ? '<label class="map-panel-field"><span title="Automático: o aparelho trava sozinho no sinal (imagem parada). Manual: você ajusta os osciladores pelos botões V-HOLD e H-HOLD, como nos aparelhos antigos">⚙️ Sincronismo</span><select id="crt-sinc" title="Automático (trava sozinho) ou manual (V-HOLD/H-HOLD)">' + opt('', 'Automático (trava sozinho)', o.tvSincModo || '') + opt('manual', 'Manual (V-HOLD e H-HOLD)', o.tvSincModo || '') + '</select></label>'
         + '<label class="map-panel-field"><span title="V-HOLD: frequência do oscilador vertical. Fora da faixa de captura (~5 %), a imagem rola para cima ou para baixo">↕ V-HOLD</span><input id="crt-vhold" type="range" min="-1" max="1" step="0.01" value="' + (+o.tvVHold || 0) + '"' + (o.tvSincModo === 'manual' ? '' : ' disabled') + ' title="Gire até a imagem parar de rolar"></label>'
         + '<label class="map-panel-field"><span title="H-HOLD: frequência do oscilador horizontal. Fora da faixa (~3 %), a imagem rasga em faixas diagonais">↔ H-HOLD</span><input id="crt-hhold" type="range" min="-1" max="1" step="0.01" value="' + (+o.tvHHold || 0) + '"' + (o.tvSincModo === 'manual' ? '' : ' disabled') + ' title="Gire até as faixas diagonais sumirem"></label>' : '')
@@ -181,12 +181,14 @@
   const TEXTOS = {
     varredura: '<h4>A tela é desenhada por um ponto só</h4><p>No tubo, um feixe de elétrons acende o fósforo onde bate. As bobinas do jugo o levam da esquerda para a direita (uma <b>linha</b>) e, bem mais devagar, de cima para baixo (um <b>campo</b>). No fim de cada linha o feixe é apagado e volta rápido (<b>retraço horizontal</b>, as linhas tracejadas); no fim do campo, volta ao topo (<b>retraço vertical</b>).</p><p><b>Entrelaçada 2:1</b>: o 1º campo desenha as linhas ímpares e o 2º as pares — metade das linhas por vez, o dobro de "piscadas" por segundo, sem dobrar a faixa do canal. <b>Progressiva</b>: todas as linhas em cada passada (a frequência horizontal dobra).</p><p>Em 525 linhas/60 campos são 15 734 linhas por segundo: uma linha leva 63,5 µs. Use a <b>velocidade</b> para ver: em 1/100 000× uma linha leva mais de 6 s. A <b>persistência</b> imita o fósforo, que apaga em milissegundos — o olho é que "junta" os campos.</p>',
     dentro: '<h4>Por dentro do tubo (CRT)</h4><p><b>Canhão</b> no pescoço: filamento aquecido (o brilho laranja), 3 <b>catodos</b> (R, G, B) que soltam elétrons, a grade G1 (controla a quantidade = brilho de cada ponto, comandada pelo sinal de vídeo), G2 (screen), G3 (foco) e o <b>anodo</b> de ~25 kV (a ventosa com o fio vermelho grosso, que vem do flyback).</p><p><b>Jugo de deflexão</b>: bobinas horizontais (dente de serra a 15,7 kHz) e verticais (dente de serra a 50/60 Hz). O <b>flyback</b> é o transformador da saída horizontal: no retraço ele gera a alta tensão.</p><p><b>Máscara de sombra</b>: chapa furada a ~1 cm do vidro; cada um dos 3 feixes só enxerga, pelos furos, o fósforo da sua cor (tríades R, G, B). A <b>bobina desmagnetizadora</b> (degauss) desmagnetiza a máscara ao ligar.</p>',
-    tela: '<h4>A tela inteira, ponto a ponto (323ª)</h4><p>A face interna do vidro é coberta por centenas de milhares de pontinhos de <b>fósforo</b> em grupos de três — vermelho, verde e azul: as <b>tríades</b>. Logo atrás fica a <b>máscara de sombra</b>, uma chapa de aço (invar) com um furo por tríade: os três feixes do canhão chegam por ângulos um pouco diferentes e, pelo furo, cada um só alcança o fósforo da sua cor. Na <b>grade de abertura</b> (Trinitron, Sony, 1968) são faixas verticais contínuas e fios esticados; na <b>máscara de fendas</b>, fendas alongadas (comum nas TVs dos anos 80–90).</p>'
+    tela: '<h4>A tela inteira, ponto a ponto</h4><p>A face interna do vidro é coberta por centenas de milhares de pontinhos de <b>fósforo</b> em grupos de três — vermelho, verde e azul: as <b>tríades</b>. Logo atrás fica a <b>máscara de sombra</b>, uma chapa de aço (invar) com um furo por tríade: os três feixes do canhão chegam por ângulos um pouco diferentes e, pelo furo, cada um só alcança o fósforo da sua cor. Na <b>grade de abertura</b> (Trinitron, Sony, 1968) são faixas verticais contínuas e fios esticados; na <b>máscara de fendas</b>, fendas alongadas (comum nas TVs dos anos 80–90).</p>'
       + '<p>Numa TV de 20" a distância entre tríades (dot pitch) é de ~0,7–0,8 mm: ~530 tríades na largura; num monitor, ~0,25–0,28 mm. Note que as <b>linhas</b> da varredura não coincidem com as fileiras de tríades: o feixe é mais largo que um ponto e acende várias tríades de uma vez — a resolução vem da largura de faixa do sinal, não da máscara.</p>'
       + '<p><b>Tela arredondada</b> (calota esférica): mais fácil de fazer resistir ao vácuo e de alinhar a máscara (que acompanha a curva); a imagem "estica" um pouco nas bordas. <b>Tela plana</b> (anos 90): vidro mais grosso, máscara tensionada, sem reflexos curvos. Use a <b>Ampliação</b> e a <b>Velocidade</b> para ver o feixe acendendo ponto a ponto, linha a linha; no <b>3D</b>, o tubo em corte com os três feixes convergindo.</p>',
     sinal: '<h4>Uma linha de vídeo composto</h4><p><b>Sincronismo horizontal</b> (−40 IRE, 4,7 µs): avisa o fim da linha. <b>Pórtico</b> com a <b>salva de cor</b> (burst, ~9 ciclos da subportadora): a referência de fase para decodificar a cor. Depois, a <b>luminância</b> (brilho, 0–100 IRE) com a <b>crominância</b> por cima (a subportadora modulada em amplitude e fase: saturação e matiz).</p><p>No <b>intervalo vertical</b> vêm os pulsos equalizadores e o sincronismo vertical (longo), que trava o oscilador vertical. Se o número de linhas/campos do aparelho não bate com o do sinal, ele não trava: a imagem rola.</p>',
     canais: '<h4>Trocar de canal</h4><p>A antena entrega todas as emissoras ao mesmo tempo. O <b>sintonizador</b> (a caixa metálica com a entrada da antena) tem um amplificador de RF, um <b>oscilador local</b> e um misturador: escolher um canal é escolher a frequência do oscilador = portadora de vídeo do canal + <b>FI</b> (45,75 MHz no sistema M; 38,9 MHz no PAL B/G). A diferença cai sempre na mesma FI, onde ficam os filtros e os amplificadores — por isso todo canal passa pelo mesmo caminho depois.</p><p>Nos aparelhos antigos, o <b>seletor rotativo</b> trocava as bobinas (o "clec"); nos novos, um diodo varicap muda a capacitância com a tensão de sintonia, e a memória guarda as tensões dos canais. Ao trocar, a imagem some um instante: o oscilador vertical e o horizontal precisam travar de novo no sincronismo da nova emissora.</p>',
-    rede: '<h4>Da usina à tomada (323ª)</h4><p><b>Gerador</b> (na usina): o rotor é um eletroímã girando dentro das bobinas do estator; o <b>fluxo magnético</b> que atravessa cada espira cresce, diminui e inverte — e isso empurra os elétrons do fio ora para um lado, ora para o outro (lei de Faraday). Com 2 polos, 3600 rotações por minuto dão 60 Hz (3000 rpm dão 50 Hz). O <b>transformador elevador</b> sobe a tensão (13,8 kV → 138 a 500 kV) para a corrente ficar pequena e perder pouco nas <b>linhas de transmissão</b>; nas <b>subestações abaixadoras</b> ela desce (→ 13,8 kV, a rede de distribuição das ruas) e o <b>transformador do poste</b> entrega 127/220 V à casa, pelo ramal, o medidor e o quadro.</p><p><b>Visão dos elétrons:</b> no cobre, os elétrons livres já se agitam ao acaso (milhares de km/s); a tensão alternada só soma um pequeno "vai e vem" — de micrômetros, 60 vezes por segundo. A energia não é levada pelos elétrons viajando da usina até a casa: ela vai pelo <b>campo eletromagnético</b> em volta dos fios, quase à velocidade da luz. Use a <b>Velocidade</b> (1/50× ≈ um ciclo por segundo) para ver a troca de sentido.</p>'
+    rede: '<h4>Da usina à tomada</h4><p><b>Gerador</b> (na usina): o rotor é um eletroímã girando dentro das bobinas do estator; o <b>fluxo magnético</b> que atravessa cada espira cresce, diminui e inverte — e isso empurra os elétrons do fio ora para um lado, ora para o outro (lei de Faraday). Com 2 polos, 3600 rotações por minuto dão 60 Hz (3000 rpm dão 50 Hz). O <b>transformador elevador</b> sobe a tensão (13,8 kV → 138 a 500 kV) para a corrente ficar pequena e perder pouco nas <b>linhas de transmissão</b>; nas <b>subestações abaixadoras</b> ela desce (→ 13,8 kV, a rede de distribuição das ruas) e o <b>transformador do poste</b> entrega 127/220 V à casa, pelo ramal, o medidor e o quadro.</p><p><b>Visão dos elétrons:</b> no cobre, os elétrons livres já se agitam ao acaso (milhares de km/s); a tensão alternada só soma um pequeno "vai e vem" — de micrômetros, 60 vezes por segundo. A energia não é levada pelos elétrons viajando da usina até a casa: ela vai pelo <b>campo eletromagnético</b> em volta dos fios, quase à velocidade da luz. Use a <b>Velocidade</b> (1/50× ≈ um ciclo por segundo) para ver a troca de sentido.</p>'
+      + '<h4>Por que o rotor pode parecer parado, tremendo ou girando ao contrário?</h4><p>A tela não mostra o movimento contínuo: mostra <b>fotos</b>, uma a cada quadro (60 por segundo num monitor comum). Entre duas fotos o olho liga cada peça à posição <b>mais próxima</b>. Se o rotor deu uma volta inteira nesse intervalo, as fotos saem iguais e ele parece <b>parado</b>; se deu quase uma volta, parece girar <b>devagar e para trás</b>; se o tempo entre os quadros oscila, ele <b>treme</b>. É o efeito das rodas das carroças nos filmes de faroeste (amostragem no tempo). A 3600 rpm, um rotor visto a 60 quadros por segundo dá exatamente 1 volta por quadro.</p>'
+      + '<p>No mundo real, sob luz contínua, o rotor rápido vira um <b>borrão</b>, porque o olho (e o filme, com o obturador aberto) soma tudo o que passou naquele instante. O botão <b>🌀 Giro rápido</b> faz essa conta: cada quadro mostra a média de todas as posições que o rotor ocupou desde o quadro anterior — quanto maior a velocidade, mais comprido o borrão, até virar um disco. Desligado, você vê o efeito da tela, e o canto do desenho informa o giro real e o giro aparente. Sob lâmpadas que piscam (100 ou 120 vezes por segundo) o engano acontece até ao vivo: por isso é perigoso em tornos e serras.</p>'
       + '<h4>50 Hz, 60 Hz e os campos</h4><p>O número de campos por segundo foi escolhido igual à frequência da <b>rede elétrica</b> (60 Hz nas Américas e no Japão; 50 Hz na Europa): a fonte do aparelho antigo deixava um resto de 50/60 Hz (ripple) e os transformadores espalhavam campo magnético. Com os campos na mesma frequência, essa sujeira ficava <b>parada</b> na tela, quase invisível; com frequências diferentes, aparecem <b>barras de zumbido</b> correndo. A iluminação dos estúdios (que pisca a 100/120 Hz) também não "bate" com a câmera.</p><p>Por isso 625/50 (Europa) e 525/60 (EUA, Japão, Brasil). O PAL-M é o PAL "encaixado" no 525/60 brasileiro. A cor NTSC trocou 60 por 59,94 campos para a subportadora não interferir no som.</p>',
   };
   const ROTEIRO = [
@@ -211,6 +213,7 @@
     return cv;
   }
 
+  const TAU2 = Math.PI * 2;
   function estudo(opc) {
     opc = opc || {}; fechar(); css();
     const o = opc.obj || {}, ini = cfgDe(o);
@@ -225,7 +228,7 @@
       + '<label title="Frequência da rede elétrica onde o aparelho está ligado">Rede <select data-k="rede">' + opt(50, '50 Hz', st.rede) + opt(60, '60 Hz', st.rede) + '</select></label>'
       + '<label title="1× = tempo real; 1/1 000 000× = uma linha a cada ~1 minuto">Velocidade <input type="range" data-k="vel" min="-6" max="0" step="0.05"> <span data-v="vel"></span></label>'
       + '<label title="Quanto o fósforo demora para apagar (na câmera lenta)">Persistência <input type="range" data-k="pers" min="0" max="0.98" step="0.01" value="' + st.pers + '"></label>'
-      + '<label title="[324ª] Automático: trava sozinho no sinal. Manual: gire V-HOLD e H-HOLD (o ajuste dos osciladores que levam o feixe) até a imagem parar">Sincronismo <select data-x="sinc"><option value="">automático</option><option value="manual">manual</option></select></label>'
+      + '<label title="Automático: trava sozinho no sinal. Manual: gire V-HOLD e H-HOLD (o ajuste dos osciladores que levam o feixe) até a imagem parar">Sincronismo <select data-x="sinc"><option value="">automático</option><option value="manual">manual</option></select></label>'
       + '<label title="V-HOLD: frequência do oscilador vertical — fora da faixa de captura (~5 %) a imagem rola">V-HOLD <input type="range" data-x="vh" min="-1" max="1" step="0.01" value="0" disabled></label>'
       + '<label title="H-HOLD: frequência do oscilador horizontal — fora da faixa (~3 %) a imagem rasga em faixas diagonais">H-HOLD <input type="range" data-x="hh" min="-1" max="1" step="0.01" value="0" disabled></label>'
       + '<button class="bt" data-a="pausa" title="Pausar/continuar">⏸</button><button class="bt" data-a="linha" title="Avança uma linha">+1 linha</button><button class="bt" data-a="campo" title="Avança um CAMPO inteiro (1/50 ou 1/60 s): o feixe desenha de uma vez todas as linhas de uma passada de cima a baixo — no entrelaçado, metade das linhas (as ímpares ou as pares; o próximo clique completa o quadro com a outra metade); no progressivo, a tela toda">+1 campo</button></div><div class="ctl" data-ctl2 hidden></div>'
@@ -240,10 +243,12 @@
     mostrarVel(); vel.oninput = mostrarVel;
     el.querySelector('[data-k="pers"]').oninput = (e) => { st.pers = +e.target.value; };
     el.querySelectorAll('.ctl select').forEach((s) => { s.onchange = () => { const k = s.dataset.k; if (k === 'sis') { st.sis = s.value; if (SIS[s.value].linhas) { st.lin = SIS[s.value].linhas; st.rede = SIS[s.value].hz; el.querySelector('[data-k="lin"]').value = st.lin; el.querySelector('[data-k="rede"]').value = st.rede; } img = cartela(640, 480, st.sis !== 'pb'); imgDados = img.getContext('2d').getImageData(0, 0, 640, 480).data; } else if (k === 'lin') st.lin = +s.value; else if (k === 'prog') st.prog = s.value === '1'; else if (k === 'rede') st.rede = +s.value; st.tau = Math.round(st.lin * 0.08 / (st.prog ? 1 : 2) + 1) / fhDe(); fg.fillStyle = '#000'; fg.fillRect(0, 0, 640, 480); }; });
-    const aba = (k) => { st.aba = k; el.querySelectorAll('.abas button').forEach((b) => b.classList.toggle('on', b.dataset.aba === k)); txt.innerHTML = TEXTOS[k] + rodapeTexto(); opcoesAba(k); };
+    const rolT = {}, jaFoi = {};   /* [375ª H] rolagem do texto por aba e 1ª visita */
+    const aba = (k) => { if (st.aba) rolT[st.aba] = txt.scrollTop; st.aba = k; el.querySelectorAll('.abas button').forEach((b) => b.classList.toggle('on', b.dataset.aba === k)); txt.innerHTML = TEXTOS[k] + rodapeTexto(); txt.scrollTop = rolT[k] || 0; opcoesAba(k); jaFoi[k] = true; };
     /* [323ª] opções de cada aba (segunda linha de controles) e o 3D das abas Tela e 50/60 Hz */
     const X = window.CRTEstudoExtras, ctl2 = el.querySelector('[data-ctl2]'), palco = el.querySelector('.palco');
-    Object.assign(st, { sinc: true, vista: '2d', masc: 'delta', curva: true, zoom: 1, seguir: true, eletrons: true, tr: 0, t3: null, r3: null });
+    let giro0 = true; try { giro0 = localStorage.getItem('crtGiro375') !== '0'; } catch (e) { /* ignora */ }
+    Object.assign(st, { giro: giro0, canal: 0, canalT: 0, canalAuto: true, canalSobre: -1, tD: 0, passoD: 0, passoTau: 0, sinc: true, vista: '2d', masc: 'delta', curva: true, zoom: 1, seguir: true, eletrons: true, tr: 0, t3: null, r3: null });
     const fechar3D = () => { ['t3', 'r3'].forEach((k) => { if (st[k]) { try { st[k].destruir(); } catch (e) { /* ignora */ } st[k] = null; } }); cv.style.visibility = ''; };
     const abrir3D = () => {
       fechar3D(); if (st.vista !== '3d' || !X || !window.Mini3D) return; const aba0 = st.aba;
@@ -257,26 +262,32 @@
     const sel = (k, rot, ops, v, fn) => { const l = document.createElement('label'); l.innerHTML = rot + ' <select>' + ops.map(([a, b]) => opt(a, b, v)).join('') + '</select>'; l.querySelector('select').onchange = (e) => fn(e.target.value); ctl2.appendChild(l); return l; };
     const chk = (rot, v, fn, tit) => { const l = document.createElement('label'); l.innerHTML = '<input type="checkbox"' + (v ? ' checked' : '') + '> ' + rot; if (tit) l.title = tit; l.querySelector('input').onchange = (e) => fn(e.target.checked); ctl2.appendChild(l); return l; };
     function opcoesAba(k) {
-      fechar3D(); ctl2.innerHTML = ''; ctl2.hidden = !(k === 'dentro' || k === 'tela' || k === 'rede');
-      if (k === 'dentro') chk('🔗 sincronizar com a Varredura', st.sinc, (v) => { st.sinc = v; }, 'O feixe, as correntes do jugo e a tela seguem o mesmo tempo, as mesmas linhas e a mesma velocidade da aba Varredura');
+      fechar3D(); ctl2.innerHTML = ''; ctl2.hidden = !(k === 'dentro' || k === 'tela' || k === 'rede' || k === 'canais'); cv.style.cursor = '';
+      if (k === 'dentro') chk('🔗 sincronizar com a Varredura', st.sinc, (v) => { st.sinc = v; }, 'Ligado: o feixe, as correntes do jugo e a tela seguem o mesmo tempo e as mesmas linhas da aba Varredura. Desligado: o feixe desce a tela num passo mais fácil de ver. Nos dois casos vale a Velocidade');
+      if (k === 'canais') {   /* [375ª I] */
+        const lc = sel('canal', 'Canal', CANAIS_BR.map(([c]) => [String(c), String(c)]), String(CANAIS_BR[st.canal][0]), (v) => escolherCanal(CANAIS_BR.findIndex(([c]) => String(c) === v))); st.selCanal = lc.querySelector('select');
+        chk('trocar sozinho', st.canalAuto, (v) => { st.canalAuto = v; }, 'Passa ao próximo canal a cada poucos segundos, a partir do escolhido');
+      }
       if (k === 'tela') {
         sel('vista', 'Vista', [['2d', '2D (a tela de frente)'], ['3d', '3D (o tubo em corte)']], st.vista, (v) => { st.vista = v; abrir3D(); });
         sel('masc', 'Máscara', Object.entries(X ? X.MASCARAS : { delta: 'delta' }), st.masc, (v) => { st.masc = v; if (st.t3) st.t3.mascara(v); });
         sel('curva', 'Tela', [['1', 'arredondada (calota)'], ['0', 'plana']], st.curva ? '1' : '0', (v) => { st.curva = v === '1'; if (st.t3) st.t3.curva(st.curva); });
-        const z = document.createElement('label'); z.title = 'Ampliação da vista 2D (1× = a tela inteira, ~530 tríades na largura de uma TV de 20")'; z.innerHTML = 'Ampliação <input type="range" min="0" max="1.8" step="0.01" value="0"> <span>1×</span>'; const zi = z.querySelector('input'); zi.oninput = () => { st.zoom = Math.pow(10, +zi.value); z.querySelector('span').textContent = st.zoom.toFixed(st.zoom < 10 ? 1 : 0).replace('.', ',') + '×'; }; ctl2.appendChild(z);
+        const z = document.createElement('label'); z.title = 'Ampliação da vista 2D (1× = a tela inteira, ~530 tríades na largura de uma TV de 20")'; z.innerHTML = 'Ampliação <input type="range" min="0" max="1.8" step="0.01" value="' + Math.log10(st.zoom || 1) + '"> <span>' + (st.zoom || 1).toFixed(st.zoom < 10 ? 1 : 0).replace('.', ',') + '×</span>'; const zi = z.querySelector('input'); zi.oninput = () => { st.zoom = Math.pow(10, +zi.value); z.querySelector('span').textContent = st.zoom.toFixed(st.zoom < 10 ? 1 : 0).replace('.', ',') + '×'; }; ctl2.appendChild(z);
         chk('seguir o feixe', st.seguir, (v) => { st.seguir = v; });
         if (st.vista === '3d') abrir3D();
       }
       if (k === 'rede') {
         sel('vista', 'Vista', [['2d', '2D (esquema)'], ['3d', '3D (usina → casa)']], st.vista, (v) => { st.vista = v; abrir3D(); });
         chk('⚛ visão dos elétrons', st.eletrons, (v) => { st.eletrons = v; });
-        if (st.vel < 0.004) { vel.value = Math.log10(0.02); mostrarVel(); }   /* 60 Hz a 1/50×: pouco mais de 1 ciclo por segundo */
+        chk('🌀 giro rápido', st.giro, (v) => { st.giro = v; try { localStorage.setItem('crtGiro375', v ? '1' : '0'); } catch (e) { /* ignora */ } }, 'Ligado: o que gira ou vibra depressa vira um borrão, de acordo com a velocidade (vale no 2D e no 3D). Desligado: cada quadro mostra uma posição só, e o rotor pode parecer parado, tremendo ou girando ao contrário');
+        if (!jaFoi.rede && st.vel < 0.004) { vel.value = Math.log10(0.02); mostrarVel(); }   /* 60 Hz a 1/50×: pouco mais de 1 ciclo por segundo */
         if (st.vista === '3d') abrir3D();
       }
     }
     const rodapeTexto = () => { const L = LINHAS[st.lin], S = SIS[st.sis]; return '<h4>Agora: ' + esc(S.nome) + ', ' + st.lin + ' linhas ' + (st.prog ? 'progressivas' : 'entrelaçadas') + ', rede ' + st.rede + ' Hz</h4><p><b>' + st.lin + ' linhas</b>: ' + esc(L.onde) + '. ' + esc(L.obs) + '</p><p><b>' + esc(S.nome) + '</b> (' + esc(S.onde) + '; subportadora ' + esc(S.sub) + '): ' + esc(S.cor) + '</p>'; };
-    el.querySelectorAll('.abas button').forEach((b) => { b.onclick = () => aba(b.dataset.aba); });
-    const passoRot = (i) => { const R = ROTEIRO; if (i < 0 || i >= R.length) { st.roteiro = -1; el.querySelector('.rot').hidden = true; return; } st.roteiro = i; const p = R[i]; el.querySelector('.rot').hidden = false; el.querySelector('.rot .passo').textContent = (i + 1) + '/' + R.length + ' — ' + p.t; aba(p.aba); if (p.vel) { vel.value = Math.log10(p.vel); mostrarVel(); } falar(p.t, st.voz); clearTimeout(st.tRot); st.tRot = setTimeout(() => { if (J === el && st.roteiro === i) passoRot(i + 1); }, Math.max(9000, p.t.length * 75)); };
+    el.querySelectorAll('.abas button').forEach((b) => { b.onclick = () => { if (st.aba !== b.dataset.aba) aba(b.dataset.aba); }; });
+    const passoRot = (i) => { const R = ROTEIRO; if (i < 0 || i >= R.length) { Roteiro375.cancelar(st); st.roteiro = -1; el.querySelector('.rot').hidden = true; return; } st.roteiro = i; const p = R[i]; el.querySelector('.rot').hidden = false; el.querySelector('.rot .passo').textContent = (i + 1) + '/' + R.length + ' — ' + p.t; aba(p.aba); if (p.vel) { vel.value = Math.log10(p.vel); mostrarVel(); } falar(p.t, st.voz); Roteiro375.agendar(st, () => { if (J === el && st.roteiro === i) passoRot(i + 1); }, Math.max(9000, p.t.length * 75)); };   /* [375ª I] roteiro que pausa e continua (js/roteiro-pausavel-375.js) */
+    Roteiro375.ligar(st, { topo: el.querySelector('[data-a="roteiro"]'), barra: el.querySelector('.rot'), comecar: () => passoRot(0), encerrar: () => passoRot(-1) });
     el.addEventListener('click', (e) => {
       const a = e.target.closest('[data-a]'); if (!a) return; const k = a.dataset.a;
       if (k === 'fechar') fechar(); else if (k === 'pausa') { st.rodando = !st.rodando; a.textContent = st.rodando ? '⏸' : '▶'; }
@@ -286,9 +297,12 @@
     el.querySelector('[data-a="voz"]').onchange = (e) => { st.voz = e.target.checked; if (!st.voz) try { speechSynthesis.cancel(); } catch (er) { /* ignora */ } };
     const tecla = (e) => { if (e.key === 'Escape' && J === el) { e.stopPropagation(); fechar(); } }; document.addEventListener('keydown', tecla, true); el._tecla = tecla;
     /* [324ª] sincronismo manual (V-HOLD / H-HOLD) no estudo */
-    Object.assign(st, { sinc: '', vh: 0, hh: 0, rolaFase: 0 });
+    /* [375ª I] "na aba 'Por dentro', deve ir de acordo com a 'Velocidade'" — CAUSA: este ajuste usava o mesmo nome (st.sinc) da caixa
+       "sincronizar com a Varredura" e a apagava ao abrir a janela: a caixa aparecia marcada, mas o desenho corria num relógio próprio, de
+       velocidade fixa. O sincronismo manual passou a se chamar sincHold, e o relógio próprio agora também é multiplicado pela Velocidade. */
+    Object.assign(st, { sincHold: '', vh: 0, hh: 0, rolaFase: 0 });
     { const sc = el.querySelector('[data-x="sinc"]'), vhI = el.querySelector('[data-x="vh"]'), hhI = el.querySelector('[data-x="hh"]');
-      sc.onchange = () => { st.sinc = sc.value; vhI.disabled = hhI.disabled = sc.value !== 'manual'; }; vhI.oninput = () => { st.vh = +vhI.value; }; hhI.oninput = () => { st.hh = +hhI.value; }; }
+      sc.onchange = () => { st.sincHold = sc.value; vhI.disabled = hhI.disabled = sc.value !== 'manual'; }; vhI.oninput = () => { st.vh = +vhI.value; }; hhI.oninput = () => { st.hh = +hhI.value; }; }
     const camposDe = () => LINHAS[st.lin].campos, fhDe = () => (st.prog ? st.lin * camposDe() : st.lin * camposDe() / 2);
     st.tau = Math.round(st.lin * 0.08 / (st.prog ? 1 : 2) + 1) / fhDe();   /* começa logo depois do intervalo vertical (já na 1ª linha visível) */
     aba(st.aba); if (st.roteiro === 0) passoRot(0);
@@ -297,13 +311,13 @@
     let lastLinha = 0;
     function quadroVarredura(dtReal, desenhar) {
       const N = st.lin, fh = fhDe(), linhasCampo = st.prog ? N : N / 2, vbl = Math.round(N * 0.08);
-      const tau0 = st.tau; if (st.rodando) st.tau += dtReal * st.vel; const tau1 = st.tau;
+      const tau0 = st.tau; if (st.rodando) st.tau += dtReal * st.vel; const tau1 = st.tau; st.passoTau = tau1 - tau0;
       const l0 = Math.floor(tau0 * fh), l1 = Math.floor(tau1 * fh), xf1 = tau1 * fh - l1;
       /* persistência do fósforo: escurece um pouco a cada quadro, mais quando a câmera lenta é forte */
       const k = st.vel >= 0.05 ? 0.3 : Math.min(0.5, (1 - st.pers) * dtReal * 2); fg.fillStyle = 'rgba(0,0,0,' + k + ')'; fg.fillRect(0, 0, 640, 480);
       const H = 480, alturaLinha = H / (N - vbl) * (st.prog ? 1 : 2) * 0.5 * (st.prog ? 2 : 1);
       const yDe = (li) => { const nc = Math.floor(li / linhasCampo), ln = li - nc * linhasCampo, ativa = ln - vbl / (st.prog ? 1 : 2); if (ativa < 0) return null; const campo = st.prog ? 0 : nc % 2; const yv = st.prog ? ativa : ativa * 2 + campo; return yv / (N - vbl) * H; };
-      const SxE = sincronismo({ lin: N, camp: LINHAS[N].campos, prog: st.prog }, SIS[st.sis].linhas || 525, SIS[st.sis].hz || 60, st.sinc, st.vh, st.hh);
+      const SxE = sincronismo({ lin: N, camp: LINHAS[N].campos, prog: st.prog }, SIS[st.sis].linhas || 525, SIS[st.sis].hz || 60, st.sincHold, st.vh, st.hh);
       if (st.rodando) st.rolaFase = (st.rolaFase + dtReal * st.vel * SxE.rolaVel) % 1;   /* [324ª] V-HOLD fora: o quadro escorrega */
       st.sx = SxE;
       const pintarLinha = (li, x0, x1) => { const y = yDe(li); if (y == null || y >= H) return; const yy = Math.floor(y), hh = Math.max(1, Math.round(H / (N - vbl) * 0.8)); const xs = Math.floor(x0 * 640), xe = Math.ceil(x1 * 640); if (xe <= xs) return;
@@ -325,7 +339,22 @@
       info.textContent = SIS[st.sis].nome + '  ' + N + (st.prog ? 'p' : 'i') + '  ' + LINHAS[N].campos + ' campos/s  rede ' + st.rede + ' Hz\nlinha ' + (Math.floor(ln) + 1) + ' de ' + Math.round(linhasCampo) + (st.prog ? '' : '  · campo ' + (nc % 2 === 0 ? 'ímpar (1)' : 'par (2)')) + '\nf_H = ' + fmt(fh, 0) + ' Hz  · 1 linha = ' + fmt(1e6 / fh, 1) + ' µs  · tempo simulado ' + fmt(st.tau * 1000, 3) + ' ms';
       if (st.rede !== LINHAS[N].campos) { const f = Math.abs(st.rede - LINHAS[N].campos), yc = ((performance.now() / 1000 * f * 0.1) % 1) * H, gr = g.createLinearGradient(0, yc - 60, 0, yc + 60); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(0.5, 'rgba(0,0,0,.35)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, yc - 60, 640, 120); g.fillStyle = '#fbbf24'; g.font = '13px sans-serif'; g.fillText('barra de zumbido: rede ' + st.rede + ' Hz × ' + LINHAS[N].campos + ' campos/s', 12, H - 12); }
     }
-    function quadroDentro(t) {
+    /* [375ª I] a tela da TV das abas 50/60 Hz: a mesma imagem da Varredura (faixas, TESTE, varredura em andamento e barra de zumbido) */
+    const telaTV = document.createElement('canvas'); telaTV.width = 320; telaTV.height = 240; const tg = telaTV.getContext('2d');
+    function pintarTV() {
+      tg.drawImage(fos, 0, 0, 320, 240); const c = LINHAS[st.lin].campos;
+      if (st.rede !== c) { const yc = ((performance.now() / 1000 * Math.abs(st.rede - c) * 0.1) % 1) * 240, gr = tg.createLinearGradient(0, yc - 30, 0, yc + 30); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(0.5, 'rgba(0,0,0,.45)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); tg.fillStyle = gr; tg.fillRect(0, yc - 30, 320, 60); }
+    }
+    /* [375ª I] aba Canais: "os retângulos que representam os canais … ao clicar neles, deve ativá-los, para que continue a partir daquele que
+       foi clicado" — CAUSA: o canal saía da hora do relógio (a cada 2,6 s), sem estado; agora há um canal escolhido e um tempo próprio */
+    const Xc = (mhz) => 20 + (mhz - 50) / 170 * 600;
+    function escolherCanal(i) { if (i < 0) return; st.canal = i; st.canalT = 0; if (st.selCanal) st.selCanal.value = String(CANAIS_BR[i][0]); }
+    const canalEm = (e) => { if (st.aba !== 'canais') return -1; const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 640, y = (e.clientY - r.top) / r.height * 480; if (y < 350 || y > 444) return -1; return CANAIS_BR.findIndex(([, m]) => x >= Xc(m - 1.25) && x < Xc(m + 4.75)); };
+    cv.addEventListener('pointermove', (e) => { if (st.aba !== 'canais') return; st.canalSobre = canalEm(e); cv.style.cursor = st.canalSobre >= 0 ? 'pointer' : ''; });
+    cv.addEventListener('pointerleave', () => { st.canalSobre = -1; });
+    cv.addEventListener('click', (e) => { escolherCanal(canalEm(e)); });
+    function quadroDentro(dt) {
+      const vx = st.rodando ? dt * st.vel : 0; st.passoD = vx / 2e-5; st.tD += st.passoD; if (!st.sinc) { st.passoTau = vx; st.tau += vx; }
       g.fillStyle = '#0b1220'; g.fillRect(0, 0, 640, 480);
       /* tubo em corte: tela à direita, funil, pescoço à esquerda */
       g.strokeStyle = '#64748b'; g.lineWidth = 2; g.fillStyle = '#111827';
@@ -333,33 +362,38 @@
       g.fillStyle = '#1f2937'; g.fillRect(586, 60, 16, 360);   /* vidro da tela */
       g.fillStyle = '#334155'; g.fillRect(570, 66, 6, 348);   /* máscara de sombra */
       /* canhão: filamento, 3 catodos, grades */
-      const fil = 0.6 + 0.4 * Math.sin(t / 120); g.fillStyle = 'rgba(255,140,40,' + fil + ')'; g.fillRect(50, 230, 18, 20);
+      const voltasFil = st.passoTau * st.rede * 2, fil = voltasFil > 0.3 ? 0.8 : 0.8 + 0.2 * Math.sin(st.tau * st.rede * 2 * TAU2);   /* aquecido pela rede: ondula ao dobro da frequência dela; depressa, só se vê a média */ g.fillStyle = 'rgba(255,140,40,' + fil + ')'; g.fillRect(50, 230, 18, 20);
       [['#ef4444', 225], ['#22c55e', 240], ['#3b82f6', 255]].forEach(([c, y]) => { g.fillStyle = c; g.fillRect(72, y - 4, 12, 8); });
       ['G1', 'G2', 'G3 foco', 'anodo'].forEach((n, i) => { g.fillStyle = '#94a3b8'; g.fillRect(96 + i * 26, 222, 6, 36); g.font = '10px sans-serif'; g.fillText(n, 90 + i * 26, 218 - (i % 2) * 10); });
       /* jugo */
-      g.fillStyle = '#b45309'; g.fillRect(205, 190, 50, 18); g.fillRect(205, 272, 50, 18); g.fillStyle = '#fde68a'; g.font = '11px sans-serif'; g.fillText('jugo (bobinas H e V)', 196, 182);
+      { const cH = st.passoTau * fhDe() > 0.4 ? 0.5 : Math.abs(((st.tau * fhDe()) % 1) * 2 - 1); g.fillStyle = 'rgb(' + Math.round(130 + 110 * cH) + ',' + Math.round(62 + 60 * cH) + ',9)'; }   /* a corrente das bobinas H */
+      g.fillRect(205, 190, 50, 18); g.fillRect(205, 272, 50, 18); g.fillStyle = '#fde68a'; g.font = '11px sans-serif'; g.fillText('jugo (bobinas H e V)', 196, 182);
       /* ventosa do anodo + fio */
       g.fillStyle = '#111'; g.beginPath(); g.ellipse(390, 112, 14, 8, -0.45, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#dc2626'; g.lineWidth = 4; g.beginPath(); g.moveTo(390, 112); g.quadraticCurveTo(360, 30, 250, 40); g.stroke(); g.fillStyle = '#fca5a5'; g.fillText('~25 kV do flyback', 230, 30);
       /* feixes varrendo: posição pela dente de serra */
-      const fh = 15734, sx = ((t / 1000) * 0.6) % 1, sy = ((t / 1000) * 0.07) % 1, xT = 570, sinc = st.sinc && st.feixe, yT = sinc ? (st.feixe.y == null ? null : 72 + st.feixe.y / 480 * 336) : 72 + sy * 336;
-      if (yT != null) [['#ef4444', -6], ['#22c55e', 0], ['#3b82f6', 6]].forEach(([c, d]) => { g.strokeStyle = c; g.lineWidth = 1.4; g.beginPath(); g.moveTo(178, 240 + d / 2); g.quadraticCurveTo(232, 240 + d / 2, xT, yT + d * 0.2); g.stroke(); });
+      const sy = (st.tD * 0.07) % 1, xT = 570, sinc = st.sinc && st.feixe, yT = sinc ? (st.feixe.y == null ? null : 72 + st.feixe.y / 480 * 336) : 72 + sy * 336;
+      /* [375ª I] depressa, o feixe passa por muitas alturas dentro de um quadro: em vez de uma linha pulando ao acaso, o leque que ele varreu */
+      const leque = Math.min(1, sinc ? st.passoTau * camposDe() : st.passoD * 0.07);
+      if (leque > 0.04) { const y1 = yT == null ? 408 : yT, y0 = leque >= 0.9 ? 72 : Math.max(72, y1 - leque * 336), yF = leque >= 0.9 ? 408 : y1; g.fillStyle = 'rgba(190,220,255,.28)'; g.beginPath(); g.moveTo(178, 240); g.lineTo(232, 240); g.lineTo(xT, y0); g.lineTo(xT, yF); g.lineTo(232, 240); g.fill(); g.fillStyle = 'rgba(220,240,255,.8)'; g.fillRect(xT - 1, y0, 3, yF - y0); }
+      if (leque >= 0.9) { g.fillStyle = '#cbd5e1'; g.font = '11px sans-serif'; g.fillText('o feixe varre a tela toda a cada quadro', 300, 250); }
+      else if (yT != null) [['#ef4444', -6], ['#22c55e', 0], ['#3b82f6', 6]].forEach(([c, d]) => { g.strokeStyle = c; g.lineWidth = 1.4; g.beginPath(); g.moveTo(178, 240 + d / 2); g.quadraticCurveTo(232, 240 + d / 2, xT, yT + d * 0.2); g.stroke(); });
       else { g.fillStyle = '#fca5a5'; g.font = '11px sans-serif'; g.fillText('retraço vertical: feixe apagado', 300, 250); }
       if (sinc) {   /* [323ª] a tela (o fósforo da aba Varredura) ao lado, com o ponto do feixe */
         g.drawImage(fos, 250, 318, 160, 120); g.strokeStyle = '#475569'; g.strokeRect(250, 318, 160, 120);
         if (st.feixe.y != null) { g.fillStyle = '#fff'; g.beginPath(); g.arc(250 + st.feixe.x * 160, 318 + st.feixe.y / 4, 2.5, 0, Math.PI * 2); g.fill(); }
         g.fillStyle = '#e2e8f0'; g.font = '10px sans-serif'; g.fillText('a tela agora (sincronizada)', 252, 312);
       }
-      void sx; void fh;
       /* tríades */
       g.fillStyle = '#e2e8f0'; g.fillText('máscara de sombra e tríades (zoom)', 430, 452);
       for (let i = 0; i < 9; i++) for (let j = 0; j < 3; j++) { const x = 440 + i * 18 + (j % 2) * 9, y = 460 + j * 6; ['#ef4444', '#22c55e', '#3b82f6'].forEach((c, k) => { g.fillStyle = c; g.beginPath(); g.arc(x + k * 4, y, 1.8, 0, Math.PI * 2); g.fill(); }); }
       /* correntes do jugo: dente de serra */
-      const fhS = fhDe(), ph0H = st.sinc && st.feixe ? ((st.tau * fhS) % 1) : null, ph0V = st.sinc && st.feixe ? ((st.tau * camposDe()) % 1) : null;
-      const onda = (y0, f, rot, ph0) => { g.strokeStyle = '#a7f3d0'; g.lineWidth = 1.5; g.beginPath(); for (let x = 0; x <= 160; x++) { const ph = ph0 != null ? ((x / 160) * f + ph0 - f + 1e3) % 1 : ((x / 160) * f + t / 1000 * 0.5) % 1; const v = ph < 0.88 ? ph / 0.88 : 1 - (ph - 0.88) / 0.12; g.lineTo(30 + x, y0 - v * 30); } g.stroke(); g.fillStyle = '#a7f3d0'; g.fillText(rot, 30, y0 + 14); };
-      onda(360, 6, 'corrente H: ' + fmt(fhS / 1000, 2) + ' kHz (linhas)', ph0H); onda(430, 1.2, 'corrente V: ' + camposDe() + ' Hz (campos)', ph0V);
-      if (ph0H != null) { g.strokeStyle = '#f87171'; g.beginPath(); g.moveTo(190, 320); g.lineTo(190, 440); g.stroke(); g.fillStyle = '#f87171'; g.font = '10px sans-serif'; g.fillText('agora', 176, 452); }
+      const fhS = fhDe(), ph0H = (st.tau * fhS) % 1, ph0V = (st.tau * camposDe()) % 1;
+      const onda = (y0, f, rot, ph0, passo) => { if (passo > 0.4) { g.fillStyle = 'rgba(167,243,208,.35)'; g.fillRect(30, y0 - 30, 160, 30); g.fillStyle = '#a7f3d0'; g.fillText(rot, 30, y0 + 14); g.fillText(fmt(passo, passo < 10 ? 1 : 0) + ' ciclos por quadro', 52, y0 - 12); return; }   /* mais de meio ciclo por quadro: a onda pareceria andar para trás */
+        g.strokeStyle = '#a7f3d0'; g.lineWidth = 1.5; g.beginPath(); for (let x = 0; x <= 160; x++) { const ph = ((x / 160) * f + ph0 - f + 1e3) % 1; const v = ph < 0.88 ? ph / 0.88 : 1 - (ph - 0.88) / 0.12; g.lineTo(30 + x, y0 - v * 30); } g.stroke(); g.fillStyle = '#a7f3d0'; g.fillText(rot, 30, y0 + 14); };
+      onda(360, 6, 'corrente H: ' + fmt(fhS / 1000, 2) + ' kHz (linhas)', ph0H, st.passoTau * fhS); onda(430, 1.2, 'corrente V: ' + camposDe() + ' Hz (campos)', ph0V, st.passoTau * camposDe());
+      { g.strokeStyle = '#f87171'; g.beginPath(); g.moveTo(190, 320); g.lineTo(190, 440); g.stroke(); g.fillStyle = '#f87171'; g.font = '10px sans-serif'; g.fillText('agora', 176, 452); }
       g.fillStyle = '#e2e8f0'; g.font = '11px sans-serif'; g.fillText('filamento', 42, 290); g.fillText('catodos R G B', 66, 300);
-      info.textContent = 'Canhão → (feixes R, G, B) → jugo desvia → máscara → fósforo da cor certa';
+      info.textContent = 'Canhão → (feixes R, G, B) → jugo desvia → máscara → fósforo da cor certa\nvelocidade ' + el.querySelector('[data-v="vel"]').textContent + ' · tempo simulado ' + fmt(st.tau * 1000, 3) + ' ms';
     }
     function quadroSinal(t) {
       g.fillStyle = '#0b1220'; g.fillRect(0, 0, 640, 480);
@@ -377,31 +411,37 @@
       info.textContent = 'tempo →  (µs)';
       void t;
     }
-    function quadroCanais(t) {
+    function quadroCanais(dt) {
+      if (st.rodando && st.canalAuto) { st.canalT += dt; if (st.canalT > 2.6) escolherCanal((st.canal + 1) % CANAIS_BR.length); }
       g.fillStyle = '#0b1220'; g.fillRect(0, 0, 640, 480);
-      const fi = FI[st.lin === 625 ? 625 : 525] || 45.75, idx = Math.floor(t / 2600) % CANAIS_BR.length, [ch, f] = CANAIS_BR[idx], ol = f + fi;
+      const fi = FI[st.lin === 625 ? 625 : 525] || 45.75, [ch, f] = CANAIS_BR[st.canal], ol = f + fi;
       g.fillStyle = '#e2e8f0'; g.font = 'bold 16px sans-serif'; g.fillText('Canal ' + ch + ' — portadora de vídeo ' + fmt(f, 2) + ' MHz', 20, 40);
       const box = (x, y, w, h, t1, t2, c) => { g.fillStyle = c || '#1e293b'; g.fillRect(x, y, w, h); g.strokeStyle = '#475569'; g.strokeRect(x, y, w, h); g.fillStyle = '#e2e8f0'; g.font = '12px sans-serif'; g.fillText(t1, x + 8, y + 20); if (t2) { g.fillStyle = '#93c5fd'; g.fillText(t2, x + 8, y + 38); } };
       box(20, 90, 110, 50, 'Antena', 'todas as emissoras'); box(160, 90, 110, 50, 'RF', 'amplifica'); box(300, 90, 120, 50, 'Misturador', fmt(ol, 2) + ' − ' + fmt(f, 2)); box(300, 180, 120, 50, 'Oscilador local', fmt(ol, 2) + ' MHz', '#3b0764'); box(450, 90, 170, 50, 'FI ' + fmt(fi, 2) + ' MHz', 'filtros + amplificadores');
       box(450, 180, 170, 50, 'Detector', 'vídeo + som (4,5 MHz)'); box(450, 270, 170, 50, 'Sincronismos', 'travam H e V');
       g.strokeStyle = '#64748b'; [[130, 115, 160, 115], [270, 115, 300, 115], [360, 180, 360, 140], [420, 115, 450, 115], [535, 140, 535, 180], [535, 230, 535, 270]].forEach(([a, b, c, d]) => { g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke(); });
       /* espectro: canais VHF */
-      const X = (mhz) => 20 + (mhz - 50) / 170 * 600; g.strokeStyle = '#334155'; g.beginPath(); g.moveTo(20, 420); g.lineTo(620, 420); g.stroke();
-      CANAIS_BR.forEach(([c, mhz]) => { const on = c === ch; g.fillStyle = on ? '#22c55e' : '#475569'; g.fillRect(X(mhz - 1.25), 420 - (on ? 60 : 30), Math.max(3, X(mhz + 4.75) - X(mhz - 1.25)), on ? 60 : 30); g.fillStyle = '#cbd5e1'; g.font = '10px sans-serif'; g.fillText(String(c), X(mhz), 436); });
-      g.fillStyle = '#e2e8f0'; g.font = '12px sans-serif'; g.fillText('VHF no Brasil (sistema M, canais de 6 MHz) — o canal escolhido em verde', 20, 460);
+      const X = Xc; g.strokeStyle = '#334155'; g.beginPath(); g.moveTo(20, 420); g.lineTo(620, 420); g.stroke();
+      CANAIS_BR.forEach(([c, mhz], i) => { const on = c === ch; g.fillStyle = on ? '#22c55e' : st.canalSobre === i ? '#94a3b8' : '#475569'; g.fillRect(X(mhz - 1.25), 420 - (on ? 60 : 30), Math.max(3, X(mhz + 4.75) - X(mhz - 1.25)), on ? 60 : 30); g.fillStyle = '#cbd5e1'; g.font = '10px sans-serif'; g.fillText(String(c), X(mhz), 436); });
+      g.fillStyle = '#e2e8f0'; g.font = '12px sans-serif'; g.fillText('VHF no Brasil (sistema M, canais de 6 MHz) — o escolhido em verde; clique num canal para ir a ele', 20, 460);
       info.textContent = 'oscilador local = ' + fmt(f, 2) + ' + ' + fmt(fi, 2) + ' = ' + fmt(ol, 2) + ' MHz';
     }
     let raf = 0;
     function laco(t) {
       if (J !== el) return; const dt = Math.min(0.1, (t - st.ult) / 1000); st.ult = t;
       if (st.aba === 'varredura') quadroVarredura(dt);
-      else if (st.aba === 'dentro') { if (st.sinc) quadroVarredura(dt, false); quadroDentro(t); }
+      else if (st.aba === 'dentro') { if (st.sinc) quadroVarredura(dt, false); else st.feixe = null; quadroDentro(dt); }
       else if (st.aba === 'tela') { quadroVarredura(dt, false); if (st.t3) st.t3.atualizar(st.feixe); else if (X) X.tela2D(g, 640, 480, fos, st.feixe, { zoom: st.zoom, mascara: st.masc, seguir: st.seguir, triades: 530, linhas: LINHAS[st.lin].ativas }); const fe = st.feixe; info.textContent = (fe && fe.y != null ? 'feixe: linha ' + fe.linha + (st.prog ? '' : ' do campo ' + (fe.campo ? 'par' : 'ímpar')) + ' · ' + Math.round(fe.x * 530) + 'ª tríade' : 'retraço vertical') + '\n' + SIS[st.sis].nome + ' ' + st.lin + (st.prog ? 'p' : 'i') + ' · velocidade ' + el.querySelector('[data-v="vel"]').textContent; }
-      else if (st.aba === 'rede') { st.tr += dt * st.vel * (st.rodando ? 1 : 0); if (st.r3) st.r3.atualizar(st.tr, st.rede); else if (X) X.rede2D(g, 640, 480, st.tr, st.rede, { eletrons: st.eletrons }); info.textContent = 'rede ' + st.rede + ' Hz · tempo simulado ' + fmt(st.tr * 1000, 1) + ' ms · velocidade ' + el.querySelector('[data-v="vel"]').textContent; }
-      else if (st.aba === 'sinal') quadroSinal(t); else quadroCanais(t);
+      else if (st.aba === 'rede') { st.tr += dt * st.vel * (st.rodando ? 1 : 0); quadroVarredura(dt, false); pintarTV();
+        /* [375ª I] passo = quanto o rotor girou desde o quadro anterior (rad): é o comprimento do borrão */
+        const op = { eletrons: st.eletrons, giro: st.giro, passo: TAU2 * st.rede * dt * st.vel * (st.rodando ? 1 : 0), tv: telaTV };
+        if (st.r3) st.r3.atualizar(st.tr, st.rede, op); else if (X) X.rede2D(g, 640, 480, st.tr, st.rede, op);
+        st.qps = st.qps ? st.qps * 0.95 + 0.05 / Math.max(0.001, dt) : 60; const real = st.rede * 60 * st.vel * (st.rodando ? 1 : 0), dv = real / 60 / st.qps, ap = (dv - Math.round(dv)) * st.qps * 60;
+        info.textContent = 'rede ' + st.rede + ' Hz · tempo simulado ' + fmt(st.tr * 1000, 1) + ' ms · velocidade ' + el.querySelector('[data-v="vel"]').textContent + '\nrotor: ' + fmt(real, real < 10 ? 1 : 0) + ' rpm · ' + fmt(dv, dv < 10 ? 2 : 0) + ' volta por quadro (' + fmt(st.qps, 0) + ' quadros/s)' + (dv > 0.5 && !st.giro ? '\nna tela parece ' + (Math.abs(ap) < Math.max(3, real * 0.02) ? 'quase parado' : 'girar a ' + fmt(Math.abs(ap), 0) + ' rpm' + (ap < 0 ? ', para trás' : '')) : ''); }
+      else if (st.aba === 'sinal') quadroSinal(t); else quadroCanais(dt);
       raf = requestAnimationFrame(laco);
     }
-    J = el; el._parar = () => { cancelAnimationFrame(raf); fechar3D(); clearTimeout(st.tRot); document.removeEventListener('keydown', tecla, true); try { speechSynthesis.cancel(); } catch (e) { /* ignora */ } };
+    J = el; el._parar = () => { cancelAnimationFrame(raf); fechar3D(); Roteiro375.cancelar(st); document.removeEventListener('keydown', tecla, true); try { speechSynthesis.cancel(); } catch (e) { /* ignora */ } };
     raf = requestAnimationFrame(laco);
     el._st = st;
     return el;
@@ -409,7 +449,7 @@
   function fechar() { if (J) { try { J._parar(); } catch (e) { /* ignora */ } J.remove(); J = null; } }
 
   /* ═════════ documentação dos objetos de tubo ═════════ */
-  const DOC_EXTRA = ' ·· PADRÕES DE VÍDEO (314ª): linhas 343 (RCA, EUA, 1936), 405 (BBC, Reino Unido, 1936–1985, 25 quadros/50 campos, 10 125 linhas/s), 441 (Alemanha 1937–44; RCA 1938–41), 525 (sistema M: Américas, Japão — NTSC e PAL-M, 60 campos, 15 734 linhas/s), 625 (Europa, China, África — PAL e SECAM, 50 campos, 15 625 linhas/s), 819 (França, sistema E, 1949–1983, canal de 14 MHz) e 1125 (Hi-Vision/MUSE do Japão, HDTV analógica). Entrelaçada 2:1: cada quadro em dois campos (ímpar e par), o dobro de piscadas sem dobrar a faixa; progressiva: todas as linhas por passada. NTSC (subportadora 3,579545 MHz, I/Q em quadratura, matiz sensível à fase), PAL (4,43361875 MHz, fase de V invertida a cada linha — erros se cancelam), PAL-M (Brasil, 1972: PAL no 525/60, 3,575611 MHz, canal de 6 MHz; num TV NTSC aparece em preto e branco), SECAM (Db 4,25 e Dr 4,40625 MHz em FM, linhas alternadas). 50/60 Hz: os campos seguem a rede elétrica para que o resto de ondulação da fonte e o campo dos transformadores fiquem PARADOS na tela; com frequências diferentes, barras de zumbido correm. O NTSC colorido passou a 59,94 campos para a subportadora não bater com a portadora de som. Monitores de PC (VGA) são progressivos, 31,5 kHz ou mais. Sintonizador: oscilador local = portadora de vídeo + FI (45,75 MHz no sistema M, 38,9 MHz no PAL B/G).';
+  const DOC_EXTRA = ' ·· PADRÕES DE VÍDEO: linhas 343 (RCA, EUA, 1936), 405 (BBC, Reino Unido, 1936–1985, 25 quadros/50 campos, 10 125 linhas/s), 441 (Alemanha 1937–44; RCA 1938–41), 525 (sistema M: Américas, Japão — NTSC e PAL-M, 60 campos, 15 734 linhas/s), 625 (Europa, China, África — PAL e SECAM, 50 campos, 15 625 linhas/s), 819 (França, sistema E, 1949–1983, canal de 14 MHz) e 1125 (Hi-Vision/MUSE do Japão, HDTV analógica). Entrelaçada 2:1: cada quadro em dois campos (ímpar e par), o dobro de piscadas sem dobrar a faixa; progressiva: todas as linhas por passada. NTSC (subportadora 3,579545 MHz, I/Q em quadratura, matiz sensível à fase), PAL (4,43361875 MHz, fase de V invertida a cada linha — erros se cancelam), PAL-M (Brasil, 1972: PAL no 525/60, 3,575611 MHz, canal de 6 MHz; num TV NTSC aparece em preto e branco), SECAM (Db 4,25 e Dr 4,40625 MHz em FM, linhas alternadas). 50/60 Hz: os campos seguem a rede elétrica para que o resto de ondulação da fonte e o campo dos transformadores fiquem PARADOS na tela; com frequências diferentes, barras de zumbido correm. O NTSC colorido passou a 59,94 campos para a subportadora não bater com a portadora de som. Monitores de PC (VGA) são progressivos, 31,5 kHz ou mais. Sintonizador: oscilador local = portadora de vídeo + FI (45,75 MHz no sistema M, 38,9 MHz no PAL B/G).';
   const FONTES = ['Broadcast television systems (Wikipedia): https://en.wikipedia.org/wiki/Broadcast_television_systems', 'PAL-M (Wikipedia): https://en.wikipedia.org/wiki/PAL-M', '343-line television system: https://en.wikipedia.org/wiki/343-line_television_system', '441-line television system: https://en.wikipedia.org/wiki/441_line', 'BVWS — 405 Alive, história do sistema de 405 linhas: https://www.bvws.org.uk/405alive/faq/405_hist.html'];
   function docs() {
     const D = window.ObjDocsDados && ObjDocsDados.D; if (!D) return false;

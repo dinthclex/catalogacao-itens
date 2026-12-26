@@ -78,12 +78,12 @@
       return best;
     },
     /** Empurra (x, z) para fora das partes sólidas na altura do corpo [feetY, feetY + alt]. */
-    empurrar(map, x, z, feetY, R, alt) {
-      R = R || 0.3; alt = alt || 1.6;
+    empurrar(map, x, z, feetY, R, alt, op) {
+      R = R || 0.3; alt = alt || 1.6; const so = op && op.so, deg = (op && op.degrau) || 0.05;   /* [378ª] so(o): só estes objetos; degrau: o que for mais baixo que isso não barra */
       E.objetos(map).forEach((o) => {
-        const d = E.dados(o, map); if (!d) return; if (Math.hypot(x - o.x, z - o.y) > d.raio + R) return;
+        if (so && !so(o)) return; const d = E.dados(o, map); if (!d) return; if (Math.hypot(x - o.x, z - o.y) > d.raio + R) return;
         const y0 = +o.elevacao || 0, f = feetY - y0; let p = E.local(o, x, z), mx = 0, mz = 0;
-        const corpo = (a, b) => !(f >= b - 0.05 || f + alt <= a + 0.02);
+        const corpo = (a, b) => !(f >= b - deg || f + alt <= a + 0.02);
         const aplicar = (dx, dz) => { p = { x: p.x + dx, z: p.z + dz }; mx += dx; mz += dz; };
         d.paredes.forEach((w) => {
           if (!corpo(w[4], w[5])) return; const ax = w[0], az = w[1], bx = w[2], bz = w[3], vx = bx - ax, vz = bz - az, l2 = vx * vx + vz * vz || 1;

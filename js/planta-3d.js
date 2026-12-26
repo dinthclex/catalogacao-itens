@@ -53,6 +53,20 @@
    * mouse com o cursor preso, ou arrastar com o botão esquerdo, DESLOCA o mapa (não gira a vista); a roda aproxima/afasta (altura de 3 a
    * 300 m acima do corte); WASD continua deslocando por cima. */
   const PITCH = 1.5;
+  /* [378ª] o que está acima do corte não aparece na Planta, mas continuava recebendo a mira e o clique: com o Térreo à mostra, o nome que aparecia era
+   * "Laje 4º andar", e não o da mesa que se via ali. CAUSA: o plano de corte vale só para o desenho; o raio do mouse saía da câmera e parava na primeira
+   * peça, cortada ou não. Com um andar escolhido, o raio parte do plano do corte. */
+  function doCorte(r) {
+    if (!st || st.corte == null || !r || !r.origin || !(r.dir.y < -1e-4) || !(r.origin.y > st.corte)) return r;
+    const o = r.origin, t = (st.corte - o.y) / r.dir.y; return { origin: { x: o.x + r.dir.x * t, y: st.corte, z: o.z + r.dir.z * t }, dir: r.dir };
+  }
+  (function ligarCorte(n) {
+    const P = window.Engine3D && window.Engine3D.prototype; if (!P || !P.hoverPick || !P.pickFromRay || !P.rayFromScreenPoint) { if (n < 60) setTimeout(() => ligarCorte(n + 1), 500); return; }
+    if (P._corte378) return; P._corte378 = true; const h = P.hoverPick, p = P.pickFromRay, s = P.rayFromScreenPoint;
+    P.rayFromScreenPoint = function () { return doCorte(s.apply(this, arguments)); };
+    P.hoverPick = function (cam, raio) { return st && st.corte != null ? h.call(this, cam, doCorte(raio || this.centerRay(cam))) : h.apply(this, arguments); };
+    P.pickFromRay = function (o, d) { if (!st || st.corte == null) return p.apply(this, arguments); const r = doCorte({ origin: o, dir: d }); return p.call(this, r.origin, r.dir); };
+  })(0);
   let travando = false;
   function travar() {   /* [349ª] o laço só roda enquanto a Planta está ligada (antes rodava sempre, a cada quadro, mesmo desligada) */
     if (!st) { travando = false; return; }

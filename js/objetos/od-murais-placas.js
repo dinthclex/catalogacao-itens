@@ -504,7 +504,7 @@
   function muralPerto(map, f) {
     let best = null, bd = 1e9;
     ((map && map.objects) || []).forEach((o) => {
-      if (o.tipo !== 'mural' || (o.piso || 0) !== (f.piso || 0)) return; const m = window.ObjDet.REG.mural, md = (m && m.modelos[o.modelo]) || m.modelos[m.padrao];
+      if (o.tipo !== 'mural' || !(window.Mapping && Mapping.mesmoAndar ? Mapping.mesmoAndar(o, f) : (o.piso || 0) === (f.piso || 0))) return; const m = window.ObjDet.REG.mural, md = (m && m.modelos[o.modelo]) || m.modelos[m.padrao];
       const W = num(o.largura, md.w), D = num(o.profundidade, md.d), L = localMural(o, f.x, f.y);
       if (Math.abs(L.lx) > W / 2 + 0.02 || L.lz < -D / 2 - 0.05 || L.lz > D / 2 + 0.35) return; const d = Math.abs(L.lz); if (d < bd) { bd = d; best = o; }
     });

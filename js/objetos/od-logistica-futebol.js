@@ -41,7 +41,7 @@
     if (!s.plastico) P.caixa(0.05, 0.02, 0.0005, 0, H * 0.5, D / 2 + 0.0003, K.textura('carimboPBR', (g, w, h) => { g.fillStyle = '#c8a06a'; g.fillRect(0, 0, w, h); g.fillStyle = '#3b2412'; g.font = 'bold ' + Math.round(h * 0.5) + 'px sans-serif'; g.textAlign = 'center'; g.fillText(s.carimbo || 'PBR', w / 2, h * 0.68); }, 64, 32), { semArred: true });
     if (s.carga) {
       const cx = K.papel(0xb08a57), fit = K.vidro(0xe2e8f0, 0.25);
-      for (let a = 0; a < 3; a++) for (let i = 0; i < 2; i++) for (let k = 0; k < 3; k++) P.caixa(W / 2 - 0.02, 0.3, D / 3 - 0.02, (i - 0.5) * W / 2, H + 0.16 + a * 0.31, (k - 1) * D / 3, cx, { r: 0.004 });
+      for (let a = 0; a < 3; a++) for (let i = 0; i < 2; i++) for (let k = 0; k < 3; k++) P.caixa(W / 2 - 0.02, 0.3095, D / 3 - 0.02, (i - 0.5) * W / 2, H + 0.1555 + a * 0.31, (k - 1) * D / 3, cx, { r: 0.004 });
       P.caixa(W + 0.01, 0.95, D + 0.01, 0, H + 0.48, 0, fit, { r: 0.02 });   /* filme stretch */
     }
   }
@@ -155,11 +155,15 @@
     P.caixa(0.04, 0.12, 0.12, xC0 - 0.005, 0.45, 0, cinza, { semArred: true });   /* pino de reboque */
     /* capô (motor/bateria) entre o contrapeso e o painel, com o banco em cima */
     const xH0 = xC1 - 0.02, xH1 = xF - 0.35, yH = 0.98;
-    P.sub(xH0, yCh1, 0, { parte: 'capo', movel: { chave: 'capo', tipo: 'porta', eixo: 'z', angulo: -1.0, rotulos: ['abrir o capô (motor/bateria)', 'fechar o capô'] } }, (Q) => { Q.caixa(xH1 - xH0, yH - yCh1, 0.82, (xH1 - xH0) / 2, (yH - yCh1) / 2, 0, tinta, { r: 0.04 }); });
-    P.sub((xH0 + xH1) / 2, yCh1 - 0.08, 0, {}, (Q) => { if (s.eletrica) { Q.caixa(0.62, 0.14, 0.62, 0, 0, 0, K.pintado(0x1d4ed8)); for (let i = 0; i < 12; i++) Q.cil(0.022, 0.022, 0.02, -0.25 + (i % 6) * 0.1, 0.08, i < 6 ? -0.16 : 0.16, K.plastico(0xdc2626, 0.4), { seg: 8 }); } else { Q.caixa(0.5, 0.14, 0.42, 0, 0, 0, cinza); for (let i = 0; i < 4; i++) Q.cil(0.035, 0.035, 0.05, -0.18 + i * 0.12, 0.09, 0, K.metal(0x9ca3af, 0.35), { seg: 10 }); } });
-    const xBanco = xH0 + 0.3;
-    P.caixa(0.42, 0.1, 0.46, xBanco, yH + 0.05, 0, preto, { r: 0.04 }); P.caixa(0.08, 0.42, 0.46, xBanco - 0.2, yH + 0.1 + 0.21, 0, preto, { r: 0.04 }, 0);   /* banco e encosto */
-    P.caixa(0.06, 0.04, 0.04, xBanco - 0.05, yH + 0.12, 0.25, K.pintado(0xf97316), { semArred: true });   /* cinto de segurança (fivela) */
+    /* [378ª] o capô era um bloco maciço que abria PARA BAIXO, com o banco parado no ar. Agora é uma tampa oca, com o banco preso nela (como nas empilhadeiras
+       de verdade), que levanta pela dobradiça de trás e mostra a bateria (ou o motor) */
+    const lwH = xH1 - xH0, hH = yH - yCh1;
+    P.sub(xH0, yH, 0, { parte: 'capo', movel: { chave: 'capo', tipo: 'porta', eixo: 'z', angulo: 0.95, rotulos: ['abrir o capô (motor/bateria)', 'fechar o capô'] } }, (Q) => {
+      Q.caixa(lwH, 0.03, 0.82, lwH / 2, -0.015, 0, tinta, { r: 0.012 }); [-1, 1].forEach((k) => Q.caixa(lwH, hH - 0.03, 0.025, lwH / 2, -hH / 2 - 0.015, k * 0.397, tinta, { semArred: true })); Q.caixa(0.025, hH - 0.03, 0.77, lwH - 0.0125, -hH / 2 - 0.015, 0, tinta, { semArred: true });
+      Q.caixa(0.42, 0.1, 0.46, 0.3, 0.05, 0, preto, { r: 0.04 }); Q.caixa(0.08, 0.42, 0.46, 0.1, 0.31, 0, preto, { r: 0.04 }, 0);   /* banco e encosto */
+      Q.caixa(0.06, 0.04, 0.04, 0.25, 0.12, 0.25, K.pintado(0xf97316), { semArred: true });   /* cinto de segurança (fivela) */
+    });
+    P.sub((xH0 + xH1) / 2, yCh1 + 0.071, 0, {}, (Q) => { if (s.eletrica) { Q.caixa(Math.min(0.62, lwH - 0.08), 0.14, 0.6, 0, 0, 0, K.pintado(0x1d4ed8)); for (let i = 0; i < 12; i++) Q.cil(0.022, 0.022, 0.02, (-0.25 + (i % 6) * 0.1) * Math.min(1, (lwH - 0.08) / 0.62), 0.08, i < 6 ? -0.16 : 0.16, K.plastico(0xdc2626, 0.4), { seg: 8 }); } else { Q.caixa(Math.min(0.5, lwH - 0.08), 0.14, 0.42, 0, 0, 0, cinza); for (let i = 0; i < 4; i++) Q.cil(0.035, 0.035, 0.05, -0.18 + i * 0.12, 0.09, 0, K.metal(0x9ca3af, 0.35), { seg: 10 }); } });
     /* painel e coluna de direção (do painel ao volante) */
     const xPn = xH1 + 0.02; P.caixa(0.14, 0.4, 0.7, xPn + 0.07, yCh1 + 0.2, 0, tinta, { r: 0.04 });   /* painel dianteiro */
     const ca = [xPn + 0.05, yCh1 + 0.38], cb = [xPn - 0.18, yCh1 + 0.72]; barraEntre(P, [ca[0], ca[1], 0], [cb[0], cb[1], 0], 0.06, 0.06, preto);
@@ -321,7 +325,7 @@
   (function rolar() {
     const E = window.EnvironmentTimeSystem; if (!E || !E.porQuadro) { setTimeout(rolar, 600); return; } if (E._bola315) return; E._bola315 = true;
     E.porQuadro.push((dt, view) => {
-      if (!ROLANDO.size) return; dt = Math.min(0.05, dt || 0.016);
+      if (!ROLANDO.size) return; dt = Math.min(0.1, dt || 0.016);   /* [378ª] real até 10 quadros por segundo (o limite de 0,05 s deixava tudo em câmera lenta abaixo de 20) */
       ROLANDO.forEach((B, id) => {
         const sp = Math.hypot(B.vx, B.vz); if (sp < 0.15) { ROLANDO.delete(id); try { if (window.Interacao && Interacao.gravarObj) Interacao.gravarObj(id, { x: B.o.x, y: B.o.y }); } catch (e) { /* ignora */ } return; }
         const desac = Math.max(0, sp - (0.6 + 0.02 * sp * sp) * dt) / sp; B.vx *= desac; B.vz *= desac;
@@ -419,7 +423,7 @@
       for (let i = 0; i < nF; i++) { const y = 1.2 + i * 0.4, z = i * 0.8; Q.caixa(comp, 0.4 + y - 0.4, 0.8, 0, (y) / 2, z + 0.4, conc, { semArred: true }); if (i % 2 === 0) Q.caixa(comp * 0.98, 0.22, 0.42, 0, y + 0.11, z + 0.3, cadeira[(i / 2) % 3], { semArred: true }); }
       Q.caixa(comp, 1.2, 0.25, 0, 0.6, -0.15, K.pintado(0x1f2937), { semArred: true });   /* muro do fosso com placas */
       Q.caixa(comp * 0.96, 0.9, 0.02, 0, 0.75, -0.29, K.textura('placasPub315', (g, w, h) => { const cores = ['#0ea5e9', '#f97316', '#22c55e', '#a855f7', '#eab308']; for (let i = 0; i < 10; i++) { g.fillStyle = cores[i % 5]; g.fillRect(i * w / 10, 0, w / 10, h); g.fillStyle = '#fff'; g.font = 'bold ' + Math.round(h * 0.4) + 'px sans-serif'; g.textAlign = 'center'; g.fillText(['ÁGUA VIVA', 'BOLA 10', 'CAMPO VERDE', 'GOL+', 'TORCIDA'][i % 5], (i + 0.5) * w / 10, h * 0.65); } }, 1024, 64), { semArred: true });
-      if (s.cobertura) { Q.caixa(comp, 0.3, nF * 0.8 * 0.75, 0, 1.2 + nF * 0.4 + 6, nF * 0.8 * 0.55, K.metal(0xd1d5db, 0.35), { semArred: true }); for (let x = -comp / 2 + 5; x < comp / 2; x += 15) Q.cil(0.3, 0.3, 1.2 + nF * 0.4 + 6, x, (1.2 + nF * 0.4 + 6) / 2, nF * 0.8 + 0.5, K.metal(0x9ca3af, 0.35), { seg: 10 }); }
+      if (s.cobertura) { Q.caixa(comp, 0.3, nF * 0.8 * 0.825 + 1, 0, 1.2 + nF * 0.4 + 6, nF * 0.8 * 0.5875 + 0.5, K.metal(0xd1d5db, 0.35), { semArred: true });   /* [378ª] até os pilares (parava 1,5 m antes deles) */ for (let x = -comp / 2 + 5; x < comp / 2; x += 15) Q.cil(0.3, 0.3, 1.2 + nF * 0.4 + 6, x, (1.2 + nF * 0.4 + 6) / 2, nF * 0.8 + 0.5, K.metal(0x9ca3af, 0.35), { seg: 10 }); }
     });
     lado(L + 10, 0, W / 2 + recuo, 0); lado(L + 10, 0, -(W / 2 + recuo), Math.PI); lado(W + 4, L / 2 + recuo, 0, -Math.PI / 2); if (!s.ferradura) lado(W + 4, -(L / 2 + recuo), 0, Math.PI / 2);   /* [316ª] ferradura: aberto atrás de um gol */
     if (s.cobertaTotal) {
@@ -428,6 +432,7 @@
       const ext = nF * 0.8 + recuo + 2, yR = 1.2 + nF * 0.4 + 9, mt = K.metal(0xd1d5db, 0.35), hx = L / 2 + ext, hz = W / 2 + ext, oL = L * 0.35, oW = W * 0.3;
       P.caixa(2 * hx, 0.5, hz - oW, 0, yR, (hz + oW) / 2, mt, { semArred: true }); P.caixa(2 * hx, 0.5, hz - oW, 0, yR, -(hz + oW) / 2, mt, { semArred: true });
       P.caixa(hx - oL, 0.5, 2 * oW, (hx + oL) / 2, yR, 0, mt, { semArred: true }); P.caixa(hx - oL, 0.5, 2 * oW, -(hx + oL) / 2, yR, 0, mt, { semArred: true });
+      { const pil = K.metal(0x9ca3af, 0.35), xs = hx - 1, zs = hz - 1; for (let i = 0; i <= 8; i++) [1, -1].forEach((k) => P.cil(0.45, 0.45, yR, -xs + i * xs / 4, yR / 2, k * zs, pil, { seg: 10 })); for (let i = 1; i < 6; i++) [1, -1].forEach((k) => P.cil(0.45, 0.45, yR, k * xs, yR / 2, -zs + i * zs / 3, pil, { seg: 10 })); }   /* [378ª] pilares da cobertura (ela pairava sobre as arquibancadas) */
       for (let i = -2; i <= 2; i++) [1, -1].forEach((k) => P.caixa(0.6, 1.8, hz - oW - 1, i * oL / 2, yR + 1.1, k * (hz + oW + 1) / 2, K.metal(0x9ca3af, 0.35), { semArred: true }));   /* treliças (fora do vão) */
       [1, -1].forEach((k) => P.caixa(2 * hx - 4, 0.3, 0.5, 0, yR + 0.4, k * (oW + 0.6), K.metal(0x64748b, 0.4), { semArred: true }));   /* trilhos */
       if (!c.stub) {
@@ -448,7 +453,7 @@
       P.sub(x, hT, z, { ry: Math.atan2(-x, -z) }, (Q) => { Q.caixa(6, 4, 0.6, 0, 1.5, 0, K.pintado(0x374151)); for (let i = 0; i < 12; i++) Q.caixa(0.8, 0.8, 0.1, -2.4 + (i % 6) * 0.95, 0.5 + Math.floor(i / 6) * 1.9, 0.33, K.emissor(0xfffbeb, 2.2), { semArred: true }); });
     });
     /* placar eletrônico atrás de um gol */
-    P.sub(-(L / 2 + recuo + nF * 0.8 + 1), 1.2 + nF * 0.4 + 2, 0, { ry: Math.PI / 2 }, (Q) => { Q.caixa(18, 8, 0.6, 0, 4, 0, K.pintado(0x111827)); Q.caixa(17, 7, 0.05, 0, 4, 0.31, K.textura('placar315', (g, w, h) => { g.fillStyle = '#020617'; g.fillRect(0, 0, w, h); g.fillStyle = '#facc15'; g.font = 'bold ' + Math.round(h * 0.3) + 'px monospace'; g.textAlign = 'center'; g.fillText('CASA 0 × 0 VISITANTE', w / 2, h * 0.45); g.fillStyle = '#e2e8f0'; g.font = Math.round(h * 0.2) + 'px monospace'; g.fillText("1º TEMPO  00:00", w / 2, h * 0.8); }, 512, 200, { emissive: 0xffffff, emissiveIntensity: 0.5 })); });
+    P.sub(-(L / 2 + recuo + nF * 0.8 + 1), 1.2 + nF * 0.4 + 2, 0, { ry: Math.PI / 2 }, (Q) => { Q.caixa(18, 8, 0.6, 0, 4, 0, K.pintado(0x111827)); [-6.5, 6.5].forEach((x) => Q.caixa(0.7, 3.2 + nF * 0.4 + 6, 0.7, x, 3 - (3.2 + nF * 0.4) / 2, -0.6, K.metal(0x64748b, 0.4))); /* [378ª] as duas colunas do placar */ Q.caixa(17, 7, 0.05, 0, 4, 0.31, K.textura('placar315', (g, w, h) => { g.fillStyle = '#020617'; g.fillRect(0, 0, w, h); g.fillStyle = '#facc15'; g.font = 'bold ' + Math.round(h * 0.3) + 'px monospace'; g.textAlign = 'center'; g.fillText('CASA 0 × 0 VISITANTE', w / 2, h * 0.45); g.fillStyle = '#e2e8f0'; g.font = Math.round(h * 0.2) + 'px monospace'; g.fillText("1º TEMPO  00:00", w / 2, h * 0.8); }, 512, 200, { emissive: 0xffffff, emissiveIntensity: 0.5 })); });
   }
   /* ═════════════════ [317ª] ESTÁDIOS ICÔNICOS (prompt "1 prompt-IA estádio de futebol e otimização") ═════════════════
      "Estádios de Futebol (Maracanã, Wembley, San Siro) ... fidelidade máxima para visualização em primeiríssimo plano (close-up), mas devem
@@ -575,6 +580,8 @@
       P.add(anelForma(T, { forma: 'pista', Lr, r0: 82, r1: 84 }, 22.4), conc, 0, 0, 0); aneis.push({ forma: 'pista', Lr, r0: 82, r1: 84, y: 22.4 });
       arquibancada317(P, c, t3, 23, 14, aneis, [0xb91c1c]);
       P.add(anelForma(T, { forma: 'pista', Lr, r0: 104, r1: 106 }, 46), K.vidro(0xcbd5e1, 0.55), 0, 0, 0);   /* fachada envidraçada */
+      /* [378ª] "partes voando": a cobertura começava 6 m acima da fachada, sem nada entre as duas; agora 40 colunas a sustentam */
+      { const cl = K.metal(0xcbd5e1, 0.4), pt = []; for (let i = 0; i <= 7; i++) [-1, 1].forEach((s) => pt.push([-Lr / 2 + i * Lr / 7, s * 105])); for (let i = 1; i <= 12; i++) { const a = -Math.PI / 2 + i * Math.PI / 13; [-1, 1].forEach((s) => pt.push([s * (Lr / 2 + Math.cos(a) * 105), Math.sin(a) * 105])); } pt.forEach(([x, z]) => P.cil(0.45, 0.45, 6.2, x, 49, z, cl, { seg: 6 })); }
       /* [318ª] cobertura PARCIALMENTE recolhível (como a de Wembley: painéis que correm sobre trilhos para os lados sul, leste e oeste, para o
          sol chegar ao gramado; o lado norte, sob o arco, é fixo). Fixo: o anel externo (r 84–107) + a faixa interna norte (reta e 45° de cada
          ponta). Móvel: a faixa interna r 62–84 do lado sul (5 painéis retos) e das pontas (5 setores em cada) — recolhidos, sobem e correm 22 m
@@ -624,12 +631,12 @@
       const pos = [], voltas = 5, nS = voltas * 40, hR = Math.min(H - 6, 40);
       for (let i = 0; i < nS; i++) { const a0 = i / 40 * TAU, a1b = (i + 1) / 40 * TAU, y0 = i / nS * hR + 0.4, y1 = (i + 1) / nS * hR + 0.4, p = (rr, a, y) => [tw.x + Math.cos(a) * rr, y, tw.z + Math.sin(a) * rr]; const A = p(r, a0, y0), B = p(r + 2.6, a0, y0), C = p(r + 2.6, a1b, y1), D = p(r, a1b, y1); pos.push(...A, ...C, ...B, ...A, ...D, ...C, ...A, ...B, ...C, ...A, ...C, ...D); }
       const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2)); g.computeVertexNormals(); P.add(g, conc, 0, 0, 0);
-      const hp = []; for (let i = 0; i <= nS; i += 2) { const a = i / 40 * TAU; hp.push([tw.x + Math.cos(a) * (r + 2.6), i / nS * hR + 1.4, tw.z + Math.sin(a) * (r + 2.6)]); } P.tubo(hp, 0.05, aco, { curvo: true, seg: 4 });
+      const hp = []; for (let i = 0; i <= nS; i += 4) { const a = i / 40 * TAU, X = tw.x + Math.cos(a) * (r + 2.6), Z = tw.z + Math.sin(a) * (r + 2.6), Y = i / nS * hR; hp.push([X, Y + 1.4, Z]); if (i % 8 === 0) P.caixa(0.07, 1.5, 0.07, X, Y + 0.68, Z, aco, { semArred: true }); } P.tubo(hp, 0.05, aco, { seg: 4 });   /* [378ª] corrimão com montantes (pairava 1 m acima da rampa) e com 1/4 dos triângulos */
     });
     /* vigas vermelhas: 2 longitudinais (entre as torres dos cantos) e 2 transversais, treliças-caixão de 6 m; cobertura translúcida */
     const yV = 62, viga = (x0, z0, x1, z1) => { const Lv = Math.hypot(x1 - x0, z1 - z0), ry = -Math.atan2(z1 - z0, x1 - x0); P.caixa(Lv, 0.6, 6, (x0 + x1) / 2, yV + 2.7, (z0 + z1) / 2, vermelho, { ry, semArred: true }); P.caixa(Lv, 0.6, 6, (x0 + x1) / 2, yV - 2.7, (z0 + z1) / 2, vermelho, { ry, semArred: true }); for (let i = 0; i <= Math.round(Lv / 6); i++) { const t = i / Math.round(Lv / 6), x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t; P.caixa(0.5, 5.4, 6, x, yV, z, vermelho, { ry, semArred: true }); } };
     viga(-120, -102, 120, -102); viga(-120, 102, 120, 102); viga(-120, -102, -120, 102); viga(120, -102, 120, 102);
-    P.add(anelForma(T, { forma: 'ret', w0: 66, d0: 48, w1: 118, d1: 100, rc: 14 }, 0.3), K.vidro(0xe2e8f0, 0.35), 0, yV - 4, 0);   /* cobertura translúcida (policarbonato) */
+    P.add(anelForma(T, { forma: 'ret', w0: 66, d0: 48, w1: 118, d1: 100, rc: 14 }, 0.3), K.vidro(0xe2e8f0, 0.35), 0, yV - 3.3, 0);   /* cobertura translúcida (policarbonato) */
     ANEIS317.san_siro = aneis;
   }
   CC.reg('estadio-futebol', { rotulo: 'Estádio / campo de futebol (estádio, olímpico, ferradura, arena, oval com membrana, com arco, com torres, campo oficial, society)', icone: '🏟️', cat: 'cidade', naoApoio: false,
@@ -674,7 +681,7 @@
     }
     let _t = 0; const vistos = new Map();   /* id → { g, paineis } */
     function quadro(dt, view) {
-      const eng = view && view._engine; if (!eng || !eng._group) return;
+      const eng = view && view._engine; if (!eng || !eng._group || (window.Desempenho && Desempenho.semTipo && Desempenho.semTipo(view._map, 'estadio-futebol'))) return;
       _t -= dt; if (_t <= 0) {   /* a cada 1 s: estádios com cobertura móvel na cena */
         _t = 1; vistos.clear();
         eng._group.children.forEach((g) => { if (!g.userData || g.userData.odTipo !== 'estadio-futebol') return; if (!g.userData._cob318) { const ps = []; g.traverse((x) => { if (x.userData && x.userData.cob318) ps.push(x); }); g.userData._cob318 = ps; } if (g.userData._cob318.length) vistos.set(g.userData.odObjId, { g, ps: g.userData._cob318 }); });

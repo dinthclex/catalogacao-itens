@@ -206,10 +206,15 @@
     let mad = luxo ? K.madeira(0x4a2412) : K.madeira(c.cor || 0x7a3e1f); if (S.brilho) mad = brilhoDe(T, mad);
     const lat = K.metal(0xb8933f, 0.32), latV = K.pintado(0xc9a24d), aco = K.metal(0xc9ced6, 0.22), acoV = K.pintado(0xaab2bd), veludo = K.tecido(0x8b1e3f), vid = K.vidro(0xeaf6ff, 0.18), esp = K.plastico(0xd6e2ee, 0.06),   /* espelho: claro e liso (sem mapa de ambiente, metal puro sairia escuro) */ rosa = K.plastico(0xf7b6cf, 0.45), pele = K.plastico(0xf3d2bd, 0.5), chumbo = K.plastico(0x55595f, 0.6), ferroB = K.pintado(luxo ? 0x8a7a55 : 0x9a8a5a), preto = K.plastico(0x111111, 0.5);
     const rB = S.bordas ? { r: 0.0032 } : {}, ex = S.ex, yb = S.base ? 0.012 : 0;
-    CC.escalado(P, c, CX.W, CX.H, CX.D, (Q0) => {
+    /* [378ª] "verificar se estão funcionando": a chave de dar corda, embaixo da caixa, passa 1,8 cm do fundo; sem pés ela atravessava a mesa. Com a chave
+       embaixo a caixa fica sobre 4 pés torneados de 1,9 cm (na manivela lateral não precisa); no estilo de luxo os pés de bola agora encostam na mesa. */
+    const hPe = S.corda === 'chave' ? 0.0188 : luxo ? 0.0069 : 0;
+    CC.escalado(P, c, CX.W, CX.H, CX.D, (Qp) => {
+      if (S.corda === 'chave') [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => { Qp.cil(0.0062, 0.0082, hPe, sx * (CX.W / 2 - 0.012), hPe / 2, sz * (CX.D / 2 - 0.012), mad, { seg: 14 }); });
+      Qp.sub(0, hPe, 0, {}, (Q0) => {
       /* base saliente (moldura) e pés */
       if (S.base) { Q0.caixa(CX.W + 0.014, 0.008, CX.D + 0.014, 0, 0.004, 0, mad, S.bordas ? { r: 0.003 } : {}); Q0.caixa(CX.W + 0.007, 0.006, CX.D + 0.007, 0, 0.011, 0, mad, S.bordas ? { r: 0.0025 } : {}); }
-      if (luxo) [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => Q0.esfera(0.007, sx * (CX.W / 2 - 0.004), -0.002, sz * (CX.D / 2 - 0.004), mad, { sy: 0.7 }));
+      if (luxo && S.corda !== 'chave') [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => Q0.esfera(0.007, sx * (CX.W / 2 - 0.004), -0.002, sz * (CX.D / 2 - 0.004), mad, { sy: 0.7 }));
       Q0.sub(0, yb, 0, {}, (Q) => {
         const e = 0.008, hC = 0.088;
         /* caixa: fundo e paredes (bordas curvas = quinas arredondadas) */
@@ -310,7 +315,9 @@
           if (S.met === 'eixo') S2.cil(0.0012, 0.0012, 0.008, 0, -0.002, 0, aco, { seg: 8 });
         });
         /* TAMPA (dobradiça atrás): retangular, de baú (abaulada) ou chanfrada; marchetaria no luxo; espelho por dentro (opcional); aldraba da fechadura */
+        [-1, 1].forEach((k) => Q.caixa(0.018, 0.014, 0.0016, k * CX.W * 0.3, hC + 0.002, -CX.D / 2 - 0.0008, lat, { semArred: true }));   /* [378ª] dobradiças (a tampa aberta ficava solta atrás da caixa) */
         Q.sub(0, hC + 0.006 + ex * 0.08, -CX.D / 2, { parte: 'tampa' }, (S2) => {
+          [-1, 1].forEach((k) => S2.cilDeitado(0.0022, 0.016, 'x', k * CX.W * 0.3, 0.0005, -0.001, lat, { seg: 8 }));
           const tw = CX.W + 0.004, td = CX.D + 0.004, mTopo = luxo ? (S.brilho ? brilhoDe(T, texMarchetaria(K)) : texMarchetaria(K)) : mad;
           if (S.formato === 'bau') { const g = new T.CylinderGeometry(td / 2, td / 2, tw, 32, 1, false, 0, PI); g.rotateZ(PI / 2); S2.add(g, mad, 0, 0.008, CX.D / 2, { sy: 0.42 }); S2.caixa(tw, 0.008, td, 0, 0.004, CX.D / 2, mad, S.bordas ? { r: 0.003 } : {}); if (luxo) S2.caixa(tw * 0.5, 0.0012, td * 0.3, 0, 0.008 + td * 0.21 - 0.0004, CX.D / 2, mTopo); }
           else if (S.formato === 'chanfrada') { const g = new T.CylinderGeometry(Math.SQRT1_2 * 0.62, Math.SQRT1_2, 1, 4, 1); g.rotateY(PI / 4); g.translate(0, 0.5, 0); S2.add(g, mad, 0, 0.008, CX.D / 2, { sx: tw, sy: 0.016, sz: td }); S2.caixa(tw, 0.008, td, 0, 0.004, CX.D / 2, mad, S.bordas ? { r: 0.003 } : {}); S2.caixa(tw * 0.62, 0.0012, td * 0.62, 0, 0.0246, CX.D / 2, mTopo); }
@@ -319,6 +326,7 @@
           if (S.fechadura) { S2.caixa(0.012, 0.022, 0.0018, 0, -0.008, CX.D + 0.0028, lat, { r: 0.0015 }); S2.caixa(0.005, 0.006, 0.0022, 0, -0.016, CX.D + 0.0032, preto); }
           if (luxo) [-1, 1].forEach((s) => S2.caixa(0.016, 0.0015, 0.012, s * 0.06, 0.002, 0.004, lat));   /* dobradiças de latão */
         });
+      });
       });
     });
   }
@@ -505,7 +513,7 @@
     const s = k || 1, preto = K.plastico(0x111827, 0.5), opc = eixo === 'y' ? {} : { rz: PI / 2 };
     Q.caixa(0.04 * s, 0.02 * s, 0.022 * s, x, y, z, preto, opc); Q.caixa(0.054 * s, 0.003 * s, 0.022 * s, x, y + (eixo === 'y' ? 0.006 * s : 0), z, preto, opc);
     Q.cil(0.004 * s, 0.004 * s, 0.03 * s, x, y, z, K.metal(0x9ca3af, 0.3), Object.assign({ seg: 8 }, eixo === 'y' ? {} : { rz: PI / 2 }));
-    Q.tubo([[x, y - 0.008 * s, z - 0.01 * s], [x - (x < 0 ? -0.02 : 0.02) * s, y - 0.05 * s, z - 0.02 * s]], 0.0015 * s, K.plastico(0xdc2626, 0.5));   /* fio — [329ª] sai sempre para o lado de DENTRO (no servo do cotovelo direito ele furava a manga) */
+    Q.tubo([[x, y - 0.008 * s, z - 0.01 * s], [x - (x < 0 ? -0.02 : 0.02) * s, y - 0.05 * s, z - 0.02 * s]], 0.0015 * s, K.plastico(0xdc2626, 0.5), { cabo: 1 });   /* fio — [329ª] sai sempre para o lado de DENTRO (no servo do cotovelo direito ele furava a manga) */
   }
   /** chifre + suporte em U do servo — vai na peça que se move (gira com ela) */
   function servoChifre(Q, K, eixo, k) {
@@ -538,7 +546,7 @@
     Q.caixa(0.26, 0.05, 0.12, 0, 0.95, 0, alu, { semArred: true }); Q.cil(0.018, 0.018, 0.56, 0, 1.2, -0.04, alu);
     for (let i = 0; i < 4; i++) Q.toro(0.1 + (i === 2 ? 0.008 : 0), 0.006, 0, 1.08 + i * 0.09, -0.01, alu, { rx: PI / 2, sx: 1.2, sy: 0.62, seg: 20 });   /* costelas (achatadas: cabem na camisa) */
     Q.caixa(0.36, 0.035, 0.05, 0, 1.42, 0, alu, { semArred: true });
-    for (let i = -2; i <= 2; i++) Q.tubo([[i * 0.012, 0.98, -0.07], [i * 0.012, 1.3, -0.075], [i * 0.006, 1.47, -0.03]], 0.0025, cabo, { curvo: true });
+    for (let i = -2; i <= 2; i++) Q.tubo([[i * 0.012, 0.98, -0.07], [i * 0.012, 1.3, -0.075], [i * 0.006, 1.47, -0.03]], 0.0025, cabo, { cabo: 1, curvo: true });
     if (servo) Q.caixa(0.09, 0.06, 0.01, 0, 1.2, -0.075, K.plastico(0x166534, 0.4));   /* placa de controle dos servos */
     else { Q.caixa(0.11, 0.06, 0.045, 0, 1.18, -0.07, K.pintado(tipo === 'hidraulico' ? 0x9a3412 : 0x1d4ed8)); for (let i = 0; i < 4; i++) Q.cil(0.005, 0.005, 0.02, -0.04 + i * 0.027, 1.215, -0.07, K.metal(0xd4a84b, 0.3), { seg: 8 }); }   /* bloco de válvulas */
     Q.torno([[0.15, 0.86], [0.168, 0.92], [0.162, 1.0], [0.15, 1.1], [0.166, 1.22], [0.186, 1.33], [0.192, 1.4], [0.165, 1.46], [0.08, 1.5], [0.05, 1.51]], 0, 0, 0, roupa, { seg: 28, sz: 0.62 });
@@ -598,7 +606,7 @@
         if (mon) [-1, 1].forEach((s) => H.add(new T.ConeGeometry(0.026, 0.13, 10), K.plastico(0xe7e5e4, 0.5), s * 0.07, 0.25, -0.01, { rz: -s * 0.45 }));
         H.caixa(0.05, 0.008, 0.012, 0, 0.068, 0.095, labio);   /* lábio de cima */
         H.caixa(0.06, 0.018, 0.02, 0, 0.055, 0.08, K.plastico(0x2b0b0b, 0.8));   /* boca (fundo escuro) */
-        H.caixa(0.004, 0.03, 0.006, 0.012, 0.12, -0.04, cabo); H.tubo([[0.012, 0.135, -0.04], [0.03, 0.16, 0.06]], 0.0018, cabo);   /* cabo da sobrancelha */
+        H.caixa(0.004, 0.03, 0.006, 0.012, 0.12, -0.04, cabo); H.tubo([[0.012, 0.135, -0.04], [0.03, 0.16, 0.06]], 0.0018, cabo, { cabo: 1 });   /* cabo da sobrancelha */
         /* [328ª] pálpebras de verdade (piscam), com o servo e a haste de comando; servos dos olhos e da mandíbula presos no crânio */
         H.sub(0, 0.132, 0.093, { parte: 'palpebras' }, (Pp) => { [-1, 1].forEach((s) => Pp.esfera(0.0192, s * 0.035, 0, 0, pele, { thetaL: PI * 0.42, seg: 16, segV: 6, rx: -0.15 })); Pp.cil(0.0012, 0.0012, 0.072, 0, 0.0, -0.012, cabo, { rz: PI / 2, seg: 6 }); });
         servoCorpo(H, K, 0.0, 0.17, 0.03, 'x', 0.5); servoCorpo(H, K, 0.045, 0.12, 0.03, 'y', 0.5); servoCorpo(H, K, 0.0, 0.085, -0.03, 'x', 0.6);
@@ -626,14 +634,16 @@
     Q.tubo([[0, 1.18, -0.85], [0, 1.26, 0], [0, 1.34, 0.5]], 0.04, alu, { curvo: true }); /* [329ª] a última costela (no peito, onde a pele afina) é menor: saía por baixo */ for (let i = 0; i < 6; i++) Q.toro(0.26 - Math.abs(i - 2.5) * 0.03 - (i === 5 ? 0.045 : 0), 0.012, 0, 1.22 + i * 0.015, -0.55 + i * 0.2, alu, { seg: 18 });
     Q.torno([[0.12, -0.82], [0.3, -0.58], [0.41, -0.25], [0.44, 0.05], [0.39, 0.35], [0.28, 0.55], [0.18, 0.64]], 0, 1.24, -0.12, pele, { rx: PI / 2, sx: 0.78, seg: 28 });
     Q.esfera(0.34, 0, 1.08, -0.05, ventre, { sx: 0.6, sy: 0.4, sz: 1.5 });
-    for (let i = 0; i < 9; i++) Q.add(new T.ConeGeometry(0.025, 0.08, 6), pele, 0, 1.6 - Math.abs(i - 4) * 0.03, -0.7 + i * 0.15, {});   /* cristas do dorso */
+    /* cristas do dorso — [378ª] seguem o perfil do tronco (ficavam enterradas na pele: só duas apareciam) */
+    const pfD = [[-0.82, 0.12], [-0.58, 0.3], [-0.25, 0.41], [0.05, 0.44], [0.35, 0.39], [0.55, 0.28], [0.64, 0.18]], rD = (v) => { let i = 1; while (i < pfD.length - 1 && pfD[i][0] < v) i++; const a = pfD[i - 1], b = pfD[i]; return a[1] + (b[1] - a[1]) * Math.max(0, Math.min(1, (v - a[0]) / (b[0] - a[0]))); };
+    for (let i = 0; i < 9; i++) { const z = -0.72 + i * 0.15; Q.add(new T.ConeGeometry(0.03, 0.1, 6), pele, 0, 1.24 + rD(z + 0.12) + 0.03, z, {}); }
     if (servo) servoCorpo(Q, K, 0, 1.35, 0.45, 'x', k); else Q.caixa(0.14, 0.08, 0.1, 0, 1.16, 0.05, K.pintado(tipo === 'hidraulico' ? 0x9a3412 : 0x1d4ed8));   /* bloco de válvulas */
     /* cauda em dois segmentos (balança em y) */
     if (servo) servoCorpo(Q, K, 0, 1.22, -0.82, 'y', k);
     Q.sub(0, 1.2, -0.85, { parte: 'cauda' }, (S) => {
       S.esfera(0.05, 0, 0, 0, junta); if (servo) servoChifre(S, K, 'y', k);
       S.tubo([[0, 0, 0], [0, -0.03, -0.3], [0, -0.06, -0.55]], 0.03, alu, { curvo: true }); S.torno([[0.07, -0.6], [0.14, -0.35], [0.2, -0.05], [0.21, 0.02]], 0, 0, 0, pele, { rx: PI / 2, sx: 0.85, seg: 20 });
-      S.tubo([[0.02, 0.02, 0], [0.02, -0.02, -0.5]], 0.004, cabo);
+      S.tubo([[0.02, 0.02, 0], [0.02, -0.02, -0.5]], 0.004, cabo, { cabo: 1 });
       S.sub(0, -0.06, -0.55, { parte: 'cauda2' }, (S2) => { S2.esfera(0.035, 0, 0, 0, junta); S2.tubo([[0, 0, 0], [0, -0.01, -0.4], [0, -0.012, -0.6]], 0.018, alu, { curvo: true }); /* [329ª] a viga da ponta da cauda segue o eixo da pele (antes descia e furava a pele por baixo) */ S2.torno([[0.01, -0.72], [0.04, -0.5], [0.07, -0.2], [0.075, 0.02]], 0, 0, 0, pele, { rx: PI / 2, sx: 0.85, seg: 16 }); });
     });
     /* pescoço (sobe/desce em x) → cabeça (inclina) → mandíbula */
@@ -652,7 +662,7 @@
         H.esfera(0.19, 0, 0.06, 0.2, pele, { sz: 1.75, sy: 0.72, seg: 28 }); H.esfera(0.12, 0, 0.13, 0.08, pele, { sx: 1.2, sy: 0.7 });   /* focinho e testa */
         [-1, 1].forEach((s) => { H.esfera(0.035, s * 0.13, 0.11, 0.16, olho); H.esfera(0.016, s * 0.158, 0.11, 0.17, pupila, { sz: 0.5, sy: 1.6 }); H.caixa(0.06, 0.02, 0.05, s * 0.12, 0.15, 0.17, pele, { rz: s * 0.4 }); H.esfera(0.012, s * 0.04, 0.1, 0.5, K.plastico(0x111111, 0.6)); });
         for (let i = 0; i < 8; i++) [-1, 1].forEach((s) => H.add(new T.ConeGeometry(0.012, 0.045, 6), dente, s * (0.11 - i * 0.008), -0.01, 0.12 + i * 0.045, { rx: PI }));
-        H.tubo([[0, 0.05, -0.02], [0, 0.0, 0.2]], 0.004, cabo);
+        H.tubo([[0, 0.05, -0.02], [0, 0.0, 0.2]], 0.004, cabo, { cabo: 1 });
         H.sub(0, -0.04, 0.06, { parte: 'mandibula' }, (Mj) => {
           Mj.caixa(0.06, 0.03, 0.4, 0, -0.01, 0.17, alu); Mj.esfera(0.16, 0, -0.035, 0.2, pele, { sz: 1.85, sy: 0.38, seg: 24 }); Mj.esfera(0.1, 0, -0.01, 0.18, K.plastico(0x9f1239, 0.6), { sz: 2.0, sy: 0.25 });   /* língua */
           for (let i = 0; i < 7; i++) [-1, 1].forEach((s) => Mj.add(new T.ConeGeometry(0.011, 0.04, 6), dente, s * (0.1 - i * 0.008), 0.02, 0.12 + i * 0.045, {}));
@@ -819,6 +829,8 @@
   };
   function palhaco(P, c, S0) {
     const { K, T } = c, aug = (c.obj && c.obj.modelo) !== 'branco';
+    /* [378ª] corpo de pele única com ossos (js/objetos/gente-378.js): faz malabarismo, reverência, ri, tropeça. O modelo de cones e cilindros fica só para o desenho em linhas */
+    const G8 = window.Gente378 && Gente378.montar(P, c, aug ? 'augusto' : 'branco', c.H || S0.h); if (G8) { const o = G8.A.bn.o, pt = (n, q) => { if (q) q.userData.parte = n; }; pt('cabeca', o.cabeca); pt('braco_d', o.ombroD); pt('pupila_e', o.olhoE); pt('pupila_d', o.olhoD); const nz = new T.Object3D(); nz.position.set(0, 0.071, 0.113); nz.userData.parte = 'nariz'; o.cabeca.add(nz); c._gente378 = G8; const cores = [0xdc2626, 0xf7c81e, 0x2563eb]; G8.bolas = cores.map((q) => { const b = new T.Mesh(palhaco.gb || (palhaco.gb = new T.SphereGeometry(0.034, 12, 9)), K.plastico(q, 0.35)); b.visible = false; b.userData.semAssar = true; b.raycast = () => {}; G8.g.add(b); return b; }); return; }
     const xad = texXadrez(K, 'xadrez326', '#2563eb', '#facc15', 8), lis = texListras(K, 'listras326', ['#dc2626', '#f8fafc'], 8, false), losango = K.textura('cetim326', (g, w, h) => { g.fillStyle = '#f8fafc'; g.fillRect(0, 0, w, h); g.fillStyle = '#e2e8f0'; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const x = i * w / 4 + w / 8, y = j * h / 4 + h / 8; g.beginPath(); g.moveTo(x, y - h / 8); g.lineTo(x + w / 8, y); g.lineTo(x, y + h / 8); g.lineTo(x - w / 8, y); g.fill(); } g.fillStyle = '#cbd5e1'; for (let i = 0; i < 16; i++) { g.beginPath(); g.arc((i % 4) * w / 4, Math.floor(i / 4) * h / 4, 3, 0, TAU); g.fill(); } }, 256, 256, { roughness: 0.25, metalness: 0.15 });
     const pele = K.plastico(aug ? 0xf1c27d : 0xfafafa, 0.55), branco = K.plastico(0xfafafa, 0.5), verm = K.plastico(0xc81e1e, 0.45), preto = K.plastico(0x111111, 0.4), nariz = K.brilho(0xd40f0f);
     CC.escalado(P, c, S0.w, S0.h, S0.d, (Q) => {
@@ -847,13 +859,26 @@
     });
   }
   function prepPalhaco(g, c) {
-    const rt = novoRT(g, c, 'palhaco'), o = c.obj || {};
+    const rt = novoRT(g, c, 'palhaco'), o = c.obj || {}; rt.gente = c._gente378 || null;
     rt.aug = o.modelo !== 'branco'; rt.ligado = o.palhacoLigado !== false;
     rt.base = {}; ['cabeca', 'braco_d', 'pupila_d', 'pupila_e'].forEach((k) => { if (rt.P[k]) rt.base[k] = { p: rt.P[k].position.clone(), r: rt.P[k].rotation.clone() }; });
     rt.baseG = { r: g.rotation.clone() };
     TICK.palhaco(rt, 0);
   }
+  /** [378ª] rotina do palhaço: intercala números (malabares, aceno, reverência, riso, tropeço) com pausas em que olha para quem está perto */
+  const NUM = { augusto: ['acenar', 'malabares', 'rir', 'tropeco', 'cocar', 'reverencia'], branco: ['reverencia', 'malabares', 'acenar', 'alto', 'relogio'] }, DUR = { malabares: 9, acenar: 2.6, rir: 3, tropeco: 1.3, cocar: 2.6, reverencia: 3, alto: 3.2, relogio: 2.8, susto: 1.1, parado: 2.4 };
+  function numero(rt, est) { rt.S378 = { est, t: 0, dur: DUR[est] || 2.5, vez: ((rt.S378 && rt.S378.vez) || 0) + (est === 'parado' ? 0 : 1) }; }
+  function vidaPalhaco(rt, dt, E) {
+    const { g, A, bolas } = rt.gente, T = rt.T, cam = E && (E.camera3 || E.camera), S = rt.S378 || (numero(rt, 'parado'), rt.S378), V = rt._v378 || (rt._v378 = new T.Vector3()), W = rt._w378 || (rt._w378 = new T.Vector3()); let d = 5;
+    if (cam) { g.updateWorldMatrix(true, false); g.getWorldPosition(W); d = cam.getWorldPosition(V).distanceTo(W); g.worldToLocal(V); A.olhar = d < 9 ? [V.x, V.y, V.z] : null; }
+    const r = Gente378.ritmo(A, d, dt); if (!r) return; S.t += r; if (!rt.ligado && !/susto/.test(S.est)) { if (S.est !== 'parado') numero(rt, 'parado'); } else if (S.t > S.dur) { const L = NUM[rt.aug ? 'augusto' : 'branco']; numero(rt, S.est !== 'parado' ? 'parado' : L[S.vez % L.length]); }
+    const s = rt.S378, per = 0.95; if (s.est === 'malabares') A.olhar = null; A.quadro(r, { est: s.est, t: s.t, dur: s.dur, per, abre: rt.aug ? 0.118 : 0.09, boca: s.est === 'rir' ? 0.5 + 0.5 * Math.abs(Math.sin(s.t * 8.5)) : s.est === 'susto' ? 0.9 : 0.12 });
+    /* cascata de 3 bolas: cada uma sai de uma mão, sobe em arco e cai na outra; as mãos vêm dos ossos */
+    const on = s.est === 'malabares'; bolas.forEach((b, i) => { b.visible = on; if (!on) return; const ciclo = per * 1.5, voo = ciclo - per * 0.42, u = s.t / ciclo + i / 3, n = Math.floor(u), q = (u - n) * ciclo, a = (n + i) % 2 ? 'E' : 'D', z = a === 'E' ? 'D' : 'E', sa = a === 'E' ? 1 : -1, ma = A.ps.ponto('mao' + a, -sa * 0.03, -0.06, 0.035, V), mb = A.ps.ponto('mao' + z, sa * 0.03, -0.06, 0.035, W); const k = Math.max(0, (q - per * 0.42) / voo), h = 0.44 * 4 * k * (1 - k); b.position.set(ma.x + (mb.x - ma.x) * k, ma.y + (mb.y - ma.y) * k + h + 0.03, ma.z + (mb.z - ma.z) * k + 0.02); });
+  }
+  function buzina(o) { try { UnifiedAudioManager.tocarEm(o.id, (ctx, ds) => { [0, 0.17].forEach((t0, i) => { const t = ctx.currentTime + t0, w = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain(); w.type = 'sawtooth'; w.frequency.setValueAtTime(i ? 285 : 350, t); w.frequency.linearRampToValueAtTime(i ? 245 : 330, t + 0.14); f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = 1.4; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.5, t + 0.015); g.gain.exponentialRampToValueAtTime(0.001, t + (i ? 0.3 : 0.15)); w.connect(f).connect(g).connect(ds); w.start(t); w.stop(t + 0.32); }); return 0.6; }, { cat: 'personagens', rotulo: 'buzina do nariz' }); } catch (e) { /* sem som */ } }
   TICK.palhaco = (rt, dt, E) => {
+    if (rt.gente) { vidaPalhaco(rt, dt, E); return; }
     const P = rt.P, B = rt.base, t = rt.t, on = rt.ligado;
     if (P.cabeca && B.cabeca) { P.cabeca.rotation.z = B.cabeca.r.z + (on ? Math.sin(t * (rt.aug ? 2.1 : 1.2)) * (rt.aug ? 0.16 : 0.07) : 0); P.cabeca.rotation.x = B.cabeca.r.x + (on && !rt.aug ? Math.max(0, Math.sin(t * 0.5)) * 0.18 : 0); }
     if (P.braco_d && B.braco_d) P.braco_d.rotation.z = B.braco_d.r.z + (on ? -2.3 + Math.sin(t * 5) * 0.35 : 0);
@@ -916,6 +941,8 @@
   (function interacao() {
     const I = window.Interacao; if (!I || !I.registrar) { setTimeout(interacao, 600); return; } if (I._brinq326) return; I._brinq326 = true;
     const parteDe = (m) => { let n = m.malha; while (n) { const p = n.userData && n.userData.parte; if (p) return p; n = n.parent; } return null; };
+    /* [378ª] interações com o palhaço, além de ligar e desligar */
+    [['nariz', 26, () => 'apertar o nariz', (rt, o) => { buzina(o); numero(rt, 'susto'); }], ['malabares', 23, (rt) => (rt.S378 && rt.S378.est === 'malabares' ? null : 'pedir malabarismo'), (rt) => numero(rt, 'malabares')], ['palmas', 22, () => 'aplaudir', (rt) => numero(rt, 'reverencia')]].forEach(([id, pr, rot, fz]) => I.registrar({ id: 'palhaco378-' + id, prioridade: pr, alvo(m) { const o = m.obj; if (!o || o.tipo !== 'palhaco-circo' || m.dist > 4) return null; const rt = rtDe(o); if (!rt || !rt.gente || (!rt.ligado && id !== 'nariz')) return null; const r = rot(rt); return r ? { rotulo: r, executar: () => fz(rt, o) } : null; } }));
     I.registrar({ id: 'brinquedos326', prioridade: 20, alvo(m) {
       const o = m.obj; if (!o || m.dist > 4) return null; const rt = rtDe(o); if (!rt) return null;
       if (o.tipo === 'caixinha-musica') { const p = parteDe(m); if (p === 'tampa') return { rotulo: rt.aberta ? 'fechar a tampa' : 'abrir a tampa', executar: () => abrirTampa(rt, !rt.aberta) }; return { rotulo: 'dar corda (' + Math.round(rt.corda * 100) + '%)', executar: () => darCordaCaixinha(rt) }; }
@@ -1184,7 +1211,7 @@
     const F327 = ['Reuge — Mouvements à musique mécanique (como se fazem pente e cilindro): https://reuge.com/en/factory/nos-savoirs-faire/mouvements-a-musique-mecanique', 'Reuge — História (Sainte-Croix): https://reuge.com/en/factory/histoire', 'Mechanical Music Digest — construção de caixas de cilindro: https://www.mmdigest.com/Archives/Digests/200206/2002.06.09.06.html', 'MBSI — glossário (lever-wind, sectional comb, second wheel): https://mbsi.org/glossary/?cat_id=49'];
     D['caixinha-musica'] = { r: 'Caixinha de música de madeira: motor de mola no tambor (roda de 60), pinhão de 10 no cilindro de latão com um pino por nota, pente de aço (graves com chumbo), roda de 40 → pinhão 8/roda 30 → sem-fim do regulador de palhetas. Bailarina: roda de coroa no cilindro → pinhão vertical (3×); no eixo físico a boneca fica no eixo, no magnético um braço com ímã a arrasta por cima do espelho. Versões: com bailarina, sem bailarina (mecanismo sob o vidro) e de luxo. Toca "Für Elise" (domínio público).', u: 'No Ver em 3D: E dá corda (a tampa abre e a música toca); E na tampa abre/fecha. Propriedades: bailarina (sim/não e método), dar corda pela chave embaixo ou pela manivela na lateral (o trem de corda muda junto), estilo simples ou de luxo, tampa retangular, de baú ou chanfrada, bordas curvas, base saliente, alto brilho, fechadura de baú e espelho na tampa. Modo estudo: mecanismo 3D com as mesmas opções, peças e encaixes (vista explodida), pinos e pente, regulador, história, construção e materiais e limitações.', m: '20 × 14 cm, 8,8 cm de caixa (24 cm com a tampa aberta); cilindro de 7 cm × Ø 2,2 cm; uma volta ≈ 9,5 s; corda ≈ 70 s; módulo das engrenagens 0,6 mm.', fontes: FONTES.slice(0, 1).concat(F327) };
     D['caixa-surpresa'] = D['caixa-surpresa'] || { r: 'Caixa surpresa (jack-in-the-box): manivela, engrenagem e minicilindro musical ("Pop Goes the Weasel", tradicional) com um ressalto excêntrico que, na nota do "pop", empurra a trava da tampa. O boneco — corpo de pano com 7 ossos (SkinnedMesh) em volta de uma mola helicoidal — salta com interpolação elástica.', u: 'No Ver em 3D: E gira a manivela; E de novo empurra o boneco para dentro. Modo estudo: caixa 3D com raio-X, o gatilho (ressalto e trava) e a mola com a curva elástica, e o dossiê.', m: 'Caixa de 15 cm; boneco de 20 cm de corpo esticado; melodia ≈ 11 s até o "pop".', fontes: FONTES.slice(1, 5) };
-    D['caixa-surpresa'] = Object.assign({}, D['caixa-surpresa'], { u: (D['caixa-surpresa'].u || '') + ' [327ª] Modo estudo ampliado: como a música sai (manivela → pinhão 12 → roda 36 → cilindro → pente, andamento pela mão), história, motivos, tecnologia e limitações.', fontes: ((D['caixa-surpresa'] && D['caixa-surpresa'].fontes) || []).concat(['How does a jack-in-the-box work? (The Kid Should See This): https://thekidshouldseethis.com/post/how-does-a-jack-in-the-box-work-maddie-moate-look-inside']) });
+    D['caixa-surpresa'] = Object.assign({}, D['caixa-surpresa'], { u: (D['caixa-surpresa'].u || '') + ' Modo estudo ampliado: como a música sai (manivela → pinhão 12 → roda 36 → cilindro → pente, andamento pela mão), história, motivos, tecnologia e limitações.', fontes: ((D['caixa-surpresa'] && D['caixa-surpresa'].fontes) || []).concat(['How does a jack-in-the-box work? (The Kid Should See This): https://thekidshouldseethis.com/post/how-does-a-jack-in-the-box-work-maddie-moate-look-inside']) });
     D.animatronico = D.animatronico || { r: 'Animatrônico de cinema em três formatos (humanoide, dinossauro/réptil, monstro estilizado): endoesqueleto de alumínio, cabos de aço (cable-driven), juntas de pescoço, cabeça, mandíbula, braço e cauda, e atuadores trocáveis — servomotores elétricos, pneumáticos ou hidráulicos. Raio-X deixa a pele de silicone com opacidade 0,25.', u: 'No Ver em 3D: E liga/desliga o movimento. Propriedades: atuadores, raio-X, movimento. Modo estudo: sliders das juntas (cada atuador responde do seu jeito), comparação dos atuadores e o dossiê.', m: 'Humanoide 1,86 m; dinossauro 2,2 m de altura × 3,4 m; monstro 2,1 m.', fontes: FONTES.slice(5) };
     D['palhaco-circo'] = D['palhaco-circo'] || { r: 'Palhaço de circo mecânico em dois arquétipos: Augusto (roupa folgada xadrez, sapatos enormes, desajeitado, nariz vermelho grande) e Branco (maquiagem branca inteira, cetim com losangos, chapéu pontudo). Pintura do rosto em camadas; o nariz vermelho de plástico brilhante é a âncora do olhar, que segue a câmera.', u: 'No Ver em 3D: E liga/desliga o mecanismo (aceno e cabeça). Troque Augusto ↔ Branco no Modelo. Modo estudo: 3D com o rastreamento do olhar, Augusto × Branco e o dossiê.', m: 'Augusto 1,82 m; Branco 2,02 m com o chapéu.', fontes: FONTES.slice(1, 5) };
     window.ObjDocsEstudos = window.ObjDocsEstudos || {};

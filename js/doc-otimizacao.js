@@ -101,7 +101,9 @@
     </svg>`;
   }
 
+  function frente(el) { try { if (window.Janelas351 && Janelas351.porCima) Janelas351.porCima(el); } catch (e) { /* ignora */ } }
   async function abrir() {
+    const ja = document.getElementById('doc-otim'); if (ja) { ja.style.display = ''; frente(ja); return ja; }
     const C = window.MapConfig ? await MapConfig.get() : {};
     const rd = Math.max(5, +C.renderDistance || 42), far = Number.isFinite(C.cameraZFar) && C.cameraZFar > 0 ? +C.cameraZFar : Math.max(rd * 2.4, 60), near = Number.isFinite(C.cameraZNear) && C.cameraZNear > 0 ? +C.cameraZNear : 0.1;
     const chunk = Math.max(2, +C.objetoChunkTamanho || 16), raioAtivo = Math.max(4, +C.raioChunksAtivos || 32), lim = Math.max(1, Math.round(+C.objetoLimitePorFrame || 1200)), limOn = C.objetoLimitePorFrameAtivo !== false;
@@ -109,11 +111,12 @@
     const cv = eng && eng.renderer && eng.renderer.domElement, aspecto = cv && cv.height ? cv.width / cv.height : 1.6;
     const cfgV = { rd, far: Math.min(far, rd * 3), near, chunk, raioAtivo, fov, aspecto };
     const passo = (n, tit, txt) => `<li><b>${n}. ${tit}</b><br>${txt}</li>`;
-    const bd = document.createElement('div'); bd.className = 'modal-backdrop'; bd.id = 'doc-otim'; bd.style.zIndex = '10070';
-    bd.innerHTML = `<div class="modal-sheet docOtim" style="max-width:760px;max-height:90vh;overflow:auto;text-align:left">
-      <div class="handle"></div>
-      <div style="display:flex;align-items:center;gap:8px"><h3 style="margin:0;flex:1">📘 Como a otimização do "Ver em 3D" funciona</h3><button type="button" class="btn secondary sm" data-fechar>Fechar</button></div>
-      <p class="d" style="margin-top:6px">Valores desta tela: distância de renderização <b>${n1(rd)} m</b> · plano de corte near <b>${n1(near)} m</b> / far <b>${n1(far)} m</b> · corte <b>${modoChunk ? 'por setor/chunk (blocos de ' + n1(chunk) + ' m)' : 'por objeto'}</b> · limite de objetos por quadro <b>${limOn ? lim + ' (ligado)' : 'desligado'}</b>.</p>
+    /* [375ª D] "estando as duas abertas, o botão que foi clicado deve trazer a outra para a frente" — era uma folha modal que cobria tudo (as duas
+       explicações não ficavam à vista juntas) e cada clique criava OUTRA cópia por baixo. Agora é uma janela flutuante, uma só. */
+    const bd = document.createElement('div'); bd.id = 'doc-otim'; bd.className = 'docOtimJ'; bd.setAttribute('role', 'dialog'); bd.setAttribute('aria-label', 'Como a otimização funciona'); bd.tabIndex = -1;
+    bd.innerHTML = `<div class="docOtim-cab" title="Arraste por aqui para mover; o canto de baixo à direita redimensiona"><b>📘 Como a otimização do "Ver em 3D" funciona</b><button type="button" class="btn secondary sm" data-render title="A outra explicação: como cada quadro é desenhado. Se já estiver aberta, vem para a frente.">🎞️ Como a renderização funciona</button><button type="button" class="btn secondary sm" data-exp title="Salva esta explicação (sozinha ou com as outras duas) como uma página web que funciona sem o app">📤 Exportar página</button><button type="button" class="btn secondary sm" data-fechar title="Fechar (Esc)">✕</button></div>
+      <div class="docOtim">
+      <p class="d" style="margin-top:6px">Valores desta tela: distância de renderização <b>${n1(rd)} m</b> · plano de corte near <b>${near.toLocaleString("pt-BR", { maximumFractionDigits: 3 })} m</b> / far <b>${n1(far)} m</b> · corte <b>${modoChunk ? 'por setor/chunk (blocos de ' + n1(chunk) + ' m)' : 'por objeto'}</b> · limite de objetos por quadro <b>${limOn ? lim + ' (ligado)' : 'desligado'}</b>.</p>
 
       <h4>1. O caminho de cada quadro</h4>
       <ol class="docOtim-ol">
@@ -141,32 +144,47 @@
 
       <h4>5. Renderizações (o próprio motor, com as caixas dos blocos e o frustum desenhados)</h4>
       <div class="docOtim-fotos">
-        <figure><img src="assets/docs/otim-chunks.jpg" alt="Blocos do corte por chunk desenhados como caixas" loading="lazy" onerror="this.closest('figure').style.display='none'"><figcaption>IF assado visto do alto: a pirâmide laranja é o frustum da câmera (ponto amarelo). Verde = blocos ativos (tudo desenhado); azul = no frustum, mais longe (grandes + HLOD).</figcaption></figure>
-        <figure><img src="assets/docs/otim-frustum.jpg" alt="Mesmo lugar visto de fora com a câmera girada" loading="lazy" onerror="this.closest('figure').style.display='none'"><figcaption>A mesma câmera virada para o outro lado: todos os blocos ficam fora do frustum (cinza) e o campus inteiro sai do desenho sem testar objeto por objeto.</figcaption></figure>
+        <figure><img src="assets/docs/otim-chunks.jpg" alt="Blocos do corte por chunk desenhados como caixas" loading="lazy" onerror="this.closest('figure').style.display='none'"><figcaption>Um mapa grande de exemplo (um conjunto de prédios), já assado, visto do alto: a pirâmide laranja é o frustum da câmera (ponto amarelo). Verde = blocos ativos (tudo desenhado); azul = no frustum, mais longe (grandes + HLOD).</figcaption></figure>
+        <figure><img src="assets/docs/otim-frustum.jpg" alt="Mesmo lugar visto de fora com a câmera girada" loading="lazy" onerror="this.closest('figure').style.display='none'"><figcaption>A mesma câmera virada para o outro lado: todos os blocos ficam fora do frustum (cinza) e o conjunto inteiro sai do desenho sem testar objeto por objeto.</figcaption></figure>
       </div>
 
-      <h4>6. Perguntas frequentes</h4>
+      <h4>6. 🧱 Célula única (o navegador desenhando sem placa de vídeo)</h4>
+      <p class="d">Sem placa de vídeo, quem pinta cada ponto da tela é o processador, e cada chamada de desenho também pesa nele. O que está parado em cada quadrado de 12 m vira <b>uma malha só</b>, com as texturas empilhadas: uma sala cheia sai em uma chamada. Cada malha guarda <b>cinco níveis de detalhe</b>, e a cada quadro sai o que o tamanho dela na tela pede. O que está todo atrás de paredes, pisos e prédios não vai para o desenho: uma imagem de profundidade pequena, feita pelo processador, diz o que está tapado. O que se mexe vai em outra malha, cada parte com o seu movimento. Liga e desliga em Configurações 3D › 🚀 Renderização do cenário › 🧱 Célula única.</p>
+      <p class="d" data-so-app><a href="assets/docs/rodadas-372-a-378/index.html" target="_blank" rel="noopener" style="color:#7dd3fc">📖 Ver a página com demonstrações de cada técnica</a></p>
+
+      <h4>7. Perguntas frequentes</h4>
       <dl class="docOtim-dl">
         <dt>A neblina pesa?</dt><dd>Não de forma significativa: é uma mistura de cor pela profundidade, feita no próprio sombreamento de cada pixel (umas poucas instruções). Ela não corta nada — o que corta é a distância de renderização e o far; a neblina só esconde a "borda" onde as coisas somem.</dd>
         <dt>Distância de renderização × "Fim" (far) do plano de corte</dt><dd>A distância de renderização esconde OBJETOS inteiros pela distância no chão (conta barata, antes da placa de vídeo). O far é o plano do fundo do frustum: a placa de vídeo descarta cada PIXEL mais longe que ele (inclusive chão, céu, paredes) e ele também entra no teste das caixas. Sem far definido, ele vale 2,4 × a distância de renderização (mínimo 60 m).</dd>
-        <dt>Tamanho de cada bloco: 10 m ou 16 m?</dt><dd>Blocos menores cortam mais justo, mas são mais caixas para testar e mais trocas de estado ao andar; maiores são o contrário. Para o mapa inteiro (campus, ruas, prédios espalhados) 16 m é o melhor equilíbrio; 10 m só compensa em áreas muito densas vistas de perto (um andar cheio de objetos). O bloco é uma coluna no chão: não separa andares de um mesmo prédio.</dd>
-        <dt>As peças assadas usam THREE.InstancedMesh?</dt><dd>[245ª] Sim, quando dá: com <b>🧬 Assar com instâncias</b> (painel 🔥 Assar, padrão ligado), as peças <b>idênticas</b> que se repetem 3 ou mais vezes numa célula viram um InstancedMesh; o resto continua fundido numa malha só por material (BufferGeometry fundida). Antes da 245ª, assar era só fusão. O motor também já usava InstancedMesh, por fora do Assador, para objetos simples de catálogo repetidos do mesmo tipo (4 ou mais). Os dois ganham no mesmo ponto — menos chamadas de desenho (menos trabalho da CPU para mandar à placa) —, não no corte de pixels: a placa de vídeo rasteriza e recorta cada triângulo do mesmo jeito, instanciado ou não. A diferença: a instância guarda UMA geometria e uma matriz por cópia (ótimo para milhares de cadeiras iguais); a malha fundida serve para peças diferentes (estrutura) e guarda os vértices de todas. Nos dois casos o teste de frustum do three.js é do conjunto inteiro, não de cada cópia.</dd>
-        <dt>Quando uma peça pode virar instância (InstancedMesh)?</dt><dd>Só quando as cópias são <b>idênticas</b>, nas três coisas ao mesmo tempo:<ul><li><b>mesmo modelo</b> (mesmo tipo e mesmo modelo no painel, com os mesmos parâmetros: tipo de seção, nervuras, perna do T…);</li><li><b>mesmas medidas</b> (Largura, Profundidade, Altura iguais — uma viga de 6 m e outra de 5,9 m são duas geometrias diferentes, então ficam na fusão);</li><li><b>mesmo material</b> (mesma textura, transparência e acabamento; materiais lisos de cores diferentes podem dividir a instância, com a cor por cópia).</li></ul>A instância guarda uma geometria só e muda apenas a posição, o giro e a escala de cada cópia (a matriz). <b>[246ª] Girado, fora de alinhamento ou não paralelo aos outros não importa:</b> a posição e o ângulo de cada cópia vão na matriz dela — só a forma (modelo + medidas) e o material precisam ser iguais. Nome, classe, camada e id também não contam (o copiar e colar troca o nome para mantê-lo único, e mesmo assim as cópias dividem a instância). Por isso, peças que diferem na forma não cabem nela. Peças com script, que se mexem ou acendem também ficam de fora (precisam da malha própria). Dica: para aproveitar, padronize as medidas das peças repetidas (todas as mesas iguais, todos os pilares da fileira com a mesma seção e altura).</dd>
+        <dt>Tamanho de cada bloco: 10 m ou 16 m?</dt><dd>Blocos menores cortam mais justo, mas são mais caixas para testar e mais trocas de estado ao andar; maiores são o contrário. Para um mapa inteiro com ruas e prédios espalhados, 16 m é o melhor equilíbrio; 10 m só compensa em áreas muito densas vistas de perto (um andar cheio de objetos). O bloco é uma coluna no chão: não separa andares de um mesmo prédio.</dd>
+        <dt>As peças assadas usam THREE.InstancedMesh?</dt><dd>Sim, quando dá: com <b>🧬 Assar com instâncias</b> (painel 🔥 Assar, padrão ligado), as peças <b>idênticas</b> que se repetem 3 ou mais vezes numa célula viram um InstancedMesh; o resto continua fundido numa malha só por material (BufferGeometry fundida). Antes da 245ª, assar era só fusão. O motor também já usava InstancedMesh, por fora do Assador, para objetos simples de catálogo repetidos do mesmo tipo (4 ou mais). Os dois ganham no mesmo ponto — menos chamadas de desenho (menos trabalho da CPU para mandar à placa) —, não no corte de pixels: a placa de vídeo rasteriza e recorta cada triângulo do mesmo jeito, instanciado ou não. A diferença: a instância guarda UMA geometria e uma matriz por cópia (ótimo para milhares de cadeiras iguais); a malha fundida serve para peças diferentes (estrutura) e guarda os vértices de todas. Nos dois casos o teste de frustum do three.js é do conjunto inteiro, não de cada cópia.</dd>
+        <dt>Quando uma peça pode virar instância (InstancedMesh)?</dt><dd>Só quando as cópias são <b>idênticas</b>, nas três coisas ao mesmo tempo:<ul><li><b>mesmo modelo</b> (mesmo tipo e mesmo modelo no painel, com os mesmos parâmetros: tipo de seção, nervuras, perna do T…);</li><li><b>mesmas medidas</b> (Largura, Profundidade, Altura iguais — uma viga de 6 m e outra de 5,9 m são duas geometrias diferentes, então ficam na fusão);</li><li><b>mesmo material</b> (mesma textura, transparência e acabamento; materiais lisos de cores diferentes podem dividir a instância, com a cor por cópia).</li></ul>A instância guarda uma geometria só e muda apenas a posição, o giro e a escala de cada cópia (a matriz). <b>Girado, fora de alinhamento ou não paralelo aos outros não importa:</b> a posição e o ângulo de cada cópia vão na matriz dela — só a forma (modelo + medidas) e o material precisam ser iguais. Nome, classe, camada e id também não contam (o copiar e colar troca o nome para mantê-lo único, e mesmo assim as cópias dividem a instância). Por isso, peças que diferem na forma não cabem nela. Peças com script, que se mexem ou acendem também ficam de fora (precisam da malha própria). Dica: para aproveitar, padronize as medidas das peças repetidas (todas as mesas iguais, todos os pilares da fileira com a mesma seção e altura).</dd>
         <dt>"O chão esconde o que está embaixo": Só referência ou Sólido?</dt><dd>Sólido é igual ou mais leve: o chão grava profundidade e a placa de vídeo descarta logo o que estiver embaixo dele (subsolo, tubulações enterradas). Em "Só referência" essas peças continuam sendo pintadas e aparecem através do chão.</dd>
       </dl>
     </div>`;
     const fechar = () => bd.remove();
-    bd.addEventListener('click', (e) => { if (e.target === bd || e.target.closest('[data-fechar]')) fechar(); });
-    document.addEventListener('keydown', function k(e) { if (e.key === 'Escape') { fechar(); document.removeEventListener('keydown', k); } });
-    document.body.appendChild(bd);
+    ['pointerdown', 'mousedown', 'wheel', 'click', 'dblclick', 'keydown', 'keyup'].forEach((t) => bd.addEventListener(t, (e) => e.stopPropagation()));
+    bd.addEventListener('pointerdown', () => frente(bd), true);
+    bd.addEventListener('click', (e) => {
+      if (e.target.closest('[data-fechar]')) fechar();
+      else if (e.target.closest('[data-render]')) { if (window.ComoRenderiza374) ComoRenderiza374.abrir(); }
+      else if (e.target.closest('[data-exp]')) { if (window.ExportarExplicacoes375) ExportarExplicacoes375.abrir(['otim']); }
+    });
+    bd.addEventListener('keydown', (e) => { if (e.key === 'Escape') fechar(); });
+    { const cab = bd.querySelector('.docOtim-cab'); let o = null; const fim = () => { o = null; };
+      cab.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; const r = bd.getBoundingClientRect(); o = { x: e.clientX - r.left, y: e.clientY - r.top }; bd.style.transform = 'none'; bd.style.left = r.left + 'px'; try { cab.setPointerCapture(e.pointerId); } catch (er) { /* ignora */ } });
+      cab.addEventListener('pointermove', (e) => { if (!o) return; bd.style.left = Math.max(80 - bd.offsetWidth, Math.min(innerWidth - 80, e.clientX - o.x)) + 'px'; bd.style.top = Math.max(0, Math.min(innerHeight - 40, e.clientY - o.y)) + 'px'; });
+      cab.addEventListener('pointerup', fim); cab.addEventListener('pointercancel', fim); }
+    document.body.appendChild(bd); frente(bd);
     return bd;
   }
   function estilo() {
     if (document.getElementById('docOtim-css')) return; const st = document.createElement('style'); st.id = 'docOtim-css';
-    st.textContent = '.docOtim h4{margin:16px 0 6px}.docOtim-svg{width:100%;height:auto;display:block;margin:6px 0;color:var(--text,#e5e7eb);background:rgba(127,127,127,.06);border:1px solid var(--border,#334155);border-radius:8px}'
+    st.textContent = '.docOtimJ{position:fixed;left:50%;top:48px;transform:translateX(-50%);width:min(780px,calc(100vw - 16px));height:min(86vh,900px);min-width:280px;min-height:160px;z-index:100030;display:flex;flex-direction:column;overflow:hidden;resize:both;background:var(--surface,#0f172a);color:var(--text,#e2e8f0);border:1px solid var(--border,#334155);border-radius:12px;box-shadow:0 16px 40px rgba(0,0,0,.55);font-size:13px}.docOtim-cab{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 12px;border-bottom:1px solid var(--border,#334155);cursor:move;user-select:none}.docOtim-cab b{flex:1;min-width:180px;font-size:14px}.docOtimJ>.docOtim{flex:1;overflow:auto;padding:6px 16px 16px;text-align:left}'
+      + '.docOtim h4{margin:16px 0 6px}.docOtim-svg{width:100%;height:auto;display:block;margin:6px 0;color:var(--text,#e5e7eb);background:rgba(127,127,127,.06);border:1px solid var(--border,#334155);border-radius:8px}'
       + '.docOtim-ol{padding-left:18px;margin:4px 0}.docOtim-ol li{margin:6px 0;line-height:1.45;font-size:13px}.docOtim-dl dt{font-weight:700;margin-top:8px;font-size:13px}.docOtim-dl dd{margin:2px 0 0 0;font-size:12.5px;line-height:1.45;opacity:.9}'
       + '.docOtim-fotos{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}.docOtim-fotos figure{margin:0}.docOtim-fotos img{width:100%;border-radius:8px;border:1px solid var(--border,#334155)}.docOtim-fotos figcaption{font-size:11.5px;opacity:.8;margin-top:3px}';
     document.head.appendChild(st);
   }
-  window.DocOtimizacao = { abrir: () => { estilo(); return abrir(); }, svgFrustumLado, svgFrustumCima };
+  window.DocOtimizacao = { abrir: () => { estilo(); return abrir(); }, css: () => { estilo(); return document.getElementById('docOtim-css').textContent; }, svgFrustumLado, svgFrustumCima };
 })();

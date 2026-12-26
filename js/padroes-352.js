@@ -122,7 +122,7 @@
     const nomePasta = 'a pasta do app (a que tem o index.html)';
     f.innerHTML = `<div style="width:min(560px,100%);max-height:calc(100vh - 24px);overflow:auto;background:var(--surface,#1e2128);color:var(--text,#e8eaed);border:1px solid var(--border,#3a3f4a);border-radius:12px;padding:16px;font:14px system-ui,sans-serif;box-shadow:0 18px 50px rgba(0,0,0,.55)">
       <h3 style="margin:0 0 8px">📌 Padrões — ${NOMES[ctx]}</h3>
-      <p style="margin:0 0 8px">${n} opção(ões) desta janela ${gravou ? 'foram gravadas como padrão do app.' : 'viraram o novo padrão.'}</p>
+      <p style="margin:0 0 8px">${n} opção(ões) desta janela ${gravou ? 'foram gravadas como padrão do app.' : 'virarão o novo padrão.'}</p>
       ${gravou ? `<p style="margin:0 0 8px">✅ Gravado direto no arquivo do app: <code>${caminho}</code>. Recarregue com Ctrl+F5 nos outros aparelhos/abas para pegar os padrões novos.</p>`
         : `${erro ? `<p style="margin:0 0 8px;color:#fca5a5">Não deu para gravar pelo servidor (${String(erro).replace(/[<>&]/g, '')}). Baixe o arquivo:</p>` : ''}
       <p style="margin:0 0 6px">Aberto pelo <b>file:///</b> o navegador não pode escrever nos arquivos do app. Baixe o arquivo e coloque-o no lugar do que já existe:</p>

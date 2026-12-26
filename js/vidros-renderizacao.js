@@ -114,7 +114,10 @@
   /* vidros e transparentes deixam de gravar profundidade (mantém quem pediu explicitamente: userData.manterProfundidade) */
   function semProfundidade(eng) {
     if (!eng || !eng.scene || !ligadoOrdem()) return;
-    const n = eng.scene.children.length + ':' + ((eng._pickMeshes && eng._pickMeshes.length) || 0); if (eng._dw336 === n && (eng._dwT336 || 0) > performance.now() - 4000) return; eng._dw336 = n; eng._dwT336 = performance.now();
+    /* [372ª] antes: varredura da cena inteira a cada 4 s mesmo sem nada novo; agora só quando a estrutura da cena muda (IndiceCena372) — e, sem o índice, como era */
+    const IC = window.IndiceCena372;
+    if (IC) { if (!IC.mudouEm(eng.scene, 'vidros336') && (eng._dwT336 || 0) > performance.now() - 30000) return; eng._dwT336 = performance.now(); }
+    else { const n = eng.scene.children.length + ':' + ((eng._pickMeshes && eng._pickMeshes.length) || 0); if (eng._dw336 === n && (eng._dwT336 || 0) > performance.now() - 4000) return; eng._dw336 = n; eng._dwT336 = performance.now(); }
     eng.scene.traverse((x) => {
       const ms = x.material ? [].concat(x.material) : null; if (!ms) return;
       ms.forEach((m) => { if (!m || m.userData && (m.userData.dw336 || m.userData.manterProfundidade)) return; if (m.transparent && m.opacity < 0.98 && m.depthWrite && !m.isShadowMaterial && !m.isLineBasicMaterial) { m.depthWrite = false; m.userData = m.userData || {}; m.userData.dw336 = true; m.needsUpdate = true; } });

@@ -1893,12 +1893,16 @@ const ModelerMesh = {
     const offX = num(P.offsetX, 0), offY = num(P.offsetY, 0);
 
     // ---------- 2) Contorno de cada letra (curvas achatadas em `seg` passos) ----------
+    /* [378ª] "tornar fluido (sem travadinhas) a experiência": toda curva da letra virava `seg` (8) pedaços, até o cantinho de 2 mm de um "e". Um letreiro do
+     * mapa de teste tinha 207 mil triângulos (mais que o prédio inteiro). Agora cada curva usa só os pedaços de que precisa para não se afastar mais que
+     * 1/400 da altura da letra (7 mm numa letra de 3 m); `seg` virou o máximo, e quem pede mais segmentos ganha tolerância menor. */
+    const tolCurva = 1000 / 400 * Math.min(1, (8 / seg) * (8 / seg)) * (P.fino378 ? 0.25 : 1), passos = (p0, q) => Math.max(1, Math.min(seg, Math.ceil(Math.sqrt(Math.hypot(p0[0] - 2 * q[1] + q[3], p0[1] - 2 * q[2] + q[4]) / (4 * tolCurva)))));
     const contornosDe = (ch) => {
       const g = Font.segmentos(ch), contornos = []; let cur = null, ult = null;
       g.segs.forEach((sg) => {
         if (sg[0] === 'M') { cur = [[sg[1], sg[2]]]; ult = [sg[1], sg[2]]; }
         else if (sg[0] === 'L') { cur.push([sg[1], sg[2]]); ult = [sg[1], sg[2]]; }
-        else if (sg[0] === 'Q') { for (let k = 1; k <= seg; k++) { const t = k / seg, u = 1 - t; cur.push([u * u * ult[0] + 2 * u * t * sg[1] + t * t * sg[3], u * u * ult[1] + 2 * u * t * sg[2] + t * t * sg[4]]); } ult = [sg[3], sg[4]]; }
+        else if (sg[0] === 'Q') { const nq = passos(ult, sg); for (let k = 1; k <= nq; k++) { const t = k / nq, u = 1 - t; cur.push([u * u * ult[0] + 2 * u * t * sg[1] + t * t * sg[3], u * u * ult[1] + 2 * u * t * sg[2] + t * t * sg[4]]); } ult = [sg[3], sg[4]]; }
         else if (sg[0] === 'Z') { if (cur && cur.length > 2) contornos.push(cur); cur = null; }
       });
       return contornos.map((c) => { // tira pontos repetidos (inclusive o último == primeiro)

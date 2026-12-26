@@ -196,6 +196,7 @@
   const iaDe = (o) => (window.ODTransito && ODTransito.ia.get(o.id)) || null;
   function estadoAtual(Gr, o) { const ia = iaDe(o); if (ia && ia.modo === 'via') return { s: ia.s, dir: ia.dir, t: ia.t }; if (ia && ia.modo === 'cruz' && ia.prox) return { s: ia.prox.s, dir: ia.prox.dir, t: ia.prox.t }; const r = ODTransito.iniciarCarro ? ODTransito.iniciarCarro(Gr, o) : null; return r ? { s: r.s, dir: r.dir, t: r.t } : null; }
   function replanejar(R) {
+    if (R && R.modoEst) return true;   /* [366ª] pelas estradas: a rota é dos trechos (dirigirEst366) */
     const Gr = ODTransito.grafo(); if (!Gr) return false; const de = estadoAtual(Gr, R.taxi); if (!de) return false;
     if (R.sig && R.sig !== Gr.sig) { const a = pontoRede(Gr, R.pegarXZ.x, R.pegarXZ.z), b = pontoRede(Gr, R.alvoXZ.x, R.alvoXZ.z); if (a) R.pegar = { s: a.s, t: a.t, dir: a.dir }; if (b) R.alvoD = { s: b.s, t: b.t, dir: b.dir }; }   /* ruas mudaram: os pontos voltam a ser projetados */
     const alvo = R.fase === 'indo' ? R.pegar : R.alvoD, pl = planejar(Gr, de, alvo); if (!pl) return false;
@@ -231,14 +232,19 @@
   function sairDoTaxi(view) { const P = view._passageiro, o = P.o, W = (+o.profundidade || 1.78); desembarcar(view, -0.5, W / 2 + 0.9); }   /* desce do lado direito (calçada) */
   /** A corrida fica numa propriedade NÃO enumerável do objeto: não vai para o mapa salvo nem para cópias JSON (tem referência circular). */
   function marcar(o, R) { if (!Object.getOwnPropertyDescriptor(o, '_taxiCorrida')) Object.defineProperty(o, '_taxiCorrida', { value: null, writable: true, configurable: true, enumerable: false }); o._taxiCorrida = R; }
-  function encerrar(R) { if (!R) return; const o = R.taxi; if (o) { marcar(o, null); o._taxiOcupado = false; o._rodandoSozinho = true; } if (TX.corrida === R) TX.corrida = null; const v = V3(); if (v) esconderHud(v); }
+  function encerrar(R) { if (!R) return; const o = R.taxi; if (o && R.modoEst && R._autoAntes != null && o.veiculo) o.veiculo.autonomo = R._autoAntes; if (o) { marcar(o, null); o._taxiOcupado = false; o._rodandoSozinho = true; } if (TX.corrida === R) TX.corrida = null; const v = V3(); if (v) esconderHud(v); }
   function cancelar() { const R = TX.corrida; if (!R) return; const v = V3(); if (v && v._passageiro && v._passageiro.o === R.taxi) { if (Math.abs(R.taxi._velocidade || 0) > 0.5) { toast('Espere o táxi parar.', 1200); return; } sairDoTaxi(v); } encerrar(R); toast('Corrida cancelada.', 1400); }
 
   /** Escolhe (ou coloca) um táxi e manda buscar o jogador. */
   function chamar(dest) {
     const view = V3(), map = view && view._map, Gr = window.ODTransito && ODTransito.grafo();
     if (!view || !map || !view._camera) return;
-    if (!Gr || !Gr.segs.length) { toast('🚕 Não há ruas (Vias urbanas: rua/avenida e cruzamentos) no mapa para o táxi andar.', 3200); return; }
+    /* [366ª] "Táxi (T) diz 'Não há ruas...' mesmo havendo estradas — qualquer rua/estrada/avenida/estrada de chão deve funcionar": as estradas
+       em traçado livre (rua, avenida, rodovia, rodovia duplicada, estrada de chão) não entravam no grafo das Vias urbanas. Agora, se o jogador
+       está mais perto de uma estrada (ou não há Vias urbanas), o táxi anda pelas estradas — ver chamarEst366. */
+    { const cam0 = view._camera, pr = Gr && Gr.segs.length ? pontoRede(Gr, cam0.x, cam0.z) : null, ne = noEst366(map, cam0.x, cam0.z);
+      if (ne && (!pr || ne.d + 0.5 < pr.d || pr.d > 60)) { if (TX.corrida) cancelar(); chamarEst366(view, map, dest, ne); return; } }
+    if (!Gr || !Gr.segs.length) { toast('🚕 Não há ruas nem estradas no mapa para o táxi andar (Vias urbanas: rua/avenida e cruzamentos; ou Estrada em traçado livre).', 3600); return; }
     if (TX.corrida) cancelar();
     const cam = view._camera, pegar = pontoRede(Gr, cam.x, cam.z), alvoD = pontoRede(Gr, dest.x, dest.z);
     if (!pegar || pegar.d > 60) { toast('🚕 Vá até uma rua (a menos de 60 m) para chamar o táxi.', 2600); return; }
@@ -254,6 +260,7 @@
     const R = Object.assign({ taxi, fase: 'indo', rota: new Map(), dist: 0, t0: performance.now(), tFase: performance.now() }, plano);
     marcar(taxi, R); taxi._taxiOcupado = true; taxi._rodandoSozinho = false; TX.corrida = R;
     if (window.ODTransito) ODTransito.ia.delete(taxi.id);   /* a IA recomeça na faixa atual, já com a rota */
+    if (R.modoEst) { iniciarEst366(R); return R; }   /* [366ª] pelas estradas em traçado livre */
     replanejar(R);
     return R;
   }
@@ -275,6 +282,79 @@
     const seat = G ? { x: G.xb - 0.52, y: G.yb + 1.1, z: G.W * 0.2 } : { x: -0.55, y: 1.25, z: W * 0.2 };
     embarcar(view, o, 'taxi', seat); R.fase = 'levando'; R.dist = 0; R.tParado = 0; R.tFase = performance.now(); R._faixaOk = false; const h = horaJogo(); R.bandeira = h >= 20 || h < 6 ? 2 : 1;
     replanejar(R); toast('🚕 Embarcou. Destino: ' + R.destino.nome + ' — E: "pode parar aqui".', 3000);
+  }
+
+  // ─────────────────────────── 5b. [366ª] táxi pelas estradas em traçado livre ───────────────────────────
+  const TRc = () => window.Tracado, ESc = () => window.Estradas;
+  const estradas366 = (map) => (map && map.objects || []).filter((o) => o.tipo === 'estrada' && !o.oculto && OD.modeloDe(o) !== 'ferrovia');
+  /** Ponto de estrada mais próximo de (x, z), em até meia largura + 60 m: { e, s, d } */
+  function noEst366(map, x, z, folga) {
+    const T = TRc(), E = ESc(); if (!T || !E || !map) return null; let best = null;
+    estradas366(map).forEach((e) => { let r = null; try { r = T.maisProximoMundo(e, x, z); } catch (er) { r = null; } if (!r) return; const d = Math.max(0, r.d - E.larguraDe(e) / 2); if (d <= (folga == null ? 60 : folga) && (!best || d < best.d)) best = { e, s: r.s, d }; });
+    return best;
+  }
+  function pontaEst366(e, fim) { const T = TRc(), A = T.amostrar(e, 1), p = T.noS(A, fim ? A.L : 0); return T.paraMundo(e, p.x, p.z); }
+  /** Trechos (legs) de (e0, s0) até (eT, sT), passando pelas estradas ligadas pelas pontas (até 6 m), como o trânsito das estradas. */
+  function rotaEst366(map, e0, s0, eT, sT) {
+    const T = TRc(), Ls = (e) => T.amostrar(e, 1).L;
+    if (e0 === eT) return [{ e: e0, s0, s1: sT, dir: sT >= s0 ? 1 : -1 }];
+    const ests = estradas366(map), pontas = new Map(); ests.forEach((e) => pontas.set(e, [pontaEst366(e, false), pontaEst366(e, true)]));
+    const viz = (e) => { const out = [], pe = pontas.get(e); ests.forEach((e2) => { if (e2 === e) return; const p2 = pontas.get(e2); [0, 1].forEach((a) => [0, 1].forEach((b) => { if (Math.hypot(pe[a].x - p2[b].x, pe[a].z - p2[b].z) < 6) out.push({ e2, sai: a, entra: b }); })); }); return out; };
+    const prev = new Map([[e0, null]]), fila = [e0];
+    while (fila.length) { const e = fila.shift(); if (e === eT) break; viz(e).forEach((v) => { if (!prev.has(v.e2)) { prev.set(v.e2, { e, sai: v.sai, entra: v.entra }); fila.push(v.e2); } }); }
+    if (!prev.has(eT)) return null;
+    const cad = []; let e = eT; while (e !== e0) { const p = prev.get(e); cad.unshift({ e, de: p.e, sai: p.sai, entra: p.entra }); e = p.e; }
+    const legs = []; let sCur = s0, eCur = e0;
+    cad.forEach((c) => { const sFim = c.sai ? Ls(eCur) : 0; legs.push({ e: eCur, s0: sCur, s1: sFim, dir: sFim >= sCur ? 1 : -1 }); eCur = c.e; sCur = c.entra ? Ls(eCur) : 0; });
+    legs.push({ e: eCur, s0: sCur, s1: sT, dir: sT >= sCur ? 1 : -1 });
+    return legs;
+  }
+  function chamarEst366(view, map, dest, pegarE) {
+    const alvoE = noEst366(map, dest.x, dest.z, 200); if (!alvoE) { toast('🚕 O destino não tem rua nem estrada por perto (até 200 m).', 2600); return; }
+    if (pegarE.d > 60) { toast('🚕 Vá até uma rua ou estrada (a menos de 60 m) para chamar o táxi.', 2600); return; }
+    const plano = { destino: dest, modoEst: true, pegarE: { e: pegarE.e, s: pegarE.s }, alvoE: { e: alvoE.e, s: alvoE.s } };
+    /* táxi livre numa estrada ligada */
+    const VE = window.ObjDetVeiculos, livres = (map.objects || []).filter((o) => o.tipo === 'carro' && OD.modeloDe(o) === 'taxi' && o !== view._carroControlado && !o._taxiCorrida && !(VE && VE.estadoDe(o).nivel >= 3));
+    let taxi = null, bd = 1e12; livres.forEach((o) => { const n = noEst366(map, o.x, o.y, 3); if (!n) return; const d = Math.hypot(o.x - view._camera.x, o.y - view._camera.z); if (d < bd && rotaEst366(map, n.e, n.s, pegarE.e, pegarE.s)) { bd = d; taxi = o; } });
+    if (taxi) { iniciarCorrida(taxi, plano); toast('🚕 Táxi a caminho pela estrada (' + Math.round(bd) + ' m) — destino: ' + dest.nome, 3000); return; }
+    if (!window.app || !app.ops || !app.ops.object) { toast('🚕 Não consegui colocar um táxi na estrada.', 2400); return; }
+    const T = TRc(), A = T.amostrar(pegarE.e, 1), sT = pegarE.s > 120 ? pegarE.s - 120 : Math.min(A.L, pegarE.s + 120), q = T.noS(A, sT), w = T.paraMundo(pegarE.e, q.x, q.z);
+    let px; try { px = app.ops.object.add('carro', { modelo: 'taxi', location: [w.x, -w.z], name: 'Táxi' }); } catch (e) { px = null; }
+    const o = px && (px._r || px._ref0), id = (o && o.id) || (px && px.id); if (!id) { toast('🚕 Não consegui colocar um táxi na estrada.', 2400); return; }
+    TX.espera = { id, plano, t: performance.now() };
+    toast('🚕 Um táxi foi colocado na estrada e vem buscar você (fica no mapa; pode apagar depois).', 3200);
+  }
+  function iniciarEst366(R) {
+    const map = V3() && V3()._map, o = R.taxi, n = noEst366(map, o.x, o.y, 8);
+    if (!n) { toast('🚕 O táxi não está numa estrada.', 2400); encerrar(R); return; }
+    const legs = rotaEst366(map, n.e, n.s, R.pegarE.e, R.pegarE.s); if (!legs) { toast('🚕 O táxi não tem caminho pelas estradas até você.', 2600); encerrar(R); return; }
+    R.legs = legs; R.li = 0; R.s = n.s; R.v = 0; R.rota = new Map([['estrada', 'est']]);
+    if (o.veiculo) { R._autoAntes = !!o.veiculo.autonomo; o.veiculo.autonomo = false; }
+    try { const E = ESc(); if (E && E.ia) E.ia.delete(o.id); } catch (e) { /* ignora */ }
+  }
+  function dirigirEst366(R, dt, view) {
+    const T = TRc(), E = ESc(), o = R.taxi; if (!T || !E || !R.legs) return;
+    dt = Math.min(dt || 0.016, 0.1);
+    if (R.fase === 'esperando' || R.fase === 'chegou') { R.v = 0; o._velocidade = 0; return; }
+    if (R.fase === 'levando' && !R._rotaDest) {   /* embarcou: rota até o destino */
+      const map = view._map, legs = rotaEst366(map, R.legs[R.li].e, R.s, R.alvoE.e, R.alvoE.s); R._rotaDest = true;
+      if (!legs) { toast('🚕 Sem caminho pelas estradas até o destino.', 2400); R.fase = 'chegou'; chegou(Object.assign(R, { fase: 'levando' })); return; }
+      R.legs = legs; R.li = 0;
+    }
+    let L = R.legs[R.li]; const e = L.e, A = T.amostrar(e, 1), S = E.secao(e), p = T.noS(A, R.s), pf = T.noS(A, R.s + L.dir * 25);
+    const resto = (L.s1 - R.s) * L.dir, restoTotal = resto + R.legs.slice(R.li + 1).reduce((a, x) => a + Math.abs(x.s1 - x.s0), 0);
+    let vmax = Math.min(S.vmax, Math.sqrt(2.2 * Math.max(8, p.R)), Math.sqrt(2.2 * Math.max(8, pf.R)) + 1.5, Math.sqrt(2 * 2.2 * Math.max(0, restoTotal)));
+    R.v = R.v < vmax ? Math.min(vmax, R.v + 2.4 * dt) : Math.max(vmax, R.v - 7 * dt);
+    R.s += L.dir * R.v * dt; if (R.fase === 'levando') { if (R.v < 4.17) R.tParado = (R.tParado || 0) + dt; else R.dist += R.v * dt; }
+    if ((L.s1 - R.s) * L.dir <= 0) {
+      if (R.li < R.legs.length - 1) { R.li++; L = R.legs[R.li]; R.s = L.s0; }
+      else { R.s = L.s1; R.v = 0; o._velocidade = 0; chegou(R); if (R.fase === 'esperando') R._rotaDest = false; }
+    }
+    const A2 = T.amostrar(L.e, 1), q = T.noS(A2, R.s), dl = L.dir, t = (() => { const a = L.e.angulo || 0, tx = q.tx * dl, tz = q.tz * dl; return { x: tx * Math.cos(a) - tz * Math.sin(a), z: tx * Math.sin(a) + tz * Math.cos(a) }; })();
+    const n = { x: -t.z, z: t.x }, off = (E.secao(L.e).faixas || [1.75])[0], w = T.paraMundo(L.e, q.x, q.z);
+    const ang = Math.atan2(t.z, t.x), dA = ((ang - (o.angulo || 0) + Math.PI * 3) % TAU) - Math.PI;
+    o.x = w.x + n.x * off; o.y = w.z + n.z * off; o.angulo = (o.angulo || 0) + dA; o._velocidade = R.v; o._direcao = cl(dA / Math.max(dt, 1e-3) * 0.25, -0.5, 0.5);
+    const yEl = q.y + (+L.e.elevacao || 0); o.elevacao = Math.abs(yEl) > 0.05 ? +yEl.toFixed(3) : 0; o._arfagem = Math.atan(q.rampa * dl);
   }
 
   // ─────────────────────────── 6. escolha do destino ───────────────────────────
@@ -349,7 +429,7 @@
     return false;
   }
   window.addEventListener('keydown', (e) => {
-    const view = V3(); if (!view || !view._engine || e.ctrlKey || e.altKey || e.metaKey) return;
+    const view = V3(); if (!view || !view._engine || e.ctrlKey || e.altKey || e.metaKey) return; if (window.Foco3D && Foco3D.ativo) return;   /* [377ª] com o foco numa máquina (pilotando o drone, no computador…) o T não chama táxi */
     const tag = (e.target && e.target.tagName) || ''; if (/INPUT|TEXTAREA|SELECT/.test(tag) || (e.target && e.target.isContentEditable)) return;
     if (!view._container || !view._container.isConnected || view._container.offsetParent === null) return;
     const P = view._passageiro, para = () => { e.preventDefault(); e.stopPropagation(); };
@@ -362,7 +442,8 @@
         if (B && (B.fase === 'parado' || B.fase === 'abrindo') && B.abert > 0.5) descerOnibus(view);
         else { EST.desce = !EST.desce; if (B) B.solicitada = EST.desce; toast(EST.desce ? '🔔 Parada solicitada — você desce no próximo ponto.' : 'Parada cancelada.', 1800); }
       } else if (P.tipo === 'taxi') {
-        const R = TX.corrida; if (R && R.fase === 'levando') { R.alvoD = (() => { const ia = iaDe(R.taxi); if (!ia || ia.modo !== 'via') return R.alvoD; const t = cl(ia.t + ia.dir * Math.max(6, (ia.v * ia.v) / (2 * 2.2) + 2), 0.5, ia.s.len - 0.5); R.alvoXZ = { x: ia.s.A.x + ia.s.u.x * t, z: ia.s.A.z + ia.s.u.z * t }; return { s: ia.s, t }; })(); R.rota = new Map(); R.destino = Object.assign({}, R.destino, { nome: R.destino.nome + ' (parou antes)' }); toast('🚕 "Pode parar aqui."', 1400); }
+        const R = TX.corrida; if (R && R.fase === 'levando' && R.modoEst) { const L = R.legs && R.legs[R.li]; if (L) { const d = Math.max(6, (R.v * R.v) / (2 * 2.2) + 2); L.s1 = R.s + L.dir * d; R.legs.length = R.li + 1; R.destino = Object.assign({}, R.destino, { nome: R.destino.nome + ' (parou antes)' }); toast('🚕 "Pode parar aqui."', 1400); } }
+        else if (R && R.fase === 'levando') { R.alvoD = (() => { const ia = iaDe(R.taxi); if (!ia || ia.modo !== 'via') return R.alvoD; const t = cl(ia.t + ia.dir * Math.max(6, (ia.v * ia.v) / (2 * 2.2) + 2), 0.5, ia.s.len - 0.5); R.alvoXZ = { x: ia.s.A.x + ia.s.u.x * t, z: ia.s.A.z + ia.s.u.z * t }; return { s: ia.s, t }; })(); R.rota = new Map(); R.destino = Object.assign({}, R.destino, { nome: R.destino.nome + ' (parou antes)' }); toast('🚕 "Pode parar aqui."', 1400); }
       }
       return;
     }
@@ -397,6 +478,7 @@
       else if (performance.now() - TX.espera.t > 12000) { TX.espera = null; toast('🚕 O táxi novo não apareceu no 3D.', 2200); }
     }
     const R = TX.corrida;
+    if (R && R.modoEst && R.taxi) { try { dirigirEst366(R, dt, view); } catch (e) { console.warn('[taxi estrada]', e); } }
     if (R) {
       if (!R.taxi || !(view._map && (view._map.objects || []).includes(R.taxi))) { TX.corrida = null; }
       else if (R.fase === 'esperando' && performance.now() - R.tFase > 120000) { toast('🚕 O táxi cansou de esperar e foi embora.', 2400); encerrar(R); }

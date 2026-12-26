@@ -349,8 +349,8 @@
     P.caixa(W * 0.55, 8, D * 0.7, W * 0.2, 4, -D * 0.1, cinza); P.caixa(W * 0.55 + 0.4, 0.5, D * 0.7 + 0.4, W * 0.2, 8.25, -D * 0.1, laranja);
     [-1, 1].forEach((s) => { P.caixa(4.5, 6, 0.05, W * 0.2 + s * W * 0.12, 3, -D * 0.1 + D * 0.35 + 0.03, K.pintado(0x1f2937)); [-0.8, 0.8].forEach((o) => P.caixa(0.08, 0.15, D * 0.5, W * 0.2 + s * W * 0.12 + o, 0.2, D * 0.25, K.metal(0x9aa0a6, 0.3))); });
     /* pátio: pilha de trilhos e dormentes */
-    for (let i = 0; i < 6; i++) P.caixa(10, 0.16, 0.24, -W * 0.3, 0.2 + i * 0.17, D * 0.3 - (i % 2) * 0.3, K.pintado(0x5b5048));
-    for (let i = 0; i < 4; i++) P.caixa(12, 0.15, 0.08, -W * 0.3 + 1, 1.3 + i * 0.16, D * 0.3, K.metal(0x9aa0a6, 0.3));
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) P.caixa(10, 0.16, 0.24, -W * 0.3, 0.2 + i * 0.161, D * 0.3 + (j - 1) * 0.26, K.pintado(0x5b5048));   /* [378ª] pilha encostada (cada camada tinha uma peça só, com vãos de 18 cm) */
+    for (let i = 0; i < 4; i++) P.caixa(12, 0.15, 0.08, -W * 0.3 + 1, 0.838, D * 0.3 + (i - 1.5) * 0.16, K.metal(0x9aa0a6, 0.3));
   }
   function painel(obj) {
     const ob = obj.operadora && obj.operadora.obra, emObra = ob && !ob.concluida;

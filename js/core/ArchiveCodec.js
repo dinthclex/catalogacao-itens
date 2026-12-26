@@ -287,9 +287,34 @@
     if (fmt === 'bz2') throw new Error('.bz2 não é suportado pelo app — salve como .zip, .7z, .tar.gz ou .xz.');
     throw new Error('O arquivo não parece ser um compactado conhecido (.zip, .7z, .rar, .tar, .gz, .xz).');
   }
+  /* [365ª] ZIP NATIVO — pedido: "a exportação OBJ + MTL (.zip) está lenta: investigue, corrija e informe". MEDIDO: o tempo ia quase todo no
+     JSZip (deflate em JavaScript, em fatias assíncronas): 0,65–1,8 s por objeto aqui (mesa 474 KB de texto → 0,67 s; teclado 9,7 MB → 1,8 s),
+     várias vezes isso num PC mais lento, além de comprimir de novo os PNG das texturas (que já são comprimidos). Agora o .zip é escrito pelo
+     próprio app: deflate NATIVO do navegador (CompressionStream 'deflate-raw', em C++), PNG/JPG/ZIP guardados sem recompressão (método 0),
+     CRC-32 por tabela, nomes em UTF-8. O JSZip só fica de reserva (navegador sem CompressionStream ou zip gigante, > 65 000 arquivos / 3,5 GB). */
+  const JA_COMPRIMIDO = /\.(png|jpe?g|gif|webp|zip|7z|gz|tgz|xz|bz2|rar|mp3|mp4|ogg|opus|webm|woff2?|glb|pdf)$/i;
+  async function criarZipNativo(arquivos) {
+    const agora = new Date(), dt = ((agora.getHours() << 11) | (agora.getMinutes() << 5) | (agora.getSeconds() >> 1)) & 0xFFFF, dd = (((agora.getFullYear() - 1980) << 9) | ((agora.getMonth() + 1) << 5) | agora.getDate()) & 0xFFFF;
+    const partes = [], central = []; let off = 0;
+    const u16 = (v) => [v & 0xFF, (v >>> 8) & 0xFF], u32 = (v) => [v & 0xFF, (v >>> 8) & 0xFF, (v >>> 16) & 0xFF, (v >>> 24) & 0xFF];
+    for (const a of arquivos) {
+      const nome = te.encode(String(a.nome).replace(/\\/g, '/')), dados = a.dados, crc = crc32(dados);
+      let met = 0, comp = dados;
+      if (dados.length > 64 && !JA_COMPRIMIDO.test(a.nome)) { const z = await deflateRaw(dados); if (z.length < dados.length) { met = 8; comp = z; } }
+      const loc = new Uint8Array([].concat(u32(0x04034b50), u16(20), u16(0x0800), u16(met), u16(dt), u16(dd), u32(crc), u32(comp.length), u32(dados.length), u16(nome.length), u16(0)));
+      partes.push(loc, nome, comp);
+      central.push(new Uint8Array([].concat(u32(0x02014b50), u16(20), u16(20), u16(0x0800), u16(met), u16(dt), u16(dd), u32(crc), u32(comp.length), u32(dados.length), u16(nome.length), u16(0), u16(0), u16(0), u16(0), u32(0), u32(off))), nome);
+      off += loc.length + nome.length + comp.length;
+    }
+    const tamC = central.reduce((t, b) => t + b.length, 0);
+    const fim = new Uint8Array([].concat(u32(0x06054b50), u16(0), u16(0), u16(arquivos.length), u16(arquivos.length), u32(tamC), u32(off), u16(0)));
+    return new Blob(partes.concat(central, [fim]), { type: 'application/zip' });
+  }
+  const zipNativoOk = (arquivos) => typeof CompressionStream === 'function' && arquivos.length < 65000 && arquivos.reduce((t, a) => t + a.dados.length, 0) < 3.5e9;
   /** Cria um compactado. formato: 'zip' | '7z' | 'tar' | 'tar.gz' | 'gz'. arquivos: [{ nome, dados (Uint8Array|string) }] → Blob */
   async function criar(formato, arquivos) {
     arquivos = arquivos.map((a) => ({ nome: a.nome, dados: u8(a.dados) }));
+    if (formato === 'zip' && zipNativoOk(arquivos)) { try { return await criarZipNativo(arquivos); } catch (e) { console.warn('[ArchiveCodec] zip nativo falhou, usando JSZip', e); } }
     if (formato === 'zip') { await garantirJSZip(); const z = new JSZip(); arquivos.forEach((a) => z.file(a.nome, a.dados)); return z.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } }); }
     if (formato === '7z') return criar7z(arquivos);
     if (formato === 'tar') return criarTar(arquivos);
@@ -326,5 +351,5 @@
   }
   const EXT = { zip: '.zip', '7z': '.7z', tar: '.tar', 'tar.gz': '.tar.gz', gz: '.gz' };
   const ACCEPT = '.zip,.7z,.rar,.tar,.gz,.tgz,.xz,.bz2,application/zip,application/x-7z-compressed,application/vnd.rar,application/x-rar-compressed,application/gzip,application/x-tar';
-  window.ArchiveCodec = { detectar, extrair, criar, classificar, crc32, EXT, ACCEPT, _int: { lzmaDecode, lzma2Decode, ler7z, criar7z, lerRar, lerTar, criarTar, lerXz } };
+  window.ArchiveCodec = { detectar, extrair, criar, classificar, crc32, EXT, ACCEPT, _int: { criarZipNativo, lzmaDecode, lzma2Decode, ler7z, criar7z, lerRar, lerTar, criarTar, lerXz } };
 })();

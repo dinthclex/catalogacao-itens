@@ -40,15 +40,15 @@
     const { K } = c, mat = s.mat || K.tecido(s.cor), L = 0.5, C = 0.7;
     deitar(P, c, contornoBlusa(L, C, s.mc !== false), 0.006, mat);
     P.toro(0.075, 0.006, 0, 0.007, -(C / 2 - 0.045), K.tecido(s.gola || s.cor), { rx: Math.PI / 2, arco: Math.PI, rz: Math.PI, seg: 16, tinta: !s.gola });   /* gola careca */
-    if (s.estampa) P.plano(0.2, 0.14, 0, 0.0065, -0.08, CC.rotulo(K, 'est_' + s.estampa, { fundo: 'rgba(0,0,0,0)', nome: s.estampa, cor: '#ffffff', tam: 0.3, nomeY: 0.5 }), { rx: -Math.PI / 2 });
+    if (s.estampa) P.plano(0.2, 0.14, 0, 0.0085, -0.08, CC.rotulo(K, 'est_' + s.estampa + s.cor, { fundo: '#' + (s.cor || 0).toString(16).padStart(6, '0'), nome: s.estampa, cor: '#ffffff', tam: 0.3, nomeY: 0.5 }), { rx: -Math.PI / 2 });
   }
   function calca(P, c, s) {
     const { K } = c, mat = s.mat || texJeans(K, s.cor), h = 0.51;
     deitar(P, c, [[-0.21, h], [-0.26, -h], [-0.04, -h], [0, 0.2], [0.04, -h], [0.26, -h], [0.21, h]], 0.01, mat);   /* cintura em +y (vira -z, do lado do cós) */
     P.caixa(0.43, 0.012, 0.045, 0, 0.011, -h + 0.02, mat, { tinta: true });   /* cós */
     [-0.15, -0.05, 0.05, 0.15].forEach((x) => P.caixa(0.012, 0.004, 0.05, x, 0.017, -h + 0.02, mat));   /* passantes */
-    P.cil(0.008, 0.008, 0.004, 0.1, 0.019, -h + 0.02, K.metal(0xb08d57, 0.3), { seg: 12 });   /* botão */
-    P.caixa(0.004, 0.002, 0.15, 0.03, 0.0115, -h + 0.12, K.metal(0xb08d57, 0.3));   /* zíper */
+    P.cil(0.008, 0.008, 0.004, 0.1, 0.0185, -h + 0.02, K.metal(0xb08d57, 0.3), { seg: 12 });   /* botão */
+    P.caixa(0.004, 0.002, 0.15, 0.03, 0.0139, -h + 0.12, K.metal(0xb08d57, 0.3));   /* zíper */
     [-1, 1].forEach((sx) => P.extrudar(shape(c, [[0, 0], [0.12, 0], [0.12, 0.1], [0.06, 0.13], [0, 0.1]]), 0.002, sx * 0.12, 0.011, -h + 0.08, mat, { rx: -Math.PI / 2, ry: sx > 0 ? Math.PI : 0 }));   /* bolsos */
   }
   function cueca(P, c, s) {
@@ -58,9 +58,20 @@
     P.caixa(0.345, 0.007, 0.035, 0, 0.006, -0.105, cos);   /* elástico */
     P.plano(0.14, 0.022, 0, 0.0098, -0.105, CC.rotulo(K, 'cueca', { fundo: '#111111', nome: 'BÁSICO', cor: '#ffffff', tam: 0.45, nomeY: 0.5, w: 256, h: 40 }), { rx: -Math.PI / 2 });
   }
+  /* [378ª] "partes incoerentes": a meia era um cano redondo com duas argolas (o achatado não valia para o tubo nem para o punho) e a ponta ficava escondida.
+     Agora é um tecido deitado: cano, calcanhar e pé de perfil achatado, punho com a boca aberta, calcanhar e ponta de outra cor — com metade dos triângulos */
   function meias(P, c, s) {
-    const { K } = c, mat = K.tecido(s.cor), pts = [[0, 0.03, -0.11], [0, 0.03, 0.02], [0.01, 0.03, 0.08], [0.06, 0.03, 0.11], [0.15, 0.03, 0.11]];
-    [-0.045, 0.045].forEach((x) => P.sub(x, 0, 0, { ry: Math.PI / 2 }, (Q) => { Q.tubo(pts.map(([a, b, cc]) => [a, 0.035, cc]), 0.032, mat, { curvo: true, seg: 12, tinta: true, sy: 0.5 });   /* meia achatada (deitada) */ Q.esfera(0.032, 0.15, 0.0165, 0.11, K.tecido(s.ponta || 0x777777), { sy: 0.5, seg: 12 }); Q.cil(0.033, 0.033, 0.02, 0, 0.0165, -0.11, K.tecido(s.punho || s.cor), { rx: Math.PI / 2, sy: 0.5, seg: 12 }); }));
+    const { K, T } = c, cor = K.tecido(s.cor), ponta = K.tecido(s.ponta || 0x777777), punho = K.tecido(s.punho || s.cor), PI2 = Math.PI * 2, mix = (a, b, k) => a + (b - a) * k;
+    const cv = new T.CatmullRomCurve3([[0, -0.115], [0, -0.04], [0.004, 0.035], [0.03, 0.09], [0.085, 0.11], [0.158, 0.112]].map(([x, z]) => new T.Vector3(x, 0, z)), false, 'centripetal');
+    const LG = [[0, 0.036], [0.13, 0.035], [0.16, 0.036], [0.42, 0.037], [0.56, 0.046], [0.66, 0.041], [0.86, 0.039], [0.95, 0.03], [0.985, 0.017], [1, 0.0004]], larg = (u) => { for (let i = 1; i < LG.length; i++) if (u <= LG[i][0]) return mix(LG[i - 1][1], LG[i][1], (u - LG[i - 1][0]) / (LG[i][0] - LG[i - 1][0])); return 0.004; };
+    const M = 10, anel = (u, k, f) => { const p = cv.getPointAt(u), t = cv.getTangentAt(u), w = (larg(u) + (u > 0.99 ? 0 : f)) * k, e = (0.0075 + f * 0.7) * (u > 0.9 ? Math.sqrt(Math.max(0.0004, 1 - Math.pow((u - 0.9) / 0.1, 2))) : 1), L = []; for (let j = 0; j <= M; j++) { const a = j / M * PI2; L.push([p.x + t.z * w * Math.cos(a), 0.0085 + e * k * Math.sin(a), p.z - t.x * w * Math.cos(a)]); } return L; };
+    const malha = (R, u0, u1) => { const pos = [], uv = [], ix = []; R.forEach((L, i) => L.forEach((q, j) => { pos.push(q[0], q[1], q[2]); uv.push(j / M * 2, mix(u0, u1, i / Math.max(1, R.length - 1)) * 4); })); for (let i = 0; i + 1 < R.length; i++) for (let j = 0; j < M; j++) { const a = i * (M + 1) + j, b = a + 1, d = a + M + 1; ix.push(a, b, d, b, d + 1, d); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g.computeVertexNormals(); return g; };
+    const faixa = (u0, u1, n, f) => malha(Array.from({ length: n + 1 }, (_, i) => anel(mix(u0, u1, i / n), 1, f || 0)), u0, u1);
+    [[-0.03, 0, 0.055, 0], [0.02, 0.0165, 0.085, 0.16]].forEach(([x, y, z, giro]) => P.sub(x, y, z, { ry: Math.PI / 2 + giro }, (Q) => {
+      Q.add(faixa(0.12, 0.9, 11), cor, 0, 0, 0, { tinta: true }); Q.add(faixa(0.89, 1, 4, 0.0004), ponta, 0, 0, 0); Q.add(faixa(0, 0.13, 2, 0.0012), punho, 0, 0, 0);
+      Q.add(malha([anel(0, 0.02, 0), anel(0.012, 0.9, 0), anel(0, 0.97, 0.0012)], 0, 0.1), K.tecido(0x1c1c1c), 0, 0, 0);   /* boca do punho, funda e escura */
+      Q.add(faixa(0.49, 0.64, 3, 0.0006), ponta, 0, 0, 0);   /* calcanhar */
+    }));
   }
   function moletom(P, c, s) {
     const { K } = c, mat = K.tecido(s.cor);
@@ -80,9 +91,9 @@
   function jaqueta(P, c, s) {
     const { K } = c, mat = s.jeans ? texJeans(K, s.cor) : K.plastico(s.cor, 0.45);
     deitar(P, c, contornoBlusa(0.56, 0.66, false), 0.014, mat);
-    P.caixa(0.006, 0.004, 0.6, 0, 0.016, 0.02, K.metal(0xb8b8b8, 0.3));   /* zíper frontal */
-    P.extrudar(shape(c, [[-0.13, 0], [-0.03, 0.05], [0.03, 0.05], [0.13, 0], [0.1, -0.06], [-0.1, -0.06]]), 0.006, 0, 0.017, -0.29, mat, { rx: -Math.PI / 2 });   /* gola */
-    if (s.jeans) { [-1, 1].forEach((sx) => { P.caixa(0.12, 0.004, 0.1, sx * 0.13, 0.017, -0.1, mat); P.cil(0.007, 0.007, 0.004, sx * 0.13, 0.02, -0.13, K.metal(0xb08d57, 0.3), { seg: 10 }); }); for (let i = 0; i < 5; i++) P.cil(0.007, 0.007, 0.004, 0.035, 0.02, -0.24 + i * 0.13, K.metal(0xb08d57, 0.3), { seg: 10 }); }
+    P.caixa(0.006, 0.004, 0.6, 0, 0.0195, 0.02, K.metal(0xb8b8b8, 0.3));   /* zíper frontal — [378ª] estava dentro do tecido, como a gola e os bolsos */
+    P.extrudar(shape(c, [[-0.13, 0], [-0.03, 0.05], [0.03, 0.05], [0.13, 0], [0.1, -0.06], [-0.1, -0.06]]), 0.006, 0, 0.0205, -0.29, mat, { rx: -Math.PI / 2 });   /* gola */
+    if (s.jeans) { [-1, 1].forEach((sx) => { P.caixa(0.12, 0.004, 0.1, sx * 0.13, 0.0195, -0.1, mat); P.cil(0.007, 0.007, 0.004, sx * 0.13, 0.0225, -0.13, K.metal(0xb08d57, 0.3), { seg: 10 }); }); for (let i = 0; i < 5; i++) P.cil(0.007, 0.007, 0.004, 0.035, 0.0195, -0.24 + i * 0.13, K.metal(0xb08d57, 0.3), { seg: 10 }); }
   }
   function bone(P, c, s) {
     const { K, T } = c, mat = K.tecido(s.cor);
@@ -108,33 +119,7 @@
     for (let i = 0; i < n; i++) { const y = i * (s.h + 0.002); P.caixa(s.w, s.h, s.d, 0, y + s.h / 2, 0, mat, { r: s.h * 0.45, tinta: true }); if (s.gola) P.toro(0.06, 0.005, 0, y + s.h, -s.d / 2 + 0.06, mat, { rx: Math.PI / 2, arco: Math.PI, rz: Math.PI, seg: 14 }); if (s.jeans) P.caixa(s.w * 0.3, 0.003, s.d * 0.25, s.w * 0.2, y + s.h + 0.0015, s.d * 0.2, mat); }
   }
 
-  // ─────────────────────────── calçados (par) ───────────────────────────
-  function palmilha(L, W) {   /* contorno de palmilha (pé direito); y = comprimento, frente em -y */
-    const p = []; for (let i = 0; i <= 24; i++) { const t = i / 24 * Math.PI * 2, y = Math.cos(t) * L / 2, f = y < 0 ? 1 : 0.78 + 0.22 * (1 - y / (L / 2)), x = Math.sin(t) * W / 2 * f * (y < -L * 0.2 ? 1 : (y > L * 0.1 ? 0.85 : 0.8)); p.push([x + (y < 0 ? -y * 0.06 : 0), y]); } return p;
-  }
-  function calcado(P, c, s) {
-    const { K, T } = c, L = s.L || 0.29, W = s.W || 0.105, couro = K.plastico(s.cor, s.brilho == null ? 0.35 : s.brilho), sola = K.borracha(s.sola || 0x1b1b1b);
-    [-1, 1].forEach((lado) => { const gp = P.sub(lado * (W * 0.62), 0, 0, {}, (Q) => {
-      const es = s.esp || 0.014; Q.extrudar(shape(c, palmilha(L, W)), es, 0, es / 2, 0, sola, { rx: -Math.PI / 2, bisel: 0.002 });
-      if (s.tipo === 'sapato' || s.tipo === 'botina') {
-        Q.caixa(W * 0.72, 0.022, 0.07, 0, es + 0.011 - 0.004, L / 2 - 0.04, sola, { r: 0.006 });   /* salto */
-        const g = new T.SphereGeometry(1, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2); g.scale(W * 0.5, s.tipo === 'botina' ? 0.085 : 0.07, L * 0.5); Q.add(g, couro, 0, es, 0.0, { tinta: true });
-        Q.esfera(1, 0, es + 0.003, L * 0.18, K.plastico(0x1a1410, 0.9), { sx: W * 0.33, sy: 0.07 * 0.9, sz: L * 0.17, thetaL: Math.PI / 2, seg: 16 });   /* boca (forro escuro) */
-        for (let i = 0; i < 4; i++) [-1, 1].forEach((sx) => Q.cil(0.0025, 0.0025, 0.004, sx * 0.016, es + (s.tipo === 'botina' ? 0.075 : 0.064) - i * 0.002, -0.0 - i * 0.017, K.metal(0x9a9a9a, 0.3), { seg: 8 }));
-        for (let i = 0; i < 3; i++) Q.caixa(0.034, 0.002, 0.003, 0, es + (s.tipo === 'botina' ? 0.077 : 0.066) - i * 0.002, -0.008 - i * 0.017, K.tecido(s.cadarco || 0x111111));
-        if (s.tipo === 'botina') { Q.cil(W * 0.42, W * 0.46, 0.12, 0, es + 0.11, L * 0.2, couro, { sz: 1.15, seg: 22, aberto: true, tinta: true }); Q.cil(W * 0.4, W * 0.4, 0.002, 0, es + 0.17, L * 0.2, K.plastico(0x1a1410, 0.9), { sz: 1.15, seg: 22 }); Q.toro(0.012, 0.003, 0, es + 0.18, L * 0.2 + W * 0.5, K.tecido(0x5a3a1a), { seg: 10 }); Q.esfera(1, 0, es + 0.01, -L * 0.36, K.plastico(s.cor, 0.25), { sx: W * 0.45, sy: 0.045, sz: L * 0.15, thetaL: Math.PI / 2, seg: 16, tinta: true }); }   /* cano, alça e biqueira */
-      } else if (s.tipo === 'chinelo') {
-        Q.extrudar(shape(c, palmilha(L * 0.97, W * 0.95)), 0.004, 0, es + 0.004, 0, K.borracha(s.cor), { rx: -Math.PI / 2, tinta: true });
-        const t0 = [0.008, es + 0.003, -L * 0.28]; [-1, 1].forEach((sx) => Q.tubo([t0, [sx * 0.02, es + 0.03, -L * 0.15], [sx * W * 0.48, es + 0.012, -L * 0.02], [sx * W * 0.48, es + 0.002, 0.0]], 0.0055, K.borracha(s.tira || s.cor), { curvo: true, seg: 8 }));
-        Q.cil(0.006, 0.006, 0.012, t0[0], es + 0.006, t0[2], K.borracha(s.tira || s.cor), { seg: 10 });
-      } else if (s.tipo === 'sandalia') {
-        Q.extrudar(shape(c, palmilha(L * 0.97, W * 0.95)), 0.003, 0, es + 0.0015, 0, K.plastico(0xcaa27a, 0.7), { rx: -Math.PI / 2 });
-        [-L * 0.25, -L * 0.08].forEach((z) => Q.tubo([[-W * 0.5, es, z], [0, es + 0.035, z], [W * 0.5, es, z]], 0.008, couro, { curvo: true, seg: 8 }));
-        Q.tubo([[-W * 0.46, es, L * 0.25], [-W * 0.4, es + 0.06, L * 0.35], [0, es + 0.07, L * 0.45], [W * 0.4, es + 0.06, L * 0.35], [W * 0.46, es, L * 0.25]], 0.006, couro, { curvo: true, seg: 10 });
-        Q.caixa(0.016, 0.014, 0.003, W * 0.42, es + 0.06, L * 0.36, K.metal(0xc9a24a, 0.3), { ry: 0.6 });   /* fivela */
-      }
-    }); if (gp && lado < 0) gp.scale.x = -1; });   /* pé esquerdo = espelho do direito */
-  }
+  /* [376ª] calçados: js/objetos/calcados-376.js */
 
   const CM = 'Cor do painel = cor do tecido.';
   CC.reg('roupa', { rotulo: 'Roupa (calça, camiseta, cueca, meia, blusão, jaqueta, moletom, boné, manta)', icone: '👕', cat: 'vestuario', mao: true, nomeMao: 'a roupa', modelos: {
@@ -157,13 +142,5 @@
     manta_dobrada: { rotulo: 'Manta de sofá dobrada (1,25 × 1,50 m)', w: 0.43, d: 0.4, h: 0.09, build: (P, c) => manta(P, c, { a: '#7a2a2a', b: '#d9c7a0', dobrada: true }) },
     manta: { rotulo: 'Manta de sofá estendida (1,25 × 1,50 m)', w: 1.25, d: 1.6, h: 0.01, build: (P, c) => manta(P, c, { a: '#7a2a2a', b: '#d9c7a0' }) },
   } });
-  CC.reg('calcado', { rotulo: 'Calçado (sapato, botina, chinelo, sandália) — par', icone: '👞', cat: 'vestuario', mao: true, nomeMao: 'o par de calçados', modelos: {
-    sapato: { rotulo: 'Sapato social com cadarço (nº 41)', info: CM, w: 0.24, d: 0.3, h: 0.09, build: (P, c) => calcado(P, c, { tipo: 'sapato', cor: 0x1b1310, brilho: 0.18 }) },
-    sapato_marrom: { rotulo: 'Sapato casual marrom (nº 41)', w: 0.24, d: 0.3, h: 0.09, build: (P, c) => calcado(P, c, { tipo: 'sapato', cor: 0x6b3f1f, sola: 0x3a2a1a }) },
-    botina: { rotulo: 'Botina de couro com biqueira (nº 41, cano 15 cm)', w: 0.25, d: 0.3, h: 0.2, build: (P, c) => calcado(P, c, { tipo: 'botina', cor: 0x5a3a1e, esp: 0.02, W: 0.11, sola: 0x2a1a10, cadarco: 0x8a6a3a }) },
-    chinelo: { rotulo: 'Chinelo de dedo (nº 41)', w: 0.24, d: 0.29, h: 0.04, build: (P, c) => calcado(P, c, { tipo: 'chinelo', cor: 0x1e5aa8, sola: 0xf2f2f2, tira: 0x1e5aa8, esp: 0.012 }) },
-    sandalia: { rotulo: 'Sandália de tiras com fivela (nº 41)', w: 0.24, d: 0.29, h: 0.09, build: (P, c) => calcado(P, c, { tipo: 'sandalia', cor: 0x6b3f1f, sola: 0x3a2a1a, esp: 0.018 }) },
-  } });
-
-  window.Vestuario = { camiseta, calca, cueca, meias, moletom, blusao, jaqueta, bone, manta, dobrada, calcado };
+  window.Vestuario = { camiseta, calca, cueca, meias, moletom, blusao, jaqueta, bone, manta, dobrada };
 })();

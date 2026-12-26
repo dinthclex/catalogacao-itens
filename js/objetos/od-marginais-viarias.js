@@ -220,6 +220,23 @@
     im.castShadow = false; im.receiveShadow = false; im.name = 'marginaisVia:' + nome; im.userData.parte = 'marginais_' + nome; im.userData.semPick = true;
     return im;
   }
+  /* [378ª] pedido: "Pesquise sobre as melhores técnicas para otimizar e tornar fluido (sem travadinhas) a experiência." Cada tipo de peça da via é UMA
+     malha instanciada ao longo de quilômetros: a cada quadro iam para o desenho todos os postes da cidade (≈ 138 mil triângulos), mesmo os que ficam
+     depois do plano de corte. Agora as instâncias ao alcance da câmera ficam na frente da lista e a malha desenha só essas (os motores chamam isto de
+     corte de instâncias). Refeito quando a câmera anda 8 m ou o plano de corte muda; os 25 m a mais cobrem o caminho até lá. */
+  const FOLGA_INST = 25, PASSO_INST = 8;
+  function recolherInstancias(eng, r, cp) {
+    const cam = eng.camera3, alc = Math.min(900, (cam && cam.far) || 900) + FOLGA_INST, u = r._rec378;
+    if (u && u.alc === alc && Math.hypot(u.x - cp.x, u.y - cp.y, u.z - cp.z) < PASSO_INST) return;
+    r._rec378 = { alc, x: cp.x, y: cp.y, z: cp.z };
+    for (const k in r.ims) {
+      const im = r.ims[k], arr = im.instanceMatrix.array; let T0 = im.userData.todas378; if (!T0) { T0 = im.userData.todas378 = arr.slice(0, im.count * 16); im.userData.n378 = -1; }
+      const n = T0.length / 16; let q = 0, sig = 0;
+      for (let i = 0; i < n; i++) { const o = i * 16, dx = T0[o + 12] - cp.x, dy = T0[o + 13] - cp.y, dz = T0[o + 14] - cp.z; if (dx * dx + dy * dy + dz * dz > alc * alc) continue; sig = (sig * 31 + i + 1) | 0; arr.set(T0.subarray(o, o + 16), q * 16); q++; }
+      if (im.userData.n378 === q && im.userData.sig378 === sig) continue;
+      im.userData.n378 = q; im.userData.sig378 = sig; im.count = q; im.instanceMatrix.needsUpdate = true; if (q && im.computeBoundingSphere) im.computeBoundingSphere(); else if (im.boundingSphere) { im.boundingSphere.center.set(0, 1e9, 0); im.boundingSphere.radius = 0; }   /* nenhuma por perto: fora do quadro */
+    }
+  }
 
   // ─────────────────────────── fontes de energia e de dados ───────────────────────────
   const GPE = () => window.GlobalPowerGridEngine;
@@ -727,7 +744,7 @@
     { const t = performance.now(); _dtParede = _tParede ? Math.min(1, (t - _tParede) / 1000) : dt; _tParede = t; }
     let cp = null; if (eng.camera3) { const v = eng.camera3.getWorldPosition(new eng.THREE.Vector3()); _v3.x = v.x; _v3.y = v.y; _v3.z = v.z; cp = _v3; }
     const oculta = typeof document !== 'undefined' && document.hidden;
-    _tLuz -= Math.max(dt, _dtParede); if (_tLuz <= 0) { _tLuz = 0.5; try { atualizarLuzes(eng, cp); } catch (e) { console.warn('[Marginais] luzes', e); } RT.forEach((r) => { if (!cp || !r.A.bb) return; const dx = Math.max(0, r.A.bb.x0 - cp.x, cp.x - r.A.bb.x1), dz = Math.max(0, r.A.bb.z0 - cp.z, cp.z - r.A.bb.z1); r.g.visible = Math.hypot(dx, dz) < 900; }); }
+    _tLuz -= Math.max(dt, _dtParede); if (_tLuz <= 0) { _tLuz = 0.5; try { atualizarLuzes(eng, cp); } catch (e) { console.warn('[Marginais] luzes', e); } RT.forEach((r) => { if (!cp || !r.A.bb) return; const dx = Math.max(0, r.A.bb.x0 - cp.x, cp.x - r.A.bb.x1), dz = Math.max(0, r.A.bb.z0 - cp.z, cp.z - r.A.bb.z1); r.g.visible = Math.hypot(dx, dz) < 900; if (r.g.visible) recolherInstancias(eng, r, cp); }); }
     /* passagens: relógio de parede (com poucos FPS o dt do quadro vem limitado e as cancelas ficariam lentas demais) */
     const agora = performance.now(), dtR = _tPN ? Math.min(1, (agora - _tPN) / 1000) : dt; _tPN = agora;
     try { animarPN(dtR, eng, cp, oculta); } catch (e) { console.warn('[Marginais] passagens', e); }

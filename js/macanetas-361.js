@@ -34,11 +34,11 @@
  */
 (function () {
   'use strict';
-  const TIPOS = [['modelo', 'Do modelo'], ['nenhuma', 'Nenhuma (lado vazio)'], ['alavanca', 'Alavanca reta com roseta'], ['alavanca-arco', 'Alavanca em arco (curva para a folha)'], ['alavanca-reta-quadrada', 'Alavanca quadrada moderna'], ['alavanca-retorno', 'Alavanca com retorno (ponta dobrada)'], ['alavanca-colonial', 'Alavanca colonial (ponta em bola)'],
+  const TIPOS = [['modelo', 'Do modelo'], ['nenhuma', 'Nenhuma (lado vazio)'], ['alavanca', 'Alavanca reta com roseta'], ['alavanca-arco', 'Alavanca em arco (curva para a folha)'], ['alavanca-arco-suave', 'Alavanca em arco suave (menos curvada)'], ['alavanca-reta-quadrada', 'Alavanca quadrada moderna'], ['alavanca-retorno', 'Alavanca com retorno (ponta dobrada)'], ['alavanca-colonial', 'Alavanca colonial (ponta em bola)'],
     ['espelho', 'Alavanca com espelho e chave'], ['bola', 'Bola (knob) metálica'], ['bola-cristal', 'Bola de cristal (antiga)'], ['porcelana', 'Bola de porcelana (antiga)'], ['cilindrica', 'Cilíndrica (tubular de botão)'], ['banheiro', 'Banheiro (livre/ocupado)'], ['digital', 'Fechadura digital (teclado)'],
     ['puxador', 'Puxador barra 30 cm'], ['puxador-longo', 'Puxador tubular 1 m'], ['alca', 'Puxador alça'], ['concha', 'Puxador concha (embutir)'], ['antipanico', 'Barra antipânico (empurrar)']];
   const ROSETAS = [['redonda', 'Redonda Ø 52 mm'], ['quadrada', 'Quadrada 52 × 52 mm'], ['oval', 'Oval'], ['espelho-longo', 'Espelho longo 50 × 210 mm (com chave)'], ['espelho-estreito', 'Espelho estreito 30 × 180 mm'], ['sem', 'Sem roseta (oculta)']];
-  const NOVOS = new Set(['alavanca-arco', 'alavanca-reta-quadrada', 'alavanca-retorno', 'alavanca-colonial', 'bola-cristal', 'porcelana', 'banheiro', 'digital', 'antipanico', 'puxador-longo']);
+  const NOVOS = new Set(['alavanca-arco', 'alavanca-arco-suave', 'alavanca-reta-quadrada', 'alavanca-retorno', 'alavanca-colonial', 'bola-cristal', 'porcelana', 'banheiro', 'digital', 'antipanico', 'puxador-longo']);
 
   /* ═════════════ peças ═════════════ */
   function roseta(T, add, kind, c) {
@@ -73,10 +73,22 @@
     }
     pescoco(T, add, c);
     const z0 = 0.058;
-    if (tipo === 'alavanca-arco') {
-      /* o braço sai do pescoço e faz um arco que volta para a folha (vista de cima): ponta a ~2,5 cm da face */
-      const pts = [[0, 0, z0], [hinge * 0.04, 0, z0 + 0.01], [hinge * 0.085, 0, z0 + 0.004], [hinge * 0.115, 0, z0 - 0.016], [hinge * 0.128, 0, z0 - 0.032]].map(([x, y, z]) => [xH + x, yH + y, Z(z)]);
-      tubo(T, add, pts, 0.0085, mat); add(new T.SphereGeometry(0.0085, 10, 8), mat, pts[4][0], pts[4][1], pts[4][2]); return true;
+    if (tipo === 'alavanca-arco' || tipo === 'alavanca-arco-suave') {
+      /* o braço sai do pescoço e faz um arco que volta para a folha (vista de cima): ponta a ~2,5 cm da face (a suave: ~4,2 cm).
+       * [363ª D] "a maçaneta curva deve ter um melhor acabamento na parte de contato da parte curva com o eixo de giro. Faça uma versão menos
+       * curvada, além da atual refeita." — agora há um cubo (bucha) no fim do pescoço, o braço nasce DE DENTRO dele, num ombro que engrossa
+       * (8,5 → 10,5 mm) e afina até a ponta; o começo e a ponta do tubo são fechados por esferas (antes o tubo era aberto e encostava de lado no
+       * pescoço). */
+      const sv = tipo === 'alavanca-arco-suave';
+      const P5 = sv ? [[0, 0, z0 - 0.004], [hinge * 0.045, 0, z0 + 0.004], [hinge * 0.09, 0, z0 + 0.002], [hinge * 0.122, 0, z0 - 0.008], [hinge * 0.135, 0, z0 - 0.016]]
+        : [[0, 0, z0 - 0.004], [hinge * 0.04, 0, z0 + 0.008], [hinge * 0.085, 0, z0 + 0.004], [hinge * 0.115, 0, z0 - 0.016], [hinge * 0.128, 0, z0 - 0.032]];
+      const pts = P5.map(([x, y, z]) => [xH + x, yH + y, Z(z)]);
+      add(new T.CylinderGeometry(0.0125, 0.011, 0.016, 18), mat, xH, yH, Z(z0 - 0.004), Math.PI / 2);   /* bucha no fim do pescoço */
+      add(new T.SphereGeometry(0.0125, 16, 10), mat, xH, yH, Z(z0 + 0.003));                            /* ombro arredondado: o arco nasce daqui */
+      const curva = new T.CatmullRomCurve3(pts.map((p) => new T.Vector3(p[0], p[1], p[2]))), N = 32, RAD = 10, tb = new T.TubeGeometry(curva, N, 0.0085, RAD, false);
+      const pa = tb.attributes.position; for (let i = 0; i <= N; i++) { const t = i / N, k = t < 0.25 ? 1.22 - 0.88 * t : 1 - 0.12 * (t - 0.25) / 0.75; const cen = curva.getPointAt(t); for (let j = 0; j <= RAD; j++) { const vi = i * (RAD + 1) + j; pa.setXYZ(vi, cen.x + (pa.getX(vi) - cen.x) * k, cen.y + (pa.getY(vi) - cen.y) * k, cen.z + (pa.getZ(vi) - cen.z) * k); } }
+      pa.needsUpdate = true; tb.computeVertexNormals(); add(tb, mat, 0, 0, 0);
+      add(new T.SphereGeometry(0.0085 * 0.88, 12, 8), mat, pts[4][0], pts[4][1], pts[4][2]); return true;
     }
     if (tipo === 'alavanca-reta-quadrada') { add(new T.BoxGeometry(0.014, 0.014, 0.05), mat, xH, yH, Z(0.03)); add(new T.BoxGeometry(0.13, 0.014, 0.014), mat, xH + hinge * 0.058, yH, Z(0.058)); return true; }
     if (tipo === 'alavanca-retorno') { add(new T.BoxGeometry(0.12, 0.018, 0.014), mat, xH + hinge * 0.055, yH, Z(z0)); add(new T.BoxGeometry(0.016, 0.018, 0.04), mat, xH + hinge * 0.112, yH, Z(z0 - 0.02)); return true; }
@@ -115,14 +127,15 @@
     document.querySelectorAll('.map2d-props-panel[data-panel-type="porta"]').forEach((pn) => {
       if (!pn.isConnected) return; const ctx = pn._ctxHist || (pn.classList.contains('v3d-abertura-props') && window.View3D) || window.MapView; if (!ctx || !ctx._map) return;
       const d = (ctx._map.portas || []).find((x) => x && String(x.id) === pn.dataset.entityId); if (!d || d.tipo === 'grade_dupla') return;
-      const nf = nFolhas(d), assin = JSON.stringify([d.id, d.macanetas361 || [], d.roseta361 || '', nf, d.trancada361 || 0]); let box = pn.querySelector('.mac361');
+      const nf = nFolhas(d), assin = JSON.stringify([d.id, d.fechaduras375 || 0, d.macanetas361 || [], d.roseta361 || '', nf, d.trancada361 || 0]); let box = pn.querySelector('.mac361');
       if (box && box.dataset.assin === assin) return; if (box && box.contains(document.activeElement) && document.activeElement.tagName === 'SELECT') return;
       const ref = pn.querySelector('.mg334'); if (!ref) return;
       if (box) box.remove(); box = document.createElement('div'); box.className = 'map-panel-section mac361'; box.dataset.assin = assin; box.style.margin = '4px 0 0';
       const op = (lst, v) => lst.map(([k, t]) => '<option value="' + k + '"' + (k === v ? ' selected' : '') + '>' + esc(t) + '</option>').join('');
       const L = Array.isArray(d.macanetas361) ? d.macanetas361 : [];
-      let h = '<details' + (L.some((x) => x && (x.frente || x.tras || x.roseta)) || d.roseta361 ? ' open' : '') + '><summary style="cursor:pointer;font-size:12.5px;font-weight:600">🔩 Maçaneta por folha e por lado</summary><div style="font-size:11px;opacity:.75;margin:2px 0">Vazio = a "Maçaneta" acima. "Nenhuma" deixa o lado vazio (ex.: lado de dentro de uma fechadura digital).</div>';
+      let h = '<details' + (L.some((x) => x && (x.frente || x.tras || x.roseta)) || (d.fechaduras375 || []).some(Boolean) || d.roseta361 ? ' open' : '') + '><summary style="cursor:pointer;font-size:12.5px;font-weight:600">🔩 Fechadura e maçaneta por folha</summary><div style="font-size:11px;opacity:.75;margin:2px 0">Vazio = a "Maçaneta" acima. "Nenhuma" deixa o lado vazio (ex.: lado de dentro de uma fechadura digital).</div>';
       for (let i = 0; i < nf; i++) { const c = L[i] || {}; h += '<div style="border-top:1px dashed rgba(148,163,184,.3);padding:3px 0">' + (nf > 1 ? '<b style="font-size:12px">Folha ' + (i + 1) + '</b>' : '')
+        + (window.FechaduraFolha375 ? '<label class="map-panel-field" title="Cada folha tem a sua fechadura: com maçaneta, só o trinco, só o espelho, só a abertura que sobra quando a fechadura é retirada, ou nada"><span>Fechadura desta folha</span><select data-f375="' + i + '">' + op(FechaduraFolha375.MODOS, FechaduraFolha375.modo(d, i)) + '</select></label>' : '')   /* [375ª F] */
         + '<label class="map-panel-field"><span>Lado da frente</span><select data-m361="' + i + ':frente"><option value="">(a geral)</option>' + op(TIPOS.filter(([k]) => k !== 'modelo'), c.frente || '') + '</select></label>'
         + '<label class="map-panel-field"><span>Lado de trás</span><select data-m361="' + i + ':tras"><option value="">(a geral)</option>' + op(TIPOS.filter(([k]) => k !== 'modelo'), c.tras || '') + '</select></label>'
         + '<label class="map-panel-field"><span>Roseta / espelho</span><select data-m361="' + i + ':roseta"><option value="">(redonda)</option>' + op(ROSETAS, c.roseta || '') + '</select></label></div>'; }
@@ -134,6 +147,7 @@
       box.addEventListener('change', (e) => {
         const t = e.target;
         if (t.hasAttribute('data-m361t')) { salvar({ trancada361: t.checked || null }, '🚻 Livre/ocupado'); return; }
+        if (t.dataset.f375) { const l = [0, 1].map((i) => (d.fechaduras375 || [])[i] || ''); l[+t.dataset.f375] = t.value; salvar({ fechaduras375: l.some(Boolean) ? l : null }, '🔩 Fechadura da folha'); return; }
         const k = t.dataset.m361; if (!k) return; const [i, campo] = k.split(':'), lst = (Array.isArray(d.macanetas361) ? d.macanetas361 : []).map((x) => Object.assign({}, x || {}));
         while (lst.length <= +i) lst.push({}); if (t.value) lst[+i][campo] = t.value; else delete lst[+i][campo];
         const vazio = lst.every((x) => !Object.keys(x).length); salvar({ macanetas361: vazio ? null : lst }, '🔩 Maçaneta por lado');
@@ -155,7 +169,7 @@
       /* máquina (caixa da fechadura de embutir, 55 mm) + testa + lingueta + contra-testa */
       P0(new T.BoxGeometry(0.075, 0.17, 0.016), escuro, -0.02 - ex * 0.2, y0 - 0.02, 0);
       P0(new T.BoxGeometry(0.004, 0.235, 0.022), lat, -0.0595 - ex * 1.4, y0 - 0.02, 0); P0(new T.BoxGeometry(0.012, 0.016, 0.012), lat, -0.066 - ex * 1.4, y0, 0);
-      P0(new T.BoxGeometry(0.003, 0.2, 0.024), lat, -0.08 - ex * 2.4, y0 - 0.02, 0);   /* contra-testa (vai no batente) */
+      P0(new T.BoxGeometry(0.003, 0.2, 0.024), lat, -0.0736 - ex * 2.4, y0 - 0.02, 0);   /* contra-testa (vai no batente) */
       /* quadra (eixo quadrado de 8 mm) atravessando */
       P0(new T.BoxGeometry(0.008, 0.008, 0.09 + ex * 2), mat, 0, y0, 0);
       /* os dois lados: roseta + maçaneta (cada lado se afasta na vista explodida) */

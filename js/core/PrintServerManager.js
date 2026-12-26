@@ -27,10 +27,10 @@
       map = map || S().mapaAtivo(); const pc = S().obj(pcId, map); if (!pc) return { ok: false, motivo: 'Computador não encontrado.' };
       const lista = this.instaladas(pc);
       if (alvo.fila) { const f = this.dados(map).filas.find((x) => x.id === alvo.fila || x.nome === alvo.fila); if (!f) return { ok: false, motivo: 'Fila não encontrada no servidor.' }; if (!lista.some((x) => x.id === f.id)) lista.push({ id: f.id, nome: '\\\\SERVIDOR\\' + f.nome, tipo: 'fila', padrao: !lista.length }); S().gravarPC(pcId, { impressoras: lista }, { rebuild: false }); return { ok: true, impressora: f.nome }; }
-      let o = null;
+      let o = null, porUsb = false;
       if (alvo.ip) { o = this.impressoras(map).find((x) => PE().dados(x).ip === alvo.ip && PE().dados(x).conexao !== 'usb'); if (!o) return { ok: false, motivo: 'Nenhuma impressora responde em ' + alvo.ip + ' (porta 9100).' }; if (!NM().alcanca(map, pc, o)) return { ok: false, motivo: 'Sem rota até ' + alvo.ip + ': verifique o cabo de rede, o patch panel e o switch (ping falhou).' }; }
-      else if (alvo.id) { o = S().obj(alvo.id, map); if (!o) return { ok: false, motivo: 'Impressora não encontrada.' }; const disp = this.disponiveis(map, pc).find((x) => x.o.id === o.id); if (!disp || !disp.alcanca) return { ok: false, motivo: 'Impressora não alcançável (cabo USB/rede).' }; }
-      if (!lista.some((x) => x.id === o.id)) lista.push({ id: o.id, nome: o.nome || PE().familia(o).rotulo, tipo: alvo.ip || PE().dados(o).conexao !== 'usb' ? 'rede' : 'usb', ip: PE().dados(o).ip, padrao: !lista.length });
+      else if (alvo.id) { o = S().obj(alvo.id, map); if (!o) return { ok: false, motivo: 'Impressora não encontrada.' }; const disp = this.disponiveis(map, pc).find((x) => x.o.id === o.id); if (!disp || !disp.alcanca) return { ok: false, motivo: 'Impressora não alcançável (cabo USB/rede).' }; porUsb = disp.viaUsb; }
+      if (!lista.some((x) => x.id === o.id)) lista.push({ id: o.id, nome: o.nome || PE().familia(o).rotulo, tipo: !porUsb && (alvo.ip || PE().dados(o).conexao !== 'usb') ? 'rede' : 'usb', ip: PE().dados(o).ip, padrao: !lista.length });
       S().gravarPC(pcId, { impressoras: lista }, { rebuild: false });
       return { ok: true, impressora: o.nome || PE().familia(o).rotulo };
     },

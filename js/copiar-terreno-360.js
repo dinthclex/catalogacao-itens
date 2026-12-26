@@ -42,7 +42,20 @@
   const num = (v, d) => (v !== '' && v != null && Number.isFinite(+v) ? +v : d);
   const fmt = (v) => (Math.round(v * 100) / 100).toString().replace('.', ',');
 
-  const CT = { dados: null, ultimoClip: null, regiaoForcada: null, ancora: null, painel: false, opc: { terreno: true, dx: 0, dy: 0, dz: 0, modo: 'mesclar' }, mouse2D: null, regiao3D: null };
+  const CT = { dados: null, ultimoClip: null, regiaoForcada: null, ancora: null, painel: false, opc: { terreno: false, dx: 0, dy: 0, dz: 0, modo: 'mesclar' }, mouse2D: null, regiao3D: null, forcar: false, seguir: null };
+  /* [363ª] pedido verbatim: "Sobre copiar/colar com terreno, simplefique esse processo. Deve ser um simples copiar (CTRL+C) e colar (CTRL+V).
+     Deve ter uma combinação de atalho especial ou marcar uma opção para que as escavações e blocos [...] seja copiado e seja possível colar em
+     outro lugar. Não precisa de âncora, nem de uma janela para isso. Assim como no colar normal, tudo que foi colado ainda fica sujeito a ser
+     movimentado [...] O que vai mudar é a opção 'levar escavações e blocos junto ao copiar' marcada ou não. [...] Fica semelhante ao
+     CTRL+SHIFT+V do colar paredes junto com as portas e janelas."
+     → o painel ⛰️ (região, âncora, ΔX/ΔY/ΔZ, mesclar/substituir) saiu da interface. Ficou: o botão ⛰️ (ligado/desligado) = a opção "levar
+       escavações e blocos junto ao copiar"; com ela ligada, Ctrl+V cola os objetos E o terreno da caixa deles. Ctrl+Alt+V cola com o terreno
+       mesmo com a opção desligada (Ctrl+Alt+Shift+V: com terreno e com as portas/janelas). O Ctrl+C sempre guarda o terreno da caixa do que
+       foi copiado, então dá para decidir na hora de colar. Depois de colar, o terreno colado ACOMPANHA os objetos colados enquanto eles
+       continuarem selecionados (arrastar, setas, mover no 3D): as escavações andam em passos de uma célula; os blocos, junto. */
+  try { CT.opc.terreno = localStorage.getItem('ct363-terreno') === '1'; } catch (e) { /* ignora */ }
+  function opcaoTerreno(v) { if (v === undefined) return CT.opc.terreno; CT.opc.terreno = !!v; try { localStorage.setItem('ct363-terreno', CT.opc.terreno ? '1' : '0'); } catch (e) { /* ignora */ } botoes363(); toast(CT.opc.terreno ? '⛰️ Ligado: copiar/colar leva junto as escavações e os blocos (Ctrl+V).' : '⛰️ Desligado: Ctrl+V cola só os objetos (Ctrl+Alt+V cola com o terreno).', 'info'); return CT.opc.terreno; }
+  function botoes363() { document.querySelectorAll('.ct360-btn,[data-ct3]').forEach((b) => { b.classList.toggle('active', CT.opc.terreno); b.setAttribute('aria-pressed', CT.opc.terreno ? 'true' : 'false'); b.title = 'Levar escavações e blocos junto ao copiar/colar: ' + (CT.opc.terreno ? 'LIGADO' : 'desligado') + ' (clique para ' + (CT.opc.terreno ? 'desligar' : 'ligar') + '). Ctrl+Alt+V cola com o terreno mesmo desligado.'; }); }
 
   /* ═════════════════════════ captura ═════════════════════════ */
   const parse = (s) => String(s).split(',').map(Number);
@@ -64,12 +77,12 @@
     const map = mapaAtivo(); if (!map) return;
     const reg = CT.regiaoForcada; CT.regiaoForcada = null;
     if (!clip || !clip.length) { if (reg) CT.dados = capturar(map, reg, reg.y0 != null ? reg : null); return; }
-    if (!CT.opc.terreno && !reg) { CT.dados = null; return; }
     const r = reg || bboxClip(clip); if (!r) { CT.dados = null; return; }
     const P = capturar(map, r, reg && reg.y0 != null ? reg : null); P.clipRef = clip; P.bbObjs = bboxClip(clip);
     CT.dados = temTerreno(P) || reg || CT.ancora ? P : null;
-    if (CT.dados && temTerreno(P)) toast('⛰️ Terreno junto: ' + P.cel.length + ' célula' + (P.cel.length === 1 ? '' : 's') + ' escavada' + (P.cel.length === 1 ? '' : 's') + ' e ' + P.tij.length + ' bloco' + (P.tij.length === 1 ? '' : 's') + (CT.ancora ? ' · com âncora 📍' : '') + '.', 'info');
-    if (clip.some((e) => e.fromCut) && temTerreno(P)) setTimeout(() => limparOrigem(map, P), 0);
+    if (CT.dados && temTerreno(P) && CT.opc.terreno) toast('⛰️ Terreno junto: ' + P.cel.length + ' célula' + (P.cel.length === 1 ? '' : 's') + ' escavada' + (P.cel.length === 1 ? '' : 's') + ' e ' + P.tij.length + ' bloco' + (P.tij.length === 1 ? '' : 's') + (CT.ancora ? ' · com âncora 📍' : '') + '.', 'info');
+    if (clip.some((e) => e.fromCut) && temTerreno(P) && CT.opc.terreno) setTimeout(() => limparOrigem(map, P), 0);
+    CT.seguir = null;
     painelAtualizar();
   }
   /* ═════════════════════════ aplicar ═════════════════════════ */
@@ -120,19 +133,51 @@
       if (dy) { if (kind === 'object') o.elevacao = +((+o.elevacao || 0) + dy).toFixed(6); else if (kind === 'wall') o.elevacaoBase = +((+o.elevacaoBase || 0) + dy).toFixed(6); } });
   }
   /** depois de um colar (2D ou 3D): corrige o deslocamento (âncora, ΔX/ΔZ/ΔY, grade das células) e cola o terreno */
-  async function posColar(m, refs, real, alvo) {
-    const P = CT.dados && (!CT.dados.clipRef || CT.dados.clipRef === (MV() && MV()._clipboard)) ? CT.dados : null, o = CT.opc;
-    let DX = real.dx, DZ = real.dz, DY = 0;
-    if (P && P.ancora && alvo) { DX = alvo.x - P.ancora.x; DZ = alvo.z - P.ancora.z; if (alvo.y != null) DY = alvo.y - (P.ancora.y || 0); }
-    DX += num(o.dx, 0); DZ += num(o.dz, 0); DY += num(o.dy, 0);
-    if (P && P.cel.length && o.terreno) { DX = Math.round(DX / P.tam) * P.tam; DZ = Math.round(DZ / P.tam) * P.tam; DY = Math.round(DY / P.tam) * P.tam; }
+  async function posColar(m, refs, real) {
+    const P = CT.dados && (!CT.dados.clipRef || CT.dados.clipRef === (MV() && MV()._clipboard)) ? CT.dados : null, usar = CT.opc.terreno || CT.forcar;
+    CT.forcar = false;
+    if (!P || !usar || !temTerreno(P)) return null;
+    let DX = real.dx, DZ = real.dz; const DY = 0;
+    if (P.cel.length) { DX = Math.round(DX / P.tam) * P.tam; DZ = Math.round(DZ / P.tam) * P.tam; }
     const ddx = +(DX - real.dx).toFixed(6), ddz = +(DZ - real.dz).toFixed(6);
-    if (!ddx && !ddz && !DY && !(P && o.terreno && temTerreno(P))) return null;
-    const antes = foto(m); moverColados(m, refs, ddx, ddz, DY);
-    const r = P && o.terreno ? aplicarTerreno(m, P, DX, DZ, DY, o.modo) : { cel: 0, tij: 0, fora: 0 };
+    const antes = foto(m); moverColados(m, refs, ddx, ddz, 0);
+    const tj0 = new Set((m.tijolos || []).map((t) => t.id)), c0 = new Set(((m.subsolo && m.subsolo.celulas) || []).slice());
+    const r = aplicarTerreno(m, P, DX, DZ, DY, 'mesclar');
     historico('Colar com terreno', antes, foto(m)); await atualizar(m, 'Colar com terreno');
-    if (r.cel || r.tij || DY || ddx || ddz) toast('⛰️ Colado com terreno: ' + r.cel + ' célula' + (r.cel === 1 ? '' : 's') + ' escavada' + (r.cel === 1 ? '' : 's') + ', ' + r.tij + ' bloco' + (r.tij === 1 ? '' : 's') + (DY ? ' · altura ' + (DY > 0 ? '+' : '') + fmt(DY) + ' m' : '') + (r.fora ? ' · ' + r.fora + ' célula(s) acima do chão ficaram de fora' : '') + '.');
+    /* o terreno colado acompanha os objetos colados */
+    const ref = refs.find((x) => x.kind !== 'porta' && x.kind !== 'janela') || refs[0];
+    const di = Math.round(DX / P.tam), dk = Math.round(DZ / P.tam), alvo = P.cel.map(([x, j, z]) => (P.i0 + di + x) + ',' + j + ',' + (P.k0 + dk + z)).filter((c) => !c0.has(c) || true);
+    CT.seguir = { mapId: m.id, ref, pos0: posDe(m, ref), tam: P.tam, base: c0, cel: alvo, tij: (m.tijolos || []).filter((t) => !tj0.has(t.id)).map((t) => t.id), dx: 0, dz: 0, bx: 0, bz: 0 };
+    if (r.cel || r.tij) toast('⛰️ Colado com terreno: ' + r.cel + ' célula' + (r.cel === 1 ? '' : 's') + ' escavada' + (r.cel === 1 ? '' : 's') + ' e ' + r.tij + ' bloco' + (r.tij === 1 ? '' : 's') + ' — acompanham os objetos colados enquanto estiverem selecionados.');
     return Object.assign({ DX, DZ, DY }, r);
+  }
+  const ARRK = { wall: 'walls', object: 'objects', porta: 'portas', janela: 'janelas', text: 'textos' };
+  function posDe(m, ref) { const o = ref && (m[ARRK[ref.kind]] || []).find((x) => String(x.id) === String(ref.id)); if (!o) return null; return ref.kind === 'wall' ? { x: (+o.x1 + +o.x2) / 2, z: (+o.y1 + +o.y2) / 2 } : { x: +o.x, z: +o.y }; }
+  function selecionado(ref) {
+    try { if (em3D()) { const S = E3() && E3().SEL; return !!(S && S.itens && S.itens.has(ref.kind + ':' + ref.id)); } const M = MV(); return !!(M && M._toolSelection && M._toolSelection.has(ref.kind + ':' + ref.id)); } catch (e) { return false; }
+  }
+  /** o terreno colado anda junto com o que foi colado (enquanto continuar selecionado) */
+  async function acompanhar() {
+    const G = CT.seguir; if (!G) return; const m = mapaAtivo(); if (!m || m.id !== G.mapId) { CT.seguir = null; return; }
+    const p = posDe(m, G.ref); if (!p || !G.pos0) { CT.seguir = null; return; }
+    if (!selecionado(G.ref)) { CT.seguir = null; return; }
+    const dx = p.x - G.pos0.x, dz = p.z - G.pos0.z, cx = Math.round(dx / G.tam) * G.tam, cz = Math.round(dz / G.tam) * G.tam;
+    let mudou = false;
+    if (G.cel.length && (Math.abs(cx - G.dx) > 1e-6 || Math.abs(cz - G.dz) > 1e-6)) {
+      const di = Math.round((cx - G.dx) / G.tam), dk = Math.round((cz - G.dz) / G.tam), S = m.subsolo;
+      /* as células coladas saem do lugar antigo (menos as que já existiam antes do colar — a origem fica) e vão para o novo */
+      if (S && Array.isArray(S.celulas)) { const meus = new Set(G.cel.filter((c) => !G.base.has(c))), resto = S.celulas.filter((c) => !meus.has(c)), set = new Set(resto), novos = [];
+        const alvo = G.cel.map((c) => { const [i, j, k] = parse(c); return (i + di) + ',' + j + ',' + (k + dk); });
+        alvo.forEach((n) => { if (!set.has(n)) { set.add(n); novos.push(n); } });
+        if (S.rampas) { const R = {}; Object.keys(S.rampas).forEach((c) => { if (G.cel.indexOf(c) >= 0) { const [i, j, k] = parse(c); R[(i + di) + ',' + j + ',' + (k + dk)] = S.rampas[c]; if (G.base.has(c)) R[c] = S.rampas[c]; } else if (!(c in R)) R[c] = S.rampas[c]; }); S.rampas = R; }
+        S.celulas = resto.concat(novos); S._v = (S._v || 0) + 1; G.cel = alvo; }
+      G.dx = cx; G.dz = cz; mudou = true;
+    }
+    if (G.tij.length && (Math.abs(dx - G.bx) > 1e-4 || Math.abs(dz - G.bz) > 1e-4)) {
+      const ids = new Set(G.tij); (m.tijolos || []).forEach((t) => { if (ids.has(t.id)) { t.x = +(t.x + dx - G.bx).toFixed(6); t.z = +(t.z + dz - G.bz).toFixed(6); } });
+      G.bx = dx; G.bz = dz; mudou = true;
+    }
+    if (mudou) await atualizar(m, 'Terreno acompanha o colado');
   }
   /** só o terreno (região sem objetos, ou botão "Colar terreno") */
   async function colarSoTerreno() {
@@ -160,7 +205,7 @@
       const r = await p0.apply(this, arguments);
       try { if (m && antes) { const novos = []; ARRS.forEach((k) => (m[k] || []).forEach((x) => { if (!antes.has(k + ':' + x.id)) novos.push({ kind: KIND[k], id: x.id }); }));
         if (novos.length) { const bbN = bboxRefs(m, novos), real = bbC && bbN ? { dx: (bbN.x0 + bbN.x1) / 2 - (bbC.x0 + bbC.x1) / 2, dz: (bbN.z0 + bbN.z1) / 2 - (bbC.z0 + bbC.z1) / 2 } : { dx: 0, dz: 0 };
-          const alvo = P && P.ancora && CT.mouse2D ? { x: CT.mouse2D.x, z: CT.mouse2D.z, y: P.ancora.y } : null; await posColar(m, novos, real, alvo); } } } catch (e) { console.warn('[CopiarTerreno360] colar 2D', e); }
+          await posColar(m, novos, real); } else CT.forcar = false; } } catch (e) { console.warn('[CopiarTerreno360] colar 2D', e); }
       return r;
     };
     /* mouse do 2D (destino da âncora) */
@@ -172,10 +217,10 @@
     const p0 = H.push.bind(H);
     H.push = function (ent) {
       const r = p0(ent);
-      if (ent && ent.label === 'Colar (3D)' && em3D()) {
+      if (ent && /^Colar( com portas e janelas)? \(3D\)$/.test(ent.label || '') && em3D()) {
         const v = V(), m = v._map, P = CT.dados, clip = MV() && MV()._clipboard, bbC = bboxClip(clip || []), alvo = mira();
         Promise.resolve().then(() => { const S = E3() && E3().SEL; const refs = S ? [...S.itens.values()] : []; if (!refs.length) return; const bbN = bboxRefs(m, refs), real = bbC && bbN ? { dx: (bbN.x0 + bbN.x1) / 2 - (bbC.x0 + bbC.x1) / 2, dz: (bbN.z0 + bbN.z1) / 2 - (bbC.z0 + bbC.z1) / 2 } : { dx: 0, dz: 0 };
-          posColar(m, refs, real, P && P.ancora ? alvo : null).catch((e) => console.warn('[CopiarTerreno360] colar 3D', e)); });
+          posColar(m, refs, real).catch((e) => console.warn('[CopiarTerreno360] colar 3D', e)); });
       }
       return r;
     };
@@ -279,7 +324,7 @@
   }
   /* 2D: botão ⛰️ ao lado do Colar do cabeçalho + clique da âncora + desenho da região e da âncora */
   setInterval(() => {
-    const p = document.querySelector('#tbm-paste'); if (p && !p.parentElement.querySelector('.ct360-btn')) { const b = document.createElement('button'); b.type = 'button'; b.className = (p.className || 'icon-btn') + ' ct360-btn'; b.textContent = '⛰️'; b.title = 'Copiar/colar com terreno (escavações e blocos), região, âncora e ΔX/ΔY/ΔZ'; b.addEventListener('click', (e) => { e.stopPropagation(); painel(); }); p.insertAdjacentElement('afterend', b); }
+    const p = document.querySelector('#tbm-paste'); if (p && !p.parentElement.querySelector('.ct360-btn')) { const b = document.createElement('button'); b.type = 'button'; b.className = (p.className || 'icon-btn') + ' ct360-btn'; b.textContent = '⛰️'; b.addEventListener('click', (e) => { e.stopPropagation(); opcaoTerreno(!CT.opc.terreno); }); p.insertAdjacentElement('afterend', b); botoes363(); }
     if (PN && !em3D() && !document.querySelector('#tbm-paste') && !(V() && V()._container && V()._container.isConnected)) painel(false);
     if (PN) posicionar();
   }, 500);
@@ -320,7 +365,7 @@
     const selW = ws.length ? '<span style="opacity:.75">🧱 ' + ws.length + '</span><button type="button" class="icon-btn sm" data-f360="inv" title="⇆ Trocar a face A pela B (inverter) nas paredes selecionadas">⇆</button><button type="button" class="icon-btn sm" data-f360="cad" title="⛓ Selecionar as paredes ligadas pelos vértices">⛓</button>' : '';
     if (t === 'parede') return '<b>🧱 Parede</b><label style="display:flex;gap:4px;align-items:center" title="A mesma espessura da ferramenta Parede do mapa 2D">Espessura <input data-f360="esp" value="' + fmt(esp) + '" style="width:52px;background:#111827;color:#e2e8f0;border:1px solid #334155;border-radius:6px;padding:1px 4px"> m</label>' + ab + selW;
     if (t === 'porta' || t === 'janela') return '<b>' + (t === 'porta' ? '🚪 Porta' : '🪟 Janela') + '</b><span style="opacity:.8">mire no CORPO de uma parede e clique para encaixar</span>' + ab;
-    if (/^(tijolo|tijolo-pintar|escavar|aterrar|rampa)$/.test(t || '')) return '<b>🧱 Blocos</b>' + [['tijolo', '🧱 Tijolo'], ['escavar', '⛏️ Escavar'], ['aterrar', '🟫 Aterrar'], ['rampa', '🛝 Rampa']].map(([k, r]) => '<button type="button" class="icon-btn sm' + (t === k ? ' active' : '') + '" data-f360="tool:' + k + '">' + r + '</button>').join('') + '<button type="button" class="icon-btn sm" data-f360="terreno" title="Copiar/colar com terreno">⛰️</button>';
+    if (/^(tijolo|tijolo-pintar|escavar|aterrar|rampa)$/.test(t || '')) return '<b>🧱 Blocos</b>' + [['tijolo', '🧱 Tijolo'], ['escavar', '⛏️ Escavar'], ['aterrar', '🟫 Aterrar'], ['rampa', '🛝 Rampa']].map(([k, r]) => '<button type="button" class="icon-btn sm' + (t === k ? ' active' : '') + '" data-f360="tool:' + k + '">' + r + '</button>').join('') + '<button type="button" class="icon-btn sm' + (CT.opc.terreno ? ' active' : '') + '" data-f360="terreno" title="Levar escavações e blocos junto ao copiar/colar (liga/desliga)">⛰️</button>';
     if (t === 'objeto') { const it = (v._objectCatalog || [])[v._objectIndex]; return '<b>📦 Objeto</b><span style="opacity:.85">' + ((it && (it.label || it.rotulo || it.key)) || '') + '</span><span style="opacity:.7">roda do mouse troca · clique coloca</span>'; }
     if (t === 'remover') return '<b>🗑️ Apagar</b><span style="opacity:.8">mire e clique no que vai sair</span>';
     if (t === 'trena3d') return '<b>📏 Trena</b><span style="opacity:.8">clique no 1º e no 2º ponto</span>';
@@ -340,7 +385,7 @@
         if (k === 'ab') { try { MapConfig.set({ facesAB3D359: !LIG.ab() }); } catch (er) { /* ignora */ } }
         else if (k === 'inv') { const I = window.ParedeNomeInverter346, m = vv._map, antes = foto(m); paredesSel3D().forEach((w) => { if (I && I.inverter) I.inverter(m, w); }); historico('⇆ Inverter (3D)', antes, foto(m)); vv._afterMapMutated(); }
         else if (k === 'cad') { const M = MV(), S = E3().SEL, m = vv._map; paredesSel3D().forEach((w) => { let ids = []; try { ids = M && M._connectedWallIds ? (M._map === m ? M._connectedWallIds(w.id) : conectadas(m, w.id)) : conectadas(m, w.id); } catch (er) { ids = conectadas(m, w.id); } ids.forEach((id) => S.itens.set('wall:' + id, { kind: 'wall', id })); }); E3().desenharCaixas(); }
-        else if (k === 'terreno') painel();
+        else if (k === 'terreno') opcaoTerreno(!CT.opc.terreno);
         else if (k.indexOf('tool:') === 0) { const tl = k.slice(5); try { vv._selectBuildTool(vv._buildTool === tl ? null : tl); } catch (er) { /* ignora */ } }
         b._sig = ''; });
       v._container.appendChild(b);
@@ -355,7 +400,7 @@
   /** paredes ligadas pelos vértices (quando o mapa do 3D não é o do 2D) */
   function conectadas(m, id) { const ws = m.walls || [], k = (x, y) => Math.round(x * 1000) + ',' + Math.round(y * 1000), vis = new Set([id]), fila = [id]; while (fila.length) { const w = ws.find((q) => q.id === fila.pop()); if (!w) continue; const ps = new Set([k(w.x1, w.y1), k(w.x2, w.y2)]); ws.forEach((q) => { if (vis.has(q.id)) return; if (ps.has(k(q.x1, q.y1)) || ps.has(k(q.x2, q.y2))) { vis.add(q.id); fila.push(q.id); } }); } return [...vis]; }
   /* botão ⛰️ na barra 🎯/📋/📥 do 3D */
-  function botao3D() { const v = V(), s = v && v._container && v._container.querySelector('#v3d-sel329'); if (!s || s.querySelector('[data-ct3]')) return; const b = document.createElement('button'); b.type = 'button'; b.className = 'icon-btn sm'; b.dataset.ct3 = '1'; b.textContent = '⛰️ Terreno'; b.title = 'Copiar/colar com terreno: região, âncora, ΔX/ΔY/ΔZ, fantasma'; b.addEventListener('click', (e) => { e.stopPropagation(); painel(); }); const n = s.querySelector('[data-a="n"]'); s.insertBefore(b, n || null); }
+  function botao3D() { const v = V(), s = v && v._container && v._container.querySelector('#v3d-sel329'); if (!s || s.querySelector('[data-ct3]')) return; const b = document.createElement('button'); b.type = 'button'; b.className = 'icon-btn sm'; b.dataset.ct3 = '1'; b.textContent = '⛰️ Terreno'; b.addEventListener('click', (e) => { e.stopPropagation(); opcaoTerreno(!CT.opc.terreno); }); const n = s.querySelector('[data-a="n"]'); s.insertBefore(b, n || null); botoes363(); }
   /* espessura da barra vale para as paredes que a ferramenta 🧱 do 3D cria */
   function ganchoParede3D() {
     const v = V(); if (!v || typeof v._placeWithBuildTool !== 'function' || v._esp360) return !!(v && v._esp360); v._esp360 = true;
@@ -364,7 +409,14 @@
     return true;
   }
   setInterval(() => { try { if (em3D()) { botao3D(); barraFerramenta(); ganchoClique3D(); ganchoParede3D(); } vigiar(); } catch (e) { /* ignora */ } }, 300);
+  setInterval(() => { acompanhar().catch(() => { /* ignora */ }); }, 250);
+  /* Ctrl+Alt+V: cola com as escavações e os blocos (mesmo com a opção desligada); com Shift, também com as portas/janelas */
+  document.addEventListener('keydown', (e) => {
+    if (!(e.ctrlKey || e.metaKey) || !e.altKey || e.code !== 'KeyV') return; const t = e.target; if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+    const M = MV(); if (!M || !M._clipboard || !M._clipboard.length) return; e.preventDefault(); e.stopImmediatePropagation(); CT.forcar = true; setTimeout(() => { CT.forcar = false; }, 3000);
+    if (em3D()) { if (E3() && E3().colar3D) E3().colar3D(e.shiftKey ? { comAberturas: true } : undefined); } else if (M._clipboardPaste) M._clipboardPaste(e.shiftKey ? { comAberturas: true } : undefined);
+  }, true);
   (function tentar(n) { const r = [ganchoMapView(), ganchoHistory()]; if (r.some((x) => !x) && n < 150) setTimeout(() => tentar(n + 1), 400); })(0);
 
-  window.CopiarTerreno360 = { CT, capturar, aplicarTerreno, colarSoTerreno, copiarRegiao, posColar, painel, mira, vigiar, barraFerramenta, refsNaRegiao, temTerreno };
+  window.CopiarTerreno360 = { CT, opcaoTerreno, acompanhar, capturar, aplicarTerreno, colarSoTerreno, copiarRegiao, posColar, painel, mira, vigiar, barraFerramenta, refsNaRegiao, temTerreno };
 })();

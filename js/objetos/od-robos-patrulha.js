@@ -238,56 +238,14 @@
 
   /* ═══════════════════════════════════════════ drone: ossos + peças ═══════════════════════════════════════════ */
   const DRONES = {
-    quadricoptero: { rotulo: 'Drone patrulheiro — quadricóptero (envergadura 1,1 m, câmera no gimbal, holofote, alto-falante)', w: 1.1, d: 1.1, h: 0.42, rotores: 4, braco: 0.55, helice: 0.2, vel: 12, alt: 38 },
-    hexacoptero: { rotulo: 'Drone patrulheiro pesado — hexacóptero (1,6 m, câmera térmica, holofote duplo)', w: 1.6, d: 1.6, h: 0.55, rotores: 6, braco: 0.8, helice: 0.27, vel: 10, alt: 45 },
-    vtol: { rotulo: 'Drone de vigilância VTOL de asa fixa (envergadura 2,4 m, 4 rotores de sustentação + hélice de cruzeiro)', w: 2.4, d: 1.5, h: 0.45, rotores: 4, braco: 0.0, helice: 0.17, vel: 22, alt: 70, asa: true },
+    /* [377ª] medidas conferidas com o modelo novo (js/objetos/drones-377.js); solo = altura do casco com o trem de pouso no chão. No VTOL a frente
+       é +x: a envergadura (2,4 m) é a profundidade do objeto, e não a largura como estava gravado */
+    quadricoptero: { rotulo: 'Drone patrulheiro — quadricóptero (envergadura 1,1 m, câmera em dois eixos, holofote, alto-falante)', w: 1.07, d: 1.07, h: 0.42, solo: 0.232, rotores: 4, braco: 0.45, helice: 0.19, vel: 12, alt: 38 },
+    hexacoptero: { rotulo: 'Drone patrulheiro pesado — hexacóptero (1,6 m, câmera comum e térmica, holofote duplo)', w: 1.42, d: 1.56, h: 0.5, solo: 0.3, rotores: 6, braco: 0.54, helice: 0.24, vel: 10, alt: 45 },
+    vtol: { rotulo: 'Drone de vigilância VTOL de asa fixa (envergadura 2,4 m, 4 rotores de sustentação + hélice de cruzeiro)', w: 1.46, d: 2.4, h: 0.55, solo: 0.28, rotores: 4, braco: 0.0, helice: 0.17, vel: 22, alt: 70, asa: true },
   };
-  function montarDrone(T, M, Lz, D) {
-    const os = [{ nome: 'corpo', pos: [0, D.h * 0.62, 0] }, { nome: 'gimbalY', pai: 'corpo', pos: [0.08, -0.13, 0] }, { nome: 'gimbalP', pai: 'gimbalY', pos: [0, -0.05, 0] }, { nome: 'holofote', pai: 'corpo', pos: [-0.06, -0.12, 0] }];
-    const pos = [];
-    for (let i = 0; i < D.rotores; i++) {
-      let x, z;
-      if (D.asa) { x = i < 2 ? 0.42 : -0.42; z = (i % 2 ? -1 : 1) * 0.62; } else { const a = TAU * (i + 0.5) / D.rotores; x = Math.cos(a) * D.braco; z = Math.sin(a) * D.braco; }
-      pos.push([x, z]); os.push({ nome: 'rotor' + i, pai: 'corpo', pos: [x, 0.07, z] });
-    }
-    ['E', 'D'].forEach((L) => os.push({ nome: 'perna' + L, pai: 'corpo', pos: [0, -0.06, (L === 'E' ? 1 : -1) * 0.13] }));
-    if (D.asa) os.push({ nome: 'propulsor', pai: 'corpo', pos: [-0.62, 0, 0] });
-    const rig = RigOssos.criar(T, os), P = (o, g, m, opc) => rig.peca(o, g, m, opc);
-    /* corpo: casco aerodinâmico, faixa POLÍCIA, luzes, antena */
-    if (D.asa) {
-      P('corpo', caps(T, 0.11, 0.9, 14), M.branco, { rz: Math.PI / 2 });
-      P('corpo', caixaR(T, 0.42, 0.03, D.w, 0.012), M.branco, { y: 0.06 });
-      P('corpo', caixaR(T, 0.2, 0.02, 0.8, 0.008), M.branco, { x: -0.62, y: 0.05 });
-      P('corpo', caixaR(T, 0.16, 0.22, 0.02, 0.008), M.branco, { x: -0.64, y: 0.15 });
-      [-1, 1].forEach((s) => P('corpo', caixaR(T, 1.0, 0.04, 0.04, 0.01), M.cascoDrone, { y: 0.07, z: s * 0.62 }));
-    } else {
-      P('corpo', caixaR(T, 0.36, 0.13, 0.26, 0.05), M.cascoDrone);
-      P('corpo', caixaR(T, 0.28, 0.06, 0.2, 0.03), M.branco, { y: 0.085 });
-      for (let i = 0; i < D.rotores; i++) { const [x, z] = pos[i], L = Math.hypot(x, z), a = Math.atan2(z, x); P('corpo', caixaR(T, L, 0.035, 0.045, 0.012), M.cascoDrone, { x: x / 2, y: 0.03, z: z / 2, ry: -a }); }
-    }
-    P('corpo', caixaR(T, 0.05, 0.02, 0.18, 0.006), Lz.verm, { x: 0.05, y: D.asa ? 0.12 : 0.12, z: 0.05, sombra: false });
-    P('corpo', caixaR(T, 0.05, 0.02, 0.18, 0.006), Lz.azul, { x: 0.05, y: 0.12, z: -0.05, sombra: false });
-    P('corpo', caixaR(T, 0.1, 0.05, 0.08, 0.01), M.junta, { x: -0.12, y: -0.075 });   /* alto-falante */
-    P('corpo', cil(T, 0.004, 0.004, 0.14, 5), M.junta, { x: -0.1, y: 0.15, z: 0.05 });
-    /* rotores: motor + hélice (2 pás) presos ao osso do rotor — o osso gira */
-    for (let i = 0; i < D.rotores; i++) {
-      P('rotor' + i, cil(T, 0.035, 0.04, 0.05, 12), M.junta, { y: -0.025 });
-      P('rotor' + i, caixaR(T, D.helice * 2, 0.006, 0.035, 0.003), M.helice, { y: 0.01, sombra: false });
-      P('rotor' + i, cil(T, 0.012, 0.012, 0.02, 8), M.pistao, { y: 0.02 });
-      if (!D.asa) P('rotor' + i, toro(T, D.helice + 0.02, 0.008, TAU, 24), M.cascoDrone, { y: 0.0, rx: Math.PI / 2 });   /* protetor da hélice */
-    }
-    if (D.asa) { P('propulsor', cil(T, 0.03, 0.04, 0.06, 10), M.junta, { rz: Math.PI / 2 }); P('propulsor', caixaR(T, 0.006, 0.3, 0.03, 0.003), M.helice, { x: -0.04, sombra: false }); }
-    /* gimbal: garfo + câmera esférica com lente */
-    P('gimbalY', cil(T, 0.03, 0.03, 0.03, 10), M.junta);
-    P('gimbalP', esf(T, 0.055, 14), M.branco); P('gimbalP', cil(T, 0.028, 0.028, 0.03, 14), M.lente, { x: 0.05, rz: Math.PI / 2 });
-    P('gimbalP', toro(T, 0.03, 0.004, TAU, 14), M.led, { x: 0.066, rz: Math.PI / 2, ry: Math.PI / 2, sombra: false });
-    /* holofote + facho (cone translúcido, só aparece à noite) */
-    P('holofote', cil(T, 0.035, 0.03, 0.06, 12), M.junta, { rz: Math.PI });
-    P('holofote', cil(T, 0.03, 0.03, 0.005, 12), M.visor, { y: -0.032, sombra: false });
-    /* trem de pouso (perna em L): o osso dobra para cima em voo */
-    ['E', 'D'].forEach((L) => { const s = L === 'E' ? 1 : -1; P('perna' + L, cil(T, 0.01, 0.01, 0.16, 6), M.cascoDrone, { y: -0.07, z: s * 0.02, rx: s * 0.25 }); P('perna' + L, cil(T, 0.012, 0.012, 0.3, 8), M.cascoDrone, { y: -0.15, z: s * 0.04, rx: Math.PI / 2, rz: Math.PI / 2 }); });
-    return { rig, pos };
-  }
+  /* [377ª] a malha, o voo pilotado e a câmera de dois eixos ficam em js/objetos/drones-377.js */
+  const montarDrone = (T, M, Lz, D, eng) => window.Drones377.montar(T, M, Lz, D, eng);
 
   /* ═══════════════════════════════════════════ registro de entidades (por motor) ═══════════════════════════════════════════ */
   const ENT = new Map();   /* obj.id → entidade */
@@ -473,7 +431,7 @@
           /* fica virado para o eixo que está parado (palma para os carros) e indica com o outro braço o eixo que segue */
           const eixoPare = ex === 'vermelho' ? 'x' : 'z', u = eixoPare === 'x' ? Pp.C.ex : Pp.C.ez, s = ((Pp.C.c.x - this.x) * u.x + (Pp.C.c.z - this.z) * u.z) >= 0 ? 1 : -1;
           this.angAlvo = Math.atan2(u.z * s, u.x * s); anim = (ex === 'amarelo' || ez === 'amarelo') ? 'aguarde' : (Math.floor(this.t / 4) % 2 ? 'pare' : 'siga');
-          if (!this.apito || this.t - this.apito > 12) { this.apito = this.t; if (!leve && this.distCam < 40) apito(); }
+          if (!this.apito || this.t - this.apito > 12) { this.apito = this.t; if (!leve && this.distCam < 40) { if (window.Acess376) Acess376.som({ x: this.x, y: (this.y || 0) + 1.6, z: this.z }, { rotulo: 'apito do robô', cat: 'alarmes', alcance: 40 }); apito(); } }
         }
       }
       else if (R.patrulha) {
@@ -568,6 +526,7 @@
       this._circ = { pts, n: (m.objects || []).length, t: agora() }; return pts;
     }
     passo(dt, leve) {
+      if (this.piloto && window.Drones377) { Drones377.voar(this, dt); return; }   /* [377ª] sob o comando de alguém (E no drone, celular ou PC simulado) */
       const c = this.cfg(), R = c.rotinas, M = this.modelo(), vmax = num(c.velocidade, M.vel); this.t += dt;
       let alvo = null, altAlvo = this.altitude(), parado = false;
       if (!c.ativo) { this.estado = this.y > 0.3 ? 'pousando' : 'pousado'; alvo = this.base; altAlvo = 0; }
@@ -620,28 +579,8 @@
       if (this._av) this._av.forEach((t, k) => { if (tt - t > 90) this._av.delete(k); });
       this.vistos = vis;
     }
-    desenhar(dt, passoAnim) {
-      if (!this.g) return;
-      this.g.position.set(this.x, this.y, this.z); this.g.rotation.order = 'YXZ'; this.g.rotation.y = -this.ang;
-      const r = this.rig; if (!r) return;
-      const voando = this.y - (this.chaoY || 0) > 0.15 || this.cfg().ativo;
-      const rot = this.modelo().rotores, w = voando ? 70 : 0;
-      for (let i = 0; i < rot; i++) { const b = r.osso('rotor' + i); if (b) b.rotation.y += (i % 2 ? 1 : -1) * w * Math.min(dt, 0.05); }
-      if (this.modelo().asa) { const b = r.osso('propulsor'); if (b) b.rotation.x += (this.estado === 'sobrevoo' ? 90 : 0) * Math.min(dt, 0.05); }
-      if (!passoAnim) return;
-      const corpo = r.osso('corpo'); if (corpo) { corpo.rotation.z = this.tilt.p; corpo.rotation.x = this.tilt.r; }
-      /* gimbal aponta para o alvo (ou 35° para baixo à frente) */
-      const gy = r.osso('gimbalY'), gp = r.osso('gimbalP'); let yawG = 0, pitG = -0.6;
-      const al = this.alvo && !this.alvo.fechado ? this.alvo : (this.vistos[0] ? { x: +this.vistos[0].o.x, z: +this.vistos[0].o.y } : null);
-      if (al) { const dx = al.x - this.x, dz = al.z - this.z, a = Math.atan2(dz, dx) - this.ang; yawG = -wrapA(a); pitG = -Math.atan2(this.y - (this.chaoY || 0), Math.hypot(dx, dz)); }
-      if (this.manual.gimbal) { yawG = this.manual.gimbal[1] || 0; pitG = this.manual.gimbal[2] || 0; }
-      if (gy) gy.rotation.y += (yawG - gy.rotation.y) * Math.min(1, dt * 3); if (gp) gp.rotation.z += (pitG - gp.rotation.z) * Math.min(1, dt * 3);
-      ['E', 'D'].forEach((L) => { const b = r.osso('perna' + L); if (b) b.rotation.x += ((this.y - (this.chaoY || 0) > 1.2 ? (L === 'E' ? -1.1 : 1.1) : 0) - b.rotation.x) * Math.min(1, dt * 3); });
-      const f = Math.floor(agora() * 2.5) % 2; this.lz.verm.emissiveIntensity = voando ? (f ? 2.5 : 0.2) : 0.2; this.lz.azul.emissiveIntensity = voando ? (f ? 0.2 : 2.5) : 0.2;
-      /* facho do holofote à noite */
-      const noite = horaNoite(); if (this.facho) this.facho.visible = !!(this.cfg().rotinas.holofote && noite && this.y > 3);
-    }
-    olho(destPos, destDir) { const r = this.rig; if (!r) return null; if (this.cam === 'perseguicao') { const T = this.eng.THREE; destPos.set(this.x - Math.cos(this.ang) * 7, this.y + 2.6, this.z - Math.sin(this.ang) * 7); destDir.set(this.x - destPos.x, this.y - destPos.y, this.z - destPos.z).normalize(); return !!T; } r.posMundo('gimbalP', [0.09, 0, 0], destPos); r.dirMundo('gimbalP', [1, 0, 0], destDir); return true; }
+    desenhar(dt, passoAnim) { Drones377.desenhar(this, dt, passoAnim); }   /* [377ª] */
+    olho(destPos, destDir) { const r = this.rig; if (!r) return null; if (this.cam === 'perseguicao') { const T = this.eng.THREE; destPos.set(this.x - Math.cos(this.ang) * 7, this.y + 2.6, this.z - Math.sin(this.ang) * 7); destDir.set(this.x - destPos.x, this.y - destPos.y, this.z - destPos.z).normalize(); return !!T; } r.posMundo('gimbalP', [0.058, 0, 0], destPos); r.dirMundo('gimbalP', [1, 0, 0], destDir); return true; }
   }
   function horaNoite() { try { const T = window.TimeManager; const h = T && T.horaDecimal ? T.horaDecimal() : new Date().getHours() + new Date().getMinutes() / 60; return h < 6 || h > 18.3; } catch (e) { return false; } }
 
@@ -662,27 +601,31 @@
   function buildDroneProxy(P, c) { if (c.wf || !window.RigOssos) { const K = c.K, D = DRONES[OD.modeloDe(c.obj)] || DRONES.quadricoptero; P.caixa(0.36, 0.13, 0.26, 0, D.h * 0.6, 0, K.plastico(0x1f2937)); for (let i = 0; i < D.rotores; i++) { const a = TAU * (i + 0.5) / D.rotores; P.cil(D.helice, D.helice, 0.01, Math.cos(a) * (D.braco || 0.5), D.h * 0.6 + 0.08, Math.sin(a) * (D.braco || 0.5), K.plastico(0x111111)); } } }
   function depoisDrone(g, c) {
     if (c.wf || !window.RigOssos) return;
-    const T = c.T, M = materiais(c.engine), Lz = luzesProprias(T), D = DRONES[OD.modeloDe(c.obj)] || DRONES.quadricoptero, { rig } = montarDrone(T, M, Lz, D);
-    const raiz = rig.finalizar({ folga: 1.2 }); g.add(raiz); rig.aplicar(1);
+    const T = c.T, M = materiais(c.engine), Lz = luzesProprias(T), D = DRONES[OD.modeloDe(c.obj)] || DRONES.quadricoptero, { rig } = montarDrone(T, M, Lz, D, c.engine);
+    const raiz = rig.finalizar({ folga: 1.2 }); g.add(raiz); rig.aplicar(1); rig._discosDe(raiz); g.userData.semLod372 = true;
+    if (c.engine._estudio3d) { g.userData.semAssar = true; g.userData.roboOssos = rig; return; }   /* [377ª] o cone do holofote (40 m) entrava na medida da miniatura: o drone saía minúsculo na Galeria */
     /* facho do holofote: cone translúcido no osso do holofote (sem luz real — custo zero de sombras/iluminação) */
     const hol = rig.osso('holofote'), facho = new T.Mesh(new T.ConeGeometry(6, 40, 20, 1, true), M.facho); facho.position.y = -20.05; facho.visible = false; facho.userData.semPick = true; facho.userData.semAssar = true; facho.renderOrder = 5; if (hol) hol.add(facho);
     g.userData.semAssar = true; g.userData.roboOssos = rig;
     if (c.engine._estudio3d) return;
-    let e = ENT.get(c.obj.id); if (!e || e.eng !== c.engine) { e = new DronePatrulha(c.obj, c.engine); ENT.set(c.obj.id, e); } else e.obj = c.obj;
+    let e = ENT.get(c.obj.id); if (!e || e.eng !== c.engine) { e = new DronePatrulha(c.obj, c.engine); ENT.set(c.obj.id, e); if (window.Drones377) Drones377.novo(e); } else e.obj = c.obj;
     e.ligar(g, rig, Lz); e.facho = facho; g.position.set(e.x, e.y, e.z);
   }
 
   /* ═══════════════════════════════════════════ laço por quadro ═══════════════════════════════════════════ */
-  let _tDesp = 0, _tIds = 0, _ids = null;
+  let _tDesp = 0, _tIds = 0, _ids = null, _mIds = null;
   function quadro(dt, view, eng) {
     if (!ENT.size || !eng) return; dt = Math.min(dt || 0.016, 0.1);
     const cam = eng.camera3, cp = cam ? cam.position : null, m = mapa();
     _tDesp -= dt; if (_tDesp <= 0) { _tDesp = 0.5; despachar(); }
+    /* [377ª] CAUSA de drones e robôs parados ao abrir outro cenário (ou o "Interagir"): a lista de quem existe no mapa vale 1 s e era a do mapa
+       ANTERIOR; no primeiro quadro o robô novo era dado como apagado e perdia o comando para sempre */
+    if (_mIds !== m) { _mIds = m; _ids = null; }
     _tIds -= dt; if (_tIds <= 0 || !_ids) { _tIds = 1; _ids = new Map(); const lista = window.Desempenho && Desempenho.porTipo ? Desempenho.porTipo(m, 'robo-policial').concat(Desempenho.porTipo(m, 'drone-patrulha')) : ((m && m.objects) || []).filter((o) => o.tipo === 'robo-policial' || o.tipo === 'drone-patrulha'); lista.forEach((o) => _ids.set(o.id, o)); }
     ENT.forEach((e, id) => {
       if (e.eng !== eng) return;
       /* saiu do mapa? (conferido 1×/s pelo índice por tipo) */
-      if (_ids && !_ids.has(id)) { ENT.delete(id); if (POV.e === e) POV.sair(); return; }
+      if (_ids && !_ids.has(id)) { ENT.delete(id); if (e.mancha && e.mancha.parent) e.mancha.parent.remove(e.mancha); if (POV.e === e) POV.sair(); return; }
       if (_ids) e.obj = _ids.get(id) || e.obj;
       let p = e.g; while (p && p !== eng._group && p.parent) p = p.parent; const naCena = p === eng._group;
       e.distCam = cp ? Math.hypot(e.x - cp.x, e.z - cp.z) : 0;
@@ -783,7 +726,7 @@
         else h += campo('Raio de patrulha a partir da base (m)', 'rp-raio', num(c.raio, 60), ' min="5" max="2000" step="5"') + campo('Velocidade de patrulha (km/h)', 'rp-vel', (num(c.velocidade, 1.4) * 3.6).toFixed(1), ' min="1" max="12" step="0.5"', 'Andar normal: 5 km/h. Corrida (abordagem): 10,8 km/h.')
           + '<label class="map-panel-field"><span>Pontos de ronda (x, y por linha; vazio = calçadas/aleatório)</span><textarea id="rp-pontos" rows="3" style="width:100%;font:12px monospace">' + esc((c.pontos || []).map((p) => p[0] + ', ' + p[1]).join('\n')) + '</textarea></label>';
         h += chk('rp-voz', !!c.voz, '🔊 Falar em voz alta (síntese de voz do navegador)')
-          + '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button type="button" class="btn sm" id="rp-ver">👁️ Ver pelo ' + (ehDrone ? 'drone' : 'robô') + '</button><button type="button" class="btn secondary sm" id="rp-base">📍 Base = posição atual</button><button type="button" class="btn secondary sm" id="rp-chamado">📟 Chamado aqui</button></div>'
+          + '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">' + (ehDrone ? '<button type="button" class="btn sm" id="rp-pil" title="Tela cheia no Ver em 3D: voo pela lente ou por fora">🎮 Pilotar</button><button type="button" class="btn sm" id="rp-jan" title="Janela com a câmera ao vivo e os comandos (o mesmo app Drones do celular e do PC simulado)">📱 Câmera e comando</button>' : '') + '<button type="button" class="btn' + (ehDrone ? ' secondary' : '') + ' sm" id="rp-ver">👁️ Ver pelo ' + (ehDrone ? 'drone' : 'robô') + '</button><button type="button" class="btn secondary sm" id="rp-base">📍 Base = posição atual</button><button type="button" class="btn secondary sm" id="rp-chamado">📟 Chamado aqui</button></div>'
           + '<div id="rp-status" style="font-size:11px;opacity:.85;margin-top:6px">' + (e ? statusTxt(e) : 'Abra o Ver em 3D para o ' + (ehDrone ? 'drone decolar' : 'robô começar as rotinas') + '.') + '</div>'
           + '<div style="font-size:11px;opacity:.7;margin-top:4px">Script: <code>app.data.objects["' + esc(obj.nome || '') + '"].acoes()</code></div></div>';
         return h;
@@ -800,6 +743,8 @@
         q('rp-vel')?.addEventListener('change', (ev) => up({ velocidade: cl(num(ev.target.value, 5) / 3.6, 0.3, 45) }));
         q('rp-pontos')?.addEventListener('change', (ev) => up({ pontos: String(ev.target.value).split('\n').map((l) => l.split(/[;,\s]+/).filter(Boolean).map(Number)).filter((p) => p.length >= 2 && p.every(Number.isFinite)) }));
         q('rp-ver')?.addEventListener('click', () => { const e = ENT.get(obj.id); if (!e) { toast('👁️ Abra o "Ver em 3D" para ver pela câmera.'); return; } POV.entrar(e); });
+        q('rp-pil')?.addEventListener('click', () => { const e = ENT.get(obj.id); if (!e || !e.g) { toast('🎮 Abra o "Ver em 3D" para pilotar o drone.'); return; } Drones377.pilotar(e); });
+        q('rp-jan')?.addEventListener('click', () => Drones377.abrirJanela(obj.id));
         q('rp-base')?.addEventListener('click', () => { const e = ENT.get(obj.id); if (e) { e.base = { x: e.x, z: e.z }; toast('📍 Base de ' + e.nome() + ' em ' + e.x.toFixed(1) + ', ' + e.z.toFixed(1)); } });
         q('rp-chamado')?.addEventListener('click', () => { const e = ENT.get(obj.id); const x = e ? e.x : +obj.x, z = e ? e.z : +obj.y; abrirChamado('manual', x + 4, z + 4, {}); toast('📟 Chamado aberto na central.'); });
         const st = q('rp-status'); if (st) { const t = setInterval(() => { if (!st.isConnected) { clearInterval(t); return; } const e = ENT.get(obj.id); if (e) st.innerHTML = statusTxt(e); }, 700); }
@@ -821,7 +766,7 @@
   function draw2DDrone(renderer, ctx, obj, box) {
     const D = DRONES[OD.modeloDe(obj)] || DRONES.quadricoptero, kx = box.w / D.w, k = Math.min(box.w / D.w, box.h / D.d);
     ctx.save(); ctx.strokeStyle = '#1f2937'; ctx.lineWidth = Math.max(1, k * 0.04); ctx.fillStyle = 'rgba(31,41,55,0.85)';
-    if (D.asa) { ctx.fillRect(-0.55 * k, -0.11 * k, 1.1 * k, 0.22 * k); ctx.fillRect(-0.21 * k, -D.w / 2 * k, 0.42 * k, D.w * k); }
+    if (D.asa) { ctx.fillRect(-0.55 * k, -0.11 * k, 1.1 * k, 0.22 * k); ctx.fillRect(-0.18 * k, -D.d / 2 * k, 0.34 * k, D.d * k); ctx.fillRect(-0.8 * k, -0.55 * k, 0.13 * k, 1.1 * k); [-1, 1].forEach((s) => ctx.fillRect(-0.81 * k, s * 0.55 * k - 0.02 * k, 1.3 * k, 0.04 * k)); }
     else for (let i = 0; i < D.rotores; i++) { const a = TAU * (i + 0.5) / D.rotores, x = Math.cos(a) * D.braco * k, y = Math.sin(a) * D.braco * k; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(x, y); ctx.stroke(); ctx.beginPath(); ctx.arc(x, y, D.helice * k, 0, TAU); ctx.strokeStyle = '#64748b'; ctx.stroke(); ctx.strokeStyle = '#1f2937'; }
     ctx.fillRect(-0.18 * k, -0.13 * k, 0.36 * k, 0.26 * k); ctx.fillStyle = '#ef4444'; ctx.fillRect(0.05 * k, 0.02 * k, 0.05 * k, 0.08 * k); ctx.fillStyle = '#3b82f6'; ctx.fillRect(0.05 * k, -0.1 * k, 0.05 * k, 0.08 * k);
     ctx.restore(); void kx;
@@ -845,7 +790,7 @@
     if (window.ObjCategorias && ObjCategorias.definir) ObjCategorias.definir(tipo, 'robotica');
     OD.registrar(tipo, def);
     if (window.ObjectTypes) { const t = ObjectTypes.get(tipo) || {}; t.matchesDraw2D = (o) => o.tipo === tipo; t.draw2D = d2; }
-    if (window.ObjectAssets && ObjectAssets.registerModel && !ObjectAssets.getModel(tipo)) ObjectAssets.registerModel(tipo, { onModelCardButtons: (entity) => [{ label: '👁️ Ver pelo ' + (tipo === 'drone-patrulha' ? 'drone' : 'robô'), title: 'Câmera nos olhos do robô (ou no gimbal do drone), acompanhando as rotinas. Esc volta.', onClick: (ent) => { const e = ENT.get((ent || entity).id); if (e) POV.entrar(e); } }] });
+    if (window.ObjectAssets && ObjectAssets.registerModel && !ObjectAssets.getModel(tipo)) ObjectAssets.registerModel(tipo, { onModelCardButtons: (entity) => (tipo === 'drone-patrulha' ? [{ label: '🎮 Pilotar', title: 'Voar com o drone e apontar a câmera (Esc sai)', onClick: (ent) => { const e = ENT.get((ent || entity).id); if (e) Drones377.pilotar(e); } }] : []).concat([{ label: '👁️ Ver pelo ' + (tipo === 'drone-patrulha' ? 'drone' : 'robô'), title: 'Câmera nos olhos do robô (ou no gimbal do drone), acompanhando as rotinas. Esc volta.', onClick: (ent) => { const e = ENT.get((ent || entity).id); if (e) POV.entrar(e); } }]) });
   }
   const pR = painel('robo-policial'), pD = painel('drone-patrulha');
   reg('robo-policial', 'Robô policial humanoide', ICONE_ROBO, { rotulo: 'Robô policial humanoide', padrao: 'patrulheiro', modelos: modelosRobo, semEmpilhar: true, naoApoio: true, manterForma: true, painelExtra: pR.html, wireExtra: pR.wire }, draw2DRobo, 0xd1d5db);
@@ -879,6 +824,14 @@
     /** gesto: 'acenar' | 'saudar' | 'apontar' | 'pare' | 'siga' | 'aguarde' | 'investigar' | 'varrer' | 'falar' */
     gesto(nome, segundos) { const e = entDe(this); if (!POSES[nome]) throw new Error('Gestos: ' + Object.keys(POSES).join(', ')); e.script = { tipo: 'gesto', nome, t0: e.t, dur: +segundos || 3 }; return this; },
     chamado(p, tipo) { const e = ENT.get(this.id); const x = p ? +p[0] : e ? e.x : +this.ref.x, z = p ? -(+p[1]) : e ? e.z : +this.ref.y; return abrirChamado(tipo || 'manual', x, z, {}).id; },
+    /** [377ª] drones: comando de voo e câmera de dois eixos (graus; azimute 0 = norte, sentido horário; inclinação −90 = reto para baixo) */
+    pilotar() { Drones377.pilotar(entDe(this)); return this; },
+    decolar() { Drones377.missao(entDe(this), 'decolar'); return this; },
+    pousar() { Drones377.missao(entDe(this), 'pousar'); return this; },
+    voltar_e_pousar() { Drones377.missao(entDe(this), 'base'); return this; },
+    rotina_automatica() { Drones377.assumir(entDe(this), false); return this; },
+    apontar_camera(azimute, inclinacao, zoom) { const e = entDe(this), d = Drones377.est(e); d.modo = 'livre'; d.alvo = null; d.az = (+azimute - 90) * Math.PI / 180; if (inclinacao != null) d.tilt = Math.max(-90, Math.min(30, +inclinacao)) * Math.PI / 180; if (zoom != null) d.zoom = Math.max(1, Math.min(8, +zoom)); return this; },
+    travar_camera(p) { const e = entDe(this); Drones377.travar(e, p ? { x: +p[0], z: -(+p[1]), y: +p[2] || 0, nome: 'ponto do script' } : null); return this; },
     ver_pelo_robo() { return POV.entrar(entDe(this)); },
     sair_da_visao() { POV.sair(); return this; },
     get registro() { return LOG.slice(-20).map((l) => l.txt); },
@@ -895,5 +848,5 @@
   function instalarAPI() { const A = window.AppRuntimeAPI || (window.app && window.app.extender ? window.app : null); if (A && A.extender) { A.extender('robo-policial', EXT); A.extender('drone-patrulha', EXT); return true; } window.AppExtensoesPendentes = Object.assign(window.AppExtensoesPendentes || {}, { 'robo-policial': EXT, 'drone-patrulha': EXT }); return false; }
   if (!instalarAPI()) document.addEventListener('DOMContentLoaded', instalarAPI);
 
-  window.RobosPatrulha = { ENT, CENTRAL, LOG, POV, abrirChamado, despachar, POSES, OSSOS_H, DRONES, cfgRobo, cfgDrone, placaDe, montarHumanoide, montarDrone, materiais, ROTINAS_ROBO, ROTINAS_DRONE };
+  window.RobosPatrulha = { ENT, CENTRAL, LOG, POV, abrirChamado, despachar, POSES, OSSOS_H, DRONES, cfgRobo, cfgDrone, placaDe, montarHumanoide, montarDrone, materiais, ROTINAS_ROBO, ROTINAS_DRONE, tique: quadro };
 })();

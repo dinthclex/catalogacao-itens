@@ -45,6 +45,7 @@
   const ESCOPOS = { sala: 'na sala', andar: 'no andar', predio: 'no prédio', raio: 'num raio', mapa: 'no mapa todo' };
   const MODOS = { zigue: 'Zigue-zague', espiral: 'Espiral (de fora para dentro)', perimetro: 'Perímetro + zigue-zague', trajeto: 'Trajeto desenhado' };
   const S = { rt: new Map(), vel: 1, sel: null, desenhar: false };
+  const EXT_ROBOS = { planejar: {}, app: [] };   /* [361ª, lote H] extensões */
 
   // ─────────────────────────── geometria / cômodos ───────────────────────────
   function pip(x, z, pts) { let d = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const a = pts[i], b = pts[j], ax = a[0] != null ? a[0] : a.x, az = a[1] != null ? a[1] : a.y, bx = b[0] != null ? b[0] : b.x, bz = b[1] != null ? b[1] : b.y; if ((az > z) !== (bz > z) && x < (bx - ax) * (z - az) / (bz - az) + ax) d = !d; } return d; }
@@ -110,6 +111,9 @@
 
   /** Transforma uma tarefa em ações concretas (calculadas no início dela). */
   function planejar(m, r, t) {
+    /* [361ª, lote H] tarefas de outros módulos (limpador, copeiro, sequência de instruções, ir pelo grafo de pontos): EXT.planejar[tipo] devolve
+       a lista de ações (ou null para seguir o planejamento daqui) */
+    { const EXT = EXT_ROBOS.planejar[t.tipo]; if (EXT) { try { const res = EXT(m, r, t, { registrar, objetosNoEscopo, areas, baseDe, andarDe, descreverEscopo, programaDe }); if (res) return res; } catch (e) { console.warn('[RobosProgramas] ext', e); registrar(r, '⚠️ ' + (e.message || e)); return []; } } }
     const o = r.o, A = [], an0 = andarDe(o), irAte = (q, perto, rot) => { if (andarDe(q) !== an0 || A.some((a) => a.elevador)) A.push({ elevador: andarDe(q) }); A.push({ ir: { x: q.x, z: q.y }, perto: perto || 0.7, alvoId: q.id, rot: rot || 'indo até ' + (q.nome || q.tipo) }); };
     if (t.tipo === 'limpar') {
       const p = programaDe(o);
@@ -159,6 +163,7 @@
       if (d.chavePsu === false) { try { P.gravarPC(q.id, { chavePsu: true }, { rebuild: false }); feito.push('ligou a chave I/O da fonte'); } catch (e) { /* ignora */ } }
       if (/travado|erroPost|semPost|superaquecido|semDisco/.test(fase || '')) { try { P.alternarEnergia(q.id); P.alternarEnergia(q.id); feito.push('desligou e religou (estava ' + fase + ')'); } catch (e) { /* ignora */ } }
       else if (!P.rodando(q)) { try { P.alternarEnergia(q.id); feito.push('apertou o POWER'); } catch (e) { /* ignora */ } }
+      try { if (window.RoboAjudante366) RoboAjudante366.consertar(m, r, q, feito); } catch (e) { /* ignora */ }   /* [366ª] o ajudante também liga os cabos e corrige o vídeo */
       registrar(r, '💻 ' + nome + ': ' + (feito.length ? feito.join(', ') : 'já estava ligado'));
       return;
     }
@@ -169,6 +174,12 @@
 
   // ─────────────────────────── movimento ───────────────────────────
   function rota(m, an, o, x, z, ign) { try { if (window.RobosOperarios && RobosOperarios.rota) { const p = RobosOperarios.rota(m, an, o.x, o.y, x, z, ign); if (p) return p; } } catch (e) { /* ignora */ } return [{ x: o.x, z: o.y }, { x, z }]; }
+  /** [363ª, lote I] suavização da rota (Chaikin, 2 passadas): corta os cantos da escada de células do A* sem mexer no começo nem no fim. */
+  function suavizar(c) {
+    if (!c || c.length < 3) return c; let P = c.map((p) => ({ x: p.x, z: p.z }));
+    for (let it = 0; it < 2; it++) { const Q = [P[0]]; for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1]; if (i > 0) Q.push({ x: a.x * 0.75 + b.x * 0.25, z: a.z * 0.75 + b.z * 0.25 }); if (i < P.length - 2) Q.push({ x: a.x * 0.25 + b.x * 0.75, z: a.z * 0.25 + b.z * 0.75 }); } Q.push(P[P.length - 1]); P = Q; }
+    return P;
+  }
   function passo(m, r, dt) {
     const o = r.o; if (r.pausado) return;
     /* bateria */
@@ -176,21 +187,31 @@
     const a = r.acoes[0];
     if (!a) { terminarTarefa(m, r); return; }
     if (a.ir) {
-      if (!r.caminho) { const ign = new Set([o.id]); if (a.alvoId) ign.add(a.alvoId); if (a.ignorar) ign.add(a.ignorar); if (r.carregando) ign.add(r.carregando); r.caminho = a.perto < 0.1 && Math.hypot(a.ir.x - o.x, a.ir.z - o.y) < CEL * 1.6 ? [{ x: o.x, z: o.y }, { x: a.ir.x, z: a.ir.z }] : rota(m, andarDe(o), o, a.ir.x, a.ir.z, ign); r.ci = 1; }
+      if (!r.caminho && a.caminho) { r.caminho = a.caminho.slice(); r.ci = 0; }   /* [361ª] caminho já calculado (grafo de pontos) */
+      if (!r.caminho) { const ign = new Set([o.id]); if (a.alvoId) ign.add(a.alvoId); if (a.ignorar) ign.add(a.ignorar); if (r.carregando) ign.add(r.carregando); r.caminho = a.perto < 0.1 && Math.hypot(a.ir.x - o.x, a.ir.z - o.y) < CEL * 1.6 ? [{ x: o.x, z: o.y }, { x: a.ir.x, z: a.ir.z }] : suavizar(rota(m, andarDe(o), o, a.ir.x, a.ir.z, ign)); r.ci = 1; }
       r.status = (a.rot || 'andando');
-      const vel = (o.tipo === 'robo-limpeza' ? 0.35 : 0.75) * dt; let resta = vel;
+      /* [363ª, lote I] "A movimentação do robô não está fluida, acaba por ficar saltando": o passo agora roda a cada quadro (não mais a 10 Hz),
+       *  a rota do A* vem suavizada (cantos cortados) e o robô GIRA com velocidade limitada, desacelerando nas curvas e acelerando na saída
+       *  (antes a direção trocava de uma vez a cada célula de 30 cm e a malha 3D corria atrás da posição com atraso). */
+      const vMax = (o.tipo === 'robo-limpeza' ? 0.35 : 0.75) * (a.vel || 1), angAlvo0 = r.angAlvo != null ? r.angAlvo : (o.angulo || 0); let dAng = Math.atan2(Math.sin(angAlvo0 - (o.angulo || 0)), Math.cos(angAlvo0 - (o.angulo || 0)));
+      r.v = Math.min(vMax * Math.max(0.2, Math.cos(Math.min(Math.PI / 2, Math.abs(dAng)))), (r.v || 0) + vMax * 2.5 * dt);   /* acelera em ~0,4 s; numa curva fechada anda a 20 % */
+      const vel = r.v * dt; let resta = vel;
       while (resta > 0 && r.ci < r.caminho.length) {
         const p = r.caminho[r.ci], dx = p.x - o.x, dz = p.z - o.y, d = Math.hypot(dx, dz), fim = r.ci === r.caminho.length - 1, dAlvo = Math.hypot(a.ir.x - o.x, a.ir.z - o.y);
         if (fim && dAlvo <= a.perto) break;
         if (d < 1e-4) { r.ci++; continue; }
-        const k = Math.min(1, resta / d); o.x += dx * k; o.y += dz * k; resta -= d * k; o.angulo = Math.atan2(-dx, dz);   /* frente do objeto = +z local → (−sen a, cos a) */
+        const k = Math.min(1, resta / d); o.x += dx * k; o.y += dz * k; resta -= d * k; r.angAlvo = Math.atan2(-dx, dz);   /* frente do objeto = +z local → (−sen a, cos a) */
         r.bateria = Math.max(0, r.bateria - d * k * 0.05);
         if (k >= 1) r.ci++;
       }
-      if (Math.hypot(a.ir.x - o.x, a.ir.z - o.y) <= Math.max(a.perto, 0.02) || r.ci >= r.caminho.length) { if (a.limpa != null) r.cobertos.add(a.limpa); r.acoes.shift(); r.caminho = null; }
+      if (r.angAlvo != null) { dAng = Math.atan2(Math.sin(r.angAlvo - (o.angulo || 0)), Math.cos(r.angAlvo - (o.angulo || 0))); const giro = 4.5 * dt; o.angulo = (o.angulo || 0) + Math.max(-giro, Math.min(giro, dAng)); }
+      if (Math.hypot(a.ir.x - o.x, a.ir.z - o.y) <= Math.max(a.perto, 0.02) || r.ci >= r.caminho.length) { if (a.limpa != null) r.cobertos.add(a.limpa); r.acoes.shift(); r.caminho = null; const prox = r.acoes[0]; if (!prox || !prox.ir) r.v = 0; }
       if (r.carregando) { const c = (m.objects || []).find((q) => q.id === r.carregando); if (c) { c.x = o.x - Math.sin(o.angulo) * 0.7; c.y = o.y + Math.cos(o.angulo) * 0.7; c.angulo = o.angulo + Math.PI; }   /* à frente do robô, virada para ele */ }
       r.dirty = true; return;
     }
+    /* [361ª, lote H] ação animada genérica: { cada(u, a, dt), dur, rot, fim() } — u vai de 0 a 1 (animações do limpador/copeiro, subir escada…) */
+    if (a.cada) { a.t = (a.t || 0) + dt; r.status = a.rot || 'trabalhando'; r.anim = a.anim || null; r.animU = Math.min(1, a.t / (a.dur || 1)); try { a.cada(r.animU, a, dt, r); } catch (e) { console.warn('[RobosProgramas] cada', e); a.t = a.dur; }
+      r.bateria = Math.max(0, r.bateria - dt * 0.02); if (a.t >= (a.dur || 1)) { r.anim = null; try { if (a.fim) a.fim(r); } catch (e) { console.warn('[RobosProgramas] fim', e); } r.acoes.shift(); } return; }
     if (a.esperar != null) { r.status = a.rot || 'trabalhando'; a.t = (a.t || 0) + dt; r.bateria = Math.max(0, r.bateria - dt * 0.02); if (a.t >= a.esperar) r.acoes.shift(); return; }
     if (a.fazer) { try { a.fazer(); } catch (e) { console.warn('[RobosProgramas]', e); } r.acoes.shift(); return; }
     if (a.pegar) { const cq = (m.objects || []).find((q) => q.id === a.pegar); r.pose0 = r.pose0 || {}; if (cq) r.pose0[cq.id] = { x: cq.x, z: cq.y, a: cq.angulo || 0 }; r.carregando = a.pegar; r.status = 'pegou a cadeira'; r.acoes.shift(); return; }
@@ -220,9 +241,15 @@
       if (!r.tarefa && r.fila.length && !r.pausado) iniciarTarefa(m, r, r.fila.shift());
       if (r.tarefa) { passo(m, r, dt); algum = true; if (r.total) r.prog = 1 - r.acoes.length / r.total; }
     });
-    if (algum && !(V3() && V3()._engine)) { try { MV() && (MV()._redrawDirty = true); } catch (e) { /* ignora */ } }
+    if (algum && !(V3() && V3()._engine) && agora - _t2D > 40) { _t2D = agora; try { MV() && (MV()._redrawDirty = true); } catch (e) { /* ignora */ } }
   }
-  setInterval(tique, 100);
+  /* [363ª, lote I] o laço roda a cada quadro de tela (requestAnimationFrame) — antes era a 10 Hz e o robô "pulava" 7,5 cm por vez; com a aba
+   *  em segundo plano (sem quadros) um relógio de 250 ms continua o trabalho. O desenho 2D é pedido no máximo a ~25 Hz. */
+  let _tRaf = 0, _t2D = 0;
+  function laco() { _tRaf = performance.now(); try { tique(); } catch (e) { console.warn('[RobosProgramas] tique', e); } if (!window.Repouso378) requestAnimationFrame(laco); }
+  /* [378ª] só enquanto existir algum robô programado (o relógio de 250 ms abaixo continua servindo à aba em segundo plano) */
+  if (window.Repouso378) Repouso378.laco('robôs programados', laco, () => S.rt.size > 0); else requestAnimationFrame(laco);
+  setInterval(() => { if (performance.now() - _tRaf > 240) tique(); }, 250);
   /** 3D: a malha acompanha o objeto suavemente (e a cadeira carregada). Algumas malhas do catálogo vêm com a posição "assada" nos vértices
    *  (grupo na origem do mundo): para mover e girar em torno do próprio objeto, o grupo é posto dentro de um PIVÔ no centro dele (attach
    *  preserva a transformação), e o pivô é que anda/gira. Guardamos a pose de quando a malha foi montada (pos0/ang0). */
@@ -242,7 +269,7 @@
       if (!r.tarefa && !r.carregando && !(r.pv && r.pv.size)) return;
       const ids = [r.o]; if (r.carregando) { const c = (view._map.objects || []).find((q) => q.id === r.carregando); if (c) ids.push(c); }
       ids.forEach((o) => {
-        const g = pivoDe(E, o, r); if (!g) return; const k = Math.min(1, dt * 10);
+        const g = pivoDe(E, o, r); if (!g) return; const k = Math.min(1, dt * 30);   /* [363ª I] a posição já anda a cada quadro: a malha só amacia o resto */
         g.position.x += (o.x - g.position.x) * k; g.position.z += (o.y - g.position.z) * k; const ry = -(o.angulo || 0); let d = ry - g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); g.rotation.y += d * k;
       });
     });
@@ -299,10 +326,11 @@
       + '<div class="rbLog" data-log></div>';
     const cv = D.querySelector('[data-cv]'); cv.addEventListener('click', (e) => { if (!S.desenhar) return; const w = cv._w2s; if (!w) return; const rc = cv.getBoundingClientRect(), sx = (e.clientX - rc.left) * cv.width / rc.width, sy = (e.clientY - rc.top) * cv.height / rc.height, x = w.x0 + sx / w.k, z = w.z0 + sy / w.k; const oo = obj(S.sel); if (!oo) return; const pp = programaDe(oo); gravarPrograma(oo, { trajeto: (pp.trajeto || []).concat({ x: +x.toFixed(2), y: +z.toFixed(2) }), modoLimpeza: 'trajeto' }); const sm = D.querySelector('[data-modo]'); if (sm) sm.value = 'trajeto'; desenharMapa(el); });
     listaPrograma(el);
+    EXT_ROBOS.app.forEach((f) => { try { f(el, D, o); } catch (e) { console.warn('[RobosProgramas] app ext', e); } });   /* [361ª, lote H] seções extras do app */
   }
   function listaPrograma(el) {
     const o = obj(S.sel), box = el.querySelector('[data-prog-lista]'), m = mapa(); if (!o || !box) return; const p = programaDe(o);
-    box.innerHTML = '<div style="font-weight:600">Programa (' + p.tarefas.length + ' tarefa' + (p.tarefas.length === 1 ? '' : 's') + ')</div>' + (p.tarefas.length ? p.tarefas.map((t, i) => '<div class="rbTar">' + (i + 1) + '. ' + (TAREFAS[t.tipo] || t.tipo) + ' ' + esc(descreverEscopo(m, o, t.escopo)) + ' · ' + ({ uma: 'uma vez', sempre: 'sempre', intervalo: 'a cada ' + (t.intervaloMin || 30) + ' min' }[t.repetir] || '') + '<span style="flex:1"></span><button data-a="delTar" data-i="' + i + '">🗑</button></div>').join('') : '<div style="opacity:.7">Vazio — monte acima ("+ No programa") e clique em ▶ Rodar programa.</div>');
+    box.innerHTML = '<div style="font-weight:600">Programa (' + p.tarefas.length + ' tarefa' + (p.tarefas.length === 1 ? '' : 's') + ')</div>' + (p.tarefas.length ? p.tarefas.map((t, i) => '<div class="rbTar">' + (i + 1) + '. ' + (TAREFAS[t.tipo] || t.tipo) + ' ' + esc(descreverEscopo(m, o, t.escopo)) + ' · ' + ({ uma: 'uma vez', sempre: 'sempre', intervalo: 'a cada ' + (t.intervaloMin || 30) + ' min' }[t.repetir] || '') + (t.passos ? ' <i style="opacity:.75">(' + t.passos.length + ' instruções)</i>' : '') + '<span style="flex:1"></span><button data-a="subTar" data-i="' + i + '" title="Subir">↑</button><button data-a="desTar" data-i="' + i + '" title="Descer">↓</button><button data-a="delTar" data-i="' + i + '">🗑</button></div>').join('') : '<div style="opacity:.7">Vazio — monte acima ("+ No programa") e clique em ▶ Rodar programa.</div>');
   }
   function lerTarefaUI(el) {
     const q = (s) => el.querySelector(s), ev = q('[data-esc]').value, escopo = ev.startsWith('sala:') ? { tipo: 'sala', comodoId: ev.slice(5) } : ev === 'raio' ? { tipo: 'raio', raio: +q('[data-raio]').value || 8 } : { tipo: ev };
@@ -312,9 +340,11 @@
     const b = e.target.closest('[data-a],[data-rb]'); if (!b) return; e.stopPropagation();
     if (b.dataset.rb) { S.sel = b.dataset.rb; S.desenhar = false; montarDireita(el); atualizarApp(el); return; }
     const o = obj(S.sel); if (!o) return; const a = b.dataset.a, r = rtDe(o), m = mapa();
-    if (a === 'cmd') { const txt = el.querySelector('[data-cmd]').value, it = interpretar(txt, o); if (!it) { registrar(r, '❓ Não entendi: "' + txt + '"'); toast('🤖 Não entendi o comando. Ex.: "arrume a sala", "pegue as cadeiras caídas do prédio", "faça todos os PCs funcionarem no andar".', 3600); } else { if (it.modo) gravarPrograma(o, { modoLimpeza: it.modo }); executar(o.id, { tipo: it.tipo, escopo: it.escopo }); toast('🤖 ' + (o.nome || 'Robô') + ': ' + TAREFAS[it.tipo] + ' ' + descreverEscopo(m, o, it.escopo), 2600); } }
+    if (a === 'cmd') { const txt = el.querySelector('[data-cmd]').value; if (window.RoboAjudante366 && RoboAjudante366.pergunta(el, o, txt)) return;   /* [366ª] perguntas vão ao buscador */
+      const it = interpretar(txt, o); if (!it) { registrar(r, '❓ Não entendi: "' + txt + '"'); toast('🤖 Não entendi o comando. Ex.: "arrume a sala", "pegue as cadeiras caídas do prédio", "faça todos os PCs funcionarem no andar".', 3600); } else { if (it.modo) gravarPrograma(o, { modoLimpeza: it.modo }); executar(o.id, { tipo: it.tipo, escopo: it.escopo }); toast('🤖 ' + (o.nome || 'Robô') + ': ' + TAREFAS[it.tipo] + ' ' + descreverEscopo(m, o, it.escopo), 2600); } }
     if (a === 'add') { const t = lerTarefaUI(el), p = programaDe(o); gravarPrograma(o, { tarefas: p.tarefas.concat(t), base: p.base || { x: o.x, y: o.y, andar: andarDe(o) } }); listaPrograma(el); }
     if (a === 'ja') executar(o.id, lerTarefaUI(el));
+    if (a === 'subTar' || a === 'desTar') { const p = programaDe(o), i = +b.dataset.i, j = a === 'subTar' ? i - 1 : i + 1; if (j >= 0 && j < p.tarefas.length) { const t = p.tarefas[i]; p.tarefas[i] = p.tarefas[j]; p.tarefas[j] = t; gravarPrograma(o, { tarefas: p.tarefas }); } listaPrograma(el); return; }   /* [361ª] reordenar */
     if (a === 'delTar') { const p = programaDe(o); p.tarefas.splice(+b.dataset.i, 1); gravarPrograma(o, { tarefas: p.tarefas }); listaPrograma(el); }
     if (a === 'rodar') { if (!rodarPrograma(o.id)) toast('O programa está vazio.'); }
     if (a === 'pausar') { r.pausado = !r.pausado; registrar(r, r.pausado ? '⏸ Pausado' : '▶ Continuando'); }
@@ -400,5 +430,5 @@
   if (!instalar()) { const t = setInterval(() => { if (instalar()) clearInterval(t); }, 500); setTimeout(() => clearInterval(t), 30000); }
   document.addEventListener('DOMContentLoaded', instalar);
 
-  window.RobosProgramas = { S, TIPOS, TAREFAS, ESCOPOS, MODOS, executar, rodarPrograma, parar, interpretar, gravarPrograma, programaDe, celulasLimpeza, areas, comodoEm, lugarNaMesa, renderApp, atualizarApp, abrirJanela, tique, rtDe };
+  window.RobosProgramas = { ext: EXT_ROBOS, registrar, objetosNoEscopo, baseDe, andarDe, rota, S, TIPOS, TAREFAS, ESCOPOS, MODOS, executar, rodarPrograma, parar, interpretar, gravarPrograma, programaDe, celulasLimpeza, areas, comodoEm, lugarNaMesa, renderApp, atualizarApp, abrirJanela, tique, rtDe, planejar, suavizar, iniciarTarefa };
 })();

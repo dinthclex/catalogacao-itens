@@ -52,16 +52,26 @@
      inteiro, um banco por vez; (3) navegadores sem indexedDB.databases() mostravam só o banco atual. Agora: tempo-limite de 4 s na listagem e em
      cada banco (o banco aparece como "⏳ sem resposta — ocupado?" em vez de sumir), e os nomes já vistos ficam guardados (localStorage
      'bancos361') para aparecerem mesmo quando a listagem do navegador falhar. */
-  const comLimite = (p, ms, padrao) => Promise.race([p, new Promise((ok) => setTimeout(() => ok(padrao), ms))]);
+  /* [362ª] "Se deve ter tempo limite e qual o tempo deve ser configurável" e "uma opção para mostrar apenas os bancos do app": preferências da
+     janela por aparelho (localStorage 'bancos362'): { limite: true, seg: 4, soApp: false }. Sem tempo-limite, a janela espera o navegador
+     responder o quanto for preciso. */
+  const CFG362 = () => { try { return Object.assign({ limite: true, seg: 4, soApp: false }, JSON.parse(localStorage.getItem('bancos362') || '{}')); } catch (e) { return { limite: true, seg: 4, soApp: false }; } };
+  const setCfg362 = (o) => { try { localStorage.setItem('bancos362', JSON.stringify(Object.assign(CFG362(), o))); } catch (e) { /* ignora */ } };
+  const msLimite = () => { const c = CFG362(); return c.limite ? Math.max(1, Math.min(120, +c.seg || 4)) * 1000 : 0; };
+  const segTxt = () => { const ms = msLimite(); return ms ? (ms / 1000) + ' s' : 'sem limite'; };
+  const comLimite = (p, ms, padrao) => { const lim = msLimite(); if (!lim) return p; return Promise.race([p, new Promise((ok) => setTimeout(() => ok(padrao), lim))]); };
+  const PENDENTES = new Set();   /* [v1249] exclusões que o navegador ainda não concluiu (bloqueadas por outra aba) */
+  const MSG_PEND = '🗑️ exclusão pendente — o banco ainda está aberto em outra aba/janela do app; ele some quando ela fechar (ou recarregar)';
   const vistos = () => { try { return JSON.parse(localStorage.getItem('bancos361') || '[]'); } catch (e) { return []; } };
   const lembrar = (nomes) => { try { const s = new Set(vistos()); nomes.forEach((n) => n && s.add(n)); localStorage.setItem('bancos361', JSON.stringify([...s].slice(-200))); } catch (e) { /* ignora */ } };
   /** abre com tempo-limite; se a conexão chegar depois do limite, ela é fechada (não fica pendurada) */
   function abrirLim(nome) { let venceu = false; const p = abrir(nome).then((db) => { if (venceu) { try { db.close(); } catch (e) { /* ignora */ } return null; } return db; }); return comLimite(p, 4000, null).then((db) => { if (!db) venceu = true; return db; }); }
+  let VIVOS375 = new Set();
   async function listarNavegador() {
     let dbs = null, falhou = false;
     try { dbs = indexedDB.databases ? await comLimite(indexedDB.databases(), 4000, null) : null; } catch (e) { dbs = null; }
     if (!Array.isArray(dbs)) { falhou = true; dbs = []; }
-    const nomes = new Set(dbs.map((d) => d && d.name).filter(Boolean)); lembrar([...nomes]);
+    const nomes = new Set(dbs.map((d) => d && d.name).filter(Boolean)); lembrar([...nomes]); if (!falhou) VIVOS375 = nomes;
     if (falhou || !indexedDB.databases) vistos().forEach((n) => { if (!nomes.has(n)) dbs.push({ name: n, version: 0, lembrado361: true }); });
     listarNavegador.falhou = falhou; return dbs;
   }
@@ -73,7 +83,8 @@
     const out = [];
     for (const d of dbs) {
       const e = { nome: d.name, versao: d.version, atual: d.name === atualNome(), mapas: null, itens: null, fotos: null };
-      try { const db = await abrirLim(d.name); if (!db) throw new Error('⏳ sem resposta em 4 s — ocupado em outra aba ou o navegador está sobrecarregado (tente de novo)'); const cont = async (st) => (db.objectStoreNames.contains(st) ? req(db.transaction(st, 'readonly').objectStore(st).count()) : 0);
+      if (PENDENTES.has(d.name)) { e.erro = MSG_PEND; out.push(e); continue; }   /* [v1249] */
+      try { const db = await abrirLim(d.name); if (!db) throw new Error('⏳ sem resposta em ' + segTxt() + ' — ocupado em outra aba ou o navegador está sobrecarregado (tente de novo)'); const cont = async (st) => (db.objectStoreNames.contains(st) ? req(db.transaction(st, 'readonly').objectStore(st).count()) : 0);
         try { e.mapas = await cont('maps'); e.itens = await cont('items'); e.fotos = await cont('mapPhotos'); } finally { db.close(); }
       } catch (er) { e.erro = String(er && er.message || er); }
       if (e.atual) { try { const ms = window.DB && DB.getResumoMapas335 ? await DB.getResumoMapas335() : []; e.mapas = ms.length; } catch (er) { /* ignora */ } }
@@ -138,7 +149,8 @@
     const out = [];
     for (const d of (dbs || []).filter((x) => x && x.name && !(x.name.indexOf(PREFIXO) === 0 && !/__previa$/.test(x.name)))) {
       const e = Object.assign({ nome: d.name, versao: d.version, lojas: [] }, infoOutro(d.name));
-      try { const db = await abrirLim(d.name); if (!db) throw new Error('⏳ sem resposta em 4 s (ocupado?)'); try { for (const st of [...db.objectStoreNames]) { let n = null; try { n = await req(db.transaction(st, 'readonly').objectStore(st).count()); } catch (er) { /* ignora */ } e.lojas.push([st, n]); } } finally { db.close(); } } catch (er) { e.erro = String(er && er.message || er); }
+      if (PENDENTES.has(d.name)) { e.erro = MSG_PEND; out.push(e); continue; }   /* [v1249] */
+      try { const db = await abrirLim(d.name); if (!db) throw new Error('⏳ sem resposta em ' + segTxt() + ' (ocupado?)'); try { for (const st of [...db.objectStoreNames]) { let n = null; try { n = await req(db.transaction(st, 'readonly').objectStore(st).count()); } catch (er) { /* ignora */ } e.lojas.push([st, n]); } } finally { db.close(); } } catch (er) { e.erro = String(er && er.message || er); }
       out.push(e);
     }
     return out.sort((a, b) => (b.app - a.app) || a.nome.localeCompare(b.nome));
@@ -159,7 +171,15 @@
     desenharOutros();
   }
   async function desenharOutros() {
-    if (!jan) return; const box = jan.querySelector('[data-outros358]'); if (!box) return; const L = await listarOutros();
+    if (!jan) return; const box = jan.querySelector('[data-outros358]'); if (!box) return; let L = await listarOutros();
+    L = L.filter((e) => !PENDENTES.has(e.nome)); desenharExcluidos();   /* [375ª B] */
+    if (CFG362().soApp) L = L.filter((e) => !!e.qual);   /* [362ª] só os bancos que o código do app usa */
+    /* [v1249] bancos de módulos do app que foram fechados para poder excluir: o módulo só reabre (e recria o cache) ao recarregar a página */
+    const F = window.IdbLiberar1249 ? [...IdbLiberar1249.fechados] : [];
+    let av = jan.querySelector('[data-recarregar1249]');
+    if (F.length) { if (!av) { av = document.createElement('div'); av.className = 'aviso'; av.setAttribute('data-recarregar1249', ''); box.before(av); }
+      av.innerHTML = '♻️ ' + F.length + ' banco(s) usado(s) pelo app foram fechados para a exclusão (' + esc(F.slice(0, 6).join(', ')) + (F.length > 6 ? '…' : '') + '). Quando terminar de excluir, recarregue a página para o app recriá-los vazios. <button type="button" class="btn sm" data-f5>↻ Recarregar agora</button>';
+      av.querySelector('[data-f5]').onclick = () => location.reload(); }
     if (!L.length) { box.innerHTML = '<div class="d">Nenhum outro banco neste endereço (ou o navegador não lista os bancos — Firefox antigo).</div>'; return; }
     box.innerHTML = L.map((e, i) => { const q = e.qual && QUAL[e.qual]; return '<div class="ln" data-o="' + i + '"><div class="nm">' + e.icone + ' ' + esc(e.nome) + ' <span class="d">— ' + esc(e.rot) + '</span>' + (q ? ' <span style="font-size:11px;padding:1px 6px;border-radius:9px;border:1px solid ' + q[1] + ';color:' + q[1] + '">' + q[0] + '</span>' : '') + '</div>'
       + '<div class="d">' + esc(e.desc) + '</div><div class="d" style="margin-top:2px">' + (e.erro ? '⚠️ ' + esc(e.erro) : (e.lojas.length ? e.lojas.map(([st, n]) => esc(st) + (n == null ? '' : ': ' + n)).join(' · ') : 'sem lojas')) + '</div>'
@@ -182,19 +202,46 @@
     css(); if (jan) jan.remove(); jan = document.createElement('div'); jan.className = 'bancos354';
     jan.innerHTML = '<div class="cx"><h3><span>🗄️ Bancos do app neste navegador (IndexedDB)</span><button type="button" class="btn secondary sm" data-x>✕ Fechar</button></h3>'
       + '<div class="d">Cada banco guarda mapas, patrimônios, fotos e configurações. O app usa só o marcado como <b>em uso</b>; os outros ficaram de antes (por exemplo, depois de "⚙️ Configurações de fábrica" o app começa num banco novo e o antigo continua aqui, intacto).</div>'
-      + '<div data-lista style="margin-top:8px">Lendo os bancos…</div>'
+      + '<div class="d bancos362" style="display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-top:8px;padding:6px 8px;border:1px dashed var(--border,#3a3f4a);border-radius:8px">'
+      + '<label style="display:flex;gap:5px;align-items:center"><input type="checkbox" data-soapp362' + (CFG362().soApp ? ' checked' : '') + '> Mostrar só os bancos do app</label>'
+      + '<label style="display:flex;gap:5px;align-items:center" title="Quanto esperar o navegador responder antes de marcar o banco como sem resposta"><input type="checkbox" data-lim362' + (CFG362().limite ? ' checked' : '') + '> Tempo-limite de leitura:</label>'
+      + '<label style="display:flex;gap:4px;align-items:center"><input type="number" min="1" max="120" step="1" value="' + (CFG362().seg || 4) + '" data-seg362 style="width:58px"' + (CFG362().limite ? '' : ' disabled') + '> s</label>'
+      + '<button type="button" class="btn secondary sm" data-reler362>↻ Ler de novo</button></div>'
+      + '<h3 style="margin-top:12px"><span>🟢 Bancos ativos <small class="d" data-ct375="ativos"></small></span></h3><div class="d">O em uso e os que o app guardou de antes, com tudo o que tinham.</div><div data-lista style="margin-top:6px">Lendo os bancos…</div>'
+      + '<h3 style="margin-top:14px"><span>🗑️ Bancos excluídos <small class="d" data-ct375="exc"></small></span></h3><div class="d">O que foi excluído por aqui e as exclusões que o navegador ainda não terminou.</div><div data-excluidos375 style="margin-top:6px"></div>'
       + '<div class="aviso"><b>⚠️ Excluir um banco não tem volta.</b> O que estiver nele some deste navegador e o app não consegue recuperar. Antes, use "💾 Baixar como backup (.json)" — o arquivo entra depois pela importação normal (Mapas › 📥 Importar).</div>'
       + '<details><summary>Como ver os bancos pelo navegador</summary><div class="d" style="margin-top:6px">No computador (Chrome/Edge): aperte <b>F12</b> › aba <b>Aplicativo</b> (Application) › <b>Armazenamento › IndexedDB</b>: cada "' + PREFIXO + '…" é um banco desta lista. "Excluir banco de dados" lá tem o mesmo efeito do 🗑️ daqui. No celular não existe o F12 — por isso esta janela.</div></details>'
       + '<h3 style="margin-top:14px"><span>🧩 Outros bancos deste endereço</span></h3><div class="d">O app guarda algumas coisas em bancos próprios, fora do banco dos mapas (prévias, mascote, pedaços de mapas grandes, pontos de restauração…). Aqui estão todos os que o navegador mostra no F12 › Aplicativo › IndexedDB, com o que cada um é.</div><div data-outros358 style="margin-top:6px">Lendo…</div>'
       + '<div class="bt" style="margin-top:10px"><button type="button" class="btn secondary sm" data-todosOutros>🗑️ Excluir todos os bancos antigos</button><button type="button" class="btn danger sm" data-tudo>🗑️ Excluir tudo (inclusive o em uso)</button></div></div>';
     document.body.appendChild(jan);
     jan.addEventListener('click', (e) => { if (e.target === jan || e.target.closest('[data-x]')) { jan.remove(); jan = null; } });
+    jan.querySelector('[data-soapp362]').onchange = (e) => { setCfg362({ soApp: e.target.checked }); desenharOutros(); };
+    jan.querySelector('[data-lim362]').onchange = (e) => { setCfg362({ limite: e.target.checked }); jan.querySelector('[data-seg362]').disabled = !e.target.checked; };
+    jan.querySelector('[data-seg362]').onchange = (e) => { const v = Math.max(1, Math.min(120, Math.round(+e.target.value || 4))); e.target.value = v; setCfg362({ seg: v }); };
+    jan.querySelector('[data-reler362]').onclick = () => { desenhar(); desenharOutros(); };
     jan.querySelector('[data-todosOutros]').onclick = () => excluirVarios(false);
     jan.querySelector('[data-tudo]').onclick = () => excluirVarios(true);
     await desenhar(); desenharOutros();   /* [358ª] */
   }
+  const LS_EXC = 'bancosExcluidos375';
+  const excluidos = () => { try { return JSON.parse(localStorage.getItem(LS_EXC) || '[]'); } catch (e) { return []; } };
+  const gravarExc = (L) => { try { localStorage.setItem(LS_EXC, JSON.stringify(L.slice(-60))); } catch (e) { /* ignora */ } };
+  function anotarExcluido(nome) { const L = excluidos().filter((x) => x.nome !== nome); L.push({ nome, em: new Date().toISOString() }); gravarExc(L); }
+  function desenharExcluidos() {
+    const box = jan && jan.querySelector('[data-excluidos375]'); if (!box) return;
+    const P = PENDENTES, H = excluidos().filter((x) => !VIVOS375.has(x.nome) && !P.has(x.nome)).reverse();
+    const ct = jan.querySelector('[data-ct375="exc"]'); if (ct) ct.textContent = '(' + (P.size + H.length) + ')';
+    box.innerHTML = [...P].map((n) => '<div class="ln"><div class="nm">⏳ ' + esc(n) + '</div><div class="d">' + esc(MSG_PEND) + '</div></div>').join('')
+      + H.map((x) => '<div class="ln" style="opacity:.75"><div class="nm">🗑️ ' + esc(x.nome) + '</div><div class="d">Excluído em ' + dataBR(x.em) + ' — não está mais neste navegador.</div></div>').join('')
+      + (P.size + H.length ? (H.length ? '<div class="bt"><button type="button" class="btn secondary sm" data-limpaexc>Limpar esta lista</button></div>' : '') : '<div class="d">Nenhum banco excluído por esta janela.</div>');
+    const b = box.querySelector('[data-limpaexc]'); if (b) b.onclick = () => { gravarExc([]); desenharExcluidos(); };
+  }
   async function desenhar() {
     if (!jan) return; const box = jan.querySelector('[data-lista]'); const L = await listar();
+    /* [375ª B] "separe em categorias: bancos ativos, bancos excluídos e outros bancos daquele endereço" — ativos = o em uso + os antigos que ainda
+       guardam algo; excluídos = com exclusão pendente e os que já saíram do navegador (a lista de excluídos é só um registro: nome e data) */
+    const ativos = L.filter((e) => !PENDENTES.has(e.nome)); L.length = 0; ativos.forEach((e) => L.push(e)); desenharExcluidos();
+    const ct = jan.querySelector('[data-ct375="ativos"]'); if (ct) ct.textContent = '(' + ativos.length + ')';
     box.innerHTML = L.map((e, i) => '<div class="ln' + (e.atual ? ' atual' : '') + '" data-i="' + i + '"><div class="nm">' + esc(e.nome) + (e.atual ? ' <span style="color:var(--accent,#4f8cff)">● em uso</span>' : '') + '</div>'
       + '<div class="d">' + (e.erro ? '⚠️ ' + esc(e.erro) : (e.mapas == null ? '' : e.mapas + ' mapa(s)') + (e.itens == null ? '' : ' · ' + e.itens + ' patrimônio(s)') + (e.fotos == null ? '' : ' · ' + e.fotos + ' foto(s)')) + (quandoDoNome(e.nome) ? ' · ' + quandoDoNome(e.nome) : '') + '</div>'
       + (e.atual ? '<div class="bt"><button type="button" class="btn secondary sm" data-baixar>💾 Baixar como backup (.json)</button><button type="button" class="btn danger sm" data-delAtual359>🗑️ Excluir o banco em uso…</button></div>' : '<div class="bt"><button type="button" class="btn sm" data-ver>🔍 Ver os mapas e recuperar</button><button type="button" class="btn secondary sm" data-baixar>💾 Baixar como backup (.json)</button><button type="button" class="btn secondary sm" data-tudoDeste>♻️ Recuperar tudo deste banco</button><button type="button" class="btn danger sm" data-del>🗑️ Excluir este banco</button></div><div data-mapas></div>')
@@ -230,7 +277,18 @@
       aoImportar();
     } catch (er) { toast('Não consegui recuperar: ' + (er.message || er), { type: 'danger' }); }
   }
-  function apagarBanco(nome) { return new Promise((ok, er) => { const r = indexedDB.deleteDatabase(nome); r.onsuccess = () => ok(true); r.onerror = () => er(r.error); r.onblocked = () => ok('bloqueado'); }); }
+  /* [v1249] "Ao excluir os bancos do IndexedDB, em muitos deles, aparece a mensagem '⚠️ ⏳ sem resposta em 4 s (ocupado?)'": a exclusão ficava
+     pendurada porque o PRÓPRIO app mantinha o banco aberto (cache, mascote, acervo…), e a releitura da lista entrava na fila atrás dela.
+     Agora: antes de excluir, as conexões desta página com o banco são fechadas (js/idb-liberar-1249.js); se mesmo assim ficar bloqueada
+     (outra aba do app aberta), o banco fica anotado como "exclusão pendente" e a lista mostra isso em vez de tentar abri-lo. */
+  function apagarBanco(nome) {
+    try { if (window.IdbLiberar1249) IdbLiberar1249.fechar(nome); } catch (e) { /* ignora */ }
+    if (nome === atualNome()) { try { window.DB && DB._db && DB._db.close && DB._db.close(); } catch (e) { /* ignora */ } }
+    return new Promise((ok, er) => { const r = indexedDB.deleteDatabase(nome); let resp = false;
+      r.onsuccess = () => { PENDENTES.delete(nome); anotarExcluido(nome); if (!resp) { resp = true; ok(true); } else { try { desenhar(); desenharOutros(); } catch (e) { /* ignora */ } } };
+      r.onerror = () => { PENDENTES.delete(nome); if (!resp) { resp = true; er(r.error); } };
+      r.onblocked = () => { PENDENTES.add(nome); if (!resp) { resp = true; ok('bloqueado'); } }; });
+  }
   async function excluir(e) {
     const txt = 'Excluir o banco "' + e.nome + '"?\n\nTem ' + (e.mapas || 0) + ' mapa(s), ' + (e.itens || 0) + ' patrimônio(s) e ' + (e.fotos || 0) + ' foto(s).\n\nNÃO HÁ COMO DESFAZER: o app não consegue recuperar nada dele depois. Já baixou o backup (💾)?';
     if (!confirm(txt)) return; if (!confirm('Última confirmação: excluir "' + e.nome + '" para sempre?')) return;
@@ -285,11 +343,12 @@
   }
 
   /* ───────── mapas excluídos na importação feita à mão ───────── */
-  function escolherExcluidos(lista) {
+  function escolherExcluidos(lista, cmp) {   /* [364ª D] cmp: conferência de cada mapa com o que foi excluído (IndexedDB364D.comparar) */
+    cmp = cmp || [];
     return new Promise((ok) => {
       css(); const d = document.createElement('div'); d.className = 'bancos354';
-      d.innerHTML = '<div class="cx"><h3><span>♻️ Mapas que você tinha excluído</span></h3><div class="d">Este arquivo tem ' + lista.length + ' mapa(s) que foram excluídos neste aparelho. Marque os que devem voltar:</div>'
-        + '<div class="mapas" style="max-height:45vh;overflow:auto;margin:8px 0">' + lista.map((m, i) => '<label><input type="checkbox" data-i="' + i + '" checked> ' + esc(m.nome || m.id) + '</label>').join('') + '</div>'
+      d.innerHTML = '<div class="cx"><h3><span>♻️ Mapas que você tinha excluído</span></h3><div class="d">Este arquivo tem ' + lista.length + ' mapa(s) que foram excluídos neste aparelho. O banco não guarda mais o conteúdo deles (a exclusão apaga de verdade): o que voltar será <b>carregado por importação</b>, a partir deste arquivo. Ao lado, a conferência com o que foi excluído. Marque os que devem voltar:</div>'
+        + '<div class="mapas" style="max-height:45vh;overflow:auto;margin:8px 0">' + lista.map((m, i) => '<label><input type="checkbox" data-i="' + i + '" checked> ' + esc(m.nome || m.id) + (cmp[i] ? ' <small style="opacity:.8">— ' + esc(cmp[i].txt) + '</small>' : '') + '</label>').join('') + '</div>'
         + '<div class="bt"><button type="button" class="btn sm" data-sim>♻️ Trazer os marcados de volta</button><button type="button" class="btn secondary sm" data-nao>Deixar todos de fora</button></div></div>';
       document.body.appendChild(d);
       d.querySelector('[data-sim]').onclick = () => { const s = new Set([...d.querySelectorAll('[data-i]:checked')].map((c) => lista[+c.dataset.i].id)); d.remove(); ok(s); };
@@ -302,7 +361,7 @@
     U.importMapsWithConflictUI = async function (maps, opcs) {
       try {
         await DB._carregarLapides(); const ex = (maps || []).filter((m) => m && m.id && DB._lapides && DB._lapides.has(m.id));
-        if (ex.length && (maps || []).length > 1) { const volta = await escolherExcluidos(ex); for (const id of volta) { try { await DB.ressuscitarMapa(id); } catch (e) { /* ignora */ } } }
+        if (ex.length && (maps || []).length > 1) { let cmp = []; try { if (window.IndexedDB364D) cmp = await Promise.all(ex.map((m) => IndexedDB364D.comparar(m))); } catch (e) { cmp = []; } const volta = await escolherExcluidos(ex, cmp); for (const id of volta) { try { await DB.ressuscitarMapa(id); } catch (e) { /* ignora */ } } }
       } catch (e) { console.warn('[354ª] mapas excluídos', e); }
       const r = await f0.apply(this, arguments); aoImportar(); return r;
     };

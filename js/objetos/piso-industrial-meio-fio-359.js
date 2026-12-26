@@ -35,7 +35,7 @@
     const { W, D, T } = c, mat = aco(c, 0xb1b5b8), matT = aco(c, 0x9ea3a7), t = 0.003, passo = 0.03, passoT = 0.1, h = Math.min(hBar, c.H || hBar);
     const nB = Math.max(1, Math.floor((D - 0.006) / passo));
     for (let i = 0; i <= nB; i++) { const z = -D / 2 + 0.003 + i * ((D - 0.006) / nB); P.caixa(W - 0.006, h, t, 0, h / 2, z, mat, { semArred: true }); }
-    const nT = Math.max(1, Math.floor(W / passoT)); for (let i = 0; i <= nT; i++) { const x = -W / 2 + 0.003 + i * ((W - 0.006) / nT); P.caixa(0.005, 0.005, D - 0.006, x, h - 0.0025, 0, matT, { semArred: true, rx: Math.PI / 4 }); }
+    const nT = Math.max(1, Math.floor(W / passoT)); for (let i = 0; i <= nT; i++) { const x = -W / 2 + 0.003 + i * ((W - 0.006) / nT); P.caixa(0.005, 0.005, D - 0.006, x, h - 0.0035, 0, matT, { semArred: true, rz: Math.PI / 4 }); }   /* [378ª] a barra torcida gira em torno do próprio comprimento (z); com rx ela ficava em pé, atravessando a grade a 45° */
     [[W, 0.003, 0, -D / 2 + 0.0015], [W, 0.003, 0, D / 2 - 0.0015]].forEach(([w, d, x, z]) => P.caixa(w, h, d, x, h / 2, z, mat, { semArred: true }));
     [-1, 1].forEach((s) => P.caixa(0.003, h, D, s * (W / 2 - 0.0015), h / 2, 0, mat, { semArred: true }));
     void T;
@@ -84,7 +84,7 @@
     return '<div class="map-panel-section"><div class="map-panel-section-title">🧱 Meio-fio</div>'
       + '<div style="display:flex;gap:6px"><label class="map-panel-field" style="flex:1" title="Comprimento de cada peça pré-moldada (100 cm é o padrão); as peças se ajustam para fechar a Largura"><span>Peça (cm)</span><input type="text" inputmode="decimal" id="mf359-comp" value="' + v(obj.pecaComp359, 100) + '"></label>'
       + '<label class="map-panel-field" style="flex:1" title="Junta de argamassa entre as peças"><span>Junta (mm)</span><input type="text" inputmode="decimal" id="mf359-junta" value="' + v(obj.junta359, 8) + '"></label></div>'
-      + '<label class="map-panel-field" title="Limo e sujeira (como na foto): manchas verdes e escuras no concreto"><span>Ação do tempo: <b id="mf359-limo-v">' + v(obj.limo359, 0) + '%</b></span><input type="range" min="0" max="100" step="5" id="mf359-limo" value="' + v(obj.limo359, 0) + '"></label>'
+      + '<label class="map-panel-field" title="Limo e sujeira: manchas verdes e escuras no concreto"><span>Ação do tempo: <b id="mf359-limo-v">' + v(obj.limo359, 0) + '%</b></span><input type="range" min="0" max="100" step="5" id="mf359-limo" value="' + v(obj.limo359, 0) + '"></label>'
       + '<div style="font-size:11px;opacity:.75">A Largura é o comprimento da fila de peças; a Profundidade, a largura da guia; a Altura, a parte aparente. A face da rua (frente) fica do lado +Z do objeto.</div></div>';
   }
   function wire(panel, obj, ctx, salvar) {
@@ -100,7 +100,7 @@
     modelos: {
       guia: { rotulo: 'Guia padrão 100 × 15 × 30 cm (15 cm aparentes)', info: 'Topo de 12 cm, quina da rua boleada e face da rua inclinada', w: 3, d: 0.15, h: 0.15, build: (P, c) => meioFio(P, c, 'guia') },
       sarjeta: { rotulo: 'Guia com sarjeta (30 cm)', info: 'A sarjeta cai para a guia e leva a água da chuva até a boca de lobo', w: 3, d: 0.45, h: 0.15, build: (P, c) => meioFio(P, c, 'sarjeta') },
-      jardim: { rotulo: 'Meio-fio de jardim 8 × 10 cm (separa o canteiro da calçada)', info: 'O da foto: quase rente, quinas chanfradas', w: 3, d: 0.08, h: 0.1, build: (P, c) => meioFio(P, c, 'jardim') },
+      jardim: { rotulo: 'Meio-fio de jardim 8 × 10 cm (separa o canteiro da calçada)', info: 'Quase rente, quinas chanfradas', w: 3, d: 0.08, h: 0.1, build: (P, c) => meioFio(P, c, 'jardim') },
       rebaixada: { rotulo: 'Guia rebaixada (entrada de garagem, 5 cm)', info: 'Rebaixo para a entrada de veículos', w: 3, d: 0.15, h: 0.05, build: (P, c) => meioFio(P, c, 'guia') },
     },
   });

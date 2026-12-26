@@ -7,7 +7,7 @@
  *  1) `AccessPoint`: modelo de estado de um AP do mapa (objeto do tipo 'access_point', família 'ap' em
  *     rede-equip.js). Propriedades: `isOn`, `hasCableConnected`, `signalFrequency`, `powerWatts`. O AP tem 1 porta
  *     RJ-45 (a "porta 1", que aceita cabo estruturado/patch cord como qualquer outra porta do sistema de rede).
- *     O sinal só é gerado/mostrado quando `isOn && hasCableConnected` (o cabo entrega dados + PoE).
+ *     O sinal é gerado/mostrado quando `isOn`; `hasCableConnected` só diz se há acesso à rede (o cabo entrega dados + PoE). [376ª]
  *  2) Diagrama de antena semi-direcional (cardioide): ganho máximo no eixo +Z LOCAL do AP (a "frente"), caindo para os
  *     lados e para trás:   g(θ) = piso + (1 - piso) * ((1 + cosθ) / 2)^diretividade      (θ = ângulo p/ o eixo +Z).
  *  3) Varredura por raycast em grade esférica (passo em graus configurável, padrão 5°), ASSÍNCRONA: processada em
@@ -423,24 +423,46 @@
    *    ao longo dela -- se a altura do degrau NAQUELE trecho já superou `y0`, o raio é bloqueado (o corpo do
    *    degrau já "tapa" o plano de trabalho ali); mais perto do início (degraus baixos) o raio passa livre.
    */
-  function calcularCorte2D(obj, map) {
+  /* [378ª] OBSTÁCULOS SEPARADOS POR ALTURA E RESULTADO GUARDADO. Medido na torre de 13 andares: a cada quadro do 2D, cada ponto de acesso lançava 60 raios
+   *  contra as 731 paredes, 366 portas e todos os pilares do prédio inteiro. Além de caro, saía errado: a comparação de altura usava só a altura da parede,
+   *  sem o andar dela, então as paredes dos outros andares barravam o sinal (e, num andar de cima feito com "piso", nenhuma parede barrava). Agora só entra o
+   *  que cruza o plano de trabalho do andar do aparelho, e o desenho só é refeito quando muda uma parede, porta, janela, pilar, escada ou o próprio aparelho. */
+  const _obst = new WeakMap(), _feito = new WeakMap(), RE_ESTR = /^(pilar|viga|divisoria|parede-drywall|escada)$/;
+  /** número que muda quando muda qualquer obstáculo do mapa (barato: uma passada, sem texto) */
+  function assinaturaObstaculos(map) {
+    const objs = map.objects || []; let c = _obst.get(map); if (!c || c.objs !== objs || c.n !== objs.length || c.u !== objs[objs.length - 1]) { c = { objs, n: objs.length, u: objs[objs.length - 1], estr: objs.filter((o) => o && RE_ESTR.test(o.tipo)), por: new Map() }; _obst.set(map, c); }
+    let s = c.n * 7 + (map.alturaPiso || 2.8), k = 1; const mais = (v) => { k = (k * 1.0000713) % 9.7 + 0.31; s += (+v || 0) * k; };
+    (map.walls || []).forEach((w) => { mais(w.x1); mais(w.y1); mais(w.x2); mais(w.y2); mais(w.height); mais(w.piso); mais(w.elevacao); mais(String(w.tipo || '').length); });
+    (map.portas || []).forEach((p) => { mais(p.aberta ? 3 : 1); mais(p.x); mais(p.y); mais(p.largura); mais(p.altura); }); (map.janelas || []).forEach((p) => { mais(p.x); mais(p.y); mais(p.largura); mais(p.altura); mais(p.alturaPeitoril); });
+    c.estr.forEach((o) => { mais(o.x); mais(o.y); mais(o.elevacao); mais(o.angulo); mais(o.largura); mais(o.profundidade); mais(o.altura); }); if (c.sig !== s) { c.sig = s; c.por.clear(); } return s;
+  }
+  /** paredes, portas, janelas, pilares e escadas que cruzam a altura y0 */
+  function obstaculosEm(map, y0, hPiso) {
+    const c = _obst.get(map), kk = Math.round(y0 * 100); let r = c.por.get(kk); if (r) return r; const base = new Map();
+    const bPar = (w) => (w.piso || 0) * hPiso + (+w.elevacao || 0), M = raiz.Mapping, bObj = (o) => (M && M.yGlobalObjeto ? M.yGlobalObjeto(map, o) : (o.piso || 0) * hPiso + (+o.elevacao || 0)); (map.walls || []).forEach((w) => base.set(w.id, bPar(w)));
+    const bVao = (p) => (base.has(p.parentWallId) ? base.get(p.parentWallId) : (p.piso || 0) * hPiso) + (+p.elevacaoBase || 0);
+    r = { paredes: (map.walls || []).filter((w) => { const b = base.get(w.id); return y0 >= b - 0.01 && y0 <= b + (w.height != null ? w.height : 2.6); }), portas: (map.portas || []).filter((p) => { if (p.aberta) return false; const b = bVao(p); return y0 >= b && y0 <= b + (p.altura || 2.1); }), janelas: (map.janelas || []).filter((j) => { const b = bVao(j) + (j.alturaPeitoril != null ? j.alturaPeitoril : 1.0); return y0 >= b && y0 <= b + (j.altura || 1.2); }),
+      pilaresVigas: c.estr.filter((o) => { if (o.tipo === 'escada') return false; const b = bObj(o); return y0 >= b && y0 <= b + (o.altura || hPiso); }).map((o) => ({ tipo: o.tipo, segs: _segmentosDeCaixa(o) })), escadas: c.estr.filter((o) => { if (o.tipo !== 'escada') return false; const b = bObj(o); return y0 >= b - 0.01 && y0 <= b + (o.alturaEscada || o.altura || hPiso) + 0.3; }).map((o) => ({ o, b: bObj(o), segs: _segmentosDeCaixa(o) })) };
+    c.por.set(kk, r); return r;
+  }
+  function calcularCorte2D(obj, map, sig) {
+    if (!map) return null; const s = sig != null ? sig : assinaturaObstaculos(map), ch = s + '|' + JSON.stringify([obj.x, obj.y, obj.angulo, obj.piso, obj.elevacao, obj.edificio && obj.edificio.andar, obj.rede && obj.rede.ligado, obj.rede && obj.rede.ap]), g = _feito.get(obj); if (g && g.ch === ch) return g.r;
+    const r = calcularCorteDe(obj, map); _feito.set(obj, { ch, r }); return r;
+  }
+  function calcularCorteDe(obj, map) {
     const RE = raiz.RedeEquip;
     if (!RE || !RE.ehAP(obj.tipo)) return null;
     const isOn = !!(obj.rede && obj.rede.ligado !== false);
-    const hasCable = !!(map && RE.cabosDoObjeto(map, obj.id).length > 0);
-    if (!isOn || !hasCable) return null;
+    if (!isOn) return null;   /* [376ª] sem cabo também há sinal */
     const r = (obj.rede && obj.rede.ap) || {};
     if (r.mostrar2D === false) return null;   // "mostrar mapa" desligado (padrão: ligado)
     const P = r.potenciaW > 0 ? r.potenciaW : FAIXAS[FAIXAS[r.frequencia] ? r.frequencia : '5GHz'].potenciaPadraoW;
     const faixa = FAIXAS[r.frequencia] ? r.frequencia : '5GHz';
     const ang = obj.angulo || 0, fx = -Math.sin(ang), fz = Math.cos(ang);
     const ox = obj.x, oz = obj.y;
-    const hPiso = map.alturaPiso || 2.8, y0 = (obj.piso || 0) * hPiso + 1.0;   // plano de trabalho: 1,0 m do piso
-    const paredes = map.walls || [];
-    const portas = (map.portas || []).filter((p) => !p.aberta);   // porta aberta: sem barreira nenhuma
-    const janelas = map.janelas || [];
-    const pilaresVigas = (map.objects || []).filter((o) => o.tipo === 'pilar' || o.tipo === 'viga' || o.tipo === 'divisoria' || o.tipo === 'parede-drywall');
-    const escadas = (map.objects || []).filter((o) => o.tipo === 'escada');
+    /* plano de trabalho: 1,0 m do piso do andar do aparelho (num prédio de peças o andar está em edificio.andar, com o piso 0 do mapa) */
+    const hPiso = map.alturaPiso || 2.8, andar378 = obj.edificio && Number.isFinite(+obj.edificio.andar) && !(obj.piso > 0) ? +obj.edificio.andar : (obj.piso || 0), y0 = andar378 * hPiso + 1.0;
+    const { paredes, portas, janelas, pilaresVigas, escadas } = obstaculosEm(map, y0, hPiso);   /* porta aberta: sem barreira nenhuma */
     const passo = 6, n = Math.round(360 / passo);
     const niveis = NIVEIS.map((N) => ({ nome: N.nome, cor: N.cor, alfa: N.alfa, pontos: [] }));
     const saida = new Float32Array(NIVEIS.length);
@@ -476,7 +498,6 @@
         // paredes -- só bloqueiam se o plano de trabalho estiver dentro da altura real da parede
         for (let w = 0; w < paredes.length; w++) {
           const pw = paredes[w];
-          if (y0 > (pw.height != null ? pw.height : 2.6)) continue;
           const d = interseccaoSegmento(ox, oz, ex, ez, pw.x1, pw.y1, pw.x2, pw.y2);
           if (d != null && d > IGNORAR_PERTO) {
             const mat = ((raiz.WALL_TYPES || {})[pw.tipo] || {}).material || 'alvenaria';
@@ -485,8 +506,7 @@
         }
         // portas fechadas -- vão vertical [elevacaoBase, elevacaoBase+altura]
         for (let p = 0; p < portas.length; p++) {
-          const pt = portas[p], baseY = pt.elevacaoBase || 0, altura = pt.altura || 2.1;
-          if (y0 < baseY || y0 > baseY + altura) continue;
+          const pt = portas[p];
           const s = _segmentoDeVao(pt), d = interseccaoSegmento(ox, oz, ex, ez, s.x1, s.z1, s.x2, s.z2);
           if (d != null && d > IGNORAR_PERTO) {
             const mat = ((raiz.DOOR_TYPES || {})[pt.tipo] || {}).material || 'madeira';
@@ -495,16 +515,13 @@
         }
         // janelas -- vão vertical [elevacaoBase+alturaPeitoril, +altura] (abaixo/acima disso é alvenaria, já coberta pela parede)
         for (let j = 0; j < janelas.length; j++) {
-          const jn = janelas[j], baseY = (jn.elevacaoBase || 0) + (jn.alturaPeitoril != null ? jn.alturaPeitoril : 1.0), altura = jn.altura || 1.2;
-          if (y0 < baseY || y0 > baseY + altura) continue;
+          const jn = janelas[j];
           const s = _segmentoDeVao(jn), d = interseccaoSegmento(ox, oz, ex, ez, s.x1, s.z1, s.x2, s.z2);
           if (d != null && d > IGNORAR_PERTO) barreiras.push({ d, atenuacao: ATENUACAO.vidro });
         }
         // pilares/vigas/divisórias -- vão vertical [elevacao, elevacao+altura] do próprio objeto
         for (let o = 0; o < pilaresVigas.length; o++) {
-          const ov = pilaresVigas[o], baseY = ov.elevacao || 0, altura = ov.altura || hPiso;
-          if (y0 < baseY || y0 > baseY + altura) continue;
-          const segs = _segmentosDeCaixa(ov);
+          const ov = pilaresVigas[o], segs = ov.segs;
           let dMin = null;
           for (let s = 0; s < segs.length; s++) { const d = interseccaoSegmento(ox, oz, ex, ez, segs[s].x1, segs[s].z1, segs[s].x2, segs[s].z2); if (d != null && (dMin == null || d < dMin)) dMin = d; }
           if (dMin != null && dMin > IGNORAR_PERTO) {
@@ -514,7 +531,7 @@
         }
         // escadas -- aproximação por degrau (ver comentário grande da função)
         for (let e = 0; e < escadas.length; e++) {
-          const es = escadas[e], segs = _segmentosDeCaixa(es);
+          const es = escadas[e].o, segs = escadas[e].segs;
           let dMin = null;
           for (let s = 0; s < segs.length; s++) { const d = interseccaoSegmento(ox, oz, ex, ez, segs[s].x1, segs[s].z1, segs[s].x2, segs[s].z2); if (d != null && (dMin == null || d < dMin)) dMin = d; }
           if (dMin == null || dMin <= IGNORAR_PERTO) continue;
@@ -527,7 +544,7 @@
           const t = Math.max(0, Math.min(1, (lz + box.hz) / (2 * box.hz || 1)));
           const nDeg = Math.max(1, es.escadaDegraus || 11), alturaEsc = es.alturaEscada || es.altura || hPiso;
           const degrauIdx = Math.min(nDeg - 1, Math.floor(t * nDeg));
-          const topoDegrauY = (es.elevacao || 0) + (alturaEsc / nDeg) * (degrauIdx + 1);
+          const topoDegrauY = escadas[e].b + (alturaEsc / nDeg) * (degrauIdx + 1);
           if (y0 < topoDegrauY) barreiras.push({ d: dMin, atenuacao: ATENUACAO.concreto });
         }
         barreiras.sort((a, b) => a.d - b.d);
@@ -1110,8 +1127,9 @@
      *  no momento do desenho, mesmo efeito visual). */
     get opacidade2D() { return this._cfg().opacidade2D; }
     set opacidade2D(v) { v = Number(v); if (v >= 0 && v <= 1) this._cfg().opacidade2D = v; }
-    /** Só emite (e mostra) sinal com o AP ligado E cabo conectado. */
-    get emiteSinal() { return this.isOn && this.hasCableConnected; }
+    /** [376ª] Pedido: "Não deve ser necessário ter um cabo ligado no AP para se fazer a varredura, pois uma coisa é o sinal do AP e outra coisa é o
+     *  acesso a internet ou acesso à rede." Emite (e mostra) sinal sempre que está ligado. */
+    get emiteSinal() { return this.isOn; }   /* [376ª] o rádio emite só com energia: o cabo dá acesso à rede/internet, não o sinal */
 
     // ---- geometria de montagem -------------------------------------------------------------------------------
     /** Origem (mundo), eixo frontal (+Z local, mundo) e quaternion do AP, a partir da malha da família 'rede'. */
@@ -1151,7 +1169,7 @@
       opc = opc || {};
       if (!this.emiteSinal) {
         this.clear();
-        return { ok: false, erro: !this.isOn ? 'O AP está desligado.' : 'Ligue um cabo na porta RJ-45 do AP para ele emitir sinal.' };
+        return { ok: false, erro: 'O AP está desligado.' };
       }
       const pose = this._pose();
       if (!pose) return { ok: false, erro: 'AP ainda não está na cena 3D.' };
@@ -1161,6 +1179,7 @@
       // Com `manterAnterior` ligado a malha/pontos/raios antigos ficam na cena durante a varredura e só são
       // trocados pelos novos ao concluir (ver `_concluir`).
       if (!this.manterAnterior) this.clear();
+      if (!opc.sozinha378) this._cfg().varrido378 = true;   /* [378ª] a pessoa pediu este mapa: volta sozinho ao entrar de novo no Ver em 3D (view3d-rede.js) */
       if (opc.densidade) this.densidade = opc.densidade;
       if (opc.meshMode) this.meshMode = opc.meshMode;
       const passo = DENSIDADES[this.densidade].passo;
@@ -2332,7 +2351,7 @@
     + '.wf-leg{display:inline-block;width:10px;height:10px;border-radius:3px;margin:0 3px 0 8px;vertical-align:middle}';
 
   raiz.WifiSignal = { AccessPoint, para, remover, ehAP, instanciaExistente, ganhoAntena, potenciaBase, alcanceMax, distanciasDoRaio,
-    atenuacaoDoPick, interseccaoSegmento, calcularCorte2D, wattsParaDbm, ATENUACAO, FAIXAS, DENSIDADES, NIVEIS, METODOS2D, CSS,
+    atenuacaoDoPick, interseccaoSegmento, calcularCorte2D, assinaturaObstaculos, wattsParaDbm, ATENUACAO, FAIXAS, DENSIDADES, NIVEIS, METODOS2D, CSS,
     // [22/09/2026] NOVO -- otimização de malha (ver seção "3.5" acima, logo antes da classe AccessPoint).
     MODOS_MALHA, optimizeSignalMesh, gerarCascasReal, dbmDeIntensidade };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -73,7 +73,7 @@
       Q.caixa(0.03, 0.012, 0.006, cx + (dir ? 1 : -1) * (lp / 2 - 0.06), 1.0, e / 2 + 0.013, K.led(0x22c55e));
       [0.3, hp - 0.25].forEach((y) => Q.caixa(0.02, 0.12, e + 0.01, cx - (dir ? 1 : -1) * (lp / 2 - 0.012), folga + y, 0, inox));   /* dobradiças */
     });
-    if (s.pcd) { const ba = K.metal(0xc9ced6, 0.25); P.cilDeitado(0.016, 0.8, 'x', 0, 0.75, -D / 2 + 0.05, ba); [-0.4, 0.4].forEach((x) => P.cil(0.035, 0.035, 0.01, x, 0.75, -D / 2 + 0.005, ba, { rx: Math.PI / 2 })); }
+    if (s.pcd) { const ba = K.metal(0xc9ced6, 0.25); const ex = cb.lateral === 'esquerda' ? 1 : -1, xb = ex * (W / 2 - e); P.cilDeitado(0.016, 0.8, 'z', xb - ex * 0.05, 0.75, -D / 2 + 0.55, ba); [0.17, 0.93].forEach((dz) => { P.cilDeitado(0.035, 0.008, 'x', xb - ex * 0.004, 0.75, -D / 2 + dz, ba); P.cilDeitado(0.0155, 0.05, 'x', xb - ex * 0.025, 0.75, -D / 2 + dz, ba, { seg: 12 }); }); }   /* [378ª] a barra de apoio fica no painel lateral (na parede do fundo, que não é da cabine, ela ficava no ar) */
   }
   reg('cabine-sanitaria', 'Cabine sanitária / box de chuveiro (divisórias TS, vidro ou cortina)', 'copa', 0x2d5fa8, '<path d="M4 3h16v18H4z"/><path d="M12 3v18"/><circle cx="15" cy="12" r="1"/>', { padrao: 'ts_vaso', modelos: {
     ts_vaso: { rotulo: 'Cabine de vaso — divisória TS 0,90 × 1,50 × 1,95 m, porta de 0,60 m', info: 'Laminado estrutural TS, pés e ferragens de inox, tarjeta livre/ocupado', w: 0.9, d: 1.5, h: 1.95, build: (P, c) => cabine(P, c, { porta: 0.6 }) },

@@ -29,30 +29,38 @@
       this.tri = tri; const n = tri.length / 9; this.n = n;
       const cen = new Float32Array(n * 3), idx = new Uint32Array(n);
       for (let t = 0; t < n; t++) { const i = t * 9; idx[t] = t; cen[t * 3] = (tri[i] + tri[i + 3] + tri[i + 6]) / 3; cen[t * 3 + 1] = (tri[i + 1] + tri[i + 4] + tri[i + 7]) / 3; cen[t * 3 + 2] = (tri[i + 2] + tri[i + 5] + tri[i + 8]) / 3; }
-      const B = [], L = [], ini = [], cont = [];
-      const caixa = (a, b) => { const mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity]; for (let k = a; k < b; k++) { const i = idx[k] * 9; for (let v = 0; v < 9; v += 3) for (let e = 0; e < 3; e++) { const x = tri[i + v + e]; if (x < mn[e]) mn[e] = x; if (x > mx[e]) mx[e] = x; } } return mn.concat(mx); };
-      const pilha = [[0, n, -1, 0]];   /* [início, fim, pai, lado] */
-      while (pilha.length) {
-        const [a, b, pai, lado] = pilha.pop(), no = cont.length, bx = caixa(a, b);
-        B.push(...bx); L.push(-1); ini.push(a); cont.push(b - a); if (pai >= 0) { if (lado === 0) L[pai] = no; else ini[pai] = -(no + 1); }
-        if (b - a <= 8) continue;
-        const ext = [bx[3] - bx[0], bx[4] - bx[1], bx[5] - bx[2]], ax = ext[0] > ext[1] ? (ext[0] > ext[2] ? 0 : 2) : (ext[1] > ext[2] ? 1 : 2);
-        const sub = Array.from(idx.subarray(a, b)).sort((p, q) => cen[p * 3 + ax] - cen[q * 3 + ax]); idx.set(sub, a);
-        const m = (a + b) >> 1; cont[no] = 0;
-        pilha.push([m, b, no, 1], [a, m, no, 0]);
-      }
-      /* nó interno: cont = 0, L = filho esquerdo, ini = −(filho direito + 1) */
-      this.B = new Float32Array(B); this.L = Int32Array.from(L); this.I = Int32Array.from(ini); this.C = Int32Array.from(cont); this.idx = idx;
+      /* [375ª C] "Verifique o porquê de ficar dando pequenas travadas, em vez de ser uma produção constante de quadros." — a árvore inteira era
+         montada (com ordenação completa em cada nó) na 1ª consulta perto de um objeto grande: 771 ms num quadro só, medidos no IF-mapa. Agora
+         cada nó só é dividido quando uma consulta passa por ele, e a divisão é por seleção (metade menor / metade maior) em vez de ordenação:
+         a 1ª consulta percorre ~2n triângulos e as seguintes já encontram o caminho pronto. O resultado das consultas é o mesmo. */
+      this.cen = cen; this.idx = idx; this.L = [-1]; this.I = [0]; this.C = [n]; this.B = [0, 0, 0, 0, 0, 0]; this._caixa(0, 0, n);
       this.min = [this.B[0], this.B[1], this.B[2]]; this.max = [this.B[3], this.B[4], this.B[5]];
+    }
+    _caixa(no, a, b) {
+      const T = this.tri, idx = this.idx; let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
+      for (let k = a; k < b; k++) { const i = idx[k] * 9; for (let v = i; v < i + 9; v += 3) { const x = T[v], y = T[v + 1], z = T[v + 2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; } }
+      const o = no * 6, B = this.B; B[o] = x0; B[o + 1] = y0; B[o + 2] = z0; B[o + 3] = x1; B[o + 4] = y1; B[o + 5] = z1;
+    }
+    /** divide o nó `no` (folha provisória) ao meio no eixo mais comprido */
+    _dividir(no) {
+      const a = this.I[no], n = this.C[no], b = a + n, o = no * 6, B = this.B, ex = B[o + 3] - B[o], ey = B[o + 4] - B[o + 1], ez = B[o + 5] - B[o + 2], ax = ex > ey ? (ex > ez ? 0 : 2) : (ey > ez ? 1 : 2);
+      const idx = this.idx, cen = this.cen, m = (a + b) >> 1; let l = a, r = b - 1;
+      while (l < r) { const pv = cen[idx[(l + r) >> 1] * 3 + ax]; let i = l, j = r; while (i <= j) { while (cen[idx[i] * 3 + ax] < pv) i++; while (cen[idx[j] * 3 + ax] > pv) j--; if (i <= j) { const q = idx[i]; idx[i] = idx[j]; idx[j] = q; i++; j--; } } if (m <= j) r = j; else if (m >= i) l = i; else break; }
+      const e = this.C.length, d = e + 1; this.L.push(-1, -1); this.I.push(a, m); this.C.push(m - a, b - m); B.push(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0); this._caixa(e, a, m); this._caixa(d, m, b);
+      this.L[no] = e; this.I[no] = -(d + 1); this.C[no] = 0;   /* nó interno: cont = 0, L = filho esquerdo, ini = −(filho direito + 1) */
     }
     /** visita os triângulos das folhas cujas caixas passam no teste */
     _visitar(testeCaixa, porTri) {
-      const st = [0], B = this.B;
+      /* [365ª] pilha reaproveitada (era um array novo a cada consulta; a cápsula consulta dezenas de vezes por quadro) */
+      const st = this._ocupado ? [0] : (this._pilha || (this._pilha = [])), B = this.B; const minha = !this._ocupado; if (minha) { st.length = 0; st.push(0); this._ocupado = true; }
+      try {
       while (st.length) {
         const no = st.pop(), o = no * 6; if (!testeCaixa(B[o], B[o + 1], B[o + 2], B[o + 3], B[o + 4], B[o + 5])) continue;
+        if (this.C[no] > 8) this._dividir(no);
         if (this.C[no] > 0) { const a = this.I[no], b = a + this.C[no]; for (let k = a; k < b; k++) if (porTri(this.idx[k]) === false) return; }
         else { st.push(-this.I[no] - 1, this.L[no]); }
       }
+      } finally { if (minha) this._ocupado = false; }
     }
     /** chão: o triângulo "deitado" (normal y > 0,35) mais alto sob (x, z) e abaixo de yTopo */
     chaoEm(x, z, yTopo, yMin) {
@@ -81,28 +89,32 @@
       });
       return best;
     }
-    /** triângulos que tocam a esfera (c, r): cb(ponto mais próximo [x,y,z], normal [x,y,z]) */
+    /** triângulos que tocam a esfera (c, r): cb(ponto mais próximo [x,y,z], normal [x,y,z]) — [365ª] os dois arrays são reaproveitados (use-os na hora) */
     esfera(c, r, cb) {
       const T = this.tri;
       this._visitar((x0, y0, z0, x1, y1, z1) => c[0] + r >= x0 && c[0] - r <= x1 && c[1] + r >= y0 && c[1] - r <= y1 && c[2] + r >= z0 && c[2] - r <= z1, (t) => {
         const i = t * 9, q = maisProximo(c, T, i), dx = c[0] - q[0], dy = c[1] - q[1], dz = c[2] - q[2]; if (dx * dx + dy * dy + dz * dz > r * r) return;
         const e1x = T[i + 3] - T[i], e1y = T[i + 4] - T[i + 1], e1z = T[i + 5] - T[i + 2], e2x = T[i + 6] - T[i], e2y = T[i + 7] - T[i + 1], e2z = T[i + 8] - T[i + 2];
         const nx = e1y * e2z - e1z * e2y, ny = e1z * e2x - e1x * e2z, nz = e1x * e2y - e1y * e2x, l = Math.hypot(nx, ny, nz) || 1;
-        cb(q, [nx / l, ny / l, nz / l]);
+        NR[0] = nx / l; NR[1] = ny / l; NR[2] = nz / l; cb(q, NR);   /* [365ª] q e NR são reaproveitados: o cb usa na hora */
       });
     }
   }
-  /** ponto do triângulo (T[i..i+8]) mais próximo de p (Ericson, Real-Time Collision Detection 5.1.5) */
-  function maisProximo(p, T, i) {
-    const a = [T[i], T[i + 1], T[i + 2]], b = [T[i + 3], T[i + 4], T[i + 5]], c = [T[i + 6], T[i + 7], T[i + 8]];
-    const sub = (u, v) => [u[0] - v[0], u[1] - v[1], u[2] - v[2]], dot = (u, v) => u[0] * v[0] + u[1] * v[1] + u[2] * v[2], add = (u, v, k) => [u[0] + v[0] * k, u[1] + v[1] * k, u[2] + v[2] * k];
-    const ab = sub(b, a), ac = sub(c, a), ap = sub(p, a), d1 = dot(ab, ap), d2 = dot(ac, ap); if (d1 <= 0 && d2 <= 0) return a;
-    const bp = sub(p, b), d3 = dot(ab, bp), d4 = dot(ac, bp); if (d3 >= 0 && d4 <= d3) return b;
-    const vc = d1 * d4 - d3 * d2; if (vc <= 0 && d1 >= 0 && d3 <= 0) return add(a, ab, d1 / (d1 - d3));
-    const cp = sub(p, c), d5 = dot(ab, cp), d6 = dot(ac, cp); if (d6 >= 0 && d5 <= d6) return c;
-    const vb = d5 * d2 - d1 * d6; if (vb <= 0 && d2 >= 0 && d6 <= 0) return add(a, ac, d2 / (d2 - d6));
-    const va = d3 * d6 - d5 * d4; if (va <= 0 && (d4 - d3) >= 0 && (d5 - d6) >= 0) return add(b, sub(c, b), (d4 - d3) / ((d4 - d3) + (d5 - d6)));
-    const den = 1 / (va + vb + vc), v = vb * den, w = vc * den; return [a[0] + ab[0] * v + ac[0] * w, a[1] + ab[1] * v + ac[1] * w, a[2] + ab[2] * v + ac[2] * w];
+  /** ponto do triângulo (T[i..i+8]) mais próximo de p (Ericson, Real-Time Collision Detection 5.1.5).
+   *  [365ª, lote 10] SEM ALOCAR: antes cada chamada criava ~12 vetores (arrays) — com a cápsula testando dezenas de triângulos em várias
+   *  alturas a cada quadro, eram ~0,8 MB/s de lixo só aqui (medido), o que puxava a coleta de lixo do navegador a cada poucos segundos (uma
+   *  das travadas cíclicas do Ver em 3D). Agora escreve o resultado em `out` (reaproveitado) e só usa números soltos. */
+  const QP = [0, 0, 0], NR = [0, 0, 0];
+  function maisProximo(p, T, i, out) {
+    const o = out || QP, px = p[0], py = p[1], pz = p[2], ax = T[i], ay = T[i + 1], az = T[i + 2], bx = T[i + 3], by = T[i + 4], bz = T[i + 5], cx = T[i + 6], cy = T[i + 7], cz = T[i + 8];
+    const abx = bx - ax, aby = by - ay, abz = bz - az, acx = cx - ax, acy = cy - ay, acz = cz - az, apx = px - ax, apy = py - ay, apz = pz - az;
+    const d1 = abx * apx + aby * apy + abz * apz, d2 = acx * apx + acy * apy + acz * apz; if (d1 <= 0 && d2 <= 0) { o[0] = ax; o[1] = ay; o[2] = az; return o; }
+    const bpx = px - bx, bpy = py - by, bpz = pz - bz, d3 = abx * bpx + aby * bpy + abz * bpz, d4 = acx * bpx + acy * bpy + acz * bpz; if (d3 >= 0 && d4 <= d3) { o[0] = bx; o[1] = by; o[2] = bz; return o; }
+    const vc = d1 * d4 - d3 * d2; if (vc <= 0 && d1 >= 0 && d3 <= 0) { const k = d1 / (d1 - d3); o[0] = ax + abx * k; o[1] = ay + aby * k; o[2] = az + abz * k; return o; }
+    const cpx = px - cx, cpy = py - cy, cpz = pz - cz, d5 = abx * cpx + aby * cpy + abz * cpz, d6 = acx * cpx + acy * cpy + acz * cpz; if (d6 >= 0 && d5 <= d6) { o[0] = cx; o[1] = cy; o[2] = cz; return o; }
+    const vb = d5 * d2 - d1 * d6; if (vb <= 0 && d2 >= 0 && d6 <= 0) { const k = d2 / (d2 - d6); o[0] = ax + acx * k; o[1] = ay + acy * k; o[2] = az + acz * k; return o; }
+    const va = d3 * d6 - d5 * d4; if (va <= 0 && (d4 - d3) >= 0 && (d5 - d6) >= 0) { const k = (d4 - d3) / ((d4 - d3) + (d5 - d6)); o[0] = bx + (cx - bx) * k; o[1] = by + (cy - by) * k; o[2] = bz + (cz - bz) * k; return o; }
+    const den = 1 / (va + vb + vc), v = vb * den, w = vc * den; o[0] = ax + abx * v + acx * w; o[1] = ay + aby * v + acy * w; o[2] = az + abz * v + acz * w; return o;
   }
 
   /* ═════════════ o gerenciador ═════════════ */
@@ -123,6 +135,7 @@
       this._idx = m; this._tIdx = agora; this._idxEng = eng; return m;
     }
     _qualifica(o, modo) {
+      if (window.Carrinhos376 && o && (o.tipo === 'carrinho-auxiliar-357' || Carrinhos376.naCarona.has(o.id))) return false;   /* [376ª] o carrinho tem corpo próprio (carrinhos-376.js) e leva o que está nele */
       if (!o || SEM_COLISAO.test(o.tipo || '') || DINAMICOS.test(o.tipo || '') || o._velocidade) return false;
       if (window.Ocultos331 ? Ocultos331.semColisao(o, (window.View3D && View3D._map) || null) : o.visibility === false) return false;   /* [331ª] */
       if (modo === 'todos') return true;
@@ -147,7 +160,7 @@
         });
         return C.lista.filter((it) => it.bvh);
       }
-      if (!C.pronto) { const ms = []; g.traverse((x) => { if (x.isMesh && !x.isInstancedMesh && x.geometry && x.geometry.attributes.position && x.visible !== false && !(x.userData && (x.userData.naoPick || x.userData.semColisao))) ms.push(x); }); const tri = trisDe(ms); if (tri.length) { C.lista = [{ bvh: new TriBVH(tri) }]; this.estat.bvhs++; this.estat.triangulos += tri.length / 9; } C.pronto = true; }
+      if (!C.pronto) { const ms = []; g.traverse((x) => { if (x.isMesh && !x.isInstancedMesh && x.geometry && x.geometry.attributes.position && (x.visible !== false || (x.userData && (x.userData.assadorUiFolha || x.userData.assadorUiFora))) && !(x.userData && (x.userData.naoPick || x.userData.semColisao))) ms.push(x);   /* [366ª] peça ASSADA (escondida, quem desenha é a malha fundida) continua contando para a colisão — antes os pisos e paredes de objetos grandes assados sumiam da colisão */ }); const tri = trisDe(ms); if (tri.length) { C.lista = [{ bvh: new TriBVH(tri) }]; this.estat.bvhs++; this.estat.triangulos += tri.length / 9; } C.pronto = true; }
       return C.lista;
     }
     /** objetos do mapa perto do ponto (grade espacial do Mapping) que entram na colisão de malha */
@@ -221,6 +234,8 @@
   const ColisaoGlobal = new GerenciadorColisaoGlobal();
   window.TriBVH318 = TriBVH; window.GerenciadorColisaoGlobal = GerenciadorColisaoGlobal; window.ColisaoGlobal = ColisaoGlobal; ColisaoGlobal.PADRAO = PADRAO; ColisaoGlobal.opt = opt;
 
+  const temInterior = (o) => { const D = window.ObjDet && ObjDet.REG && ObjDet.REG[o.tipo]; return !!(D && D.interiorProprio); };
+
   /* ═════════════ ganchos no Ver em 3D ═════════════ */
   (function ligar() {
     const V = window.View3D; if (!V || typeof V._surfaceHeightAt !== 'function' || typeof V._resolveCollision !== 'function') { setTimeout(ligar, 500); return; }
@@ -240,6 +255,10 @@
         const H = window.GrapplingHookEngine, voo = this._sentado && this._sentado.voo316;
         if (this._gravityEnabled === false || this._sentado || voo || this._carroControlado || (H && H.viagem)) return r;
         const pes = feetY != null ? feetY : this._camera.y - (this.EYE_HEIGHT || 1.65), c = ColisaoGlobal.lateral(this, r.x, r.z, pes); r.x = c.x; r.z = c.z;
+        /* [378ª] "Faça vários prédios de cinema, salas de cinema." — o interior desses prédios é montado só quando alguém chega perto e não entra na
+           BVH acima (feita uma vez por objeto): sem isto dava para atravessar as paredes do saguão e das salas. As paredes deles vêm de
+           Estruturas (interiorProprio no registro do tipo) e obedecem à mesma opção "Colisão lateral". */
+        if (window.Estruturas && this._map && opt('colisaoLateral318') !== 'desligada' && (this._paredeConfig || {}).paredeColisaoLateral !== true) { const q = Estruturas.empurrar(this._map, r.x, r.z, pes, this.PLAYER_RADIUS || 0.32, 1.6, { so: temInterior, degrau: this.STEP_MAX || 0.6 }); r.x = q.x; r.z = q.z; }
       } catch (e) { /* ignora */ }
       return r;
     };

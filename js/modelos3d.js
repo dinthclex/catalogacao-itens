@@ -475,6 +475,11 @@ const Modelos3DView = {
     const importados = window.ObjImport?.listImported?.() || [];
     const excluidosN = (window.Icons?._objetosExcluidos && window.Icons._objetosExcluidos.size) || 0;
 
+    /* [378ª] MEDIDO: esta tela tinha 80 mil nós (985 linhas com 9 botões cada, comentários e espaços) e cada conferência da interface procurava em
+       todos: 55 % da CPU com a tela parada e 0,5 s por quadro ao rolar. Agora a linha nasce só com o nome; os botões e os níveis entram quando ela
+       chega perto da tela (js: _encherLinha). Na 🖼️ Galeria a lista escondida nem é montada. */
+    const naGaleria = !!(window.GaleriaModelos && GaleriaModelos.modo() === 'galeria');
+    if (this._obs378) { this._obs378.disconnect(); this._obs378 = null; }
     container.innerHTML = `
       <div class="view-pad">
         <div class="settings-close-bar">
@@ -503,8 +508,8 @@ const Modelos3DView = {
             📥 Importar objeto
           </button>
         </div>
-        <div class="modelos3d-list" id="m3dv-list">
-          ${tipos.map((tipo) => this._rowHtml(tipo, porTipo[tipo] || {})).join('')}
+        <div class="modelos3d-list" id="m3dv-list"${window.GaleriaModelos && GaleriaModelos.modo() === 'galeria' ? ' style="display:none"' : ''}>
+${naGaleria ? '' : tipos.map((tipo) => this._linhaLeve(tipo)).join('')}
         </div>
         ${importados.length ? `
           <h3 style="margin-top:18px">📥 Objetos importados (.obj)</h3>
@@ -541,9 +546,6 @@ const Modelos3DView = {
       Utils.toast?.(`${n} objeto(s) restaurado(s) ao catálogo ✓`, { type: 'ok' });
       await this._render();
     };
-    container.querySelectorAll('.m3dv-excluir').forEach((btn) => {
-      btn.onclick = () => this._excluirObjeto(btn.dataset.tipo);
-    });
     container.querySelector('#m3dv-importar-objeto').onclick = () => {
       window.ImportarObjetoCard?.open({
         // "Testar agora": carrega o .obj só nesta sessão (ObjImport, em memória).
@@ -558,42 +560,39 @@ const Modelos3DView = {
     container.querySelectorAll('.m3dv-2d-import').forEach((btn) => {
       btn.onclick = () => this._abrirEditor2D(btn.dataset.tipo);
     });
-    tipos.forEach((tipo) => {
-      // NOVO (02/09/2026) — "trocar o nome do modelo" (item 4, só pros
-      // tipos CUSTOMIZADOS — ver comentário em `_renomearCustom`) e
-      // "representação 2D" (item 5, qualquer tipo — ver `_abrirEditor2D`).
-      const btnRenomear = container.querySelector(`.m3dv-renomear[data-tipo="${CSS.escape(tipo)}"]`);
-      if (btnRenomear) btnRenomear.onclick = () => this._renomearCustom(tipo);
-      const btn2D = container.querySelector(`.m3dv-2d[data-tipo="${CSS.escape(tipo)}"]`);
-      if (btn2D) btn2D.onclick = () => this._abrirEditor2D(tipo);
-      /* [208ª] documentação do objeto */
-      const btnDocs = container.querySelector(`.m3dv-docs[data-tipo="${CSS.escape(tipo)}"]`);
-      if (btnDocs) btnDocs.onclick = () => { if (window.ObjDocs) ObjDocs.abrir(tipo); else Utils.toast?.('Documentação indisponível.', { type: 'warn' }); };
-      // NOVO (12/09/2026) — ver comentário grande junto ao botão, acima.
-      const btnComportamento = container.querySelector(`.m3dv-comportamento[data-tipo="${CSS.escape(tipo)}"]`);
-      if (btnComportamento) btnComportamento.onclick = () => this._abrirComportamentoPadrao(tipo);
+    const lista = container.querySelector('#m3dv-list'); if (lista) { lista._tipos378 = tipos; lista._status378 = porTipo; }
+    if (!naGaleria && lista) this._observarLinhas(lista);
+  },
+
+  /** [378ª] a linha enxuta: nome, selo e o lugar reservado (a altura vem do CSS, para a barra de rolagem não pular) */
+  _linhaLeve(tipo) {
+    return `<div class="modelos3d-row m3d-leve378" data-tipo="${Utils.escapeHtml(tipo)}"><div class="modelos3d-row-head"><span class="ic"></span><span class="t">${Utils.escapeHtml(this._label(tipo))}</span>${this._seloNovo(tipo)}</div></div>`;
+  },
+  _observarLinhas(lista) {
+    if (!window.IntersectionObserver) { lista.querySelectorAll('.m3d-leve378').forEach((l) => this._encherLinha(l)); return; }
+    const rol = lista.closest('#view, .map2d-acessarmodelos-confinado') || null;
+    const o = this._obs378 = new IntersectionObserver((E) => { E.forEach((e) => { if (!e.isIntersecting) return; o.unobserve(e.target); this._encherLinha(e.target); }); }, { root: rol && rol.scrollHeight > rol.clientHeight ? rol : null, rootMargin: '700px 0px' });
+    lista.querySelectorAll('.m3d-leve378').forEach((l) => o.observe(l));
+  },
+  /** [378ª] põe na linha os botões e os níveis (o conteúdo de sempre, de _rowHtml) e liga cada um */
+  _encherLinha(linha) {
+    if (!linha || !linha.classList.contains('m3d-leve378')) return linha;
+    const tipo = linha.dataset.tipo, lista = linha.closest('.modelos3d-list'), status = ((lista && lista._status378) || {})[tipo] || {};
+    const m = document.createElement('template'); m.innerHTML = this._rowHtml(tipo, status).replace(/<!--[\s\S]*?-->/g, '').replace(/>\s+</g, '><').trim(); const cheia = m.content.firstElementChild;
+    const fam = linha.querySelector('.fam350'), t = cheia.querySelector('.modelos3d-row-head .t'); if (fam && t) t.appendChild(fam);
+    const extra = linha.querySelector('.gm-ferr325'); linha.replaceChildren(...cheia.childNodes); if (extra) linha.appendChild(extra); linha.classList.remove('m3d-leve378');
+    const b = (c, fn) => { const x = linha.querySelector('.' + c); if (x) x.onclick = fn; };
+    b('m3dv-excluir', () => this._excluirObjeto(tipo));
+    b('m3dv-renomear', () => this._renomearCustom(tipo));
+    b('m3dv-2d', () => this._abrirEditor2D(tipo));
+    b('m3dv-docs', () => { if (window.ObjDocs) ObjDocs.abrir(tipo); else Utils.toast?.('Documentação indisponível.', { type: 'warn' }); });
+    b('m3dv-comportamento', () => this._abrirComportamentoPadrao(tipo));
+    linha.querySelectorAll('.modelos3d-nivel').forEach((n) => {
+      const nivel = n.dataset.nivel, e = n.querySelector('.m3dv-editar'), v = n.querySelector('.m3dv-ver'), x = n.querySelector('.m3dv-remover');
+      if (e) e.onclick = () => this._abrirEditor(tipo, nivel); if (v) v.onclick = () => this._abrirVisualizador(tipo, nivel); if (x) x.onclick = () => this._remover(tipo, nivel);
     });
-    tipos.forEach((tipo) => {
-      ['detalhado', 'lowpoly'].forEach((nivel) => {
-        const row = container.querySelector(`.modelos3d-nivel[data-tipo="${CSS.escape(tipo)}"][data-nivel="${nivel}"]`);
-        if (!row) return;
-        row.querySelector('.m3dv-editar').onclick = () => this._abrirEditor(tipo, nivel);
-        // CORRIGIDO (01/09/2026) — pedido verbatim (item grande "correções no
-        // visualizador/editor de Modelos 3D"): "O 3D dos dois modelos dos
-        // objetos deve ser possível visualizá-los, mesmo sem ter editado eles
-        // ainda. Atualmente, aparece a mensagem 'Só disponível depois de
-        // customizar este nível'." Causa raiz: o botão "Ver em 3D" ficava
-        // `disabled` (e o handler nem era ligado) quando o nível ainda não
-        // tinha molde customizado salvo — mas `_montarCenaMolde` já lida
-        // perfeitamente com a ausência de `customMesh` (o Engine3D cai no
-        // profile/construtor padrão daquele tipo, igual ao mapa normal).
-        // Botão sempre habilitado agora, ligado incondicionalmente.
-        const btnVer = row.querySelector('.m3dv-ver');
-        if (btnVer) btnVer.onclick = () => this._abrirVisualizador(tipo, nivel);
-        const btnRemover = row.querySelector('.m3dv-remover');
-        if (btnRemover) btnRemover.onclick = () => this._remover(tipo, nivel);
-      });
-    });
+    try { if (window.GaleriaModelos && GaleriaModelos.enfeitarLinha) GaleriaModelos.enfeitarLinha(linha); } catch (e) { /* ignora */ }
+    return linha;
   },
 
   // NOVO (02/09/2026) — tipo customizado (criado via "➕ Criar novo
@@ -605,6 +604,7 @@ const Modelos3DView = {
     const cfg = this._cfgNovo;
     if (!cfg || cfg.objetoNovoNaTelaModelos === false || !window.NovosObjetos) return '';
     const h = window.NovosObjetos.seloHtml(tipo, cfg);
+    if (!h && window.DestaqueNovos378) return DestaqueNovos378.seloLista(tipo);   /* [378ª] a mesma regra da Galeria: quantos modelos deste objeto são novos */
     return h ? `<span class="m3dv-novo" style="position:relative;display:inline-flex;align-items:center;gap:6px;margin-left:8px">${h.replace('map-obj-novo ','map-obj-novo m3dv-novo-selo ')}</span>` : '';
   },
 
@@ -653,7 +653,7 @@ const Modelos3DView = {
           <span class="modelos3d-row-head-actions">
             ${isCustom ? `<button type="button" class="btn secondary sm m3dv-renomear" data-tipo="${Utils.escapeHtml(tipo)}" title="Trocar o nome deste modelo customizado">✏️ Renomear</button>` : ''}
             <button type="button" class="btn secondary sm m3dv-2d" data-tipo="${Utils.escapeHtml(tipo)}" title="Editar a representação 2D (ícone SVG) deste tipo, usado na planta baixa">🎨 Representação 2D</button>
-            <!-- [208ª] Documentação do objeto: textos, dados técnicos, Representação 2D e renderizações feitas na hora num estúdio 3D (js/objdocs.js) -->
+            <!-- Documentação do objeto: textos, dados técnicos, Representação 2D e renderizações feitas na hora num estúdio 3D (js/objdocs.js) -->
             <button type="button" class="btn secondary sm m3dv-docs" data-tipo="${Utils.escapeHtml(tipo)}" title="Abrir a documentação deste objeto: o que é, como usar, medidas de mercado, modelos e renderizações 3D geradas na hora">📘 Documentação</button>
             <!-- NOVO (12/09/2026), pedido verbatim: "deve ser possível
                  definir características de cada objeto [...] Esta

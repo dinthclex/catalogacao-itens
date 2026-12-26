@@ -100,7 +100,7 @@
     _mipsAlfa.set(img, mips); return mips;
   }
   const RELEVO_OK = /^(ma|tc)|^metro:|(madeira|tabua|t[áa]bua|concreto|tijol|pedra|telha|piso|reboco|grama|terra|asfalto|chapa|m[áa]rmore|granito|cer[âa]mica|azulejo|parede|muro|cal[çc]ada|couro|corti[çc]a|bloco|laje|cimento|areia|brita|palha|vime|ripa|deck|assoalho)/i;
-  const RELEVO_NAO = /(r[óo]tulo|rotulo|label|placa|logo|texto|tela_|monitor|cartaz|poster|p[ôo]ster|bandeira|capa|jornal|livro|foto|quadro|mapa|letreiro|display|painel|etiqueta|pub|flanco)/i;
+  const RELEVO_NAO = /(r[óo]tulo|rotulo|label|placa|logo|texto|tela_|monitor|cartaz|poster|p[ôo]ster|bandeira|capa|jornal|livro|foto|quadro|mapa|letreiro|display|painel|etiqueta|pub|flanco|asf\d|faixa|sinaliza)/i;   /* [367ª] asfalto com faixas pintadas: a tinta não vira relevo (as faixas pareciam "pílulas" em alto-relevo na ponte HZMB) */
   const Detalhe317 = {
     material(m, engine, chave) {
       const T = engine && engine.THREE, map = m && m.map, img = map && map.image; if (!T || !img || !img.width) return;
@@ -251,6 +251,7 @@ void main() {`).replace('#include <color_fragment>', `#include <color_fragment>
   }
 
   /** injeta o POM num MeshStandardMaterial (map e normalMap com o mesmo repeat; altura em uAltura316) */
+  const ANTES_POM = new WeakMap();
   function injetarPOM(m, alturaTex, escala, T3) {
     /* [328ª] pedido verbatim: "Ao se aproximar do chão (estando com a gravidade desligada) com a câmera do personagem, acaba-se percebendo uma
        variação [...] Até o ponto em que o efeito deixa de ser aplicado, a zona de transição deve ser suavizada. Por causa de o efeito ser
@@ -258,9 +259,10 @@ void main() {`).replace('#include <color_fragment>', `#include <color_fragment>
        distante." — o corte era seco: com o olhar rasante (Vt.z < 0,08, o que acontece no chão a poucos metros) o deslocamento passava do
        máximo direto para zero. Agora a profundidade some aos poucos: pelo ângulo (de 0,08 a 0,45) e pela distância (de uFade0 a uFade1, padrão
        4 → 12 m), e o deslocamento por passo é limitado (offset limiting) — sem degrau visível. */
+    /* [379ª] com "Low poly" ligado não existe vNormal (face chapada): o relevo por paralaxe não compilava e a parede do monumento sumia; a normal sai da própria face */
     const U = { uAltura316: { value: alturaTex }, uEscala316: { value: escala }, uMin316: { value: 8 }, uMax316: { value: 24 }, uFade0316: { value: 4 }, uFade1316: { value: 12 } };
     m.userData.pom316 = U;
-    const ant = m.onBeforeCompile;
+    const ant = m.onBeforeCompile; ANTES_POM.set(m, ant);   /* [378ª] o shader de antes do relevo, para a célula única (js/celula-unica-378.js) saber o que há por baixo */
     m.onBeforeCompile = (sh, r) => {
       if (ant) ant(sh, r);
       Object.assign(sh.uniforms, U);
@@ -268,7 +270,12 @@ void main() {`).replace('#include <color_fragment>', `#include <color_fragment>
       sh.fragmentShader = sh.fragmentShader.replace('void main() {', `uniform sampler2D uAltura316; uniform float uEscala316; uniform float uMin316; uniform float uMax316; uniform float uFade0316; uniform float uFade1316;
 vec2 pom316(vec2 uv) {
   vec3 p = -vViewPosition; vec3 dp1 = dFdx(p); vec3 dp2 = dFdy(p); vec2 du1 = dFdx(uv); vec2 du2 = dFdy(uv);
-  vec3 N = normalize(vNormal); vec3 dp2perp = cross(dp2, N); vec3 dp1perp = cross(N, dp1);
+#ifdef FLAT_SHADED
+  vec3 N = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition)));
+#else
+  vec3 N = normalize(vNormal);
+#endif
+  vec3 dp2perp = cross(dp2, N); vec3 dp1perp = cross(N, dp1);
   vec3 Tg = dp2perp * du1.x + dp1perp * du2.x; vec3 Bg = dp2perp * du1.y + dp1perp * du2.y;
   float inv = inversesqrt(max(dot(Tg, Tg), dot(Bg, Bg)) + 1e-20); Tg *= inv; Bg *= inv;
   vec3 V = normalize(vViewPosition); vec3 Vt = vec3(dot(V, Tg), dot(V, Bg), dot(V, N));
@@ -434,7 +441,7 @@ void main() {`);
   function paredeElipse(T, a, b, y0, y1, esp, seg) {
     const pos = [], idx = [], uv = [], n = seg || 96, rep = 2; let v = 0;   /* uv: u dá a volta `rep` vezes (textura de 40 arcos → 80), v = altura */
     const anel = (ea, eb, sentido) => { const base = v; for (let i = 0; i <= n; i++) { const t = i / n * TAU, x = ea * Math.cos(t), z = eb * Math.sin(t); pos.push(x, y0, z, x, y1, z); uv.push(i / n * rep, 0, i / n * rep, 1); v += 2; } for (let i = 0; i < n; i++) { const a0 = base + i * 2; if (sentido > 0) idx.push(a0, a0 + 1, a0 + 2, a0 + 1, a0 + 3, a0 + 2); else idx.push(a0, a0 + 2, a0 + 1, a0 + 1, a0 + 2, a0 + 3); } };
-    anel(a, b, -1); anel(a - esp, b - esp, 1);
+    anel(a, b, 1); anel(a - esp, b - esp, -1);   /* [378ª] "faces invertidas": o lado de fora olhava para dentro e o de dentro, para fora — do ático e do pódio via-se a face de trás da parede */
     const base = v; for (let i = 0; i <= n; i++) { const t = i / n * TAU; pos.push(a * Math.cos(t), y1, b * Math.sin(t), (a - esp) * Math.cos(t), y1, (b - esp) * Math.sin(t)); uv.push(i / n * rep, 1, i / n * rep, 1); v += 2; }
     for (let i = 0; i < n; i++) { const a0 = base + i * 2; idx.push(a0, a0 + 1, a0 + 2, a0 + 1, a0 + 3, a0 + 2); }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
@@ -513,7 +520,7 @@ void main() {`);
       }
       Q.add(paredeElipse(T, ar + 2, br + 2, 0, 4.0, 1.2, 120), pedraEsc, 0, 0, 0);   /* pódio (muro da arena) */
       /* arena: piso (inteiro) ou hipogeu aberto (ruína) */
-      if (!ruina) Q.add(new T.CylinderGeometry(1, 1, 0.3, 64).scale(ar, 1, br), arena, 0, 0.15, 0);
+      if (!ruina) Q.add(new T.CylinderGeometry(1, 1, 0.3, 64).scale(ar + 0.95, 1, br + 0.95), arena, 0, 0.15, 0);   /* [378ª] encosta no pódio (sobrava um vão de 80 cm em volta) */
       else { Q.add(new T.CylinderGeometry(1, 1, 0.3, 64).scale(ar, 1, br), escuro, 0, -5.8, 0); for (let i = -6; i <= 6; i++) Q.caixa(0.9, 5.6, br * 1.6 * Math.sqrt(Math.max(0.05, 1 - (i / 6.6) ** 2)), i * ar / 7, -3, 0, pedraEsc, { semArred: true }); for (let k = -2; k <= 2; k++) Q.caixa(ar * 1.7 * Math.sqrt(Math.max(0.05, 1 - (k / 2.6) ** 2)), 5.6, 0.9, 0, -3, k * br / 3, pedraEsc, { semArred: true }); Q.caixa(ar * 0.9, 0.3, br * 0.5, ar * 0.3, 0.1, 0, arena); }
     });
     /* ── LOD 1: blocos simples nos pilares, vergas retas, cornijas, ático e 5 degraus ── */
@@ -741,5 +748,5 @@ void main() {`);
   };
   (function docs() { const D = window.ObjDocsDados && ObjDocsDados.D; if (!D) { setTimeout(docs, 600); return; } Object.keys(DOCS).forEach((k) => { if (!D[k]) D[k] = DOCS[k]; }); })();
 
-  window.Monumentos316 = { nanite318, PADRAO, opt, matRede, texRede, matPedra, texPedra, injetarPOM, clonarComDither, prepararLOD, INST, quadroLOD, voar, vooObjeto, paredeElipse, anelElipse, divisoesElipse, COL, PISA };
+  window.Monumentos316 = { antesDoPom: ANTES_POM, nanite318, PADRAO, opt, matRede, texRede, matPedra, texPedra, injetarPOM, clonarComDither, prepararLOD, INST, quadroLOD, voar, vooObjeto, paredeElipse, anelElipse, divisoesElipse, COL, PISA };
 })();

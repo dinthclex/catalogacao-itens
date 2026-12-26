@@ -46,7 +46,9 @@
     C.prototype._aplicarPos = function () {
       try {
         const deg = DEGRAU[this.tipo] || 0.38, y0 = this._yReal345 != null ? this._yReal345 : this.pos.y;
-        let alvo = chao(this, this.pos.x, this.pos.z, y0 + deg);
+        /* [378ª] parado, o chão debaixo dele só é conferido de novo a cada 0,7 s (era a cada quadro: ~1,5 ms percorrendo pisos e lajes do mapa) */
+        const ag378 = performance.now(), c378 = this._chao378; let alvo;
+        if (c378 && !this._naEscada && ag378 - c378.t < 700 && Math.abs(c378.x - this.pos.x) + Math.abs(c378.z - this.pos.z) < 0.015) alvo = c378.h; else { alvo = chao(this, this.pos.x, this.pos.z, y0 + deg); this._chao378 = { t: ag378, x: this.pos.x, z: this.pos.z, h: alvo }; }
         /* [358ª] "Verifique a colisão do mascote, para evitar que fique voando ou, quando subir uma escada, acabe por subir mais do que deve." —
            na escada valia o MAIOR entre o chão e a altura da reta pé→topo (piso × pé-direito): acima dos degraus ele "voava" e no fim ia até o
            pé-direito cheio, mesmo com a escada chegando mais baixo. Agora, achando o degrau de verdade debaixo dele (até 60 cm da reta), vale o

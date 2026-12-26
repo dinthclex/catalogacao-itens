@@ -113,9 +113,33 @@
     return out;
   }
 
+  /* [364ª, lote D] "Ao se pegar um copo, xícara ou outro objeto, deve ser possível colocar em cima de outro objeto. Por exemplo, ao pegar uma
+     xícara, deve ser possível colocá-la em cima de um pia. Atualmente, o raycaster (estando com a xícara na mão) não está pegando a pia."
+     CAUSA: a mira de "onde deixar" só olhava as malhas clicáveis (eng._pickMeshes). Peças ASSADAS (o 🔥 Assar automático funde a pia, as
+     bancadas, os armários… em poucas malhas por célula) e as da cena compilada saem dessa lista — o clique nelas vai pela caixa orientada —,
+     então o raio atravessava a pia e caía no chão. Agora o raio também testa as malhas fundidas/compiladas/instanciadas (o desenho real da
+     peça), além das clicáveis visíveis; o fantasma na mão e o marcador ficam de fora. A lista é refeita no máximo 2×/s. */
+  function malhasDeApoio(eng, m) {
+    const ag = performance.now(); if (m._apoio && ag - m._apoioT < 500) return m._apoio;
+    const L = [], visto = new Set(), fora = (x) => { for (let p = x; p; p = p.parent) { if (p === m.ext || p === m.mk) return true; } return false; };
+    const vis = (x) => { for (let p = x; p && p !== eng.scene; p = p.parent) { if (p.visible === false && !(p.userData && (p.userData.assadorUiFora || p.userData.assadorUiFolha))) return false; } return true; };
+    const add = (x) => { if (!x || !x.isMesh || visto.has(x) || fora(x)) return; const mt = Array.isArray(x.material) ? x.material[0] : x.material; if (mt && (mt.isLineBasicMaterial || mt.isPointsMaterial || (mt.transparent && mt.opacity < 0.15))) return; visto.add(x); L.push(x); };
+    (eng._pickMeshes || []).forEach((x) => { if (x.visible !== false && vis(x)) add(x); });
+    const raizes = []; if (eng._as && eng._as.celulas) eng._as.celulas.forEach((C) => (C.malhas || []).forEach(add));
+    (eng._group ? eng._group.children : []).concat(eng.scene ? eng.scene.children : []).forEach((c) => { if (c.userData && (c.userData.comp354 || c.name === 'compilado354' || c.userData.assadorRaiz)) raizes.push(c); });
+    raizes.forEach((r) => r.traverse((x) => { if (x.isMesh && x.visible !== false) add(x); }));
+    m._apoio = L; m._apoioT = ag; return L;
+  }
+  const _mI = {};
+  function apoioPraCima(T, h) {
+    if (!h.face) return false; const n = h.face.normal.clone();
+    if (h.instanceId != null && h.object.isInstancedMesh) { const M = _mI.m || (_mI.m = new T.Matrix4()); h.object.getMatrixAt(h.instanceId, M); n.transformDirection(M); }
+    return n.transformDirection(h.object.matrixWorld).y > 0.5;
+  }
+
   /* ─────────────── a mão ─────────────── */
   const MaoItens = {
-    _m: null, ITENS, criarObjeto, tirarObjeto, alvos,
+    _m: null, ITENS, criarObjeto, tirarObjeto, alvos, malhasDeApoio,
     segurando() { return !!this._m; },
     /** dados: { modelo, chave?, nome? }; origem: { desfazer() } (volta para o gancho/furo) ou { objeto: cópia do objeto do cenário } */
     segurar(view, tipo, dados, origem) {
@@ -156,11 +180,16 @@
         this._hudDica('🟢 ' + (melhor.acao || ((m.tipo === 'chave' ? 'Pendurar no ' : 'Encaixar no ') + melhor.rotulo)) + ' — aperte E (ou clique)');
       } else {
         m.mk.visible = false; m.piv.rotation.set(0, 0, 0); m.piv.position.set(0, 0, 0);
-        const rc = new T.Raycaster(O, D, 0, 4), hit = rc.intersectObjects((eng._pickMeshes || []).filter((x) => x.visible !== false), false).find((h) => h.face && h.face.normal.clone().transformDirection(h.object.matrixWorld).y > 0.5);
+        const rc = new T.Raycaster(O, D, 0, 4), hs = rc.intersectObjects(malhasDeApoio(eng, m), false), h1 = hs[0]; let hit = hs.find((h) => h1 && h.distance - h1.distance <= 0.35 && apoioPraCima(T, h)) || null;   /* [364ª D] a superfície de cima até 35 cm depois da 1ª batida (passa por uma torneira, uma alça); antes o raio atravessava a frente da pia e caía no chão de trás */
+        /* [379ª] parede na frente: o móvel fica deste lado, no que houver embaixo (chão ou tampo). CAUSA de ele ir parar na sala do outro lado: com o cenário numa malha só
+           a parede não está na lista das superfícies de apoio, e o raio seguia até o chão de trás */
+        const par = eng.raycastWall ? eng.raycastWall(O, D) : null, atras = !!(par && par.distance < 4 && window.Interacao && Interacao.limiteParede && (!hit || par.distance < hit.distance - 0.03)); if (atras) { m.ext.rotation.set(0, window.objAnguloToRotY ? objAnguloToRotY(m.yaw) : -m.yaw, 0); const ds = Interacao.limiteParede(eng, O, D, 99, Interacao.meiaDe(T, m.ext, m.yaw), -1), pt = O.clone().addScaledVector(D, ds); rc.set(new T.Vector3(pt.x, Math.min(O.y, pt.y) + 0.02, pt.z), new T.Vector3(0, -1, 0)); hit = rc.intersectObjects(malhasDeApoio(eng, m), false).find((h) => apoioPraCima(T, h)) || null; }
+        m.lado = !hit && !!h1;
         m.chao = hit ? hit.point.clone() : null;
-        m.ext.position.copy(hit ? hit.point : O.clone().addScaledVector(D, 0.6)); m.ext.rotation.set(0, window.objAnguloToRotY ? objAnguloToRotY(m.yaw) : -m.yaw, 0);
+        m.ext.position.copy(hit ? hit.point : O.clone().addScaledVector(D, Math.max(0.6, 1.2 * Math.max(+m.dados.largura || 0, +m.dados.profundidade || 0, +m.dados.altura || 0)))); m.ext.rotation.set(0, window.objAnguloToRotY ? objAnguloToRotY(m.yaw) : -m.yaw, 0);
+        if (!hit && window.Interacao && Interacao.limiteParede) { const d0 = O.distanceTo(m.ext.position), d9 = Interacao.limiteParede(eng, O, D, d0, Interacao.meiaDe(T, m.ext, m.yaw)); if (d9 < d0) m.ext.position.copy(O).addScaledVector(D, d9); }   /* [379ª] sem superfície na mira, o que está na mão ficava dentro da parede */
         { const nm = nomeItem(m.tipo, m.dados), esp = m.tipo === 'chave' ? 'gancho vazio' : m.tipo === 'tampa-passa-fios' ? 'furo sem tampa' : null;
-          this._hudDica(hit ? 'E deixa ' + nm + ' aqui' + (esp ? ' · aproxime de um ' + esp + ' para encaixar' : '') : 'mire numa superfície (mesa, prateleira, chão…)' + (esp ? ' ou num ' + esp : '')); }
+          this._hudDica(m.lado ? 'mire na parte de CIMA (tampo, prateleira, chão) para deixar ' + nm : hit ? 'E deixa ' + nm + ' aqui' + (esp ? ' · aproxime de um ' + esp + ' para encaixar' : '') : 'mire numa superfície (mesa, prateleira, chão…)' + (esp ? ' ou num ' + esp : '')); }
       }
     },
     /** E / clique com o item na mão: encaixa (alvo verde) ou deixa no cenário. */
@@ -171,8 +200,8 @@
       if (!m.chao) { toast('Mire numa superfície (mesa, chão…) para deixar o item, ou num encaixe.', 'error'); return; }
       const view = m.view, alt = (view._map && view._map.alturaPiso) || 2.8, p = m.chao, piso = Math.max(0, Math.floor((p.y + 0.01) / alt)), d = m.dados;
       const nome = m.tipo === 'chave' ? 'Chave' + (d.chave && d.chave.e ? ' — ' + d.chave.e : d.chave && d.chave.n ? ' ' + d.chave.n : '') : m.tipo === 'tampa-passa-fios' ? 'Tampa de passa-fios' : (d.nome || (() => { const n = nomeItem(m.tipo, d); return n.charAt(0).toUpperCase() + n.slice(1); })());
-      const md = OD.REG[m.tipo].modelos[d.modelo] || {};
-      const dados = Object.assign({}, JSON.parse(JSON.stringify(d)), { tipo: m.tipo, x: p.x, y: p.z, piso, elevacao: Math.max(0, p.y - piso * alt), angulo: m.yaw, nome: d.nome || nome, largura: md.w, profundidade: md.d, altura: md.h, _naoEmpilhar: true });
+      const md = ((OD.REG[m.tipo] || {}).modelos || {})[d.modelo] || {}, md2 = (k, v) => (d[k] > 0 ? d[k] : v);   /* [375ª K] qualquer tipo pode ir para a mão; a medida própria do objeto fica (antes voltava para a do modelo) */
+      const dados = Object.assign({}, JSON.parse(JSON.stringify(d)), { tipo: m.tipo, x: p.x, y: p.z, piso, elevacao: Math.max(0, p.y - piso * alt), angulo: m.yaw, nome: d.nome || nome, largura: md2('largura', md.w), profundidade: md2('profundidade', md.d), altura: md2('altura', md.h), _naoEmpilhar: true });
       m.origem = null; this.soltar(false); criarObjeto(view, dados);
       toast((m.tipo === 'chave' ? '🗝️ Chave deixada' : m.tipo === 'tampa-passa-fios' ? '⚪ Tampa deixada' : '📦 ' + nome + ' deixado(a)') + ' no cenário (E pega de novo).');
     },
@@ -207,7 +236,7 @@
       const travado = () => cv && document.pointerLockElement === cv;
       const kd = (e) => { if (!this._m) return; if (e.target && /input|textarea|select/i.test(e.target.tagName)) return;
         if (e.code === 'Escape' || e.code === 'KeyQ') { e.preventDefault(); e.stopImmediatePropagation(); this.cancelar(); }
-        else if (e.code === 'KeyR' && !e.repeat && this._teclaR) { const f = this._teclaR[this._m.tipo] || this._teclaR['*']; if (f) { e.preventDefault(); e.stopImmediatePropagation(); try { const nd = f(this._m.dados, this._m); if (nd) { this._m.dados = nd; this.atualizarFantasma(); } } catch (er) { /* ignora */ } } }   /* [280ª] R: esvaziar o recipiente na mão etc. */
+        else if (e.code === 'KeyR' && !e.repeat && this._teclaR) { const f = this._teclaR[this._m.tipo] || this._teclaR['*']; if (f) { e.preventDefault(); e.stopImmediatePropagation(); try { const nd = f(this._m.dados, this._m, e); if (nd) { this._m.dados = nd; this.atualizarFantasma(); } } catch (er) { /* ignora */ } } }   /* [280ª] R: esvaziar o recipiente na mão etc. */
         else if (e.code === 'KeyE') { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) this._acao(); } };
       const md = (e) => { if (!this._m) return; if (e.button === 2) { e.preventDefault(); e.stopImmediatePropagation(); this.cancelar(); } else if (e.button === 0 && travado()) e.stopImmediatePropagation(); };
       const ck = (e) => { if (!this._m || !travado()) return; e.preventDefault(); e.stopImmediatePropagation(); this._acao(); };
@@ -230,8 +259,8 @@
   function gancho() {
     const I = window.Interacao; if (!I || !I.registrar) return false; if (I._mao278) return true; I._mao278 = true;
     I.registrar({ id: 'mao-itens', prioridade: 28, alvo(mi, view) {
-      const o = mi.obj; if (!o || !ehItem(o.tipo) || mi.dist > 2.6) return null;
-      return { rotulo: 'pegar ' + nomeItem(o.tipo, o), executar: () => {
+      const o = mi.obj; if (!o || mi.dist > 2.6) return null; const pg = window.Interacoes375 ? Interacoes375.pega(o) : null; if (!(pg == null ? ehItem(o.tipo) : pg)) return null;   /* [375ª K] "Pode ser pegado com o E" (Propriedades → 🎛️ Interações) vale mais que o do catálogo */
+      return { rotulo: 'pegar ' + (ehItem(o.tipo) || !o.nome || String(o.nome).toLowerCase().indexOf(o.tipo.toLowerCase()) === 0 ? nomeItem(o.tipo, o) : o.nome.toLowerCase()), executar: () => {
         const v = view || window.View3D, cop = JSON.parse(JSON.stringify(o)); tirarObjeto(v, o);
         const dados = {}; Object.keys(cop).forEach((k) => { if (['id', 'x', 'y', 'piso', 'elevacao', 'angulo', 'semY0', 'layerId', 'criadoEm', '_naoEmpilhar', 'dentroDe'].indexOf(k) < 0) dados[k] = cop[k]; });   /* [280ª] leva TODOS os campos próprios (líquido, cor, configuração…) */
         MaoItens.segurar(v, o.tipo, dados, { objeto: cop });

@@ -1,0 +1,300 @@
+{
+ "versao": 1,
+ "exportadoEm": "2026-12-12T23:00:00.000Z",
+ "_leiaMe363d": "Ver em 3D, Modo Edição: mire a 'Parede para dividir', ligue ✂️ Dividir na barra da parede e clique no ponto (Esc desliga); selecione a parede e aperte K para o perfil. Porta: abra/feche com duplo clique (Modo Navegação) e veja as maçanetas descerem. Janela guilhotina: E ou duplo clique na folha; a de baixo sobe. Telhados com calhas presas e estrutura de madeira embaixo; veja por baixo. PC por descrição: 1 clique no Modo Edição abre as propriedades e o cartão da peça.",
+ "maps": [
+  {
+   "id": "map_exemplo_363d",
+   "nome": "Exemplo 363ª D — parede (dividir/K), pilar com rodapé no contorno, telhados, guilhotina, aletas, maçanetas, PC por descrição",
+   "modo": "planta",
+   "walls": [
+    {
+     "id": "w363a",
+     "nome": "Parede da porta",
+     "x1": 0,
+     "y1": 0,
+     "x2": 4,
+     "y2": 0,
+     "height": 3,
+     "espessura": 0.15,
+     "layerId": "layer_ex363d",
+     "piso": 0
+    },
+    {
+     "id": "w363b",
+     "nome": "Parede da guilhotina",
+     "x1": 0,
+     "y1": 4,
+     "x2": 4,
+     "y2": 4,
+     "height": 3,
+     "espessura": 0.15,
+     "layerId": "layer_ex363d",
+     "piso": 0
+    },
+    {
+     "id": "w363c",
+     "nome": "Parede da veneziana",
+     "x1": 6,
+     "y1": 0,
+     "x2": 9,
+     "y2": 0,
+     "height": 3,
+     "espessura": 0.15,
+     "layerId": "layer_ex363d",
+     "piso": 0
+    },
+    {
+     "id": "w363d",
+     "nome": "Parede para dividir",
+     "x1": 6,
+     "y1": 4,
+     "x2": 10,
+     "y2": 4,
+     "height": 3,
+     "espessura": 0.15,
+     "layerId": "layer_ex363d",
+     "piso": 0
+    }
+   ],
+   "portas": [
+    {
+     "id": "p363",
+     "tipo": "padrao",
+     "parentWallId": "w363a",
+     "posAoLongoDaParede": 2,
+     "x": 0,
+     "y": 0,
+     "angulo": 0,
+     "largura": 0.9,
+     "altura": 2.1,
+     "layerId": "layer_ex363d",
+     "piso": 0,
+     "macanetas361": [
+      {
+       "frente": "alavanca-arco-suave",
+       "tras": "alavanca-arco",
+       "roseta": "redonda"
+      }
+     ],
+     "anguloMax334": 120
+    }
+   ],
+   "janelas": [
+    {
+     "id": "j363g",
+     "tipo": "guilhotina363",
+     "parentWallId": "w363b",
+     "posAoLongoDaParede": 2,
+     "x": 0,
+     "y": 4,
+     "angulo": 0,
+     "largura": 1.0,
+     "altura": 1.4,
+     "alturaPeitoril": 0.9,
+     "layerId": "layer_ex363d",
+     "piso": 0,
+     "grade": true,
+     "grade333": {
+      "lado": "fora",
+      "vao": 0.1,
+      "vaoH": 0.2,
+      "dist": 0.12,
+      "barra": 0.014,
+      "margem": 0.08
+     }
+    },
+    {
+     "id": "j363v",
+     "tipo": "aluminio_veneziana359",
+     "parentWallId": "w363c",
+     "posAoLongoDaParede": 1.5,
+     "x": 6,
+     "y": 0,
+     "angulo": 0,
+     "largura": 0.861,
+     "altura": 0.882,
+     "alturaPeitoril": 1.1,
+     "layerId": "layer_ex363d",
+     "piso": 0,
+     "aletas361": {
+      "n": 12,
+      "ang": 40,
+      "formato": "reta",
+      "dobra": "frente",
+      "dobraLado": "baixo",
+      "dobraLarg": 0.008,
+      "dobraAng": 90,
+      "desloc": 0.004,
+      "cor": "#2f6db0"
+     }
+    }
+   ],
+   "objects": [
+    {
+     "layerId": "layer_ex363d",
+     "piso": 0,
+     "angulo": 0,
+     "id": "pil363",
+     "tipo": "pilar",
+     "modelo": "concreto_30x30",
+     "x": 1,
+     "y": 7,
+     "largura": 0.3,
+     "profundidade": 0.3,
+     "altura": 2.8,
+     "pilarRe": {
+      "ativo": true,
+      "lados": {
+       "frente": {
+        "re": true
+       },
+       "dir": {
+        "re": true
+       }
+      }
+     },
+     "pilarBase": true,
+     "pilarBaseMat363": "madeira"
+    },
+    {
+     "layerId": "layer_ex363d",
+     "piso": 0,
+     "angulo": 0,
+     "id": "tel363a",
+     "tipo": "telhado361",
+     "x": 14,
+     "y": 1.5,
+     "largura": 4,
+     "profundidade": 3,
+     "altura": 1.2,
+     "telhado361": {
+      "aguas": 2,
+      "incl": 25,
+      "beiral": 0.4,
+      "material": "ceramica",
+      "calha": true,
+      "cumeeira": true,
+      "estrutura363": true,
+      "est363": {
+       "esp": 1.2,
+       "tercas": 3,
+       "caibros": true,
+       "ripas": true
+      }
+     },
+     "elevacao": 2.6
+    },
+    {
+     "layerId": "layer_ex363d",
+     "piso": 0,
+     "angulo": 0,
+     "id": "tel363b",
+     "tipo": "telhado361",
+     "x": 20,
+     "y": 1.5,
+     "largura": 5,
+     "profundidade": 4,
+     "altura": 1.2,
+     "telhado361": {
+      "aguas": 4,
+      "incl": 20,
+      "beiral": 0.3,
+      "material": "fibrocimento",
+      "calha": true,
+      "cumeeira": true
+     },
+     "elevacao": 2.6
+    },
+    {
+     "layerId": "layer_ex363d",
+     "piso": 0,
+     "angulo": 0,
+     "id": "telha363",
+     "tipo": "telha361",
+     "modelo": "colonial",
+     "x": 4,
+     "y": 7,
+     "largura": 0.9,
+     "profundidade": 0.46,
+     "altura": 0.15,
+     "telha361": {
+      "qtd": 6
+     }
+    },
+    {
+     "layerId": "layer_ex363d",
+     "piso": 0,
+     "angulo": 0,
+     "id": "cone363",
+     "tipo": "casa-robo-telhado",
+     "modelo": "conico",
+     "x": 7,
+     "y": 7.5,
+     "largura": 2,
+     "profundidade": 2,
+     "altura": 1.4,
+     "elevacao": 2.4
+    },
+    {
+     "layerId": "layer_ex363d",
+     "piso": 0,
+     "angulo": 0,
+     "id": "placa363",
+     "tipo": "placa-transito",
+     "modelo": "pare",
+     "x": 10,
+     "y": 7,
+     "largura": 0.8,
+     "profundidade": 0.1,
+     "altura": 2.85
+    },
+    {
+     "layerId": "layer_ex363d",
+     "piso": 0,
+     "angulo": 0,
+     "id": "pcd363",
+     "tipo": "pc-descricao363",
+     "modelo": "torre",
+     "x": 12,
+     "y": 7,
+     "largura": 0.18,
+     "profundidade": 0.36,
+     "altura": 0.38,
+     "desc363": {
+      "gpu": true,
+      "wifiOff": true,
+      "redeOff": true,
+      "usbTras": 6,
+      "usbFrente": 3,
+      "serial": 1
+     }
+    },
+    {
+     "id": "pcsim363",
+     "tipo": "pc_escritorio",
+     "x": 15,
+     "y": 7,
+     "largura": 0.18,
+     "profundidade": 0.4,
+     "altura": 0.4,
+     "angulo": 0,
+     "layerId": "layer_ex363d",
+     "piso": 0
+    }
+   ],
+   "textos": [],
+   "points": [],
+   "trilha": [],
+   "layers": [
+    {
+     "id": "layer_ex363d",
+     "nome": "Exemplo 363 D",
+     "visivel": true,
+     "bloqueada": false,
+     "opacidade": 255
+    }
+   ]
+  }
+ ]
+}

@@ -45,7 +45,9 @@
     g.traverse((x) => { const mv = x.userData && x.userData.odMovel; if (!mv) return; mv.obj = obj; ObjDet.aplicarPose(x, ObjDet.poseAberta(obj, mv) ? 1 : 0); (engine._odMoveis = engine._odMoveis || new Set()).add(x); });
   }
   const corHex = (o, padrao) => (o && typeof o.cor === 'string' && /^#[0-9a-fA-F]{6}$/.test(o.cor)) ? parseInt(o.cor.slice(1), 16) : padrao;
-  const lathe = (T, pts, seg) => new T.LatheGeometry(pts.map(([r, y]) => new T.Vector2(r, y)), seg || 32);
+  /* [378ª] "faces invertidas, faces invisíveis": o torno do three.js só aponta as faces para fora com o perfil dado de baixo para cima; a tampa das lixeiras
+     com pedal vinha de cima para baixo e estava do avesso (de cima via-se o fundo dela). Perfil fechado no eixo no sentido errado é virado aqui. */
+  const lathe = (T, pts, seg) => { const n = pts.length; let a = 0; for (let i = 0; i < n; i++) { const p = pts[i], q = pts[(i + 1) % n]; a += p[0] * q[1] - q[0] * p[1]; } if (a < 0 && pts[0][0] < 1e-6 && pts[n - 1][0] < 1e-6) pts = pts.slice().reverse(); return new T.LatheGeometry(pts.map(([r, y]) => new T.Vector2(r, y)), seg || 32); };
   function gravarObj(id, patch) { if (window.Interacao && Interacao.gravarObj) Interacao.gravarObj(id, patch); else if (window.InfraTipos) InfraTipos.paraTodos(id, (o) => Object.assign(o, patch)); }
 
   // ═════════════════════════════ LIXEIRA COM PEDAL ═════════════════════════════
@@ -238,12 +240,12 @@
   /** Válvula: ~6 s de água. Registro: abre (água contínua) / fecha. Devolve o texto do que aconteceu. */
   function descarga(o) {
     const id = o && (o.id || o), P = id && vivosMic.get(id); if (!P) return null;
-    let txt;
+    let txt; const agua = (nome, v) => { try { if (window.Agua378 && Agua378.evento) Agua378.evento(id, nome, v); } catch (e) { /* ignora */ } };   /* [378ª] litros de verdade na calha */
     if (P.registro) {
       const a = ativos.get(id);
-      if (a && a.continuo && !a.fechando) { a.fechando = true; a.tF = performance.now(); txt = 'Registro do mictório fechado'; }
-      else { ativos.set(id, { t0: performance.now(), continuo: true }); txt = 'Registro do mictório aberto (água lavando a calha)'; }
-    } else { ativos.set(id, { t0: performance.now() }); txt = 'Descarga do mictório (válvula — fecha sozinha em ~6 s)'; }
+      if (a && a.continuo && !a.fechando) { a.fechando = true; a.tF = performance.now(); agua('registro', 0); txt = 'Registro do mictório fechado'; }
+      else { ativos.set(id, { t0: performance.now(), continuo: true }); agua('registro', 1); txt = 'Registro do mictório aberto (água lavando a calha)'; }
+    } else { ativos.set(id, { t0: performance.now() }); agua('descarga', 2); txt = 'Descarga do mictório (válvula — fecha sozinha em ~6 s)'; }
     if (!raf) raf = requestAnimationFrame(quadro);
     return txt;
   }

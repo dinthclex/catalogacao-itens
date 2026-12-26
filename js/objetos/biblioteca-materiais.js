@@ -114,7 +114,7 @@
     if (_mats.has(ch)) return _mats.get(ch);
     const m = new T.MeshStandardMaterial({ color: cor, roughness: rug, metalness: met, side: p.fam === 'vidro' ? T.DoubleSide : lado, transparent: op < 0.999, opacity: op, depthWrite: op >= 0.5 });
     /* metal (metalness alto) só tem cor pelo que reflete: usa o mapa de ambiente gerado do céu (MaterialLibrary, o mesmo do alumínio) */
-    if (met >= 0.35) { const ML = window.MaterialLibrary; let env = null; try { env = ML && ML.envMap ? ML.envMap(engine) : null; } catch (e) { env = null; } if (env) { m.envMap = env; m.envMapIntensity = 1.2; _metais.add(m); } }
+    if (met >= 0.35) { const ML = window.MaterialLibrary; let env = null; try { env = ML && ML.envMap ? ML.envMap(engine) : null; } catch (e) { env = null; } if (env) { m.envMap = env; m.envMapIntensity = p.envInt != null ? p.envInt : 1.2; _metais.add(m); } }   /* [364ª H] envMapIntensity próprio (metais novos/envelhecidos) */
     if (des) {
       const tex = texDe(T, des), k = 1 / esc;
       m.onBeforeCompile = (sh) => {
@@ -127,6 +127,8 @@
       };
       m.customProgramCacheKey = () => 'bib296';
     }
+    /* [364ª H] bumpScale próprio: o mesmo desenho vira relevo (pátina, pites, escovado) */
+    if (des && p.bump) { m.bumpMap = texDe(T, des); m.bumpScale = p.bump; }
     m.userData = { mat284: 'bib:' + p.id, odCompartilhado: true, compartilhado: true };
     if (_mats.size > 160) { const k0 = _mats.keys().next().value; _metais.delete(_mats.get(k0)); _mats.delete(k0); }
     _mats.set(ch, m); return m;

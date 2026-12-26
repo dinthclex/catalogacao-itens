@@ -68,7 +68,7 @@
     const p = String(combo).split('+'), k = p.pop(), o = { bubbles: true, cancelable: true, ctrlKey: p.indexOf('Ctrl') >= 0, altKey: p.indexOf('Alt') >= 0, shiftKey: p.indexOf('Shift') >= 0 };
     o.key = k.length === 1 ? k.toLowerCase() : k; o.code = k.length === 1 ? 'Key' + k.toUpperCase() : k; return new KeyboardEvent('keydown', o);
   }
-  const atual = (a) => (mapaAtalhos()[a.id] || a.pad);
+  const atual = (a) => { const v = a && mapaAtalhos()[a.id]; return v && v !== 'undefined' && v !== 'null' ? v : ((a && a.pad) || '—'); };   /* [363ª] nunca 'undefined' no título */
   function acaoPropria(id, M) {
     const C = window.Correcoes354b && Correcoes354b.CIC;
     if (id === 'sobreProx' || id === 'sobreAnt') { if (!C || C.lista.length < 2) return false; const n = C.lista.length; C.i = (C.i + (id === 'sobreProx' ? 1 : n - 1)) % n; C.t = performance.now(); M._hoverEl = null; M._redrawDirty = true; mostrarIndicado(M); return true; }
@@ -246,10 +246,13 @@
     const modo = c.subsolo2DModo360 || 'hachura', op = c.subsolo2DOpac360 != null ? +c.subsolo2DOpac360 : 100;
     d.innerHTML = '<h4>⛏️ Escavações e blocos na planta</h4>'
       + '<label class="radio-opt"><input type="checkbox" data-c360="subsolo2DMostrar360"' + (c.subsolo2DMostrar360 !== false ? ' checked' : '') + '><span><span class="t">Mostrar escavações e blocos</span><span class="d">Colunas escavadas (marrom) e os blocos de construção acima do chão.</span></span></label>'
-      + '<label class="radio-opt"><input type="radio" name="sub360" value="hachura"' + (modo !== 'simples' ? ' checked' : '') + '><span><span class="t">Hachurado (como era)</span><span class="d">Riscos diagonais, túneis pontilhados, profundidade e setas das rampas.</span></span></label>'
+      + '<label class="radio-opt"><input type="radio" name="sub360" value="hachura"' + (modo !== 'simples' ? ' checked' : '') + '><span><span class="t">Hachurado</span><span class="d">Riscos diagonais, túneis pontilhados, profundidade e setas das rampas.</span></span></label>'
       + '<label class="radio-opt"><input type="radio" name="sub360" value="simples"' + (modo === 'simples' ? ' checked' : '') + '><span><span class="t">Simples</span><span class="d">Só o preenchimento (mais escuro = mais fundo) e o contorno, sem riscos nem textos.</span></span></label>'
       + '<label class="map-panel-field" style="margin:4px 0"><span>Opacidade: <b data-op360>' + op + '%</b></span><input type="range" min="0" max="100" step="5" value="' + op + '" data-c360="subsolo2DOpac360"></label>'
       + '<label class="radio-opt"><input type="checkbox" data-c360="blocos2D360"' + (c.blocos2D360 !== false ? ' checked' : '') + '><span><span class="t">Blocos acima do chão na planta</span><span class="d">Quadrado na cor do material, com o nível (+1, +2…).</span></span></label>'
+      /* [362ª] "Na seção '⛏️ Escavações e blocos na planta' [...] deve ter uma opção para habilitar/desabilitar aparecer os controles (barra de
+         opacidade e o olho [...]) na janela 'Camadas'" — a mesma opção de Configurações 2D › 🗂️ (camadasEscavacoes361), aqui também */
+      + '<label class="radio-opt"><input type="checkbox" data-c360="camadasEscavacoes361"' + (c.camadasEscavacoes361 === true ? ' checked' : '') + '><span><span class="t">Controles na janela Camadas (opacidade e 👁)</span><span class="d">A faixa "⛏️ Escavações e blocos" no topo da lista de camadas. Desligado: a janela mostra só as camadas, abas e pastas.</span></span></label>'
       + '<h4 style="margin-top:10px">🅰️🅱️ Faces das paredes</h4><label class="radio-opt"><input type="checkbox" data-c360="facesAB2DTodas360"' + (c.facesAB2DTodas360 ? ' checked' : '') + '><span><span class="t">Mostrar face A e face B de TODAS as paredes</span><span class="d">Como a opção global das Configurações 3D: faixa azul-ciano (A) e laranja (B) em todas as paredes da tela, não só na selecionada.</span></span></label>';
     d.addEventListener('input', (e) => { if (e.target.dataset.c360 === 'subsolo2DOpac360') { d.querySelector('[data-op360]').textContent = e.target.value + '%'; setCfg({ subsolo2DOpac360: +e.target.value }); redesenhar(); } });
     d.addEventListener('change', (e) => { const k = e.target.dataset.c360; if (k && e.target.type === 'checkbox') { setCfg({ [k]: e.target.checked }); redesenhar(); } if (e.target.name === 'sub360') { setCfg({ subsolo2DModo360: e.target.value }); redesenhar(); } });

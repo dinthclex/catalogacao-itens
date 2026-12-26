@@ -987,7 +987,11 @@ const Icons = {
   dataUrlForKey(key, color = '#dfe6f2') {
     const svg = this.svgForAnyKey(key);
     if (!svg) return null;
-    const recolorido = svg.replaceAll('currentColor', color);
+    let recolorido = svg.replaceAll('currentColor', color);
+    /* [364ª C] "Os objetos das últimas rodadas estão sem esse desenho [na grade do mapa 2D]": 320 dos 818 ícones (os feitos com um emoji dentro
+       do <svg>) vinham sem xmlns — no HTML eles aparecem, mas como IMAGEM (data:image/svg+xml, que é o que a grade 2D desenha) o navegador
+       recusa um SVG sem o namespace e o objeto ficava sem desenho. */
+    if (!/\sxmlns=/.test(recolorido.slice(0, recolorido.indexOf('>') + 1))) recolorido = recolorido.replace(/<svg\b/, '<svg xmlns="http://www.w3.org/2000/svg"');
     return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(recolorido);
   },
  

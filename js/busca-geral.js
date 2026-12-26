@@ -91,7 +91,7 @@
   function indexar(map, itens) {
     const E = [], est = estrutura(map), comodos = (map.eletrica && map.eletrica.comodos) || [], itPorId = new Map((itens || []).map((it) => [it.id, it]));
     const add = (e) => { e.campos = e.campos.filter((c) => c[1] != null && String(c[1]).trim() !== ''); e.texto = e.campos.map((c) => norm(c[1])); e.hex = e.campos.filter((c) => c[0] === 'MAC').map((c) => soHex(c[1])).join(' '); E.push(e); };
-    const comodoDe = (o) => { if (!comodos.length) return ''; const k = comodos.find((c) => (c.piso || 0) === (o.piso || 0) && Array.isArray(c.pontos) && c.pontos.length > 2 && dentro(o.x, o.y, c.pontos)); return k ? (k.rotulo || k.nome || '') : ''; };
+    const comodoDe = (o) => { if (!comodos.length) return ''; const k = comodos.find((c) => (window.Mapping && Mapping.noAndarDe ? Mapping.noAndarDe(c, o) : (c.piso || 0) === (o.piso || 0)) && Array.isArray(c.pontos) && c.pontos.length > 2 && dentro(o.x, o.y, c.pontos)); return k ? (k.rotulo || k.nome || '') : ''; };
     (map.objects || []).forEach((o) => {
       if (!o || !Number.isFinite(o.x) || !Number.isFinite(o.y)) return;
       let cl = null; try { cl = S() && S().classeDe ? S().classeDe(o.tipo) : null; } catch (e) { cl = null; }
@@ -169,19 +169,73 @@
     if (typeof mv.flyViewTo === 'function') mv.flyViewTo(e.x, e.z, { zoomPct: zoomPct || 150, onComplete: fim }); else if (mv.centerViewOnPoint) { mv.centerViewOnPoint(e.x, e.z, zoomPct || 150); fim(); }
   }
   /** 3D: pousa a 1,5–6 m do alvo (ou vendo a área toda), olhando para ele, na altura do andar dele; marca o alvo por alguns segundos */
+  /** a base da peça na altura do mundo. O índice guarda a altura acima do andar da peça; sem somar o andar, o achado do 2º piso em diante levava a câmera
+   *  e o marcador para o térreo. Quem já manda a altura do mundo (🧭 Itens do projeto, 💧 Água) marca `mundo: true`. */
+  /** [378ª] cano de esgoto e eletrocalha: o x, y do objeto é o meio da caixa que envolve o traçado e a altura dele é a do térreo, porque os pontos já trazem a deles. CAUSA de o
+   *  Buscar levar para o térreo quem procurava um ramal do 5º andar. O alvo passa a ser o meio do trecho mais comprido (usado também pela janela "🧭 Itens do projeto"). */
+  function doTracado(m, o) {
+    let P = null; try { P = o.tipo === 'esgoto_tubo' ? UndergroundSewageSystem.pontosMundo(o) : o.calha && Array.isArray(o.calha.pontos) && window.CableTraySystem ? CableTraySystem.pontosMundo(o) : null; } catch (er) { /* fica com o centro */ }
+    if (!P || P.length < 2) return null; let mj = null;
+    for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], L = Math.hypot(a.x - b.x, a.z - b.z) + Math.abs(a.y - b.y) * 0.4; if (!mj || L > mj.L) mj = { L, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: (a.z + b.z) / 2 }; }
+    return { x: mj.x, z: mj.z, y: mj.y + (+o.piso || 0) * (+m.alturaPiso || 2.8), raio: 0.35, W: 0.3, D: 0.3, alt: 0.12 };
+  }
+  function noMundo(v, e) {
+    if (e.mundo || e.area) return e; const m = v._map || {}, M = window.Mapping; let y = +e.y || 0;
+    try { const o = e.kind === 'object' ? (m.objects || []).find((x) => x.id === e.id) : null, tr = o && doTracado(m, o); if (tr) return Object.assign({}, e, tr, { mundo: true }); y = o && M && M.yGlobalObjeto ? M.yGlobalObjeto(m, o) : (+e.piso || 0) * (+m.alturaPiso || 2.8) + y; } catch (er) { /* fica com a do índice */ }
+    return Object.assign({}, e, { y, mundo: true });
+  }
+  /** peça comprida (viga, duto, eletrocalha, trem, muro): vale a largura e a altura dela, não a metade do comprimento; senão a viga de 46 m punha a câmera
+   *  33 m para fora do prédio */
+  function raioVisto(v, e) {
+    let W = +e.W || 0, D = +e.D || 0; if (!(W && D) && e.kind === 'object') { const o = ((v._map || {}).objects || []).find((x) => x.id === e.id); if (o) { W = +o.largura || 0; D = +o.profundidade || 0; } }
+    const mx = Math.max(W, D), mn = Math.min(W, D); return W && D && mx > 1.5 && mx > mn * 4 ? Math.min(e.raio, Math.max(0.5, mn * 1.5, Math.min(+e.alt || 0, mx) * 0.6)) : e.raio;
+  }
+  /** [378ª] "O objetivo é usar todos os itens do catálogo de objetos para testá-los": ONDE POUSAR para ver a peça. O pouso só conferia se havia piso; quem
+   *  chegava por trás de uma parede parava na sala vizinha, olhando para a parede, e uma obra de 300 m punha a câmera dentro dela. Agora cada posição em
+   *  volta da peça perde pontos se houver parede ou móvel alto no caminho e ganha se ficar do lado da frente; em sala apertada, chega mais perto. */
+  function pouso(v, e, recuo, dx, dz, olho, perto) {
+    const m = v._map || {}, M = window.Mapping, H = +m.alturaPiso || 2.8, alc = recuo + 1.5, PA = [], CX = [], meu = e.kind === 'object' ? (m.objects || []).find((o) => o.id === e.id) : null, ab = e.kind === 'porta' || e.kind === 'janela' ? (m[e.kind + 's'] || []).find((o) => o.id === e.id) : null;
+    const yo0 = e.y + 0.3, yo1 = e.y + Math.max(1.4, Math.min(e.alt || 1, 3)), segDist = (px, pz, a) => { const wx = a.x2 - a.x1, wz = a.y2 - a.y1, L2 = wx * wx + wz * wz, t = L2 ? Math.max(0, Math.min(1, ((px - a.x1) * wx + (pz - a.y1) * wz) / L2)) : 0; return Math.hypot(px - a.x1 - wx * t, pz - a.y1 - wz * t); };
+    (m.walls || []).forEach((w) => { if (ab && w.id === ab.parentWallId) return; const y0 = (+w.piso || 0) * H + (+w.elevacao || 0); if (y0 + (+w.height || 2.8) < yo0 || y0 > yo1 || segDist(e.x, e.z, w) > alc) return; PA.push(w); });
+    (m.objects || []).forEach((o) => {
+      if (o === meu || Math.abs((+o.x || 0) - e.x) > alc + 4 || Math.abs((+o.y || 0) - e.z) > alc + 4 || !((+o.altura || 0) > 1.1) || o.visibility === false) return; let y = 0; try { y = M.yGlobalObjeto(m, o); } catch (er) { y = +o.elevacao || 0; } if (y + o.altura < e.y + 0.9 || y > e.y + 1.5) return;
+      const c = { x: +o.x, z: +o.y, c: Math.cos(+o.angulo || 0), s: Math.sin(+o.angulo || 0), a: (+o.largura || 0.4) / 2, b: (+o.profundidade || 0.4) / 2 }; if (dentroDe(c, e.x, e.z, 0.05)) return; CX.push(c);   /* o armário que guarda a peça e a mesa em que ela está não atrapalham */
+    });
+    const cruza = (w, ax, az, bx, bz) => { const rx = bx - ax, rz = bz - az, sx = w.x2 - w.x1, sz = w.y2 - w.y1, d = rx * sz - rz * sx; if (Math.abs(d) < 1e-9) return false; const t = ((w.x1 - ax) * sz - (w.y1 - az) * sx) / d, u = ((w.x1 - ax) * rz - (w.y1 - az) * rx) / d; return t > 0 && t < 1 && u >= 0 && u <= 1; };
+    const tapa = (c, ax, az, bx, bz) => { for (let k = 1; k < 12; k++) if (dentroDe(c, ax + (bx - ax) * k / 12, az + (bz - az) * k / 12, 0)) return true; return false; };
+    const fr = meu && !(meu.calha || meu.tipo === 'esgoto_tubo') ? [-Math.sin(+meu.angulo || 0), Math.cos(+meu.angulo || 0)] : null, a0 = Math.atan2(-dz, -dx), L = [];
+    /* [379ª] porta e janela: de frente para a parede em que estão, de qualquer um dos dois lados. CAUSA de o percurso mostrar a porta de quina, de dentro do vão da porta
+       vizinha: a parede não dizia onde é a frente, e valia a direção de quem vinha andando ao longo dela */
+    const pw = ab && (m.walls || []).find((w) => w.id === ab.parentWallId), lp = pw ? Math.hypot(pw.x2 - pw.x1, pw.y2 - pw.y1) || 1 : 1, fa = pw ? [-(pw.y2 - pw.y1) / lp, (pw.x2 - pw.x1) / lp] : ab ? [-Math.sin(+ab.angulo || 0), Math.cos(+ab.angulo || 0)] : null;
+    [1, 0.7, 0.45].forEach((f, j) => { if (j && recuo * f < 0.75) return; [0, 0.785, -0.785, 1.571, -1.571, 2.356, -2.356, 3.1416].concat(fr ? [Math.atan2(fr[1], fr[0]) - a0] : fa ? [Math.atan2(fa[1], fa[0]) - a0, Math.atan2(-fa[1], -fa[0]) - a0] : []).forEach((da, i) => {
+      const a = a0 + da, ux = Math.cos(a), uz = Math.sin(a), rc9 = perto ? perto(ux, uz, recuo * f) : recuo * f, cx = e.x + ux * rc9, cz = e.z + uz * rc9; let n = -(i % 8) * 0.02 - j * 0.6; if (fr) n += 1.6 * (ux * fr[0] + uz * fr[1]); else if (fa) n += 2.4 * Math.abs(ux * fa[0] + uz * fa[1]);
+      if (PA.some((w) => cruza(w, cx, cz, e.x + ux * 0.02, e.z + uz * 0.02))) n -= 60; else if (PA.some((w) => segDist(cx, cz, w) < 0.35 + (+w.espessura || 0.15) / 2)) n -= 10;
+      if (CX.some((c) => dentroDe(c, cx, cz, 0.25))) n -= 25; else if (CX.some((c) => tapa(c, cx, cz, e.x, e.z))) n -= 12; L.push({ cx, cz, n });
+    }); });
+    /* o piso só é medido nas melhores: andar certo vale mais que tudo (nada de pousar no ar, do lado de fora do prédio). Num prédio de peças o andar é conhecido: a câmera
+       fica de pé nele, e não em cima do forro, da mesa ou da laje de cima */
+    const ed = meu && meu.edificioId && meu.edificio && meu.edificio.andar != null ? +meu.edificio.andar * H : null;
+    /* [379ª] peça de teto ou do alto da parede (forro, luminária, duto, ar-condicionado): vê-se do chão do andar dela. CAUSA de a câmera pousar em cima do forro vizinho, cair
+       através dele e terminar olhando para o chão: o piso era procurado na altura da própria peça */
+    let alto = null; if (meu && ed == null) try { const D = ObjDet.REG[meu.tipo], md = D && D.modelos && D.modelos[ObjDet.modeloDe(meu)], b9 = (+meu.piso || 0) * H; if ((+(md && md.y0) || +(D && D.y0) || 0) >= 1.7 && e.y - b9 >= 1.7) alto = b9; } catch (er) { /* sem modelo no catálogo */ }
+    const pe = ed != null ? Math.min(e.y + 0.5, ed + 0.4) : alto != null ? alto + 0.5 : e.y + 0.5, nota = (sup) => (ed != null ? (sup < ed - 0.7 ? -40 : 0) : sup * 2), teto = nota(pe);
+    L.sort((a, b) => b.n - a.n); let bom = null, vistos = 0;
+    for (const q of L) { if (bom && (bom.t > q.n + teto || vistos > 13)) break; vistos++; const sup = +v._surfaceHeightAt(q.cx, q.cz, pe); if (!Number.isFinite(sup) || sup > pe) continue; const t = q.n + nota(sup); if (!bom || t > bom.t) bom = Object.assign(q, { sup, t }); }
+    return bom && bom.sup > (ed != null ? ed : e.y) - 3.2 ? Object.assign(bom, { alto: alto != null }) : null;
+  }
+  const dentroDe = (c, x, z, f) => { const px = x - c.x, pz = z - c.z; return Math.abs(px * c.c + pz * c.s) <= c.a + f && Math.abs(-px * c.s + pz * c.c) <= c.b + f; };
   function irPara3D(v, e) {
-    v = v || window.View3D; if (!v || !v._camera || typeof v.flyCameraToArc !== 'function') return;
+    v = v || window.View3D; if (!v || !v._camera || typeof v.flyCameraToArc !== 'function') return; e = noMundo(v, e); if (!e.area) e = Object.assign({}, e, { raio: raioVisto(v, e) });
     const cam = v._camera, olho = +v.EYE_HEIGHT || 1.6; let dx = e.x - cam.x, dz = e.z - cam.z; const dist = Math.hypot(dx, dz);
     if (dist < 0.05) { dx = -Math.sin(cam.yaw || 0); dz = Math.cos(cam.yaw || 0); } else { dx /= dist; dz /= dist; }   /* frente da câmera = (−sen yaw, cos yaw) */
-    const recuo = e.area ? Math.max(4, Math.min(120, e.raio * 1.15 + 3)) : Math.max(1.5, Math.min(6, e.raio * 1.3 + 1.3));
-    const centroY = e.y + Math.min(e.alt || 1, 2) / 2, dest = { x: e.x - dx * recuo, z: e.z - dz * recuo, y: e.area ? e.y + Math.max(olho, recuo * 0.45) : Math.max(olho, e.y + (e.alt < 1.2 ? Math.max(olho - 0.75, 0.9) : olho)) };
-    /* pouso com chão: entre 8 direções em volta do alvo (a 1ª é a de quem chega), fica a que tem piso na altura do andar do objeto — evita pousar do lado de fora do prédio, no ar, e cair para o térreo */
+    /* [379ª] com a "Distância de renderização" curta (36 m, por exemplo), torre, grua e obra grande eram vistas de 35 a 200 m, fora do alcance: chegava-se a um campo vazio. O
+       recuo, contado da beirada da peça, não passa de 55 % do alcance (a névoa começa em 75 %) */
+    const eng9 = v._engine, alc9 = eng9 && eng9._renderDistance ? Math.max(+eng9._renderDistance() || 0, (eng9._rdCidade && +eng9._rdCidade()) || 0) : 0, ob9 = e.kind === 'object' && !e.area ? ((v._map || {}).objects || []).find((x) => x.id === e.id) : null, an9 = ob9 && !ob9.calha && ob9.tipo !== 'esgoto_tubo' ? +ob9.angulo || 0 : 0, lg9 = +e.W || 0, pr9 = +e.D || 0;
+    const perto = alc9 > 0 && !e.area ? (ux, uz, r) => { const c = Math.cos(an9), s = Math.sin(an9), a = Math.abs(ux * c + uz * s), b = Math.abs(-ux * s + uz * c), borda = lg9 && pr9 ? Math.min(a > 1e-6 ? lg9 / 2 / a : 1e9, b > 1e-6 ? pr9 / 2 / b : 1e9) : +e.raio || 0; return Math.min(r, borda + Math.max(3, alc9 * 0.55)); } : null;
+    const alt = e.alt || 1, recuo = e.area ? Math.max(4, Math.min(120, e.raio * 1.15 + 3)) : Math.max(1.5, e.raio <= 3.6 ? e.raio * 1.3 + 1.3 : Math.min(420, e.raio * 1.25 + 4), alt > 3.5 ? Math.min(420, (alt - 1.6) * 0.8) : 0);   /* peça alta ou larga: de longe o bastante para caber na vista */
+    const rec9 = perto ? perto(-dx, -dz, recuo) : recuo, centroY = e.y + (alt <= 2 || e.area ? Math.min(alt, 2) / 2 : Math.min(alt / 2, 1 + rec9 * 0.35)), dest = { x: e.x - dx * rec9, z: e.z - dz * rec9, y: e.area ? e.y + Math.max(olho, recuo * 0.45) : Math.max(e.y < -1.9 ? e.y + olho : olho /* [378ª] peça de subsolo: a câmera ia para o térreo, em cima da laje */, e.y + (alt < 1.2 ? Math.max(olho - 0.75, 0.9) : olho)) };
     if (!e.area && typeof v._surfaceHeightAt === 'function') {
-      try {
-        let melhor = null; const a0 = Math.atan2(-dz, -dx);
-        [0, 0.785, -0.785, 1.571, -1.571, 2.356, -2.356, 3.1416].forEach((da, i) => { const cx = e.x + Math.cos(a0 + da) * recuo, cz = e.z + Math.sin(a0 + da) * recuo, sup = +v._surfaceHeightAt(cx, cz, e.y + 0.5); if (!Number.isFinite(sup) || sup > e.y + 0.5) return; const nota = sup - i * 0.02; if (!melhor || nota > melhor.nota + 0.5) melhor = { nota, cx, cz, sup }; });
-        if (melhor && melhor.sup > e.y - 3.2) { dest.x = melhor.cx; dest.z = melhor.cz; dest.y = Math.max(melhor.sup + olho, Math.min(e.y + (e.alt || 0.5) + 0.25, melhor.sup + olho + 0.6)); }
-      } catch (er) { /* fica com o pouso padrão */ }
+      try { const b = pouso(v, e, recuo, dx, dz, olho, perto); if (b) { dest.x = b.cx; dest.z = b.cz; dest.y = b.alto || v._gravityEnabled !== false ? b.sup + olho : Math.max(b.sup + olho, Math.min(e.y + Math.min(alt, 4) + 0.25, b.sup + olho + 0.6)); /* [379ª] com a gravidade ligada a câmera cai para os pés no chão: a direção do olhar já sai certa de lá */ } } catch (er) { console.warn('[Busca] pouso', er); }
     }
     v.flyCameraToArc(dest.x, dest.z, dest.y, { olhar340: { x: e.x, y: centroY, z: e.z }, suave340: true, onComplete: () => { try { marcar3D(v, e); } catch (er) { /* ignora */ } } });
     try { marcar3D(v, e); } catch (er) { /* ignora */ }
@@ -190,6 +244,7 @@
   let _marca = null;
   function marcar3D(v, e) {
     const eng = v && v._engine, T = eng && eng.THREE; if (!eng || !T || !eng.scene) return;
+    e = noMundo(v, e);
     if (_marca) { try { _marca.g.parent && _marca.g.parent.remove(_marca.g); _marca.mats.forEach((m) => m.dispose()); _marca.geos.forEach((g) => g.dispose()); } catch (er) { /* ignora */ } cancelAnimationFrame(_marca.raf); _marca = null; }
     const g = new T.Group(); g.name = 'busca340:marcador'; g.userData.semPick = true; g.userData.skip2D = true;
     const mat = new T.MeshBasicMaterial({ color: 0xffc400, transparent: true, opacity: 0.95, depthTest: false }), mat2 = new T.MeshBasicMaterial({ color: 0xffc400, transparent: true, opacity: 0.55, depthTest: false, side: T.DoubleSide });
@@ -216,5 +271,5 @@
     out.sort((a, b) => b.pontos - a.pontos); return { total, linhas: out.slice(0, opc.limite || 60) };
   }
 
-  window.BuscaGeral340 = { norm, indexar, indice, buscar, linhas, subtitulo, textosDe, redeDe, irPara2D, irPara3D, marcar3D, buscarEmTodos, estrutura, esc, _limpar: () => { _todos.lista = null; }, _limparIndice: () => { _todos.lista = null; } };
+  window.BuscaGeral340 = { norm, indexar, indice, buscar, linhas, subtitulo, textosDe, redeDe, irPara2D, irPara3D, pouso, doTracado, noMundo, marcar3D, buscarEmTodos, estrutura, esc, _limpar: () => { _todos.lista = null; }, _limparIndice: () => { _todos.lista = null; } };
 })();

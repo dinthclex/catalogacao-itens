@@ -22,7 +22,8 @@
   let ultN = -1, ultModo = null;
   function aplicar() {
     const V = window.View3D, T3 = V && V._trena3D, g = T3 && T3._trena3DGroup; if (!g) return;
-    const modo = seVisivel(); let n = 0; g.traverse(() => { n++; });
+    /* [372ª] contava os nós das medidas (2 varreduras do grupo inteiro a cada 0,4 s — 44 mil nós no IF-mapa); agora usa a versão do índice da cena */
+    const modo = seVisivel(), IC = window.IndiceCena372; let n = 0; if (IC) n = IC.versaoDe(g) + ':' + g.children.length; else g.traverse(() => { n++; });
     if (n === ultN && modo === ultModo) return; ultN = n; ultModo = modo;
     g.traverse((o) => {
       if (!o.isMesh || !o.material) return; const ms = Array.isArray(o.material) ? o.material : [o.material];

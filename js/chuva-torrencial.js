@@ -158,14 +158,17 @@
     quadro(dt, cam, W, dens) {
       const max = Math.max(5000, Math.min(60000, +cfg().chuvaGotas336 || 30000));
       if (!this.g || this.g.max !== max) this._criar(max);
-      const g = this.g, U = g.mat.uniforms; this.t += dt;
+      const g = this.g, U = g.mat.uniforms;
+      /* [366ª] chuva fina (garoa): gotas lentas (~1/3 da velocidade), curtas e finas, mais transparentes; a transição é suave */
+      const alvoG = W.estado === 'DRIZZLE' ? 1 : 0; this._garoa = this._garoa == null ? alvoG : this._garoa + (alvoG - this._garoa) * Math.min(1, dt * 0.6); const gr = this._garoa;
+      this.t += dt * (1 - 0.65 * gr);
       const aP = +((window.View3D && View3D._map && View3D._map.alturaPiso) || 2.8);
       const baseY = Math.max(0, cam.y - 4), vento = (W.atual && W.atual.vento) || 0, temp = W.estado === 'STORM';
       const incl = temp ? Math.min(0.55, vento * 0.12) : vento * 0.04, ang = this.t * 0.03;
       this._rasterOcc(cam, baseY, g.H);
-      g.quad.instanceCount = Math.round(max * Math.min(1, dens / MAXI));
+      g.quad.instanceCount = Math.round(max * Math.min(1, dens / MAXI * (1 + 2 * gr)));
       U.uTime.value = this.t; U.uCam.value.set(cam.x, cam.y, cam.z); U.uBaseY.value = baseY; U.uIncl.value.set(Math.cos(ang) * incl, Math.sin(ang) * incl);
-      U.uComp.value = 0.38 + Math.min(0.5, dens * 0.12); U.uLarg.value = 0.006 + Math.min(0.006, dens * 0.002); U.uOpac.value = Math.min(0.75, 0.32 + dens * 0.12);
+      U.uComp.value = (0.38 + Math.min(0.5, dens * 0.12)) * (1 - 0.7 * gr); U.uLarg.value = (0.006 + Math.min(0.006, dens * 0.002)) * (1 - 0.35 * gr); U.uOpac.value = Math.min(0.75, 0.32 + dens * 0.12) * (1 - 0.4 * gr);
       /* cortinas: só na chuva forte e fora do abrigo */
       const o = this.occ, ci = o ? Math.floor((cam.x - o.orig.x) / (o.tam / o.n)) : -1, cj = o ? Math.floor((cam.z - o.orig.y) / (o.tam / o.n)) : -1;
       const tetoAqui = o && ci >= 0 && cj >= 0 && ci < o.n && cj < o.n ? o.dados[cj * o.n + ci] : -1e9, abrigado = tetoAqui > cam.y;

@@ -233,7 +233,10 @@
   }
 
   /* ---------- barra do mapa ---------- */
-  function marcarModo() { Array.prototype.forEach.call(document.querySelectorAll('#modos button'), function (b) { b.classList.toggle('ligado', !!v && b.getAttribute('data-modo') === v.modo); }); }
+  function marcarModo() { Array.prototype.forEach.call(document.querySelectorAll('#modos button'), function (b) { b.classList.toggle('ligado', !!v && b.getAttribute('data-modo') === v.modo); }); andaresLigados(); }
+  /* [375ª H] "ao selecionar 'Voar', os botões do andares […] ficam sem ação, então, devem ficar esmaecidos e desabilitados." — no Voar a altura é livre
+     (setas, Q/E): escolher o piso não muda nada; só com um corte em "Andar à mostra" eles agem (trocam o corte) e por isso ficam ligados. */
+  function andaresLigados() { var semAcao = !!v && v.modo === 'voar' && v.corteAndar == null; Array.prototype.forEach.call(document.querySelectorAll('#andares button'), function (b) { b.disabled = semAcao; if (!b.getAttribute('data-tit375')) b.setAttribute('data-tit375', b.title || ' '); b.title = semAcao ? 'No Voar a altura é livre (↑ ↓ ou Q E). Os andares valem no Andar e na Planta.' : b.getAttribute('data-tit375'); }); }
   /* [343ª] "Na aba Mapa (…) deve ter como ativar o térreo e o 2º piso assim como quando a aba 'Planta' está ativada": Todos | Térreo | 2º piso… */
   function desenharCorteAndares() {
     var g = $('corte-andares'); if (!g) return; g.textContent = ''; if (!v) return;
@@ -245,7 +248,7 @@
     var g = $('andares'); g.textContent = ''; if (!v) return;
     var A = v.andaresAqui(); st.andaresChave = A.predio ? A.predio.id : '';
     A.andares.forEach(function (a) { g.appendChild(el('button', { texto: a.nome, classe: Math.abs(v.andarY - a.y) < 0.2 ? 'ligado' : '', title: (A.predio ? A.predio.nome + ' — ' : '') + 'piso a ' + a.y.toFixed(2).replace('.', ',') + ' m', aoclick: function () { if (v.corteAndar != null) v.definirCorteAndar(a.y); else v.definirAndar(a.y); desenharAndares(); } })); });
-    desenharCorteAndares();
+    desenharCorteAndares(); andaresLigados();
   }
   function desenharEstat() {
     var tb = $('tab-estat'); tb.textContent = ''; if (!v || !v.mapa) return;
@@ -297,6 +300,7 @@
     /* [344ª] conversa com o app (Ver em 3D › 🧊 Modo simples): onde a câmera está, trocar de modo e os campos do dispositivo */
     else if (m.cz342 === 'pedir-camera') avisar({ cz342: 'camera', pedido: m.pedido, cam: v ? { x: v.cam.x, y: v.cam.y, z: v.cam.z, yaw: v.cam.yaw, pitch: v.cam.pitch, modo: v.modo } : null });
     else if (m.cz342 === 'modo' && v) { v.definirModo(m.modo); marcarModo(); desenharAndares(); }
+    else if (m.cz342 === 'mira' && v) { v.mira363 = !!m.on; if (!m.on) { try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) { /* ok */ } } }   /* [363ª] mira como no Ver em 3D */
     else if (m.cz342 === 'campos') { try { INV.definirCampos(m.campos); } catch (e) { /* segue */ } desenharTudo(); }
   }
   /* [346ª] "Na extensão para o Znuny, os botões 'Navegável' e 'Extremo' não estão funcionando. Se houver uma versão 'Navegável' [...] ela deve

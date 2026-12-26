@@ -22,11 +22,13 @@
 (function () {
   'use strict';
   const TM = () => window.TimeManager;
-  const ESTADOS = { CLEAN: 'CLEAN', CLOUDY: 'CLOUDY', RAIN: 'RAIN', STORM: 'STORM' };
+  const ESTADOS = { CLEAN: 'CLEAN', CLOUDY: 'CLOUDY', DRIZZLE: 'DRIZZLE', RAIN: 'RAIN', STORM: 'STORM' };
   /** Parâmetros-alvo de cada estado (o visual interpola entre eles). */
   const PARAMS = {
     CLEAN:  { rotulo: 'Limpo',      icone: '☀️', nublado: 0.00, opNuvem: 0.00, corNuvem: 0xffffff, solar: 1.00, temp: 0,  chuva: 0.0, nevoa: 1.00, vento: 0.4 },
     CLOUDY: { rotulo: 'Nublado',    icone: '⛅', nublado: 0.55, opNuvem: 0.50, corNuvem: 0xd8dce1, solar: 0.10, temp: -2, chuva: 0.0, nevoa: 1.35, vento: 1.0 },
+    /* [366ª] "Chuva mais fina (garoa), otimizada como nas engines": poucas gotas, curtas, finas e lentas (~3 m/s), sem cortinas nem respingos */
+    DRIZZLE: { rotulo: 'Chuva fina', icone: '🌦️', nublado: 0.66, opNuvem: 0.62, corNuvem: 0xb4bac2, solar: 0.20, temp: -3, chuva: 0.14, nevoa: 1.60, vento: 0.7 },
     RAIN:   { rotulo: 'Chuva',      icone: '🌧️', nublado: 0.78, opNuvem: 0.75, corNuvem: 0x8e959d, solar: 0.10, temp: -4, chuva: 0.6, nevoa: 1.90, vento: 1.6 },
     STORM:  { rotulo: 'Tempestade', icone: '⛈️', nublado: 0.95, opNuvem: 0.90, corNuvem: 0x3c424a, solar: 0.10, temp: -6, chuva: 1.0, nevoa: 2.60, vento: 3.2 },
   };
@@ -88,8 +90,8 @@
       if (agoraH >= this._proxAuto) {
         this._proxAuto = agoraH + 2 + Math.random() * 4;
         // cadeia de Markov simples: o tempo tende a mudar para um estado vizinho (limpo ↔ nublado ↔ chuva ↔ tempestade)
-        const ordem = ['CLEAN', 'CLOUDY', 'RAIN', 'STORM'], i = ordem.indexOf(this.estado), r = Math.random();
-        const j = Math.max(0, Math.min(3, i + (r < 0.45 ? -1 : r < 0.8 ? 1 : 0) + (i === 3 && r < 0.9 ? -1 : 0)));
+        const ordem = ['CLEAN', 'CLOUDY', 'DRIZZLE', 'RAIN', 'STORM'], i = ordem.indexOf(this.estado), r = Math.random();   /* [366ª] + chuva fina entre nublado e chuva */
+        const j = Math.max(0, Math.min(4, i + (r < 0.45 ? -1 : r < 0.8 ? 1 : 0) + (i === 4 && r < 0.9 ? -1 : 0)));
         if (j !== i) this.setEstado(ordem[j]);
       }
     }

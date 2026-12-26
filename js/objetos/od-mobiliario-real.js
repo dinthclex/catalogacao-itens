@@ -506,7 +506,7 @@
   function cadeiraFixaAzul(P, c) {
     const { K, cor, W, H, D, obj } = c, n = lugaresDe(obj), W0 = larguraFixa(n), sx = W / W0, sy = H / FIXA.h, sz = D / FIXA.d;
     const preto = K.pintado(0x1b1c1e), ya = 0.46, x0 = -W0 / 2 + FIXA.borda / 2;
-    P.caixa((W0 - 0.14) * sx, 0.05 * sy, 0.05 * sz, 0, 0.36 * sy, -0.04 * sz, preto);                     /* viga */
+    P.caixa((W0 - 0.02) * sx, 0.05 * sy, 0.05 * sz, 0, 0.36 * sy, -0.04 * sz, preto);                     /* viga — [378ª] vai até debaixo das alças das pontas */
     const nPes = 2 + Math.floor((n - 1) / 3), xa = -W0 / 2 + 0.11, xb = W0 / 2 - 0.11;
     for (let i = 0; i < nPes; i++) {
       const x = (nPes === 1 ? 0 : xa + (xb - xa) * i / (nPes - 1)) * sx;
@@ -516,12 +516,12 @@
     }
     for (let i = 0; i < n; i++) {
       const x = x0 + FIXA.passo * (i + 0.5);
-      P.caixa(0.06 * sx, 0.05 * sy, 0.4 * sz, x * sx, 0.41 * sy, 0, preto);                               /* suporte do assento */
+      P.caixa(0.06 * sx, 0.05 * sy, 0.48 * sz, x * sx, 0.41 * sy, -0.04 * sz, preto);                     /* suporte do assento — [378ª] alcança a coluna do encosto (estava 6 cm curto e o encosto ficava solto) */
       assentoCourvin(P, K, x, 0.47, ya, 0.46, 0.02, cor, sx, sy, sz);
       P.caixa(0.05 * sx, 0.3 * sy, 0.03 * sz, x * sx, (ya + 0.06) * sy, -0.26 * sz, preto, { rx: -0.08 });
       encostoCourvin(P, K, x, 0.44, ya + 0.08, 0.36, -0.25, cor, sx, sy, sz);
     }
-    for (let i = 0; i <= n; i++) alca(P, (x0 + FIXA.passo * i) * sx, (ya - 0.02) * sy, (ya + 0.2) * sy, -0.16 * sz, 0.17 * sz, 0.016, preto);
+    for (let i = 0; i <= n; i++) { const xA = (x0 + FIXA.passo * i) * sx; alca(P, xA, (ya - 0.02) * sy, (ya + 0.2) * sy, -0.16 * sz, 0.17 * sz, 0.016, preto); P.caixa(0.03 * sx, 0.07 * sy, 0.045 * sz, xA, 0.405 * sy, -0.04 * sz, preto); }   /* [378ª] a alça se apoia na viga */
   }
   /** almofada de cantos arredondados (planta w × d, espessura e), com as bordas boleadas — deitada */
   function almofada(P, T, w, d, e, r, x, y, z, mat, o) {

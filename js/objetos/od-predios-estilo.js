@@ -61,7 +61,7 @@
   function mansarda(P, w, d, h, r, y, mat, ox, oz) {   /* [361ª] ox/oz: centro (o corpo de alguns modelos não fica no centro do lote) */
     const T = P.T, a = w / 2, b = d / 2, a2 = Math.max(0.5, a - r), b2 = Math.max(0.5, b - r), v = [[-a, 0, -b], [a, 0, -b], [a, 0, b], [-a, 0, b], [-a2, h, -b2], [a2, h, -b2], [a2, h, b2], [-a2, h, b2]], f = [[0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7], [4, 5, 6, 7]], pos = [], uv = [];
     f.forEach((q) => { const [p0, p1, p2, p3] = q.map((i) => v[i]); pos.push(...p0, ...p2, ...p1, ...p0, ...p3, ...p2); uv.push(0, 0, 1, 1, 1, 0, 0, 0, 0, 1, 1, 1); });
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.computeVertexNormals(); P.add(g, mat, ox || 0, y, oz || 0);
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.computeVertexNormals(); P.add(g, mat, ox || 0, y, oz || 0); P.caixa(w, 0.1, d, ox || 0, y - 0.05, oz || 0, mat, { semArred: true });   /* [378ª] forro do beiral: por baixo o telhado era invisível */
   }
   /** Telhado de duas águas ao longo de x (cumeeira em x), largura d (beiral e), altura h, sobre y. */
   function duasAguas(P, w, d, h, y, mat, e, oz) {   /* [361ª] oz: centro em z (o corpo da casa US fica deslocado para trás) */
@@ -126,6 +126,7 @@
     /* stoop: escada até a porta do andar nobre, com guarda-corpo de ferro */
     const sx = -W / 2 + 1.2, n = 9; for (let i = 0; i < n; i++) P.caixa(1.6, base * (i + 1) / n, 0.32, sx, base * (i + 1) / n / 2, D / 2 + 0.3 * (n - i) + 0.1, K.pintado(0x5c3d2c));
     [-0.85, 0.85].forEach((o) => P.tubo([[sx + o, base + 0.9, D / 2 + 0.1], [sx + o, 0.9, D / 2 + 0.3 * n + 0.2]], 0.03, K.pintado(0x111111)));
+    [-0.85, 0.85].forEach((o) => [0, 4, 8].forEach((i) => { const zr = 0.3 * (n - i) + 0.1, yr = base + 0.9 - base * (zr - 0.1) / (0.3 * n + 0.1); P.cil(0.02, 0.02, yr, sx + o, yr / 2, D / 2 + zr, K.pintado(0x111111), { seg: 6 }); }));   /* [378ª] balaústres do corrimão (ele pairava ao lado da escada) */
     P.caixa(1.3, 2.6, 0.06, sx, base + 1.3, D / 2 + 0.03, K.madeira ? K.madeira(0x3f2618) : K.pintado(0x3f2618));
   }
   function tenement(P, c) {
@@ -143,7 +144,7 @@
     bloco(P, W, n * pe, D, 0, 0, 0, fach(K, 'castI', { parede: '#e6dfcf', janela: [0.12, 0.08, 0.88, 0.9], vidro: '#22303c', moldura: '#cfc4ad', sash: true }), 3.0, pe);
     for (let x = -W / 2; x <= W / 2 + 0.01; x += 3.0) P.cil(0.18, 0.2, n * pe, x, n * pe / 2, D / 2 + 0.15, K.pintado(0xded5bf), { seg: 10 });
     for (let i = 1; i <= n; i++) P.caixa(W + 0.3, 0.25, 0.5, 0, i * pe, D / 2 + 0.2, K.pintado(0xcfc4ad));
-    P.caixa(W + 0.6, 0.6, 1.0, 0, h, D / 2 + 0.2, K.pintado(0xbfb39a));
+    P.caixa(W + 0.6, 0.6, 1.0, 0, h - 0.2, D / 2 + 0.2, K.pintado(0xbfb39a));   /* [378ª] cornija apoiada na fachada (pairava 17 cm acima dela) */
   }
   function artDeco(P, c) {
     const { K, W, D, H } = c, mF = fach(K, 'deco', { parede: '#d8cdb6', janela: [0.3, 0.1, 0.7, 0.9], vidro: '#2b3644', moldura: '#9c8e74' }), cobre = K.pintado(0x5f8f7a);
@@ -177,8 +178,8 @@
   function torreBR(P, c) {
     const { K, W, D, H } = c, mF = fach(K, 'brT', { parede: '#8fa3b5', vidro: '#4b6a82', moldura: '#d1d9e0', montantes: true });
     bloco(P, W, 6, D, 0, 0, 0, K.vidro ? K.vidro(0x8fb2c8, 0.45) : mF, 6, 6); bloco(P, W, H - 8, D, 0, 6, 0, mF, 1.6, 3.6);
-    P.caixa(W * 0.7, 0.4, D * 0.7, 0, H - 1.6, 0, K.pintado(0x52525b)); P.cil(W * 0.25, W * 0.25, 0.1, 0, H - 1.3, 0, K.pintado(0x16a34a), { seg: 24 });
-    P.add(new P.T.PlaneGeometry(W * 0.3, W * 0.3), K.pintado(0xffffff), 0, H - 1.24, 0, { rx: -Math.PI / 2 });   /* heliponto "H" (fundo) */
+    P.caixa(W * 0.7, 0.4, D * 0.7, 0, H - 1.8, 0, K.pintado(0x52525b)); P.cil(W * 0.25, W * 0.25, 0.1, 0, H - 1.55, 0, K.pintado(0x16a34a), { seg: 24 });   /* [378ª] apoiado na cobertura (pairava 20 cm acima dela) */
+    P.add(new P.T.PlaneGeometry(W * 0.3, W * 0.3), K.pintado(0xffffff), 0, H - 1.49, 0, { rx: -Math.PI / 2 });   /* heliponto "H" (fundo) */
   }
   function residencialBR(P, c) {
     const { K, W, D, H, obj } = c, cores = ['#c96b4b', '#7a8fa6', '#b6a37a', '#8c6f9a'], cor = cores[((obj && obj.id ? obj.id.length : 1) + Math.round(H)) % cores.length], pe = 2.9, pil = 4.0, n = Math.max(4, Math.round((H - pil - 4) / pe));
@@ -292,5 +293,5 @@
     }
     return false;
   }
-  window.PrediosEstilo = { MODELOS, quadra, perimetro, PAIS };
+  window.PrediosEstilo = { MODELOS, quadra, perimetro, PAIS, modulo };   /* [362ª] modulo: as fachadas também na Biblioteca de materiais (js/predios-362.js) */
 })();

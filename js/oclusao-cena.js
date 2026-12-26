@@ -68,11 +68,22 @@
     if (cols * rows > 6e6) return { vazia: true, tLim: 0, base, motivo: 'grade grande demais' };
     const bl = new Uint8Array(cols * rows);
     const marca = (x, z) => { const cx = Math.floor((x - x0) / CEL), cz = Math.floor((z - z0) / CEL); if (cx >= 0 && cz >= 0 && cx < cols && cz < rows) bl[cz * cols + cx] = 1; };
-    const seg = (ax, az, bx, bz, esp) => {
-      const dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz); if (L < 1e-4) { marca(ax, az); return; }
-      const ux = dx / L, uz = dz / L, nx = -uz, nz = ux, meia = Math.max(0.03, esp / 2 - 0.02), passo = CEL / 3;
-      /* só o miolo da parede: a grade não "engorda" a parede (senão um corredor estreito fecharia e tudo atrás de uma fresta sumiria) */
-      for (let t = 0; t <= L + 1e-6; t += passo) { const px = ax + ux * t, pz = az + uz * t; marca(px, pz); marca(px + nx * meia, pz + nz * meia); marca(px - nx * meia, pz - nz * meia); }
+    /* [378ª] "Busque por […] faces invisíveis": a parede do fundo de uma sala sumia quando vista pela porta ABERTA. CAUSA: a célula tem 0,5 m e bastava a
+       parede entrar um pouco nela para a célula inteira tapar; numa porta de 0,9 m, as duas células da ponta (uma de cada batente) fechavam o vão. Agora a
+       ponta SOLTA de uma parede (batente, fim de divisória) não tapa a célula em que ela termina; ponta que encosta em outra parede (canto) continua tapando. */
+    const SG = [], seg = (ax, az, bx, bz, esp) => { SG.push([ax, az, bx, bz, esp]); };
+    const marcarSegs = () => {
+      const B = new Map(), q = (v) => Math.floor(v / 2), poe = (k, i) => { const l = B.get(k); if (!l) B.set(k, [i]); else if (l[l.length - 1] !== i) l.push(i); };
+      SG.forEach((s, i) => { const L = Math.hypot(s[2] - s[0], s[3] - s[1]), n = Math.max(1, Math.ceil(L)); for (let k = 0; k <= n; k++) poe(q(s[0] + (s[2] - s[0]) * k / n) + ':' + q(s[1] + (s[3] - s[1]) * k / n), i); });
+      const solta = (x, z, eu) => { for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const l = B.get((q(x) + a) + ':' + (q(z) + b)); if (l) for (const j of l) { if (j === eu) continue; const s = SG[j], dx = s[2] - s[0], dz = s[3] - s[1], l2 = dx * dx + dz * dz || 1e-9, t = Math.max(0, Math.min(1, ((x - s[0]) * dx + (z - s[1]) * dz) / l2)); if (Math.hypot(x - s[0] - dx * t, z - s[1] - dz * t) < 0.2 + s[4] / 2) return false; } } return true; };
+      const cel = (v, o) => Math.floor((v - o) / CEL);
+      SG.forEach(([ax, az, bx, bz, esp], i) => {
+        const dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz), emX = Math.abs(dx) >= Math.abs(dz), eixo = (x, z) => (emX ? cel(x, x0) : cel(z, z0));
+        const pa = solta(ax, az, i) ? eixo(ax, az) : null, pb = solta(bx, bz, i) ? eixo(bx, bz) : null; if (L < 1e-4) { if (pa == null) marca(ax, az); return; }
+        const ux = dx / L, uz = dz / L, nx = -uz, nz = ux, meia = Math.max(0.03, esp / 2 - 0.02), passo = CEL / 3;
+        /* só o miolo da parede: a grade não "engorda" a parede (senão um corredor estreito fecharia e tudo atrás de uma fresta sumiria) */
+        for (let t = 0; t <= L + 1e-6; t += passo) { const px = ax + ux * t, pz = az + uz * t, e = eixo(px, pz); if (e === pa || e === pb) continue; marca(px, pz); marca(px + nx * meia, pz + nz * meia); marca(px - nx * meia, pz - nz * meia); }
+      });
     };
     tapam.forEach((w) => {
       const dx = w.x2 - w.x1, dz = w.y2 - w.y1, L = Math.hypot(dx, dz); if (L < 1e-4) return;
@@ -85,6 +96,7 @@
       vaos.forEach(([a, b]) => { if (a - c > 0.05) seg(w.x1 + ux * c, w.y1 + uz * c, w.x1 + ux * (a - 0.02), w.y1 + uz * (a - 0.02), esp); c = Math.max(c, b + 0.02); });
       if (L - c > 0.02) seg(w.x1 + ux * c, w.y1 + uz * c, w.x2, w.y2, esp);
     });
+    marcarSegs();
     const bc = Math.ceil(cols / BLOCO), br = Math.ceil(rows / BLOCO);
     return { vazia: false, x0, z0, cols, rows, bl, bc, br, base, tLim, n: tapam.length };
   }
@@ -152,11 +164,13 @@
     const yMax = G.base + G.tLim + 0.05, yMin = G.base - 0.3, ch = gr.children;
     /* [341ª] com laje/teto sobre a câmera (interior), o que fica fora das células vistas não aparece nem "por cima" das paredes nem nos andares de baixo: as regras de altura deixam de proteger; e as malhas FUNDIDAS (células do Assador e do HLOD, que reúnem muitas peças) também entram no corte — antes eram sempre desenhadas */
     const teto = !!S.teto;
-    const lista = S._lista341 || (S._lista341 = []); lista.length = 0;
+    const lista = S._lista341 || (S._lista341 = []); lista.length = 0; const CU = window.CelulaUnica378, cel1 = !!(CU && CU.est && CU.est.ativa);
     for (let i = 0; i < ch.length; i++) { const n = ch[i], u = n.userData || {}; if (u.assadorRaiz || u.hlodRaiz) { for (let j = 0; j < n.children.length; j++) { const c = n.children[j]; if (c.isMesh && c.userData && (c.userData.assadorMesh || c.userData.celula != null || u.hlodRaiz)) lista.push(c); } } else lista.push(n); }
     let cand = 0;
     for (let i = 0; i < lista.length; i++) {
       const n = lista[i], u = n.userData || {}, fundida = !!(u.assadorMesh || (n.parent && n.parent.userData && (n.parent.userData.assadorRaiz || n.parent.userData.hlodRaiz)));
+      if (u.celula378 && cel1) { const f0 = S.info.get(n); if (f0 && f0.oc) mostrar(S, f0); continue; }   /* [378ª] a malha da célula é cortada por bloco, a cada quadro (js/celula-unica-378.js); aqui era a célula inteira, conferida de meio em meio segundo */
+      if (u.assadorUiFora && n.visible === false) { const f0 = S.info.get(n); if (f0 && f0.oc) mostrar(S, f0); continue; }   /* [378ª] já está fora do desenho (na malha fundida, que tem o seu próprio corte por bloco): não há o que cortar */
       if (n.isLight || n.isCamera || u.semOclusao || u.fx281 || (!fundida && u.semPick && !u.pick)) continue;
       if (fundida && !teto) { const f0 = S.info.get(n); if (f0 && f0.oc) mostrar(S, f0); continue; }   /* sem teto, a malha fundida (alta) pode aparecer por cima das paredes */
       const f = infoNo(S, T, n); if (f.vazio || !f.malhas.length) continue;
@@ -200,9 +214,12 @@
     const cel = Math.floor(camera.x / CEL) + ',' + Math.floor(camera.z / CEL);
     let refez = false;
     if (novo || cel !== S.camCel || agora - S.tVis > 1000) { S.camCel = cel; S.tVis = agora; visibilidade(S, G, camera.x, camera.z, Math.max(10, rd)); refez = true; }
-    if (refez || agora - S.tNos > 250) { S.tNos = agora; aplicar(eng, S, G); }
+    if (refez || agora - S.tNos > (eng._ms378 > 45 ? 500 : 250)) { S.tNos = agora; aplicar(eng, S, G); }
   }
 
+  /** [378ª] para a célula única (js/celula-unica-378.js): função (x0, z0, x1, z1) → a caixa toca alguma célula vista do olho?; null = sem corte agora
+   *  (câmera acima das paredes, sem paredes, desligado). Só vale com teto sobre a câmera: sem teto, o que é alto aparece por cima das paredes. */
+  window.OclusaoParedes293 = { vista(eng) { const S = eng._oclusao; if (!S || !S.grade || S.grade.vazia || !estat.ligado || !S.teto || !S.vis) return null; const G = S.grade; return (a0, b0, a1, b1) => caixaVista(S, G, a0, b0, a1, b1); } };
   const u0 = E3.prototype._updateSectorOcclusionCulling;
   E3.prototype._updateSectorOcclusionCulling = function (camera) {
     const r = u0 ? u0.apply(this, arguments) : undefined;

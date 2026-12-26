@@ -242,7 +242,9 @@
 
   /* Sem o "Ver em 3D" aberto, a mola também fecha a porta no mapa 2D (mesma espera e mesma velocidade). */
   const est2D = new Map();
-  function em3D() { const V = window.View3D; return !!(V && V._engine && V._engine.scene && V._container && V._container.isConnected && V._container.offsetParent !== null); }
+  /* [374ª A] offsetParent obrigava o navegador a refazer o layout a cada 0,25 s (~50 ms a cada 2 s com a CPU lenta e uma janela aberta); a classe
+     fora3d362 do <body> (App362, sem medir nada na tela) diz o mesmo. */
+  function em3D() { const V = window.View3D; if (!(V && V._engine && V._engine.scene && V._container && V._container.isConnected)) return false; const b = document.body; if (b && window.App362) return !b.classList.contains('fora3d362'); return V._container.offsetParent !== null; }
   let tAnt = performance.now();
   setInterval(() => {
     const agora = performance.now(), dt = Math.min(0.5, (agora - tAnt) / 1000); tAnt = agora;

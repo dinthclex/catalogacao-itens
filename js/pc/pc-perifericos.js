@@ -10,6 +10,8 @@
  */
 (function () {
   'use strict';
+  /* [378ª] cabo que faz parte do aparelho: respeita o desenho simples dos cabos (js/cabos-simples-378.js) */
+  const tuboCabo378 = (T, curva, seg, r, lados) => (window.Cabos378 ? Cabos378.tubo(T, curva, seg, r, lados) : new T.TubeGeometry(curva, seg, r, lados, false));
   const S = () => window.PCSim;
   const mkF = (T, wf, cw) => (cor, ex) => { if (wf) return new T.MeshBasicMaterial({ color: cw, wireframe: true }); const e = Object.assign({ color: cor }, ex || {}); return new T.MeshLambertMaterial(e); };
   const cx = (T, mk, w, h, d, cor, ex) => new T.Mesh(new T.BoxGeometry(w, h, d), mk(cor, ex));
@@ -92,7 +94,7 @@
     if (!wf) { const pl = new T.Mesh(new T.PlaneGeometry(Wu * U, Hu * U), new T.MeshBasicMaterial({ map: legendas(T, L, Wu, Hu), transparent: true, depthWrite: false, toneMapped: false })); pl.rotation.x = -Math.PI / 2; pl.position.set(ox + Wu * U / 2, yTec + 0.0039, oz + Hu * U / 2); cas.add(pl); }
     ['num', 'caps', 'scroll'].forEach((kk, i) => { const l = cx(T, mk, 0.004, 0.002, 0.002, 0x1a1a1a, { emissive: 0x000000 }); l.position.set(ox + (19 + i * 1.1) * U, H0 + 0.001, oz - 0.002); l.userData.pcLed = kk; cas.add(l); });
     [-1, 1].forEach((sg) => cas.add(at(cx(T, mk, 0.03, 0.008, 0.012, 0x0d0e10), sg * (W / 2 - 0.04), -0.002, -D / 2 + 0.01)));   /* pés traseiros */
-    const cabo = new T.Mesh(new T.TubeGeometry(new T.QuadraticBezierCurve3(new T.Vector3(0, 0.01, -D / 2), new T.Vector3(0, 0.004, -D / 2 - 0.05), new T.Vector3(0.02, 0.003, -D / 2 - 0.12)), 10, 0.0018, 6, false), mk(0x0c0c0c)); g.add(cabo);
+    const cabo = new T.Mesh(tuboCabo378(T, new T.QuadraticBezierCurve3(new T.Vector3(0, 0.01, -D / 2), new T.Vector3(0, 0.004, -D / 2 - 0.05), new T.Vector3(0.02, 0.003, -D / 2 - 0.12)), 10, 0.0018, 6), mk(0x0c0c0c)); g.add(cabo);
     fechar(engine, obj, g, { w: W, h: 0.032, d: D });
   }
   function mouse(engine, obj, perfil, baseY, wf, cw) {
@@ -109,7 +111,7 @@
     const roda = new T.Mesh(new T.CylinderGeometry(0.0045, 0.0045, 0.004, 18), mk(0x4b515b)); roda.rotation.z = Math.PI / 2; roda.position.set(0, yr, zr); g.add(roda);
     for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, e = cx(T, mk, 0.0042, 0.0006, 0.0008, 0x2a2e35); e.position.set(0, yr + Math.sin(a) * 0.0046, zr + Math.cos(a) * 0.0046); e.rotation.x = -a; g.add(e); }
     const led = cx(T, mk, 0.02, 0.0006, 0.02, 0x1a1a1a, { emissive: 0x000000 }); led.position.set(0, 0.0005, 0); led.userData.pcLed = 'optico'; g.add(led);
-    if (!M.semFio) g.add(new T.Mesh(new T.TubeGeometry(new T.QuadraticBezierCurve3(new T.Vector3(0, 0.008, RZ - 0.002), new T.Vector3(0, 0.004, RZ + 0.04), new T.Vector3(-0.015, 0.003, RZ + 0.1)), 10, 0.0014, 6, false), mk(0x0c0c0c)));
+    if (!M.semFio) g.add(new T.Mesh(tuboCabo378(T, new T.QuadraticBezierCurve3(new T.Vector3(0, 0.008, RZ - 0.002), new T.Vector3(0, 0.004, RZ + 0.04), new T.Vector3(-0.015, 0.003, RZ + 0.1)), 10, 0.0014, 6), mk(0x0c0c0c)));
     fechar(engine, obj, g, { w: 0.062, h: 0.025, d: 0.112 });
   }
   function caixaSom(engine, obj, perfil, baseY, wf, cw) {
@@ -119,7 +121,7 @@
       [[0.095, 0.034], [0.04, 0.016]].forEach(([y, r]) => { const cone = new T.Mesh(new T.CylinderGeometry(r, r * 0.6, 0.008, 24), mk(0x0c0c0e)); cone.rotation.x = Math.PI / 2; cone.position.set(x, y, 0.049); g.add(cone); const dom = new T.Mesh(new T.SphereGeometry(r * 0.35, 12, 8), mk(0x2c2f35)); dom.position.set(x, y, 0.052); g.add(dom); });
       if (i === 1) { const led = new T.Mesh(new T.SphereGeometry(0.003, 10, 8), mk(0x222222, { emissive: 0x000000 })); led.position.set(x + 0.03, 0.135, 0.051); led.userData.pcLed = 'som'; g.add(led); const bot = new T.Mesh(new T.CylinderGeometry(0.008, 0.008, 0.008, 16), mk(0x9aa0a6)); bot.rotation.x = Math.PI / 2; bot.position.set(x - 0.025, 0.135, 0.052); g.add(bot); }
     });
-    const fio = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([new T.Vector3(-0.105, 0.02, -0.04), new T.Vector3(0, 0.003, -0.07), new T.Vector3(0.105, 0.02, -0.04)]), 16, 0.0018, 6, false), mk(0x111111)); g.add(fio);   // fio entre as duas caixas
+    const fio = new T.Mesh(tuboCabo378(T, new T.CatmullRomCurve3([new T.Vector3(-0.105, 0.02, -0.04), new T.Vector3(0, 0.003, -0.07), new T.Vector3(0.105, 0.02, -0.04)]), 16, 0.0018, 6), mk(0x111111)); g.add(fio);   // fio entre as duas caixas
     fechar(engine, obj, g, { w: 0.39, h: 0.15, d: 0.1 });
   }
   function pendrive(engine, obj, perfil, baseY, wf, cw) {
@@ -133,15 +135,37 @@
     fechar(engine, obj, g, { w: 0.02, h: 0.01, d: 0.06 });
   }
 
+  /* [375ª J] "deve ser possível se ligar dispositivos (como PENDRIVEs e dispositivos de armazenamento como HD e SSD)": discos externos de bolso com cabo
+     USB. Medidas usuais: HD 2,5" 78 × 115 × 13 mm; SSD portátil 57 × 100 × 9 mm. */
+  function discoExterno(engine, obj, perfil, baseY, wf, cw) {
+    const T = engine.THREE, mk = mkF(T, wf, cw), g = base(engine, obj, perfil, baseY), ssd = obj.tipo === 'pc_ssd_externo', w = ssd ? 0.057 : 0.078, h = ssd ? 0.009 : 0.013, d = ssd ? 0.1 : 0.115;
+    const corpo = ssd ? 0x47525f : 0x202329; g.add(at(cx(T, mk, w, h - 0.003, d, corpo), 0, h / 2, 0), at(cx(T, mk, w - 0.004, h, d - 0.004, corpo), 0, h / 2, 0));
+    if (ssd) g.add(at(cx(T, mk, 0.014, 0.0006, 0.014, 0xd97706), 0, h + 0.0003, 0.032)); else for (let i = 0; i < 5; i++) g.add(at(cx(T, mk, w - 0.022, 0.0006, 0.0016, 0x3a3f47), 0, h + 0.0003, -0.02 + i * 0.01));
+    g.add(at(cx(T, mk, 0.013, 0.004, 0.0012, 0x0b0c0e), 0, h / 2, -d / 2 - 0.0005));   /* soquete do cabo */
+    const led = cx(T, mk, 0.004, 0.0006, 0.002, 0x0a2a3a, { emissive: 0x000000 }); led.position.set(w / 2 - 0.012, h + 0.0003, -d / 2 + 0.01); led.userData.pcLed = 'pendrive'; g.add(led);
+    fechar(engine, obj, g, { w, h, d });
+  }
+
   const PCPerifericos = {
     TIPOS: {
+      pc_hd_externo: { label: 'HD externo USB 1 TB', perfil: { shape: 'box', w: 0.078, d: 0.115, h: 0.013, y0: 0.75, color: 0x202329 }, fn: discoExterno, svg: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 17h5M12 3V1"/><circle cx="16" cy="17" r="1"/>' },
+      pc_ssd_externo: { label: 'SSD externo USB 1 TB', perfil: { shape: 'box', w: 0.057, d: 0.1, h: 0.009, y0: 0.75, color: 0x47525f }, fn: discoExterno, svg: '<rect x="6" y="4" width="12" height="17" rx="3"/><path d="M12 4V1M9 9h6M9 12h6"/>' },
       pc_teclado: { label: 'Teclado USB ABNT2', perfil: { shape: 'box', w: 0.44, d: 0.14, h: 0.03, y0: 0.75, color: 0x111317 }, fn: teclado, svg: '<rect x="2" y="7" width="20" height="10" rx="1.5"/><path d="M5 10h1M8 10h1M11 10h1M14 10h1M17 10h1M6 13h12"/>' },
       pc_mouse: { label: 'Mouse óptico USB', perfil: { shape: 'box', w: 0.062, d: 0.112, h: 0.025, y0: 0.75, color: 0x1a1c20 }, fn: mouse, svg: '<rect x="7" y="3" width="10" height="18" rx="5"/><path d="M12 3v6"/>' },
       pc_caixa_som: { label: 'Caixas de som 2.0 (USB + P2)', perfil: { shape: 'box', w: 0.39, d: 0.1, h: 0.15, y0: 0.75, color: 0x1c1e22 }, fn: caixaSom, svg: '<rect x="2.5" y="5" width="7" height="14" rx="1"/><rect x="14.5" y="5" width="7" height="14" rx="1"/><circle cx="6" cy="14" r="2.3"/><circle cx="18" cy="14" r="2.3"/>' },
       pc_pendrive: { label: 'Pendrive USB 64 GB', perfil: { shape: 'box', w: 0.02, d: 0.06, h: 0.01, y0: 0.75, color: 0xc0392b }, fn: pendrive, svg: '<rect x="9" y="8" width="6" height="13" rx="1"/><rect x="10" y="3" width="4" height="5"/>' },
     },
+    /** [378ª] espetar e tirar o pendrive mudava a posição dele e a ligação sem passar pelo Ctrl+Z */
+    _comHist378(view, pd, rotulo, fn) {
+      const map = (view && view._map) || S().mapaAtivo(); if (this._semHist378 || !window.History || !History.push) return fn();
+      const C = ['x', 'y', 'elevacao', 'semY0', 'piso'], foto = () => { const o = S().obj(pd.id, map) || pd; return JSON.stringify({ o: C.map((k) => (o[k] === undefined ? null : o[k])), pc: o.pc || null, cabos: S().cabos(map) }); };
+      const antes = foto(); this._semHist378 = true; let r; try { r = fn(); } finally { this._semHist378 = false; } const depois = foto(); if (antes === depois) return r;
+      const aplicar = async (s) => { const f = JSON.parse(s), l = S().cabos(map); l.splice(0, l.length, ...f.cabos); S().paraTodos(pd.id, (o) => { C.forEach((k, i) => { if (f.o[i] === null) delete o[k]; else o[k] = f.o[i]; }); if (f.pc) o.pc = JSON.parse(JSON.stringify(f.pc)); else delete o.pc; }); S().reconstruir3D(pd.id); if (window.PCSim3D && PCSim3D.marcarCabos) PCSim3D.marcarCabos(); S().salvar(map); S().atualizar(map, { forcar: true }); };
+      History.push({ label: rotulo, undo: () => aplicar(antes), redo: () => aplicar(depois) }); return r;
+    },
     /** Espeta o pendrive na porta USB livre mais próxima (preferindo as frontais) — ou tira, se já estiver espetado. */
-    alternarPendrive(view, pd) {
+    alternarPendrive(view, pd) { return this._comHist378(view, pd, pd.pc && pd.pc.plugadoEm ? 'Tirar o pendrive' : 'Conectar o pendrive', () => this._alternar378(view, pd)); },
+    _alternar378(view, pd) {
       const map = (view && view._map) || S().mapaAtivo(), toast = (m, t) => window.Utils && Utils.toast(m, { type: t || 'ok', duration: 2200 });
       const pl = pd.pc && pd.pc.plugadoEm;
       if (pl) {
@@ -156,7 +180,8 @@
       return this.plugarEm(view, pd, melhor.o, melhor.q, melhor.w);
     },
     /** [157ª] Espeta o pendrive `pd` na porta USB `q` do computador `o` (cabo "direto" + pose na porta). Usado pelo clique e pelo E com snap. */
-    plugarEm(view, pd, o, q, w) {
+    plugarEm(view, pd, o, q, w) { return this._comHist378(view, pd, 'Conectar o pendrive', () => this._plugar378(view, pd, o, q, w)); },
+    _plugar378(view, pd, o, q, w) {
       const map = (view && view._map) || S().mapaAtivo(), toast = (m, t) => window.Utils && Utils.toast(m, { type: t || 'ok', duration: 2200 });
       const melhor = { o, q, w: w || S().posPorta(map, o, q.id) };
       S().cabos(map).push({ id: 'cabo_' + Math.random().toString(36).slice(2, 9), tipo: 'usb', direto: true, a: { obj: pd.id, porta: 'usb' }, b: { obj: melhor.o.id, porta: melhor.q.id } });

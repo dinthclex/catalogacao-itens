@@ -33,29 +33,27 @@
       const mad = K.madeira(0x5a3418);
       P.caixa(0.02, 0.013, cabo, 0, 0.0065, -L0 / 2 + cabo / 2, mad, { r: 0.004 });
       [0.25, 0.55, 0.85].forEach((f) => P.cil(0.0025, 0.0025, 0.0135, 0, 0.0066, -L0 / 2 + cabo * f, CC.M.inox(K), { seg: 10 }));
-      const lam = new T.Shape(); lam.moveTo(0, -0.009); lam.lineTo(L0 - cabo - 0.015, -0.009); lam.quadraticCurveTo(L0 - cabo, -0.006, L0 - cabo, 0.004); lam.lineTo(0, 0.011); lam.lineTo(0, -0.009);
+      const lam = new T.Shape(); lam.moveTo(0, -0.009); for (let i = 0; i < 16; i++) { lam.lineTo(0.008 + i * 0.0055, -0.009); lam.lineTo(0.0107 + i * 0.0055, -0.0102); } lam.lineTo(L0 - cabo - 0.015, -0.009);   /* [378ª] a serrilha faz parte do gume (era uma fileira de cubos solta debaixo da lâmina) */ lam.quadraticCurveTo(L0 - cabo, -0.006, L0 - cabo, 0.004); lam.lineTo(0, 0.011); lam.lineTo(0, -0.009);
       const g = new T.ExtrudeGeometry(lam, { depth: 0.0018, bevelEnabled: false }); g.rotateY(-Math.PI / 2); g.rotateZ(Math.PI / 2);   /* lâmina em pé (corte para baixo) */
-      P.add(g, inox, 0.0009, 0.011, -L0 / 2 + cabo, {});
-      for (let i = 0; i < 18; i++) P.caixa(0.0019, 0.0014, 0.003, 0, 0.0022, -L0 / 2 + cabo + 0.01 + i * 0.0055, CC.M.inox(K));   /* serrilha */
+      P.add(g, inox, 0.0009, 0.0074, -L0 / 2 + cabo, {});
       return;
     }
     const gC = new T.ExtrudeGeometry(sh, { depth: e, bevelEnabled: true, bevelThickness: 0.0006, bevelSize: 0.0006, bevelSegments: 1 }); gC.rotateX(Math.PI / 2);
     P.add(gC, inox, 0, 0.004 + e, -L0 / 2 + cabo, { ry: Math.PI });   /* cabo apoiado, ponta do cabo em −z */
     const z0 = -L0 / 2 + cabo, comp = L0 - cabo;
     if (tipo === 'garfo') {
-      P.caixa(0.008, e, 0.03, 0, 0.004, z0 + 0.012, inox, { rx: 0.18 });
+      P.caixa(0.008, e, 0.034, 0, 0.0066, z0 + 0.012, inox, { rx: -0.16 });   /* [378ª] o pescoço sobe até a palma (o ângulo estava invertido e os dentes ficavam soltos) */
       const wD = 0.024, nD = 4; P.caixa(wD, e, 0.022, 0, 0.0085, z0 + 0.038, inox, { r: 0.002, rx: 0.12 });
       for (let i = 0; i < nD; i++) P.caixa(0.0035, e, comp - 0.05, -wD / 2 + 0.003 + i * (wD - 0.006) / (nD - 1), 0.0095, z0 + 0.049 + (comp - 0.05) / 2, inox, { r: 0.0012 });
     } else if (tipo === 'faca') {
       P.caixa(0.009, e * 1.2, 0.02, 0, 0.004, z0 + 0.008, inox);
-      const lam = new T.Shape(); lam.moveTo(-0.008, 0); lam.lineTo(0.009, 0); lam.lineTo(0.0095, comp - 0.03); lam.quadraticCurveTo(0.008, comp, 0, comp); lam.lineTo(-0.008, comp - 0.004); lam.lineTo(-0.008, 0);
-      const g = new T.ExtrudeGeometry(lam, { depth: 0.0018, bevelEnabled: false }); g.rotateX(Math.PI / 2); P.add(g, inox, 0, 0.005, z0 + 0.016, { ry: Math.PI });
-      for (let i = 0; i < 16; i++) P.caixa(0.0012, 0.0016, 0.003, -0.0082, 0.0042, z0 + 0.03 + i * 0.0055, CC.M.inox(K));
+      const lam = new T.Shape(); lam.moveTo(-0.008, 0); lam.lineTo(0.009, 0); lam.lineTo(0.0095, comp - 0.03); lam.quadraticCurveTo(0.008, comp, 0, comp); lam.lineTo(-0.008, comp - 0.004); for (let i = 15; i >= 0; i--) { const yy = 0.012 + i * 0.0045; if (yy + 0.004 > comp - 0.004) continue; lam.lineTo(-0.008, yy + 0.0044); lam.lineTo(-0.0088, yy + 0.0022); } lam.lineTo(-0.008, 0.012); lam.lineTo(-0.008, 0);   /* [378ª] serrilha no próprio gume */
+      const g = new T.ExtrudeGeometry(lam, { depth: 0.0018, bevelEnabled: false }); g.rotateX(Math.PI / 2); P.add(g, inox, 0, 0.005, z0 + 0.016);   /* [378ª] a lâmina estava virada para trás, por cima do cabo: a faca aparecia sem lâmina, só com os dentes no ar */
     } else {   /* colheres: concha elipsoidal */
       const rC = { colher_sopa: 0.022, colher_sobremesa: 0.019, colher_cha: 0.014 }[tipo] || 0.02, lC = rC * 2.5;
-      P.caixa(0.007, e, comp - lC + 0.004, 0, 0.004, z0 + (comp - lC) / 2, inox, { rx: 0.08 });
-      const g = new T.SphereGeometry(1, 20, 10, 0, TAU, Math.PI / 2, Math.PI / 2); g.scale(rC, rC * 0.35, lC / 2);
-      P.add(g, inox, 0, 0.0115, z0 + comp - lC / 2, { rx: Math.PI });
+      /* [378ª] a concha estava de BRUÇOS (convexa para cima), sem espessura e 7 mm acima do cabo: agora é côncava, com 1,2 mm de chapa, apoiada na mesa e unida ao cabo */
+      const hC = rC * 0.38, yB = hC + 0.0008, dz = comp - lC + 0.004, ang = Math.atan2(yB - 0.0052, dz); P.caixa(0.007, e, Math.hypot(dz, yB - 0.0052) + 0.004, 0, (yB + 0.0052) / 2, z0 + dz / 2, inox, { rx: -ang });
+      const perf = [[0, 0], [rC * 0.45, hC * 0.1], [rC * 0.76, hC * 0.36], [rC * 0.94, hC * 0.72], [rC, hC]]; P.torno(CC.paredeFina ? CC.paredeFina(perf, 0.0012, 0.0012) : perf, 0, 0.0008, z0 + comp - lC / 2, inox, { seg: 24, sz: lC / 2 / rC });
     }
   }
   const TALHERES = { garfo: ['Garfo de mesa (inox) — 19,5 cm', 0.195], faca: ['Faca de mesa serrilhada (inox) — 21,5 cm', 0.215], colher_sopa: ['Colher de sopa (inox) — 19 cm', 0.19], colher_sobremesa: ['Colher de sobremesa (inox) — 17 cm', 0.17], colher_cha: ['Colher de chá (inox) — 13,5 cm', 0.135], faca_churrasco: ['Faca de churrasco (inox, cabo de madeira) — 22 cm', 0.22] };
@@ -113,7 +111,10 @@
     P.add(g, vid, 0, 0, 0, { solta: true });
     /* parede interna lisa (cone) + fundo interno grosso e o lábio arredondado do bocal */
     const rbI = rb * Math.cos(meia) - e * 1.6;
-    P.torno([[0, eF], [rbI, eF], [rbI + 0.0015, eF + 0.0015], [rt - e, yF], [rt - e, h]], 0, 0, 0, vid, { seg: 40, solta: true });
+    /* [363ª E] "olhando de cima pra dentro do copo, acaba ficando com as partes internas invisíveis": o perfil ia de baixo para cima e o
+       torno virava a face para FORA (o lado de dentro do copo era o verso, descartado); agora o perfil vai de cima para baixo e a parede
+       e o fundo internos ficam virados para dentro do copo */
+    P.torno([[rt - e, h], [rt - e, yF], [rbI + 0.0015, eF + 0.0015], [rbI, eF], [0, eF]], 0, 0, 0, vid, { seg: 40, solta: true });
     P.toro(rt - e / 2, e * 0.55, 0, h, 0, vid, { rx: Math.PI / 2, seg: 40, segT: 6, solta: true });
     L.desenhar(P, c, [[rbI, eF], [rt - e, yF], [rt - e, h]], 0, 0, { espuma: true, seg: 40 });
   }
@@ -138,8 +139,14 @@
   L.registrar('copo', { cap: (m) => (COPOS[m] || COPOS.americano).cap, tipoPadrao: 'agua' });
 
   // ─────────────────────────── CANECAS, XÍCARAS, PIRES ───────────────────────────
-  function alcaC(P, K, mat, x0, y0, y1, aba, esp) {   /* alça em "C" do lado +x */
-    const n = 10, pts = []; for (let i = 0; i <= n; i++) { const a = -Math.PI / 2 + i / n * Math.PI, ym = (y0 + y1) / 2, ry = (y1 - y0) / 2; pts.push([x0 + Math.cos(a) * aba, ym + Math.sin(a) * ry, 0]); }
+  /* [364ª G] "a alça [da xícara] não deve ficar com as extremidades voando, devem se ligar à xícara": a alça em "C" saía de um x fixo
+     (x0) e, na xícara (parede cônica), a ponta de baixo ficava ~4 mm fora da parede, no ar. Agora, com o perfil da peça (ext), cada ponta
+     começa DENTRO da parede (raio da parede na altura da ponta − meia espessura do tubo) e chega à curva por um trecho reto. */
+  const raioEm = (ext, y) => { if (!ext) return null; for (let i = 0; i < ext.length - 1; i++) { const [r0, y0] = ext[i], [r1, y1] = ext[i + 1]; if (y >= y0 && y <= y1) return y1 > y0 ? r0 + (r1 - r0) * (y - y0) / (y1 - y0) : r1; } return ext[ext.length - 1][0]; };
+  function alcaC(P, K, mat, x0, y0, y1, aba, esp, ext) {   /* alça em "C" do lado +x */
+    const rw0 = raioEm(ext, y0), rw1 = raioEm(ext, y1), xc = ext ? Math.max(x0, rw0, rw1) : x0;
+    const n = 10, pts = []; for (let i = 0; i <= n; i++) { const a = -Math.PI / 2 + i / n * Math.PI, ym = (y0 + y1) / 2, ry = (y1 - y0) / 2; pts.push([xc + Math.cos(a) * aba, ym + Math.sin(a) * ry, 0]); }
+    if (ext) { pts.unshift([rw0 - esp * 0.6, y0, 0], [(rw0 + xc) / 2, y0, 0]); pts.push([(rw1 + xc) / 2, y1, 0], [rw1 - esp * 0.6, y1, 0]); P.tubo(pts, esp, mat, { seg: 8 }); return; }
     P.tubo(pts, esp, mat, { curvo: true, seg: 8 });
   }
   const CANECAS = {
@@ -152,7 +159,7 @@
     const ext = [[s.r - 0.002, 0], [s.r, 0.004], [s.r, s.h]];
     P.torno(CC.paredeFina(ext, e, e + 0.002), 0, 0, 0, mat, { seg: 32 });
     if (s.borda) P.toro(s.r - e / 2, e * 0.65, 0, s.h, 0, K.plastico(s.borda, 0.25), { rx: Math.PI / 2, seg: 32, segT: 6 });
-    alcaC(P, K, mat, s.r - 0.002, s.h * 0.2, s.h * 0.82, 0.026, s.metal ? 0.003 : 0.0045);
+    alcaC(P, K, mat, s.r - 0.002, s.h * 0.2, s.h * 0.82, 0.026, s.metal ? 0.003 : 0.0045, ext);
     L.desenhar(P, c, CC.perfilInterno(ext, e, e + 0.002), 0, 0, { espuma: true });
   }
   CC.reg('caneca', { rotulo: 'Caneca (porcelana, ágata, alumínio)', icone: '☕', cat: 'cozinha', mao: true,
@@ -169,7 +176,7 @@
     P.torno(CC.paredeFina(ext, e, 0.006), 0, 0, 0, mat, { seg: 32 });
     P.toro(s.rt - e / 2, e * 0.55, 0, s.h, 0, mat, { rx: Math.PI / 2, seg: 32, segT: 6 });
     P.toro(s.rb * 0.85, 0.0018, 0, 0.0015, 0, mat, { rx: Math.PI / 2, seg: 24 });   /* pé */
-    alcaC(P, K, mat, s.rb + (s.rt - s.rb) * 0.75, s.h * 0.3, s.h * 0.85, s.h * 0.32, 0.0032);
+    alcaC(P, K, mat, s.rb + (s.rt - s.rb) * 0.75, s.h * 0.3, s.h * 0.85, s.h * 0.32, 0.0032, ext);
     L.desenhar(P, c, CC.perfilInterno(ext, e, 0.006), 0, 0, { espuma: true });
   }
   CC.reg('xicara', { rotulo: 'Xícara de porcelana (café, chá)', icone: '☕', cat: 'cozinha', mao: true,

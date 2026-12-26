@@ -339,7 +339,7 @@ void RE_Direct_RectArea_Ec${mat}( const in RectAreaLight rectAreaLight, const in
   function geoOsso(T, L) {
     const w = L * 0.1, b = L * 0.1, v = [0, 0, 0, -w, b, -w, w, b, -w, w, b, w, -w, b, w, 0, L, 0];
     const idx = [0, 2, 1, 0, 3, 2, 0, 4, 3, 0, 1, 4, 5, 1, 2, 5, 2, 3, 5, 3, 4, 5, 4, 1];
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); g.setIndex(idx); const q = g.toNonIndexed(); g.dispose(); q.computeVertexNormals(); return q;   /* [378ª] faces planas: com a normal média, o osso em losango ficava sem quinas */
   }
   function depoisArmadura(g, c) {
     const { T, obj } = c, a = armCfg(obj), ossos = a.ossos;
@@ -489,6 +489,9 @@ void RE_Direct_RectArea_Ec${mat}( const in RectAreaLight rectAreaLight, const in
     const pp = new T.Points(gp, new T.PointsMaterial({ color: 0x0f172a, size: 7, sizeAttenuation: false })); pp.userData.semPick = true; g.add(pp);
     const [si, sj, sk] = String(s.sel).split(',').map((x) => x | 0), ps = pos(cl(si, 0, s.u - 1), cl(sj, 0, s.v - 1), cl(sk, 0, s.w - 1));
     const gs = new T.BufferGeometry(); gs.setAttribute('position', new T.Float32BufferAttribute(ps, 3)); const psel = new T.Points(gs, new T.PointsMaterial({ color: 0xf97316, size: 11, sizeAttenuation: false, depthTest: false })); psel.renderOrder = 950; psel.userData.semPick = true; g.add(psel);
+    /* [378ª] o ponto escolhido aparece por cima de tudo só de perto (para editar); a mais de 8 m ele diminui e fica atrás das paredes — antes um quadrado
+       laranja atravessava os prédios a 45 m de distância */
+    const vs = new T.Vector3(), vc = new T.Vector3(); psel.onBeforeRender = (r, sc, cam) => { const d = vs.set(ps[0], ps[1], ps[2]).applyMatrix4(psel.matrixWorld).distanceTo(vc.setFromMatrixPosition(cam.matrixWorld)); psel.material.depthTest = d > 8; psel.material.size = d > 8 ? Math.max(2, 88 / d) : 11; };
     pecaClique(T, g, W, H, D, H / 2);
     /* objetos ligados: refeitos para receber a deformação nova (assinatura evita laço: só refaz quando a gaiola mudou) */
     const sig = JSON.stringify([s.u, s.v, s.w, s.pts, W, H, D, obj.x, obj.y, obj.angulo, obj.elevacao]);
@@ -643,9 +646,9 @@ void RE_Direct_RectArea_Ec${mat}( const in RectAreaLight rectAreaLight, const in
     const { T, obj } = c, s = somCfg(obj); g.userData.ecObjId = obj.id;
     /* desenho como o ícone do Speaker do Blender: caixa traseira + cone do alto-falante + domo, apontando para a frente (+Z) */
     const K = c.K, corpo = new T.Group(); corpo.position.y = 0.15; g.add(corpo);
-    const cone = new T.Mesh(new T.CylinderGeometry(0.13, 0.05, 0.12, 28, 1, true), K.borracha(0x2b2d31)); cone.rotation.x = Math.PI / 2; cone.position.z = 0.04; corpo.add(cone);
+    const cone = new T.Mesh(new T.CylinderGeometry(0.13, 0.05, 0.12, 28, 1, true), (() => { const m = K.borracha(0x2b2d31).clone(); m.side = T.DoubleSide; return m; })());   /* [378ª] por dentro a corneta sumia (face de um lado só) */ cone.rotation.x = Math.PI / 2; cone.position.z = 0.04; corpo.add(cone);
     const caixa = new T.Mesh(new T.CylinderGeometry(0.05, 0.05, 0.08, 18), K.metal(0x6b7280)); caixa.rotation.x = Math.PI / 2; caixa.position.z = -0.06; corpo.add(caixa);
-    const domo = new T.Mesh(new T.SphereGeometry(0.035, 14, 8, 0, TAU, 0, Math.PI / 2), K.plastico(0x111214)); domo.rotation.x = Math.PI / 2; domo.position.z = 0.0; corpo.add(domo);
+    const domo = new T.Mesh(new T.SphereGeometry(0.035, 14, 8, 0, TAU, 0, Math.PI / 2), K.plastico(0x111214)); domo.rotation.x = Math.PI / 2; domo.position.z = -0.021; corpo.add(domo);
     const aro = new T.Mesh(new T.TorusGeometry(0.13, 0.008, 8, 32), K.metal(0x9ca3af)); aro.position.z = 0.1; corpo.add(aro);
     if (s.coneOut < 360) { const P = [], r = Math.tan(Math.min(179, s.coneOut) * D2R / 2) * 0.6; for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; P.push(0, 0, 0.1, Math.cos(a) * r, Math.sin(a) * r, 0.7); } circulo(P, r, 'xy', 0, 0, 0.7, 32); corpo.add(linhas(T, P, 0x93c5fd)); }
     pecaClique(T, g, 0.3, 0.3, 0.3, 0.15);

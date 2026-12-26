@@ -63,7 +63,11 @@ const VerListaSimples = {
     modal.innerHTML = `
       <div class="modal-sheet">
         <div class="handle"></div>
-        <h3 style="margin-top:0">👁️ ${opts.titulo ? Utils.escapeHtml(opts.titulo) : 'Ver lista'} (${list.length} patrimônio(s))</h3>
+        <!-- cadeado da seleção (fechado por padrão; a prévia é sempre selecionável) e filtro por tipo -->
+        <div style="display:flex; align-items:flex-start; gap:6px">
+          <h3 style="margin-top:0; flex:1">👁️ ${opts.titulo ? Utils.escapeHtml(opts.titulo) : 'Ver lista'} (${list.length} patrimônio(s))</h3>
+          <button type="button" class="icon-btn sm" id="lb-trava363" title="" aria-pressed="false" style="flex:none"></button>
+        </div>
         <p style="font-size:11.5px; color:var(--text-dim)">
           ${opts.items
             ? 'Lista completa deste ambiente, direto do catálogo — não é a cópia leve do LocalBackup.'
@@ -77,14 +81,21 @@ const VerListaSimples = {
             Organizar lista por setor / local (agrupa e ordena antes de montar, em vez da ordem de cadastro)
           </label>
         </div>
-        <!-- [352ª] "Deve ser possível selecionar os mapas de quais os patrimônios devem ficar na lista. Atualmente, acaba pegando de todos os mapas, sem poder selecioná-los um a um." -->
+        <!-- "Deve ser possível selecionar os mapas de quais os patrimônios devem ficar na lista. Atualmente, acaba pegando de todos os mapas, sem poder selecioná-los um a um." -->
         <div id="lb-mapas352" style="display:none; background:var(--bg-elev-2); border:1px solid var(--border); border-radius:10px; padding:8px 10px; margin-bottom:10px">
           <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-bottom:4px"><b style="font-size:12px; flex:1">🗺️ Mapas na lista</b><button type="button" class="btn secondary sm" data-lbm="todos">Marcar todos</button><button type="button" class="btn secondary sm" data-lbm="nenhum">Desmarcar todos</button></div>
           <div id="lb-mapas352-l" style="display:flex; flex-wrap:wrap; gap:4px 12px; max-height:120px; overflow:auto; font-size:12.5px"></div>
         </div>
-        <input type="text" id="lb-filter" placeholder="Filtrar por patrimônio, tipo, descrição ou setor…" style="width:100%; margin-bottom:8px">
+        <div style="display:flex; gap:6px; align-items:center; margin-bottom:8px; position:relative">
+          <input type="text" id="lb-filter" placeholder="Filtrar por patrimônio, tipo, descrição ou setor…" style="flex:1; min-width:0">
+          <button type="button" class="btn secondary sm" id="lb-tipos363" title="Escolher os TIPOS que entram na lista e no arquivo .txt (ex.: só Gabinete)" style="flex:none; white-space:nowrap">🏷️ Tipos ▾</button>
+          <div id="lb-tipos363-pn" class="lb-tipos363-pn" style="display:none"></div>
+        </div>
         <div id="lb-dup-warn" style="display:none; font-size:11.5px; color:#e6c8ff; background:rgba(199,125,255,.15); border:1px solid #c77dff; border-radius:6px; padding:4px 8px; margin-bottom:8px"></div>
-        <pre id="lb-list" style="max-height:40vh; overflow:auto; background:var(--bg-elev-2); border:1px solid var(--border); border-radius:10px; padding:10px; font-size:12px; line-height:1.6; white-space:pre-wrap; margin:0; font-family:monospace"></pre>
+        <div style="position:relative">
+          <pre id="lb-list" class="lb-list363" style="max-height:40vh; overflow:auto; background:var(--bg-elev-2); border:1px solid var(--border); border-radius:10px; padding:10px; font-size:12px; line-height:1.6; white-space:pre-wrap; margin:0; font-family:monospace"></pre>
+          <button type="button" class="icon-btn sm" id="lb-grande363" title="Abrir a prévia numa janela maior (redimensionável)" style="position:absolute; top:6px; right:14px; opacity:.85">⤢</button>
+        </div>
         <div style="display:flex; gap:8px; margin-top:10px">
           <button class="btn secondary block" id="lb-download" title="Baixar esta lista como .txt, com os campos e a ordem escolhidos acima">📄 Baixar .TXT</button>
           <button class="btn block" id="lb-close" title="Fechar esta janela">Fechar</button>
@@ -103,7 +114,10 @@ const VerListaSimples = {
     const chaveMapa = (it) => (it.ambienteId && mapas && mapas.some((m) => m.id === it.ambienteId) ? it.ambienteId : SEM);
     const selM = new Set(VerListaSimples._mapas352 && mapas ? [...VerListaSimples._mapas352].filter((id) => id === SEM || mapas.some((m) => m.id === id)) : []);
     if (mapas && !selM.size) { mapas.forEach((m) => selM.add(m.id)); selM.add(SEM); }
-    const base = () => (mapas ? list.filter((it) => selM.has(chaveMapa(it))) : list);
+    /* [363ª] filtro por TIPO (só os marcados vão para a prévia e para o .txt); os tipos desmarcados ficam lembrados nesta sessão */
+    const tipoDe = (it) => String(it.tipo || '').trim() || '(sem tipo)';
+    const foraT = VerListaSimples._tiposFora363 instanceof Set ? VerListaSimples._tiposFora363 : (VerListaSimples._tiposFora363 = new Set());
+    const base = () => (mapas ? list.filter((it) => selM.has(chaveMapa(it))) : list).filter((it) => !foraT.has(tipoDe(it)));
     if (mapas) {
       const box = modal.querySelector('#lb-mapas352'), L = modal.querySelector('#lb-mapas352-l'); box.style.display = '';
       const cont = new Map(); list.forEach((it) => { const k = chaveMapa(it); cont.set(k, (cont.get(k) || 0) + 1); });
@@ -119,6 +133,7 @@ const VerListaSimples = {
       const q = (filtro || '').trim().toLowerCase(), list0 = base();
       if (h3 && mapas) h3.textContent = '👁️ ' + (opts.titulo || 'Ver lista') + ' (' + list0.length + ' de ' + list.length + ' patrimônio(s))';
       const filtered = q ? list0.filter((it) => `${it.patrimonio} ${it.tipo} ${it.descricao} ${it.setor}`.toLowerCase().includes(q)) : list0;
+      try { setTimeout(() => { const g = modal._grande363; if (g && g.isConnected) g.querySelector('pre').textContent = pre.textContent; }, 0); } catch (e) { /* ignora */ }
       pre.textContent = filtered.length
         ? Utils.itemsToSimpleTxt(filtered, { campos, organizarPorSetor })
         : (list0.length ? 'Nada encontrado com esse filtro.' : (list.length ? 'Nenhum patrimônio nos mapas marcados.' : 'Nenhum item salvo ainda nesta lista local.'));
@@ -178,6 +193,7 @@ const VerListaSimples = {
 
     renderCampos();
     renderPreview('');
+    VerListaSimples._extras363(modal, { list, tipoDe, foraT, pre, render: () => renderPreview(modal.querySelector('#lb-filter').value) });
     modal.querySelector('#lb-filter').oninput = (e) => renderPreview(e.target.value);
     modal.querySelector('#lb-organizar-setor').onchange = async (e) => {
       organizarPorSetor = e.target.checked;
@@ -187,6 +203,61 @@ const VerListaSimples = {
 
     modal.querySelector('#lb-download').onclick = () => {
       Utils.downloadBlob(new Blob([Utils.itemsToSimpleTxt(base(), { campos, organizarPorSetor })], { type: 'text/plain;charset=utf-8' }), `lista-simples-${new Date().toISOString().replace(/[:.]/g, '-')}.txt`);
+    };
+  },
+
+  /** [363ª] pedido verbatim: "No botão 'Ver lista simples' (botão de cabeçalho), a parte onde fica a prévia do texto deve poder ser
+   *  selecionável. Deve ter um cadeado (assim como tem nas 'configurações 2D' e nas 'configurações 3D') para poder controlar a seleção de tudo
+   *  que pode ser selecionável nessa janela. Por padrão, fica o cadeado fechado [...] O texto da prévia não conta nesse controle [...] coloque
+   *  um botão dropdown em que é possível marcar/desmarcar checkbox dos tipos cadastradas [...] Assim só os patrimônios do tipo 'Gabinete' vão
+   *  para o arquivo final. Na prévia do texto, deve ter um botão que, ao apertar, uma janela maior redimensionável e com botão de fechar
+   *  aparece com o texto da prévia." */
+  _extras363(modal, { list, tipoDe, foraT, pre, render }) {
+    if (!document.getElementById('vls363-css')) {
+      const st = document.createElement('style'); st.id = 'vls363-css';
+      st.textContent = '.vls363-trava, .vls363-trava *:not(input):not(textarea):not(select){-webkit-user-select:none;user-select:none}'
+        + '.vls363-trava .lb-list363, .vls363-trava .lb-list363 *, .lb-list363, .vls363-grande pre{-webkit-user-select:text!important;user-select:text!important;cursor:text}'
+        + '.lb-tipos363-pn{position:absolute;right:0;top:calc(100% + 4px);z-index:5;width:min(320px,90vw);max-height:46vh;overflow:auto;background:var(--bg-elev-1,#171b21);border:1px solid var(--border,#333);border-radius:10px;padding:8px;box-shadow:0 10px 26px rgba(0,0,0,.45);font-size:12.5px}'
+        + '.lb-tipos363-pn label{display:flex;gap:6px;align-items:center;padding:3px 4px;border-radius:6px;cursor:pointer}.lb-tipos363-pn label:hover{background:rgba(255,255,255,.06)}'
+        + '.vls363-grande{position:fixed;left:6vw;top:7vh;width:min(900px,88vw);height:min(640px,82vh);min-width:300px;min-height:200px;resize:both;overflow:hidden;z-index:2147482400;display:flex;flex-direction:column;background:var(--bg-elev-1,#171b21);color:var(--text,#e8eaed);border:1px solid var(--border,#3a3f4a);border-radius:12px;box-shadow:0 18px 44px rgba(0,0,0,.55)}'
+        + '.vls363-grande header{display:flex;gap:6px;align-items:center;padding:7px 10px;border-bottom:1px solid var(--border,#333);cursor:move}.vls363-grande header b{flex:1}'
+        + '.vls363-grande pre{flex:1;margin:0;overflow:auto;padding:12px;font:13px/1.6 monospace;white-space:pre-wrap}';
+      document.head.appendChild(st);
+    }
+    const sheet = modal.querySelector('.modal-sheet') || modal;
+    /* cadeado */
+    const tv = modal.querySelector('#lb-trava363');
+    let aberto = false; try { aberto = localStorage.getItem('vls363-cadeado') === 'aberto'; } catch (e) { /* ignora */ }
+    const pintar = () => { sheet.classList.toggle('vls363-trava', !aberto); tv.textContent = aberto ? '🔓' : '🔒'; tv.setAttribute('aria-pressed', aberto ? 'true' : 'false'); tv.title = aberto ? 'Seleção de texto LIGADA nesta janela (clique para travar). A prévia é sempre selecionável.' : 'Seleção de texto TRAVADA nesta janela (clique para liberar). A prévia continua selecionável.'; };
+    tv.onclick = () => { aberto = !aberto; try { localStorage.setItem('vls363-cadeado', aberto ? 'aberto' : 'fechado'); } catch (e) { /* ignora */ } pintar(); };
+    pintar();
+    /* tipos */
+    const bt = modal.querySelector('#lb-tipos363'), pn = modal.querySelector('#lb-tipos363-pn');
+    const cont = new Map(); list.forEach((it) => { const t = tipoDe(it); cont.set(t, (cont.get(t) || 0) + 1); });
+    const tipos = [...cont.keys()].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+    const rotulo = () => { const n = tipos.filter((t) => !foraT.has(t)).length; bt.textContent = '🏷️ Tipos' + (n < tipos.length ? ' (' + n + '/' + tipos.length + ')' : '') + ' ▾'; bt.classList.toggle('active', n < tipos.length); };
+    const desenhar = () => {
+      pn.innerHTML = '<div style="display:flex;gap:4px;margin-bottom:6px"><b style="flex:1">Tipos na lista</b><button type="button" class="btn secondary sm" data-t="todos">Todos</button><button type="button" class="btn secondary sm" data-t="nenhum">Nenhum</button></div>'
+        + (tipos.map((t) => '<label><input type="checkbox" data-tipo="' + Utils.escapeHtml(t) + '"' + (foraT.has(t) ? '' : ' checked') + '> <span style="flex:1">' + Utils.escapeHtml(t) + '</span><span style="opacity:.6">' + cont.get(t) + '</span></label>').join('') || '<div style="opacity:.7">Nenhum tipo cadastrado.</div>');
+    };
+    bt.onclick = (e) => { e.stopPropagation(); const ab = pn.style.display === 'none'; pn.style.display = ab ? '' : 'none'; if (ab) desenhar(); };
+    pn.addEventListener('click', (e) => { e.stopPropagation(); const b = e.target.closest('[data-t]'); if (!b) return; foraT.clear(); if (b.dataset.t === 'nenhum') tipos.forEach((t) => foraT.add(t)); desenhar(); rotulo(); render(); });
+    pn.addEventListener('change', (e) => { const c = e.target.closest('[data-tipo]'); if (!c) return; if (c.checked) foraT.delete(c.dataset.tipo); else foraT.add(c.dataset.tipo); rotulo(); render(); });
+    modal.addEventListener('mousedown', (e) => { if (pn.style.display !== 'none' && !pn.contains(e.target) && e.target !== bt) pn.style.display = 'none'; });
+    rotulo();
+    /* janela grande */
+    modal.querySelector('#lb-grande363').onclick = () => {
+      let g = modal._grande363; if (g && g.isConnected) { g.remove(); modal._grande363 = null; return; }
+      g = document.createElement('div'); g.className = 'vls363-grande';
+      g.innerHTML = '<header><b>👁️ Prévia da lista simples</b><button type="button" class="icon-btn sm" data-g="copiar" title="Copiar todo o texto">📋 Copiar</button><button type="button" class="icon-btn sm" data-g="x" title="Fechar">✕</button></header><pre></pre>';
+      g.querySelector('pre').textContent = pre.textContent; document.body.appendChild(g); modal._grande363 = g;
+      g.addEventListener('mousedown', (e) => e.stopPropagation());
+      g.querySelector('[data-g="x"]').onclick = () => { g.remove(); modal._grande363 = null; };
+      g.querySelector('[data-g="copiar"]').onclick = async () => { const t = g.querySelector('pre').textContent; try { await navigator.clipboard.writeText(t); Utils.toast('📋 Texto copiado.'); } catch (e) { const r = document.createRange(); r.selectNodeContents(g.querySelector('pre')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); Utils.toast('Texto selecionado — Ctrl+C para copiar.'); } };
+      const cab = g.querySelector('header'); cab.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; const r = g.getBoundingClientRect(), ox = e.clientX - r.left, oy = e.clientY - r.top;
+        const mv = (ev) => { g.style.left = Math.max(0, Math.min(innerWidth - 80, ev.clientX - ox)) + 'px'; g.style.top = Math.max(0, Math.min(innerHeight - 40, ev.clientY - oy)) + 'px'; };
+        const up = () => { document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up); }; document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up); });
+      const obs = new MutationObserver(() => { if (!modal.isConnected) { g.remove(); obs.disconnect(); } }); obs.observe(document.body, { childList: true });
     };
   },
 };

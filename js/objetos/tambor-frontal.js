@@ -56,7 +56,9 @@
     P.toro(r + 0.006, 0.022, 0, yc, zf - 0.004, K.borracha ? K.borracha() : K.plastico(0x111827), { seg: 36, segT: 8 });
     const prof = opc.cuba || Math.min(D - 0.12, 0.5);
     P.add(new T.CylinderGeometry(r + 0.004, r + 0.004, 0.07, 32, 1, true), K.borracha ? K.borracha() : K.plastico(0x111827), 0, yc, zf - 0.05, { rx: Math.PI / 2 });
-    P.add(new T.CylinderGeometry(opc.rTambor + 0.03, opc.rTambor + 0.03, prof + 0.02, 32, 1, false), M.cuba(T), 0, yc, zf - 0.09 - prof / 2, { rx: Math.PI / 2 });
+    /* [363ª E] z-fighting no fundo do tambor: o fundo da cuba ficava no MESMO plano do fundo do tambor (zf − 0,1 − prof); agora a cuba vai 2 cm
+       mais para trás */
+    P.add(new T.CylinderGeometry(opc.rTambor + 0.03, opc.rTambor + 0.03, prof + 0.04, 32, 1, false), M.cuba(T), 0, yc, zf - 0.1 - prof / 2, { rx: Math.PI / 2 });
     return { prof };
   }
   /** Porta com aro e vidro convexo — conteúdo no referencial da dobradiça (dx = distância da dobradiça ao centro). Frente +z. */
@@ -89,10 +91,12 @@
     const em = M.espuma(T).clone(); em.map = M.espuma(T).map.clone(); em.map.needsUpdate = true; const esp = new T.Mesh(new T.PlaneGeometry(1, prof * 0.92), em);   /* material próprio: opacidade e deslocamento por máquina */ esp.rotation.x = -Math.PI / 2; esp.renderOrder = 3; esp.visible = false; esp.scale.x = 0.01; agua.add(esp);   /* [360ª] começa escondida e estreita: antes, até o 1º quadro de animação, era um plano de 1 m de largura saindo pelos lados da máquina */
     /* roupas: peças amassadas (esferas achatadas e "panos") */
     const roupas = []; const nR = opc.secadora ? 5 : 6;
-    for (let i = 0; i < nR; i++) { const cor = CORES[(i + (opc.semente || 0)) % CORES.length], m = mat(T, 'roupa' + cor, () => new T.MeshStandardMaterial({ color: cor, roughness: 0.95 })); const geo = i % 2 ? new T.SphereGeometry(0.07, 10, 7) : new T.BoxGeometry(0.16, 0.05, 0.12); const ms = new T.Mesh(geo, m); ms.scale.set(1, i % 2 ? 0.55 : 1, 1); centro.add(ms);
+    for (let i = 0; i < nR; i++) { const cor = CORES[(((i + (opc.semente || 0)) % CORES.length) + CORES.length) % CORES.length] /* [378ª] semente negativa (loja à esquerda da origem) dava cor indefinida */, m = mat(T, 'roupa' + cor, () => new T.MeshStandardMaterial({ color: cor, roughness: 0.95 })); const geo = i % 2 ? new T.SphereGeometry(0.07, 10, 7) : new T.BoxGeometry(0.16, 0.05, 0.12); const ms = new T.Mesh(geo, m); ms.scale.set(1, i % 2 ? 0.55 : 1, 1); centro.add(ms);
       roupas.push({ ms, fi: (i - nR / 2) * 0.22, rad: r - 0.07, z: -prof / 2 + 0.08 + (i / nR) * (prof - 0.16), cai: 0, lim: 1.35 + (i % 3) * 0.25, gir: Math.random() * TAU }); }
     const calor = new T.Mesh(new T.CircleGeometry(r * 0.9, 24), M.calor(T).clone()); calor.position.z = -prof / 2 + 0.01; centro.add(calor);
     g.traverse((x) => { if (x.isMesh) { x.castShadow = false; x.receiveShadow = false; } });
+    /* [378ª] "partes voando": até o primeiro quadro as roupas ficavam todas juntas no CENTRO do tambor (no ar); nascem no fundo dele */
+    roupas.forEach((p) => { p.ms.position.set(Math.sin(p.fi) * p.rad, Math.max(-r + 0.05, -Math.cos(p.fi) * p.rad), p.z); p.ms.rotation.z = p.fi; });
     return { g, centro, tambor, agua, am, esp, roupas, calor, r: r - 0.006, prof: prof * 0.96, T, nivel: 0, k: 0, t: 0, w: 0 };
   }
   /** Avança um quadro. o: { w (rad/s do tambor; usado nas roupas e na água), rot (ângulo absoluto opcional), nivel (0..0,45 do diâmetro), espuma 0..1, secar } */

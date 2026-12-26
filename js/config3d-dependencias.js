@@ -30,7 +30,7 @@
     /* Raycasting / silhueta */
     { ids: ['mc-raycast-style', 'mc-raycast-precision'], se: (v) => v.on('mc-raycast-on') === false && 'depende de "Mostrar destaque do raycasting"' },
     { ids: ['mc-sil-cores285', 'mc-sil-trac285', 'mc-sil-esp285', 'mc-sil-pulsar287'], se: (v) => (v.on('mc-raycast-on') === false && 'depende de "Mostrar destaque do raycasting"') || (v.val('mc-raycast-style') !== 'silhueta' && 'só com o estilo "Silhueta pontilhada"') },
-    { ids: ['mc-sil-cor288-comum', 'mc-sil-cor288-coletavel', 'mc-sil-cor288-danificado'], se: (v) => (v.on('mc-raycast-on') === false && 'depende de "Mostrar destaque do raycasting"') || (v.val('mc-raycast-style') !== 'silhueta' && 'só com o estilo "Silhueta pontilhada"') || (v.on('mc-sil-cores285') === false && 'depende de "Silhueta: cor pelo estado do objeto"') },
+    { ids: ['mc-sil-cor288-comum', 'mc-sil-cor288-coletavel', 'mc-sil-cor288-danificado', 'mc-sil-cor288-padrao'], se: (v) => (v.on('mc-raycast-on') === false && 'depende de "Mostrar destaque do raycasting"') || (v.val('mc-raycast-style') !== 'silhueta' && 'só com o estilo "Silhueta pontilhada"') || (v.on('mc-sil-cores285') === false && 'depende de "Silhueta: cor pelo estado do objeto"') },
     /* Desempenho 3D */
     { ids: ['mc-res-custom3d-w', 'mc-res-custom3d-h', 'mc-res-custom3d-fit'], se: (v) => v.val('mc-res-mode') !== 'custom' && 'só com "Resolução de renderização" = personalizada' },
     /* [337ª] "o campo 'Distância de renderização' não consegue ser alterado ('só com a distância personalizada')". As regras do campo personalizado da distância
@@ -42,10 +42,17 @@
     { ids: ['mc-limite-frame-valor'], se: (v) => v.on('mc-limite-frame-ativo') === false && 'depende de "Limitar objetos renderizados por quadro"' },
     { ids: ['mc-objeto-chunk-tam', 'mc-modo-vis', 'mc-chunks-ativos', 'mc-chunk3d', 'mc-precarga290-on'], se: (v) => v.val('mc-objeto-render-modo') !== 'chunk' && 'só com o corte "Por setor/chunk"' },
     { ids: ['mc-raio-chunks', 'mc-raio-grande', 'mc-raio-cabos'], se: (v) => (v.val('mc-objeto-render-modo') !== 'chunk' && 'só com o corte "Por setor/chunk"') || (v.on('mc-chunks-ativos') === false && 'depende de "Só os chunks ativos com tudo"') },
+    /* [378ª] cabos no 3D (js/cabos-simples-378.js) */
+    { ids: ['mc-raio-cabos'], se: (v) => ['fita', 'traco'].indexOf(v.val('mc-cabos378-aspecto')) >= 0 && 'só com o desenho detalhado dos cabos (seção "Cabos no 3D"): no simples eles somem sozinhos quando ficariam mais finos que 1/10 de pixel' },
+    { ids: ['mc-cabos378-plugues'], se: (v) => ['traco', 'tubo'].indexOf(v.val('mc-cabos378-aspecto')) >= 0 && 'só no desenho em fita' },
+    { ids: ['mc-cabos378-embutidos'], se: (v) => v.val('mc-cabos378-aspecto') === 'tubo' && 'só nos desenhos simples' },
+    { ids: ['mc-orbes378-mira', 'mc-orbes378-portas', 'mc-orbes378-grudar', 'mc-orbes378-tam', 'mc-orbes378-alcance'], se: (v) => !v.on('mc-orbes378-ligado') && 'só com os orbs no cabo selecionado ligados' },
+    { ids: ['mc-cabos378-selecionado'], se: (v) => v.val('mc-cabos378-aspecto') === 'tubo' && 'no desenho detalhado todos os cabos já aparecem inteiros' },
     { ids: ['mc-chunk-alt'], se: (v) => (v.val('mc-objeto-render-modo') !== 'chunk' && 'só com o corte "Por setor/chunk"') || (v.on('mc-chunk3d') === false && 'depende de "Blocos em 3D"') },
     { ids: ['mc-precarga290-raio', 'mc-precarga290-margem', 'mc-precarga290-atraso', 'mc-precarga290-trocas', 'mc-precarga290-gpu'], se: (v) => (v.val('mc-objeto-render-modo') !== 'chunk' && 'só com o corte "Por setor/chunk"') || (v.on('mc-precarga290-on') === false && 'depende de "Pré-carregar setores"') },
     { ids: ['mc-hlod-cel'], se: (v) => v.on('mc-hlodRaiz') === false && 'depende de "Ao longe, paredes, portas, janelas e objetos grandes fundidos" (HLOD)' },
     { ids: ['mc-raio-logica', 'mc-orc-logica'], se: (v) => v.on('mc-logica-chunks') === false && 'depende de "Lógica só nos chunks ativos"' },
+    { ids: ['mc-carga-perto375', 'mc-carga-perto375-m'], se: (v) => v.on('mc-carga') === false && 'depende de "Carregar só até a distância de corte"' },
     { ids: ['mc-descarga'], se: (v) => v.on('mc-carga') === false && 'depende de "Carregar só até a distância de corte"' },
     { ids: ['mc-jardinagem-dia'], se: (v) => v.val('mc-jardinagem-nivel') === 'desligado' && 'a jardinagem está desligada' },
     { ids: ['mc-montagem-intervalo'], se: (v) => v.on('mc-montagem-periodica') === false && 'depende de "Periodicamente"' },

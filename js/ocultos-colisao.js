@@ -18,9 +18,12 @@
   const modo = () => { try { return ((window.MapConfig && MapConfig._cache) || {}).ocultosColisao331 === 'manter' ? 'manter' : 'remover'; } catch (e) { return 'remover'; } };
   const cache = new WeakMap();   /* map → { sig, ocultas: Set<layerId> } */
   function camadasOcultas(map) {
+    /* [363ª] chamada milhares de vezes por quadro (cada teste de colisão) e varria todas as camadas (433 no IF-mapa) para montar a assinatura:
+       ~0,4 s de CPU a cada 15 s andando. Agora a assinatura é refeita no máximo a cada 150 ms (esconder uma camada vale em até 0,15 s). */
+    const c0 = cache.get(map), ag = performance.now(); if (c0 && ag - (c0.t || 0) < 150) return c0.ocultas;
     const ls = (map && map.layers) || []; let sig = ls.length + ':'; for (let i = 0; i < ls.length; i++) if (ls[i] && ls[i].visivel === false) sig += ls[i].id + ',';
-    let c = cache.get(map); if (c && c.sig === sig) return c.ocultas;
-    const set = new Set(); ls.forEach((l) => { if (l && l.visivel === false) set.add(l.id); }); cache.set(map, { sig, ocultas: set }); return set;
+    let c = cache.get(map); if (c && c.sig === sig) { c.t = ag; return c.ocultas; }
+    const set = new Set(); ls.forEach((l) => { if (l && l.visivel === false) set.add(l.id); }); cache.set(map, { sig, ocultas: set, t: ag }); return set;
   }
   function oculto(el, map) {
     if (!el) return false; if (el.visibility === false || el.visivel === false) return true;

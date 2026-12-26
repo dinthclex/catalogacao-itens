@@ -384,7 +384,9 @@
     // rótulo branco (sem marca), válvula, alavanca, manômetro (PQS/água), mangueira
     P.add(new T.CylinderGeometry(R * 1.004, R * 1.004, hCil * 0.32, 28, 1, true, -0.9, 1.8), K.textura('rot_ext', (g, w, h) => { g.fillStyle = '#f4f4f0'; g.fillRect(0, 0, w, h); g.fillStyle = '#c41e1e'; g.fillRect(0, 0, w, 18); g.fillStyle = '#222'; g.font = 'bold 22px sans-serif'; g.fillText(s.rotulo, 10, 52); g.font = '14px sans-serif'; g.fillText('CLASSE ' + s.classe, 10, 78); }, 200, 100), 0, y0 + hCil * 0.55, z);
     P.cil(0.018, 0.022, 0.05, 0, y0 + hCil + 0.025, z, K.cromo(), { seg: 14 });
-    P.caixa(0.11, 0.012, 0.025, 0.03, y0 + hCil + 0.06, z, K.plastico(0x1d1d1d), { rz: 0.15 }); P.caixa(0.1, 0.012, 0.025, 0.03, y0 + hCil + 0.035, z, K.cromo(), { rz: -0.05 });
+    P.sub(-0.02, y0 + hCil + 0.053, z, { parte: 'f378:gatilho' }, (Q) => Q.caixa(0.11, 0.012, 0.025, 0.05, 0.007, 0, K.plastico(0x1d1d1d), { rz: 0.15 }));   /* [378ª] gatilho: E descarrega */
+    if (s.co2) P.sub(R + 0.03, y0 + hCil * 0.4 - 0.2, z + 0.02, { parte: 'f378:bico', rx: 0.95 }, () => {}); else P.sub(R + 0.025, y0 + hCil * 0.35, z + 0.01, { parte: 'f378:bico', rx: 0.35 }, () => {});
+    P.caixa(0.1, 0.012, 0.025, 0.03, y0 + hCil + 0.035, z, K.cromo(), { rz: -0.05 });
     if (!s.co2) { P.cilDeitado(0.02, 0.012, 'z', -0.03, y0 + hCil + 0.04, z + 0.012, K.cromo()); P.cilDeitado(0.016, 0.003, 'z', -0.03, y0 + hCil + 0.04, z + 0.019, K.papel(0xffffff)); }
     if (s.co2) { P.tubo([[0.02, y0 + hCil + 0.03, z], [0.07, y0 + hCil - 0.05, z + 0.03], [R + 0.03, y0 + hCil * 0.4, z + 0.02]], 0.01, K.borracha(), { curvo: true }); P.cil(0.03, 0.06, 0.2, R + 0.03, y0 + hCil * 0.4 - 0.1, z + 0.02, K.plastico(0x1d1d1d)); }
     else P.tubo([[0.02, y0 + hCil + 0.03, z], [R + 0.02, y0 + hCil - 0.08, z + 0.01], [R + 0.025, y0 + hCil * 0.35, z + 0.01]], 0.007, K.borracha(), { curvo: true });
@@ -409,13 +411,18 @@
     const verde = K.planta(s.verde || 0x2f7d32), verde2 = K.planta(s.verde2 || 0x3f9142);
     let seed = s.seed || 5; const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
     if (s.tipo === 'ficus') {
-      P.cil(0.02, 0.03, H * 0.55, 0, hv + H * 0.27, 0, K.madeira(0x5a3b22));
-      const yc = hv + (H - hv) * 0.62, rc = Math.min(R * 1.1, (H - hv) * 0.4); for (let k = 0; k < 4; k++) { const a = k * 1.7; P.tubo([[0, hv + H * 0.4, 0], [Math.cos(a) * rc * 0.5, yc + (k - 1.5) * 0.08, Math.sin(a) * rc * 0.5]], 0.008, K.madeira(0x5a3b22)); }
-      for (let i = 0; i < 120; i++) { const a = rnd() * TAU, u = rnd() * 2 - 1, r = rc * Math.cbrt(0.35 + rnd() * 0.65), sr = Math.sqrt(1 - u * u); folha(P, K, Math.cos(a) * sr * r, yc + u * r * 0.9, Math.sin(a) * sr * r, 0.11, 0.055, a + Math.PI / 2 * (rnd() - 0.5), 0.3 + rnd() * 0.9, i % 2 ? verde : verde2); }   /* copa arredondada */
+      /* [378ª] tronco plantado na terra (parava 2 cm acima) e 15 galhos que saem dele; as folhas nascem nos galhos — antes eram 120 folhas espalhadas no ar */
+      const mad = K.madeira(0x5a3b22), yT = hv - 0.045, lT = H * 0.545 + 0.045; P.cil(0.014, 0.03, lT, 0, yT + lT / 2, 0, mad, { seg: 10 });
+      const yc = hv + (H - hv) * 0.62, rc = Math.min(R * 1.1, (H - hv) * 0.4), nG = 15;
+      for (let k = 0; k < nG; k++) {
+        const u = 1 - 2 * (k + 0.5) / nG, a = k * 2.4, sr = Math.sqrt(1 - u * u), r = rc * (0.8 + rnd() * 0.2), E = [Math.cos(a) * sr * r, yc + u * r * 0.95, Math.sin(a) * sr * r], y0 = Math.min(hv + H * 0.54, Math.max(hv + H * 0.28, E[1] - 0.12)), M = [E[0] * 0.45, y0 + (E[1] - y0) * 0.35, E[2] * 0.45], pt = (t) => [0, 1, 2].map((q) => { const A = q === 1 ? y0 : 0; return (1 - t) * (1 - t) * A + 2 * t * (1 - t) * M[q] + t * t * E[q]; });
+        P.tubo([pt(0), pt(0.5), pt(1)], 0.004, mad, { seg: 4 });
+        for (let i = 0; i < 8; i++) { const p = pt(0.42 + i * 0.083); folha(P, K, p[0], p[1], p[2], 0.11, 0.055, a + (i % 2 ? 1 : -1) * (0.5 + rnd() * 0.9) + Math.PI / 2 - 0, 0.2 + rnd() * 0.8, i % 2 ? verde : verde2); }
+      }
     } else if (s.tipo === 'palmeira') {
-      for (let k = 0; k < 6; k++) { const a = k * TAU / 6 + rnd() * 0.4, hh = H * (0.55 + rnd() * 0.3); P.tubo([[0, hv, 0], [Math.cos(a) * R * 0.25, hv + hh * 0.6, Math.sin(a) * R * 0.25], [Math.cos(a) * R * 0.9, hv + hh, Math.sin(a) * R * 0.9]], 0.006, K.planta(0x6b8e23), { curvo: true }); for (let j = 1; j < 9; j++) { const t = j / 9, px = Math.cos(a) * R * (0.25 + t * 0.6), py = hv + hh * (0.55 + t * 0.4), pz = Math.sin(a) * R * (0.25 + t * 0.6); [-1, 1].forEach((sd) => folha(P, K, px, py, pz, 0.22 * (1 - t * 0.5), 0.025, a + sd * 1.2, 0.6, j % 2 ? verde : verde2)); } }
+      for (let k = 0; k < 6; k++) { const a = k * TAU / 6 + rnd() * 0.4, hh = H * (0.55 + rnd() * 0.3); const V = [[0, hv - 0.04, 0], [Math.cos(a) * R * 0.25, hv + hh * 0.6, Math.sin(a) * R * 0.25], [Math.cos(a) * R * 0.9, hv + hh, Math.sin(a) * R * 0.9]], cv = new P.T.CatmullRomCurve3(V.map((q) => new P.T.Vector3(q[0], q[1], q[2]))); P.tubo(V, 0.006, K.planta(0x6b8e23), { curvo: true }); for (let j = 1; j < 9; j++) { const t = j / 9, pp = cv.getPoint(0.5 + t * 0.49), px = pp.x, py = pp.y, pz = pp.z;   /* [378ª] a folha nasce na haste */ [-1, 1].forEach((sd) => folha(P, K, px, py, pz, 0.22 * (1 - t * 0.5), 0.025, a + sd * 1.2, 0.6, j % 2 ? verde : verde2)); } }
     } else if (s.tipo === 'espada') {
-      for (let k = 0; k < 11; k++) { const a = rnd() * TAU, r = rnd() * R * 0.5, hh = (H - hv) * (0.55 + rnd() * 0.45), g = new P.T.ConeGeometry(0.03, hh, 4); g.scale(1, 1, 0.2); P.add(g, k % 2 ? verde : K.planta(0x556b2f), Math.cos(a) * r, hv + hh / 2, Math.sin(a) * r, { ry: a, rz: (rnd() - 0.5) * 0.15 }); }
+      for (let k = 0; k < 11; k++) { const a = rnd() * TAU, r = rnd() * R * 0.5, hh = (H - hv) * (0.55 + rnd() * 0.45), g = new P.T.ConeGeometry(0.03, hh, 4); g.scale(1, 1, 0.2); P.add(g, k % 2 ? verde : K.planta(0x556b2f), Math.cos(a) * r, hv - 0.035 + hh / 2, Math.sin(a) * r, { ry: a, rz: (rnd() - 0.5) * 0.15 }); }
     } else {   /* suculenta / folhagem baixa */
       /* [358ª] "ajeite o desenho da planta de modo que não cruze o vaso. Atualmente, a planta salta pela lateral do vaso em vez de por cima." —
          o giro da folha era um Euler XYZ (rx aplicado depois do ry, no eixo X do mundo): as folhas viradas para −z inclinavam para BAIXO e
@@ -423,7 +430,7 @@
          dentro da boca do vaso e sobe por cima da borda; as de baixo, mais compridas, abrem mais (roseta). */
       const rb = R * 0.9 * s.vaso;
       for (let i = 0; i < 18; i++) { const a = i * 2.4, t = i / 18, comp = 0.035 + 0.035 * (1 - t), sobe = 0.35 + t * 0.85, g = new P.T.SphereGeometry(0.5, 8, 4); g.scale(0.026, 0.01, comp); g.translate(0, 0, comp / 2); g.rotateX(-sobe); g.rotateY(a);
-        const r0 = Math.min(rb * 0.45, 0.004 + (1 - t) * rb * 0.35); P.add(g, i % 2 ? K.planta(0x7fb069) : K.planta(0x5f9a4c), Math.sin(a) * r0, hv - 0.004 + t * 0.03, Math.cos(a) * r0); }
+        const r0 = Math.min(0.0065, 0.003 + (1 - t) * rb * 0.3); if (!i) P.cil(0.006, 0.013, 0.062, 0, hv + 0.003, 0, K.planta(0x5f9a4c), { seg: 8 });   /* [378ª] caule: as folhas da roseta saem dele */ P.add(g, i % 2 ? K.planta(0x7fb069) : K.planta(0x5f9a4c), Math.sin(a) * r0, hv - 0.004 + t * 0.03, Math.cos(a) * r0); }
     }
   }
   registrar('planta', { padrao: 'ficus', modelos: {
@@ -436,12 +443,17 @@
   // ─────────────────────────── CAIXAS DE SOM ───────────────────────────
   function caixaSom(P, c, s) {
     const { K, W, H, D, cor } = c, corpo = s.madeira ? K.madeira(cor || 0x3a2a1e) : K.plastico(cor || 0x17181b, 0.5), tela = K.textura('tela_som', (g, w, h) => { g.fillStyle = '#121214'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 3) { g.fillStyle = y % 6 ? '#1a1a1d' : '#0c0c0e'; g.fillRect(0, y, w, 1); } }, 64, 64, { roughness: 0.95 });
-    if (s.bluetooth) { P.cilDeitado(H / 2, W, 'x', 0, H / 2, 0, tela); [-1, 1].forEach((sx) => P.cilDeitado(H / 2 + 0.002, 0.012, 'x', sx * (W / 2 - 0.006), H / 2, 0, K.borracha(cor || 0x1e3a5f))); P.caixa(W * 0.5, 0.008, 0.02, 0, H - 0.002, 0, K.borracha(0x2b2d31), { r: 0.004 }); return; }
-    P.caixa(W, H, D, 0, H / 2, 0, corpo, { r: 0.008, tinta: !s.madeira });
-    const zf = D / 2 + 0.001, alto = (y, r) => { P.cilDeitado(r * 1.15, 0.006, 'z', 0, y, zf, K.plastico(0x0e0e10)); P.torno([[r, 0], [r * 0.45, -0.02], [0.012, -0.025], [0, -0.025]], 0, y, zf + 0.003, K.plastico(0x1a1a1c, 0.8), { rx: -Math.PI / 2 }); P.esfera(r * 0.25, 0, y, zf - 0.01, K.plastico(0x2b2b2e, 0.3), { sz: 0.5 }); };
-    if (s.torre) { alto(H * 0.18, W * 0.3); alto(H * 0.42, W * 0.3); alto(H * 0.84, W * 0.12); P.cilDeitado(0.02, 0.02, 'z', 0, H * 0.06, zf, K.plastico(0x050505)); P.caixa(W + 0.04, 0.02, D + 0.04, 0, 0.01, 0, K.metal(0x2a2b2e)); }
-    else { alto(H * 0.33, W * 0.36); alto(H * 0.78, W * 0.12); P.cilDeitado(0.012, 0.02, 'z', 0, H * 0.08, zf, K.plastico(0x050505)); }
-    if (s.ativa) { P.cilDeitado(0.01, 0.01, 'z', W * 0.32, H * 0.08, zf + 0.004, K.metal(0xc0c4c8, 0.3)); P.cilDeitado(0.002, 0.002, 'z', -W * 0.32, H * 0.08, zf + 0.002, K.led(0x3b82f6)); }
+    if (s.bluetooth) { P.cilDeitado(H / 2 - 0.002, W - 0.006, 'x', 0, H / 2, 0, tela); [-1, 1].forEach((sx) => P.cilDeitado(H / 2, 0.012, 'x', sx * (W / 2 - 0.006), H / 2, 0, K.borracha(cor || 0x1e3a5f))); P.caixa(W * 0.5, 0.008, 0.02, 0, H - 0.002, 0, K.borracha(0x2b2d31), { r: 0.004 }); return; }
+    /* [378ª] "faces invisíveis, partes voando, partes incoerentes": os cones saíam PARA FORA e a calota do meio ficava escondida dentro da caixa
+       maciça. Agora a frente é uma chapa com os furos dos alto-falantes; o cone é fundo, com a borda de borracha e a calota no meio. */
+    const prof = Math.min(0.03, D * 0.2), falantes = s.torre ? [[H * 0.18, W * 0.3], [H * 0.42, W * 0.3], [H * 0.84, W * 0.12]] : [[H * 0.33, W * 0.36], [H * 0.78, W * 0.12]], zf = D / 2 + 0.001;
+    P.caixa(W, H, D - prof, 0, H / 2, -prof / 2, corpo, { r: 0.004, tinta: !s.madeira });
+    { const T = P.T, sh = new T.Shape(), a = W / 2 - 0.001; sh.moveTo(-a, 0.001); sh.lineTo(a, 0.001); sh.lineTo(a, H - 0.001); sh.lineTo(-a, H - 0.001); sh.closePath(); falantes.forEach(([y, r]) => { const f = new T.Path(); f.absarc(0, y, r, 0, Math.PI * 2, true); sh.holes.push(f); }); P.extrudar(sh, prof, 0, 0, D / 2 - prof / 2, corpo, { curva: 14, tinta: !s.madeira }); }
+    const pf = Math.min(prof * 0.8, W * 0.12), alto = (y, r) => { const pp = Math.min(pf, r * 0.55); P.torno([[r * 1.12, 0.0035], [r * 1.12, 0], [r * 0.98, -0.001], [r * 0.9, 0.0015], [r * 0.82, -0.002]], 0, y, zf, K.plastico(0x1a1a1c, 0.8), { rx: Math.PI / 2, seg: 28 }); P.sub(0, y, zf, { parte: r > W * 0.2 ? 'f378:cone' : 'f378:agudo' }, (Pc) => { const P = Pc; P.torno([[r * 0.82, -0.002], [r * 0.3, -pp], [0, -pp]], 0, 0, 0, K.plastico(0x1a1a1c, 0.8), { rx: Math.PI / 2, seg: 28 }); P.esfera(r * 0.34, 0, 0, -pp, K.plastico(0x2b2b2e, 0.3), { sz: 0.45, seg: 14, segV: 8 }); }); };
+    falantes.forEach(([y, r]) => alto(y, r));
+    if (s.torre) { P.cilDeitado(0.02, 0.02, 'z', 0, H * 0.06, zf, K.plastico(0x050505)); P.caixa(W + 0.04, 0.02, D + 0.04, 0, 0.01, 0, K.metal(0x2a2b2e)); }
+    else P.cilDeitado(0.012, 0.02, 'z', 0, H * 0.08, zf, K.plastico(0x050505));
+    if (s.ativa) { P.cilDeitado(0.01, 0.01, 'z', W * 0.32, H * 0.08, zf + 0.004, K.metal(0xc0c4c8, 0.3)); P.cilDeitado(0.002, 0.003, 'z', -W * 0.32, H * 0.08, D / 2 + 0.0002, K.led(0x3b82f6)); }
   }
   registrar('caixa-som', { padrao: 'bookshelf', modelos: {
     bookshelf: { rotulo: 'Caixa de som de estante (2 vias) — 18 × 22 × 30 cm', w: 0.18, d: 0.22, h: 0.3, build: (P, c) => caixaSom(P, c, { madeira: true }) },
@@ -455,7 +467,8 @@
     const { K, W, H, D, cor, T } = c;
     if (s.papelao) {
       const pap = K.textura('papelao', (g, w, h) => { g.fillStyle = '#b8895a'; g.fillRect(0, 0, w, h); for (let i = 0; i < 900; i++) { g.fillStyle = 'rgba(90,60,30,0.08)'; g.fillRect(Math.random() * w, Math.random() * h, 3, 1); } g.strokeStyle = 'rgba(60,40,20,0.35)'; g.strokeRect(w * 0.3, h * 0.35, w * 0.4, h * 0.25); g.fillStyle = 'rgba(40,30,20,0.6)'; g.font = 'bold 16px sans-serif'; g.fillText('⬆ ESTE LADO PARA CIMA', 12, 24); }, 256, 256, { roughness: 0.92 });
-      P.caixa(W, H, D, 0, H / 2, 0, pap); P.caixa(W + 0.002, 0.002, 0.05, 0, H + 0.001, 0, K.textura('fita', (g, w, h) => { g.fillStyle = 'rgba(210,180,120,0.9)'; g.fillRect(0, 0, w, h); }, 8, 8, { roughness: 0.3 })); P.caixa(0.05, H * 0.35, D + 0.002, 0, H - H * 0.175, 0, K.textura('fita', () => {}, 8, 8)); return;
+      const fita = K.textura('fita', (g, w, h) => { g.fillStyle = 'rgba(210,180,120,0.9)'; g.fillRect(0, 0, w, h); }, 8, 8, { roughness: 0.3 }); P.caixa(W, H - 0.0015, D, 0, (H - 0.0015) / 2, 0, pap);
+      P.caixa(W + 0.003, 0.0015, 0.05, 0, H - 0.00075, 0, fita); [-1, 1].forEach((sx) => P.caixa(0.0015, 0.07, 0.05, sx * (W / 2 + 0.00075), H - 0.0365, 0, fita)); return;   /* [378ª] a fita fecha a emenda de cima e desce 7 cm nas duas pontas (a segunda tira ficava no mesmo plano da tampa) */
     }
     if (s.caixote) { const mad = K.madeira(cor || 0xc8a070); for (let i = 0; i < 3; i++) { const y = 0.02 + i * (H - 0.04) / 2.6; [-1, 1].forEach((sz) => P.caixa(W, (H - 0.04) / 3.4, 0.015, 0, y + (H - 0.04) / 6.8, sz * (D / 2 - 0.0075), mad, { tinta: true })); [-1, 1].forEach((sx) => P.caixa(0.015, (H - 0.04) / 3.4, D, sx * (W / 2 - 0.0075), y + (H - 0.04) / 6.8, 0, mad, { tinta: true })); } [-1, 1].forEach((sx) => [-1, 1].forEach((sz) => P.caixa(0.04, H, 0.04, sx * (W / 2 - 0.035), H / 2, sz * (D / 2 - 0.035), mad))); P.caixa(W - 0.03, 0.012, D - 0.03, 0, 0.006, 0, mad); return; }
     if (s.organizadora) { const pl = K.plastico(cor || 0xe8eef2, 0.3); P.add(new T.BoxGeometry(W * 0.94, H - 0.04, D * 0.92), K.vidro(0xdfe9ee, 0.55), 0, (H - 0.04) / 2, 0, { solta: true }); P.caixa(W, 0.04, D, 0, H - 0.02, 0, pl, { r: 0.02, tinta: true }); [-1, 1].forEach((sx) => P.caixa(0.03, 0.03, 0.12, sx * (W / 2 + 0.005), H - 0.04, 0, K.plastico(0x1e88e5, 0.4), { r: 0.008 })); P.caixa(W * 0.8, H * 0.5, D * 0.75, 0, H * 0.27, 0, K.tecido(0x6a7b8c)); return; }

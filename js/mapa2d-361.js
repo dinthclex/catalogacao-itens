@@ -79,7 +79,7 @@
         + ck('gradeAltoContraste361', 'Grade em alto contraste', 'Pontos e linhas da grade com contorno escuro e miolo claro — aparecem sobre fundo claro (foto, câmera ortográfica, imagem de referência) e escuro.', false)
         + ck('rodapeSemSalto361', 'Rodapé sem salto', 'Quando o rodapé da grade ganha ou perde uma linha, o desenho do mapa não se mexe (a vista se ajusta).', true)
         + ck('moverSelDestaque361', 'Destacar os selecionados no "Mover selecionados"', 'Com a ferramenta ✋ Mover selecionados, o que está selecionado ganha um contorno ciano.', true)
-        + ck('camadasEscavacoes361', 'Controle das escavações e blocos na janela Camadas', 'Uma linha "⛏️ Escavações e blocos" no topo da lista de camadas: mostrar/ocultar e a opacidade, sem abrir as configurações.', true);
+        + ck('camadasEscavacoes361', 'Controle das escavações e blocos na janela Camadas', 'Uma linha "⛏️ Escavações e blocos" no topo da lista de camadas: mostrar/ocultar e a opacidade, sem abrir as configurações. Padrão: desligada.', false);
       d.addEventListener('change', (e) => { const k = e.target.dataset.c361; if (k) { setCfg({ [k]: e.target.checked }); redesenhar(); } });
       ref.parentNode.insertBefore(d, ref.nextSibling);
     }

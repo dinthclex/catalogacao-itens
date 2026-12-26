@@ -42,28 +42,38 @@
       P.cilDeitado(0.07, 0.08, 'x', W * 0.43, yE, 0, K.metal(0x111827, 0.4), { seg: 12 });   /* encoder */
       P.caixa(0.14, 0.12, 0.12, W * 0.22, yE + r + 0.06, 0, K.pintado(0x111827));   /* caixa de ligação */
     }
-    [-1, 1].forEach((k) => { P.caixa(0.05, r * 1.4, 0.16, -W * 0.02, yE, k * (r * 0.75), K.pintado(0xb91c1c)); });   /* freio: 2 sapatas (vermelho) */
+    /* [378ª] freio de sapatas de verdade: tambor no eixo entre a polia e o motor, 2 sapatas encostadas nele, braços apoiados na base e a mola em cima */
+    P.cilDeitado(0.045, W * 0.34, 'x', -W * 0.1, yE, 0, K.metal(0x9ca3af, 0.3), { seg: 14 }); P.cilDeitado(r * 0.72, 0.09, 'x', -W * 0.045, yE, 0, K.metal(0x7c838b, 0.35), { seg: 28 });
+    [-1, 1].forEach((k) => { P.caixa(0.07, r * 0.8, 0.05, -W * 0.045, yE, k * (r * 0.72 + 0.02), K.pintado(0xb91c1c)); P.caixa(0.05, yE + r * 0.85 - 0.2, 0.05, -W * 0.045, (yE + r * 0.85 + 0.2) / 2, k * (r * 0.72 + 0.065), K.pintado(0xb91c1c)); });
+    P.cilDeitado(0.014, r * 1.44 + 0.2, 'z', -W * 0.045, yE + r * 0.8, 0, K.metal(0xb9bec4, 0.3), { seg: 10 });
     P.caixa(0.08, yE - 0.2, 0.3, -W * 0.36, (yE + 0.2) / 2, 0, aco);   /* mancal do lado da polia */
     /* POLIA DE TRAÇÃO (gira): sub-grupo com raio r e 5 gornes */
-    P.sub(-W * 0.24, yE, 0, { parte: 'polia' }, (Q) => {
+    P.sub(-W * 0.24, yE, 0, { parte: 'polia' }, (Q0) => Q0.sub(0, 0, 0, { parte: 'f378:polia' }, (Q) => {   /* [378ª] 'polia' é do controlador do prédio; a de dentro gira pelo E (casa de máquinas sem prédio) */
       Q.cilDeitado(r, 0.2, 'x', 0, 0, 0, Q.K.metal(0x6b7280, 0.3), { seg: 28 });
       for (let i = 0; i < 5; i++) Q.toro(r * 0.985, 0.006, -0.08 + i * 0.04, 0, 0, Q.K.metal(0x2b2f35, 0.5), { ry: Math.PI / 2, seg: 28, segT: 4 });
       for (let i = 0; i < 6; i++) Q.caixa(0.21, 0.03, r * 0.5, 0, Math.cos(i * TAU / 6) * r * 0.55, Math.sin(i * TAU / 6) * r * 0.55, Q.K.metal(0x9ca3af, 0.3), { rx: i * TAU / 6 });   /* raios (para ver o giro) */
-    });
+    }));
     /* cabos de aço: descem da polia pelo furo da laje (lado da cabine na frente, contrapeso atrás) */
     for (let i = 0; i < 5; i++) { const x = -W * 0.24 - 0.08 + i * 0.04; P.cil(0.005, 0.005, yE + 0.6, x, (yE - 0.6) / 2, r, cabo, { seg: 5 }); P.cil(0.005, 0.005, yE + 0.6, x, (yE - 0.6) / 2, -r, cabo, { seg: 5 }); }
-    P.caixa(0.18, 0.06, 0.004, W * 0.22, yE - r * 0.2, r * 1.06, K.textura('maq_placa', (g, w, h) => { g.fillStyle = '#e5e7eb'; g.fillRect(0, 0, w, h); g.fillStyle = '#111'; g.font = 'bold 18px monospace'; g.fillText('GEARLESS 1000 kg', 6, 26); g.font = '14px monospace'; g.fillText('2,5 m/s  380 V  22 kW', 6, 50); }, 256, 64));
+    P.caixa(0.18, 0.06, 0.004, W * 0.22, s.redutor ? 0.42 : yE - r * 0.2, s.redutor ? 0.201 : r * 1.06, K.textura(s.redutor ? 'maq_placa_red' : 'maq_placa', (g, w, h) => { g.fillStyle = '#e5e7eb'; g.fillRect(0, 0, w, h); g.fillStyle = '#111'; g.font = 'bold 18px monospace'; g.fillText(s.redutor ? 'REDUTOR 1000 kg' : 'GEARLESS 1000 kg', 6, 26); g.font = '14px monospace'; g.fillText('2,5 m/s  380 V  22 kW', 6, 50); }, 256, 64));
   }
   // ─────────────────────────── QUADRO DE COMANDO ───────────────────────────
   /** Armário de chapa com porta frontal: inversor de frequência (VVVF), placa de comando, contatores; visor de 7 segmentos com o andar e o
    *  sentido (atualizado pelo controlador do prédio — ver od-arranha-ceu.js, gancho dos elevadores). */
   function quadroComando(P, c) {
     const { K, W, H, D } = c, ch = K.pintado(0xd6d9dd);
-    P.caixa(W, H, D, 0, H / 2, 0, ch, { tinta: true, r: 0.01 });
-    P.caixa(W * 0.96, H * 0.96, 0.01, 0, H / 2, D / 2 + 0.005, K.pintado(0xc9cdd2));   /* porta */
-    P.caixa(0.02, 0.12, 0.03, W / 2 - 0.06, H * 0.55, D / 2 + 0.02, K.plastico(0x111111));   /* fecho */
-    P.caixa(W * 0.5, 0.08, 0.004, 0, H * 0.88, D / 2 + 0.012, K.pintado(0xfacc15));   /* advertência */
-    [0x22c55e, 0xf59e0b, 0xef4444].forEach((cor, i) => P.cil(0.012, 0.012, 0.01, -W * 0.25 + i * 0.06, H * 0.62, D / 2 + 0.015, K.emissor(cor, 1.4), { rx: Math.PI / 2, seg: 10 }));
+    /* [378ª] o quadro era uma caixa maciça: agora é um gabinete com a porta que abre (E) e, dentro, inversor, contatores, disjuntores, bornes e canaletas */
+    const e = 0.012; P.caixa(W, H, e, 0, H / 2, -D / 2 + e / 2, ch, { tinta: true }); [-1, 1].forEach((k) => { P.caixa(e, H, D - e, k * (W / 2 - e / 2), H / 2, e / 2, ch, { tinta: true }); P.caixa(W - 2 * e, e, D - e, 0, k > 0 ? H - e / 2 : e / 2, e / 2, ch, { tinta: true }); });
+    P.caixa(W - 0.08, H - 0.12, 0.004, 0, H / 2, -D / 2 + 0.03, K.metal(0xd8dbde, 0.5));   /* placa de montagem */ P.caixa(0.05, H - 0.2, 0.012, 0, H / 2, -D / 2 + 0.02, K.metal(0x9ca3af, 0.5));
+    const zi = -D / 2 + 0.032, can = K.plastico(0x9ca3af, 0.7), pre = K.plastico(0x1f2937, 0.5);
+    P.caixa(W * 0.5, H * 0.24, 0.16, -W * 0.12, H * 0.78, zi + 0.08, pre); P.caixa(W * 0.2, 0.05, 0.004, -W * 0.12, H * 0.84, zi + 0.162, K.emissor(0x38bdf8, 0.7));   /* inversor de frequência e o visor dele */
+    [0.62, 0.42, 0.22].forEach((f) => P.caixa(W - 0.12, 0.035, 0.05, 0, H * f, zi + 0.025, can)); [-1, 1].forEach((k) => P.caixa(0.03, H - 0.2, 0.05, k * (W / 2 - 0.055), H / 2, zi + 0.025, can));   /* canaletas */
+    for (let i = 0; i < 5; i++) P.caixa(0.05, 0.085, 0.08, -W * 0.32 + i * 0.075, H * 0.52, zi + 0.04, i % 2 ? pre : K.plastico(0xe5e7eb, 0.5));   /* contatores e relés */
+    for (let i = 0; i < 7; i++) { P.caixa(0.02, 0.08, 0.06, -W * 0.3 + i * 0.024, H * 0.32, zi + 0.03, K.plastico(0xf3f4f6, 0.5)); P.caixa(0.008, 0.018, 0.01, -W * 0.3 + i * 0.024, H * 0.325, zi + 0.063, pre); }   /* disjuntores */
+    P.caixa(W * 0.62, 0.04, 0.045, 0, H * 0.12, zi + 0.0225, K.plastico(0x86a36b, 0.6));   /* régua de bornes */
+    P.sub(-W / 2 + 0.006, 0, D / 2 + 0.005, { movel: { chave: 'porta', tipo: 'porta', eixo: 'y', angulo: -1.9, rotulos: ['abrir a porta do quadro', 'fechar a porta do quadro'] } }, (Q) => { const x0 = W / 2 - 0.006;
+      Q.caixa(W * 0.97, H * 0.97, 0.01, x0, H / 2, 0, K.pintado(0xc9cdd2)); Q.caixa(0.02, 0.12, 0.03, x0 + W / 2 - 0.06, H * 0.55, 0.015, K.plastico(0x111111)); Q.caixa(W * 0.5, 0.08, 0.004, x0, H * 0.88, 0.007, K.pintado(0xfacc15));   /* porta, fecho e advertência */
+      [0x22c55e, 0xf59e0b, 0xef4444].forEach((cor, i) => Q.cil(0.012, 0.012, 0.01, x0 - W * 0.25 + i * 0.06, H * 0.62, 0.01, K.emissor(cor, 1.4), { rx: Math.PI / 2, seg: 10 })); });
     P.caixa(0.04, 0.4, 0.02, -W / 2 - 0.02, H - 0.25, 0, K.pintado(0x6b7280));   /* entrada de cabos */
   }
   /** Visor (canvas próprio por objeto, atualizado por quem controla o elevador): devolve { cv, tex, escrever(texto) }. */
@@ -80,7 +90,7 @@
     P.caixa(W, 0.04, D, 0, 0.02, 0, aco);
     P.caixa(0.04, H * 0.7, D * 0.5, -W / 2 + 0.04, H * 0.35, 0, aco); P.caixa(0.04, H * 0.7, D * 0.5, W / 2 - 0.04, H * 0.35, 0, aco);
     const r = Math.min(0.15, H * 0.3);
-    P.sub(0, H * 0.62, 0, { parte: 'polia' }, (Q) => { Q.cilDeitado(r, 0.05, 'x', 0, 0, 0, Q.K.metal(0x9ca3af, 0.3), { seg: 22 }); for (let i = 0; i < 4; i++) Q.caixa(0.06, 0.02, r * 1.6, 0, 0, 0, Q.K.pintado(0xb91c1c), { rx: i * Math.PI / 4 }); });
+    P.sub(0, H * 0.62, 0, { parte: 'polia' }, (Q0) => Q0.sub(0, 0, 0, { parte: 'f378:polia' }, (Q) => { Q.cilDeitado(r, 0.05, 'x', 0, 0, 0, Q.K.metal(0x9ca3af, 0.3), { seg: 22 }); for (let i = 0; i < 4; i++) Q.caixa(0.06, 0.02, r * 1.6, 0, 0, 0, Q.K.pintado(0xb91c1c), { rx: i * Math.PI / 4 }); }));
     P.caixa(0.08, 0.06, 0.06, W * 0.25, H * 0.62, 0, K.pintado(0xb91c1c));   /* trava/contato elétrico */
     [-1, 1].forEach((k) => P.cil(0.0035, 0.0035, H * 0.62 + 0.6, 0, (H * 0.62 - 0.6) / 2, k * r, cabo, { seg: 5 }));
   }
@@ -108,7 +118,7 @@
     const conc = K.textura('rampa_ranhura', (g, w, h) => { g.fillStyle = '#8e9296'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(40,44,48,0.55)'; g.lineWidth = 2; for (let y = 4; y < h; y += 8) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } for (let i = 0; i < 400; i++) { const v = 110 + Math.random() * 60 | 0; g.fillStyle = 'rgba(' + v + ',' + v + ',' + v + ',0.25)'; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); } }, 128, 128, { roughness: 0.92 });
     /* laje: centro no meio do percurso, girada em torno de x (sobe para +z) */
     P.caixa(W, esp, L, 0, H / 2 - esp / 2 * Math.cos(ang), 0, conc, { rx: -ang });
-    [-1, 1].forEach((k) => P.caixa(0.15, 0.15, L, k * (W / 2 - 0.075), H / 2 + 0.075, 0, K.pintado(0xd4d4d8), { rx: -ang }));   /* guias */
+    [-1, 1].forEach((k) => P.caixa(0.15, 0.15, L, k * (W / 2 - 0.075), H / 2 + 0.075 / Math.cos(ang), 0, K.pintado(0xd4d4d8), { rx: -ang }));   /* guias */
     const zeb = K.textura('rampa_zebra', (g, w, h) => { g.fillStyle = '#facc15'; g.fillRect(0, 0, w, h); g.fillStyle = '#111'; for (let a = -h; a < w; a += 24) { g.beginPath(); g.moveTo(a, h); g.lineTo(a + 12, h); g.lineTo(a + 12 + h, 0); g.lineTo(a + h, 0); g.fill(); } }, 128, 16);
     P.caixa(W - 0.3, 0.012, 0.25, 0, H + 0.006, D / 2 - 0.125, zeb); P.caixa(W - 0.3, 0.012, 0.25, 0, 0.006, -D / 2 + 0.125, zeb);
   }

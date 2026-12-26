@@ -228,7 +228,7 @@
       obj(k, 'patamar', 'piso', ilC, e.r * (CC + CV) / 2, 0, { largura: r3(ilL - 0.05), profundidade: r3(CV - CC - 0.12), altura: E, elevacao: r3(H2), nome: e.nome + ' — patamar intermediário — ' + rot(k) });
       obj(k, 'escada', 'escada', land + dir * run / 2, vb, -ee * PI / 2, { escadaModelo: 'padrao', largura: larg, profundidade: run, escadaDegraus: d.porLance, alturaEscada: H2, altura: H2, elevacao: r3(E + H2), nome: e.nome + ' — 2º lance — ' + rot(k) });
       parede(k, 'escada-bomba', land, e.r * (CC + CV) / 2, land + dir * run, e.r * (CC + CV) / 2, { espessura: 0.1, nome: e.nome + ' — parede entre lances — ' + rot(k), colorRGB: [214, 211, 205] });
-      obj(k, 'extintor', 'extintor', land + dir * 0.4, e.r * (CC + 0.12), e.r < 0 ? PI : 0, ext({ modelo: 'pqs4', elevacao: r3(E + 1.0), nome: 'Extintor PQS 4 kg — ' + e.nome + ' — ' + rot(k) }));
+      obj(k, 'extintor', 'extintor', land + dir * 0.4, e.r * (CC + 0.177), e.r < 0 ? PI : 0, ext({ modelo: 'pqs4', elevacao: r3(E + 1.0), nome: 'Extintor PQS 4 kg — ' + e.nome + ' — ' + rot(k) }));
       const pu = e.ext < 0 ? -CU - 0.09 : CU + 0.09; obj(k, 'placa', 'placa-saida', pu, e.r * (CC + CV) / 2, e.ext < 0 ? PI / 2 : -PI / 2, ext({ modelo: 'led', elevacao: r3(E + 2.25), nome: 'SAÍDA — ' + e.nome + ' — ' + rot(k) }));
     };
     // ── shaft técnico (prumadas) ──
@@ -279,11 +279,31 @@
       racks[k] = { rack, pp, sw, yE, portaLivre: 1, swPorta: 1 };
       return racks[k];
     };
-    /** cabo horizontal espelho → patch panel (pela eletrocalha) + patch cord patch panel → switch */
+    /* [378ª] CAMINHO DOS CABOS DE REDE. A lista de pontos ia do rack para a tomada, mas o cabo é desenhado a partir da tomada: ele cruzava o andar em linha
+       reta até o rack, voltava pelo caminho inteiro e cruzava as salas de novo; e o das câmeras não tinha caminho nenhum, ia reto pelo ar até o switch
+       (visto nas fotos das salas 101 a 108 do projeto). Agora a rota sai do ponto e segue sempre em esquadro: corredor em volta do núcleo, hall dos
+       elevadores e sala de telecom. O que fica em mesa ou parede passa por dentro do piso; câmera e ponto alto, por cima do forro, na eletrocalha. */
+    const rotaRede = (k, u, v, y) => {
+      const s = salaTR, um = s.u0 + 0.7, cu = CU + 1.2, cv = CV + 0.35, sv = v < 0 ? -1 : 1, P = [[u, v]];
+      if (Math.abs(v) > CV) { const lado = u >= -um ? 1 : -1; if (Math.abs(u) > CU + 2.4 && Math.abs(v) < cv + 0.1) P.push([Math.sign(u) * cu, v], [Math.sign(u) * cu, 0]); else P.push([u, sv * cv], [lado * cu, sv * cv], [lado * cu, 0]); }
+      else if (Math.abs(u) > CU) { const lado = u < 0 ? -1 : 1; P.push([lado * cu, v], [lado * cu, 0]); }
+      else P.push([u, 0]);
+      P.push([um, 0]); return P.filter((p, i) => !i || Math.hypot(p[0] - P[i - 1][0], p[1] - P[i - 1][1]) > 0.04).map(([a, c]) => Object.assign(W3(a, y, c), { reto: true }));
+    };
+    /** dentro do rack: atrás dos equipamentos ('tras') ou pela lateral da frente ('frente'), do nível y até a altura do equipamento */
+    const noRack = (eq, lado, y) => { const s = salaTR, ru = s.u0 + 0.9, rv = s.r * (CV - 0.45), q = lado === 'tras' ? [ru - 0.2, rv + s.r * 0.22] : [ru + 0.27, rv - s.r * 0.36]; return [W3(q[0], y, q[1]), W3(q[0], r3((+eq.elevacao || 0) + 0.03), q[1])].map((p) => Object.assign(p, { reto: true })); };
+    /** da tomada (de mesa ou de parede) até a traseira do patch panel, por dentro do piso; desce 10 cm atrás dela: por trás do tampo ou por dentro da parede */
+    const rotaPiso = (k, esp, R) => { const y = k * H + E * 0.5, a = +esp.angulo || 0, x = esp.x + Math.sin(a) * 0.1, z = esp.y - Math.cos(a) * 0.1, q = b ? window.ModularBuildingEngine.paraLocal(b, x, z) : { u: x, v: z }, yT = r3((+esp.elevacao || k * H + E + 0.8) + 0.02); return [Object.assign(W3(q.u, yT, q.v), { reto: true })].concat(rotaRede(k, q.u, q.v, r3(y)), noRack(R.pp, 'tras', r3(y))); };
+    /** da câmera (ou outro ponto alto) até a frente do switch, por cima do forro. O rack pode estar no andar de cima ou no de baixo: a mudança de nível é no shaft */
+    const rotaAlta = (k, u, v, yo, R, kr) => {
+      const y = r3(k * H + H - 0.25), dentro = [Math.max(-L / 2 + 0.35, Math.min(L / 2 - 0.35, u)), Math.max(-D / 2 + 0.35, Math.min(D / 2 - 0.35, v))], P = []; if (Math.hypot(dentro[0] - u, dentro[1] - v) > 0.02) P.push(Object.assign(W3(dentro[0], yo, dentro[1]), { reto: true }));   /* peça do lado de fora: entra pela parede na altura dela */
+      P.push(...rotaRede(k, dentro[0], dentro[1], y)); const yr = r3(kr * H + H - 0.25); if (kr !== k) P.push(Object.assign(W3(shU - 0.45, y, 0), { reto: true }), Object.assign(W3(shU - 0.45, y, shV), { reto: true }), Object.assign(W3(shU - 0.45, yr, shV), { reto: true }), Object.assign(W3(shU - 0.45, yr, 0), { reto: true }));
+      return P.concat(noRack(R.sw, 'frente', yr));
+    };
+    /** cabo horizontal espelho → patch panel + patch cord patch panel → switch */
     const cabear = (k, esp, rotulo) => {
-      const R = racks[k]; if (!R) return; const n = R.portaLivre++, yE = R.yE, s = salaTR, um = (s.u0 + s.u1) / 2, lado = esp._u < 0 ? -1 : 1;
-      const pts = [W3(um, yE, s.r * (CC + CV) / 2), W3(um, yE, 0), W3(lado * CU, yE, 0), W3(lado * (CU + 0.5), yE, 0), W3(esp._u, yE, esp._v), W3(esp._u, k * H + E + 0.8, esp._v)].map((p, i) => Object.assign(p, { y: p.y + (i < 5 ? k * H : 0), reto: true }));
-      caboRede('cat6', esp, 1, 'tras', R.pp, n, 'tras', { rotulo: rotulo, pontosExtras: pts });
+      const R = racks[k]; if (!R) return; const n = R.portaLivre++;
+      caboRede('cat6', esp, 1, 'tras', R.pp, n, 'tras', { rotulo: rotulo, pontosExtras: rotaPiso(k, esp, R) });
       caboRede('cat6', R.pp, n, 'frente', R.sw, R.swPorta++, 'frente', { rotulo: 'PC-' + rotulo });
     };
 
@@ -310,7 +330,7 @@
     const cameras = [];
     const camera = (k, u, v, a, nome, sw, porta) => {
       const c = obj(k, 'camera', 'cftv_ptz', u, v, a, ext({ elevacao: r3(H - 0.35), nome: 'Câmera PTZ — ' + nome + ' — ' + rot(k), cftv: { pan: 0, tilt: 22, zoom: 1, ronda: { ativa: true, amplitude: 70, periodo: 22 }, gravacao: { modo: 'continua', dias: 30, resolucao: '2560×1440' } }, rede: { ip: '10.20.250.' + (10 + cameras.length), mascara: '255.255.0.0', gateway: '10.20.0.1', hostname: ('CAM-' + (k < 0 ? 'S' + -k : k) + '-' + cameras.length).slice(0, 15) } }));
-      cameras.push(c); if (sw) pcCabo('rj45', c, 'rj45', sw, 'p' + porta);
+      cameras.push(c); if (sw) { const kr = Object.keys(racks).find((q) => racks[q].sw === sw); pcCabo('rj45', c, 'rj45', sw, 'p' + porta, kr != null ? { pontosExtras: rotaAlta(k, u, v, r3(k * H + H - 0.3), racks[kr], +kr) } : null); }
       return c;
     };
     // ── fan coil de água gelada + termostato ──
@@ -320,7 +340,8 @@
     // ── sanitários, copa, DML, depósito (dentro das salas do núcleo) ──
     const ramal = (k) => obj(k, 'ramal-agua', 'tubo-agua', 0, sh.r * (CV - 0.4), 0, ext({ modelo: 'pvc32', largura: r3(2 * CU - 1), elevacao: r3(H - 0.4), nome: 'Ramal de água fria DN 32 — ' + rot(k) }));
     const salaNucleo = (k, s, cs) => {
-      const cu = (s.u0 + s.u1) / 2, cv = s.r * (CC + CV) / 2, fundo = s.r * (CV - 0.12), aF = s.r < 0 ? 0 : PI, W = s.u1 - s.u0;
+      const cu = (s.u0 + s.u1) / 2, cv = s.r * (CC + CV) / 2, fundo = s.r * (CV - 0.16),   /* [378ª] a pia e o tanque das salas do lado norte ficavam atravessados na parede (o recuo ia sempre para o sul) */
+        aF = s.r < 0 ? 0 : PI, W = s.u1 - s.u0;
       if (s.id === 'wc_m' || s.id === 'wc_f') {
         obj(k, 'piso-banheiro', 'piso_lajotado', cu, cv, 0, { largura: r3(W - 0.15), profundidade: r3(CV - CC - 0.15) });
         const nV = s.id === 'wc_f' ? 3 : 2; for (let i = 0; i < nV; i++) { const u = s.u1 - 0.55 - i * 0.95; obj(k, 'vaso', 'vaso_valvula', u, s.r * (CV - 0.36), aF); obj(k, 'divisoria', 'divisoria_sanitaria', u - 0.47, s.r * (CV - 0.85), PI / 2); }
@@ -329,10 +350,10 @@
         obj(k, 'ralo', 'ralo_sifonado', cu, cv, 0);
         luzSalaNucleo(k, s, cs.luzNucleo);
       } else if (s.id === 'copa') {
-        obj(k, 'pia', 'pia', s.u0 + 1.0, fundo - 0.2, aF, { modelo: 'cozinha' });
-        obj(k, 'mobiliario', 'geladeira', s.u1 - 0.45, fundo - 0.25, aF, { modelo: 'duplex' });
-        obj(k, 'mobiliario', 'micro-ondas', s.u0 + 1.9, fundo - 0.2, aF, { modelo: 'mo20', elevacao: r3(E + 0.92) });
-        obj(k, 'mobiliario', 'cafeteira', s.u0 + 0.35, fundo - 0.2, aF, { modelo: 'eletrica', elevacao: r3(E + 0.92) });
+        obj(k, 'pia', 'pia', s.u0 + 1.0, fundo - s.r * 0.2, aF, { modelo: 'cozinha' });
+        obj(k, 'mobiliario', 'geladeira', s.u1 - 0.45, fundo - s.r * 0.25, aF, { modelo: 'duplex' });
+        obj(k, 'mobiliario', 'micro-ondas', s.u0 + 1.9, fundo - s.r * 0.2, aF, { modelo: 'mo20', elevacao: r3(E + 0.92) });
+        obj(k, 'mobiliario', 'cafeteira', s.u0 + 0.35, fundo - s.r * 0.2, aF, { modelo: 'eletrica', elevacao: r3(E + 0.92) });
         obj(k, 'mobiliario', 'bebedouro', s.u1 - 0.3, s.r * (CC + 0.4), aF + PI, { modelo: 'purificador' });
         obj(k, 'mobiliario', 'mesa', cu, cv + s.r * 0.15, 0, { modelo: 'reuniao_redonda', largura: 0.9, profundidade: 0.9 });
         [-1, 1].forEach((q) => obj(k, 'mobiliario', 'cadeira', cu + q * 0.75, cv + s.r * 0.15, q < 0 ? -PI / 2 : PI / 2, { modelo: 'plastica' }));   /* [239ª] voltadas para a mesa */
@@ -340,10 +361,10 @@
         tomada(k, s.u0 + 1.6, s.r * (CV - 0.09), aF, cs.tugCopa, 'Tomada da bancada (copa)', 1.1);
         luzSalaNucleo(k, s, cs.luzNucleo);
       } else if (s.id === 'dml') {
-        obj(k, 'pia', 'pia', cu, fundo - 0.2, aF, { modelo: 'tanque' }); obj(k, 'mobiliario', 'armario', s.u0 + 0.35, cv, PI / 2, { modelo: 'aco_baixo' });
+        obj(k, 'pia', 'pia', cu, fundo - s.r * 0.2, aF, { modelo: 'tanque' }); obj(k, 'mobiliario', 'armario', s.u0 + 0.35, cv, PI / 2, { modelo: 'aco_baixo' });
         luzSalaNucleo(k, s, cs.luzNucleo);
       } else if (s.id === 'deposito') {
-        obj(k, 'mobiliario', 'estante', cu, fundo - 0.25, aF, { modelo: 'aco5_caixas' }); luzSalaNucleo(k, s, cs.luzNucleo);
+        obj(k, 'mobiliario', 'estante', cu, fundo - s.r * 0.25, aF, { modelo: 'aco5_caixas' }); luzSalaNucleo(k, s, cs.luzNucleo);
       } else if (s.id === 'bombas') {
         [-0.6, 0.6].forEach((d, i) => obj(k, 'bomba', 'motor-trifasico', cu + d, cv, 0, { modelo: 'motobomba', nome: 'Motobomba de recalque ' + (i + 1) + ' (reservatório inferior → superior)' }));
         luzSalaNucleo(k, s, cs.luzNucleo);
@@ -413,7 +434,7 @@
       const fach = [[-L / 2, D / 2, L / 2, D / 2], [L / 2, D / 2, L / 2, -D / 2], [L / 2, -D / 2, -L / 2, -D / 2], [-L / 2, -D / 2, -L / 2, D / 2]].map((s, i) => parede(k, 'fachada', s[0], s[1], s[2], s[3], { material: 'vidro', colorRGB: null, nome: 'Pele de vidro ' + 'SLNO'[i] + ' — Térreo' }));
       /* entrada: 2 portas de vidro no centro da fachada da frente; portão da garagem na faixa da rampa */
       const LF = L;   /* parede da frente vai de u = −L/2 (x1) até +L/2 */
-      [-1.3, 1.3].forEach((d, i) => vao(k, fach[0], LF / 2 + d, 'addDoor', { tipo: 'vidro', largura: 1.8, altura: r3(2.6 + E), nome: 'Porta de entrada ' + (i + 1) }));
+      [-1.3, 1.3].forEach((d, i) => vao(k, fach[0], LF / 2 + d, 'addDoor', { tipo: 'aluminio_vidro_2f_iguais', largura: 1.8, altura: r3(2.6 + E), nome: 'Porta de entrada ' + (i + 1) }));
       if (S > 0) {
         obj(-1, 'rampa', 'rampa-veicular', (RAMPA.u0 + RAMPA.u1) / 2, (RAMPA.v0 + RAMPA.v1) / 2, 0, { modelo: 'reta20', largura: r3(RAMPA.u1 - RAMPA.u0), profundidade: r3(RAMPA.v1 - RAMPA.v0), altura: H, elevacao: E, nome: 'Rampa Térreo → 1º subsolo' });
         vao(k, fach[0], LF / 2 + (RAMPA.u0 + RAMPA.u1) / 2, 'addDoor', { tipo: 'metal', largura: 3.6, altura: r3(2.5 + E), nome: 'Portão da garagem (acesso à rampa)' });
@@ -435,7 +456,7 @@
       [-1, 1].forEach((s) => [-0.6, 0.6].forEach((dv) => obj(k, 'catraca', 'catraca', s * (CU + 0.6), dv, PI / 2, { nome: 'Catraca ' + (s < 0 ? 'oeste' : 'leste') + (dv < 0 ? ' 1' : ' 2') })));
       /* SALA DE VIGILÂNCIA (CCO) — canto frontal oeste */
       const cco = salaBorda(k, -L / 2, -L / 2 + 8, D / 2 - 7, D / 2, 'Sala de vigilância (CCO)', cs);
-      [-1.4, 1.4].forEach((d, i) => { const m = obj(k, 'cftv', 'monitor_cftv', cco.cu + d, D / 2 - 6.9, 0, ext({ elevacao: r3(E + 1.45), nome: 'Central de monitoramento ' + (i + 1) + ' (NVR + monitor 43″)', cftvMon: { layout: 9, pagina: i, foco: null }, rede: { ip: '10.20.250.' + (2 + i), mascara: '255.255.0.0', gateway: '10.20.0.1', hostname: 'NVR-' + (i + 1) } })); pcCabo('rj45', m, 'rj45', R.sw, 'p' + (40 + i)); const t = tomada(k, cco.cu + d + 0.5, D / 2 - 6.93, 0, cs.tug, 'Tomada do NVR ' + (i + 1), 1.2); pcCabo('ac', m, 'ac', t, 's1'); });
+      [-1.4, 1.4].forEach((d, i) => { const m = obj(k, 'cftv', 'monitor_cftv', cco.cu + d, D / 2 - 6.9, 0, ext({ elevacao: r3(E + 1.45), nome: 'Central de monitoramento ' + (i + 1) + ' (NVR + monitor 43″)', cftvMon: { layout: 9, pagina: i, foco: null }, rede: { ip: '10.20.250.' + (2 + i), mascara: '255.255.0.0', gateway: '10.20.0.1', hostname: 'NVR-' + (i + 1) } })); pcCabo('rj45', m, 'rj45', R.sw, 'p' + (40 + i), { pontosExtras: rotaAlta(k, cco.cu + d, D / 2 - 6.97, r3(k * H + E + 1.45), R, k) }); const t = tomada(k, cco.cu + d + 0.5, D / 2 - 6.93, 0, cs.tug, 'Tomada do NVR ' + (i + 1), 1.2); pcCabo('ac', m, 'ac', t, 's1'); });
       obj(k, 'mobiliario', 'mesa', cco.cu, D / 2 - 5.4, 0, { modelo: 'em_L' }); obj(k, 'mobiliario', 'cadeira', cco.cu - 0.4, D / 2 - 4.5, PI, { modelo: 'executiva_tela' }); obj(k, 'mobiliario', 'cadeira', cco.cu + 0.6, D / 2 - 4.5, PI, { modelo: 'executiva_tela' });
       obj(k, 'cftv', 'alarme_central', -L / 2 + 0.12, D / 2 - 3, -PI / 2, ext({ elevacao: r3(E + 1.5), nome: 'Central de alarme' }));
       /* sala de espera (frente leste) */
@@ -448,7 +469,7 @@
       lumGrade(k, -L / 2 + 7, L / 2 - 5, -D / 2 + 6, -CV - 1, 4.8, iN); lumGrade(k, -L / 2 + 9, (S > 0 ? RAMPA.u0 : L / 2) - 1, CV + 1, D / 2 - 1, 4.8, iS);
       const iO = interruptor(k, -CU - 0.09, 1.9, PI / 2, cs.luzO, 'Interruptor — saguão oeste'); lumGrade(k, -L / 2 + 1, -CU - 1, -CV, CV, 4.8, iO);
       const iL = interruptor(k, CU + 0.09, 1.9, -PI / 2, cs.luzL, 'Interruptor — saguão leste'); lumGrade(k, CU + 1, (S > 0 ? RAMPA.u0 : L / 2) - 1, -CV, CV, 4.8, iL);
-      lumGrade(k, -CU + 1, CU - 1, -CC + 0.2, CC - 0.2, 5.5, interruptor(k, -CU + 0.3, -CC - 0.08, 0, cs.luzNucleo, 'Interruptor — corredor do núcleo'));
+      lumGrade(k, -CU + 1, CU - 1, -CC + 0.2, CC - 0.2, 5.5, interruptor(k, -CU + 0.3, -CC + 0.09, 0, cs.luzNucleo, 'Interruptor — corredor do núcleo'));
       [[-L / 4, D / 2 - 6], [L / 4, D / 2 - 6], [-L / 4, -CV - 4], [L / 4, -CV - 4]].forEach(([u, v], i) => fancoil(k, u, v, cs.ar, 'saguão ' + (i + 1)));
       termostato(k, CU + 0.09, -2, -PI / 2, 'saguão');
       [[-CU - 2, D / 2 - 2, 'saguão oeste'], [CU - 2, D / 2 - 2, 'saguão leste'], [0, -CV - 1.5, 'fundos']].forEach(([u, v, n], i) => camera(k, u, v, i === 2 ? 0 : PI, n, R.sw, 30 + i * 0 + i));
@@ -485,7 +506,7 @@
       const iO = interruptor(k, -CU - 0.09, 0.4, PI / 2, cs.luzO, 'Interruptor — salão oeste'), iL = interruptor(k, CU + 0.09, -0.4, -PI / 2, cs.luzL, 'Interruptor — salão leste');
       lumGrade(k, -L / 2 + RW + 0.5, L / 2 - RW - 0.5, -D / 2 + 1, -CV - 0.5, 4.8, iN); lumGrade(k, -L / 2 + RW + 0.5, L / 2 - RW - 0.5, CV + 0.5, D / 2 - 1, 4.8, iS);
       lumGrade(k, -L / 2 + 1, -CU - 0.5, -D / 2 + RD + 0.5, D / 2 - RD - 0.5, 4.8, iO); lumGrade(k, CU + 0.5, L / 2 - 1, -D / 2 + RD + 0.5, D / 2 - RD - 0.5, 4.8, iL);
-      lumGrade(k, -CU + 1, CU - 1, -CC + 0.2, CC - 0.2, 5.5, interruptor(k, -CU + 0.3, -CC - 0.08, 0, cs.luzNucleo, 'Interruptor — corredor do núcleo'));
+      lumGrade(k, -CU + 1, CU - 1, -CC + 0.2, CC - 0.2, 5.5, interruptor(k, -CU + 0.3, -CC + 0.09, 0, cs.luzNucleo, 'Interruptor — corredor do núcleo'));
       /* ar-condicionado central: fan coils de água gelada por zona + termostato do salão */
       [[-L / 4, -D / 2 + 5], [L / 4, -D / 2 + 5], [-L / 4, D / 2 - 5], [L / 4, D / 2 - 5], [-L / 2 + 5, 0], [L / 2 - 5, 0]].forEach(([u, v], i) => fancoil(k, u, v, cs.ar, 'salão ' + (i + 1)));
       termostato(k, CU + 0.09, -2, -PI / 2, 'salão');
@@ -500,14 +521,14 @@
       const k = N; lajes(k);
       [[-L / 2, D / 2, L / 2, D / 2], [L / 2, D / 2, L / 2, -D / 2], [L / 2, -D / 2, -L / 2, -D / 2], [-L / 2, -D / 2, -L / 2, D / 2]].forEach((s) => parede(N, 'platibanda', s[0], s[1], s[2], s[3], { height: 1.1 + E, colorRGB: [190, 192, 196] }));
       /* casa de máquinas sobre os poços (cobre as 2 fileiras e o corredor) */
-      const mu = EU + 0.8, mv = CV + 0.3, cs = { luz: circ(k, 'cmq', 'Casa de máquinas — iluminação', 'iluminacao'), tom: circ(k, 'cmt', 'Casa de máquinas — tomadas', 'tug'), ch: circ(k, 'chl', 'Chillers (força trifásica)', 'tue', { esquema: 'tri', fase: 'RST', disjuntorA: 125 }) };
+      const mu = EU + 0.8, mv = CV + 0.3, cs = { luz: circ(k, 'cmq', 'Casa de máquinas — iluminação', 'iluminacao'), tom: circ(k, 'cmt', 'Casa de máquinas — tomadas', 'tug'), ch: circ(k, 'chl', 'Chiller 1 (força trifásica)', 'tue', { esquema: 'tri', fase: 'RST', disjuntorA: 250 }), ch2: circ(k, 'chl2', 'Chiller 2 (força trifásica)', 'tue', { esquema: 'tri', fase: 'RST', disjuntorA: 250 }) };   /* [378ª] um circuito por chiller. CAUSA: 70 kW a 220 V trifásicos puxam uns 224 A cada, e os dois estavam num disjuntor de 125 A; ninguém via porque o quadro da cobertura nunca recebia energia */
       const wm = [parede(k, 'casa-maquinas', -mu, -mv, mu, -mv, { material: 'tijolo', nome: 'Casa de máquinas (norte)' }), parede(k, 'casa-maquinas', mu, -mv, mu, mv, { material: 'tijolo', nome: 'Casa de máquinas (leste)' }), parede(k, 'casa-maquinas', mu, mv, -mu, mv, { material: 'tijolo', nome: 'Casa de máquinas (sul)' }), parede(k, 'casa-maquinas', -mu, mv, -mu, -mv, { material: 'tijolo', nome: 'Casa de máquinas (oeste)' })];
       vao(k, wm[3], mv, 'addDoor', { tipo: 'metal', largura: 0.9, altura: r3(2.1 + E), nome: 'Porta da casa de máquinas' });
-      const q = obj(k, 'quadro', 'quadro-distribuicao', -mu + 0.12, -2.4, -PI / 2, { nome: 'QD-COB (casa de máquinas e chillers)', elevacao: r3(E + 1.2), eletrica: { nomeQuadro: 'QD-COB', geralA: 250, sistema: 'tri', fn: 127, ff: 220, ligado: true } });
+      const q = obj(k, 'quadro', 'quadro-distribuicao', -mu + 0.12, -2.4, -PI / 2, { nome: 'QD-COB (casa de máquinas e chillers)', elevacao: r3(E + 1.2), eletrica: { nomeQuadro: 'QD-COB', geralA: 630, sistema: 'tri', fn: 127, ff: 220, ligado: true } });
       [[-EU / 2, -1], [EU / 2, -1], [-EU / 2, 1], [EU / 2, 1]].forEach(([u, r], i) => {
         const n = (r < 0 ? 0 : 2) + (u < 0 ? 0 : 1), L0 = String.fromCharCode(65 + n), vv = r * (CC + CV) / 2;
         obj(k, 'maquina', 'maquina-tracao', u, vv, 0, { modelo: 'gearless', elevacao: E, nome: 'Máquina de tração — elevador ' + L0, elevador: { n } });
-        obj(k, 'comando', 'quadro-comando-elevador', u, r * (CV + 0.1), r < 0 ? 0 : PI, { modelo: 'vvvf', elevacao: E, nome: 'Quadro de comando — elevador ' + L0, elevador: { n } });
+        obj(k, 'comando', 'quadro-comando-elevador', u, r * (CV + 0.048), r < 0 ? 0 : PI, { modelo: 'vvvf', elevacao: E, nome: 'Quadro de comando — elevador ' + L0, elevador: { n } });
         obj(k, 'limitador', 'limitador-velocidade', u + (u < 0 ? -0.95 : 0.95), vv - r * 0.6, 0, { modelo: 'polia300', elevacao: E, nome: 'Limitador de velocidade — elevador ' + L0, elevador: { n } });
       });
       const it = interruptor(k, -mu + 0.12, 0.9, -PI / 2, cs.luz, 'Interruptor — casa de máquinas'); lumGrade(k, -mu + 0.5, mu - 0.5, -mv + 0.5, mv - 0.5, 2.6, it, { modelo: 'calha_2t8' });
@@ -521,7 +542,7 @@
       tampa(-mu, mu, -mv, mv, 'casa-maquinas', 'Laje de cobertura — casa de máquinas');
       PL.esc.forEach((e) => { const va = e.r < 0 ? -CV : CC, vb = e.r < 0 ? -CC : CV; tampa(Math.min(e.u0, e.u1), Math.max(e.u0, e.u1), Math.min(va, vb), Math.max(va, vb), 'casa-escada', 'Laje de cobertura — casa de escada ' + e.nome); });
       /* climatização central: 2 chillers de condensação a ar + reservatório superior */
-      [[-L / 2 + 5, -7], [-L / 2 + 5, 7]].forEach(([u, v], i) => obj(k, 'chiller', 'chiller_ar', u, v, 0, ext({ elevacao: E, nome: 'Chiller ' + (i + 1) + ' (água gelada 7/12 °C)', hvac: { ligado: true, capacidade: 210000 }, eletrica: { circuitoId: cs.ch.id, potencia: 70000, esquema: 'tri', ligado: true } })));
+      [[-L / 2 + 5, -7], [-L / 2 + 5, 7]].forEach(([u, v], i) => obj(k, 'chiller', 'chiller_ar', u, v, 0, ext({ elevacao: E, nome: 'Chiller ' + (i + 1) + ' (água gelada 7/12 °C)', hvac: { ligado: true, capacidade: 210000 }, eletrica: { circuitoId: (i ? cs.ch2 : cs.ch).id, potencia: 70000, esquema: 'tri', ligado: true } })));
       obj(k, 'identidade', 'letreiro-corporativo', 0, D / 2 - 0.4, 0, { modelo: 'fachada_luminoso', largura: r3(Math.min(16, L * 0.6)), elevacao: E + 1.3, nome: 'Letreiro de coroamento (nome + slogan)' });   /* [214ª] */
       obj(k, 'reservatorio', 'reservatorio-agua', L / 2 - 6, 0, 0, { modelo: 'concreto_superior', largura: 4, profundidade: 3, altura: 2, nome: 'Reservatório superior (2 células)' });
       fechaCircuitos(q, Object.values(cs)); nnucPor[k] = 0;
@@ -534,15 +555,16 @@
     for (let k = 1; k < N; k++) {
       const R = andarTipo(k);
       /* backbone: fibra OM4 do switch do andar (SFP 25) ao switch de baixo (SFP 26 / térreo: SFP 49+), pelo leito do shaft */
-      const sp = (sw) => (sw.tipo === 'switch48' ? 49 : 26), pts = [W3((salaTR.u0 + salaTR.u1) / 2, H - 0.3, salaTR.r * (CC + 0.5)), W3(shU - 0.45, H - 0.3, shV)].map((p) => Object.assign(p, { y: p.y + k * H, reto: true }));
-      caboRede('fibra_om4', R.sw, 25, 'frente', swAbaixo, sp(swAbaixo), 'frente', { rotulo: 'BB-' + String(k).padStart(2, '0'), pontosExtras: pts.concat([Object.assign(W3(shU - 0.45, 0, shV), { y: (k - 1) * H + H - 0.3, reto: true })]) });
+      const sp = (sw) => (sw.tipo === 'switch48' ? 49 : 26), y1 = r3(k * H + H - 0.3), y0 = r3((k - 1) * H + H - 0.3), vq = salaTR.r * (CV - 0.45) - salaTR.r * 0.36, su = shU - 0.45;
+      const pts = noRack(R.sw, 'frente', y1).reverse().concat([[y1, vq], [y1, shV], [y0, shV], [y0, vq]].map(([y, v]) => Object.assign(W3(su, y, v), { reto: true })), noRack(swAbaixo, 'frente', y0));
+      caboRede('fibra_om4', R.sw, 25, 'frente', swAbaixo, sp(swAbaixo), 'frente', { rotulo: 'BB-' + String(k).padStart(2, '0'), pontosExtras: pts });
       swAbaixo = R.sw;   /* cascata: cada andar sobe a fibra para o de cima */
     }
     cobertura();
     /* elevadores: 4 cabines (A, B norte; C, D sul) — começam no térreo, sobem/descem pelo poço */
     [[-EU / 2, -1, 0], [EU / 2, -1, 1], [-EU / 2, 1, 2], [EU / 2, 1, 3]].forEach(([u, r, n]) => obj(0, 'cabine', 'elevador-cabine', u, r * (CC + 0.15 + 0.85), r < 0 ? 0 : PI, { modelo: 'passageiros_aberta', largura: 1.8, profundidade: 1.6, altura: 2.3, elevacao: E, nome: 'Elevador ' + String.fromCharCode(65 + n) + ' — ' + b.nome, elevador: { andar: 0, n } }));
     /* teclados de despacho por destino: um em cada lado do hall, em todos os andares (−S … N−1) */
-    for (let k = -S; k < N; k++) [-1, 1].forEach((r) => obj(k, 'teclado', 'elevador-teclado', 0, r * (CC - 0.03), r < 0 ? 0 : PI, ext({ modelo: 'parede', elevacao: r3(E + 0.92), nome: 'Teclado de destino — ' + (r < 0 ? 'A/B' : 'C/D') + ' — ' + rot(k) })));
+    for (let k = -S; k < N; k++) [-1, 1].forEach((r) => obj(k, 'teclado', 'elevador-teclado', 0, r * (CC - 0.096), r < 0 ? 0 : PI,   /* [379ª] DEFEITO: o teclado de destino do hall não aparecia nem respondia. CAUSA: a 3 cm do eixo da parede de 15 cm ele ficava inteiro DENTRO dela; agora as costas encostam na face do corredor */ ext({ modelo: 'parede', elevacao: r3(E + 0.92), nome: 'Teclado de destino — ' + (r < 0 ? 'A/B' : 'C/D') + ' — ' + rot(k) })));
     const frente = mundo(-6, D / 2 + 3.2);
     return { frente, npil: pilaresUV.length, nnuc: nnucPor[1] || 11, meta: { npilPor, nnucPor, entradaEnergia: S > 0 ? -1 : 0, escadas: { rot: PL.rot, dim: PL.dim, pop: PL.pop }, salas: salasMeta.map((x) => ({ nome: x.nome, u: Math.round(x.u * 10) / 10, v: Math.round(x.v * 10) / 10, andar: x.andar })), plano: { CORE, verticais: PL.verticais, rampa: S > 0 ? RAMPA : null }, cameras: cameras.length } };
   }
@@ -589,7 +611,29 @@
   function registrarCatalogo() {
     if (!window.ObjDet || ObjDet.REG['arranha-ceu']) return;
     const ICONE = '<path d="M7 22V4l5-2 5 2v18"/><path d="M10 7h4M10 10h4M10 13h4M10 16h4"/><path d="M3 22h18"/>';
-    const mini = (P, c) => { const { K, W, D, H } = c; P.caixa(W, H, D, 0, H / 2, 0, K.vidro(0x3b82f6, 0.55)); P.caixa(W * 1.02, 0.4, D * 1.02, 0, H, 0, K.pintado(0x9ca3af)); };
+    /* [378ª] "usar todos os itens do catálogo de objetos para testá-los": inteiro (Galeria, "↩️ Voltar ao prédio monolítico", conversão em peças
+       desligada) ele era uma caixa azul translúcida, sem andar nem porta. Agora tem por fora o que o de peças tem: laje e vidro de cada andar,
+       montantes da fachada, saguão alto com marquise e porta, platibanda, casa de máquinas, chillers, torres de resfriamento e caixas-d'água. */
+    const mini = (P, c) => {
+      const { K, W, D, H } = c, n = Math.max(2, Math.round(H / 3.6)), pe = H / n, vid = K.pintado(0x3f7fb5), laje = K.pintado(0xb8bec5), mont = K.pintado(0x8b939c), conc = K.pintado(0x8f9396), esc = K.pintado(0x2f353b), claro = K.pintado(0x9fc3e0);
+      P.caixa(W - 0.3, H - 0.1, D - 0.3, 0, H / 2 - 0.05, 0, vid);                                                                   /* vidro (o miolo é fechado) */
+      P.caixa(W + 1.2, 0.12, D + 1.2, 0, 0.06, 0, conc); P.caixa(Math.min(5.2, W * 0.3) + 3.4, 0.12, 2.5, 0, 0.06, D / 2 + 1.85, conc);                                                                              /* calçada do prédio */
+      for (let k = 1; k <= n; k++) P.caixa(W, 0.7, D, 0, k * pe - 0.35, 0, laje);                                                      /* laje e peitoril de cada andar */
+      const nx = Math.max(4, Math.round(W / 2.3)), nz = Math.max(4, Math.round(D / 2.3)), y0 = pe, hm = H - pe, lx = (i) => -W / 2 + 0.06 + (W - 0.12) * i / nx, lz = (i) => -D / 2 + 0.06 + (D - 0.12) * i / nz;
+      for (let i = 0; i <= nx; i++) [1, -1].forEach((s) => P.caixa(0.09, hm, 0.12, lx(i), y0 + hm / 2, s * (D / 2 + 0.05), mont));      /* montantes da frente e de trás */
+      for (let i = 1; i < nz; i++) [1, -1].forEach((s) => P.caixa(0.12, hm, 0.09, s * (W / 2 + 0.05), y0 + hm / 2, lz(i), mont));      /* das laterais */
+      for (let i = 0; i <= 6; i++) [1, -1].forEach((s) => P.caixa(0.6, pe - 0.7, 0.35, -W / 2 + 0.3 + (W - 0.6) * i / 6, 0.12 + (pe - 0.82) / 2, s * (D / 2 - 0.17), conc));   /* pilares do saguão */
+      const pl = Math.min(5.2, W * 0.3), hp = Math.min(2.6, pe * 0.72), zf = D / 2 + 0.01;                                              /* porta de vidro de correr e marquise */
+      P.caixa(pl + 0.3, hp + 0.15, 0.1, 0, 0.12 + (hp + 0.15) / 2, zf, esc); [-3, -1, 1, 3].forEach((q) => P.caixa(pl / 4 - 0.08, hp - 0.05, 0.05, q * pl / 8, 0.12 + hp / 2, zf + 0.06, claro));
+      P.caixa(pl + 3, 0.22, 3, 0, 0.12 + hp + 0.45, D / 2 + 1.6, laje); [-1, 1].forEach((s) => P.cil(0.09, 0.09, hp + 0.34, s * (pl / 2 + 1.1), 0.12 + (hp + 0.34) / 2, D / 2 + 2.7, mont, { seg: 8 }));
+      [1, -1].forEach((s) => { P.caixa(W, 1.1, 0.2, 0, H + 0.55, s * (D / 2 - 0.1), laje); P.caixa(0.2, 1.1, D - 0.4, s * (W / 2 - 0.1), H + 0.55, 0, laje); });   /* platibanda */
+      P.caixa(W - 0.4, 0.06, D - 0.4, 0, H + 0.03, 0, K.pintado(0x5b6166));                                                           /* piso da cobertura */
+      const cw = Math.min(24, W * 0.52), cd = Math.min(10, D * 0.31), yr = H + 0.06; P.caixa(cw, 3.6, cd, 0, yr + 1.8, 0, conc); P.caixa(cw + 0.4, 0.2, cd + 0.4, 0, yr + 3.7, 0, laje); P.caixa(1, 2.1, 0.06, cw * 0.3, yr + 1.05, cd / 2 + 0.03, esc);   /* casa de máquinas */
+      const xe = Math.min(W / 2 - 4.5, W * 0.36), zc = D / 2 - 5; [-1, 1].forEach((s) => { P.caixa(2.2, 2.1, Math.min(7, D * 0.22), s * xe, yr + 1.05, -zc * 0.55, K.pintado(0xd6dade)); [-1, 1].forEach((q) => P.cil(0.8, 0.8, 0.18, s * xe, yr + 2.19, -zc * 0.55 + q * Math.min(1.8, D * 0.055), esc, { seg: 14 }));   /* chillers */
+        P.cil(1.35, 1.5, 2.8, s * xe, yr + 1.4, zc * 0.6, claro, { seg: 14 }); P.cil(0.95, 0.95, 0.35, s * xe, yr + 2.97, zc * 0.6, esc, { seg: 14 }); });   /* torres de resfriamento */
+      [-1, 1].forEach((s) => P.cil(1.1, 1.2, 1.9, s * Math.min(3.2, cw * 0.14), yr + 3.8 + 0.95, 0, K.plastico(0x2563eb), { seg: 16 }));   /* caixas-d'água em cima da casa de máquinas */
+      P.cil(0.05, 0.08, 6, cw / 2 - 0.8, yr + 3.8 + 3, 0, mont, { seg: 6 }); P.cil(0.14, 0.14, 0.24, cw / 2 - 0.8, yr + 3.8 + 6.12, 0, K.plastico(0xdc2626), { seg: 8 });   /* para-raios com a luz de obstáculo */
+    };
     const md = (rot, n) => ({ rotulo: rot, info: 'Ao colocar: ' + n + ' andares + 3 subsolos, cada parede, móvel e equipamento como objeto do mapa', w: 46, d: 32, h: n * 3.6, build: mini });
     if (window.InfraTipos && InfraTipos.registrar) InfraTipos.registrar('arranha-ceu', { rotulo: 'Arranha-céu (peças individuais)', categoria: 'cidade', especial: true, perfil: { w: 46, d: 32, h: 86, y0: 0, color: 0x0f4c81 }, icone: ICONE, build: () => true });
     if (window.ObjCategorias && ObjCategorias.definir) ObjCategorias.definir('arranha-ceu', 'cidade');

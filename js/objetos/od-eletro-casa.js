@@ -105,7 +105,7 @@
         if (!(cp.vidro && !(c.obj && c.obj.portaVidro360 === false))) Q.caixa(dw - 0.05, dh - 0.05, 0.004, ox, 0, -0.006, liner);   /* contraporta (não na porta de vidro: [360ª]) */
         const px = hingeDir ? ox - dw / 2 + 0.035 : ox + dw / 2 - 0.035;
         Q.caixa(0.025, Math.min(0.35, dh * 0.55), 0.035, px, (cp.y1 > 0.9 && cp.y0 > 0.3 ? -dh * 0.25 : cp.y0 < 0.1 && cp.y1 < 0.9 ? dh * 0.25 : 0), eP + 0.018, pux, { r: 0.008 });
-        if (cp.dispenser) { Q.caixa(dw * 0.5, 0.25, 0.03, ox, dh * 0.08, eP + 0.004, K.plastico(0x2b2d31, 0.4), { r: 0.01 }); Q.caixa(dw * 0.3, 0.05, 0.01, ox, dh * 0.2, eP + 0.02, K.tela(0x0a1520)); }
+        if (cp.dispenser) { Q.caixa(dw * 0.5, 0.25, 0.03, ox, dh * 0.08, eP + 0.004, K.plastico(0x2b2d31, 0.4), { r: 0.01 }); Q.caixa(dw * 0.3, 0.05, 0.01, ox, dh * 0.2, eP + 0.0045, K.tela(0x0a1520)); }
         if (!cp.vidro) {   /* balcões da porta (prateleiras com aba) — também recebem objetos quando a porta está fechada */
           const nb = cp.tipo === 'freezer' ? 1 : Math.max(2, Math.round(dh / 0.32)); for (let i = 0; i < nb; i++) { const y = -dh / 2 + 0.08 + i * (dh - 0.16) / Math.max(1, nb - 1) * (nb > 1 ? 1 : 0); Q.caixa(dw - 0.08, 0.006, 0.08, ox, y, -0.05, K.plastico(0xeef0f2, 0.35)); Q.caixa(dw - 0.08, 0.05, 0.005, ox, y + 0.025, -0.09, K.vidro(0xe8f2f5, 0.45)); [-1, 1].forEach((k) => Q.caixa(0.005, 0.05, 0.08, ox + k * (dw / 2 - 0.04), y + 0.025, -0.05, K.plastico(0xeef0f2, 0.35))); }
         }
@@ -252,7 +252,7 @@
   /* laço: nível da água baixa, café sobe na jarra; ao terminar grava */
   (function ganchoQ() { const E = window.EnvironmentTimeSystem; if (!E || !E.porQuadro) { setTimeout(ganchoQ, 400); return; } if (E._caf280) return; E._caf280 = true; let tl = 0;
     E.porQuadro.push((dt, view, eng) => { try {
-      const now = Date.now(); eng = eng || (view && view._engine); const mp = view && view._map; if (!mp) return;
+      const now = Date.now(); eng = eng || (view && view._engine); const mp = view && view._map; if (!mp || (window.Desempenho && Desempenho.semTipo && Desempenho.semTipo(mp, 'cafeteira'))) return;
       (mp.objects || []).forEach((o) => {
         if (!ehCaf(o) || !o.cafe280 || !o.cafe280.t0) return; const st = estCaf(o), k = Math.min(1, (now - st.t0) / st.dur), cabe = (1 - st.jarraNivel) * CAP_JARRA, vol = Math.min(st.agua, cabe);
         if (eng && eng._group) { const root = eng._group.children.find((g) => g.userData && g.userData.objRef === o); if (root) root.traverse((m) => { const p = m.userData && m.userData.parte; if (p === 'nivelAgua' && m.userData.base280) { const f = Math.max(0.001, (st.agua - vol * k) / CAP_RES); m.scale.y = f; m.position.y = m.userData.base280.y0 + m.userData.base280.h * f / 2; } if (p === 'fio280') m.visible = true; if (p === 'liqJarra') { m.scale.y = Math.max(0.001, Math.min(1, (st.jarraNivel * CAP_JARRA + vol * k) / CAP_JARRA)); m.visible = true; } }); }
@@ -306,7 +306,7 @@
       P.caixa(0.08, 0.025, 0.03, 0.1, 0.24, 0, pr, { r: 0.01 }); P.caixa(0.02, 0.012, 0.004, 0.06, 0.23, 0.11, lig ? K.led(0x22c55e) : K.plastico(0x0a3a1a, 0.5));
       const m = []; for (let i = 0; i <= 12; i++) { const t = i / 12; m.push([0.2 + t * 0.35, 0.16 + Math.sin(t * Math.PI) * 0.12 - t * 0.02, t * 0.2]); } P.tubo(m, 0.02, K.plastico(0x5a5a5a, 0.6), { curvo: true, seg: 10 });
       for (let i = 0; i < 24; i++) { const t = i / 24, p = m[Math.round(t * 12)]; P.toro(0.021, 0.003, p[0], p[1], p[2], pr, { ry: -0.5, seg: 12, segT: 4 }); }
-      P.cil(0.016, 0.016, 0.8, 0.75, 0.36, 0.55, K.metal(0xc8ccd0, 0.3), { rx: 0.55, rz: 0.62, seg: 12 });
+      P.tubo([[0.53, 0.145, 0.185], [0.62, 0.12, 0.31]], 0.022, pr, { seg: 10 }); P.tubo([[0.6, 0.125, 0.285], [0.985, 0.035, 0.81]], 0.016, K.metal(0xc8ccd0, 0.3), { seg: 12 });   /* [378ª] punho e tubo rígido: da mangueira ao bocal (o tubo passava por cima, solto) */
       P.caixa(0.28, 0.03, 0.07, 1.0, 0.015, 0.83, pr, { r: 0.01, ry: -0.6 }); P.caixa(0.27, 0.004, 0.02, 1.0, 0.002, 0.83, K.tecido(0x777777), { ry: -0.6 });
     } else if (s.tipo === 'vertical') {   /* vertical sem fio: cabo, motor/ciclone, bateria, bocal com escova rotativa */
       P.cil(0.014, 0.014, 0.7, 0, 0.45, 0, K.metal(0xc8ccd0, 0.3), { seg: 12 }); P.caixa(0.05, 0.12, 0.04, 0, 0.86, 0, pr, { r: 0.015 });
@@ -315,7 +315,7 @@
       P.sub(0, 0.022, 0.04, { gira: lig ? { eixo: 'x', vel: 25 } : null }, (Q) => { Q.cil(0.02, 0.02, 0.24, 0, 0, 0, K.tecido(0x333333), { rz: Math.PI / 2, seg: 12 }); for (let i = 0; i < 6; i++) Q.caixa(0.24, 0.004, 0.006, 0, Math.cos(i) * 0.02, Math.sin(i) * 0.02, K.plastico(0xc62828, 0.4), { rx: i }); });
     } else {   /* portátil de mão */
       P.cil(0.045, 0.04, 0.22, 0, 0.05, 0, cor, { rz: Math.PI / 2, seg: 18, tinta: true }); P.cil(0.042, 0.03, 0.1, -0.15, 0.05, 0, vid, { rz: Math.PI / 2, seg: 18 }); P.caixa(0.06, 0.02, 0.03, -0.22, 0.04, 0, pr, { r: 0.006 });
-      P.tubo([[0.04, 0.09, 0], [0.08, 0.14, 0], [0.12, 0.09, 0]], 0.014, pr, { curvo: true, seg: 8 });
+      P.tubo([[-0.045, 0.082, 0], [-0.03, 0.122, 0], [0.03, 0.138, 0], [0.08, 0.124, 0], [0.098, 0.082, 0]], 0.0125, pr, { curvo: true, seg: 8 }); P.caixa(0.026, 0.008, 0.016, 0.0, 0.095, 0, pr, { r: 0.003 });   /* [378ª] alça presa ao corpo nas duas pontas (uma ficava para fora) e o botão */
     }
   }
   CC.reg('aspirador', { rotulo: 'Aspirador (de pó com rodas, vertical sem fio, portátil)', icone: '🧹', cat: 'casa', ligarSemParte: true, modelos: {
@@ -330,7 +330,7 @@
     P.cil(0.09, 0.1, 0.17, 0, 0.165, 0, cor, { seg: 22, tinta: true }); P.cil(0.06, 0.06, 0.02, 0, 0.26, 0, pr, { seg: 16 });   /* motor */
     P.sub(0, 0.012, 0, { gira: lig ? { eixo: 'y', vel: 18 } : null }, (Q) => { for (let i = 0; i < 3; i++) { const a = i / 3 * TAU; Q.cil(0.08, 0.08, 0.02, Math.cos(a) * 0.1, 0, Math.sin(a) * 0.1, K.madeira(0x9a6a3a), { seg: 18 }); Q.cil(0.075, 0.075, 0.012, Math.cos(a) * 0.1, -0.008, Math.sin(a) * 0.1, K.tecido(0x8a6a3a), { seg: 18 }); } });   /* 3 escovas */
     P.cil(0.014, 0.014, 1.0, 0, 0.72, 0.18, K.metal(0xc8ccd0, 0.3), { rx: 0.38, seg: 12 }); P.caixa(0.42, 0.03, 0.03, 0, 1.18, 0.36, pr, { r: 0.012 }); [-1, 1].forEach((k) => P.cil(0.018, 0.018, 0.1, k * 0.2, 1.18, 0.36, K.borracha(), { rz: Math.PI / 2, seg: 12 }));
-    P.caixa(0.04, 0.012, 0.03, 0.12, 1.16, 0.38, K.plastico(0xc62828, 0.4)); P.tubo([[0.05, 0.25, -0.06], [0.1, 0.3, -0.2], [0.05, 0.05, -0.3]], 0.005, pr, { curvo: true, seg: 6 });
+    P.caixa(0.04, 0.012, 0.03, 0.12, 1.16, 0.38, K.plastico(0xc62828, 0.4)); P.tubo([[0.05, 0.25, -0.06], [0.1, 0.3, -0.2], [0.05, 0.05, -0.3]], 0.005, pr, { cabo: 1, curvo: true, seg: 6 });
   }
   CC.reg('enceradeira', { rotulo: 'Enceradeira / lustradora doméstica (3 escovas)', icone: '🪩', cat: 'casa', ligarSemParte: true, modelos: {
     tres_escovas: { rotulo: 'Enceradeira 3 escovas 420 W — Ø 42 cm, cabo 1,2 m', info: 'E liga/desliga (escovas giram)', w: 0.44, d: 0.62, h: 1.22, build: (P, c) => enceradeira(P, c, {}) },

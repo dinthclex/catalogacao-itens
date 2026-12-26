@@ -135,7 +135,8 @@
         if (!semTex) { const P = mg.positions, N = mg.normals, n = P.length / 3, uv = new Float32Array(n * 2), s = tamCel(window.View3D && View3D._map) || 1;
           for (let i = 0; i < n; i++) { const ax = Math.abs(N[i * 3]), ay = Math.abs(N[i * 3 + 1]); let u, v; if (ay > 0.5) { u = P[i * 3]; v = P[i * 3 + 2]; } else if (ax > 0.5) { u = P[i * 3 + 2]; v = P[i * 3 + 1]; } else { u = P[i * 3]; v = P[i * 3 + 1]; } uv[i * 2] = u / s; uv[i * 2 + 1] = v / s; }
           geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); }
-        const mt = wireframe ? new THREE.MeshBasicMaterial({ color: 0x78c8ff, wireframe: true }) : new THREE.MeshStandardMaterial(Object.assign({ vertexColors: true, roughness: mat === 'aluminio' ? 0.35 : 0.9, metalness: mat === 'aluminio' ? 0.7 : 0.02 }, semTex ? {} : { map: texDe(THREE, mat) }));
+        const A365 = MATS[mat] && MATS[mat].acab;   /* [365ª, lote 9] metal polido/anodizado, áspero, pedra polida: material próprio (js/rodape-blocos-365.js) */
+        const mt = wireframe ? new THREE.MeshBasicMaterial({ color: 0x78c8ff, wireframe: true }) : (A365 && window.RodapeBlocos365 && k.indexOf('temp-') !== 0) ? RodapeBlocos365.materialBloco(THREE, mat, semTex) : new THREE.MeshStandardMaterial(Object.assign({ vertexColors: true, roughness: mat === 'aluminio' ? 0.35 : 0.9, metalness: mat === 'aluminio' ? 0.7 : 0.02 }, semTex ? {} : { map: texDe(THREE, mat) }));
         if (k.indexOf('temp-') === 0) { mt.polygonOffset = true; mt.polygonOffsetFactor = -2; mt.polygonOffsetUnits = -2; }   /* tampa no nível do chão: por cima do piso, sem z-fighting */
         const mesh = new THREE.Mesh(geo, mt); out.push({ mesh, textured: false });
       });
@@ -290,6 +291,6 @@
       bt.parentNode.parentNode.insertBefore(l, bt.parentNode.nextSibling); ligarSelect(l.querySelector('select'));
     }
   }, 800);
-  window.BlocosNatureza346 = { MATS, corCelula, minerio, indice, natureza, novoBloco, atlas, texDe, celula, TERRA_RGB, TILE, pintarTex };
+  window.BlocosNatureza346 = { MATS, ORDEM, corCelula, minerio, indice, natureza, novoBloco, atlas, texDe, celula, TERRA_RGB, TILE, pintarTex };
   let n = 0; const iv = setInterval(() => { const a = instalarView(), b = instalarTijolos(); if ((a && b) || ++n > 300) clearInterval(iv); }, 200);
 })();

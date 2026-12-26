@@ -142,12 +142,22 @@
     const qx = w.x1 + t * dx, qy = w.y1 + t * dy; return { d: Math.hypot(px - qx, py - qy), qx, qy, dx, dy, t };
   }
   /** { x, y (centro, mundo), z, rotY, parede } — +z local = para fora da parede (para o cômodo). Sem parede perto: usa o ângulo do objeto. */
+  /** [378ª] "O objetivo é usar todos os itens do catálogo de objetos para testá-los e verificar se estão funcionando": andar (para achar a parede),
+   *  superfície do piso e altura do CENTRO da placa, no mundo. CAUSA: a elevação do objeto era ignorada; nos prédios de peças (piso 0 + elevação
+   *  absoluta) as tomadas, os interruptores e os quadros dos andares de cima eram desenhados no térreo, e nenhum cabo de força alcançava o andar.
+   *  Preso num móvel, ou no 1º andar do mapa fora de um prédio de peças: a altura da placa vale sozinha. Posto em cima de uma laje (elevação = a da
+   *  laje): laje + altura da placa. Gerado junto com o prédio: a elevação já é a do centro. */
+  function nivel(o, map) {
+    const alt = (map && +map.alturaPiso) || 2.8, base = (o.piso || 0) * alt, el = +o.elevacao || 0, an = o.edificio ? +o.edificio.andar : NaN, ed = Number.isFinite(an);
+    if (o.semParede || (!ed && Math.abs(el) < 1.6)) return { k: o.piso || 0, piso: base, y: base + altura(o) };
+    const k = ed ? an : Math.floor((el + 0.05) / alt), r = el - k * alt, laje = r > -0.05 && r <= 0.2, sup = laje ? el : k * alt + (ed ? 0.15 : 0), pl = o.placa ? +o.placa.altura : 0;
+    return { k: (o.piso || 0) + k, piso: base + sup, y: base + (pl > 0 ? sup + pl : laje ? el + alturaPadrao(o) : el) };
+  }
   function pose(o, map) {
-    const alt = (map && map.alturaPiso) || 2.8, base = (o.piso || 0) * alt;
-    const yC = base + altura(o);
+    const N = nivel(o, map), yC = N.y;
     let melhor = null;
     /* [265ª] dispositivo preso num móvel (tomadas do app na aba das mesas 25/26): não procura parede — fica onde o móvel o colocou */
-    if (!o.semParede) ((map && map.walls) || []).forEach((w) => { if ((w.piso || 0) !== (o.piso || 0)) return; const r = distSeg(+o.x || 0, +o.y || 0, w), esp = +w.espessura || 0.12; if (r.d <= esp / 2 + 0.25 && (!melhor || r.d - esp / 2 < melhor.r.d - melhor.esp / 2)) melhor = { w, r, esp }; });
+    if (!o.semParede) ((map && map.walls) || []).forEach((w) => { if ((w.piso || 0) !== N.k) return; const r = distSeg(+o.x || 0, +o.y || 0, w), esp = +w.espessura || 0.12; if (r.d <= esp / 2 + 0.25 && (!melhor || r.d - esp / 2 < melhor.r.d - melhor.esp / 2)) melhor = { w, r, esp }; });
     if (melhor) {
       const { r, esp } = melhor; let nx = (+o.x || 0) - r.qx, ny = (+o.y || 0) - r.qy, nl = Math.hypot(nx, ny);
       if (nl < 1e-4) { const a = -(o.angulo || 0); nx = Math.sin(a); ny = Math.cos(a); const L = Math.hypot(r.dx, r.dy); const px = -r.dy / L, py = r.dx / L; const s = Math.sign(nx * px + ny * py) || 1; nx = px * s; ny = py * s; nl = 1; }
@@ -386,36 +396,47 @@
     const zCaixa = sobrepor ? 0.047 : (aberto ? 0.052 : 0), zFrente = (sobrepor ? 0.047 : 0) + (aberto ? (sobrepor ? 0.1 : 0.15) : 0) + (tirada ? PUXADO : 0), incl = aberto ? -0.42 : 0;
     const frente = new T.Group(); frente.position.set(0, 0, zFrente + 0.0015); frente.rotation.x = incl; g.add(frente);
     const verDentro = aberto || sobrepor || tirada;
+    /* [367ª lote 9] caixa de sobrepor FECHADA: a placa tampa a frente e a caixa as laterais — bornes, bastidor, orelhas, conectores e fios lá
+       dentro não aparecem de nenhum ângulo, mas eram montados (65 malhas por tomada dupla; 30 tomadas = 1.968 malhas, a maior parte da sala
+       de PCs de teste). Agora o miolo só é montado com a vista por dentro (aberto) ou com a tampa retirada. */
+    const interno = aberto || tirada;
     // placa (espelho) com as janelas dos módulos
     const ps = posModulos(obj), sh = retArred(T, W, H, 0.006);
     ps.forEach((m) => { if (m.inteiro) return; if (m.cl) { sh.holes.push(furoClassico(T, m)); return; } const hp = new T.Path(); const w = m.rot ? 0.0233 : 0.0458, h = m.rot ? 0.0458 : 0.0233; hp.moveTo(m.x - w / 2, m.y - h / 2); hp.lineTo(m.x + w / 2, m.y - h / 2); hp.lineTo(m.x + w / 2, m.y + h / 2); hp.lineTo(m.x - w / 2, m.y + h / 2); hp.lineTo(m.x - w / 2, m.y - h / 2); sh.holes.push(hp); });
     const placa = new T.Mesh(new T.ExtrudeGeometry(sh, { depth: Tp, bevelEnabled: true, bevelThickness: 0.0012, bevelSize: 0.0012, bevelSegments: cla ? 3 : 2 }), mk(corPlaca));
+    /* [377ª] parafuso com cabeça, fenda e corpo (eixo z = para fora; a cabeça encosta em z = 0) */
+    const parafuso377 = (g0) => { const q = new T.Group(); const cab = new T.Mesh(new T.CylinderGeometry(0.0031, 0.0035, 0.0016, 18), mk(0xb9bcc0, { emissive: 0x111111 })); cab.rotation.x = Math.PI / 2; q.add(cab); const fen = caixa(T, mk, 0.0056, 0.0008, 0.0009, 0x3a3c40); fen.position.z = 0.00085; fen.rotation.z = g0 || 0; q.add(fen); const co = new T.Mesh(new T.CylinderGeometry(0.0014, 0.0011, 0.024, 10), mk(0xc9ccd1)); co.rotation.x = Math.PI / 2; co.position.z = -0.0125; q.add(co); return q; };
+    let sy377 = 0.0418;
     if (cla) {   /* [253ª] os 2 parafusos de fenda À MOSTRA no espelho (cabeça Ø 7 mm, levemente abaulada), acima e abaixo dos módulos */
       const ext = ps.reduce((a, m) => { const [ja, jb] = janelaClassica(m.k), hy = m.rot ? ja : jb; return Math.abs(m.x) < 0.012 || ps.length === 1 ? Math.max(a, Math.abs(m.y) + hy) : a; }, 0);
       const sy = Math.min(H / 2 - 0.0055, Math.max(0.025, ext + 0.0055));
-      [-1, 1].forEach((s, i) => {
-        const pg = new T.Group(); pg.position.set(0, s * sy, Tp + 0.0015);   /* cabeça de 0,0087 a 0,0103: a face de trás fica dentro do espelho (frente em Tp + 1,2 mm de bisel) */ placa.add(pg);
+      sy377 = sy; if (tirada) [-1, 1].forEach((s) => { const fu = new T.Mesh(new T.CircleGeometry(0.0021, 14), mk(0x141517)); fu.position.set(0, s * sy, Tp + 0.00135); placa.add(fu); });   /* [377ª] sem os parafusos (soltos ao lado), a placa mostra os dois furos */
+      else [-1, 1].forEach((s, i) => {
+        const pg = new T.Group(); pg.userData.elParte = 'parafuso377:' + i; pg.position.set(0, s * sy, Tp + 0.0015);   /* cabeça de 0,0087 a 0,0103: a face de trás fica dentro do espelho (frente em Tp + 1,2 mm de bisel) */ placa.add(pg);
         const cab = new T.Mesh(new T.CylinderGeometry(0.0031, 0.0035, 0.0016, 18), mk(0xb9bcc0, { emissive: 0x111111 })); cab.rotation.x = Math.PI / 2; pg.add(cab);
         const fen = caixa(T, mk, 0.0056, 0.0008, 0.0009, 0x3a3c40); fen.position.z = 0.00085; fen.rotation.z = i ? 0.5 : -0.35; pg.add(fen);
       });
     }
     if (!tirada) frente.add(placa);
     else {   // [158ª] tampa retirada: a placa fica deitada no chão, em frente ao ponto (os parafusos ao lado)
-      const pisoY = (obj.piso || 0) * ((map && map.alturaPiso) || 2.8) - p.y;
+      const pisoY = nivel(obj, map).piso - p.y;   /* [378ª] o piso do andar em que a placa está */
       placa.rotation.x = -Math.PI / 2; placa.position.set(0.06, pisoY + 0.0005, 0.22); g.add(placa); placa.userData.elParte = 'tampa';
-      [-1, 1].forEach((sx) => { const pf = new T.Mesh(new T.CylinderGeometry(0.0022, 0.0015, 0.025, 8), mk(0xc9ccd1)); pf.rotation.z = Math.PI / 2; pf.position.set(0.06 + sx * 0.012, pisoY + 0.002, 0.3); g.add(pf); });
+      const pf = [-1, 1].map((s, i) => { const q = parafuso377(i ? 0.5 : -0.35); q.userData.elParte = 'parafuso377:' + i; q.position.set(0.06 + s * 0.012, pisoY + 0.0035, 0.3); q.rotation.set(0, 0.5 + i * 0.7, 0); g.add(q); return q; });
+      rt.abre377 = { placa, paraf: pf, frente, z0: zFrente + 0.0015 - PUXADO, sy: sy377, cla, zp: Tp + 0.0015 };   /* [377ª] usado por js/eletrica/placa-abrir-377.js para animar a retirada */
     }
     const bornesTodos = [];
     ps.forEach((m, i) => {
       const { g: fm, tecla, extra } = m.cl && temFrenteClassica(m.k) ? frenteClassica(T, mk, m.k, corPlaca, wf) : frenteModulo(T, mk, m.k, corPlaca, wf);   /* [253ª] */ fm.position.set(m.x, m.y, Tp - 0.0005 + (m.inteiro ? 0.0012 : 0)); if (m.rot) fm.rotation.z = Math.PI / 2; frente.add(fm);   /* [246ª] módulo em pé: a tecla gira no eixo vertical */
       if (tecla) rt.teclas.push({ piv: tecla, mola: !!MOD[m.k].mola, idx: i });
       if (extra) rt.extras.push(Object.assign({ k: m.k }, extra));   /* [250ª] botão giratório, LED, chave, alavanca, cartão */
-      if (verDentro) { const tg = new T.Group(); tg.position.set(m.x, m.y, Tp - 0.0005); if (m.rot) tg.rotation.z = Math.PI / 2; frente.add(tg); trasModulo(T, mk, m.k, tg).forEach((b) => bornesTodos.push({ b, tg })); }
+      if (interno) { const tg = new T.Group(); tg.position.set(m.x, m.y, Tp - 0.0005); if (m.rot) tg.rotation.z = Math.PI / 2; frente.add(tg); trasModulo(T, mk, m.k, tg).forEach((b) => bornesTodos.push({ b, tg })); }
     });
     if (verDentro) {
       // suporte (bastidor) 113 × 71 mm atrás da placa
+      if (interno) {
       const sup = retArred(T, f4 ? 0.118 : 0.071, 0.113, 0.003); const jan = new T.Path(); const jw = f4 ? 0.1 : 0.048, jh = 0.075; jan.moveTo(-jw / 2, -jh / 2); jan.lineTo(jw / 2, -jh / 2); jan.lineTo(jw / 2, jh / 2); jan.lineTo(-jw / 2, jh / 2); jan.lineTo(-jw / 2, -jh / 2); sup.holes.push(jan);
       const supM = new T.Mesh(new T.ExtrudeGeometry(sup, { depth: 0.002, bevelEnabled: false }), mk(0x2b2e33)); supM.position.z = -0.002; frente.add(supM);
+      }
       // caixa de embutir 4×2 (PVC amarela) ou de sobrepor (cinza), aberta na frente, com orelhas e saída de eletroduto em cima
       const cw = f4 ? 0.1 : 0.055, ch = 0.1, cd = 0.047, e = 0.002, corC = sobrepor ? 0xd8dadd : 0xf2c230;
       const cx = new T.Group(); cx.position.z = zCaixa - cd; g.add(cx);
@@ -429,7 +450,7 @@
         [[0, -1], [0, 1]].forEach(([, sy]) => g.add(at(caixa(T, mk, cw + 2 * e, e, 0.002, corC), 0, sy * (ch / 2 + e / 2), 0.001)));
         g.add(at(new T.Mesh(new T.PlaneGeometry(cw, ch), wf ? mk(0) : new T.MeshBasicMaterial({ color: 0x0b0b0c })), 0, 0, 0.0008));   // vão da caixa (fundo escuro)
       }
-      [-1, 1].forEach((sy) => { const or = caixa(T, mk, 0.012, 0.008, 0.006, corC); or.position.set(0, sy * (0.0835 / 2), cd - 0.003); cx.add(or); const fu = new T.Mesh(new T.CylinderGeometry(0.0018, 0.0018, 0.0065, 8), mk(0x333333)); fu.rotation.x = Math.PI / 2; fu.position.set(0, sy * (0.0835 / 2), cd - 0.003); cx.add(fu); });
+      if (interno) [-1, 1].forEach((sy) => { const or = caixa(T, mk, 0.012, 0.008, 0.006, corC); or.position.set(0, sy * (0.0835 / 2), cd - 0.003); cx.add(or); const fu = new T.Mesh(new T.CylinderGeometry(0.0018, 0.0018, 0.0065, 8), mk(0x333333)); fu.rotation.x = Math.PI / 2; fu.position.set(0, sy * (0.0835 / 2), cd - 0.003); cx.add(fu); });
       // [158ª] eletroduto SÓ quando colocado (painel: Eletroduto) — antes havia sempre um pedaço de cano em cima da caixa
       const topoY = ch / 2 + e, zEl = zCaixa - cd / 2;
       if (eld && aberto && !sobrepor) {   // vista por dentro (caixa puxada da parede): o eletroduto chega pela caixa e volta para dentro da parede
@@ -438,6 +459,7 @@
       }
       // conector de alavanca (um por condutor) dentro da caixa + fiação: borne → conector → eletroduto
       g.updateMatrixWorld(true); frente.updateMatrixWorld(true);
+      if (interno) {
       const tiposFio = [...new Set(bornesTodos.map((x) => x.b.fio))], conectores = {};
       tiposFio.forEach((tf, i) => {
         if (tf === 'rede') return;
@@ -447,7 +469,7 @@
         conectores[tf] = { x: 0, y: wy, z: wz };
         // fio que vem do eletroduto (alimentação) até o conector de alavanca
         const cv = new T.CatmullRomCurve3([new T.Vector3(0.006, topoY + 0.02, zEl), new T.Vector3(0.012, topoY - 0.02, zEl), new T.Vector3(0.012, wy + 0.01, wz), new T.Vector3(0.006, wy, wz + 0.006)]);
-        g.add(new T.Mesh(new T.TubeGeometry(cv, 14, 0.0014, 6, false), mk(COR_FIO[tf] || 0x888888)));
+        g.add(new T.Mesh((window.Cabos378 ? Cabos378.tubo(T, cv, 14, 0.0014, 6) : new T.TubeGeometry(cv, 14, 0.0014, 6, false)), mk(COR_FIO[tf] || 0x888888)));   /* [378ª] desenho simples dos cabos */
       });
       const v3 = new T.Vector3();
       bornesTodos.forEach(({ b, tg }, k) => {
@@ -456,11 +478,12 @@
         const meio = new T.Vector3((pL.x + fim.x) / 2 + (k % 3 - 1) * 0.008, Math.max(pL.y, fim.y) + 0.02, (pL.z + fim.z) / 2);
         const cv = new T.CatmullRomCurve3([pL, new T.Vector3(pL.x, pL.y + 0.012, pL.z - 0.004), meio, fim]);
         const cor = b.fio === 'rede' ? [0xf0f0f0, 0xff8c1a, 0xf0f0f0, 0x2f6fd8, 0xf0f0f0, 0x2e9d3a, 0xf0f0f0, 0x7b4a24][b.i] : COR_FIO[b.fio];
-        g.add(new T.Mesh(new T.TubeGeometry(cv, 18, b.fio === 'rede' ? 0.0006 : 0.0014, 6, false), mk(cor)));
+        g.add(new T.Mesh((window.Cabos378 ? Cabos378.tubo(T, cv, 18, b.fio === 'rede' ? 0.0006 : 0.0014, 6) : new T.TubeGeometry(cv, 18, b.fio === 'rede' ? 0.0006 : 0.0014, 6, false)), mk(cor)));
       });
+      }
     }
     if (eld && sobrepor && !aberto) {   // [158ª] instalação aparente: o eletroduto sai da caixa de sobrepor e corre pela face da parede até o teto (ou o piso)
-      const alt = (map && map.alturaPiso) || 2.8, base = (obj.piso || 0) * alt - p.y, baixo = obj.placa && obj.placa.sentido === 'baixo';
+      const alt = (map && map.alturaPiso) || 2.8, base = nivel(obj, map).piso - p.y /* [378ª] */, baixo = obj.placa && obj.placa.sentido === 'baixo';
       const zT = 0.047 - 0.0235, chH = 0.052;
       g.add(eletrodutoReto(T, mk, eld, baixo ? -chH : chH, baixo ? base + 0.002 : base + alt - 0.004, zT));
     }
@@ -624,7 +647,7 @@
 
   // ───────────────────────── fachada ─────────────────────────
   const EletricaDisp = {
-    MOD, TIPOS, QUADROS, COR_FIO, tem: temDisp, modulos, formato, altura, posModulos, pose, portas, portaMundo, componentesPadrao, garantirComponentes,
+    MOD, TIPOS, QUADROS, COR_FIO, tem: temDisp, temDisp, linhaDe, modulos, formato, altura, posModulos, pose, nivel, portas, portaMundo, componentesPadrao, garantirComponentes,
     rtDe(id) { const e = window.View3D && View3D._engine; return e && e._elDisp ? e._elDisp.get(id) : null; },
     /** Vista "por dentro" (tomada/interruptor) ou porta do quadro aberta. Grava em todas as cópias do mapa e refaz a malha. */
     abrir(id, on) {
@@ -703,7 +726,7 @@
     _ventiladores(id) {
       const Ev = E(), map = window.View3D && View3D._map || (window.MapView && MapView._map); if (!Ev || !map) return; const o = (map.objects || []).find((x) => x.id === id); if (!o || modulos(o).indexOf('ventilador') < 0) return;
       const e = Ev.eDe(o), on = e.ligado !== false, vel = Math.max(1, Math.min(3, +e.velocidade || 3)), fator = [0, 0.45, 0.72, 1][on ? vel : 0];
-      (map.objects || []).filter((v) => v.tipo === 'ventilador' && (v.piso || 0) === (o.piso || 0) && Math.hypot(v.x - o.x, v.y - o.y) <= 6).forEach((v) => { const fn = (x) => { x.ligado = fator > 0; x.velocidade = fator || 0; }; if (window.InfraTipos && InfraTipos.paraTodos) InfraTipos.paraTodos(v.id, fn); else fn(v); });
+      (map.objects || []).filter((v) => v.tipo === 'ventilador' && (window.Mapping && Mapping.mesmoAndar ? Mapping.mesmoAndar(v, o) : (v.piso || 0) === (o.piso || 0)) && Math.hypot(v.x - o.x, v.y - o.y) <= 6).forEach((v) => { const fn = (x) => { x.ligado = fator > 0; x.velocidade = fator || 0; }; if (window.InfraTipos && InfraTipos.paraTodos) InfraTipos.paraTodos(v.id, fn); else fn(v); });
     },
     /** [250ª] Ação de cada tipo no duplo clique / script (o pulsador continua com o gancho dele). Devolve o novo estado "ligado". */
     acionar(id) {

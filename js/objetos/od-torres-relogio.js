@@ -64,7 +64,7 @@
       for (let i = 0; i < nF; i++) { lances.push({ s, y0: y, y1: y + r }); seq.push({ tipo: 'lance', s, y0: y, y1: y + r }); y += r; s = (s + 1) % 4; patamares.push({ c: s, y }); }
       planos.push({ s, y }); seq.push({ tipo: 'plano', s, y, k }); s = (s + 1) % 4; patamares.push({ c: s, y }); plataformas.push({ y, k });
     });
-    return { t, lado, par, Li, a, ws, L, yMec, yDial, ySino, H, cant, lances, patamares, planos, plataformas, seq, dDial: Math.min(lado * 0.78, t.oct ? lado * 0.42 : lado * 0.78) * (tipo === 'torre-relogio-praca' ? 0.82 : 1), pend: { x: 0, z: -Math.min(0.9, (L) / 2 - 0.4) } };
+    return { t, lado, par, Li, a, ws, L, yMec, yDial, ySino, H, cant, lances, patamares, planos, plataformas, seq, dDial: Math.min(lado * 0.78, t.oct ? lado * 0.42 : lado * 0.78) * (tipo === 'torre-relogio-praca' ? 0.82 : 1), pend: { x: -0.2, z: -Math.min(0.7, L / 2 - 0.4) } };
   }
   /** geometria de um lance no lado s: centro, eixo e sentido */
   function lanceGeo(Lo, s) {
@@ -88,15 +88,6 @@
 
   /* ═════════════════════════════ geometrias ═════════════════════════════ */
   const _geo = new Map();
-  /** Engrenagem (dentes trapezoidais) no plano XY, eixo em Z, espessura esp. */
-  function engrenagem(T, r, n, esp, raios) {
-    const k = 'eng' + r.toFixed(3) + '_' + n + '_' + esp.toFixed(3) + '_' + (raios || 0); if (_geo.has(k)) return _geo.get(k);
-    const s = new T.Shape(), h = Math.min(r * 0.12, 0.03 + r * 0.04), ri = r - h;
-    for (let i = 0; i < n; i++) { const a0 = i / n * TAU, a1 = (i + 0.25) / n * TAU, a2 = (i + 0.5) / n * TAU, a3 = (i + 0.75) / n * TAU; const P = (a, rr) => [Math.cos(a) * rr, Math.sin(a) * rr]; const p0 = P(a0, ri), p1 = P(a1, r), p2 = P(a2, r), p3 = P(a3, ri); if (!i) s.moveTo(...p0); else s.lineTo(...p0); s.lineTo(...p1); s.lineTo(...p2); s.lineTo(...p3); }
-    s.closePath();
-    if (raios && r > 0.12) { const rr = ri * 0.78, nr = raios; for (let i = 0; i < nr; i++) { const a = i / nr * TAU + Math.PI / nr, w = TAU / nr * 0.32, hole = new T.Path(); hole.absarc(0, 0, rr, a - w, a + w, false); hole.absarc(0, 0, r * 0.22, a + w * 1.6, a - w * 1.6, true); hole.closePath(); s.holes.push(hole); } }
-    const g = new T.ExtrudeGeometry(s, { depth: esp, bevelEnabled: false, curveSegments: 3 }); g.translate(0, 0, -esp / 2); _geo.set(k, g); return g;
-  }
   /** Sino (perfil de um sino de igreja: lábio grosso, ombro e cabeça). d = diâmetro da boca. */
   function sinoGeo(T, d) {
     const k = 'sino' + d.toFixed(2); if (_geo.has(k)) return _geo.get(k); const r = d / 2;
@@ -184,8 +175,8 @@
       celaSineira(P, Lo, m, m2, yS, yS + hS, 'pleno');
       /* coroamento: mísulas (machicólis) + merlões guelfos */
       P.caixa(Lo.lado + 0.9, 0.7, Lo.lado + 0.9, 0, yS + hS + 0.35, 0, m2); for (let i = 0; i < 6; i++) faces(Lo).forEach((f) => { const k = -0.5 + (i + 0.5) / 6, dx = Math.sin(f.ry), dz = Math.cos(f.ry); P.caixa(Lo.lado * 0.09, 1.0, 0.4, dx * (h + 0.25) + Math.cos(f.ry) * k * (Lo.lado + 0.6), yS + hS + 1.2, dz * (h + 0.25) - Math.sin(f.ry) * k * (Lo.lado + 0.6), m, { ry: f.ry }); });
-      P.caixa(Lo.lado * 0.55, H - (yS + hS) - 1.2, Lo.lado * 0.55, 0, (H + yS + hS + 1.2) / 2 - 0.2, 0, m); C.piramide(P, teto, 0, H - 1.2, 0, Lo.lado * 0.62, 2.6); P.cil(0.04, 0.04, 1.6, 0, H + 1.9, 0, ouro, { seg: 6 });
-      faces(Lo).forEach((f, i) => { if (i % 2) return; const dx = Math.sin(f.ry), dz = Math.cos(f.ry); P.caixa(Lo.dDial * 1.12, Lo.dDial * 1.12, 0.12, dx * (h + 0.05), Lo.yDial, dz * (h + 0.05), m2, { ry: f.ry }); });
+      P.caixa(Lo.lado * 0.55, H - (yS + hS) - 0.85, Lo.lado * 0.55, 0, (H + yS + hS + 0.45) / 2, 0, m);   /* [378ª] assenta na laje do coroamento (pairava 30 cm acima) */ C.piramide(P, teto, 0, H - 1.2, 0, Lo.lado * 0.62, 2.6); P.cil(0.04, 0.04, 1.6, 0, H + 1.9, 0, ouro, { seg: 6 });
+      faces(Lo).forEach((f, i) => { if (i % 2) return; const dx = Math.sin(f.ry), dz = Math.cos(f.ry); P.caixa(Lo.dDial * 1.12, Lo.dDial * 1.12, 0.19, dx * (h + 0.09), Lo.yDial, dz * (h + 0.09), m2, { ry: f.ry }); });
     } else if (tipo === 'torre-relogio-estacao') {
       /* cunhais e faixas de pedra no tijolo */
       [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([sx, sz]) => { for (let y = 1; y < yS; y += 0.9) P.caixa(0.52, 0.38, 0.52, sx * (h - 0.2), y, sz * (h - 0.2), m2); });
@@ -233,15 +224,20 @@
     const yS = Lo.ySino, hS = (Lo.H - yS) * 0.5, bronze = K.metal(0x8c6a2e, 0.35), madeira = K.madeira(0x4a3018), ferro = K.metal(0x2a2d31, 0.5), S = 2 * Lo.a - 2 * Lo.ws;
     const dB = cl(S * 0.55, 0.6, 2.4); R.sinos = []; R.martelos = [];
     const pos = t.quartos === 'westminster' ? [[0, 0, dB], [-S * 0.33, -S * 0.33, dB * 0.55], [S * 0.33, -S * 0.33, dB * 0.5], [S * 0.33, S * 0.33, dB * 0.45], [-S * 0.33, S * 0.33, dB * 0.42]] : t.meia ? [[0, 0, dB * 0.8]] : [[0, 0, dB]];
-    const gS = new T.Group(); gS.position.y = yS + 0.2; g.add(gS);
+    const gS = new T.Group(); gS.position.y = yS + 0.6; g.add(gS); const PS = new OD.Pecas(T, K);
     if (R.tipo === 'torre-relogio-praca') { pos.length = 1; pos[0][2] = 0.5; }
-    pos.forEach(([x, z, d], i) => {
-      const sg = new T.Group(); sg.position.set(x, Math.min(hS * 0.75, d * 1.25 + 0.6), z); gS.add(sg);
-      const b = new T.Mesh(sinoGeo(T, d), bronze); b.position.y = -d * 0.92; sg.add(b); const bm = new T.Mesh(new (T.BoxGeometry)(d * 1.3, 0.12, 0.16), madeira); bm.position.y = 0.06; sg.add(bm);
-      [-1, 1].forEach((s) => { const pe = new T.Mesh(new (T.BoxGeometry)(0.14, sg.position.y + 0.1, 0.14), madeira); pe.position.set(s * d * 0.6, -sg.position.y / 2, 0); sg.add(pe); });
-      const mt = new T.Group(); mt.position.set(d * 0.62 + 0.18, -d * 0.7, 0); sg.add(mt); const cabo = new T.Mesh(new (T.BoxGeometry)(0.05, 0.05, d * 0.5 + 0.25), ferro); cabo.position.set(0, 0, 0); const cab = new T.Mesh(new (T.BoxGeometry)(0.14, 0.16, 0.14), ferro); cab.position.set(-0.1, 0, d * 0.25 + 0.1); mt.add(cabo); mt.add(cab); mt.rotation.y = -Math.PI / 2;
+    /* [378ª] "Se algum mecanismo não girar ou funcionar corretamente, deve ser refinado": o martelo girava em torno do próprio cabo (não batia no sino) e
+       estava solto no ar. Agora pende de um braço preso à travessa, o fio o afasta e ele cai de lado sobre o lábio do sino. */
+    pos.forEach(([x, z, d]) => {
+      const yB = Math.min(hS * 0.75, d * 1.25 + 0.6), L = Math.min(0.5, d * 0.6), zp = d * 0.5 + 0.075, yp = yB - 0.84 * d + L;
+      PS.caixa(d * 1.3, 0.12, 0.16, x, yB + 0.06, z, madeira); [-1, 1].forEach((s) => PS.caixa(0.14, yB, 0.14, x + s * d * 0.6, yB / 2, z, madeira));
+      PS.caixa(0.1, 0.1, zp + 0.02, x, yB + 0.06, z + 0.08 + (zp + 0.02) / 2, madeira); PS.caixa(0.03, yB + 0.01 - yp + 0.03, 0.05, x + 0.05, (yB + 0.01 + yp - 0.03) / 2, z + zp, ferro); PS.cilDeitado(0.014, 0.12, 'x', x + 0.01, yp, z + zp, ferro, { seg: 8 });
+      const b = new T.Mesh(sinoGeo(T, d), bronze); b.position.set(x, yB - d * 0.92, z); gS.add(b);
+      const fora = new T.Group(); fora.position.set(x, yp, z + zp); fora.rotation.y = -Math.PI / 2; gS.add(fora);
+      const mt = new OD.Pecas(T, K).sub(0, 0, 0, {}, (Q) => { Q.caixa(0.03, L, 0.03, 0, -L / 2, 0, ferro); Q.cilDeitado(Math.min(0.09, d * 0.1), 0.13, 'x', 0.005, -L, 0, ferro, { seg: 12 }); }); fora.add(mt);
       R.sinos.push(b); R.martelos.push({ g: mt, k: 0 });
     });
+    PS.finalizar(gS);
     R.vivo = { g, mats };
   }
 
@@ -266,85 +262,24 @@
     P.finalizar(g);
     montarMaquina(R, meca, K, mats, S);
     const placas = [['Sala da máquina', t.rot.split(' (')[0]], [({ gravidade: 'Escape de gravidade de três pernas duplo', foliot: 'Escape de verge e foliot', ancora: 'Escape de âncora (recuo)', eletrico: 'Relógio mestre–escravo (impulso a cada 30 s)' })[t.escape], t.Lp ? 'Pêndulo de ' + String(t.Lp).replace('.', ',') + ' m — ' + String(t.T / 2).replace('.', ',') + ' s por batida' : (t.escape === 'foliot' ? 'Foliot: oscilação regulada pelos pesos' : 'Catraca de 120 dentes')], ['Trem das horas', 'roda contadora · volante de aletas · martelo'], t.quartos ? ['Trem dos quartos', 'Carrilhão de Westminster'] : ['Badaladas', t.meia ? 'horas e meia hora' : 'uma batida por hora']];
-    placas.forEach(([l1, l2], i) => { const mt = C.placaMat(T, [[l1, 34, '#fde68a'], [l2, 24, '#e5e7eb']], { w: 512, h: 160, fundo: '#292524', borda: '#a16207' }); mats.push(mt); const pl = new T.Mesh(new (T.PlaneGeometry)(1.1, 0.34), mt); const ang = i / placas.length * TAU + Math.PI / 4, rr = Math.min(S * 0.47, 2.4); pl.position.set(Math.sin(ang) * rr, 1.5, Math.cos(ang) * rr); pl.lookAt(new T.Vector3(0, 1.5, 0)); pl.rotateY(Math.PI); meca.add(pl); });
+    const mini = S < 2.6, wp = mini ? 0.62 : 1.1, hp = wp * 0.31;   /* [378ª] as placas flutuavam (e, na torre pequena, entravam na máquina): agora têm painel, pé e tamanho conforme a sala */
+    placas.forEach(([l1, l2], i) => {
+      const mt = C.placaMat(T, [[l1, 34, '#fde68a'], [l2, 24, '#e5e7eb']], { w: 512, h: 160, fundo: '#292524', borda: '#a16207' }); mats.push(mt); const pl = new T.Mesh(new T.PlaneGeometry(wp, hp), mt), fu = new T.Mesh(new T.BoxGeometry(wp + 0.03, hp + 0.03, 0.02), K.pintado(0x1c1917));
+      if (mini && i > 1) { pl.position.set(0, 0.68 - (i - 2) * 0.24, 0.322); fu.position.set(0, pl.position.y, 0.311); meca.add(pl); meca.add(fu); return; }   /* sala pequena: duas ficam na frente da base */
+      const ang = mini ? (i ? -1 : 1) * Math.PI / 4 : i / placas.length * TAU + Math.PI / 4, rr = Math.min(S * 0.47, 2.4), yp = mini ? 1.1 : 1.5; pl.position.set(Math.sin(ang) * rr, yp, Math.cos(ang) * rr); pl.lookAt(new T.Vector3(0, yp, 0)); pl.rotateY(Math.PI); pl.translateZ(0); meca.add(pl);
+      fu.position.copy(pl.position); fu.quaternion.copy(pl.quaternion); fu.translateZ(-0.012); meca.add(fu); const pe = new T.Mesh(new T.BoxGeometry(0.05, yp, 0.04), K.pintado(0x2b2f36)); pe.position.set(pl.position.x, yp / 2, pl.position.z); pe.quaternion.copy(pl.quaternion); pe.translateZ(-0.043); meca.add(pe);
+    });
     /* luz da sala da máquina (lâmpada emissiva — sem luz dinâmica para não recompilar shaders) */
-    const lamp = new T.Mesh(new (T.SphereGeometry)(0.12, 10, 8), K.emissor(0xffe6a8, 1.6)); lamp.position.set(0, 2.4, 0); meca.add(lamp);
+    const xl = t.escape === 'eletrico' ? 0.6 : 1.42, zl = 0.45, yl = t.escape === 'eletrico' ? 0 : 1.05, lamp = new T.Mesh(new T.SphereGeometry(0.09, 12, 8), K.emissor(0xffe6a8, 1.6)); lamp.position.set(xl, 2.45, zl); meca.add(lamp); const fuste = new T.Mesh(new T.CylinderGeometry(0.02, 0.025, 2.38 - yl, 8), K.pintado(0x2b2f36)); fuste.position.set(xl, (2.38 + yl) / 2, zl); meca.add(fuste);   /* [378ª] a lâmpada flutuava no meio da sala (em cima da haste dos ponteiros): foi para um poste preso à armação */
     /* relojoeiro (robô humanoide): anda pelo grafo da escada até a máquina e o campanário */
     R.grafo = grafoTorre(Lo); const MG = window.MuseumGuideAI;
     if (MG) { const pr = (R.obj.torre && R.obj.torre.relojoeiro) || null; R.rel = new MG.GuiaRobo({ T, pai: g, grafo: R.grafo, no: 1, pos: pr ? [pr.x, pr.z, pr.y] : null, y: 0, cor: 0x4b3621, nome: 'Relojoeiro', salvarPos: (x, z, no, y) => gravar(R, { relojoeiro: { x, z, y } }) }); }
     const cull = window.InteriorCulling ? InteriorCulling.criar([{ nome: 'escada', g }]) : null;
     return { g, mats, cull };
   }
-  /** Máquina do relógio: armação (cama), trens, escape, pêndulo, volantes, hastes, pesos. Partes animadas guardadas em R.mq. */
-  function montarMaquina(R, meca, K, mats, S) {
-    const T = R.T, Lo = R.L, t = Lo.t, ferro = K.metal(0x24282e, 0.45), latao = K.metal(0xb8913a, 0.3), aco = K.metal(0x9aa3ad, 0.25), verde = K.pintado(0x2e5339), mq = R.mq = { rodas: [], pend: null };
-    const P = new OD.Pecas(T, K), comp = Math.min(S * 0.78, t.quartos === 'westminster' ? 3.4 : 2.4), larg = 0.9, alt = 1.0;
-    if (t.escape === 'eletrico') {
-      /* relógio mestre no armário + mecanismo escravo com catraca */
-      P.caixa(0.7, 1.9, 0.35, -S * 0.3, 0.95, -S * 0.35, K.madeira(0x5a3a1e)); P.caixa(0.5, 0.5, 0.02, -S * 0.3, 1.5, -S * 0.35 + 0.18, K.pintado(0xf5f5f4));
-      P.caixa(0.8, 0.9, 0.6, 0, 0.45, 0, verde); P.caixa(0.82, 0.04, 0.62, 0, 0.92, 0, ferro);
-      P.finalizar(meca);
-      const pm = new T.Group(); pm.position.set(-S * 0.3, 1.3, -S * 0.35 + 0.19); meca.add(pm); const hb = new T.Mesh(new (T.CylinderGeometry)(0.006, 0.006, 0.7, 5), latao); hb.position.y = -0.35; pm.add(hb); const lent = new T.Mesh(new (T.CylinderGeometry)(0.07, 0.07, 0.02, 16), latao); lent.rotation.x = Math.PI / 2; lent.position.y = -0.72; pm.add(lent); mq.pend = { g: pm, A: 0.06, T: 2 };
-      const cat = new T.Mesh(engrenagem(T, 0.28, 120, 0.02), latao); cat.position.set(0, 1.25, 0); meca.add(cat); mq.catraca = cat;
-      const bob = new T.Group(); bob.position.set(0.32, 1.25, 0); meca.add(bob); const nucleo = new T.Mesh(new (T.CylinderGeometry)(0.06, 0.06, 0.16, 12), K.pintado(0xb45309)); nucleo.rotation.z = Math.PI / 2; bob.add(nucleo); mq.bobina = nucleo;
-      const arm = new T.Mesh(new (T.BoxGeometry)(0.3, 0.02, 0.02), aco); arm.position.set(0.15, 1.42, 0); meca.add(arm); mq.lingueta = arm;
-      const amp = new T.Mesh(new (T.BoxGeometry)(0.5, 0.35, 0.3), K.pintado(0x374151)); amp.position.set(S * 0.3, 0.18, -S * 0.3); meca.add(amp);
-    } else {
-      /* armação tipo cama (flatbed) sobre pés */
-      [-1, 1].forEach((sz) => { P.caixa(comp, 0.1, 0.08, 0, alt, sz * larg / 2, ferro); P.caixa(comp, 0.06, 0.06, 0, 0.25, sz * larg / 2, ferro); });
-      [-1, 1].forEach((sx) => [-1, 1].forEach((sz) => P.caixa(0.1, alt, 0.1, sx * comp / 2, alt / 2, sz * larg / 2, verde)));
-      for (let i = 0; i <= 3; i++) { const x = -comp / 2 + comp * i / 3; P.caixa(0.06, 0.08, larg, x, alt + 0.06, 0, ferro); }
-      /* mancais verticais de cada trem */
-      const trens = t.quartos === 'westminster' ? [-comp / 3, 0, comp / 3] : [-comp / 4, comp / 4];
-      trens.forEach((x) => [-1, 1].forEach((sz) => P.caixa(0.1, 0.9, 0.06, x, alt + 0.5, sz * 0.32, verde)));
-      P.finalizar(meca);
-      /* rodas (eixos ao longo de z) */
-      const roda = (r, n, x, y, z, vel, esp, mat) => { const m = new T.Mesh(engrenagem(T, r, n, esp || 0.03, r > 0.15 ? 6 : 0), mat || latao); m.position.set(x, y, z); meca.add(m); const ei = new T.Mesh(new (T.CylinderGeometry)(0.015, 0.015, 0.7, 6), aco); ei.rotation.x = Math.PI / 2; ei.position.set(x, y, 0); meca.add(ei); mq.rodas.push({ m, vel, base: vel }); return m; };
-      const xm = t.quartos === 'westminster' ? 0 : comp / 4, xh = t.quartos === 'westminster' ? -comp / 3 : -comp / 4, xq = comp / 3;
-      /* trem de marcha */
-      roda(0.32, 96, xm, alt + 0.45, -0.05, 0.02); roda(0.12, 40, xm + 0.28, alt + 0.7, 0.05, 0.08); roda(0.09, 30, xm - 0.2, alt + 0.85, 0.02, 0.3);
-      /* tambor do peso de marcha */
-      const tb = new T.Mesh(new (T.CylinderGeometry)(0.13, 0.13, 0.36, 16), K.madeira(0x6b4423)); tb.rotation.x = Math.PI / 2; tb.position.set(xm, alt + 0.2, 0); meca.add(tb); mq.rodas.push({ m: tb, vel: 0.004, base: 0.004, eixo: 'z' });
-      /* escape */
-      const ex = xm - 0.1, ey = alt + 1.1, ez = Lo.pend.z + 0.05;
-      if (t.escape === 'gravidade') {
-        const est = new T.Group(); est.position.set(ex, ey, ez); meca.add(est); [-0.03, 0.03].forEach((dz) => { for (let k = 0; k < 3; k++) { const b = new T.Mesh(new (T.BoxGeometry)(0.2, 0.018, 0.012), aco); b.position.set(Math.cos(k / 3 * TAU + (dz > 0 ? Math.PI / 3 : 0)) * 0.1, Math.sin(k / 3 * TAU + (dz > 0 ? Math.PI / 3 : 0)) * 0.1, dz); b.rotation.z = k / 3 * TAU + (dz > 0 ? Math.PI / 3 : 0); est.add(b); } }); mq.escape = { g: est, passo: TAU / 6 };
-        mq.bracos = [-1, 1].map((s) => { const b = new T.Group(); b.position.set(ex, ey + 0.32, ez); meca.add(b); const haste = new T.Mesh(new (T.BoxGeometry)(0.012, 0.32, 0.012), aco); haste.position.set(s * 0.04, -0.16, 0); b.add(haste); return { g: b, s }; });
-        const vol = new T.Group(); vol.position.set(ex + 0.18, ey, ez + 0.12); meca.add(vol); [0, Math.PI / 2].forEach((r) => { const pa = new T.Mesh(new (T.BoxGeometry)(0.18, 0.06, 0.004), latao); pa.rotation.x = r; vol.add(pa); }); mq.volMarcha = vol;
-      } else if (t.escape === 'ancora') {
-        const re = new T.Mesh(engrenagem(T, 0.1, 30, 0.012), aco); re.position.set(ex, ey, ez); meca.add(re); mq.escape = { g: re, passo: TAU / 60 };
-        const anc = new T.Group(); anc.position.set(ex, ey + 0.16, ez + 0.012); meca.add(anc); const s = new T.Shape(); s.moveTo(-0.11, -0.1); s.lineTo(-0.02, 0.02); s.lineTo(0.02, 0.02); s.lineTo(0.11, -0.1); s.lineTo(0.09, -0.11); s.lineTo(0, -0.01); s.lineTo(-0.09, -0.11); s.closePath(); const am = new T.Mesh(new T.ExtrudeGeometry(s, { depth: 0.008, bevelEnabled: false }), aco); anc.add(am); mq.ancora = anc;
-      } else {
-        /* verge e foliot: roda de coroa (dentes para cima), eixo vertical com paletas e barra horizontal com pesos */
-        const cor = new T.Group(); cor.position.set(ex, ey - 0.05, 0); meca.add(cor); const anel = new T.Mesh(new (T.CylinderGeometry)(0.14, 0.14, 0.03, 30, 1, true), latao); cor.add(anel); for (let k = 0; k < 15; k++) { const a = k / 15 * TAU, d = new T.Mesh(new (T.ConeGeometry)(0.012, 0.05, 4), latao); d.position.set(Math.cos(a) * 0.14, 0.04, Math.sin(a) * 0.14); cor.add(d); } cor.rotation.x = Math.PI / 2; mq.escape = { g: cor, passo: TAU / 30, eixo: 'y' };
-        const verge = new T.Group(); verge.position.set(ex, ey + 0.1, 0); meca.add(verge); const vh = new T.Mesh(new (T.CylinderGeometry)(0.01, 0.01, 0.9, 6), aco); vh.position.y = 0.3; verge.add(vh); const bar = new T.Mesh(new (T.BoxGeometry)(1.1, 0.03, 0.03), ferro); bar.position.y = 0.72; verge.add(bar); [-1, 1].forEach((s) => { const pe = new T.Mesh(new (T.CylinderGeometry)(0.05, 0.05, 0.12, 10), ferro); pe.position.set(s * 0.45, 0.72, 0); verge.add(pe); }); mq.foliot = verge;
-      }
-      /* pêndulo (passa pelo rasgo do piso) */
-      if (t.Lp > 0) {
-        const pg = new T.Group(); pg.position.set(Lo.pend.x, alt + 1.25, Lo.pend.z); meca.add(pg); const L = t.Lp;
-        const vara = new T.Mesh(new (T.CylinderGeometry)(0.012, 0.012, L, 6), aco); vara.position.y = -L / 2; pg.add(vara);
-        const rb = Math.min(0.32, 0.12 + L * 0.05), lent = new T.Mesh(new (T.CylinderGeometry)(rb, rb, rb * 0.5, 18), K.metal(0x3f3f46, 0.4)); lent.position.y = -L; pg.add(lent);
-        if (t.escape === 'gravidade') { const cx = new T.Mesh(new (T.BoxGeometry)(0.16, 0.16, 0.16), K.pintado(0x52525b)); cx.position.y = -L * 0.55; pg.add(cx); }   /* caixa de moedas de ajuste */
-        mq.pend = { g: pg, A: t.escape === 'gravidade' ? 0.05 : 0.07, T: t.T };
-      }
-      /* trem das horas: roda contadora, roda de cames, volante de aletas, alavanca do martelo */
-      roda(0.26, 72, xh, alt + 0.45, -0.05, 0, 0.03); const cont = new T.Mesh(engrenagem(T, 0.2, 78, 0.02), aco); cont.position.set(xh, alt + 0.45, -0.38); meca.add(cont); mq.contadora = cont;
-      const vh = new T.Group(); vh.position.set(xh, alt + 1.15, 0); meca.add(vh); [0, Math.PI / 2].forEach((r) => { const pa = new T.Mesh(new (T.BoxGeometry)(0.06, 0.4, 0.18), K.pintado(0x52525b)); pa.rotation.y = r; vh.add(pa); }); const ve = new T.Mesh(new (T.CylinderGeometry)(0.012, 0.012, 0.5, 6), aco); vh.add(ve); mq.volHoras = vh;
-      const alav = new T.Group(); alav.position.set(xh - 0.25, alt + 0.9, 0.45); meca.add(alav); const al = new T.Mesh(new (T.BoxGeometry)(0.5, 0.04, 0.04), ferro); al.position.x = -0.25; alav.add(al); mq.alavHoras = alav;
-      if (t.quartos === 'westminster') {
-        roda(0.24, 64, xq, alt + 0.45, -0.05, 0, 0.03); const tam = new T.Group(); tam.position.set(xq, alt + 0.72, 0); meca.add(tam); const cil = new T.Mesh(new (T.CylinderGeometry)(0.16, 0.16, 0.5, 18), latao); cil.rotation.x = Math.PI / 2; tam.add(cil); for (let k = 0; k < 20; k++) { const a = k / 20 * TAU, pin = new T.Mesh(new (T.CylinderGeometry)(0.01, 0.01, 0.05, 5), aco); pin.position.set(Math.cos(a) * 0.18, Math.sin(a) * 0.18, -0.2 + (k % 4) * 0.13); pin.rotation.z = a + Math.PI / 2; tam.add(pin); } mq.tambor = tam;
-        const vq = new T.Group(); vq.position.set(xq, alt + 1.15, 0); meca.add(vq); [0, Math.PI / 2].forEach((r) => { const pa = new T.Mesh(new (T.BoxGeometry)(0.06, 0.36, 0.16), K.pintado(0x52525b)); pa.rotation.y = r; vq.add(pa); }); mq.volQuartos = vq;
-      }
-      /* pesos com cabos (descem ao longo da semana; corda automática) */
-      mq.pesos = [xm, xh].concat(t.quartos === 'westminster' ? [xq] : []).map((x, i) => { const pg = new T.Group(); pg.position.set(x, 0, 0.3 + i * 0.05); meca.add(pg); const peso = new T.Mesh(new (T.BoxGeometry)(0.3, 0.6, 0.3), K.pintado(0x3f3f46)); pg.add(peso); const cabo = new T.Mesh(new (T.CylinderGeometry)(0.006, 0.006, 1, 4), aco); pg.add(cabo); return { g: pg, peso, cabo, x }; });
-    }
-    /* hastes de transmissão: vertical até os mostradores e 4 horizontais com caixas de engrenagens cônicas */
-    const yd = Lo.yDial - Lo.yMec, haste = new T.Mesh(new (T.CylinderGeometry)(0.018, 0.018, yd - 1.0, 6), aco); haste.position.set(0, 1.0 + (yd - 1.0) / 2, 0.15); meca.add(haste); mq.haste = haste;
-    const cxe = new T.Mesh(new (T.BoxGeometry)(0.3, 0.3, 0.3), K.pintado(0x2e5339)); cxe.position.set(0, yd, 0.15); meca.add(cxe); mq.hastesH = [];
-    faces(Lo).forEach((f, i) => { if (R.tipo === 'torre-relogio-campanario' && i % 2) return; const dx = Math.sin(f.ry), dz = Math.cos(f.ry), l = Lo.lado / 2 - Lo.par - 0.2; const hh = new T.Mesh(new (T.CylinderGeometry)(0.016, 0.016, l, 6), aco); hh.rotation.x = Math.PI / 2; const gg = new T.Group(); gg.position.set(0, yd, 0.15); gg.rotation.y = f.ry; meca.add(gg); hh.position.z = l / 2; gg.add(hh); const cx2 = new T.Mesh(new (T.BoxGeometry)(0.22, 0.22, 0.16), K.pintado(0x2e5339)); cx2.position.z = l; gg.add(cx2); mq.hastesH.push(hh); void dx; void dz; });
-    /* fios dos martelos (do trem das horas até o campanário) */
-    const yb = Lo.ySino - Lo.yMec + 0.6, fio = new T.Mesh(new (T.CylinderGeometry)(0.006, 0.006, yb - 1.1, 4), aco); fio.position.set(-0.6, 1.1 + (yb - 1.1) / 2, 0.5); meca.add(fio);
-  }
+  /** Máquina do relógio: armação, trens, escape, pêndulo, volantes, hastes e pesos.
+   *  [378ª] "Todas as engrenagens e mecanismos devem funcionar": o trem de enfeite deu lugar a rodas que engrenam (js/objetos/torres-maquina-378.js). */
+  function montarMaquina(R, meca, K, mats, S) { R.faces = faces(R.L); if (window.MaquinaTorre378) window.MaquinaTorre378.montar(R, meca, K, S); else R.mq = null; }
 
   /* ═════════════════════════════ badaladas ═════════════════════════════ */
   function posSino(R) { const L = R.L; return C.mundo(R, 0, L.ySino + 2, 0); }
@@ -360,8 +295,8 @@
     const TW = window.TWEEN;
     if (mt && TW && TW.Tween && TW.Easing) {
       const r = mt.g.rotation; mt.tween = true;
-      new TW.Tween(r).to({ z: -0.55 }, 320).easing(TW.Easing.Quadratic.Out).onComplete(() => {
-        new TW.Tween(r).to({ z: 0.04 }, 110).easing(TW.Easing.Quadratic.In).onComplete(() => { mt.golpes = (mt.golpes || 0) + 1; som(); new TW.Tween(r).to({ z: 0 }, 260).easing(TW.Easing.Sinusoidal.Out).start(); }).start();
+      new TW.Tween(r).to({ z: 0.55 }, 320).easing(TW.Easing.Quadratic.Out).onComplete(() => {
+        new TW.Tween(r).to({ z: -0.02 }, 110).easing(TW.Easing.Quadratic.In).onComplete(() => { mt.golpes = (mt.golpes || 0) + 1; som(); new TW.Tween(r).to({ z: 0.04 }, 260).easing(TW.Easing.Sinusoidal.Out).start(); }).start();
       }).start();
     } else { if (mt) mt.k = 1; som(); }
   }
@@ -420,40 +355,19 @@
       const p = cam ? C.camLocal(R, cam) : null, perto = p && Math.hypot(p.x, p.z) < 260;
       if (!perto) return;
       if (!R.vivo) montarVivo(R);
-      const vis = !R.casca.length || R.casca.some((m) => m.visible); if (R.vivo.g.visible !== vis) R.vivo.g.visible = vis;   /* acompanha o corte por distância do corpo da torre */
+      const vis = !R.casca.length || R.casca.some((m) => m.visible); if (R.vivo.g.visible !== vis) { R.vivo.g.visible = vis; if (vis) delete R.vivo.g.userData.vivoCorte; else R.vivo.g.userData.vivoCorte = true; }   /* acompanha o corte por distância do corpo da torre ([378ª] marcado como corte: sem isso cada giro da câmera parecia "a peça se escondeu" e a célula era refeita sem parar) */
       /* ponteiros */
       const mov = movimento(R), beat = t.escape === 'eletrico' ? 30 : t.T / 2, hh = mov === 'tic_tac' ? Math.floor(h * 3600 / beat + 1e-6) * beat / 3600 : h;   /* [237ª] movementType: 'tic_tac' (saltos a cada batida) | 'continuous' (varredura) */
       R.ponteiros.forEach((P) => { if (t.um) P.hora.rotation.z = -(hh % 24) / 24 * TAU + (t.h24 ? 0 : 0); else { P.hora.rotation.z = -(hh % 12) / 12 * TAU; P.minuto.rotation.z = -(hh % 1) * TAU; } });
       if (R.matDial) R.matDial.emissiveIntensity = noite ? 0.85 : 0;
-      R.martelos.forEach((m) => { if (m.tween) return; m.k = Math.max(0, m.k - dt * 3); m.g.rotation.z = -0.5 * (m.k > 0.8 ? (1 - m.k) * 5 : m.k); });
+      R.martelos.forEach((m) => { if (m.tween) return; m.k = Math.max(0, m.k - dt * 3); m.g.rotation.z = 0.04 + 0.5 * (m.k > 0.8 ? (1 - m.k) * 5 : m.k); });
       /* interior */
       const d = dentro(R, p, 2.5);
       if (d) { R.tFora = 0; if (!R.int) R.int = montarInterior(R); } else if (R.int) { R.tFora = (R.tFora || 0) + dt; if (R.tFora > 1.5) descartar(R); }
       if (!R.int || !R.mq) return;
-      const mq = R.mq, ts = agora / 1000, batendo = R.fila.length > 0 || (R.ultimaBatida && agora - R.ultimaBatida < 1500);
-      if (mq.pend) { const ang = mq.pend.A * Math.sin(TAU * ts / mq.pend.T); mq.pend.g.rotation.z = ang; }
-      const batida = Math.floor(ts / (t.T / 2));
-      if (mq.escape) { const base = batida * mq.escape.passo, fr = (ts / (t.T / 2)) % 1, recuo = t.escape === 'ancora' ? (fr < 0.08 ? -0.15 * mq.escape.passo * (1 - fr / 0.08) : 0) : 0; const ang = base + Math.min(1, fr * 12) * mq.escape.passo * 0 + recuo; if (mq.escape.eixo === 'y') mq.escape.g.rotation.z = ang; else mq.escape.g.rotation.z = -ang; }
-      if (mq.ancora) mq.ancora.rotation.z = 0.12 * Math.sin(TAU * ts / t.T);
-      if (mq.foliot) mq.foliot.rotation.y = 0.6 * Math.sin(TAU * ts / t.T);
-      if (mq.bracos) mq.bracos.forEach((b) => { const fase = Math.sin(TAU * ts / t.T) * b.s; b.g.rotation.z = b.s * (0.12 + Math.max(0, fase) * 0.1); });
-      if (mq.volMarcha) mq.volMarcha.rotation.z = (batida % 2 ? 1 : 0) * 0.4 + ((ts / (t.T / 2)) % 1 < 0.15 ? ((ts / (t.T / 2)) % 1) * 20 : 3);
-      /* trens de engrenagens pelo delta do quadro: contínuo soma a cada quadro; tique-taque acumula e libera a cada batida */
-      R.acc = (R.acc || 0) + dt; let passo = 0; if (mov === 'continuous') { passo = R.acc; R.acc = 0; } else if (R.acc >= beat) { passo = Math.floor(R.acc / beat) * beat; R.acc -= passo; }
-      /* [246ª] "Os mecanismos devem ser funcionais e os ponteiros devem se mover de verdade": os trens de engrenagens agora giram pela HORA do
-         relógio (a mesma que move os ponteiros), não pelo tempo de tela: cada roda tem a sua razão (r.base, rad por segundo de relógio), então
-         a roda de escape, o trem de marcha, a haste de transmissão e os ponteiros andam juntos — e aceleram juntos se o cenário acelerar. */
-      void passo; R.angTrem = hh * 3600; mq.rodas.forEach((r) => { if (r.base) r.m.rotation.z = -R.angTrem * r.base; else if (batendo) r.m.rotation.z += 0.6 * dt; });
-      if (agora - (R._tGrav || 0) > 60000) { R._tGrav = agora; gravar(R, { estado: estadoDe(R) }); }
-      if (mq.volHoras) mq.volHoras.rotation.y += (batendo ? 14 : 0) * dt;
-      if (mq.volQuartos) mq.volQuartos.rotation.y += (batendo && R.L.t.quartos ? 12 : 0) * dt;
-      if (mq.tambor) mq.tambor.rotation.z += (batendo ? 0.5 : 0) * dt;
-      if (mq.contadora) mq.contadora.rotation.z = -((Math.floor(h) % 12) / 78) * TAU;
-      if (mq.alavHoras) { const k = R.martelos[0] ? R.martelos[0].k : 0; mq.alavHoras.rotation.z = -0.35 * k; }
-      if (mq.haste) mq.haste.rotation.y = (hh % 1) * TAU; mq.hastesH && mq.hastesH.forEach((x) => { x.rotation.y = (hh % 1) * TAU; });
-      if (mq.pesos) { const fr = cl((agoraCenario() - cordaDe(R)) / (8 * 24), 0, 1), y0 = -(R.L.yMec - 2.5); mq.pesos.forEach((w, i) => { const y = -0.5 + (y0 + 1) * cl(fr * (1 + i * 0.15), 0, 1); w.peso.position.y = y; w.cabo.scale.y = Math.max(0.05, -y - 0.2); w.cabo.position.y = y / 2 + 0.2; }); }   /* pesos descem em 8 dias desde a última corda */
+      R.angTrem = hh * 3600; if (agora - (R._tGrav || 0) > 60000) { R._tGrav = agora; gravar(R, { estado: estadoDe(R) }); }
+      window.MaquinaTorre378.passo(R, { h, hh, mov, dt, agora, corda: cl((agoraCenario() - cordaDe(R)) / (8 * 24), 0, 1) });   /* pesos descem em 8 dias desde a última corda */
       if (R.rel) R.rel.passo(dt, cam);
-      if (mq.catraca) { const passo = Math.floor(h * 120); if (R._pc !== passo) { R._pc = passo; R._tc = agora; } const kk = Math.max(0, 1 - (agora - (R._tc || 0)) / 300); mq.catraca.rotation.z = -passo / 120 * TAU; if (mq.lingueta) mq.lingueta.rotation.z = -0.25 * kk; }
       if (R.int.cull) R.int.cull.passo(view);
     });
   }

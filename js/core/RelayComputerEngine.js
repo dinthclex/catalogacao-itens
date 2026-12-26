@@ -96,12 +96,12 @@
       if (!e) return; const mud = []; if (e.fonte != null) this.fonte = e.fonte; if (Array.isArray(e.fita)) this.fita = e.fita.slice(); if (Array.isArray(e.mem)) e.mem.forEach((v, a) => { if (a < this.palavras) this._memGravar(a, v & this.mascara, mud); });
       ['A', 'PC', 'SAIDA', 'Z', 'C'].forEach((g) => { if (e[g] != null) this._gravar(g, e[g], mud); }); if (e.chaves != null) this.chaves = e.chaves & this.mascara; if (e.clock) this.clockFrequency = Math.max(0.25, Math.min(8, e.clock));
     }
-    setClock(hz) { this.clockFrequency = Math.max(0.25, Math.min(8, +hz || 1)); return this.clockFrequency; }
+    setClock(hz) { this.clockFrequency = Math.max(0.25, Math.min(this.clockMax || 8, +hz || 1)); return this.clockFrequency; }
     setChaves(v) { this.chaves = (v >>> 0) & this.mascara; this._emitir({ tipo: 'chaves', chaves: this.chaves }); }
     run() { if (!this.fita.length) return false; if (this.parado) this.reiniciar(); this.isRunning = true; this._emitir({ tipo: 'estado', isRunning: true }); return true; }
     stop() { this.isRunning = false; this._emitir({ tipo: 'estado', isRunning: false }); }
     /** relógio: chamado a cada quadro com dt (s); dispara um pulso a cada 1/f s */
-    tick(dt) { if (!this.isRunning) return 0; this._acc += Math.min(dt, 1); const T = 1 / this.clockFrequency; let n = 0; while (this._acc >= T && this.isRunning && n < 4) { this._acc -= T; this.pulso(); n++; } return n; }
+    tick(dt) { if (!this.isRunning) return 0; this._acc += Math.min(dt, this.clockMax ? 0.25 : 1); const T = 1 / this.clockFrequency, lim = this.clockMax ? 64 : 4; let n = 0; while (this._acc >= T && this.isRunning && n < lim) { this._acc -= T; this.pulso(); n++; } return n; }
 
     /* ─────────────── um pulso = uma fase do ciclo ─────────────── */
     pulso() {

@@ -16,7 +16,7 @@
   /* ─────────────────────────────── dados / helpers puros (sem THREE) ─────────────────────────────── */
   const PC = {
     /** [87ª rodada] tipos com contorno livre/recortes: Piso e os Tetos do catálogo (CustomFloor / CustomCeiling compartilham a mesma edição). */
-    TIPOS: ['piso', 'teto-modular', 'teto-gesso', 'telha'],
+    TIPOS: ['piso', 'teto-modular', 'teto-gesso', 'telha', 'patamar'],   /* [375ª] + Patamar: a laje aceita qualquer contorno (js/objetos/patamar.js) */
     ehTipo(t) { return this.TIPOS.indexOf(t) >= 0; },
     ehTeto(t) { return t === 'teto-modular' || t === 'teto-gesso'; },
     /** [88ª rodada] DESENHO DE REFERÊNCIA (Piso e Teto): 'nenhum' (cinza liso) | 'lajota30' (30×30 cm, rejunte 1 mm) | 'lajota60' (60×60) | 'modular60' (placas de forro 60×60).
@@ -39,7 +39,7 @@
     materialPadrao(engine, obj, THREE, corPadrao, wireframe, colWireframe, sombra) {
       if (wireframe) return new THREE.MeshBasicMaterial({ color: colWireframe, wireframe: true });
       const kind = this.kindDe(this.padraoDe(obj), obj);
-      if (kind && engine._getProceduralFloorTexture) return new THREE.MeshLambertMaterial({ map: engine._getProceduralFloorTexture(kind, 1, 1), color: 0xffffff });
+      if (kind && engine._getProceduralFloorTexture) { try { return new THREE.MeshLambertMaterial({ map: engine._getProceduralFloorTexture(kind, 1, 1), color: 0xffffff }); } catch (e) { console.warn('[375ª] textura do piso', kind, e); } }   /* [375ª B] sem a textura, a cor */
       const c = new THREE.Color(); try { c.set(obj.cor || corPadrao); } catch (e) { c.set(corPadrao); }
       return new THREE.MeshLambertMaterial({ color: c });
     },
@@ -122,8 +122,15 @@
       });
       teste(obj.pisoPoligono.contorno, -1); obj.pisoPoligono.furos.forEach((f, k) => teste(f, k)); (obj.pisoPoligono.regioes || []).forEach((r, k) => r.pts && teste(r.pts, PC.REGIAO0 + k));   /* [290ª] */
       if (!melhor) return false;
-      PC.anel(obj, melhor.anel).splice(melhor.i + 1, 0, [melhor.px, melhor.py]);
+      PC.anel(obj, melhor.anel).splice(melhor.i + 1, 0, [melhor.px, melhor.py]); if (melhor.anel < 0) this.indices375(obj, melhor.i, 1);
       return { anel: melhor.anel, i: melhor.i + 1 };   // truthy: vértice criado (anel/índice, para já arrastá-lo)
+    },
+    /** [375ª] o que é guardado por LADO (giro da face, guia e guarda-corpo do Patamar) acompanha os lados quando um vértice entra (d = 1: o lado i vira i e i+1)
+     *  ou sai (d = −1: o lado i some e o anterior o substitui). */
+    indices375(obj, i, d) {
+      const muda = (m) => { if (!m) return m; const r = {}; Object.keys(m).forEach((k0) => { const k = +k0; if (d > 0) { r[k > i ? k + 1 : k] = m[k0]; if (k === i) r[i + 1] = m[k0]; } else if (k !== i) r[k > i ? k - 1 : k] = m[k0]; }); return r; };
+      if (obj.faces375 && obj.faces375.lados) obj.faces375 = Object.assign({}, obj.faces375, { lados: muda(obj.faces375.lados) });
+      const p = obj.patamar282; if (p && p.livres375) obj.patamar282 = Object.assign({}, p, { livres375: muda(p.livres375) });
     },
     /** [84ª rodada] Ponto mais próximo sobre as arestas (contorno e recortes), em coords locais, se a distância ≤ tol — usado pelo ghost de ＋ Vértice. */
     pontoNaAresta(obj, x, y, tol) {
@@ -142,7 +149,7 @@
     removerVertice(obj, anel, i) {
       const pts = PC.anel(obj, anel);
       if (!pts) return false;
-      if (pts.length > 3) { pts.splice(i, 1); return true; }
+      if (pts.length > 3) { pts.splice(i, 1); if (anel < 0) this.indices375(obj, i, -1); return true; }
       if (anel >= PC.REGIAO0) { obj.pisoPoligono.regioes.splice(anel - PC.REGIAO0, 1); return true; }   /* [290ª] */
       if (anel >= 0) { obj.pisoPoligono.furos.splice(anel, 1); return true; }
       return false;
@@ -346,8 +353,10 @@
 
   /** Atualização EM TEMPO REAL (arrasto): troca só a geometria da malha existente (dispose da antiga) — não reconstrói o objeto nem a cena.
    *  Devolve true se atualizou; false se o objeto ainda não tem malha própria (o chamador cai em rebuildObjectIncremental). */
+  /* [375ª] peça inclinada ou com faces giradas: a troca rápida da geometria repunha a peça RETA (posição e giro em Y por cima da inclinação) — refaz a peça */
+  const refazer375 = (o) => !!(o && (o.faces375 || (window.Chao375 && Chao375.inclinado(o))));
   PC.atualizar3D = function (engine, obj) {
-    if (!engine || !engine._pickMeshes) return false;
+    if (!engine || !engine._pickMeshes || refazer375(obj)) return false;
     const mesh = engine._pickMeshes.find((m) => m.userData && m.userData.pisoCustom && m.userData.pick && m.userData.pick.ref === obj);
     if (!mesh) return false;
     const pp = PC.dados(obj);   // [81ª] mesmos dados do 2D
@@ -366,11 +375,11 @@
       const o3 = (eng.mapData.objects || []).find((x) => x.id === obj.id);
       if (!o3) { if (v._rebuildScene) v._rebuildScene({ liveSync: true }); return true; }
       if (o3 !== obj) {
-        ['x', 'y', 'angulo', 'largura', 'profundidade', 'altura', 'elevacao', 'cor', 'acabamento', 'padrao', 'telha', 'pisoRef'].forEach((k) => { if (obj[k] === undefined) delete o3[k]; else o3[k] = obj[k]; });
+        ['x', 'y', 'angulo', 'largura', 'profundidade', 'altura', 'elevacao', 'cor', 'acabamento', 'padrao', 'telha', 'pisoRef', 'faces375', 'inclinacao367', 'rolagem368', 'inclinacao362', 'inclinacaoDir362'].forEach((k) => { if (obj[k] === undefined) delete o3[k]; else o3[k] = obj[k]; });
         if (obj.pisoPoligono) o3.pisoPoligono = JSON.parse(JSON.stringify(obj.pisoPoligono)); else delete o3.pisoPoligono;
       }
       const mesh = (eng._pickMeshes || []).find((m) => m.userData && m.userData.pisoCustom && m.userData.pick && m.userData.pick.ref === o3);
-      if (mesh) {   // [81ª] a malha do Piso é sempre a própria (CustomFloor): só troca a geometria, com os mesmos dados do 2D
+      if (mesh && !refazer375(o3)) {   // [81ª] a malha do Piso é sempre a própria (CustomFloor): só troca a geometria, com os mesmos dados do 2D
         const pp = PC.dados(o3);
         mesh.userData.pisoCustom.updateVertices(pp.contorno, pp.furos, Math.max(0.01, o3.altura || 0.2));
         mesh.position.x = o3.x; mesh.position.z = o3.y; mesh.rotation.y = -(o3.angulo || 0);

@@ -23,7 +23,7 @@
  * ===================================================================================================================== */
 (function () {
   'use strict';
-  const HOSTS = ['.topbar-default-row', '#tbm-row0', '.bsp-leaf-header', '[data-save-ind]'];
+  const HOSTS = ['.topbar-default-row', '#tbm-dir363', '.bsp-leaf-header', '[data-save-ind]'];   /* [363ª] no mapa 2D: #tbm-dir363 (2ª linha), não mais a 1ª */
   const VOLTA_OCIOSO_MS = 2500;
   let estado = 'ocioso', ultimo = null, onde = 'IndexedDB (banco de dados do navegador)', erroTxt = '', tVolta = null;
 
@@ -127,7 +127,7 @@
       if (ind && !bt) h.insertBefore((bt = criarBotao()), ind);
       else if (ind && bt && bt.nextElementSibling !== ind) h.insertBefore(bt, ind);
       if (bt) marcarPendente(bt);
-      if (sel === '#tbm-row0' && bt) {   /* [243ª] botões do cabeçalho do app (escondido na Planta baixa) logo à esquerda do Salvar */
+      if (sel === '#tbm-dir363' && bt) {   /* [243ª] botões do cabeçalho do app (escondido na Planta baixa) logo à esquerda do Salvar */
         let g = h.querySelector(':scope > .tbm-cab');
         if (!g) {
           g = document.createElement('span'); g.className = 'tbm-cab';

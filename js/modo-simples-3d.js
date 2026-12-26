@@ -32,7 +32,11 @@
   const F = () => window.Ferr344, cfg = () => (window.MapConfig && MapConfig._cache) || {};
   let st = null;   /* { el, iframe, versao, aoMsg, pedidos } */
   const V = () => window.View3D;
-  function mapaAberto() { const v = V(); return (v && v._map) || (window.MapView && MapView._map) || null; }
+  /* [363ª] "ao se clicar no botão 'Modo simples', deve mostrar o mapa atual, não o anterior que foi carregado antes" — causa: o View3D guarda o
+     último mapa do 3D (View3D._map) mesmo depois de sair dele; aberto pela Planta baixa, o Modo simples pegava esse mapa velho. Agora vale o
+     mapa da TELA ATUAL: o do 3D só com o 3D aberto; senão, o da Planta baixa. */
+  function mapaAberto() { const v = V(), no3D = !!(v && v._map && v._container && v._container.isConnected && v._engine); return (no3D ? v._map : null) || (window.MapView && MapView._map) || (v && v._map) || null; }
+  const mira363 = () => { try { return localStorage.getItem('ms363-mira') !== '0'; } catch (e) { return true; } };
   function gravarMapa(rot) { const v = V(); try { if (v && typeof v._saveMap === 'function') return v._saveMap(rot); if (window.MapView && MapView._saveMap && MapView._map === mapaAberto()) return MapView._saveMap(rot); if (window.DB && DB.saveMap) return DB.saveMap(mapaAberto()); } catch (e) { console.warn('[ModoSimples344] gravar', e); } }
   function cameraParaSimples() {
     const v = V(), c = v && v._camera; if (!c) return null;
@@ -78,7 +82,7 @@
     if (!st || !st.iframe || ev.source !== st.iframe.contentWindow) return; const m = ev.data; if (!m || typeof m !== 'object' || !m.cz342) return;
     if (m.cz342 === 'ler') { const r = ler(m.chave); mandar({ cz342: 'dado', id: m.id, existe: r.existe, valor: r.valor }); }
     else if (m.cz342 === 'gravar') gravar(m.chave, m.valor);
-    else if (m.cz342 === 'pronto') { st.pronto = true; enviarMapa(st.versao, true); }
+    else if (m.cz342 === 'pronto') { st.pronto = true; enviarMapa(st.versao, true); mandar({ cz342: 'mira', on: mira363() }); }
     else if (m.cz342 === 'pedir-mapa') enviarMapa(m.versao === 'extremo' || m.versao === 'completo' ? m.versao : 'navegavel', false);   /* [346ª] + versão "Completo" (todos os objetos) */
     else if (m.cz342 === 'camera') { const f = st.pedidos[m.pedido]; if (f) { delete st.pedidos[m.pedido]; f(m.cam); } }
     else if (m.cz342 === 'fechar') fechar();
@@ -92,6 +96,7 @@
     const el = document.createElement('div'); el.id = 'ms344'; el.style.cssText = 'position:fixed;inset:0;z-index:10040;background:#171a1f;display:flex;flex-direction:column';
     el.innerHTML = '<div style="display:flex;align-items:center;gap:10px;padding:6px 10px;background:var(--bg-elev-1,#1f242b);color:var(--text,#e6e9ee);border-bottom:1px solid var(--border,#3a4250);font-size:13px">'
       + '<b>🧊 Modo simples</b><span style="opacity:.75">o mesmo mapa só em caixas — o 3D completo está pausado</span><span style="flex:1"></span>'
+      + '<button type="button" class="btn secondary sm" data-a="mira363" aria-pressed="' + (mira363() ? 'true' : 'false') + '" title="Como no Ver em 3D: clique no quadro para travar o cursor, mova o mouse para olhar, W/A/S/D para andar, clique no que está na mira (Esc solta o cursor). Desligado: arrastar para olhar.">🎯 Mira do 3D: ' + (mira363() ? 'ligada' : 'desligada') + '</button>'
       + '<button type="button" class="btn secondary sm" data-a="campos" title="Trocar rótulos, esconder campos e criar campos próprios dos dispositivos">🧾 Campos dos dispositivos</button>'
       + '<button type="button" class="btn sm" data-a="voltar" title="Fecha o modo simples e leva a câmera do 3D completo para onde você está (Esc)">↩ Voltar ao 3D completo</button></div>';
     const iframe = document.createElement('iframe'); iframe.title = 'Modo simples'; iframe.style.cssText = 'flex:1;border:0;width:100%;min-height:0;background:#bcd3ea';
@@ -108,6 +113,9 @@
     document.addEventListener('keydown', st.tecla, true);
     el.querySelector('[data-a="voltar"]').addEventListener('click', () => fechar());
     el.querySelector('[data-a="campos"]').addEventListener('click', () => abrirCampos());
+    el.querySelector('[data-a="mira363"]').addEventListener('click', (e) => { const on = !mira363(); try { localStorage.setItem('ms363-mira', on ? '1' : '0'); } catch (er) { /* ignora */ } e.currentTarget.setAttribute('aria-pressed', on ? 'true' : 'false'); e.currentTarget.textContent = '🎯 Mira do 3D: ' + (on ? 'ligada' : 'desligada'); mandar({ cz342: 'mira', on }); });
+    st.mapaId363 = m.id;   /* [363ª] diagnóstico: qual mapa foi aberto (vai para o arquivo de passos) */
+    try { if (window.StepRecorder && StepRecorder.diag) StepRecorder.diag('modo-simples363', { mapa: m.id, nome: m.nome, tela: (window.Padroes363 && Padroes363.telaAtual()) || '', mapa3D: (v && v._map && v._map.id) || null, mapa2D: (window.MapView && MapView._map && MapView._map.id) || null }); } catch (er) { /* ignora */ }
     pausar(true);
     return true;
   }

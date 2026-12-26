@@ -27,17 +27,34 @@
     (sel.closest('label') || sel).after(caixa);
     const cv = caixa.querySelector('canvas'), g = cv.getContext('2d'), txt = caixa.querySelector('.res324-txt'), off = document.createElement('canvas');
     const desenhar = () => {
-      let f = FATOR[sel.value], rot;
+      let f = FATOR[sel.value], rot;   /* (o número em texto vem de texto375, o mesmo da janela ⚡ Desempenho) */
       const W = window.innerWidth * (window.devicePixelRatio || 1), H = window.innerHeight * (window.devicePixelRatio || 1);
       if (sel.value === 'custom') { const w = +(modal.querySelector('#mc-res-custom3d-w') || {}).value || 1280, h = +(modal.querySelector('#mc-res-custom3d-h') || {}).value || 720; f = Math.max(0.05, Math.min(1, w / Math.max(1, W))); rot = w + ' × ' + h + ' px fixos'; }
       else rot = '≈ ' + Math.round(W * f) + ' × ' + Math.round(H * f) + ' px';
       const pw = Math.max(8, Math.round(240 * f * (f < 1 ? 0.5 : 1))), ph = Math.max(5, Math.round(pw * 135 / 240));
       off.width = pw; off.height = ph; cena(off.getContext('2d'), pw, ph);
       g.imageSmoothingEnabled = false; g.clearRect(0, 0, 240, 135); g.drawImage(off, 0, 0, 240, 135);
-      txt.innerHTML = '🖥️ <b>Resolução = quantos pixels são desenhados</b> a cada quadro, depois esticados até o tamanho da tela.<br>Agora: <b>' + rot + '</b> (' + Math.round(f * 100) + ' % da tela). ' + (f >= 0.99 ? 'Nítido, mais pesado para a GPU.' : 'Menos pixels: os "quadradinhos" aparecem, mas sobra FPS.');
+      const T = texto375(sel.value === 'custom' ? { w: +(modal.querySelector('#mc-res-custom3d-w') || {}).value || 1280, h: +(modal.querySelector('#mc-res-custom3d-h') || {}).value || 720 } : null, sel.value), pct = T.pct; void rot;
+      txt.innerHTML = '🖥️ <b>Resolução = quantos pixels são desenhados</b> a cada quadro, depois esticados até o tamanho da tela.<br>Agora: <b>' + T.curto + '</b> (' + pct + ' % da largura da tela).' + (T.conta ? '<br>' + T.conta : '') + ' ' + (pct >= 99 ? 'Nítido, mais pesado para a GPU.' : 'Menos pixels: os "quadradinhos" aparecem, mas sobra FPS.');
     };
     sel.addEventListener('change', desenhar); ['#mc-res-custom3d-w', '#mc-res-custom3d-h'].forEach((s) => { const e = modal.querySelector(s); if (e) e.addEventListener('input', desenhar); });
     desenhar();
+    /* [375ª D] o que mudar por fora (⚡ Desempenho, Modo leve, adaptação) aparece aqui também */
+    let ult = ''; const iv = setInterval(() => { if (!caixa.isConnected) { clearInterval(iv); return; } const k = texto375().curto + texto375().conta + sel.value; if (k !== ult) { ult = k; desenhar(); } }, 500);
   }
-  window.ConfigResolucaoDesenho = { montar };
+  /* [375ª D] Pedido: "Há valores diferentes de resolução sendo exibidos nas 'configurações 3D' [800 × 500] e na janela do botão '⚡ Desempenho'
+     [600 × 375] [...] As duas janelas devem acessar, manipular e exibir os mesmos dados."
+     CAUSA: os dois números estavam certos, mas eram coisas diferentes: aqui aparecia só a resolução escolhida (800 × 500) e lá o que a placa
+     desenha depois do pixel ratio (× 0,75 = 600 × 375). Agora as duas janelas usam esta função: o número é sempre o que é desenhado e a
+     conta aparece junto. Com o 3D aberto o número vem do próprio desenho (inclui a adaptação); fechado, é calculado. */
+  function texto375(custom, modo) {
+    const c = (window.MapConfig && MapConfig._cache) || {}, dpr = window.devicePixelRatio || 1; if (custom === undefined) { custom = c.resolucaoCustom3D || null; modo = custom ? 'custom' : (c.resolucao3D || 'alta'); }
+    const V = window.View3D, E = V && V._engine, cv = E && E._ready && E.canvas && E.canvas.clientWidth > 1 ? E.canvas : null, cw = cv ? cv.clientWidth : window.innerWidth, ch = cv ? cv.clientHeight : window.innerHeight;
+    const pr0 = +c.pixelRatio350, pr = pr0 > 0 ? Math.max(0.05, Math.min(4, pr0)) : 0, n = (x) => String(+(+x).toFixed(2)).replace('.', ',');
+    const bw = custom ? custom.w : cw, bh = custom ? custom.h : ch, k = pr || (custom ? 1 : Math.min(dpr, 2) * (FATOR[modo] || 1)), ad = c.resolucaoAdaptativa3D && E ? (E._escalaAdaptativa || 1) : 1;
+    const w = Math.max(1, Math.round(bw * k * ad)), h = Math.max(1, Math.round(bh * k * ad)), partes = [];
+    if (Math.abs(k - 1) > 1e-3) partes.push((pr ? 'pixel ratio ' : 'nível automático ') + n(k)); if (ad < 0.999) partes.push('adaptação ' + n(ad));
+    return { w, h, pct: Math.round(100 * w / Math.max(1, cw * dpr)), curto: w + ' × ' + h + ' px', conta: partes.length ? (custom ? 'personalizada ' : 'tela ') + Math.round(bw) + ' × ' + Math.round(bh) + ' × ' + partes.join(' × ') : (custom ? 'personalizada' : '') };
+  }
+  window.ConfigResolucaoDesenho = { montar, texto: texto375 };
 })();

@@ -66,7 +66,7 @@
   ESPECIAIS.split(' ').forEach((k) => { _usoPorChave[k] = 'especial'; });
 
   /* [223ª] ordem dentro de 'Hardware / Montagem de PC': cada família junta (os gabinetes do escritório como mais opções dos gabinetes, etc.) */
-  const ORDEM_HARDWARE = ['pc_gabinete', 'pc_escritorio', 'pc_casa', 'pc_casa_preto', 'pc_antigo', 'pc_laboratorio', 'pc_laboratorio_atx', 'gabinete', 'gabinete2', 'workstation', 'servidor_rack', 'notebook', 'pc_monitor', 'pc_monitor_s16', 'pc_monitor_a16', 'pc_monitor_a20', 'pc_monitor_h17', 'monitor', 'monitor2', 'pc_teclado', 'teclado', 'teclado2', 'pc_mouse', 'mouse', 'mouse2', 'pc_caixa_som', 'pc_pendrive'];
+  const ORDEM_HARDWARE = ['pc_gabinete', 'pc_escritorio', 'pc_casa', 'pc_casa_preto', 'pc_antigo', 'pc_laboratorio', 'pc_laboratorio_atx', 'gabinete', 'gabinete2', 'workstation', 'servidor_rack', 'notebook', 'pc_monitor', 'pc_monitor_s16', 'pc_monitor_a16', 'pc_monitor_a20', 'pc_monitor_h17', 'monitor', 'monitor2', 'pc_teclado', 'teclado', 'teclado2', 'pc_mouse', 'mouse', 'mouse2', 'pc_caixa_som', 'pc_pendrive', 'pc_hd_externo', 'pc_ssd_externo'];
   window.ObjCategorias = {
     CATEGORIAS,
     ORDEM_HARDWARE,

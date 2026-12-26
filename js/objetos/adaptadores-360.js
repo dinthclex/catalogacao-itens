@@ -21,12 +21,12 @@
   const OD = () => window.ObjDet, TAU = Math.PI * 2;
   /* entrada/saída de cada modelo (portas do PCSim); local em metros a partir do centro da base; normal = para onde a porta aponta */
   const INF = {
-    usb_rj45: { rot: 'Adaptador USB 3.0 → RJ-45 (placa de rede USB Gigabit) — 6 × 2,5 × 1,8 cm + cabo', w: 0.06, d: 0.1, h: 0.018, portas: [['usb', 'usb', 'Plugue USB-A (vai no PC)', 0, 0.009, -0.05, 0, 0, -1, true], ['rj45', 'rj45', 'Porta RJ-45 Gigabit', 0, 0.009, 0.03, 0, 0, 1]], rede: true },
-    usbc_rj45: { rot: 'Adaptador USB-C → RJ-45 Gigabit', w: 0.055, d: 0.095, h: 0.017, portas: [['usb', 'usb', 'Plugue USB-C (vai no PC/notebook)', 0, 0.0085, -0.047, 0, 0, -1, true], ['rj45', 'rj45', 'Porta RJ-45 Gigabit', 0, 0.0085, 0.028, 0, 0, 1]], rede: true },
+    usb_rj45: { rot: 'Adaptador USB 3.0 → RJ-45 (placa de rede USB Gigabit) — 6 × 2,5 × 1,8 cm + cabo', w: 0.06, d: 0.1, h: 0.018, portas: [['usb', 'usb', 'Plugue USB-A (vai no PC)', 0, 0.009, -0.05, 0, 0, -1, true], ['rj45', 'rj45', 'Porta RJ-45 Gigabit', 0, 0.009, 0.05, 0, 0, 1]], rede: true },
+    usbc_rj45: { rot: 'Adaptador USB-C → RJ-45 Gigabit', w: 0.055, d: 0.095, h: 0.017, portas: [['usb', 'usb', 'Plugue USB-C (vai no PC/notebook)', 0, 0.0085, -0.047, 0, 0, -1, true], ['rj45', 'rj45', 'Porta RJ-45 Gigabit', 0, 0.0085, 0.0475, 0, 0, 1]], rede: true },
     hub_usbc: { rot: 'Hub USB-C 5 em 1 (2 × USB-A, HDMI 4K, RJ-45, USB-C PD) — 11 × 3 × 1,2 cm', w: 0.11, d: 0.13, h: 0.012, portas: [['usb', 'usb', 'Plugue USB-C (vai no notebook)', 0, 0.006, -0.065, 0, 0, -1, true], ['usb1', 'usb', 'USB-A 1', -0.055, 0.006, 0.0, -1, 0, 0], ['usb2', 'usb', 'USB-A 2', -0.055, 0.006, 0.02, -1, 0, 0], ['hdmi', 'hdmi', 'HDMI 4K', 0.055, 0.006, 0.0, 1, 0, 0], ['rj45', 'rj45', 'RJ-45', 0.055, 0.006, 0.025, 1, 0, 0]], rede: true },
-    usbc_hdmi: { rot: 'Adaptador USB-C → HDMI 4K (DP Alt Mode)', w: 0.04, d: 0.09, h: 0.012, portas: [['usbc', 'usbc', 'Plugue USB-C', 0, 0.006, -0.045, 0, 0, -1, true], ['hdmi', 'hdmi', 'HDMI (fêmea)', 0, 0.006, 0.02, 0, 0, 1]] },
-    hdmi_vga: { rot: 'Conversor HDMI → VGA (com saída de áudio P2)', w: 0.045, d: 0.09, h: 0.015, portas: [['hdmi_in', 'hdmi', 'Plugue HDMI', 0, 0.0075, -0.045, 0, 0, -1, true], ['vga', 'vga', 'VGA (fêmea)', 0, 0.0075, 0.02, 0, 0, 1], ['p2', 'p2', 'Áudio P2', 0.02, 0.0075, 0.02, 1, 0, 0]] },
-    dp_hdmi: { rot: 'Adaptador DisplayPort → HDMI', w: 0.025, d: 0.07, h: 0.012, portas: [['dp', 'dp', 'Plugue DisplayPort', 0, 0.006, -0.035, 0, 0, -1, true], ['hdmi', 'hdmi', 'HDMI (fêmea)', 0, 0.006, 0.03, 0, 0, 1]] },
+    usbc_hdmi: { rot: 'Adaptador USB-C → HDMI 4K (DP Alt Mode)', w: 0.04, d: 0.09, h: 0.012, portas: [['usbc', 'usbc', 'Plugue USB-C', 0, 0.006, -0.045, 0, 0, -1, true], ['hdmi', 'hdmi', 'HDMI (fêmea)', 0, 0.006, 0.045, 0, 0, 1]] },   /* [378ª] as portas ficavam 2 cm para dentro do corpo: não apareciam, e o cabo atravessava o adaptador */
+    hdmi_vga: { rot: 'Conversor HDMI → VGA (com saída de áudio P2)', w: 0.045, d: 0.09, h: 0.015, portas: [['hdmi_in', 'hdmi', 'Plugue HDMI', 0, 0.0075, -0.045, 0, 0, -1, true], ['vga', 'vga', 'VGA (fêmea)', 0, 0.0075, 0.045, 0, 0, 1], ['p2', 'p2', 'Áudio P2', 0.0225, 0.0075, 0.02, 1, 0, 0]] },
+    dp_hdmi: { rot: 'Adaptador DisplayPort → HDMI', w: 0.025, d: 0.07, h: 0.012, portas: [['dp', 'dp', 'Plugue DisplayPort', 0, 0.006, -0.035, 0, 0, -1, true], ['hdmi', 'hdmi', 'HDMI (fêmea)', 0, 0.006, 0.035, 0, 0, 1]] },
     otg: { rot: 'Adaptador OTG USB-C (macho) → USB-A (fêmea)', w: 0.02, d: 0.03, h: 0.008, portas: [['usbc', 'usb', 'Plugue USB-C', 0, 0.004, -0.015, 0, 0, -1, true], ['usba', 'usb', 'USB-A (fêmea)', 0, 0.004, 0.012, 0, 0, 1]] },
   };
   const ELE = {
@@ -53,7 +53,7 @@
     if (k === 'otg') { P.caixa(W, H, D * 0.5, 0, H / 2, -D * 0.1, cor, { r: 0.002 }); P.caixa(0.008, 0.0026, 0.007, 0, H / 2, -D / 2 + 0.002, met); P.caixa(0.0125, 0.0045, 0.012, 0, H / 2, D / 2 - 0.006, met); return; }
     const corpoD = Math.min(D * 0.62, 0.07), zc = D / 2 - corpoD / 2;
     P.caixa(W, H, corpoD, 0, H / 2, zc, cor, { r: Math.min(0.004, H / 2.5) });
-    const cabo = D - corpoD - 0.02; if (cabo > 0.005) { P.cilDeitado(0.002, cabo, 'z', 0, H / 2, -D / 2 + 0.02 + cabo / 2, K.plastico(0x111111), { seg: 8 }); }
+    const cabo = D - corpoD - 0.02; if (cabo > 0.005) { P.cilDeitado(0.002, cabo + 0.005, 'z', 0, H / 2, -D / 2 + 0.0175 + cabo / 2, K.plastico(0x111111), { seg: 8 }); }
     /* plugue de entrada */
     const ent = d.portas[0], tp = ent[1], zp = -D / 2 + 0.01;
     if (tp === 'usb' && k !== 'usbc_rj45' && k !== 'hub_usbc') { P.caixa(0.016, 0.009, 0.018, 0, H / 2, zp, cor, { r: 0.001 }); P.caixa(0.012, 0.0045, 0.012, 0, H / 2, zp - 0.012, met); }
@@ -66,26 +66,73 @@
     if (d.rede) { P.caixa(0.003, 0.002, 0.002, W / 2 - 0.006, H, D / 2 - 0.006, K.led(0x22c55e)); P.caixa(0.003, 0.002, 0.002, W / 2 - 0.012, H, D / 2 - 0.006, K.led(0xf59e0b)); }
   }
   function tomadaFace(P, K, x, y, z, ry) {   /* tomada NBR 14136 (sextavada, 3 furos) */
-    const br = K.plastico(0xf2f2ee, 0.4); P.cil(0.0195, 0.0195, 0.006, x, y, z, br, { rx: Math.PI / 2, ry, seg: 6 });
-    [[-0.0095, 0.002], [0.0095, 0.002], [0, -0.006]].forEach(([dx, dy]) => P.cil(0.0025, 0.0025, 0.0065, x + (ry ? 0 : dx), y + dy, z + (ry ? dx : 0), K.plastico(0x1a1a1a), { rx: Math.PI / 2, ry, seg: 8 }));
+    /* [378ª] a face sextavada fica deitada (3,9 × 2,7 cm) e virada para FORA do corpo: nas laterais do benjamim ela estava de frente, atravessando a quina */
+    const T = P.T, sh = new T.Shape(); [[-0.0195, 0], [-0.0118, -0.0135], [0.0118, -0.0135], [0.0195, 0], [0.0118, 0.0135], [-0.0118, 0.0135], [-0.0195, 0]].forEach((q, i) => (i ? sh.lineTo(q[0], q[1]) : sh.moveTo(q[0], q[1])));
+    const g = new T.ExtrudeGeometry(sh, { depth: 0.0055, bevelEnabled: false }); g.translate(0, 0, -0.003); g.rotateY(ry); P.add(g, K.plastico(0xf2f2ee, 0.4), x, y, z);
+    [[-0.0095, 0.0012], [0.0095, 0.0012], [0, -0.0024]].forEach(([dx, dy]) => { const f = new T.CylinderGeometry(0.0025, 0.0025, 0.0006, 10); f.rotateX(Math.PI / 2); f.translate(dx, dy, 0.0025); f.rotateY(ry); P.add(f, K.plastico(0x1a1a1a), x, y, z); });
   }
   function buildEle(P, c, k) {
     const { K, W, D, H } = c, d = ELE[k], br = K.plastico(0xf2f2ee, 0.4), pino = K.metal(0xc0c4c8, 0.3);
     P.caixa(W, H * 0.8, D, 0, H * 0.4 + H * 0.2, 0, br, { r: 0.006 });
     [[-0.0095, 0], [0.0095, 0], [0, -0.008]].slice(0, k === 'antigo_novo' ? 2 : 3).forEach(([dx, dz]) => P.cil(k === 'a10_20' ? 0.002 : 0.002, 0.002, H * 0.22, dx, H * 0.11, dz, pino, { seg: 8 }));   /* pinos (embaixo: vai na parede) */
-    if (k === 't_benjamim') { tomadaFace(P, K, 0, H * 0.6, D / 2 + 0.003, 0); tomadaFace(P, K, W / 2 + 0.003, H * 0.6, 0, Math.PI / 2); tomadaFace(P, K, -W / 2 - 0.003, H * 0.6, 0, Math.PI / 2); }
+    if (k === 't_benjamim') { tomadaFace(P, K, 0, H * 0.6, D / 2 + 0.003, 0); tomadaFace(P, K, W / 2 + 0.003, H * 0.6, 0, Math.PI / 2); tomadaFace(P, K, -W / 2 - 0.003, H * 0.6, 0, -Math.PI / 2); }
     else tomadaFace(P, K, 0, H * 0.6, D / 2 + 0.003, 0);
     if (d.usb) [-0.01, 0.01].forEach((x) => P.caixa(0.012, 0.005, 0.004, x, H * 0.25, -D / 2 - 0.001, K.plastico(0x1d4ed8)));
   }
+  /* [363ª E] "todos devem ser ocos para a passagem de água com a espessura de tubo adequada para cada um" — cada conexão agora tem casca de
+     fora, furo (casca de dentro, virada para dentro) e as bordas; a redução tem o degrau (ombro) por dentro; o joelho é uma curva oca; o tê
+     tem o ramal encaixado em "sela" sobre o corpo, com o furo do corpo aberto embaixo do ramal. Paredes: soldável 25 mm ≈ 2,5–3 mm,
+     rosca 3/4" ≈ 2,5 mm, espigão de 1/2" ≈ 2 mm, cobre 22 mm ≈ 0,8 mm (bolsa de PVC 3 mm). */
+  function cascaX(T, r, x0, x1, nx, nt, dentro, fora) {   /* cilindro ao longo de x (casca), sem os triângulos cujo centro cai em `fora(x, y, z)` */
+    const pos = [], idx = []; for (let i = 0; i <= nx; i++) for (let j = 0; j <= nt; j++) { const x = x0 + (x1 - x0) * i / nx, a = j / nt * Math.PI * 2; pos.push(x, Math.cos(a) * r, Math.sin(a) * r); }
+    const v = (i, j) => i * (nt + 1) + j, P3 = (k) => [pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2]];
+    for (let i = 0; i < nx; i++) for (let j = 0; j < nt; j++) {
+      [[v(i, j), v(i + 1, j), v(i + 1, j + 1)], [v(i, j), v(i + 1, j + 1), v(i, j + 1)]].forEach((t) => {
+        const c = [0, 1, 2].map((q) => (P3(t[0])[q] + P3(t[1])[q] + P3(t[2])[q]) / 3); if (fora && fora(c[0], c[1], c[2])) return;
+        idx.push(...(dentro ? t : [t[0], t[2], t[1]]));
+      });
+    }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+  }
+  function ramalSela(T, r, rCorpo, y1, nt, dentro) {   /* ramal ao longo de +y, a borda de baixo assentada no cilindro do corpo (raio rCorpo, eixo x) */
+    const pos = [], idx = []; for (let j = 0; j <= nt; j++) { const a = j / nt * Math.PI * 2, x = Math.cos(a) * r, z = Math.sin(a) * r, ys = Math.sqrt(Math.max(0, rCorpo * rCorpo - z * z)); pos.push(x, ys, z, x, y1, z); }
+    for (let j = 0; j < nt; j++) { const a = j * 2, b = a + 2; idx.push(...(dentro ? [a, b, a + 1, b, b + 1, a + 1] : [a, a + 1, b, b, a + 1, b + 1])); }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+  }
   function buildHid(P, c, k) {
-    const { K, H } = c, d = HID[k], pvc = d.cobre ? K.metal(0xb87333, 0.35) : K.plastico(k === 'niple' || k === 'adapt_rosca' ? 0xf2f2ee : 0xd9d9d6, 0.45), r1 = d.d1 / 2, r2 = d.d2 / 2, L = d.L, y = Math.max(r1, r2);
+    const { K, T, H } = c, KIT = window.PiaKit363, d = HID[k], pvc = d.cobre ? K.metal(0xb87333, 0.35) : K.plastico(k === 'niple' || k === 'adapt_rosca' ? 0xf2f2ee : 0xd9d9d6, 0.45), r1 = d.d1 / 2, r2 = d.d2 / 2, L = d.L, y = Math.max(r1, r2);
+    const e1 = d.forma === 'bucha' ? 0.0025 : 0.003, e2 = d.cobre ? 0.0008 : d.forma === 'engate' ? 0.002 : 0.0028;
     const rosca = (x0, x1, r) => { for (let x = x0; x <= x1; x += 0.0025) P.toro(r, 0.0007, x, y, 0, pvc, { ry: Math.PI / 2, seg: 18, segT: 4 }); };
-    if (d.forma === 'joelho') { P.cilDeitado(r1, L, 'x', -L / 2, y, 0, pvc, { seg: 20 }); P.cil(r1, r1, L, 0, y + L / 2, 0, pvc, { seg: 20 }); P.esfera(r1, 0, y, 0, pvc, { seg: 16, segV: 10 }); return; }
-    if (d.forma === 'te') { P.cilDeitado(r1, L, 'x', 0, y, 0, pvc, { seg: 20 }); P.cil(r1, r1, L / 2, 0, y + L / 4, 0, pvc, { seg: 20 }); return; }
-    if (d.forma === 'engate') { P.cilDeitado(r1, L * 0.4, 'x', -L * 0.3, y, 0, K.plastico(0xe0a030, 0.5), { seg: 6 }); P.cilDeitado(r2 * 1.4, L * 0.25, 'x', L * 0.03, y, 0, K.plastico(0x2e7d32, 0.5), { seg: 16 }); for (let i = 0; i < 4; i++) P.cil(r2 * (1.1 - i * 0.08), r2 * (0.8 - i * 0.08), 0.008, L * 0.2 + i * 0.008, y, 0, K.plastico(0x2e7d32, 0.5), { rz: Math.PI / 2, seg: 14 }); return; }
-    P.cilDeitado(r1, L / 2, 'x', -L / 4, y, 0, pvc, { seg: 22 }); P.cilDeitado(r2, L / 2, 'x', L / 4, y, 0, pvc, { seg: 22 });
+    const oco = (x0, x1, rE, rI, mat) => P.add(KIT.tuboOco(T, [[x0, y, 0], [x1, y, 0]], rE, rI, { radial: 24 }), mat || pvc, 0, 0, 0);
+    if (!KIT || !T) return;
+    if (d.forma === 'joelho') {   /* curva oca (raio curto, como o joelho soldável) */
+      const R = r1 * 1.05, cv = new T.CurvePath(); cv.add(new T.LineCurve3(new T.Vector3(-L, y, 0), new T.Vector3(-R, y, 0)));
+      cv.add(new T.QuadraticBezierCurve3(new T.Vector3(-R, y, 0), new T.Vector3(0, y, 0), new T.Vector3(0, y + R, 0))); cv.add(new T.LineCurve3(new T.Vector3(0, y + R, 0), new T.Vector3(0, y + L, 0)));
+      P.add(KIT.tuboOco(T, cv, r1, r1 - e1, { seg: 36, radial: 22 }), pvc, 0, 0, 0); return;
+    }
+    if (d.forma === 'te') {   /* corpo com o furo aberto sob o ramal + ramal em sela */
+      const ri = r1 - e1, sob = (rr) => (x, yy, z) => yy > 0 && x * x + z * z < rr * rr;
+      const corpo = [cascaX(T, r1, -L / 2, L / 2, 28, 28, false, sob(r1 * 0.98)), cascaX(T, ri, -L / 2, L / 2, 28, 28, true, sob(ri * 0.98))];
+      corpo.push(KIT.anel(T, new T.Vector3(-L / 2, 0, 0), new T.Vector3(-1, 0, 0), ri, r1, 28), KIT.anel(T, new T.Vector3(L / 2, 0, 0), new T.Vector3(1, 0, 0), ri, r1, 28));
+      corpo.push(ramalSela(T, r1, r1, L / 2, 28, false), ramalSela(T, ri, ri, L / 2, 28, true), KIT.anel(T, new T.Vector3(0, L / 2, 0), new T.Vector3(0, 1, 0), ri, r1, 28));
+      P.add(KIT.juntar(T, corpo), pvc, 0, y, 0); return;
+    }
+    if (d.forma === 'engate') {   /* porca sextavada oca (rosca fêmea 3/4") + corpo + espigão oco de 1/2" com os anéis de retenção */
+      const lar = K.plastico(0xe0a030, 0.5), ver = K.plastico(0x2e7d32, 0.5);
+      P.add(KIT.tuboOco(T, [[-L / 2, y, 0], [-L * 0.1, y, 0]], r1, r1 - 0.004, { radial: 6 }), lar, 0, 0, 0);
+      oco(-L * 0.1, L * 0.15, r2 * 1.4, r2 - e2, ver);
+      oco(L * 0.15, L / 2, r2 * 0.8, r2 * 0.8 - e2);
+      for (let i = 0; i < 4; i++) P.cil(r2 * (1.0 - i * 0.05), r2 * 0.8, 0.008, L * 0.2 + i * 0.008, y, 0, pvc, { rz: Math.PI / 2, seg: 16 });
+      return;
+    }
+    /* luva / bucha / adaptador / niple / transição: dois trechos ocos e o ombro (degrau) por dentro */
+    const rI1 = r1 - e1, rI2 = r2 - e2;
+    oco(-L / 2, 0, r1, rI1); oco(0, L / 2, r2, rI2);
+    if (Math.abs(rI1 - rI2) > 1e-4) P.add(KIT.anel(T, new T.Vector3(0, y, 0), new T.Vector3(rI1 > rI2 ? -1 : 1, 0, 0), Math.min(rI1, rI2), Math.max(rI1, rI2), 24), pvc, 0, 0, 0);
+    if (Math.abs(r1 - r2) > 1e-4) P.add(KIT.anel(T, new T.Vector3(0, y, 0), new T.Vector3(r1 > r2 ? 1 : -1, 0, 0), Math.min(r1, r2), Math.max(r1, r2), 24), pvc, 0, 0, 0);
     if (d.forma === 'rosca' || d.forma === 'niple') rosca(d.forma === 'niple' ? -L / 2 + 0.003 : 0.004, L / 2 - 0.003, r2 + 0.0004);
-    P.cilDeitado(Math.max(r1, r2) + 0.002, 0.004, 'x', 0, y, 0, pvc, { seg: 22 });
+    if (d.forma !== 'niple') P.add(KIT.tuboOco(T, [[-0.002, y, 0], [0.002, y, 0]], Math.max(r1, r2) + 0.002, Math.max(r1, r2) - 0.0005, { radial: 24 }), pvc, 0, 0, 0);   /* anel de batente */
+    else P.add(KIT.tuboOco(T, [[-0.004, y, 0], [0.004, y, 0]], r1 + 0.003, rI1, { radial: 6 }), pvc, 0, 0, 0);   /* sextavado do niple */
     void H;
   }
 

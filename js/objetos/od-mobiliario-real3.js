@@ -440,7 +440,7 @@
       else { const sh = new c.T.Shape(); [[D2, y0], [D2, hF], [-D2, hT], [-D2, y0]].forEach(([z, y], i) => (i ? sh.lineTo(-z * M.sz, y * M.sy) : sh.moveTo(-z * M.sz, y * M.sy))); sh.closePath(); P.extrudar(sh, e * M.sx, x * M.sx, 0, 0, mad, { ry: Math.PI / 2, tinta: true }); }
     });
     M.box(-W2 + e, W2 - e, y0, y0 + e, -D2, D2, mad);                                                 /* fundo */
-    M.box(-W2 + e, W2 - e, y0, hF - 0.02, -D2, -D2 + 0.008, madI);                                     /* costas */
+    M.box(-W2 + e, W2 - e, y0, (inclinado ? hT : hF) - 0.02, -D2, -D2 + 0.008, madI);                  /* costas ([378ª] no inclinado iam só até a altura da frente: do lado do público via-se por dentro) */
     M.box(-W2 + e, W2 - e, 0.55, 0.55 + e, -D2 + 0.01, D2 - 0.02, madI);                               /* prateleira interna */
     if (!inclinado) {
       M.box(-W2, W2, hF, hF + 0.022, -D2 - 0.01, D2 + 0.01, mad, { tinta: true });                     /* tampo plano */
@@ -466,58 +466,16 @@
   /* tecido blackout creme com pregas (onda senoidal), preso num trilho no teto; obj.cortinaAbertura (0 = fechada … 100 = toda recolhida) e
    * obj.cortinaLado ('esquerda' | 'direita' | 'centro': para onde ela recolhe). Persiana vertical: lâminas de 9 cm que giram (abertura). */
   const CO = { w: 2.0, d: 0.12, h: 2.6 };
-  function cortinaBlackout(P, c) {
-    const { K, cor, obj, T } = c, sx = c.W / CO.w, sy = c.H / CO.h, sz = c.D / CO.d;
-    const ab = Math.max(0, Math.min(100, +(obj && obj.cortinaAbertura) || 0)) / 100, lado = (obj && obj.cortinaLado) || 'direita';
-    const W = c.W, H = c.H, trilho = K.metal(0xd9dcdf, 0.35), corT = K.hex(cor, 0xe8e3cc);
-    const tecido = K.textura('cortina_' + corT, (g, w, h) => { const r = (corT >> 16) & 255, gg = (corT >> 8) & 255, b = corT & 255; g.fillStyle = 'rgb(' + r + ',' + gg + ',' + b + ')'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) { const k = ((x + y) % 4 === 0 ? 6 : -4) + Math.random() * 6 - 3; g.fillStyle = 'rgba(' + (r + k | 0) + ',' + (gg + k | 0) + ',' + (b + k | 0) + ',0.5)'; g.fillRect(x, y, 2, 2); } }, 64, 64, { side: T.DoubleSide, roughness: 0.95 });   /* tecido visto dos dois lados */
-    P.caixa(W, 0.03 * sy, 0.05 * sz, 0, H - 0.015 * sy, 0, trilho);                                    /* trilho */
-    /* folha com pregas: Wcheio = largura que ela cobre fechada; recolhe para a borda `xBorda` (lado 'esq' ou 'dir') */
-    const folha = (Wcheio, ancora, xBorda) => {
-      const comp = Math.max(0.12, Wcheio * (1 - 0.82 * ab)), amp = (0.035 + 0.05 * (1 - comp / Wcheio)) * sz;
-      const nx = Math.max(8, Math.round(comp / 0.03)), g = new T.PlaneGeometry(comp, H - 0.04 * sy, nx, 6), p = g.attributes.position, k = 2 * Math.PI / 0.12;
-      for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i); p.setZ(i, Math.sin((x + comp / 2) * k) * amp + Math.sin(y * 2.1 + x * 3) * 0.006); }
-      g.computeVertexNormals();
-      const xc = ancora === 'dir' ? xBorda - comp / 2 : xBorda + comp / 2;
-      P.add(g, tecido, xc, (H - 0.04 * sy) / 2 + 0.005, 0, {});
-    };
-    if (lado === 'centro') { folha(W / 2, 'esq', -W / 2); folha(W / 2, 'dir', W / 2); }
-    else if (lado === 'esquerda') folha(W, 'esq', -W / 2);
-    else folha(W, 'dir', W / 2);
-    /* ganchos/rodízios no trilho */
-    const nG = Math.max(4, Math.round(W / 0.12)); for (let i = 0; i < nG; i++) P.caixa(0.012, 0.02, 0.012, -W / 2 + (i + 0.5) * W / nG, H - 0.035 * sy, 0, trilho);
-    void sx;
-  }
-  function persianaVertical(P, c) {
-    const { K, cor, obj } = c, W = c.W, H = c.H, sy = c.H / CO.h;
-    const ab = Math.max(0, Math.min(100, obj && obj.cortinaAbertura != null ? +obj.cortinaAbertura : 60)) / 100, trilho = K.metal(0xe6e6e2, 0.4), lam = K.tecido(cor || 0xd8ccb0);
-    P.caixa(W, 0.04 * sy, 0.06, 0, H - 0.02 * sy, 0, trilho);
-    const n = Math.max(3, Math.round(W / 0.08)), passo = W / n, giro = ab * Math.PI / 2 * 0.9;
-    for (let i = 0; i < n; i++) {
-      const x = -W / 2 + (i + 0.5) * passo;
-      P.caixa(0.089, H - 0.06 * sy, 0.002, x, (H - 0.06 * sy) / 2 + 0.01, 0, lam, { ry: giro });
-      P.caixa(0.08, 0.012, 0.004, x, 0.02, 0, K.plastico(0xd8d6cf), { ry: giro });                    /* peso de baixo */
-    }
-    /* correntinha de baixo (une as lâminas) e cordão de comando */
-    P.caixa(W - passo, 0.003, 0.003, 0, 0.012, 0, K.plastico(0xe8e8e4));
-    P.cil(0.002, 0.002, H * 0.7, W / 2 - 0.03, H * 0.62, 0.035, K.plastico(0xf2f2ee), { seg: 5 });
-  }
-  const cortinaPainel = (obj) => `<div class="map-panel-section"><div class="map-panel-section-title">🪟 Cortina</div>
-      <label class="map-panel-field" title="0 = fechada; 100 = toda recolhida (blackout) ou lâminas abertas (persiana)"><span>Abertura (%)</span><input type="range" id="od-cort-ab" min="0" max="100" step="5" value="${obj.cortinaAbertura != null ? +obj.cortinaAbertura : (OD.modeloDe(obj) === 'persiana_vertical' ? 60 : 0)}" style="flex:1"></label>
-      ${OD.modeloDe(obj) === 'persiana_vertical' ? '' : `<label class="map-panel-field"><span>Recolhe para</span><select id="od-cort-lado">${[['direita', 'Direita'], ['esquerda', 'Esquerda'], ['centro', 'Os dois lados (2 folhas)']].map(([v, t]) => `<option value="${v}" ${(obj.cortinaLado || 'direita') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`}</div>`;
-  const cortinaWire = (panel, obj, ctx, salvar) => {
-    const a = panel.querySelector('#od-cort-ab'), l = panel.querySelector('#od-cort-lado');
-    if (a) a.addEventListener('change', () => salvar({ cortinaAbertura: +a.value }));
-    if (l) l.addEventListener('change', () => salvar({ cortinaLado: l.value }));
-  };
+  /* [377ª] cortina e persiana refeitas em js/objetos/cortinas-377.js: montadas uma vez, movem só os vértices (balanço, trilho, giro e recolhimento) */
+  const cortinaBlackout = (P, c) => window.Cortinas377.blackout(P, c), persianaVertical = (P, c) => window.Cortinas377.persiana(P, c), cortinaPainel = (o) => window.Cortinas377.painel(o), cortinaWire = (p, o, ctx, salvar) => window.Cortinas377.ligar(p, o, ctx, salvar);
 
   OD.registrar('pulpito', { rotulo: 'Púlpito', padrao: 'inclinado', modelos: {
     inclinado: { rotulo: 'Púlpito inclinado — madeira, tampo inclinado com aparador e furo de microfone, porta e rodízios', info: '55 × 45 cm; 95 cm na frente e 112 cm atrás (estimado pela foto)', w: PU.w, d: PU.d, h: 1.12, build: (P, c) => pulpito(P, c, true) },
     plano: { rotulo: 'Púlpito plano — madeira, tampo reto, porta e rodízios', info: '55 × 45 × 100 cm (estimado pela foto)', w: PU.w, d: PU.d, h: PU.h, build: (P, c) => pulpito(P, c, false) },
   } });
   OD.registrar('cortina', { rotulo: 'Cortina', padrao: 'blackout', modelos: {
-    blackout: { rotulo: 'Cortina blackout creme com pregas, em trilho de teto', info: 'Abertura e lado para onde recolhe no painel', w: CO.w, d: CO.d, h: CO.h, build: cortinaBlackout },
-    persiana_vertical: { rotulo: 'Persiana vertical de tecido (lâminas de 9 cm que giram)', info: 'Abertura = giro das lâminas', w: CO.w, d: 0.10, h: 2.2, y0: 0.4, build: persianaVertical },
+    blackout: { rotulo: 'Cortina blackout creme com pregas, em trilho de teto', info: 'Abertura e lado para onde recolhe no painel; E abre e fecha', semProto353: true, w: CO.w, d: CO.d, h: CO.h, build: cortinaBlackout },
+    persiana_vertical: { rotulo: 'Persiana vertical de tecido (lâminas de 9 cm que giram)', info: 'Abertura (recolhe) e giro das lâminas no painel; E abre total e fecha total', semProto353: true, w: CO.w, d: 0.10, h: 2.2, y0: 0.4, build: persianaVertical },
   }, painelExtra: cortinaPainel, wireExtra: cortinaWire });
 
   /* catálogo (Mobiliário e Decoração) */
@@ -532,31 +490,15 @@
     if (window.ObjCategorias && ObjCategorias.definir) ObjCategorias.definir(tipo, 'mobiliario');
     OD.registrar(tipo, def);
   });
-  /* [229ª] "A cortina deve abrir/fechar com 'E', também." — E (ou duplo clique) na cortina mirada: abre (100 %) ⇄ fecha (0 %), animada em
-   * passos (a malha é refeita a cada passo, ~0,6 s). Ao fechar, guarda a abertura anterior para voltar a ela na próxima vez. */
-  const copiasCortina = (id) => { const V = window.View3D, out = [], vistos = new Set(); [V && V._map, V && V._engine && V._engine.mapData, window.MapView && MapView._map].filter(Boolean).forEach((m) => (m.objects || []).forEach((o) => { if (o.id === id && !vistos.has(o)) { vistos.add(o); out.push(o); } })); return out; };
-  const aberturaDe = (o) => (o.cortinaAbertura != null ? +o.cortinaAbertura : (OD.modeloDe(o) === 'persiana_vertical' ? 60 : 0));
-  function animarCortina(o, alvo) {
-    const V = window.View3D, eng = V && V._engine; clearInterval(animarCortina['_' + o.id]);
-    const ini = aberturaDe(o), DUR = 600, t0 = performance.now();   /* pelo tempo: em máquina lenta dá menos passos, mas termina em ~0,6 s */
-    const iv = animarCortina['_' + o.id] = setInterval(() => {
-      const f = Math.min(1, (performance.now() - t0) / DUR), v = f >= 1 ? alvo : Math.round(ini + (alvo - ini) * f);
-      copiasCortina(o.id).forEach((x) => { x.cortinaAbertura = v; });
-      try { const m = V && V._map, ob = m && (m.objects || []).find((x) => x.id === o.id); if (eng && eng.rebuildObjectIncremental && ob) eng.rebuildObjectIncremental(ob); } catch (e) { /* ignora */ }
-      if (f >= 1) { clearInterval(iv); try { if (window.DB && V && V._map) DB.saveMap(V._map); } catch (e) { /* ignora */ } }
-    }, 90);
-  }
-  function alternarCortina(o) {
-    const ab = aberturaDe(o), abrir = ab < 50, ant = +o.cortinaAberturaAnt || 0, alvo = abrir ? (ant >= 50 ? Math.min(100, ant) : 100) : 0;
-    if (!abrir) copiasCortina(o.id).forEach((x) => { x.cortinaAberturaAnt = ab >= 50 ? ab : 100; });
-    animarCortina(o, alvo); return true;
-  }
+  /* [229ª] "A cortina deve abrir/fechar com 'E', também." — E (ou duplo clique) na cortina mirada: abre (100 %) ⇄ fecha (0 %). [377ª] A
+   * animação move os vértices a cada quadro, sem refazer a malha (js/objetos/cortinas-377.js). Ao fechar, guarda a abertura anterior para voltar a ela na próxima vez. */
+  const alternarCortina = (o) => window.Cortinas377.alternar(o);   /* [377ª] sem remontar o objeto: js/objetos/cortinas-377.js */
   function instalarInteracaoCortina() {
     const I = window.Interacao; if (!I || !I.registrar) return false; if (I._cortina) return true; I._cortina = true;
     I.registrar({ id: 'cortina', prioridade: 24, alvo(m) {
       const o = m && m.obj; if (!o || o.tipo !== 'cortina') return null;
-      const persiana = OD.modeloDe(o) === 'persiana_vertical', aberta = aberturaDe(o) >= 50;
-      return { rotulo: persiana ? (aberta ? 'fechar as lâminas da persiana' : 'abrir as lâminas da persiana') : (aberta ? 'fechar a cortina' : 'abrir a cortina'), executar: () => alternarCortina(o) };
+      const persiana = OD.modeloDe(o) === 'persiana_vertical', aberta = window.Cortinas377.estado(o).ab >= 0.5;
+      return { rotulo: persiana ? (aberta ? 'fechar a persiana' : 'abrir a persiana') : (aberta ? 'fechar a cortina' : 'abrir a cortina'), executar: () => alternarCortina(o) };
     } });
     return true;
   }

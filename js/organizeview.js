@@ -2374,7 +2374,7 @@ const OrganizeView = {
             ${numMedidas ? `<span class="organize-foto-badge organize-foto-badge-medidas">📏${numMedidas}</span>` : ''}
             ${f.orbs?.length ? `<span class="organize-foto-badge organize-foto-badge-vinc">📍${f.orbs.length}</span>` : ''}
             <button type="button" class="organize-foto-item-del-btn" data-foto-id="${f.id}" title="Excluir esta foto (pendente até 'Aplicar alterações')">🗑️</button>
-            <button type="button" class="organize-foto-copiar304" data-foto-id="${f.id}" title="Copiar esta foto COM as informações dela (marcações, medidas, nome, setor, patrimônios marcados) — cole com 📥 no cartão de qualquer mapa">📋</button><!-- [304ª] js/foto-json.js -->
+            <button type="button" class="organize-foto-copiar304" data-foto-id="${f.id}" title="Copiar esta foto COM as informações dela (marcações, medidas, nome, setor, patrimônios marcados) — cole com 📥 no cartão de qualquer mapa">📋</button><!-- js/foto-json.js -->
           </div>
           ${nChips ? `<div class="organize-vinc-list organize-vinc-list-sm">${chipsHtml}</div>` : '<p class="organize-col-empty organize-col-empty-sm">Sem patrimônio vinculado.</p>'}
           ${(f.medidas || []).length ? `<div class="organize-medidas-list organize-medidas-list-cartoes">
@@ -3551,7 +3551,7 @@ const OrganizeView = {
             ${medidas.length ? `<span class="organize-foto-badge organize-foto-badge-medidas">📏${medidas.length}</span>` : ''}
             ${f.orbs?.length ? `<span class="organize-foto-badge organize-foto-badge-vinc">📍${f.orbs.length}</span>` : ''}
             <button type="button" class="organize-grid-foto-del-btn" data-foto-id="${f.id}" title="Excluir esta foto (pendente até 'Aplicar alterações')">🗑️</button>
-            <button type="button" class="organize-foto-copiar304" data-foto-id="${f.id}" title="Copiar esta foto COM as informações dela (marcações, medidas, nome, setor, patrimônios marcados) — cole com 📥 no cartão de qualquer mapa">📋</button><!-- [304ª] js/foto-json.js -->
+            <button type="button" class="organize-foto-copiar304" data-foto-id="${f.id}" title="Copiar esta foto COM as informações dela (marcações, medidas, nome, setor, patrimônios marcados) — cole com 📥 no cartão de qualquer mapa">📋</button><!-- js/foto-json.js -->
           </div>
           ${nChips ? `
           <div class="organize-grid-section-head organize-grid-section-head-sm">

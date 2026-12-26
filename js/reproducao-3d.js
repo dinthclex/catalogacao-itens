@@ -65,7 +65,14 @@
   }
   function ligar(el, cab, opc) {
     opc = opc || {}; if (!el || !cab || el._janelaArrastavel) return; el._janelaArrastavel = true; ligadas.add(el); css();
-    el.addEventListener('pointerdown', () => { if (getComputedStyle(el).position === 'fixed') el.style.zIndex = String(++zTopo); }, true);   /* vem para a frente */
+    /* vem para a frente — [365ª] "ao se clicar pela primeira vez na janela do modo estudo [aberta pela Documentação], a janela do modo estudo vai
+       para trás da janela 'Documentação'": este contador começava em 10060 e o clique REBAIXAVA a janela que já estava mais alta (o modo estudo
+       nasce em ~2 147 483 001 pela regra "nasce por cima" do ajustes-351). Agora o clique só sobe: acima da mais alta visível (Janelas351) */
+    el.addEventListener('pointerdown', () => {
+      if (getComputedStyle(el).position !== 'fixed') return;
+      if (window.Janelas351 && Janelas351.porCima) { try { Janelas351.porCima(el); return; } catch (e) { /* ignora */ } }
+      const z = parseInt(getComputedStyle(el).zIndex, 10) || 0; zTopo = Math.max(zTopo, z); el.style.zIndex = String(++zTopo);
+    }, true);
     let arr = null;
     cab.addEventListener('pointerdown', (e) => {
       if (e.button !== 0 || e.target.closest('button,input,select,textarea,a,[data-sem-arrastar]')) return;

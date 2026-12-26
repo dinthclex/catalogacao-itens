@@ -92,6 +92,7 @@
     const S = estadoDe(o), m = maqDe(S, q == null ? S.maquinas.findIndex((x) => x.estado === 'livre' || x.estado === 'concluido') + 1 : q); if (!m) return { ok: false, erro: 'máquina inexistente' };
     if (!energiaMaq(o, S, m)) { alertar(o, S, m, 'E-04'); return { ok: false, erro: 'sem energia' }; }
     if (m.estado === 'lavando') return { ok: false, erro: 'já em ciclo' };
+    if (m.portaManual === true) return { ok: false, erro: 'feche a porta antes (E na porta)' };   /* [364ª G] */
     if (m.tipo === 'lavadora' && S.sabao < 2) { alertar(o, S, m, 'E-01'); return { ok: false, erro: 'sem sabão' }; }
     if (m.estado === 'alerta' || m.estado === 'pausa') { if (m.alerta === 'E-03' && S.ralo) return { ok: false, erro: 'ralo entupido' }; m.estado = 'lavando'; m.alerta = null; S.sujo = true; return { ok: true, retomado: true, id: m.id }; }
     const pg = m.tipo === 'secadora' ? 'secar' : (PROG[programa] && programa !== 'secar' ? programa : 'normal');
@@ -144,7 +145,7 @@
   function placaNome(K, nome) { return K.textura('lavand_nome_' + String(nome).replace(/\W/g, '_'), (g, w, h) => { g.fillStyle = '#0c4a6e'; g.fillRect(0, 0, w, h); g.fillStyle = '#e0f2fe'; g.beginPath(); g.arc(h * 0.6, h / 2, h * 0.36, 0, TAU); g.fill(); g.fillStyle = '#0c4a6e'; g.beginPath(); g.arc(h * 0.6, h / 2, h * 0.22, 0, TAU); g.fill(); g.fillStyle = '#7dd3fc'; g.beginPath(); g.arc(h * 0.6, h / 2 + 4, h * 0.16, 0, Math.PI); g.fill(); g.fillStyle = '#fff'; g.font = 'bold ' + Math.round(h * 0.52) + 'px system-ui,Arial'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(String(nome).slice(0, 22), h * 1.2, h / 2 + 2); }, 1024, 96, { emissive: 0x222222 }); }
   function construir(P, c) {
     const { T, K, obj } = c, cf = cfgDe(obj), W = cf.W, D = cf.D, parede = K.pintado(0xe0f2fe), conc = K.pintado(0xb8b4ab), metal = K.metal(0x9aa3ad, 0.35), vidro = K.vidro(0xbfd8e6, 0.28), xP = -3.5;
-    P.caixa(W, 0.12, D, 0, -0.04, 0, conc); P.caixa(W + 2, 0.1, 4, 0, -0.03, D / 2 + 2, K.pintado(0x8f8e88));
+    P.caixa(W, 0.12, D, 0, -0.055, 0, conc);   /* [378ª] a laje ficava 8 mm acima do piso da loja */ P.caixa(W + 2, 0.1, 4, 0, -0.03, D / 2 + 2, K.pintado(0x8f8e88));
     P.caixa(W, H, 0.2, 0, H / 2, -D / 2 + 0.1, parede); [-1, 1].forEach((s) => P.caixa(0.2, H, D, s * (W / 2 - 0.1), H / 2, 0, parede));
     P.caixa(W, H - 3.0, 0.2, 0, 3.0 + (H - 3.0) / 2, D / 2 - 0.1, parede); P.caixa(W, 0.3, D, 0, H + 0.15, 0, conc);
     /* vitrine e porta automática */
@@ -154,11 +155,11 @@
     /* letreiro, toldo, "aberto 24h", ar-condicionado e dutos das secadoras na cobertura */
     P.caixa(W * 0.8, 0.8, 0.1, 0, 3.55, D / 2 + 0.05, placaNome(K, cf.nome));
     for (let i = 0; i < 8; i++) P.caixa(W * 0.9 / 8, 0.04, 1.4, -W * 0.45 + (i + 0.5) * W * 0.9 / 8, 3.0, D / 2 + 0.7, K.pintado(i % 2 ? 0xffffff : 0x0284c7), { rx: 0.35 });
-    P.caixa(0.9, 0.35, 0.03, W / 2 - 1.2, 2.2, D / 2 + 0.02, K.textura('lavand_aberto', (g, w, h) => { g.fillStyle = '#111827'; g.fillRect(0, 0, w, h); g.fillStyle = '#f43f5e'; g.font = 'bold 34px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('ABERTO 24h', w / 2, h / 2); }, 256, 80, { emissive: 0xffffff, emissiveIntensity: 0.5 }));
+    P.caixa(0.9, 0.35, 0.03, W / 2 - 1.2, 2.2, D / 2 - 0.034, K.textura('lavand_aberto', (g, w, h) => { g.fillStyle = '#111827'; g.fillRect(0, 0, w, h); g.fillStyle = '#f43f5e'; g.font = 'bold 34px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('ABERTO 24h', w / 2, h / 2); }, 256, 80, { emissive: 0xffffff, emissiveIntensity: 0.5 }));
     [[-3, -2], [0, -2.5]].forEach(([x, z]) => { P.caixa(1.0, 0.7, 0.4, x, H + 0.65, z, K.pintado(0xe5e7eb)); P.cil(0.25, 0.25, 0.03, x, H + 0.65, z + 0.21, K.pintado(0x374151), { rx: Math.PI / 2, seg: 16 }); });
     for (let t = 0; t < 3; t++) { const z = -2.4 + t * 1.15; P.cil(0.1, 0.1, 0.7, W / 2 + 0.25, 1.4, z, K.metal(0x9ca3af, 0.5), { rz: Math.PI / 2, seg: 10 }); P.cil(0.1, 0.1, H - 1.2, W / 2 + 0.55, 1.4 + (H - 1.2) / 2, z, K.metal(0x9ca3af, 0.5), { seg: 10 }); P.cil(0.16, 0.12, 0.25, W / 2 + 0.55, H + 0.3, z, K.metal(0x6b7280, 0.5), { seg: 10 }); }
     /* hidrômetro (calçada), entrada de água, PV da rua */
-    P.caixa(0.5, 0.45, 0.25, -W / 2 - 0.5, 0.6, D / 2 - 0.6, K.pintado(0x334155)); P.caixa(0.3, 0.2, 0.02, -W / 2 - 0.5, 0.65, D / 2 - 0.47, K.textura('lavand_hid', (g, w, h) => { g.fillStyle = '#e5e7eb'; g.fillRect(0, 0, w, h); g.fillStyle = '#111'; g.font = 'bold 20px monospace'; g.fillText('m³ 01247', 8, 36); }, 128, 64));
+    P.caixa(0.5, 0.45, 0.25, -W / 2 - 0.5, 0.56, D / 2 - 0.6, K.pintado(0x334155)); P.caixa(0.3, 0.2, 0.02, -W / 2 - 0.5, 0.61, D / 2 - 0.47, K.textura('lavand_hid', (g, w, h) => { g.fillStyle = '#e5e7eb'; g.fillRect(0, 0, w, h); g.fillStyle = '#111'; g.font = 'bold 20px monospace'; g.fillText('m³ 01247', 8, 36); }, 128, 64));
     P.cil(0.04, 0.04, 0.5, -W / 2 - 0.25, 0.3, D / 2 - 0.6, K.pintado(0x2563eb), { rz: Math.PI / 2, seg: 8 });
     P.caixa(0.7, 0.06, 0.7, -W / 2 - 0.6, 0.03, -D / 2 + 1.25, K.pintado(0x52525b)); P.caixa(0.6, 0.02, 0.6, -W / 2 - 0.6, 0.065, -D / 2 + 1.25, K.metal(0x3f3f46, 0.6));
     P.cil(0.5, 0.5, 0.05, -W / 2 - 0.6, 0.0, D / 2 + 3.2, K.metal(0x27272a, 0.6), { seg: 20 });
@@ -192,7 +193,7 @@
     /* tanques de insumos (sabão e amaciante) com nível visível e bomba dosadora */
     const tanq = []; [['sabao', 0x2563eb, 'SABÃO LÍQUIDO', -D / 2 + 1.2], ['amaciante', 0xec4899, 'AMACIANTE', -D / 2 + 2.2]].forEach(([chave, cor, rot, z]) => {
       const x = -W / 2 + 0.55; Pd.caixa(0.6, 0.35, 0.6, x, 0.18, z, K.pintado(0x475569)); Pd.add(new T.CylinderGeometry(0.26, 0.26, 0.9, 16, 1, true), K.vidro(0xe2e8f0, 0.25), x, 0.8, z, {}); Pd.cil(0.27, 0.27, 0.05, x, 1.27, z, K.pintado(0x334155), { seg: 16 });
-      Pd.caixa(0.02, 0.25, 0.5, x + 0.32, 1.45, z, K.textura('lavand_t_' + chave, (gg, w, h) => { gg.fillStyle = '#' + cor.toString(16).padStart(6, '0'); gg.fillRect(0, 0, w, h); gg.fillStyle = '#fff'; gg.font = 'bold 22px system-ui'; gg.textAlign = 'center'; gg.textBaseline = 'middle'; gg.fillText(rot, w / 2, h / 2); }, 256, 64), { ry: Math.PI / 2 });
+      Pd.caixa(0.02, 0.25, 0.5, x + 0.31, 0.18, z, K.textura('lavand_t_' + chave, (gg, w, h) => { gg.fillStyle = '#' + cor.toString(16).padStart(6, '0'); gg.fillRect(0, 0, w, h); gg.fillStyle = '#fff'; gg.font = 'bold 22px system-ui'; gg.textAlign = 'center'; gg.textBaseline = 'middle'; gg.fillText(rot, w / 2, h / 2); }, 256, 64), { ry: Math.PI / 2 });
       const nv = new T.Mesh(new T.CylinderGeometry(0.24, 0.24, 1, 16), new T.MeshStandardMaterial({ color: cor, roughness: 0.3, transparent: true, opacity: 0.85 })); nv.position.set(x, 0.36, z); detG.add(nv); tanq.push({ chave, m: nv });
       Pd.caixa(0.18, 0.15, 0.12, x + 0.2, 1.35, z + 0.3, K.pintado(0x1f2937)); Pd.tubo([[x + 0.2, 1.4, z + 0.3], [x + 0.2, 1.9, z + 0.3], [-3.25, 1.9, -D / 2 + 0.4]], 0.01, K.pintado(cor), { seg: 5 });
     });
@@ -201,13 +202,13 @@
     Pd.cil(0.03, 0.03, H - 2.1, -W / 2 + 0.3, 2.1 + (H - 2.1) / 2, -0.6, K.pintado(0x52525b), { seg: 6 });
     /* rack de rede (internet da operadora → switch → totem, TV) e splits */
     if (window.KitRedeReal) Pd.tubo([[-W / 2 + 0.45, 1.62, 0.85], [-W / 2 + 0.45, H - 0.85, 0.85]], 0.03, K.pintado(0x2563eb), { seg: 8 });   /* [262ª] rack/patch panel/switch de verdade (objetos do mapa — KitRedeReal); aqui só o feixe até a eletrocalha */
-    else KIT.rackEl(R, A, { x: -W / 2 + 0.55, y: 0, z: 0.85, yaw: Math.PI / 2, k: 0, circ: CIRC_LAV.esc[2], hTeto: H - 0.6 }); KIT.leito(Pd, K, [[-W / 2 + 0.55, 0.85], [-W / 2 + 0.55, D / 2 - 0.5]], H - 0.85);
-    [-1.2, 3.2].forEach((x, i) => KIT.splitEl(R, A, detG, x, 3.2, D / 2 - 0.22, Math.PI, CIRC_LAV.ac[i]));
+    else KIT.rackEl(R, A, { x: -W / 2 + 0.55, y: 0, z: 0.85, yaw: Math.PI / 2, k: 0, circ: CIRC_LAV.esc[2], hTeto: H - 0.6 }); KIT.leito(Pd, K, [[-W / 2 + 0.55, 0.85], [-W / 2 + 0.55, D / 2 - 0.5]], H - 0.85, H - 0.6);
+    [-1.2, 3.2].forEach((x, i) => KIT.splitEl(R, A, detG, x, 3.2, D / 2 - 0.2, Math.PI, CIRC_LAV.ac[i]));
     /* mesas de dobra com roupas, carrinhos, bancos, TV, totem de pagamento */
     [[-0.6, 0.7], [2.4, 0.7]].forEach(([x, z]) => { const L = KIT.local(Pd, T, x, 0, z, 0); KIT.mesa(L, M, 2.0, 0.9, 0.9, K.pintado(0xf1f5f9), M.inox); for (let i = 0; i < 4; i++) L.caixa(0.35, 0.05 + (i % 2) * 0.06, 0.28, -0.7 + i * 0.45, 0.95 + (i % 2) * 0.03, 0.05, K.tecido([0xfca5a5, 0x93c5fd, 0xfde68a, 0xa7f3d0][i])); });
-    [[-2.6, 2.6, 0.3], [1.0, 2.8, -0.2], [W / 2 - 2.2, -0.2, 1.4]].forEach(([x, z, r]) => { const L = KIT.local(Pd, T, x, 0, z, r); L.caixa(0.6, 0.04, 0.9, 0, 0.25, 0, M.inox); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => { L.tubo([[a * 0.28, 0.25, b * 0.42], [a * 0.28, 0.9, b * 0.42]], 0.012, M.inox); L.cil(0.04, 0.04, 0.03, a * 0.28, 0.05, b * 0.42, M.borracha, { rz: Math.PI / 2, seg: 8 }); }); L.caixa(0.55, 0.45, 0.85, 0, 0.5, 0, K.tecido(0x60a5fa)); L.esfera(0.2, 0.05, 0.78, 0.1, K.tecido(0xfef3c7)); });
+    [[-2.6, 2.6, 0.3], [1.0, 2.8, -0.2], [W / 2 - 2.2, -0.2, 1.4]].forEach(([x, z, r]) => { const L = KIT.local(Pd, T, x, 0, z, r); L.caixa(0.6, 0.04, 0.9, 0, 0.25, 0, M.inox); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => { L.tubo([[a * 0.28, 0.25, b * 0.42], [a * 0.28, 0.9, b * 0.42]], 0.012, M.inox); L.caixa(0.05, 0.16, 0.03, a * 0.28, 0.155, b * 0.42, M.inox); L.cil(0.04, 0.04, 0.03, a * 0.28, 0.045, b * 0.42, M.borracha, { rz: Math.PI / 2, seg: 8 }); });   /* [378ª] garfo do rodízio: as rodas pairavam 14 cm abaixo do carrinho */ L.caixa(0.55, 0.45, 0.85, 0, 0.5, 0, K.tecido(0x60a5fa)); L.esfera(0.2, 0.05, 0.78, 0.1, K.tecido(0xfef3c7)); });
     for (let i = 0; i < 2; i++) { const L = KIT.local(Pd, T, 0.8 + i * 2.4, 0, D / 2 - 0.7, Math.PI); L.caixa(1.8, 0.06, 0.45, 0, 0.45, 0, K.madeira(0x92400e)); [-0.8, 0.8].forEach((dx) => L.caixa(0.06, 0.45, 0.4, dx, 0.22, 0, M.inox)); }
-    { const L = KIT.local(Pd, T, -W / 2 + 0.25, 0, 2.2, Math.PI / 2), w = 1.1, h = w * 0.5625; L.caixa(w + 0.03, h + 0.03, 0.04, 0, 2.3, 0, M.preto); const tm = R.eng._residencialPredioTv ? R.eng._residencialPredioTv.mat : M.tela, sc = new T.Mesh(new T.PlaneGeometry(w, h), tm), pp = L.pos(0, 0.022); sc.position.set(pp[0], 2.3, pp[1]); sc.rotation.y = L.yaw; detG.add(sc);
+    { const L = KIT.local(Pd, T, -W / 2 + 0.22, 0, 2.2, Math.PI / 2), w = 1.1, h = w * 0.5625; L.caixa(w + 0.03, h + 0.03, 0.04, 0, 2.3, 0, M.preto); const tm = R.eng._residencialPredioTv ? R.eng._residencialPredioTv.mat : M.tela, sc = new T.Mesh(new T.PlaneGeometry(w, h), tm), pp = L.pos(0, 0.022); sc.position.set(pp[0], 2.3, pp[1]); sc.rotation.y = L.yaw; detG.add(sc);
       KIT.redeDisp(A, 'esc', CIRC_LAV.esc[2], (est) => { sc.material = est === 'ok' ? tm : est === 'semrede' ? KIT.telaSemRede(R.eng).mat : KIT.telaDesligada(R.eng); }); R.tv = sc; }
     { const L = KIT.local(Pd, T, -W / 2 + 0.9, 0, D / 2 - 2.0, Math.PI / 2); L.caixa(0.6, 1.5, 0.45, 0, 0.75, 0, K.pintado(0x0c4a6e)); L.caixa(0.45, 0.32, 0.02, 0, 1.2, 0.235, M.tela); L.caixa(0.4, 0.27, 0.01, 0, 1.2, 0.25, K.textura('lavand_kiosk', (gg, w, h) => { gg.fillStyle = '#0f172a'; gg.fillRect(0, 0, w, h); gg.fillStyle = '#38bdf8'; gg.font = 'bold 20px system-ui'; gg.textAlign = 'center'; gg.fillText('PAGAMENTO', w / 2, 30); gg.fillStyle = '#e2e8f0'; gg.font = '15px system-ui'; gg.fillText('Lavar R$ 18 • Secar R$ 16', w / 2, 60); gg.fillText('PIX • cartão • app', w / 2, 84); gg.fillStyle = '#22c55e'; gg.fillRect(w / 2 - 50, 98, 100, 22); gg.fillStyle = '#052e16'; gg.font = 'bold 14px system-ui'; gg.fillText('TOQUE (E)', w / 2, 114); }, 256, 128, { emissive: 0xffffff, emissiveIntensity: 0.5 })); L.caixa(0.2, 0.03, 0.12, 0, 0.9, 0.24, M.preto); }
     Pd.caixa(0.9, 0.5, 0.02, 1.0, 2.6, -D / 2 + 0.21, K.textura('lavand_regras', (gg, w, h) => { gg.fillStyle = '#f8fafc'; gg.fillRect(0, 0, w, h); gg.fillStyle = '#0c4a6e'; gg.font = 'bold 20px system-ui'; gg.fillText('COMO USAR', 12, 26); gg.fillStyle = '#334155'; gg.font = '14px system-ui'; ['1. Coloque a roupa (até 10 kg)', '2. Pague no totem', '3. Sabão e amaciante: dosagem', '   automática pela central', '4. Lavar 35 min • Secar 45 min'].forEach((t, i) => gg.fillText(t, 12, 50 + i * 18)); }, 256, 144));
@@ -223,7 +224,9 @@
     if (R.mov) S.maquinas.forEach((m) => { const p = R.mov[m.id]; if (!p) return;
       if (p.tf) TamborFrontal.atualizar(p.tf, dt || 0.016, { rot: m.rot, w: m.vel, nivel: nivelAgua(m), espuma: m.tipo === 'lavadora' && m.estado === 'lavando' ? (fase(m) === 'LAVAR' ? 0.85 : fase(m) === 'ENXAG' ? 0.3 : 0) : 0, secar: m.tipo === 'secadora' && m.estado === 'lavando' });   /* [262ª] */
       else p.tambor.rotation.z = m.rot;
-      if (p.porta) { const alvo = m.estado === 'livre' || m.estado === 'concluido' ? -1.65 : 0; p.porta.rotation.y += (alvo - p.porta.rotation.y) * Math.min(1, (dt || 0.016) * 3); }   /* porta abre quando livre/concluída, fecha no ciclo */
+      /* [364ª G] "máquinas com tambor deitado: deve ser possível abrir e fechar a porta" — a porta só abria/fechava sozinha (livre = aberta,
+         em ciclo = fechada). Agora E na máquina tem "abrir a porta"/"fechar a porta" (m.portaManual); com ela aberta o ciclo não começa. */
+      if (p.porta) { const alvo = m.estado === 'lavando' ? 0 : m.portaManual != null ? (m.portaManual ? -1.65 : 0) : m.estado === 'livre' || m.estado === 'concluido' ? -1.65 : 0; p.porta.rotation.y += (alvo - p.porta.rotation.y) * Math.min(1, (dt || 0.016) * 3); }   /* porta abre quando livre/concluída, fecha no ciclo */
       p.disp.escrever(textoDisplay(m, luz && energiaMaq(R.obj, S, m))); });
     if (R.tanques) R.tanques.forEach((t) => { const f = Math.max(0.02, S[t.chave] / 100); t.m.scale.y = 0.86 * f; t.m.position.y = 0.36 + 0.86 * f / 2; t.m.material.emissive && t.m.material.emissive.set(S[t.chave] < 10 ? 0x7f1d1d : 0x000000); });
     if (R.poca) { R.poca.visible = S.poca > 0.01; const s = 0.3 + S.poca * 2.2; R.poca.scale.set(s, s * 0.7, 1); }
@@ -294,6 +297,27 @@
     if (!RT_UN.size) return; const ag = performance.now(), dt = Math.min(5, Math.max(0, (ag - (_tUn || ag)) / 1000)); _tUn = ag; RT_UN.forEach((R, id) => { let p = R.g; while (p && p.parent) p = p.parent; if (!R.g.parent || p !== eng.scene) { soltarUn(R); return; } const S = R.S = estadoDe(R.obj), luz = energia(R.obj, S); logica(R.obj, S, dt); aplicar3D(R, S, luz, dt); R.tGrava += dt || 0.016; if (S.sujo && R.tGrava > 3) { R.tGrava = 0; gravar(R.obj, S); } void id; });
   }
   if (window.EnvironmentTimeSystem && EnvironmentTimeSystem.porQuadro) EnvironmentTimeSystem.porQuadro.push(quadroUn);
+  /* [364ª G] E: abrir/fechar a porta (avulsas: lavadora, secadora, torre; loja: a máquina mais perto da mira) */
+  function portaAberta(m) { return m.estado !== 'lavando' && (m.portaManual != null ? !!m.portaManual : (m.estado === 'livre' || m.estado === 'concluido')); }
+  function acaoPorta(o, S, m, rot) {
+    if (!m || m.estado === 'lavando') return null; const ab = portaAberta(m);
+    return { rotulo: (ab ? 'fechar a porta ' : 'abrir a porta ') + rot, executar: () => { m.portaManual = !ab; S.sujo = true; gravar(o, S); } };
+  }
+  (function regPorta(n) {
+    const I = window.Interacao; if (!I || !I.registrar) { if (n < 160) setTimeout(() => regPorta(n + 1), 250); return; } if (I._lav364) return; I._lav364 = true;
+    I.registrar({ id: 'lav364-porta', prioridade: 21, alvo(mi, view) {
+      const o = mi && mi.obj; if (!o || mi.dist > 2.2) return null;
+      /* máquina de lavar doméstica de tambor deitado (frontal / lava e seca): a porta é uma parte móvel, mas mirando o vidro (centro da escotilha)
+         o raio passava pelo vidro e pegava o tambor — sem a opção de abrir. Aqui: mirando a frente da máquina, a porta abre/fecha. */
+      if (o.tipo === 'maquina-lavar' && /frontal|lava_seca/.test(o.modelo || '') && !mi.movel && mi.raiz && mi.ponto) { const p = mi.raiz.worldToLocal(mi.ponto.clone()), W = +o.largura || 0.6, D = +o.profundidade || 0.6, H = +o.altura || 0.85; if (Math.abs(p.x) > W / 2 - 0.03 || p.z < -D / 2 + 0.05 || p.y > H - 0.13 || p.y < 0.08) return null;   /* frente (vidro → tambor), não a lateral, o topo ou o fundo */
+        const OD = window.ObjDet, ab = !!(OD && OD.poseAberta(o, { chave: 'porta:0' }));
+        return { rotulo: ab ? 'fechar a porta' : 'abrir a porta', executar: () => { const a = Object.assign({}, o.abertos || {}); a['porta:0'] = !ab; if (I.gravarObj) I.gravarObj(o.id, { abertos: a }); else o.abertos = a; } }; }
+      if (AVULSOS.has(o.tipo)) { const R = RT_UN.get(o.id); if (!R) return null; const S = R.S, c = view && view._camera, qi = S.maquinas.length > 1 && c && (c.pitch || 0) < -0.08 ? 2 : 1, m = S.maquinas[qi - 1]; return acaoPorta(o, S, m, m.tipo === 'secadora' ? 'da secadora' : 'da lavadora'); }
+      if (o.tipo === TIPO && mi.raiz && mi.ponto) { const R = RUN.RT ? RUN.RT.get(o.id) : null, S = (R && R.S) || estadoDe(o), p = mi.raiz.worldToLocal(mi.ponto.clone()); let best = null, bd = 1.0;
+        maquinasPlano(cfgDe(o)).forEach((mp) => { const d = Math.hypot(p.x - mp.x, p.z - mp.z); if (d < bd) { bd = d; best = mp; } }); if (!best) return null; return acaoPorta(o, S, maqDe(S, best.id), (best.tipo === 'secadora' ? 'da secadora ' : 'da lavadora ') + best.id); }
+      return null;
+    } });
+  })(0);
   KIT.acoes.push((view) => {
     if (!view || !view._camera || !RT_UN.size) return null; const c = view._camera;
     for (const R of RT_UN.values()) { const o = R.obj, a = o.angulo || 0, dx = c.x - o.x, dz = c.z - o.y; if (Math.hypot(dx, dz) > 1.6) continue;

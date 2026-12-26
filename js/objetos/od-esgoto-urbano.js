@@ -137,21 +137,26 @@
   }
 
   // ─────────────────────────── ETE (objeto) ───────────────────────────
+  /* [378ª] "ter água dentro, esvaziando e enchendo os compartimentos" — CAUSA de não aparecer água na ETE e na ETA: canal, floculadores, decantadores,
+     filtros e leitos eram blocos MACIÇOS, com a chapa da água escondida dentro do concreto (0,04 a 0,2 m abaixo do topo). Agora são tanques ocos
+     (fundo + 4 paredes); a água é a da simulação (js/agua-378.js), que sobe e desce, e com a simulação desligada fica a chapa parada. */
+  const simula = () => !!(window.Agua378 && Agua378.cfg().ativo !== false);
+  const tanque = (P, w, h, d, x, z, ex, ez, m) => { const sa = { semArred: true }; P.caixa(w, 0.2, d, x, 0.1, z, m, sa); [-1, 1].forEach((s) => { P.caixa(ex, h - 0.2, d, x + s * (w - ex) / 2, 0.2 + (h - 0.2) / 2, z, m, sa); P.caixa(w - 2 * ex, h - 0.2, ez, x, 0.2 + (h - 0.2) / 2, z + s * (d - ez) / 2, m, sa); }); };
   function ete(P, c) {
     const { K, W, D } = c, conc = K.pintado(0xa8a9a6), agua = K.textura('ete_agua', (g, w, h) => { const gr = g.createRadialGradient(w / 2, h / 2, 4, w / 2, h / 2, w / 2); gr.addColorStop(0, '#6b5a3a'); gr.addColorStop(1, '#4a5a3a'); g.fillStyle = gr; g.fillRect(0, 0, w, h); for (let i = 0; i < 300; i++) { g.fillStyle = 'rgba(255,255,255,0.08)'; g.fillRect(Math.random() * w, Math.random() * h, 3, 1); } }, 128, 128);
     P.caixa(W, 0.1, D, 0, 0.05, 0, K.pintado(0x8a8f84));
     /* tratamento preliminar: canal com grade e caixa de areia, perto da entrada (−x) */
-    const x0 = -W / 2 + 6; P.caixa(8, 1.2, 2.2, x0, 0.6, 0, conc); P.caixa(7.6, 0.02, 1.6, x0, 1.0, 0, agua); for (let i = 0; i < 14; i++) P.caixa(0.03, 1.0, 1.6, x0 - 2 + i * 0.1, 0.9, 0, K.metal(0x6b7280));
+    const x0 = -W / 2 + 6; tanque(P, 8, 1.2, 2.2, x0, 0, 0.2, 0.3, conc); if (!simula()) P.caixa(7.6, 0.02, 1.6, x0, 1.0, 0, agua); for (let i = 0; i < 14; i++) P.caixa(0.03, 1.0, 1.6, x0 - 2 + i * 0.1, 0.9, 0, K.metal(0x6b7280));
     /* 2 reatores UASB (cilíndricos, cobertos, com coleta de biogás e queimador) */
-    [-1, 1].forEach((s) => { const x = -W * 0.18, z = s * D * 0.22; P.cil(5, 5, 6, x, 3, z, conc, { seg: 28 }); P.cil(5.1, 5.1, 0.25, x, 6.1, z, K.pintado(0x6b7280), { seg: 28 }); P.cil(0.15, 0.15, 3, x + 2, 7.6, z, K.metal(0x9aa0a6), { seg: 8 }); for (let k = 0; k < 4; k++) P.caixa(0.06, 1.1, 0.06, x - 5.05 + 0.03, 6.75 - 0.5, z + (k - 1.5) * 1.2, K.pintado(0xf2c230)); });
+    [-1, 1].forEach((s) => { const x = -W * 0.18, z = s * D * 0.22; P.cil(5, 5, 6, x, 3, z, conc, { seg: 28 }); P.cil(5.1, 5.1, 0.25, x, 6.1, z, K.pintado(0x6b7280), { seg: 28 }); P.cil(0.15, 0.15, 3, x + 2, 7.6, z, K.metal(0x9aa0a6), { seg: 8 }); /* [378ª] guarda-corpo em volta da tampa (eram 4 postes soltos ao lado dela) */ const am = K.pintado(0xf2c230); for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2; P.caixa(0.05, 1.1, 0.05, x + Math.cos(a) * 4.95, 6.75, z + Math.sin(a) * 4.95, am); } [0.55, 1.08].forEach((y) => P.toro(4.95, 0.025, x, 6.2 + y, z, am, { rx: Math.PI / 2, seg: 28, segT: 4 })); });
     P.cil(0.25, 0.3, 5, -W * 0.18, 2.5, 0, K.metal(0x52525b), { seg: 10 }); P.cil(0.35, 0.35, 0.5, -W * 0.18, 5.2, 0, K.emissor(0xff7a1a, 1.4), { seg: 10 });   /* queimador de biogás */
     /* filtro biológico percolador */
     P.cil(6, 6, 3.5, W * 0.08, 1.75, 0, conc, { seg: 28 }); P.cil(5.8, 5.8, 0.05, W * 0.08, 3.5, 0, K.textura('ete_brita', (g, w, h) => { g.fillStyle = '#7d7a75'; g.fillRect(0, 0, w, h); for (let i = 0; i < 1500; i++) { const v = 90 + Math.random() * 80 | 0; g.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'; g.fillRect(Math.random() * w, Math.random() * h, 3, 3); } }, 128, 128));
-    P.sub(W * 0.08, 3.7, 0, { gira: { eixo: 'y', vel: 0.35 } }, (Q) => { [0, Math.PI / 2].forEach((a) => Q.caixa(11.2, 0.15, 0.15, 0, 0, 0, Q.K.metal(0x9aa0a6), { ry: a })); Q.cil(0.3, 0.3, 0.8, 0, 0.3, 0, Q.K.metal(0x52525b)); });   /* distribuidor rotativo */
+    P.sub(W * 0.08, 3.7, 0, { gira: { eixo: 'y', vel: 0.35 } }, (Q) => { [0, Math.PI / 2].forEach((a) => Q.caixa(11.2, 0.15, 0.15, 0, 0, 0, Q.K.metal(0x9aa0a6), { ry: a })); Q.cil(0.3, 0.3, 1.0, 0, 0.2, 0, Q.K.metal(0x52525b)); });   /* distribuidor rotativo, na coluna central */
     /* 2 decantadores secundários circulares com ponte raspadora girando */
-    [-1, 1].forEach((s) => { const x = W * 0.3, z = s * D * 0.25, R = Math.min(7, D * 0.2); P.cil(R, R, 1.4, x, 0.7, z, conc, { seg: 32, aberto: true }); P.cil(R - 0.2, R - 0.2, 0.02, x, 1.2, z, agua, { seg: 32 }); P.sub(x, 1.6, z, { gira: { eixo: 'y', vel: 0.12 } }, (Q) => { Q.caixa(R * 2, 0.3, 1.0, 0, 0, 0, Q.K.pintado(0xf2c230)); Q.cil(0.6, 0.6, 0.6, 0, 0.1, 0, Q.K.pintado(0x52525b)); }); });
+    [-1, 1].forEach((s) => { const x = W * 0.3, z = s * D * 0.25, R = Math.min(7, D * 0.2); P.torno([[R - 0.2, 0.1], [R, 0.1], [R, 1.4], [R - 0.2, 1.4], [R - 0.2, 0.1]], x, 0, z, conc, { seg: 32 }); if (!simula()) P.cil(R - 0.2, R - 0.2, 0.02, x, 1.2, z, agua, { seg: 32 }); P.sub(x, 1.55, z, { gira: { eixo: 'y', vel: 0.12 } }, (Q) => { Q.caixa(R * 2, 0.3, 1.0, 0, 0, 0, Q.K.pintado(0xf2c230)); Q.cil(0.6, 0.6, 0.6, 0, 0.1, 0, Q.K.pintado(0x52525b)); }); });
     /* leitos de secagem de lodo */
-    for (let i = 0; i < 4; i++) { const x = W / 2 - 4, z = -D / 2 + 4 + i * 4.2; P.caixa(6, 0.6, 3.6, x, 0.3, z, conc); P.caixa(5.6, 0.02, 3.2, x, 0.55, z, K.pintado(0x3b2a1e)); }
+    for (let i = 0; i < 4; i++) { const x = W / 2 - 4, z = -D / 2 + 4 + i * 4.2; tanque(P, 6, 0.7, 3.6, x, z, 0.2, 0.2, conc); P.caixa(5.6, 0.1, 3.2, x, 0.25, z, K.pintado(0x3b2a1e), { semArred: true }); }
     /* casa de controle / laboratório, placa e cerca */
     P.caixa(10, 3.4, 6, -W / 2 + 7, 1.7, -D / 2 + 5, K.pintado(0xe5e7eb)); P.caixa(10.6, 0.3, 6.6, -W / 2 + 7, 3.55, -D / 2 + 5, K.pintado(0x1e5aa8));
     if (!K.wf && window.ODCidade && ODCidade.placa) P.caixa(7, 0.8, 0.06, -W / 2 + 7, 2.6, -D / 2 + 8.04, ODCidade.placa(c, 'ete', 'ETE — TRATAMENTO DE ESGOTO', '#1e5aa8', '#ffffff', 512, 64));
@@ -223,11 +228,13 @@
     const { K, W, D } = c, conc = K.pintado(0xa8a9a6), azulT = K.pintado(0x1e5aa8), agua = K.textura('eta_agua', (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#3b82b6'); gr.addColorStop(1, '#1d5f8c'); g.fillStyle = gr; g.fillRect(0, 0, w, h); for (let i = 0; i < 250; i++) { g.fillStyle = 'rgba(255,255,255,0.1)'; g.fillRect(Math.random() * w, Math.random() * h, 4, 1); } }, 128, 128), bruta = K.pintado(0x7c6a4a);
     P.caixa(W, 0.1, D, 0, 0.05, 0, K.pintado(0x8a8f84));
     /* chegada de água bruta + calha Parshall (mistura rápida do coagulante), floculadores com agitadores girando */
-    P.caixa(9, 1.0, 1.6, -W / 2 + 5.5, 0.5, -D * 0.25, conc); P.caixa(8.6, 0.02, 1.2, -W / 2 + 5.5, 0.96, -D * 0.25, bruta);
-    for (let i = 0; i < 4; i++) { const x = -W / 2 + 13 + i * 4; P.caixa(3.8, 3, 3.8, x, 1.5, -D * 0.25, conc); P.caixa(3.4, 0.02, 3.4, x, 2.9, -D * 0.25, agua); P.sub(x, 3.25, -D * 0.25, { gira: { eixo: 'y', vel: 0.6 + i * 0.15 } }, (Q) => { Q.caixa(2.6, 0.08, 0.2, 0, 0, 0, Q.K.metal(0x9aa0a6)); Q.cil(0.12, 0.12, 0.5, 0, 0.3, 0, Q.K.pintado(0x1e5aa8)); }); }
+    tanque(P, 9, 1.05, 1.6, -W / 2 + 5.5, -D * 0.25, 0.2, 0.2, conc); if (!simula()) P.caixa(8.6, 0.02, 1.2, -W / 2 + 5.5, 0.96, -D * 0.25, bruta);
+    for (let i = 0; i < 4; i++) { const x = -W / 2 + 13 + i * 4; tanque(P, 3.8, 3, 3.8, x, -D * 0.25, 0.2, 0.2, conc); if (!simula()) P.caixa(3.4, 0.02, 3.4, x, 2.9, -D * 0.25, agua);
+      P.caixa(3.8, 0.1, 0.7, x, 3.05, -D * 0.25, K.metal(0x7d858d)); P.cil(0.2, 0.2, 0.5, x, 3.35, -D * 0.25, azulT, { seg: 14 });   /* passarela e motor do agitador */
+      P.sub(x, 1.6, -D * 0.25, { gira: { eixo: 'y', vel: 0.6 + i * 0.15 } }, (Q) => { Q.cil(0.06, 0.06, 2.8, 0, 0, 0, Q.K.metal(0x9aa0a6), { seg: 10 }); [-0.7, 0.3].forEach((y) => { Q.caixa(2.6, 0.24, 0.05, 0, y, 0, Q.K.metal(0x9aa0a6)); Q.caixa(0.05, 0.24, 2.6, 0, y, 0, Q.K.metal(0x9aa0a6)); }); }); }
     /* 2 decantadores de placas (longos) e 6 filtros rápidos de areia e antracito */
-    [-1, 1].forEach((s) => { P.caixa(20, 3.2, 6, W * 0.08, 1.6, D * 0.12 + s * 3.4, conc); P.caixa(19.4, 0.02, 5.4, W * 0.08, 3.1, D * 0.12 + s * 3.4, agua); for (let k = 0; k < 9; k++) P.caixa(0.06, 0.3, 5.2, W * 0.08 - 9 + k * 2.2, 3.25, D * 0.12 + s * 3.4, K.pintado(0x64748b)); });
-    for (let i = 0; i < 6; i++) { const x = W * 0.3 + (i % 3) * 3.4 - 3.4, z = -D * 0.25 + Math.floor(i / 3) * 3.6 - 1.8; P.caixa(3.0, 2.6, 3.2, x, 1.3, z, conc); P.caixa(2.6, 0.02, 2.8, x, 2.5, z, agua); }
+    [-1, 1].forEach((s) => { tanque(P, 20, 3.3, 6, W * 0.08, D * 0.12 + s * 3.4, 0.3, 0.3, conc); if (!simula()) P.caixa(19.4, 0.02, 5.4, W * 0.08, 3.1, D * 0.12 + s * 3.4, agua); for (let k = 0; k < 9; k++) P.caixa(0.06, 0.3, 5.4, W * 0.08 - 9 + k * 2.2, 3.25, D * 0.12 + s * 3.4, K.pintado(0x64748b)); });
+    for (let i = 0; i < 6; i++) { const x = W * 0.3 + (i % 3) * 3.4 - 3.4, z = -D * 0.25 + Math.floor(i / 3) * 3.6 - 1.8; tanque(P, 3.0, 2.7, 3.2, x, z, 0.2, 0.2, conc); P.caixa(2.6, 0.8, 2.8, x, 0.6, z, K.pintado(0xcdb98a), { semArred: true }); if (!simula()) P.caixa(2.6, 0.02, 2.8, x, 2.5, z, agua); }
     /* reservatório de água tratada (apoiado) + elevatória com 3 conjuntos motobomba + casa de química e laboratório */
     P.cil(6, 6, 7, W / 2 - 9, 3.5, D * 0.22, azulT, { seg: 32 }); P.cil(6.1, 6.1, 0.3, W / 2 - 9, 7.1, D * 0.22, K.pintado(0x94a3b8), { seg: 32 });
     P.caixa(6, 3, 4, W / 2 - 5, 1.5, -D / 2 + 4, K.pintado(0xe5e7eb)); for (let i = 0; i < 3; i++) { P.cil(0.4, 0.4, 0.9, W / 2 - 6.5 + i * 1.5, 0.55, -D / 2 + 7, K.pintado(0x2563eb), { seg: 12, rz: Math.PI / 2 }); }

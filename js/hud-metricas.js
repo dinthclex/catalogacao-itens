@@ -49,8 +49,8 @@
     { id: 'ms', nome: 'Tempo do quadro (média)', fn: () => { const t = tempos(60); if (!t.length) return null; const m = t.reduce((a, b) => a + b, 0) / t.length; return { r: 'Quadro', h: '<b>' + m.toFixed(1) + '</b> ms', f: m.toFixed(1) + ' ms/quadro' }; } },
     { id: 'low1', nome: 'FPS dos 1 % quadros mais lentos (1 % low)', fn: () => { const t = tempos(240).sort((a, b) => b - a); if (t.length < 20) return null; const k = Math.max(1, Math.round(t.length / 100)); const m = t.slice(0, k).reduce((a, b) => a + b, 0) / k; const v = Math.round(1000 / m); return { r: '1% low', h: '<b>' + v + '</b> fps', f: '1% low ' + v + ' fps' }; } },
     { id: 'pior', nome: 'Pior quadro (últimos 2 s)', fn: () => { const t = tempos(120); if (!t.length) return null; let s = 0, w = 0; for (const x of t) { s += x; if (x > w) w = x; if (s > 2000) break; } return { r: 'Pior', h: '<b style="color:' + (w > 100 ? '#ef5a5a' : w > 40 ? '#e8b339' : 'inherit') + '">' + Math.round(w) + '</b> ms', f: 'pior ' + Math.round(w) + ' ms' }; } },
-    { id: 'cpu', nome: 'CPU~ (estimativa pelo tempo de trabalho do quadro)', fn: () => { const p = P(); const v = p ? p._cpuPct : 0; const c = v > 80 ? '#ef5a5a' : v > 50 ? '#e8b339' : '#3ecf8e'; return { r: 'CPU~', h: '<b style="color:' + c + '">' + v + '%</b>', f: 'CPU~ ' + v + ' %' }; } },
-    { id: 'ram', nome: 'RAM (memória JavaScript)', fn: () => { const m = performance.memory; if (!m) return { r: 'RAM', h: 'indisponível', f: 'RAM —' }; return { r: 'RAM', h: '<b>' + (m.usedJSHeapSize / 1048576).toFixed(0) + ' / ' + (m.jsHeapSizeLimit / 1048576).toFixed(0) + ' MB</b>', f: (m.usedJSHeapSize / 1048576).toFixed(0) + ' MB' }; } },
+    { id: 'cpu', nome: 'CPU (estimativa pelo tempo de trabalho do quadro)', fn: () => { const p = P(); const v = p ? p._cpuPct : 0; const c = v > 80 ? '#ef5a5a' : v > 50 ? '#e8b339' : '#3ecf8e'; return { r: 'CPU', h: '<b style="color:' + c + '">' + v + '%</b>', f: 'CPU ' + v + ' %' }; } },
+    { id: 'ram', nome: 'RAM (memória JavaScript)', fn: () => { const N3 = window.Navegador375 && Navegador375.ram && Navegador375.ram(); if (N3) return { r: 'RAM', h: '<b title="' + N3.dica + '">' + N3.texto + '</b>', f: 'RAM ' + N3.texto }; const m = performance.memory; if (!m) return { r: 'RAM', h: 'indisponível', f: 'RAM —' }; return { r: 'RAM', h: '<b' + (m.estimado ? ' title="Estimativa: este navegador não informa a memória; soma do que o app sabe que guarda">≈ ' : '>') + (m.usedJSHeapSize / 1048576).toFixed(0) + ' / ' + (m.jsHeapSizeLimit / 1048576).toFixed(0) + ' MB</b>', f: (m.usedJSHeapSize / 1048576).toFixed(0) + ' MB' }; } },
     { id: 'res', nome: 'Resolução (% dos pixels, 3D)', fn: () => { const E = motor(); if (!E) return null; const e = E._escalaAdaptativa || 1; const v = Math.round(e * 100); return { r: 'Resolução', h: '<b>' + v + ' %</b>', f: 'resolução ' + v + ' %' }; } },
     { id: 'px', nome: 'Pixels desenhados (3D)', fn: () => { const E = motor(); if (!E || !E.renderer.getDrawingBufferSize || !window.THREE && !E.THREE) return null; const T = E.THREE || window.THREE; const v = E.renderer.getDrawingBufferSize(new T.Vector2()); return { r: 'Pixels', h: '<b>' + v.x + '×' + v.y + '</b>', f: v.x + '×' + v.y + ' px' }; } },
     { id: 'tri', nome: 'Triângulos no quadro (3D)', fn: () => { const E = motor(); if (!E) return null; const v = info3(E).tri; return { r: 'Triâng.', h: '<b>' + nf(v) + '</b>', f: nf(v) + ' triângulos' }; } },
@@ -85,7 +85,7 @@
   function instalarPerf() {
     const p = P(); if (!p || p._hud346) return !!(p && p._hud346); p._hud346 = true;
     const ms0 = p.markFrameStart; p.markFrameStart = function () { marcarQuadro(performance.now()); return ms0.apply(this, arguments); };
-    const r0 = p._render; p._render = function () { try { renderHud(); } catch (e) { try { r0.apply(this, arguments); } catch (er) { /* ignora */ } } };
+    const r0 = p._render; p._render = function () { p._pintou375 = performance.now(); try { renderHud(); } catch (e) { try { r0.apply(this, arguments); } catch (er) { /* ignora */ } } };
     const t0 = p._tick; p._tick = function (t) { p._tickVivo346 = performance.now(); return t0.apply(this, arguments); };
     /* vigia: aba sem foco (rAF parado), HUD fora da página, relógio parado */
     setInterval(() => {
@@ -108,7 +108,7 @@
       + '<label style="display:flex;justify-content:space-between;gap:8px;margin:3px 0">Fundo (opacidade) <input type="range" min="0" max="1" step="0.05" data-k="fundo" value="' + s.fundo + '"></label>'
       + '<label style="display:flex;justify-content:space-between;gap:8px;margin:3px 0">Cor do texto <input type="color" data-k="cor" value="' + s.cor + '"></label>'
       + '<label style="display:flex;gap:6px;margin:3px 0"><input type="checkbox" data-k="linha"' + (s.linha ? ' checked' : '') + '> Em uma linha só (em vez de coluna)</label>'
-      + '<button type="button" class="btn secondary sm" data-a="pad" style="margin-top:4px">Voltar ao padrão</button></fieldset>';
+      + '<button type="button" class="btn secondary sm" data-a="pad" data-pad375="hud" style="margin-top:4px">Voltar ao padrão</button></fieldset>';
     const todos = M.map((m) => ({ id: m.id, nome: m.nome }));
     const ordem = hudOrdem().concat(M.map((m) => m.id).filter((id) => hudOrdem().indexOf(id) < 0));
     LO.montar(j.corpo.querySelector('.h346-lista'), { itens: todos, ordem, ativos: hudSel(), aoMudar: (r) => { setCfg({ hudMetricas346: r.ativos, hudOrdem346: r.ordem }); setTimeout(renderHud, 30); } });
@@ -162,7 +162,9 @@
     j.corpo.querySelector('[data-k="on"]').addEventListener('change', (e) => { setCfg({ faixa3D346: e.target.checked }); const c = document.getElementById('mc-faixa346'); if (c) c.checked = e.target.checked; setTimeout(renderFaixa, 30); });
   }
   /* rAF dos quadros do 3D também alimenta o anel quando o HUD está desligado (para a faixa) */
-  (function quadros() { const p = P(); if (!(p && p.enabled)) marcarQuadro(performance.now()); requestAnimationFrame(quadros); })();
+  /* [378ª] só com a faixa ligada e o 3D na tela */
+  const quadros = () => { const p = P(); if (!(p && p.enabled)) marcarQuadro(performance.now()); };
+  if (window.Repouso378) Repouso378.laco('faixa do 3D', quadros, () => faixaOn() && !!motor()); else (function volta() { quadros(); requestAnimationFrame(volta); })();
   setInterval(() => { try { renderFaixa(); } catch (e) { /* ignora */ } }, 500);
   window.addEventListener('resize', () => { try { posFaixa(); } catch (e) { /* ignora */ } });
   /* opção nas Configurações 3D (logo depois do selo da resolução) */
@@ -174,6 +176,8 @@
     l.querySelector('input').addEventListener('change', (e) => { setCfg({ faixa3D346: e.target.checked }); setTimeout(renderFaixa, 30); });
     l.querySelector('#mc-faixa-cfg346').addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); abrirConfigFaixa(); });
   }, 900);
+  /* [375ª B] já está de fábrica? → o botão ↺ fica esmaecido (js/fabrica-375.js) */
+  (window.FABRICA375 = window.FABRICA375 || []).push(['[data-pad375="hud"]', () => { const e = estilo(), p = { fonte: 11, cor: '#baffce', fundo: 0.82, linha: false }; return JSON.stringify(hudSel()) === JSON.stringify(HUD_PAD) && Object.keys(p).every((k) => String(e[k]) === String(p[k])); }]);
   window.HudMetricas346 = { METRICAS: M, valores, tempos, abrirConfigHud, abrirConfigFaixa, renderHud, renderFaixa };
   let n = 0; const iv = setInterval(() => { if (instalarPerf() || ++n > 150) clearInterval(iv); }, 200);
 })();

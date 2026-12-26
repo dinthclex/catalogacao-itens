@@ -22,9 +22,12 @@
   const lerCopiada = () => { try { return localStorage.getItem(CHAVE); } catch (e) { return null; } };
   function painelDe(inp) { return inp.closest('[data-entity-id]') || inp.closest('.map-panel, .map2d-props-panel'); }
   function elegivel(inp) {
-    if (!inp || inp.type !== 'color' || inp._cor359 || !inp.isConnected || !inp.getClientRects().length) return false;
+    /* [372ª] as checagens baratas primeiro: getClientRects força o layout — com as Configurações 3D abertas (centenas de campos de cor),
+       eram 243 ms a cada abertura só nisto */
+    if (!inp || inp.type !== 'color' || inp._cor359 || !inp.isConnected) return false;
     if (inp.closest('.mapconfig-sheet, .docapp-root, .cor359, #settings-view, .settings-view')) return false;
-    return !!painelDe(inp);
+    if (!painelDe(inp)) return false;
+    return !!inp.getClientRects().length;
   }
   /* o elemento editado na janela (procura no mapa do 2D e no do 3D) */
   function entidade(pn) {

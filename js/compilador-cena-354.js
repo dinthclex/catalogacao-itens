@@ -52,7 +52,13 @@
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const toast = (m, o) => { try { if (window.Utils && Utils.toast) Utils.toast(m, o || { duration: 3200 }); } catch (e) { /* ignora */ } };
   const pausa = () => new Promise((r) => setTimeout(r, 0));
-  const OPC = { montarTudo: true, fundir: true, instancias: true, pvs: true, sombras: true, matrizes: true, shaders: true, vidrosLonge: false, variantes: true, celula: 4, regiao: 8, faixa: 3, regiaoFusao: 32, faixaFusao: 6, raios: 1024, amostras: 6, voxel: 0.5, margem: 12 };
+  /* [373ª] "Deixe marcada como padrão as configurações (no 'Compilar') para produzir o melhor desempenho possível em tempo de execução, mesmo
+     demorando para construir": vidros distantes opacos passam a vir ligados e a ultraotimização (js/compilador-ultra-373.js: luz assada nos
+     vértices, sem mapa de sombra, materiais leves, níveis de detalhe prontos, instâncias das peças vivas iguais). Células, raios e pontos
+     ficam como estavam (4 m, 1.024 × 6): medido no IF-mapa, células de 3 m com 2.048 × 8 raios (920 milhões de raios) faziam cada célula
+     "ver" quase tudo até 250 m — mais coisa desenhada, não menos — e a tabela não cabia na memória do navegador de teste (8 GB). */
+  const OPC = { montarTudo: true, fundir: true, instancias: true, pvs: true, sombras: true, matrizes: true, shaders: true, vidrosLonge: true, variantes: true, celula: 4, regiao: 8, faixa: 3, regiaoFusao: 32, faixaFusao: 6, raios: 1024, amostras: 6, voxel: 0.5, margem: 12,
+    assar373: true, semMapaSombra373: true, leve373: true, lod373: true, inst373: true };
   const MOVEL = /^(robo|carro|onibus|pedestre|humanoide|elevador|cancela|catraca|porta-automatica|ventilador|relogio|helicoptero|aviao|bicicleta|moto)/;
   const TELHADO = /telhad|cobertura|telha|abobada|cupula|forro|cumeeira|marquise/;
   const PISO = /^(piso|laje|contrapiso|degrau)/;
@@ -93,8 +99,12 @@
   /* medição: média de N quadros (chamadas, triângulos, fps) lida do renderer.info depois do desenho */
   function medir(eng, n) {
     return new Promise((res) => {
-      const R = eng && eng.renderer; if (!R) { res(null); return; } let k = 0, c = 0, t = 0; const t0 = performance.now();
-      const f = () => { const i = R.info && R.info.render; if (i) { c += i.calls || 0; t += i.triangles || 0; } if (++k < n) requestAnimationFrame(f); else res({ calls: Math.round(c / n), tri: Math.round(t / n), fps: Math.round(n / ((performance.now() - t0) / 1000)) }); };
+      const R = eng && eng.renderer; if (!R) { res(null); return; } let k = 0, c = 0, t = 0, t0 = 0;
+      /* [378ª] a janela do Compilar para o desenho do 3D enquanto está aberta: a tabela mostrava "62 fps" sem nenhum quadro ter sido desenhado. A medição
+         liga o desenho só durante ela (até n quadros ou 5 s) e devolve a pausa. */
+      const pausa0 = eng._pularDesenho, tinha = Object.prototype.hasOwnProperty.call(eng, '_pularDesenho'); if (tinha) delete eng._pularDesenho; const V = V3();
+      const fim = () => { if (tinha && !eng._pularDesenho) eng._pularDesenho = pausa0; res({ calls: Math.round(c / k), tri: Math.round(t / k), fps: Math.round(k / ((performance.now() - t0) / 1000)) }); };
+      const f = () => { if (!t0) { t0 = performance.now(); if (V) V._dirty = true; requestAnimationFrame(f); return; } const i = R.info && R.info.render; if (i) { c += i.calls || 0; t += i.triangles || 0; } k++; if (V) V._dirty = true; if (k < n && performance.now() - t0 < 5000) requestAnimationFrame(f); else fim(); };
       requestAnimationFrame(f);
     });
   }
@@ -103,6 +113,38 @@
   function idb() { return new Promise((res) => { try { const r = indexedDB.open('compilador354', 1); r.onupgradeneeded = () => r.result.createObjectStore('pvs'); r.onsuccess = () => res(r.result); r.onerror = () => res(null); } catch (e) { res(null); } }); }
   async function idbGet(k) { const db = await idb(); if (!db) return null; return new Promise((res) => { try { const q = db.transaction('pvs').objectStore('pvs').get(k); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); } catch (e) { res(null); } }); }
   async function idbPut(k, v) { const db = await idb(); if (!db) return; return new Promise((res) => { try { const tx = db.transaction('pvs', 'readwrite'); tx.objectStore('pvs').put(v, k); tx.oncomplete = () => res(true); tx.onerror = () => res(false); } catch (e) { res(false); } }); }
+  /* [363ª] "Há o botão '🏗️ Compilar'. Deve ser possível usar a versão compilada (que teoricamente deve ser mais otimizada), guardando no
+     próprio mapa em um bloco separado no JSON para a versão compilada daquele mapa." — a TABELA DE VISIBILIDADE (o que mais demora: os
+     milhões de raios) vai para map.compilado363 = { chave, criada, opc, auto, U16, offs:[base64], tiles:[base64] } — sai junto ao exportar o
+     mapa e serve em outro computador. A fusão e as instâncias são refeitas ao abrir (são rápidas e dependem da placa de vídeo). Com "Abrir
+     o 3D já compilado" marcado (auto), o Ver em 3D entra no modo compilado sozinho ao abrir este mapa. */
+  const b64 = (ta) => { const u = new Uint8Array(ta.buffer, ta.byteOffset, ta.byteLength); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
+  const deB64 = (t, Tipo) => { const s = atob(t), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return new Tipo(u.buffer); };
+  function guardarNoMapa363(mapa, chave, tabela, O) {
+    if (!mapa || !tabela || !tabela.offs) return; const U16 = tabela.tiles.length && tabela.tiles[0] instanceof Uint16Array;
+    /* [373ª] tamanho calculado ANTES de gerar o texto (base64 = 4/3 dos bytes): antes o texto inteiro era montado só para medir */
+    let est = 0; tabela.offs.concat(tabela.tiles).forEach((a) => { est += Math.ceil(a.byteLength / 3) * 4; });
+    if (est > 12e6) { log('⚠️ tabela grande demais para guardar no mapa (' + (est / 1e6).toFixed(1) + ' MB) — ficou só no navegador'); return; }
+    const bloco = { versao: 1, chave, criada: tabela.criada, msRaios: tabela.msRaios, raios: tabela.raios, opc: Object.assign({}, O), auto: !!(mapa.compilado363 && mapa.compilado363.auto), U16, viz: tabela.viz || 0, bits: tabela.bits || 0, offs: tabela.offs.map(b64), tiles: tabela.tiles.map(b64) };
+    const tam = est + 400; if (tam > 12e6) { log('⚠️ tabela grande demais para guardar no mapa (' + (tam / 1e6).toFixed(1) + ' MB) — ficou só no navegador'); return; }
+    mapa.compilado363 = bloco; CC.estat.noMapa = Math.round(tam / 1024);
+    try { if (window.DB && DB.saveMap) DB.saveMap(mapa); } catch (e) { /* ignora */ }
+    try { const M = window.MapView; if (M && M._map && M._map.id === mapa.id && M._map !== mapa) M._map.compilado363 = bloco; } catch (e) { /* ignora */ }
+    log('💾 tabela de visibilidade guardada no próprio mapa (bloco "compilado363", ' + Math.round(tam / 1024) + ' KB)');
+  }
+  function lerDoMapa363(mapa, chave) {
+    const B = mapa && mapa.compilado363; if (!B || B.chave !== chave || !Array.isArray(B.offs)) return null;
+    try { const t = { offs: B.offs.map((x) => deB64(x, Uint32Array)), tiles: B.tiles.map((x) => deB64(x, B.bits ? Uint8Array : B.U16 ? Uint16Array : Uint32Array)), criada: B.criada, msRaios: B.msRaios, raios: B.raios, viz: B.viz || 0, bits: B.bits || 0 }; log('📦 tabela de visibilidade lida do próprio mapa (bloco "compilado363")'); return t; } catch (e) { return null; }
+  }
+  /* abrir o 3D já compilado (quando o mapa pede) */
+  let autoFeito = null;
+  setInterval(() => {
+    const V = V3(), eng = V && V._engine, m = V && V._map; if (!eng || !eng._ready || !m || !V._container || !V._container.isConnected) { autoFeito = null; return; }
+    const B = m.compilado363; if (!B || !B.auto || st || trabalhando || autoFeito === eng) return; autoFeito = eng;
+    setTimeout(() => { if (st || trabalhando) return; compilar(B.opc || {}).then(() => toast('🏗️ Este mapa abre compilado (tabela guardada no mapa).')).catch((e) => console.warn('[363ª] compilado automático:', e)); }, 2500);
+  }, 1500);
+  /* [367ª] "O botão de 'Esquecer tabelas' deve ficar esmaecido e desativado, quando não tem tabelas para esquecer." — conta as tabelas guardadas */
+  async function idbContar() { const db = await idb(); if (!db) return 0; return new Promise((res) => { try { const q = db.transaction('pvs').objectStore('pvs').count(); q.onsuccess = () => res(q.result || 0); q.onerror = () => res(0); } catch (e) { res(0); } }); }
   async function idbLimpar() { const db = await idb(); if (!db) return; return new Promise((res) => { try { const tx = db.transaction('pvs', 'readwrite'); tx.objectStore('pvs').clear(); tx.oncomplete = () => res(true); } catch (e) { res(false); } }); }
 
   /* ───────────────────────────── núcleo dos raios (roda no Worker ou na página) ─────────────────────────────
@@ -174,7 +216,7 @@
           if (cancelado()) { if (!ativos) fim(); return; }
           if (prox >= nC) { if (!ativos) fim(); return; }
           const a = prox, b = Math.min(nC, prox + LOTE); prox = b; ativos++;
-          w.onmessage = (e) => { ativos--; const out = e.data.out; for (let i = 0; i < out.length; i++) for (let v = 0; v < masks.length; v++) res[v][a + i] = out[i][v]; feitos += out.length; prog(feitos / nC); manda(w); };
+          w.onmessage = (e) => { ativos--; const out = e.data.out; for (let i = 0; i < out.length; i++) for (let v = 0; v < masks.length; v++) { const x = out[i][v]; res[v][a + i] = x && G.nTiles < 65536 && !(x instanceof Uint16Array) ? Uint16Array.from(x) : x; }   /* [373ª] metade da memória (regiões < 65.536) */ feitos += out.length; prog(feitos / nC); manda(w); };
           w.postMessage({ id: a, cel: cels.slice(a * 3, b * 3), masks });
         };
         workers.forEach(manda);
@@ -193,9 +235,19 @@
   /* ───────────────────────────── compilar ───────────────────────────── */
   let st = null;   /* estado do modo compilado (um por vez) */
   let segurar = null, _t0log = 0;
+  /* [374ª A] "O que o compilador está fazendo": as etapas que andam por porcentagem ("Iluminação assada: 13 % dos vértices", "Níveis de detalhe:
+     274 de 1010 malhas") viravam centenas de linhas (no arquivo do usuário, ~600 linhas para uma compilação). Agora a linha da MESMA etapa é
+     atualizada no lugar (mesmo texto com outros números), com o tempo em que começou e o atual. */
+  const chaveLog374 = (t) => String(t).replace(/[\d.,]+/g, '#');
   function log(txt) {
-    const e = { t: Math.round(performance.now() - _t0log), txt: String(txt) }; (CC.registro = CC.registro || []).push(e); if (CC.registro.length > 300) CC.registro.shift();
-    try { const el = jan && jan.querySelector('[data-log]'); if (el) { const d = document.createElement('div'); d.textContent = (e.t / 1000).toFixed(1).padStart(6) + ' s  ' + e.txt; el.appendChild(d); el.scrollTop = el.scrollHeight; } } catch (er) { /* ignora */ }
+    const reg = (CC.registro = CC.registro || []), agora = Math.round(performance.now() - _t0log), k = chaveLog374(txt), ult = reg[reg.length - 1];
+    if (ult && ult.k === k && /#/.test(k)) {
+      ult.t = agora; ult.txt = String(txt);
+      try { const d = ult.el; if (d && d.isConnected) d.textContent = (ult.t0 / 1000).toFixed(1).padStart(6) + ' s  ' + ult.txt + (ult.t - ult.t0 > 400 ? '  (até ' + (ult.t / 1000).toFixed(1) + ' s)' : ''); } catch (er) { /* ignora */ }
+      return;
+    }
+    const e = { t: agora, t0: agora, txt: String(txt), k }; reg.push(e); if (reg.length > 300) reg.shift();
+    try { const el = jan && jan.querySelector('[data-log]'); if (el) { const d = document.createElement('div'); d.textContent = (e.t / 1000).toFixed(1).padStart(6) + ' s  ' + e.txt; el.appendChild(d); Object.defineProperty(e, 'el', { value: d, writable: true, enumerable: false }); el.scrollTop = el.scrollHeight; } } catch (er) { /* ignora */ }
   }
   /* o carregamento por distância fica parado enquanto monta tudo e enquanto compilado (senão desmonta o que está longe) */
   (function ligarSS() {
@@ -218,6 +270,10 @@
       if (st) sair('recompilar');
       prog(0.01, 'Medindo como está agora…');
       const antes = await medir(eng, 30);
+      /* [373ª] o 3D fica PARADO (sem desenhar) enquanto compila. Medido no IF-mapa: a cada 0,2 s de trabalho o compilador cedia a vez e o 3D
+         desenhava um quadro de ~1 s (2.000 chamadas, a 1–3 fps) — só ~17 % do tempo ia para a compilação (no arquivo de passos do pedido o
+         quadro também levava ~1 s). Sem desenhar, cada vez que cede a vez custa só a lógica do quadro. A imagem do último quadro fica na tela. */
+      soltarDesenho373(); CC._pular373 = { eng, f: eng._pularDesenho }; eng._pularDesenho = () => true;
       /* 0. cenário inteiro montado (o carregamento por distância monta só o que está perto; o compilado precisa de tudo) */
       let carga = null;
       if (O.montarTudo) {
@@ -243,6 +299,19 @@
         }
       }
       CC._carga = carga;
+      /* [378ª] COM A CÉLULA ÚNICA LIGADA (sem placa de vídeo) o compilado antigo piorava: ele fundia de novo o que a célula já juntou, com o detalhe
+         cheio (medido: 74 → 126 chamadas e 32 → 60 mil triângulos no mesmo lugar). Compilar passa a ser: montar TODAS as células agora (andando, nada
+         mais é montado na hora), deixar a simplificação de cada peça pronta e guardada no navegador e abrir os shaders antes. */
+      const CU = window.CelulaUnica378;
+      if (CU && CU.montarTudo && CU.ativa(eng)) {
+        prog(0.1, '🧱 Célula única ligada: fusão, materiais, luz nos cantos e níveis de detalhe são dela; o PVS dá lugar à oclusão por blocos.');
+        const r = await CU.montarTudo(eng, (f, t) => prog(0.1 + 0.82 * f, t), () => cancelar); if (cancelar) throw new Error('Compilação parada.');
+        log(r.celulas + ' células com ' + r.pecas.toLocaleString('pt-BR') + ' peças · ' + r.simplificadas.toLocaleString('pt-BR') + ' simplificações feitas, ' + r.lidas.toLocaleString('pt-BR') + ' partes lidas do navegador (' + (r.ms / 1000).toFixed(1) + ' s)'); if (r.mb) log('💾 ' + r.partes.toLocaleString('pt-BR') + ' partes simplificadas guardadas no navegador (' + r.mb.toFixed(1).replace('.', ',') + ' MB): a próxima abertura do mapa já usa');
+        if (O.shaders) { prog(0.95, 'Compilando os shaders antes'); try { const R = eng.renderer; if (R.compileAsync) await R.compileAsync(eng.scene, eng.camera3); } catch (e) { /* ignora */ } }
+        const raiz = new T.Group(); raiz.name = 'comp378'; eng.scene.add(raiz); st = { modoCel: true, eng, raiz, itens: [], escondidos: [], vis: [], cel: -1, nCel: 0, portas: [], variantes: [{ id: 'tudo', nome: 'Com telhado e com piso' }], var: 0, carga };
+        Object.assign(CC.estat, { modoCel: true, compilaveis: r.pecas, malhas: r.celulas, vivos: 0, celulaUnica: r, chave: 'niveis378|' + (eng.mapData && eng.mapData.id) }); soltarDesenho373(); prog(0.985, 'Medindo depois…'); const depois = await medir(eng, 30); st.depois = depois; st.ms = Math.round(performance.now() - t0); CC.ultimo = { antes, depois, ms: st.ms, estat: Object.assign({}, CC.estat) };
+        prog(1, 'Pronto: cenário inteiro montado em células.'); try { window.dispatchEvent(new CustomEvent('compilador354', { detail: { ativo: true } })); } catch (e) { /* ignora */ } return CC.ultimo;
+      }
       /* 1. peças */
       prog(0.03, 'Separando o que não se mexe do que vive (portas, PCs, carros…)');
       eng._group.updateMatrixWorld(true);
@@ -268,7 +337,7 @@
         it.top.traverse((n) => {
           if (!n.isMesh || n.isInstancedMesh || !n.geometry || !n.geometry.attributes || !n.geometry.attributes.position) return;
           const mats = Array.isArray(n.material) ? n.material : [n.material]; if (!mats.every(opaco)) return;
-          if (n.visible === false && !(n.userData && (n.userData.assadorUiFolha))) { let p = n; let ok = true; while (p && p !== it.top) { if (p.visible === false && !(p.userData && p.userData.assadorUiFolha)) { ok = false; break; } p = p.parent; } if (!ok) return; }
+          if (n.visible === false && !(n.userData && (n.userData.assadorUiFolha || n.userData.corte372 || n.userData.vivoCorte === true))) { let p = n; let ok = true; while (p && p !== it.top) { if (p.visible === false && !(p.userData && (p.userData.assadorUiFolha || p.userData.corte372 || p.userData.vivoCorte === true))) { ok = false; break; } p = p.parent; } if (!ok) return; }
           if (!n.geometry.boundingBox) n.geometry.computeBoundingBox();
           const b = n.geometry.boundingBox.clone().applyMatrix4(n.matrixWorld), s = b.getSize(new T.Vector3());
           const grandes = (s.x >= 1 ? 1 : 0) + (s.y >= 1 ? 1 : 0) + (s.z >= 1 ? 1 : 0); if (grandes < 2) return;
@@ -300,7 +369,7 @@
           for (let p = 0; p <= m; p++) for (let q = 0; q <= m - p; q++) { const u = p / m, w = q / m; marca(a.x + (b.x - a.x) * u + (c.x - a.x) * w, a.y + (b.y - a.y) * u + (c.y - a.y) * w, a.z + (b.z - a.z) * u + (c.z - a.z) * w, cl); }
           nTri++;
         }
-        if (performance.now() - tq > 200) { tq = performance.now(); prog(0.12 + 0.1 * (k / ocl.length), 'Voxels: ' + k + ' de ' + ocl.length + ' malhas, ' + nTri + ' triângulos'); await pausa(); if (cancelar) throw new Error('cancelado'); }
+        if (performance.now() - tq > 400) { tq = performance.now(); prog(0.12 + 0.1 * (k / ocl.length), 'Voxels: ' + k + ' de ' + ocl.length + ' malhas, ' + nTri + ' triângulos'); await pausa(); if (cancelar) throw new Error('cancelado'); }
       }
       CC.estat.triOclusores = nTri; CC.estat.malhasOclusoras = ocl.length; log('Voxels: ' + ocl.length + ' malhas que tapam, ' + nTri.toLocaleString('pt-BR') + ' triângulos, grade ' + nx + '×' + ny + '×' + nz + ' de ' + VX.toFixed(2) + ' m');
       let temCl = 0; for (let i = 0; i < vox.length; i += 7) temCl |= vox[i];
@@ -340,9 +409,9 @@
       if (O.pvs && nCel) {
         let hs = nx * 73856093 ^ ny * 19349663 ^ nz * 83492791;   /* assinatura do MAPA (peças e posições), não da cena montada (LOD, setores) */
         { const m0 = V._map || eng.mapData || {}, f = (v) => Math.round((+v || 0) * 100); ['walls', 'objects', 'portas', 'janelas'].forEach((k) => (m0[k] || []).forEach((e) => { const t = String(e.id || '') + (e.tipo || '') + (e.modelo || ''); for (let i = 0; i < t.length; i++) hs = (hs * 31 + t.charCodeAt(i)) | 0; hs = (hs * 31 + f(e.x != null ? e.x : e.x1) + f(e.y != null ? e.y : e.y1) * 7 + f(e.x2) * 13 + f(e.y2) * 17 + f(e.angulo || e.rotacao) * 19 + f(e.largura) * 23 + f(e.altura || e.height) * 29 + f(e.elevacao || e.y0 || e.elevacaoBase) * 31) | 0; })); }
-        const mapa = V._map || eng.mapData || {}, chave = [mapa.id || 'sem-id', hs, VX.toFixed(3), C, RG, FX, O.raios, O.amostras, O.margem, nCel, variantes.map((v) => v.id).join('+'), CC.versao].join('|');
+        const mapa = V._map || eng.mapData || {}, chave = [mapa.id || 'sem-id', hs, VX.toFixed(3), C, RG, FX, O.raios, O.amostras, O.margem, nCel, variantes.map((v) => v.id).join('+'), CC.versao, 'viz373b'].join('|');
         CC.estat.chave = chave;
-        const guardada = await idbGet(chave);
+        const guardada = (await idbGet(chave)) || lerDoMapa363(mapa, chave);   /* [363ª] também do bloco "compilado363" do próprio mapa (JSON) */
         if (guardada && guardada.offs && guardada.offs.length === variantes.length) { tabela = guardada; CC.estat.daMemoria = true; prog(0.85, 'Tabela de visibilidade já calculada antes (guardada no navegador) — sem refazer os raios'); }
         else {
           const alc = Math.min(250, Math.max(40, (eng._renderDistance ? eng._renderDistance() : 150)));
@@ -356,20 +425,33 @@
           /* + vizinhas (8) do mesmo nível — conservador ao andar dentro da célula */
           { let nv = 0; for (let c = 0; c < nCel; c++) { if (res.every((R) => !R[c] || !R[c].length)) { lut[(cels[c * 3 + 2] * ncz + cels[c * 3 + 1]) * ncx + cels[c * 3]] = -1; nv++; } } CC.estat.celulasVazias = nv; if (nv) log('⚠️ ' + nv + ' células sem nenhum ponto válido (dentro de paredes): ali tudo aparece'); }
           prog(0.86, 'Juntando as células vizinhas (conservador)');
-          const U16 = nTiles < 65536; const offs = [], tiles = [];
+          const U16 = nTiles < 65536; const offs = [], tiles = []; let bitsTab = 0;
+          let somaL = 0; res.forEach((R) => { for (let c = 0; c < nCel; c++) somaL += R[c] ? R[c].length : 0; });
+          const usarBits = Math.ceil(nTiles / 8) * nCel * res.length < somaL * (U16 ? 2 : 4);   /* um formato só para todas as variantes */
           const marcaT = new Int32Array(nTiles); let sT = 0;
           for (let v = 0; v < variantes.length; v++) {
-            const R = res[v], off = new Uint32Array(nCel + 1); let tot = 0; const partes = new Array(nCel);
-            for (let c = 0; c < nCel; c++) {
-              sT++; const cx = cels[c * 3], cz = cels[c * 3 + 1], k = cels[c * 3 + 2], acc = [];
-              for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const a = cx + dx, b = cz + dz; if (a < 0 || b < 0 || a >= ncx || b >= ncz) continue; const j = lut[(k * ncz + b) * ncx + a]; if (j < 0 || !R[j]) continue; const L = R[j]; for (let q = 0; q < L.length; q++) { const t = L[q]; if (marcaT[t] !== sT) { marcaT[t] = sT; acc.push(t); } } }
-              partes[c] = acc; tot += acc.length; off[c + 1] = tot;
+            /* [373ª] a tabela guarda só o que CADA célula vê (sem juntar as 8 vizinhas): a junção é feita na hora de usar (só quando a câmera
+               muda de célula — 9 listas, alguns milhares de números). Antes a lista juntada de cada célula (2 a 3 vezes maior) ficava inteira na
+               memória: no IF-mapa com células de 3 m (14 mil células × 4 variantes) o navegador de teste ficou sem memória logo depois dos raios. */
+            const R = res[v]; let tot = 0;
+            /* [373ª] mapa de bits (1 bit por região) quando sai menor que a lista — no IF-mapa: 200 MB em listas → ~60 MB em bits */
+            const BB = Math.ceil(nTiles / 8);
+            if (usarBits) {
+              const bits = new Uint8Array(BB * nCel);
+              for (let c = 0; c < nCel; c++) { const L = R[c]; if (!L) continue; const o = c * BB; for (let q = 0; q < L.length; q++) { const t = L[q]; bits[o + (t >> 3)] |= 1 << (t & 7); } }
+              res[v] = null; offs.push(new Uint32Array([BB])); tiles.push(bits); bitsTab = BB; continue;
             }
-            const arr = U16 ? new Uint16Array(tot) : new Uint32Array(tot); for (let c = 0; c < nCel; c++) arr.set(partes[c], off[c]);
+            const off = new Uint32Array(nCel + 1); tot = 0;
+            for (let c = 0; c < nCel; c++) { tot += R[c] ? R[c].length : 0; off[c + 1] = tot; }
+            const arr = U16 ? new Uint16Array(tot) : new Uint32Array(tot);
+            for (let c = 0; c < nCel; c++) if (R[c]) arr.set(R[c], off[c]);
+            res[v] = null;   /* a lista de raios desta variante não é mais necessária */
             offs.push(off); tiles.push(arr);
           }
-          tabela = { offs, tiles, criada: new Date().toISOString(), msRaios: CC.estat.msRaios, raios: totalRaios };
+          tabela = { offs, tiles, viz: 1, bits: bitsTab, criada: new Date().toISOString(), msRaios: CC.estat.msRaios, raios: totalRaios };
+          { let by = 0; offs.concat(tiles).forEach((x) => { by += x.byteLength; }); CC.estat.tabelaMB = +(by / 1048576).toFixed(1); log('Tabela de visibilidade: ' + CC.estat.tabelaMB + ' MB (' + nCel + ' células × ' + variantes.length + ' variantes)'); }
           idbPut(chave, tabela).then((ok) => { CC.estat.guardada = !!ok; });
+          try { guardarNoMapa363(mapa, chave, tabela, O); } catch (e) { log('⚠️ não deu para guardar a tabela no mapa: ' + ((e && e.message) || e)); }
         }
       }
       CC.estat.fases.pvs = Math.round(performance.now() - t0);
@@ -388,7 +470,7 @@
           /* porta/janela que abre: as partes que se mexem (folha, maçaneta, pivôs do runtime) ficam de fora */
           /* porta/janela que abre: a folha FECHADA também é fundida (como no 🔥 Assar); quando ela começa a se mexer, sai da malha na hora */
           const excl = new Set(); let moveis = null; if (it.rt) { inteiro = false; moveis = []; for (const k in it.rt) { const o = it.rt[k]; if (o && o.isObject3D && o !== top) moveis.push(o); else if (o && o.mesh && o.mesh.isObject3D) moveis.push(o.mesh); }   /* [355ª] + folha2_265.mesh, pino325.mesh */ }
-          const visivel = (n) => { let p = n; while (p && p !== top) { const pu = p.userData || {}; if (p.visible === false && !pu.assadorUiFolha) return false; p = p.parent; } return true; };   /* o nó de topo não conta: quem liga/desliga ele são os cortes (distância, setores, orçamento) */
+          const visivel = (n) => { let p = n; while (p && p !== top) { const pu = p.userData || {}; if (p.visible === false && !pu.assadorUiFolha && !pu.corte372 && pu.vivoCorte !== true) return false; p = p.parent; } return true; };   /* [373ª] escondida só pelo corte de vista (corte372/vivoCorte) também é fundida — senão o que estava atrás da câmera ao compilar ficava solto e duplicado (IF-mapa: 10 mil chamadas depois de compilar) */   /* o nó de topo não conta: quem liga/desliga ele são os cortes (distância, setores, orçamento) */
           const anda = (n) => {
             if (excl.has(n)) { inteiro = false; return; }
             if (n.isLight || n.isPoints || n.isLine || n.isSprite) inteiro = false;
@@ -414,7 +496,7 @@
           anda(top);
           if (folhas.length) { escondidos.push({ top, inteiro, folhas }); porId.set(it.ref.id, folhas); }
           if (moveis && moveis.length) { const dentro = new Set(); moveis.forEach((o) => o.traverse((c) => dentro.add(c))); const fm = folhas.filter((n) => dentro.has(n)); if (fm.length) portas.push({ id: it.ref.id, moveis, folhas: fm, chave: poseDe(moveis), solta: false }); }
-          if (performance.now() - tq2 > 200) { tq2 = performance.now(); prog(0.88 + 0.05 * (i / comp.length), 'Fundindo: ' + i + ' de ' + comp.length + ' peças'); await pausa(); if (cancelar) throw new Error('cancelado'); }
+          if (performance.now() - tq2 > 400) { tq2 = performance.now(); prog(0.88 + 0.05 * (i / comp.length), 'Fundindo: ' + i + ' de ' + comp.length + ' peças'); await pausa(); if (cancelar) throw new Error('cancelado'); }
         }
         const novoItem = (obj, base, transp) => { const [tl, cl] = base.split('|'); obj.geometry.computeBoundingBox && !obj.isInstancedMesh && obj.geometry.computeBoundingBox(); const bx = obj.isInstancedMesh ? (obj.computeBoundingBox && obj.computeBoundingBox(), obj.boundingBox || new T.Box3().setFromObject(obj)) : obj.geometry.boundingBox; const c3 = bx.getCenter(new T.Vector3()); itens.push({ tipo: 'malha', obj, tiles: tl === 'F' ? null : faixaTiles(bx), cl: +cl, transp, cx: c3.x, cz: c3.z }); };
         cand.forEach((ps, k2) => {
@@ -448,6 +530,7 @@
         const u = h.top.userData;
         if (h.inteiro) {
           compTops.add(h.top);
+          if (window.Assador && Assador.vigiarAcrescimo378) Assador.vigiarAcrescimo378(h.top);   /* [378ª] interior montado depois aparece na hora */
           if (!u.assadorUiFora) { u.assadorUiFora = true; u.assadorUiVis = h.top.visible; u.comp354Fora = true; h.top.visible = false; h.top.matrixWorldAutoUpdate = false; }
         } else h.folhas.forEach((n) => { compFolhas.add(n); if (!n.userData.assadorUiFolha) { n.userData.assadorUiFolha = true; n.userData.comp354Folha = true; n.visible = false; } });
         if (!u.asOrc) { u.asOrc = true; u.comp354Orc = true; }
@@ -463,6 +546,9 @@
       CC.estat.reexibidos = reex; if (reex) log(reex + ' partes que o 🔥 Assar escondia e não entraram na fusão voltam a ser desenhadas sozinhas');
       const AS = window.Assador; let pq = null;
       if (eng._as && eng._as.raiz) { eng._as.raiz.userData.comp354Vis = eng._as.raiz.visible; eng._as.raiz.visible = false; }
+      /* [373ª] o HLOD dos blocos distantes (residencia-chunks: malhas fundidas que desenham de longe o que o compilado já desenha) também sai —
+         medido no IF-mapa: 31 malhas de HLOD com 412 mil triângulos desenhadas JUNTO com as compiladas (o mesmo cenário duas vezes ao longe) */
+      const hlod373 = []; for (let i = 0; i < fs.length; i++) { const t = fs[i]; if (t.userData && t.userData.hlodRaiz && t.visible) { hlod373.push(t); t.visible = false; } }
       try { const L = window.EnvironmentTimeSystem && EnvironmentTimeSystem.porQuadro; if (L) { const i = L.findIndex((f) => /_sigFilhos/.test(String((f && f._orig) || f)))   /* o painel ⏱ Quadro envolve os ganchos (_orig) */; if (i >= 0) { pq = { L, f: L[i] }; L[i] = function assadorEmPausa354() {}; pq.p = L[i]; } } } catch (e) { /* ignora */ }
       void AS;
       eng.scene.add(raiz); raiz.updateMatrixWorld(true);
@@ -474,8 +560,8 @@
       if (O.vidrosLonge) itens.forEach((it) => { if (it.tipo === 'malha' && it.transp) { const m0 = it.obj.material, mo = m0.clone(); mo.transparent = false; mo.opacity = 1; mo.depthWrite = true; mo.userData = Object.assign({}, m0.userData, { comp354Opaco: true }); it.mt = m0; it.mo = mo; } });
       st = {
         eng, T, raiz, itens, escondidos, sempre, tileItens, opc: O, antes, tabela, variantes, var: 0, lut, nNiv, ncx, ncz, X0, Z0, Y0, C, FX, topo,
-        vis: new Uint8Array(itens.length), carimbo: new Int32Array(itens.length), S: 0, cel: -2, ate: topo + 15,
-        nCel, nTiles, sombra: null, quadros: 0, pq, carga, portas: (typeof portas !== 'undefined' && portas) || [], tPortas: 0, porId: (typeof porId !== 'undefined' && porId) || new Map(),
+        vis: new Uint8Array(itens.length), carimbo: new Int32Array(itens.length), S: 0, cel: -2, ate: topo + 15, cels,
+        nCel, nTiles, sombra: null, quadros: 0, pq, carga, hlod373, vox373: { vox, nx, ny, nz, x0: gx0, y0: gy0, z0: gz0, VX },   /* [373ª] a grade de voxels já feita serve à luz assada */ portas: (typeof portas !== 'undefined' && portas) || [], tPortas: 0, porId: (typeof porId !== 'undefined' && porId) || new Map(),
       };
       st.vis.fill(1);
       /* 8. ganchos de tempo de execução (por instância do motor: sem "se está ligado" a cada quadro) */
@@ -496,7 +582,13 @@
         const ud = proto._updateDoorAnimations;
         if (typeof ud === 'function') eng._updateDoorAnimations = function () { const r = ud.apply(this, arguments); vigiarPortas(); return r; };
       }
+      /* [373ª] ultraotimização sobre as malhas compiladas (luz assada, sem mapa de sombra, materiais leves, níveis de detalhe) */
+      if (window.CompiladorUltra373 && (O.assar373 !== false || O.leve373 !== false || O.lod373 !== false || O.semMapaSombra373 !== false || O.inst373 !== false)) {
+        try { const u = await CompiladorUltra373.rodar(st, O, prog); CC.estat.ultra373 = u; log('🚀 Ultraotimização em ' + (u.ms / 1000).toFixed(1) + ' s' + (u.vertices ? ' · luz assada em ' + u.vertices.toLocaleString('pt-BR') + ' vértices (' + (u.sombreados || 0).toLocaleString('pt-BR') + ' na sombra)' : '') + (u.materiaisConvertidos ? ' · ' + u.materiaisConvertidos + ' materiais leves' : '') + (u.niveis ? ' · ' + u.niveis + ' malhas com níveis de detalhe' : '') + (u.semMapaSombra ? ' · sem mapa de sombra' : '') + (u.instVivas ? ' · ' + u.instVivas + ' malhas de peças vivas → ' + u.instChamadas + ' instâncias' : '')); }
+        catch (e) { log('⚠️ Ultraotimização: ' + ((e && e.message) || e)); }
+      }
       CC.estat.fases.pronto = Math.round(performance.now() - t0);
+      soltarDesenho373();
       prog(0.985, 'Medindo depois…');
       const depois = await medir(eng, 30);
       st.depois = depois; st.ms = Math.round(performance.now() - t0);
@@ -509,8 +601,33 @@
       if (!st) { segurar = null; if (CC._carga) { CC._carga.c.cargaPorDistancia = CC._carga.a; CC._carga.c.descarregarLonge = CC._carga.d; } }
       log('⛔ ' + ((e && e.message) || e));
       throw e;
-    } finally { trabalhando = false; }
+    } finally { trabalhando = false; soltarDesenho373(); }
   }
+  /* [374ª A] "deve ter um botão de controle para parar a renderização do cenário 3D (do cenário 3D atrás, ficando uma tela preta sem interação).
+     Esta opção deve vir marcada, por padrão." — com a janela do Compilar aberta o 3D atrás deixa de ser desenhado e uma cortina preta cobre o
+     cenário (bloqueia cliques); ao fechar a janela ou desmarcar, tudo volta. Convive com a pausa da própria compilação (CC._pular373). */
+  const pararPref374 = () => { try { return localStorage.getItem('compilarParar374') !== '0'; } catch (e) { return true; } };
+  const PULA374 = function () { return true; };
+  function pararAtras374(on) {
+    const V = V3(), eng = V && V._engine; if (!eng) return;
+    const cont = V._container;
+    if (on) {
+      if (!eng.__parado374) { eng.__parado374 = { f: eng._pularDesenho }; eng._pularDesenho = PULA374; try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) { /* ignora */ } }
+      if (cont && !cont.querySelector('#comp374-cortina')) {
+        const c = document.createElement('div'); c.id = 'comp374-cortina';
+        c.style.cssText = 'position:absolute;inset:0;z-index:60;background:#000;display:flex;align-items:center;justify-content:center;color:#94a3b8;font:13px system-ui,sans-serif;text-align:center;padding:20px';
+        c.textContent = '⏸ O cenário 3D está parado enquanto a janela do 🏗️ Compilar está aberta (desmarque "Parar o desenho do 3D atrás" na janela para vê-lo).';
+        ['pointerdown', 'mousedown', 'click', 'dblclick', 'wheel', 'contextmenu', 'touchstart'].forEach((t) => c.addEventListener(t, (e) => { e.stopPropagation(); e.preventDefault(); }, { passive: false }));
+        cont.appendChild(c);
+      }
+    } else {
+      const p = eng.__parado374; eng.__parado374 = null;
+      if (p) { if (eng._pularDesenho === PULA374) { if (p.f) eng._pularDesenho = p.f; else delete eng._pularDesenho; } else if (CC._pular373 && CC._pular373.f === PULA374) CC._pular373.f = p.f; }
+      const c = cont && cont.querySelector('#comp374-cortina'); if (c) c.remove();
+    }
+  }
+  CC.pararAtras374 = pararAtras374;
+  function soltarDesenho373() { const p = CC._pular373; if (!p) return; CC._pular373 = null; if (p.f) p.eng._pularDesenho = p.f; else delete p.eng._pularDesenho; }
 
   /* ───────────────────────────── tempo de execução ───────────────────────────── */
   function quadroPVS(p) {
@@ -535,8 +652,14 @@
     const s = st; s.cel = id; s.S++; const S = s.S, it = s.itens, des = s.variantes[s.var].desenha;
     if (id < 0 || !s.tabela) { for (let i = 0; i < it.length; i++) s.carimbo[i] = S; }
     else {
-      const off = s.tabela.offs[s.var], tl = s.tabela.tiles[s.var], a = off[id], b = off[id + 1];
-      for (let q = a; q < b; q++) { const L = s.tileItens[tl[q]]; if (!L) continue; for (let j = 0; j < L.length; j++) s.carimbo[L[j]] = S; }
+      const off = s.tabela.offs[s.var], tl = s.tabela.tiles[s.var];
+      const BB = s.tabela.bits || 0;
+      const marcaCel = BB ? (c) => { const o = c * BB; for (let q = 0; q < BB; q++) { const by = tl[o + q]; if (!by) continue; for (let bit = 0; bit < 8; bit++) { if (!(by & (1 << bit))) continue; const L = s.tileItens[q * 8 + bit]; if (!L) continue; for (let j = 0; j < L.length; j++) s.carimbo[L[j]] = S; } } }
+        : (c) => { const a = off[c], b = off[c + 1]; for (let q = a; q < b; q++) { const L = s.tileItens[tl[q]]; if (!L) continue; for (let j = 0; j < L.length; j++) s.carimbo[L[j]] = S; } };
+      if (s.tabela.viz && s.cels) {   /* [373ª] a célula e as 8 vizinhas do mesmo nível (conservador ao andar dentro da célula) */
+        const cx = s.cels[id * 3], cz = s.cels[id * 3 + 1], k = s.cels[id * 3 + 2];
+        for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const a2 = cx + dx, b2 = cz + dz; if (a2 < 0 || b2 < 0 || a2 >= s.ncx || b2 >= s.ncz) continue; const j2 = s.lut[(k * s.ncz + b2) * s.ncx + a2]; if (j2 >= 0) marcaCel(j2); }
+      } else marcaCel(id);
       for (let j = 0; j < s.sempre.length; j++) s.carimbo[s.sempre[j]] = S;
     }
     for (let i = 0; i < it.length; i++) {
@@ -549,7 +672,7 @@
     }
   }
   function trocarVariante(i) {
-    if (!st || !st.variantes[i]) return; st.var = i; st.cel = -2; quadroPVS(st.eng.camera3.position);
+    if (!st || st.modoCel || !st.variantes[i]) return; st.var = i; st.cel = -2; quadroPVS(st.eng.camera3.position);
     if (!st.opc.pvs || !st.tabela) aplicar(-1);
   }
   function congelarSombra(eng) {
@@ -580,6 +703,14 @@
       const f = E.prototype[nome]; if (typeof f !== 'function') return;
       E.prototype[nome] = function (obj) {
         let era = false;
+        /* [373ª] syncObjectLive só CONFERE se a peça mudou (true = igual à malha desenhada): ela era chamada para TODAS as peças a cada gravação
+           do mapa (MapView._sync3DLive) e cada chamada tirava a peça da malha compilada — medido no IF-mapa: 7.149 peças "refeitas" logo depois
+           de compilar, desenhadas sozinhas (de ~2.200 para ~10.500 chamadas). Agora só sai da malha a peça que de fato se mexeu ('moved'). */
+        if (nome === 'syncObjectLive') {
+          const r0 = f.apply(this, arguments);
+          if (r0 === 'moved' && st && st.eng === this && obj && obj.id != null && st.porId.has(obj.id)) { try { colapsar(st.porId.get(obj.id)); st.porId.delete(obj.id); CC.estat.refeitas = (CC.estat.refeitas || 0) + 1; const eng = this, id = obj.id; const rx = () => { if (st && st.eng === eng) reexibirId(eng, id); }; rx(); setTimeout(rx, 0); } catch (e) { /* ignora */ } }
+          return r0;
+        }
         if (st && st.eng === this && obj && obj.id != null && st.porId.has(obj.id)) { era = true; try { colapsar(st.porId.get(obj.id)); st.porId.delete(obj.id); CC.estat.refeitas = (CC.estat.refeitas || 0) + 1; } catch (e) { /* ignora */ } }
         const r = f.apply(this, arguments);
         /* a peça nova herda as marcas de "assada" da antiga; com o Assar em pausa, ela é desenhada sozinha */
@@ -637,6 +768,8 @@
   /* ───────────────────────────── voltar ao modo edição ───────────────────────────── */
   function sair(motivo, detalhe) {
     const s = st; if (!s) return false; st = null; const eng = s.eng;
+    if (s.modoCel) { if (s.raiz.parent) s.raiz.parent.remove(s.raiz); if (s.carga) { s.carga.c.cargaPorDistancia = s.carga.a; s.carga.c.descarregarLonge = s.carga.d; } segurar = null; try { window.dispatchEvent(new CustomEvent('compilador354', { detail: { ativo: false, motivo } })); } catch (e) { /* ignora */ } atualizarJanela(); return true; }   /* [378ª] */
+    try { if (window.CompiladorUltra373) CompiladorUltra373.desfazer(s); } catch (e) { /* ignora */ }   /* [373ª] */
     delete eng._updateSectorOcclusionCulling; delete eng._decidirSombra; delete eng._updateSombraFollow; delete eng._updateDoorAnimations;
     s.itens.forEach((it) => { if (it.tipo === 'vivo') mostrarItem(it, true); else if (it.mt && it.obj.material !== it.mt) it.obj.material = it.mt; if (it.mo) it.mo.dispose(); });
     s.escondidos.forEach((h) => {
@@ -645,6 +778,7 @@
       h.folhas.forEach((n) => { if (n.userData.comp354Folha) { delete n.userData.comp354Folha; delete n.userData.assadorUiFolha; n.visible = true; } });
       if (u.comp354Orc) { delete u.comp354Orc; delete u.asOrc; }
     });
+    if (s.hlod373) s.hlod373.forEach((t) => { t.visible = true; });   /* [373ª] */
     if (s.raiz.parent) s.raiz.parent.remove(s.raiz);
     if (s.pq) { const i = s.pq.L.indexOf(s.pq.p); if (i >= 0) s.pq.L[i] = s.pq.f; }
     if (s.carga) { s.carga.c.cargaPorDistancia = s.carga.a; s.carga.c.descarregarLonge = s.carga.d; }
@@ -662,7 +796,58 @@
 
   /* ───────────────────────────── janela ───────────────────────────── */
   let jan = null, ivJan = 0;
-  const CK = [['montarTudo', 'Montar o cenário inteiro antes', 'O carregamento por distância monta só o que está perto; o compilado precisa de tudo (fica montado enquanto compilado)'], ['fundir', 'Fusão estática (static batching)', 'Peças que não se mexem → poucas malhas por região de 8 m e material'], ['instancias', 'Instâncias automáticas (InstancedMesh)', 'Partes idênticas repetidas 8+ vezes na região → uma malha instanciada'], ['pvs', 'Setorização + PVS (raios)', 'Células de visão de 4 m × faixas de 3 m; milhares de raios por célula descobrem o que é visível de lá; em tempo real só se consulta a tabela'], ['variantes', 'Variantes com/sem telhado e piso', 'Uma tabela para cada combinação que existir no mapa (troca na hora)'], ['sombras', 'Sombra congelada', 'O mapa de sombra só é redesenhado quando a caixa da sombra muda de lugar (ou a cada ~2 s)'], ['matrizes', 'Congelar matrizes', 'matrixAutoUpdate = false nas malhas compiladas; o grupo sai da atualização de matrizes do quadro'], ['shaders', 'Pré-compilar shaders', 'renderer.compileAsync antes de começar'], ['vidrosLonge', 'Vidros distantes sem transparência', 'Malhas de vidro a mais de 20 m da câmera ficam opacas (mais fps, menos fiel)']];
+  /* [375ª D] "ao fechar e abrir a janela, enquanto está compilando, a barra de progresso acaba desaparecendo" — a barra guardava o andamento só nos
+     elementos da janela que tinha começado a compilação; fechada, ela era destruída e a nova nascia com a barra escondida. O andamento agora
+     fica em prog375 e qualquer janela aberta o pinta. */
+  let prog375 = null;
+  function pintarProg375() {
+    if (!jan || !jan.isConnected) return; const pr = jan.querySelector('[data-prog]'), bc = jan.querySelector('[data-cancelar]'); if (!pr) return;
+    pr.style.display = prog375 ? '' : 'none'; bc.style.display = trabalhando ? '' : 'none'; if (!prog375) return;
+    jan.querySelector('[data-barra]').style.width = Math.round(prog375.f * 100) + '%'; jan.querySelector('[data-txt]').textContent = prog375.t || '';
+  }
+  /* [375ª D] "Deve ser possível fazer mais compilações, ou seja, mesmo tendo uma compilação pronta, deve ser possível fazer outra e editar os seus
+     nomes na lista de compilações." — cada compilação vira uma linha (por mapa, neste navegador): nome, opções, medidas e a chave da tabela de
+     visibilidade, que continua no IndexedDB. Usar uma delas refaz só a fusão (rápido); os raios vêm da tabela. */
+  const mapaId375 = () => { const V = V3(), m = V && V._map; return String((m && m.id) || 'sem-id'); }, LS375 = () => 'compilador354.lista.' + mapaId375();
+  function lista375() { try { const L = JSON.parse(localStorage.getItem(LS375()) || '[]'); return Array.isArray(L) ? L : []; } catch (e) { return []; } }
+  function gravarLista375(L) { try { localStorage.setItem(LS375(), JSON.stringify(L.slice(-40))); } catch (e) { /* ignora */ } }
+  async function idbApagar375(k) { const db = await idb(); if (!db) return; return new Promise((res) => { try { const tx = db.transaction('pvs', 'readwrite'); tx.objectStore('pvs').delete(k); tx.oncomplete = () => res(true); tx.onerror = () => res(false); } catch (e) { res(false); } }); }
+  let _hLista = '';
+  function pintarLista375(forcar) {
+    const box = jan && jan.querySelector('[data-lista375]'); if (!box) return; const L = lista375(), uso = st && st.id375, quem = trabalhando ? 't' : '';
+    const h = !L.length ? '<span style="opacity:.75">A lista está vazia: cada compilação feita entra aqui, com nome editável.</span>' : L.slice().reverse().map((x) => '<div style="display:flex;gap:5px;align-items:center;padding:2px 0"><input data-nome375="' + esc(x.id) + '" value="' + esc(x.nome) + '" maxlength="80" title="Nome desta compilação (dá para editar)" style="flex:1;min-width:0;font-size:12px;padding:2px 6px"><span title="' + esc('Feita em ' + new Date(x.em).toLocaleString('pt-BR') + ' em ' + (x.ms / 1000).toFixed(1).replace('.', ',') + ' s · célula ' + x.opc.celula + ' m, ' + x.opc.raios + ' raios × ' + x.opc.amostras + ' pontos, região ' + x.opc.regiao + ' m') + '" style="opacity:.75;white-space:nowrap">' + x.antes + ' → ' + x.depois + '</span>'
+      + (x.id === uso ? '<b style="color:#22c55e;white-space:nowrap">● em uso</b>' : '<button type="button" class="btn sm secondary" data-usa375="' + esc(x.id) + '"' + (quem ? ' disabled style="opacity:.45"' : '') + ' title="Compila com as opções desta e a põe em uso (a visibilidade vem da tabela guardada)">▶️ Usar</button>') + '<button type="button" class="btn sm secondary" data-apaga375="' + esc(x.id) + '"' + (quem ? ' disabled style="opacity:.45"' : '') + ' title="Tira da lista e apaga a tabela dela neste navegador">🗑️</button></div>').join('');
+    if (forcar || h !== _hLista || !box.firstChild) { if (!forcar && box.contains(document.activeElement)) return; _hLista = h; box.innerHTML = h; }
+  }
+  async function rodar375(opc, item) {
+    const O = Object.assign({}, opc), usar = !!item || O.usarAoTerminar367 !== false; prog375 = { f: 0, t: 'Começando…' };
+    const p = compilar(O, (f, t) => { prog375 = { f, t: t || prog375.t }; pintarProg375(); });   /* "trabalhando" já vale aqui: a janela esmaece na hora */
+    atualizarJanela(); pintarProg375(); let fim = '';
+    try {
+      await p; if (CC.ultimo) CC.ultimo.fim = Date.now(); const L = lista375(); let it = item && L.find((x) => x.id === item.id);
+      if (!it) { it = { id: 'c' + Date.now().toString(36), nome: 'Compilação ' + (L.reduce((m, x) => Math.max(m, L.length, +((/^Compilação (\d+)/.exec(x.nome) || [])[1]) || 0), 0) + 1), em: Date.now(), opc: O }; L.push(it); }
+      it.chave = CC.estat.chave; it.antes = CC.ultimo.antes.calls; it.depois = CC.ultimo.depois.calls; it.ms = CC.ultimo.ms; gravarLista375(L); if (st) st.id375 = it.id;
+      if (st && varEsc375) { const k = st.variantes.findIndex((v) => v.id === varEsc375); if (k > 0) trocarVariante(k); }
+      if (!usar) { sair('guardar'); toast('💾 “' + it.nome + '” compilada e GUARDADA (não está em uso). Para usar: ▶️ Usar.', { duration: 5000 }); fim = '✔ Pronto: compilação guardada, não está em uso.'; }
+      else { toast('🏗️ “' + it.nome + '” EM USO no Ver em 3D: ' + it.antes + ' → ' + it.depois + ' chamadas de desenho.'); fim = '✔ Pronto: compilação em uso no Ver em 3D.'; }
+    } catch (e) { fim = '⚠️ ' + ((e && e.message) || e); toast(fim, { type: 'warn' }); }
+    finally { prog375 = { f: prog375 ? prog375.f : 0, t: fim }; pintarProg375(); atualizarJanela(); contarTabelas367(); }
+  }
+  /* [375ª D] "O campo 'Variante' está sem title e sem opções." — fora do modo compilado ele só tinha um "—". Agora lista sempre as quatro; a
+     escolha feita antes vale quando a compilação terminar, e as que o mapa não tem ficam apagadas, dizendo por quê. */
+  const VAR375 = [['tudo', 'Com telhado e com piso'], ['semTelhado', 'Sem telhado'], ['semPiso', 'Sem piso'], ['semAmbos', 'Sem telhado e sem piso']]; let varEsc375 = 'tudo';
+  function opcoesVar375() {
+    const m = V3() && V3()._map, objs = (m && m.objects) || [], tel = objs.some((o) => TELHADO.test(String(o.tipo || '').toLowerCase())), pis = objs.some((o) => PISO.test(String(o.tipo || '').toLowerCase())), atual = st ? st.variantes[st.var].id : varEsc375, comVar = st ? st.variantes.length > 1 || !(tel || pis) : lerOpc().variantes !== false;
+    return VAR375.map(([id, nome]) => { const falta = id !== 'tudo' && !comVar ? ' — a caixa "Variantes" estava desmarcada' : (id === 'semTelhado' || id === 'semAmbos') && !tel ? ' — este mapa não tem telhado' : (id === 'semPiso' || id === 'semAmbos') && !pis ? ' — este mapa não tem piso' : st && !st.variantes.some((v) => v.id === id) ? ' — não foi compilada' : ''; return '<option value="' + id + '"' + (id === atual ? ' selected' : '') + (falta ? ' disabled' : '') + '>' + nome + falta + '</option>'; }).join('');
+  }
+  const CK = [['montarTudo', 'Montar o cenário inteiro antes', 'O carregamento por distância monta só o que está perto; o compilado precisa de tudo (fica montado enquanto compilado)'], ['fundir', 'Fusão estática (static batching)', 'Peças que não se mexem → poucas malhas por região de 8 m e material'], ['instancias', 'Instâncias automáticas (InstancedMesh)', 'Partes idênticas repetidas 8+ vezes na região → uma malha instanciada'], ['pvs', 'Setorização + PVS (raios)', 'Células de visão de 4 m × faixas de 3 m; milhares de raios por célula descobrem o que é visível de lá; em tempo real só se consulta a tabela'], ['variantes', 'Variantes com/sem telhado e piso', 'Uma tabela para cada combinação que existir no mapa (troca na hora)'], ['sombras', 'Sombra congelada', 'O mapa de sombra só é redesenhado quando a caixa da sombra muda de lugar (ou a cada ~2 s)'], ['matrizes', 'Congelar matrizes', 'matrixAutoUpdate = false nas malhas compiladas; o grupo sai da atualização de matrizes do quadro'], ['shaders', 'Pré-compilar shaders', 'renderer.compileAsync antes de começar'], ['vidrosLonge', 'Vidros distantes sem transparência', 'Malhas de vidro a mais de 20 m da câmera ficam opacas (mais fps, menos fiel)'],
+    ['assar373', '🚀 Iluminação assada nos vértices (sombra do sol + oclusão ambiente)', 'Raios de cada vértice para o sol e em volta (grade de voxels); a cor do vértice escurece onde há sombra/canto. As malhas compiladas deixam de usar a sombra em tempo real. Vale para a hora do dia em que foi compilado.'],
+    ['semMapaSombra373', '🚀 Sem mapa de sombra enquanto compilado', 'A luz do sol para de desenhar o mapa de sombra (some a passada extra de sombra). Portas, PCs e o que se mexe ficam sem sombra.'],
+    ['leve373', '🚀 Materiais leves (Lambert) nas malhas compiladas', 'PBR (MeshStandard) → Lambert com a mesma cor, textura e transparência: menos contas por pixel.'],
+    ['inst373', '🚀 Instâncias das peças vivas iguais (PCs, gabinetes…)', 'Peças que ficam vivas (abrem, ligam) mas são iguais — como os 48 PCs de laboratório do IF-mapa, ~19 malhas cada — são desenhadas como instâncias (uma chamada por parte). O PC que abrir ou se mexer volta a ser desenhado sozinho na hora.'],
+    ['lod373', '🚀 Níveis de detalhe prontos (HLOD por região)', 'Cada malha compilada pesada ganha agora os níveis de ~35 % e ~10 % dos triângulos; de longe, o 3D usa o nível mais leve.']];
+  /* [373ª] quem já tinha opções gravadas (localStorage) recebe uma vez os novos padrões de melhor desempenho */
+  try { const g0 = JSON.parse(localStorage.getItem('compilador354.opc') || 'null'); if (g0 && !g0.v373) { Object.assign(g0, { vidrosLonge: true, assar373: true, semMapaSombra373: true, leve373: true, lod373: true, inst373: true, v373: true }); localStorage.setItem('compilador354.opc', JSON.stringify(g0)); } } catch (e) { /* ignora */ }
   function lerOpc() { let o = {}; try { o = JSON.parse(localStorage.getItem('compilador354.opc') || '{}'); } catch (e) { /* ignora */ } return Object.assign({}, OPC, o); }
   function gravarOpc(o) { try { localStorage.setItem('compilador354.opc', JSON.stringify(o)); } catch (e) { /* ignora */ } }
   function linhaComp(r) {
@@ -678,11 +863,34 @@
     const at = !!st, e = jan.querySelector('[data-est]'), b1 = jan.querySelector('[data-comp]'), b2 = jan.querySelector('[data-sair]'), vs = jan.querySelector('[data-var]');
     if (b1) b1.disabled = trabalhando; if (b2) b2.disabled = !at || trabalhando;
     if (e) e.innerHTML = at ? '<b style="color:#22c55e">● Modo compilado ativo</b>' : '<b style="opacity:.8">○ Modo edição</b>';
-    if (vs) { vs.innerHTML = at ? st.variantes.map((v, i) => '<option value="' + i + '"' + (i === st.var ? ' selected' : '') + '>' + esc(v.nome) + '</option>').join('') : '<option>—</option>'; vs.disabled = !at || st.variantes.length < 2; }
+    [b1, b2].forEach((b) => { if (b) { b.style.opacity = b.disabled ? '.45' : ''; b.style.cursor = b.disabled ? 'not-allowed' : ''; } });
+    { const V = V3(), E = V && V._engine, C = window.CelulaUnica378, on = !!(E && C && C.montarTudo && C.ativa(E)), n = jan.querySelector('[data-cel378]'); if (n) n.style.display = on ? '' : 'none'; jan.querySelectorAll('input[data-o]').forEach((c) => { if (/^(montarTudo|shaders|usarAoTerminar367)$/.test(c.dataset.o)) return; c.disabled = on; const l = c.closest('label'); if (l) l.style.opacity = on ? '.45' : ''; }); if (vs) { const l = vs.closest('label'); if (l) l.style.opacity = on ? '.45' : ''; } if (on && vs) { vs.disabled = true; } }   /* [378ª] */
+    if (vs) { const h = opcoesVar375(); if (vs._h !== h) { vs._h = h; vs.innerHTML = h; } vs.disabled = trabalhando || !!(window.CelulaUnica378 && V3() && V3()._engine && CelulaUnica378.ativa(V3()._engine)); }
+    pintarLista375();
     const c = jan.querySelector('[data-res]'); if (c) c.innerHTML = linhaComp(CC.ultimo) + (CC.ultimo ? '<div style="font-size:11.5px;opacity:.85;margin-top:4px">' + esc(resumo(CC.ultimo)) + '</div>' : '');
+    usoJanela367(at);
   }
+  /* [367ª] "Após a compilação não se sabe o que se passou. Quando a compilação acaba, deve se saber o que será ou foi feito com o resultado. Se
+     já está em uso no 'Ver em 3D'. Deve ser possível, mesmo com uma compilação feita, poder escolher usá-la ou não." — quadro "Resultado" sempre
+     visível: o que acontece ao terminar (usar na hora ou só guardar), se a compilação está EM USO agora, onde ficou guardada e os botões
+     ▶️ Usar / ⏸ Não usar. O 🗑️ Esquecer fica esmaecido quando não há tabela guardada. */
+  let nTabelas367 = null;
+  function usoJanela367(at) {
+    if (!jan || !jan.isConnected) return;
+    const u = jan.querySelector('[data-uso367]'), O = lerOpc(), usarFim = O.usarAoTerminar367 !== false, m = V3() && V3()._map, noMapa = !!(m && m.compilado363 && m.compilado363.offs);
+    const ondeG = (nTabelas367 ? 'no navegador (' + nTabelas367 + ' tabela' + (nTabelas367 > 1 ? 's' : '') + ')' : '') + (noMapa ? (nTabelas367 ? ' e ' : '') + 'no próprio mapa (bloco compilado363)' : '');
+    let h;
+    if (trabalhando) h = '<b>⏳ Compilando…</b><br>Ao terminar, o resultado ' + (usarFim ? '<b>passa a ser usado</b> no Ver em 3D na hora' : '<b>fica só guardado</b> (não entra em uso; dá para usar depois aqui)') + '.';
+    else if (at) h = '<b style="color:#22c55e">✅ Compilação EM USO no Ver em 3D</b><br>' + (CC.ultimo ? 'Feita às ' + esc(new Date(CC.ultimo.fim || Date.now()).toLocaleTimeString('pt-BR')) + ' · ' + CC.ultimo.antes.calls + ' → ' + CC.ultimo.depois.calls + ' chamadas de desenho. ' : '') + (ondeG ? 'Guardada ' + esc(ondeG) + '.' : '') + '<div style="margin-top:5px"><button type="button" class="btn sm secondary" data-naousar367>⏸ Não usar (voltar ao modo edição)</button></div>';
+    else if (CC.ultimo || nTabelas367 || noMapa) h = '<b style="color:#eab308">💤 Há compilação pronta, mas ela NÃO está em uso</b><br>' + (ondeG ? 'Guardada ' + esc(ondeG) + ': usar agora é rápido (não refaz os raios). ' : '') + '<div style="margin-top:5px"><button type="button" class="btn sm" data-usar367 title="Põe em uso a última compilação da lista">▶️ Usar a compilação</button></div>';
+    else h = '<b style="opacity:.85">Nenhuma compilação feita ainda.</b><br>Ao compilar, o resultado ' + (usarFim ? 'passa a ser usado no Ver em 3D na hora' : 'fica só guardado (use depois aqui)') + '.';
+    if (u && u._h !== h) { u._h = h; u.innerHTML = h; }
+    const lp = jan.querySelector('[data-limpar]'); if (lp) { const sem = nTabelas367 === 0; lp.disabled = sem || trabalhando; lp.style.opacity = sem ? '.45' : ''; lp.style.cursor = sem ? 'not-allowed' : ''; lp.title = sem ? 'Não há tabelas guardadas neste navegador para esquecer' : 'Apaga as tabelas de visibilidade guardadas neste navegador (a próxima compilação refaz os raios)'; lp.textContent = '🗑️ Esquecer as tabelas guardadas' + (nTabelas367 ? ' (' + nTabelas367 + ')' : ''); }
+  }
+  function contarTabelas367() { return idbContar().then((n) => { nTabelas367 = n; usoJanela367(!!st); return n; }); }
   function resumo(u) {
     const E = u.estat || {}; const t = [];
+    if (E.modoCel) { const r = E.celulaUnica || {}; return '🧱 célula única: ' + r.celulas + ' células com ' + (r.pecas || 0).toLocaleString('pt-BR') + ' peças, tudo montado · ' + (r.partes || 0).toLocaleString('pt-BR') + ' partes simplificadas' + (r.mb ? ', guardadas no navegador (' + r.mb.toFixed(1).replace('.', ',') + ' MB)' : '') + ' · total ' + (u.ms / 1000).toFixed(1) + ' s'; }
     t.push(E.compilaveis + ' peças compiladas em ' + (E.malhas || 0) + ' malhas' + (E.instancias ? ' (' + E.instancias + ' instanciadas, ' + E.copias + ' cópias)' : ''));
     t.push(E.vivos + ' peças vivas (portas, PCs…) ligadas/desligadas pelo PVS');
     if (E.celulas) t.push(E.celulas + ' células de visão em ' + E.niveis + ' faixas; grade ' + E.grade + ' voxels de ' + E.voxel + ' m (' + (E.triOclusores || 0).toLocaleString('pt-BR') + ' triângulos que tapam)');
@@ -699,6 +907,10 @@
       + '<div style="padding:8px 10px;display:flex;flex-direction:column;gap:7px">'
       + '<div style="font-size:12px;opacity:.85">Prepara tudo ANTES (fusão, instâncias, visibilidade por raios, sombra, matrizes e shaders) para que, andando, o 3D só consulte tabelas prontas. Pode demorar na 1ª vez; a tabela fica guardada no navegador.</div>'
       + '<div data-est></div>'
+      + '<div data-uso367 style="border:1px solid var(--border,#334155);border-radius:8px;padding:6px 8px;background:rgba(255,255,255,.03);font-size:12px"></div>'
+      + '<label style="display:flex;gap:6px;align-items:center;font-size:12px" title="Marcado: enquanto esta janela estiver aberta, o cenário 3D atrás para de ser desenhado (tela preta, sem interação) — o processador fica todo para a compilação e para esta janela."><input type="checkbox" data-parar374' + (pararPref374() ? ' checked' : '') + '> ⏸ Parar o desenho do 3D atrás enquanto esta janela estiver aberta</label>'
+      + '<label style="display:flex;gap:6px;align-items:center;font-size:12px" title="Desmarcado: a compilação é feita e guardada, mas o Ver em 3D continua no modo edição até você clicar em ▶️ Usar a compilação"><input type="checkbox" data-o="usarAoTerminar367"' + (o.usarAoTerminar367 !== false ? ' checked' : '') + '> Ao terminar, usar a compilação no Ver em 3D na hora</label>'
+      + '<div data-cel378 style="display:none;font-size:12px;border:1px solid rgba(52,211,153,.55);border-radius:8px;padding:6px 8px">🧱 <b>Célula única ligada</b> (Configurações 3D › 🚀 Renderização do cenário): Compilar monta o cenário inteiro agora, em vez de aos poucos enquanto se anda, e guarda no navegador a versão simplificada de cada peça. A fusão, a luz e os níveis de detalhe já são dela: as opções apagadas abaixo não se aplicam.</div>'
       + '<div style="display:flex;flex-direction:column;gap:3px">' + CK.map(([k, t, d]) => '<label style="display:flex;gap:6px;align-items:flex-start" title="' + esc(d) + '"><input type="checkbox" data-o="' + k + '"' + (o[k] ? ' checked' : '') + '><span>' + esc(t) + '<br><span style="font-size:11px;opacity:.7">' + esc(d) + '</span></span></label>').join('') + '</div>'
       + '<details><summary style="cursor:pointer">⚙️ Ajustes dos raios</summary><div style="display:grid;grid-template-columns:1fr 90px;gap:4px 8px;margin-top:6px;font-size:12px">'
       + '<span>Célula de visão (m)</span><input type="number" data-n="celula" min="2" max="16" step="1" value="' + o.celula + '">'
@@ -709,34 +921,45 @@
       + '<span>Margem fora do cenário (m)</span><input type="number" data-n="margem" min="0" max="60" step="2" value="' + o.margem + '">'
       + '</div><button type="button" class="btn sm secondary" data-limpar style="margin-top:6px">🗑️ Esquecer as tabelas guardadas</button></details>'
       + '<div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn sm" data-comp>⚙️ Compilar / Otimizar cena para tempo real</button><button type="button" class="btn sm secondary" data-sair>↩️ Voltar ao modo edição</button><button type="button" class="btn sm secondary" data-cancelar style="display:none">⏹ Parar</button></div>'
-      + '<label style="display:flex;gap:6px;align-items:center;font-size:12px">Variante: <select data-var style="flex:1"></select></label>'
+      + '<label style="display:flex;gap:6px;align-items:flex-start;font-size:12px" title="A tabela de visibilidade fica no próprio mapa (bloco compilado363 do JSON): sai junto ao exportar. Marcado, o Ver em 3D abre este mapa já compilado."><input type="checkbox" data-auto363' + ((V3() && V3()._map && V3()._map.compilado363 && V3()._map.compilado363.auto) ? ' checked' : '') + '><span>💾 Abrir o 3D deste mapa já compilado<br><span style="font-size:11px;opacity:.7" data-bloco363>' + ((V3() && V3()._map && V3()._map.compilado363) ? 'Versão compilada guardada no mapa (' + esc(new Date(V3()._map.compilado363.criada || Date.now()).toLocaleString('pt-BR')) + ').' : 'Compile uma vez: a tabela vai para o mapa.') + '</span></span></label>'
+      + '<label style="display:flex;gap:6px;align-items:center;font-size:12px" title="O que é desenhado do cenário compilado: tudo, sem o telhado (para ver por cima), sem o piso ou sem os dois. Cada variante tem a sua tabela de visibilidade; a troca é na hora. Escolhida antes de compilar, vale quando terminar.">Variante: <select data-var="1" style="flex:1;min-width:0"></select></label>'
+      + '<details open><summary style="cursor:pointer;font-size:12px" title="As compilações deste mapa guardadas neste navegador. Chamadas de desenho antes → depois.">📚 Compilações deste mapa</summary><div data-lista375 style="font-size:12px;margin-top:4px"></div></details>'
       + '<div data-prog style="display:none"><div style="height:8px;background:var(--border,#334155);border-radius:4px;overflow:hidden"><div data-barra style="height:100%;width:0;background:var(--accent,#2563eb)"></div></div><div data-txt style="font-size:11.5px;opacity:.85;margin-top:3px"></div></div>'
       + '<details open><summary style="cursor:pointer;font-size:12px">📋 O que o compilador está fazendo</summary><div data-log style="font:11px ui-monospace,monospace;white-space:pre-wrap;max-height:150px;overflow:auto;background:rgba(0,0,0,.25);border-radius:6px;padding:4px 6px;margin-top:4px">' + (CC.registro || []).map((e) => esc((e.t / 1000).toFixed(1).padStart(6) + ' s  ' + e.txt)).join('<br>') + '</div></details>'
       + '<div data-res></div><div data-vivo style="font-size:11.5px;opacity:.8;border-top:1px solid var(--border,#334155);padding-top:5px"></div></div>';
     document.body.appendChild(jan);
     ['pointerdown', 'keydown', 'wheel', 'click', 'dblclick'].forEach((t) => jan.addEventListener(t, (e) => e.stopPropagation()));
     if (window.JanelaArrastavel) try { JanelaArrastavel.ligar(jan, jan.querySelector('[data-cab]')); } catch (e) { /* ignora */ }
-    jan.querySelector('[data-x]').onclick = () => { jan.remove(); jan = null; };
+    jan.querySelector('[data-x]').onclick = () => { jan.remove(); jan = null; pararAtras374(false); };
+    if (pararPref374()) pararAtras374(true);
     const ler = () => { const n = lerOpc(); jan.querySelectorAll('[data-o]').forEach((c) => { n[c.dataset.o] = c.checked; }); jan.querySelectorAll('[data-n]').forEach((c) => { const v = parseFloat(c.value); if (Number.isFinite(v)) n[c.dataset.n] = v; }); gravarOpc(n); return n; };
-    jan.addEventListener('change', (e) => { if (e.target.dataset.o || e.target.dataset.n) ler(); if (e.target.dataset.var != null) trocarVariante(+e.target.value); });
-    jan.querySelector('[data-limpar]').onclick = async () => { await idbLimpar(); toast('🗑️ Tabelas de visibilidade guardadas foram apagadas (a próxima compilação refaz os raios).'); };
+    jan.addEventListener('change', (e) => { if (e.target.hasAttribute('data-parar374')) { const on = e.target.checked; try { localStorage.setItem('compilarParar374', on ? '1' : '0'); } catch (er) { /* ignora */ } pararAtras374(on); return; }
+      if (e.target.dataset.o || e.target.dataset.n) ler(); if (e.target.dataset.var != null) { varEsc375 = e.target.value; if (st) trocarVariante(st.variantes.findIndex((v) => v.id === varEsc375)); }
+      if (e.target.hasAttribute('data-auto363')) { const m = V3() && V3()._map; if (!m) return; if (!m.compilado363) { if (e.target.checked) { m.compilado363 = { versao: 1, auto: true, pendente: true }; toast('💾 Compile agora: a tabela vai para o mapa e da próxima vez o 3D abre compilado.'); } } else m.compilado363.auto = e.target.checked; try { DB.saveMap(m); } catch (er) { /* ignora */ } } });
+    jan.querySelector('[data-limpar]').onclick = async (e) => { if (e.currentTarget.disabled) return; await idbLimpar(); await contarTabelas367(); toast('🗑️ Tabelas de visibilidade guardadas foram apagadas (a próxima compilação refaz os raios).'); };
+    jan.addEventListener('click', async (e) => {
+      if (e.target.closest('[data-naousar367]')) { if (sair('usuario')) toast('⏸ A compilação não está mais em uso: modo edição (continua guardada; ▶️ Usar a volta).'); atualizarJanela(); return; }
+      const bu = e.target.closest('[data-usar367]'); if (!bu || trabalhando) return;
+      const L = lista375(), it = L[L.length - 1] || null; rodar375(it ? it.opc : Object.assign(lerOpc(), { usarAoTerminar367: true }), it);
+    });
     jan.querySelector('[data-sair]').onclick = () => { if (sair('usuario')) toast('↩️ Modo edição: a cena voltou como era.'); };
     jan.querySelector('[data-cancelar]').onclick = () => { cancelar = true; };
-    jan.querySelector('[data-comp]').onclick = async () => {
-      const pr = jan.querySelector('[data-prog]'), br = jan.querySelector('[data-barra]'), tx = jan.querySelector('[data-txt]'), bc = jan.querySelector('[data-cancelar]');
-      pr.style.display = ''; bc.style.display = ''; atualizarJanela();
-      try { await compilar(ler(), (f, t) => { br.style.width = Math.round(f * 100) + '%'; if (t) tx.textContent = t; }); toast('🏗️ Cenário compilado: ' + CC.ultimo.antes.calls + ' → ' + CC.ultimo.depois.calls + ' chamadas de desenho.'); }
-      catch (e) { tx.textContent = '⚠️ ' + ((e && e.message) || e); }
-      finally { bc.style.display = 'none'; atualizarJanela(); }
-    };
-    atualizarJanela();
+    jan.querySelector('[data-comp]').onclick = () => { if (!trabalhando) rodar375(ler(), null); };
+    jan.addEventListener('change', (e) => { const n = e.target.closest('[data-nome375]'); if (!n) return; const L = lista375(), it = L.find((x) => x.id === n.dataset.nome375); if (!it) return; it.nome = n.value.trim().slice(0, 80) || it.nome; gravarLista375(L); pintarLista375(true); usoJanela367(!!st); });
+    jan.addEventListener('click', async (e) => {
+      const u = e.target.closest('[data-usa375]'), a = e.target.closest('[data-apaga375]'); if (trabalhando) return;
+      if (u) { const it = lista375().find((x) => x.id === u.dataset.usa375); if (it) rodar375(it.opc, it); return; }
+      if (a) { const L = lista375(), k = L.findIndex((x) => x.id === a.dataset.apaga375); if (k < 0) return; const it = L[k]; if (st && st.id375 === it.id) sair('usuario'); L.splice(k, 1); gravarLista375(L); if (it.chave && !L.some((x) => x.chave === it.chave)) await idbApagar375(it.chave); pintarLista375(true); atualizarJanela(); contarTabelas367(); toast('🗑️ “' + it.nome + '” saiu da lista.'); }
+    });
+    pintarProg375();
+    atualizarJanela(); contarTabelas367();
     clearInterval(ivJan);
     ivJan = setInterval(() => {
-      if (!jan || !jan.isConnected) { clearInterval(ivJan); return; }
+      if (!jan || !jan.isConnected) { clearInterval(ivJan); pararAtras374(false); return; }
       const el = jan.querySelector('[data-vivo]'), V = V3(), E = V && V._engine, ri = E && E.renderer && E.renderer.info;
       let t = ri ? 'Agora: ' + ri.render.calls + ' chamadas · ' + (ri.render.triangles || 0).toLocaleString('pt-BR') + ' triângulos' : '';
-      if (st) { const n = st.vis.reduce((a, b) => a + b, 0); t += ' · célula ' + (st.cel >= 0 ? st.cel + ' de ' + st.nCel : 'fora da grade (tudo visível)') + ' · ' + n + ' de ' + st.itens.length + ' itens à vista' + (st.sombra ? ' · sombra redesenhada ' + (st.sombra.n || 0) + '×' : ''); }
-      el.textContent = t;
+      if (st && !st.modoCel) { const n = st.vis.reduce((a, b) => a + b, 0); t += ' · célula ' + (st.cel >= 0 ? st.cel + ' de ' + st.nCel : 'fora da grade (tudo visível)') + ' · ' + n + ' de ' + st.itens.length + ' itens à vista' + (st.sombra ? ' · sombra redesenhada ' + (st.sombra.n || 0) + '×' : ''); }
+      el.textContent = t; usoJanela367(!!st);
     }, 700);
   }
   function botao() {
@@ -747,6 +970,6 @@
   }
   setInterval(() => { try { botao(); } catch (e) { /* ignora */ } if (st && (!st.eng._ready || !st.eng.scene || st.raiz.parent !== st.eng.scene)) { try { sair('fechou'); } catch (e) { /* ignora */ } } }, 900);
 
-  Object.assign(CC, { compilar, sair, abrir, trocarVariante, ativo: () => !!st, estado: () => st, _nucleo: nucleo, _idbLimpar: idbLimpar, OPC });
+  Object.assign(CC, { contarTabelas: contarTabelas367, compilar, sair, abrir, trocarVariante, ativo: () => !!st, estado: () => st, _nucleo: nucleo, _idbLimpar: idbLimpar, OPC });
   window.CompiladorCena354 = CC;
 })();

@@ -408,6 +408,8 @@ const DOOR_TYPES = {
   padrao: { label: 'Padrão (madeira)', color: '#8a5a34', material: 'madeira' },
   madeira: { label: 'Madeira', color: '#8a5a34', material: 'madeira' },
   metal: { label: 'Metal', color: '#a8adb5', material: 'metal' },
+  /* [365ª] tipo lowpoly: folha lisa + maçaneta de alavanca nas duas faces (72 triângulos), abre e fecha como as outras */
+  lowpoly365: { label: 'Lowpoly — folha lisa + 2 maçanetas (72 triângulos)', color: '#9a6a3e', material: 'madeira' },
 };
 const WINDOW_TYPES = {
   padrao: { label: 'Padrão (vidro de correr)', color: '#bfe3ff', frameColor: '#e8ecf2', material: 'correr' },
@@ -675,13 +677,17 @@ class Map2DRenderer {
    *  um ícone de ~90 000 px e o navegador RE-RASTERIZA o SVG nesse tamanho a cada passo do zoom (memória e tempo enormes, no quadro).
    *  Agora: (1) o ícone é rasterizado UMA vez num bitmap de 192 px (canvas) e reaproveitado — escalar um bitmap é barato na GPU; (2) o ícone
    *  na tela tem no máximo 160 px (é um símbolo; maior não acrescenta nada). */
-  _getIconBitmap(tipo) {
+  _getIconBitmap(tipo, px) {
+    /* [366ª] "os desenhos vetoriais ficam borrados ao dar zoom" — o ícone era SEMPRE um bitmap de 192 px: na tela de alta densidade (2x) um
+       ícone de 160 px precisa de 320 px e ficava esticado (borrado). Agora há 3 tamanhos (96, 192, 384 px), escolhido pelo tamanho REAL na
+       tela (px do aparelho, já com a escala do contexto); cada um rasterizado uma única vez. */
     this._iconBmpCache = this._iconBmpCache || new Map();
-    const c = this._iconBmpCache.get(tipo); if (c) return c;
+    const res = !(px > 0) || px <= 96 ? (px > 0 ? 96 : 192) : px <= 192 ? 192 : 384, k = tipo + '@' + res;
+    const c = this._iconBmpCache.get(k); if (c) return c;
     const img = this._getIconImage(tipo); if (!img || !img.complete || !img.naturalWidth) return null;
-    const cv = document.createElement('canvas'); cv.width = cv.height = 192;
-    try { cv.getContext('2d').drawImage(img, 0, 0, 192, 192); } catch (e) { return img; }
-    this._iconBmpCache.set(tipo, cv); return cv;
+    const cv = document.createElement('canvas'); cv.width = cv.height = res;
+    try { const g = cv.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, res, res); } catch (e) { return img; }
+    this._iconBmpCache.set(k, cv); return cv;
   }
   _iconTamMax2D() { const v = window.MapConfig && MapConfig._cache && +MapConfig._cache.icone2DMaxPx290; return v > 0 ? v : 160; }
 
@@ -1943,7 +1949,8 @@ class Map2DRenderer {
     // usuário: "pode ser colocado em cima de um objeto ou na lateral dele,
     // em qualquer parte... se o snap estiver habilitado... também é
     // afetado" — nada aqui distingue o relógio na hora de posicionar).
-    if (window.ObjectTypes.tryDraw2D(this, ctx, obj, iconBoxPx, strokeColor, strokeW)) {
+    /* [366ª] "Vetorial com ícones": só a forma e o ícone (o mesmo da janela Objetos), sem os desenhos próprios */
+    if (!(window.MapView && MapView._render2dModo === 'icones') && window.ObjectTypes.tryDraw2D(this, ctx, obj, iconBoxPx, strokeColor, strokeW)) {
       // [20/09/2026 UTC] MIGRADO pro registro (`js/objecttypes/relogio.js`
       // e `js/objecttypes/escada.js`) -- pedido verbatim: "Relógio e escada
       // devem ficar no mesmo 'formato' que os demais objetos". `tryDraw2D`
@@ -1954,7 +1961,7 @@ class Map2DRenderer {
       // sozinho, ícone incluso quando precisa dele).
     } else if (obj.tipo) {
       const iconSize = Math.min(Math.min(iconBoxPx.w, iconBoxPx.h) * 0.6, this._iconTamMax2D());   /* [290ª] teto do tamanho do ícone */
-      const img = iconSize >= 7 ? this._getIconBitmap(obj.tipo) : null;   /* [279ª] ícone menor que 7 px (zoom afastado) não aparece — com centenas de objetos o drawImage era o maior custo do quadro; [290ª] bitmap fixo */
+      const img = iconSize >= 7 ? this._getIconBitmap(obj.tipo, iconSize * Math.max(1, Math.abs(ctx.getTransform ? ctx.getTransform().a || 1 : 1))) : null;   /* [279ª] ícone menor que 7 px (zoom afastado) não aparece — com centenas de objetos o drawImage era o maior custo do quadro; [290ª] bitmap fixo */
       if (img) {
         ctx.drawImage(img, -iconSize / 2, -iconSize / 2, iconSize, iconSize);
       }
@@ -2424,6 +2431,13 @@ class Map2DRenderer {
     if (this._raioCache && performance.now() - this._raioCacheT > 2000) this._raioCache = null;   /* [214ª] raio de corte refeito a cada 2 s (objeto redimensionado) */
     this._itemAssocIndexFrame = this._computeItemAssocIndex(this.mapData);
 
+    /* [368ª] "não redesenhar o que não mudou" — quadro só de SOBREPOSIÇÃO (pedido pelo hover: prévias/fantasmas que seguem o cursor):
+     *  recoloca a base guardada (grade, paredes, objetos, portas, janelas, textos — tudo até o marcador "A partir daqui" abaixo) e
+     *  desenha só o que vem depois dela. A base é guardada em todo quadro completo quando Mapa2DDesempenho.hoverLigado (mapas lentos). */
+    const _B368 = this._base368, _soSobre368 = !!(opts.__sobre368 && _B368 && _B368.cv.width === ctx.canvas.width && _B368.cv.height === ctx.canvas.height);
+    let _aneisTopo = (_soSobre368 && this._aneisTopo368) || [];
+    if (_soSobre368) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.drawImage(_B368.cv, 0, 0); ctx.restore(); }
+    if (!_soSobre368) {   /* ───── base (fecha antes de "A partir daqui") ───── */
     // Grade do MUNDO (em metros) — toggle "▦" na linha 3 do cabeçalho do Mapa. Pedido do
     // usuário (rodada da grade recursiva): SEMPRE visível quando ligada (sem gate mínimo de
     // zoom, ao contrário do design anterior); dois níveis desenhados JUNTOS — grade de LINHAS
@@ -2847,7 +2861,7 @@ class Map2DRenderer {
     /* [214ª] NÍVEL DE DETALHE: com muitos objetos (> 2.000) e zoom bem afastado, objeto que ocupa menos de ~6 px na tela (maior lado) vira um "ponto" da cor
        dele, pintado em LOTE no fim (um fillRect por objeto num único path por cor) — o desenho completo (ícone, sombras, save/restore, selos)
        era o que custava ~1 s por quadro com 20.000 objetos. Selecionado / sob o mouse / com destaque continua com o desenho completo. */
-    const _aneisTopo = [];
+    _aneisTopo = []; this._aneisTopo368 = _aneisTopo;   /* [368ª] reaproveitados no quadro só de sobreposição */
     /* [260ª] milhares de objetos (js/mapa2d-desempenho.js): grade espacial (só o que cruza a tela) + orçamento de desenho por prioridade
        (até N objetos com desenho completo; o excedente vira ponto da cor ou some). Selecionado sempre passa. */
     const _orc2D = window.Mapa2DDesempenho ? (() => { try { return Mapa2DDesempenho.prepararQuadro(this, _objsOrdem, _R2, _selIds); } catch (e) { return null; } })() : null;
@@ -3138,6 +3152,13 @@ class Map2DRenderer {
       ctx.restore();
     });
 
+    }   /* ───── [368ª] fim da base ───── */
+    if (!_soSobre368 && this.__guardarBase368) {   /* [368ª] guarda a base para os próximos quadros só de sobreposição */
+      const B = this._base368 || (this._base368 = { cv: document.createElement('canvas') });
+      if (B.cv.width !== ctx.canvas.width || B.cv.height !== ctx.canvas.height) { B.cv.width = ctx.canvas.width; B.cv.height = ctx.canvas.height; }
+      const g = B.cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, B.cv.width, B.cv.height); g.drawImage(ctx.canvas, 0, 0);
+      B.assin = this.__guardarBase368; B.t = performance.now();
+    } else if (!_soSobre368 && this._base368) this._base368.assin = null;
     // A partir daqui: elementos que NÃO participam do sistema de camadas
     // (itens/fotos — sempre visíveis, nunca tiveram `layerId`, ver
     // comentários originais logo abaixo) e as prévias/"ghosts" de UI (que
@@ -4353,8 +4374,12 @@ function viewZoomToPct(viewZoom, dpr) {
 
 // As 3 unidades de exibição da bottombar-mapa (linha única, ver _mountBottombarMapa) e o botão
 // que cicla entre elas ao clicar (pedido do usuário — antes era um <select> nativo).
-const DISPLAY_UNITS = ['pixels', 'polegadas', 'centimetros_metros'];
-const DISPLAY_UNIT_LABELS = { pixels: 'pixels', polegadas: 'polegadas', centimetros_metros: 'centímetros/metros' };
+/* [366ª] "deve ter a opção somente de cm ou somente de m" — 'centimetros' e 'metros' (sem trocar de unidade no 1 m). O botão mostra a abreviação
+   (padrão) ou o texto completo (Configurações 2D › Rodapé); a lista (dropup) continua com o texto completo. Ver js/rodape-2d-366.js. */
+const DISPLAY_UNITS = ['pixels', 'polegadas', 'centimetros_metros', 'centimetros', 'metros'];
+const DISPLAY_UNIT_LABELS = { pixels: 'pixels', polegadas: 'polegadas', centimetros_metros: 'centímetros/metros', centimetros: 'centímetros', metros: 'metros' };
+const DISPLAY_UNIT_ABREV = { pixels: 'px', polegadas: 'pol', centimetros_metros: 'cm/m', centimetros: 'cm', metros: 'm' };
+const unidadeDaRegua366 = (u) => (u === 'centimetros' || u === 'metros' ? 'centimetros_metros' : u);
 
 // Os 5 modos de combinação das 3 ferramentas de seleção (Selecionar/Laço/Elipse) agora
 // vivem em js/mapselection.js — ver MapSelection.MODES/MapSelection.modeIconSvg.
@@ -5138,10 +5163,12 @@ const MapView = {
       this._updateToolCtx?.();
       return;
     }
+    if (String(id).startsWith('f3d:')) { if (window.Ferr3dNo2d375) Ferr3dNo2d375.ativar(id); return; }   /* [375ª H] ferramenta do Ver em 3D posta na janela Ferramentas */
     this._setPTool(id, { cliqueDoBotao: true });
   },
 
   _ptoolDefExtra(id) {
+    if (String(id).startsWith('f3d:')) return window.Ferr3dNo2d375 ? Ferr3dNo2d375.definir(id) : null;   /* [375ª H] */
     if (!String(id).startsWith('obj:')) return null;
     const key = String(id).slice(4);
     const o = ((window.Icons && window.Icons.mapObjectCatalog && window.Icons.mapObjectCatalog()) || []).find((x) => x.key === key);
@@ -5156,6 +5183,7 @@ const MapView = {
       defs: () => this.PTOOLS,
       defExtra: (id) => this._ptoolDefExtra(id),
       catalogoExtras: () => ((window.Icons && window.Icons.mapObjectCatalog && window.Icons.mapObjectCatalog()) || []).map((o) => ({ id: 'obj:' + o.key, label: o.label, icon: o.svg })),
+      gruposExtras: () => (window.Ferr3dNo2d375 ? [{ titulo: 'Ferramentas do Ver em 3D', itens: Ferr3dNo2d375.catalogo() }] : []),   /* [375ª H] js/ferr-3d-no-2d-375.js */
       rotulo: (t) => t.label,
       iconeHtml: (t) => t.icon,
       aoMudar: () => { const c = this._ptoolsLayout; if (c && this._container) { c._carregado = false; c.renderizar(); } },
@@ -5689,10 +5717,42 @@ const MapView = {
     /* [217ª] 2D por demanda: mexer o mouse SOBRE OUTRAS PARTES da tela (painel de propriedades, barras, menus) não redesenha o mapa
      *  inteiro — só movimento sobre o canvas do mapa (hover/prévia de ferramenta), arraste com botão apertado, ou a saída do
      *  ponteiro do canvas (1 vez, para limpar o hover). Clique, roda, teclado continuam marcando sempre. */
+    /* [368ª] "Mapas grandes: não redesenhar o que não mudou." (1) Mexer o mouse sobre o mapa sem botão apertado marca só "hover"
+     *  (_redrawHover368): o quadro é refeito só se algo do hover mudou de fato (ver Mapa2DDesempenho.hoverIgual). (2) Arrastar uma
+     *  JANELA/painel (o botão foi apertado fora do mapa) não redesenha a cada movimento: no máximo 4×/s e uma vez ao soltar. */
+    /* [374ª E] "Faça alguma separação entre o que está desenhado na grade e as janelas e o cabeçalho e rodapé. De modo que, ao clicar e arrastar
+     *  as janelas e mexer no cabeçalho e rodapé, não continue a repintar/redesenhar o que está na grade naquele nível de zoom." — eventos FORA
+     *  do mapa (janelas, cabeçalho, rodapé) não pedem quadro: só marcam "conferir o estado"; no próximo quadro uma assinatura do que o desenho
+     *  usa (camadas visíveis/opacidade/bloqueio, aba e camada ativas, ferramenta, modo, seleção, nº de peças do mapa) é comparada com a do último
+     *  quadro desenhado — só se mudou de verdade o mapa é redesenhado (ex.: clicar numa camada ou escolher uma ferramenta). Arrastar/rolar/mexer
+     *  numa janela não redesenha nada. Desligável: Configurações 2D › ⚡ Desempenho do 2D ("Janelas, cabeçalho e rodapé não redesenham o mapa"). */
     this._onRedrawDirtyEvt = (e) => {
       if (this._organizeIsOpen()) return;
-      if (e && e.type === 'pointermove' && !e.buttons && !this._ponteiroSobreMapa2D(e)) return;
+      const tp = e && e.type;
+      const sep374 = !(window.MapConfig && MapConfig._cache && MapConfig._cache.desempenho2DJanelasSeparadas374 === false);
+      const sobre = tp === 'keydown' || tp === 'keyup' ? null : this._ponteiroSobreMapa2D(e);
+      if (tp === 'pointerdown') { this._arrasteFora368 = !sobre; this._arrasteMapa374 = !!sobre; }
+      if (tp === 'pointermove') {
+        if (!e.buttons) { if (sobre) this._redrawHover368 = true; return; }
+        /* arraste que não começou no mapa (janela, barra de rolagem, cabeçalho — mesmo quando a janela engole o pointerdown) */
+        if (sep374 && !sobre && !this._arrasteMapa374 && !this._panDragging) { this._verif374 = true; return; }
+        if (this._arrasteFora368) { if (sep374) { this._verif374 = true; return; } const t = performance.now(); if (t - (this._arrasteForaT368 || 0) < 250) return; this._arrasteForaT368 = t; }
+      }
+      if (tp === 'pointerup') { const deMapa = this._arrasteMapa374; this._arrasteMapa374 = false; if (sep374 && !sobre && !deMapa && !this._panDragging) { this._arrasteFora368 = false; this._verif374 = true; return; } }
+      if (tp === 'wheel' && !sobre) return;   /* rolar uma janela/painel por cima do mapa não muda o mapa */
+      if (sep374) {
+        if (tp === 'pointerup') { const fora = this._arrasteFora368 && !sobre; this._arrasteFora368 = false; if (fora && !this._panDragging) { this._verif374 = true; return; } }
+        else if ((tp === 'pointerdown' || tp === 'click') && !sobre) { this._verif374 = true; return; }
+        else if (tp === 'keydown' || tp === 'keyup') { const t = e.target, emCampo = t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || '')); if (emCampo) { this._verif374 = true; return; } }
+      } else if (tp === 'pointerup') this._arrasteFora368 = false;
       this._redrawDirty = true;
+    };
+    /** [374ª E] assinatura do que o desenho do 2D usa e pode mudar por um clique numa janela/cabeçalho */
+    this._assin374 = () => {
+      const m = this._map; if (!m) return '';
+      const L = (m.layers || []).map((l) => l.id + (l.visivel === false || l.visible === false ? '0' : '1') + (l.bloqueada ? 'b' : '') + (l.opacidade != null ? l.opacidade : '')).join(',');
+      return [m.id, (m.objects || []).length, (m.walls || []).length, (m.portas || m.doors || []).length, (m.janelas || m.windows || []).length, L, m.camadasAbaAtiva || '', this._activeLayerId || '', this._ptool || '', this._mode || '', this._navMode ? 1 : 0,
+        this._selectedObjectId || '', this._selectedWallId || '', this._selectedDoorId || '', this._selectedWindowId || '', this._selectedTextId || '', (this._selectionRegions || []).length, this._render2dModo || '', this._renderer ? (this._renderer.showRulers ? 1 : 0) + ':' + (this._renderer.showGrid !== false ? 1 : 0) : ''].join('|');
     };
     /* [217ª] alterações no mapa feitas fora deste arquivo (scripts, automação, "Ver em 3D", simulações) passam por DB.saveMap →
      *  PersistenceStateManager emite 'alterado' → redesenha o 2D uma vez. */
@@ -5722,7 +5782,7 @@ const MapView = {
       // "Desenhar objetos com transparência" (pedido do usuário, rodada 50)
       // — MESMO padrão de leitura inicial + atualização ao vivo acima.
       this._renderer.objetoTransparencia2DAtivo = !!cfg.objetoTransparencia2DAtivo;
-      this._render2dModo = cfg.render2dModo === 'ortografico' ? 'ortografico' : 'canvas';   // [122ª]
+      this._render2dModo = cfg.render2dModo === 'ortografico' || cfg.render2dModo === 'icones' ? cfg.render2dModo : 'canvas';   // [122ª]; [366ª] + 'icones'
       // "Método de interação de camadas" (pedido do usuário, 03/09/2026) —
       // ver _layerInteractable acima pro porquê da cache (hit-tests rodam
       // sincronamente, sem `await`).
@@ -5763,7 +5823,7 @@ const MapView = {
         if (this._renderer) this._renderer.destaqueExtraDourado2DAtivo = c.destaqueExtra2DDouradoAtivo !== false;
         if (this._renderer) this._renderer.destaqueExtraRaio2DAtivo = !!c.destaqueExtra2DRaioAtivo;
         if (this._renderer) this._renderer.objetoTransparencia2DAtivo = !!c.objetoTransparencia2DAtivo;
-        this._render2dModo = c.render2dModo === 'ortografico' ? 'ortografico' : 'canvas'; this._ortoVerView = null;   // [122ª]
+        this._render2dModo = c.render2dModo === 'ortografico' || c.render2dModo === 'icones' ? c.render2dModo : 'canvas'; this._ortoVerView = null; this._redrawDirty = true;   // [122ª]; [366ª] + 'icones'
         // Miniatura 3D (ver _toggleMinimap3D) — reage AO VIVO ao ligar/desligar
         // em "⚙️ Configurações do mapa", sem precisar sair e reentrar na tela.
         this._toggleMinimap3D(c.miniatura3DAtiva);
@@ -7118,8 +7178,10 @@ const MapView = {
       // innerHTML (não textContent) — o ícone de "Janela" agora é um SVG (ver
       // PTOOLS acima, reaproveitado de Icons.MAP_OBJECT_EXTRAS), que como
       // texto puro apareceria como marcação crua em vez de um desenho.
-      toolBtn.innerHTML = info ? info.icon : '👁️';
-      toolBtn.title = info ? `Ferramenta atual: ${info.label} — toque pra trocar` : 'Nenhuma ferramenta ativa — toque pra escolher uma';
+      /* [366ª] só reescreve se mudou (antes: o ícone era recriado várias vezes por segundo — "reconstruindo a tela a todo momento") */
+      const ic366 = info ? info.icon : '👁️', ti366 = info ? `Ferramenta atual: ${info.label} — toque pra trocar` : 'Nenhuma ferramenta ativa — toque pra escolher uma';
+      if (toolBtn._ic366 !== ic366) { toolBtn._ic366 = ic366; toolBtn.innerHTML = ic366; }
+      if (toolBtn.title !== ti366 && toolBtn.getAttribute('data-titulo-orig') !== ti366) toolBtn.title = ti366;
     }
     root.querySelector('#tbm-history')?.classList.toggle('active', !!(typeof History !== 'undefined' && History._panelEl));
     root.querySelector('#map-cores')?.classList.toggle('active', !!this._coresPanelEl);
@@ -7168,8 +7230,8 @@ const MapView = {
     const root = document.getElementById('bottombar-mapa');
     if (!root) return;
     this._bottombarMapaEl = root;
-    this._displayUnit = this._displayUnit || 'centimetros_metros'; // só em memória — não precisa sobreviver a um recarregar da página (não foi pedido)
-    if (this._renderer) this._renderer.displayUnit = this._displayUnit; // ver Map2DRenderer._drawRulers (números da régua só em 'pixels')
+    this._displayUnit = this._displayUnit || (window.Rodape2D366 && Rodape2D366.unidadeSalva()) || 'centimetros_metros'; // só em memória — não precisa sobreviver a um recarregar da página (não foi pedido)
+    if (this._renderer) this._renderer.displayUnit = unidadeDaRegua366(this._displayUnit); // ver Map2DRenderer._drawRulers (números da régua só em 'pixels')
     this._bottombarMouseCss = null; // {x,y} em px CSS relativos ao canto superior-esquerdo do canvas — ver listener de pointermove abaixo
     this._bbmNavIndex = null; // índice atual na lista de elementos navegáveis — ver #bbm-nav-prev/next/_buildNavElementsList
     root.innerHTML = window.MapDynamicCards.mountBottombarMapa.call(this, ZOOM_STEPS_PCT);
@@ -7193,12 +7255,16 @@ const MapView = {
     this._bbmUnitDropdownEl = unitDropdown;
     unitDropdown.tabIndex = -1; // focável via .focus() mesmo não sendo um campo/botão
     const syncUnitBtn = () => {
-      unitBtn.textContent = `Unidade: ${DISPLAY_UNIT_LABELS[this._displayUnit]}`;
+      const R366 = window.Rodape2D366 && Rodape2D366.cfg(), completo = R366 && R366.unidadeTexto === 'completo';
+      const tx366 = completo ? `Unidade: ${DISPLAY_UNIT_LABELS[this._displayUnit]}` : (DISPLAY_UNIT_ABREV[this._displayUnit] || DISPLAY_UNIT_LABELS[this._displayUnit]);
+      if (unitBtn.textContent !== tx366) unitBtn.textContent = tx366;
+      unitBtn.title = 'Unidade: ' + DISPLAY_UNIT_LABELS[this._displayUnit] + ' — clique para alternar entre pixels, polegadas, centímetros/metros, só centímetros e só metros (a setinha abre a lista)';
       unitDropdown.querySelectorAll('.bbm-unit-dropdown-item').forEach((it) => it.classList.toggle('active', it.dataset.unit === this._displayUnit));
     };
     const setUnit = (u) => {
       this._displayUnit = u;
-      if (this._renderer) this._renderer.displayUnit = this._displayUnit;
+      if (this._renderer) this._renderer.displayUnit = unidadeDaRegua366(this._displayUnit);
+      try { if (window.Rodape2D366) Rodape2D366.lembrarUnidade(u); } catch (e) { /* ignora */ }
       syncUnitBtn();
       this._updateBottombarMapa();
       // O campo de distância do "🧲 Snap na grade" (cabeçalho) mostra o
@@ -7212,6 +7278,7 @@ const MapView = {
     // outros botões da bottombar.
     unitDropdown.innerHTML = DISPLAY_UNITS.map((u) => `<button type="button" class="bbm-unit-dropdown-item" data-unit="${u}">${Utils.escapeHtml(DISPLAY_UNIT_LABELS[u])}</button>`).join('');
     syncUnitBtn();
+    this._syncUnitBtn366 = syncUnitBtn;
     unitBtn.onclick = () => {
       const i = DISPLAY_UNITS.indexOf(this._displayUnit);
       setUnit(DISPLAY_UNITS[(i + 1) % DISPLAY_UNITS.length]);
@@ -7360,8 +7427,12 @@ const MapView = {
       if (this._bbmZoomEditing || !this._renderer) return;
       this._bbmZoomEditing = true;
       const dpr = this._renderer.dpr || 1;
-      const curPct = Math.round(viewZoomToPct(this._renderer.view.zoom, dpr));
-      zoomValueEl.innerHTML = `<input type="number" step="1" inputmode="numeric" id="bbm-zoom-input" value="${curPct}">`;
+      /* [366ª] "ao clicar no zoom (na parte da porcentagem), o valor aparece. Atualmente, ele acaba dando snap para um valor inteiro, mesmo sem
+         alterá-lo. Apenas por clicar e não alterar o valor, o valor deve se manter como estava." — o campo mostra o MESMO número do rodapé
+         (com as casas decimais dele) e, se a pessoa não mudar nada, o zoom fica exatamente como estava; um valor digitado não é mais arredondado. */
+      const pct0 = viewZoomToPct(this._renderer.view.zoom, dpr), dig0 = pct0 < 0.1 ? 3 : (pct0 < 1 ? 2 : (pct0 < 10 ? 1 : 0));
+      const curPct = dig0 ? pct0.toFixed(dig0) : String(Math.round(pct0));
+      zoomValueEl.innerHTML = `<input type="number" step="any" inputmode="decimal" id="bbm-zoom-input" value="${curPct}">`;
       const inp = zoomValueEl.querySelector('#bbm-zoom-input');
       inp.focus();
       inp.select();
@@ -7370,8 +7441,8 @@ const MapView = {
         // "números com vírgula são convertidos em inteiro" — parseFloat já
         // entende ponto; troca vírgula por ponto primeiro pra aceitar os
         // dois, depois Math.round garante inteiro mesmo com decimais.
-        const raw = parseFloat(String(inp.value).replace(',', '.'));
-        if (!isNaN(raw)) this._setZoomToPercentValue(Math.round(raw));
+        const txt = String(inp.value).replace(',', '.').trim(), raw = parseFloat(txt);
+        if (!isNaN(raw) && txt !== curPct && Math.abs(raw - parseFloat(curPct)) > 1e-9) this._setZoomToPercentValue(raw);
         stopEditing();
       };
       inp.addEventListener('blur', commit, { once: true });
@@ -7838,7 +7909,9 @@ const MapView = {
       if (visited.has(w.id)) return;
       const chainIds = this._connectedWallIds(w.id, _idx);
       chainIds.forEach((id) => visited.add(id));
-      const chainWalls = chainIds.map((id) => _idx.byId.get(id)).filter(Boolean);
+      /* [378ª] a união e os vínculos de paredes trocam _connectedWallIds por outra que não preenche o índice: os botões ◀ ▶ do rodapé paravam com erro */
+      const porId = _idx.byId || (_idx.byId = new Map(walls.map((x) => [x.id, x])));
+      const chainWalls = chainIds.map((id) => porId.get(id)).filter(Boolean);
       if (!chainWalls.length) return;
       let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
       chainWalls.forEach((cw) => {
@@ -8356,6 +8429,8 @@ const MapView = {
    *  de tamanho nenhum — errado). Com TRUE_SCALE fixo, "pixels" vira só mais uma unidade de
    *  medida (como cm/m/pol), sempre a mesma pra um dado comprimento, não importa o zoom atual. */
   _formatWorldCoords(world) {
+    /* [366ª] eixos X e Z (o Y é a altura, como no 3D), rótulos "X:"/"Z:" e unidade nos números configuráveis — ver js/rodape-2d-366.js */
+    if (window.Rodape2D366) { try { return Rodape2D366.coords(this, world); } catch (e) { /* cai no de sempre */ } }
     if (this._displayUnit === 'pixels') {
       return `X: ${Math.round(world.x * TRUE_SCALE_CSS_PX_PER_METER)}px Y: ${Math.round(world.y * TRUE_SCALE_CSS_PX_PER_METER)}px`;
     }
@@ -8378,6 +8453,8 @@ const MapView = {
        antes sempre 2 casas, que arredondava as medidas ao centímetro). */
     let cCm = 2, cM = 2;
     try { const p = this._gridSnap && this._gridSnapMeters > 0 ? this._gridSnapMeters : 0, RD = window.Mapa2DRodapeDelta; if (p > 0 && RD && RD.casas) { cCm = Math.max(2, Math.min(4, RD.casas(p * 100))); cM = Math.max(2, Math.min(6, RD.casas(p))); } } catch (e) { /* ignora */ }
+    if (this._displayUnit === 'centimetros') return `${(m * 100).toFixed(cCm)}cm`;   /* [366ª] só cm */
+    if (this._displayUnit === 'metros') return `${m.toFixed(Math.max(cM, 4))}m`;      /* [366ª] só m (4 casas = 0,1 mm, a mesma resolução dos cm) */
     return Math.abs(m) < 1 ? `${(m * 100).toFixed(cCm)}cm` : `${m.toFixed(cM)}m`;
   },
 
@@ -8391,7 +8468,7 @@ const MapView = {
     const v = Math.round(Math.abs(m) * 1e6) / 1e6, passo = this._passoMedida2D ? this._passoMedida2D() : 0;   /* [288ª] 1e6 */
     const casas = (x, max) => { for (let d = 0; d <= max; d++) { const k = Math.pow(10, d); if (Math.abs(Math.round(x * k) - x * k) < 1e-6) return d; } return max; };
     const fmt = (x, d) => { let t = (Math.round(x * Math.pow(10, d)) / Math.pow(10, d)).toFixed(d); if (d > 0) t = t.replace(/\.?0+$/, ''); return t.replace('.', ','); };
-    if (v < 1) { const d0 = passo > 0 ? Math.min(4, casas(passo * 100, 4)) : 1; return fmt(v * 100, Math.max(d0, casas(v * 100, 2))) + ' cm'; }   /* [288ª] até 0,0001 cm, como a Medida */
+    if ((v < 1 && this._displayUnit !== 'metros') || this._displayUnit === 'centimetros') { const d0 = passo > 0 ? Math.min(4, casas(passo * 100, 4)) : 1; return fmt(v * 100, Math.max(d0, casas(v * 100, 2))) + ' cm'; }   /* [288ª] até 0,0001 cm, como a Medida */
     const d0 = passo > 0 ? Math.max(2, Math.min(6, casas(passo, 6))) : 2; return fmt(v, Math.max(d0, casas(v, 4))) + ' m';
   },
   _formatLength(meters) {
@@ -8534,7 +8611,7 @@ const MapView = {
     // ULTRALOW, ver ZOOM_STEPS_PCT_ULTRALOW, ficariam todos "0.00%" só com 2 casas), 2 casas
     // abaixo de 1%, 1 casa abaixo de 10%, inteiro daí pra cima.
     const zoomDigits = zoomPercent < 0.1 ? 3 : (zoomPercent < 1 ? 2 : (zoomPercent < 10 ? 1 : 0));
-    if (zoomValueEl && !this._bbmZoomEditing) zoomValueEl.textContent = `${zoomDigits ? zoomPercent.toFixed(zoomDigits) : Math.round(zoomPercent)}%`;
+    if (zoomValueEl && !this._bbmZoomEditing) { const zt366 = `${zoomDigits ? zoomPercent.toFixed(zoomDigits) : Math.round(zoomPercent)}%`; if (zoomValueEl.textContent !== zt366) zoomValueEl.textContent = zt366; }
     this._syncZoomSliderPosition();
 
     // ATUALIZADO (06/09/2026), pedido verbatim: "há um contador de itens,
@@ -8557,9 +8634,9 @@ const MapView = {
     // Mapa, 3D e aparelho", ver settings.js) — esta função já roda a cada
     // quadro/movimento do mouse, então o botão nunca fica "dessincronizado"
     // por muito tempo.
-    if (typeof Perf !== 'undefined') root.querySelector('#bbm-hud-btn')?.classList.toggle('active', Perf.enabled);
+    if (typeof Perf !== 'undefined') document.getElementById('bbm-hud-btn')?.classList.toggle('active', Perf.enabled);
     // [01/10/2026] NOVO — "O botão '🐞' de depuração, no rodapé da grade do mapa 2D, deve receber o mesmo destaque visual (azul) dos outros botões dali, quando estiver ativo." CAUSA RAIZ: o único botão do rodapé sem o toggle da classe 'active' era o 🐞 (🧊/📊 vizinhos já faziam); agora reflete `_debugWindowEl` (aberta = azul).
-    root.querySelector('#bbm-debug-btn')?.classList.toggle('active', !!this._debugWindowEl);
+    document.getElementById('bbm-debug-btn')?.classList.toggle('active', !!this._debugWindowEl);
     // NOVO (07/09/2026) — mesmo raciocínio do #bbm-hud-btn logo acima:
     // mantém `#bbm-minimap3d-btn` sincronizado mesmo quando a miniatura é
     // ligada/desligada por FORA daqui (ex.: checkbox #mc-miniatura3d em
@@ -8568,7 +8645,7 @@ const MapView = {
     // `!!this._minimapEngine` reflete o estado de MONTAGEM de verdade (não
     // só a config) — nunca fica "ligado" visualmente se a miniatura
     // quebrou/foi desmontada por erro.
-    root.querySelector('#bbm-minimap3d-btn')?.classList.toggle('active', !!this._minimapEngine);
+    document.getElementById('bbm-minimap3d-btn')?.classList.toggle('active', !!this._minimapEngine);
 
     // Ícone do botão "ir pra 100%" — dois estados (pedido do usuário): um
     // ícone quando o zoom JÁ ESTÁ em 100% (a imagem "cabe"/corresponde ao
@@ -8606,9 +8683,9 @@ const MapView = {
         const sx = this._bottombarMouseCss.x * (canvas.width / rect.width);
         const sy = this._bottombarMouseCss.y * (canvas.height / rect.height);
         const world = this._renderer.screenToWorld(sx, sy);
-        coordEl.textContent = this._formatWorldCoords(world);
+        const tc366 = this._formatWorldCoords(world); if (coordEl.textContent !== tc366) coordEl.textContent = tc366;
       } else {
-        coordEl.textContent = 'X: — Y: —';
+        const tv366 = this._coordsVazio366 ? this._coordsVazio366() : 'X: — Y: —'; if (coordEl.textContent !== tv366) coordEl.textContent = tv366;
       }
     }
 
@@ -8707,6 +8784,8 @@ const MapView = {
     if (editando) return; // deixa recortar/copiar/colar/apagar NATIVO do campo de texto funcionar
     if (e.ctrlKey || e.metaKey) {
       const k = e.key.toLowerCase();
+      /* [362ª] texto selecionado na página (configurações 2D, janelas, documentação): Ctrl+C/Ctrl+X são do navegador — copia o texto */
+      if (k === 'c' || k === 'x') { try { const sel = window.getSelection && window.getSelection(); if (sel && !sel.isCollapsed && String(sel).trim()) return; } catch (er) { /* ignora */ } }
       if (k === 'x') { e.preventDefault(); this._clipboardCutOrCopy('cut'); }
       else if (k === 'c') { e.preventDefault(); this._clipboardCutOrCopy('copy'); }
       else if (k === 'v') {   /* [214ª] colar do PRÓPRIO app (sem ler a área de transferência do navegador = sem pedido de permissão); com o
@@ -9279,7 +9358,7 @@ const MapView = {
     /* bordas e centros dos vizinhos (mesmo andar, camada visível, perto) */
     const ax = [], ay = [], lim = 12;
     (this._map.objects || []).forEach((q) => {
-      if (q === o || q.id === o.id || (o.grupoId && q.grupoId === o.grupoId) || !this._layerVisibleObj(q) || (q.piso || 0) !== (o.piso || 0)) return;
+      if (q === o || q.id === o.id || (o.grupoId && q.grupoId === o.grupoId) || !this._layerVisibleObj(q) || !(window.Mapping && Mapping.mesmoAndar ? Mapping.mesmoAndar(q, o) : (q.piso || 0) === (o.piso || 0))) return;
       if (Math.abs(q.x - cx) > lim || Math.abs(q.y - cy) > lim) return;
       const qa = +q.angulo || 0, qw = q.raio ? q.raio * 2 : (+q.largura || 0.5), qd = q.raio ? q.raio * 2 : (+q.profundidade || +q.largura || 0.5);
       const qhx = Math.abs(qw / 2 * Math.cos(qa)) + Math.abs(qd / 2 * Math.sin(qa)), qhy = Math.abs(qw / 2 * Math.sin(qa)) + Math.abs(qd / 2 * Math.cos(qa));
@@ -10043,7 +10122,10 @@ const MapView = {
         this._closeToolPicker();
       };
     });
-    this._toolPickerOutsideHandler = (e) => { if (!pop.contains(e.target) && e.target !== anchorBtn) this._closeToolPicker(); };
+    /* [376ª] "deve fazer a janela ficar acima das outras. Atualmente, acaba aparecendo atrás da janela 'Ferramentas'": o CSS fixava z-index 50 e as
+       janelas do mapa começam em 961. Entra na faixa das janelas altas e sobe acima de todas; o ícone dentro do botão conta como o botão. */
+    pop.style.zIndex = '1001'; try { if (window.Janelas351) Janelas351.porCima(pop); } catch (e) { /* ignora */ }
+    this._toolPickerOutsideHandler = (e) => { if (!pop.contains(e.target) && !anchorBtn.contains(e.target)) this._closeToolPicker(); };
     setTimeout(() => document.addEventListener('pointerdown', this._toolPickerOutsideHandler), 0);
     this._toolPickerEl = pop;
   },
@@ -10222,6 +10304,7 @@ const MapView = {
         step: 'any', min: 0.0004,
       };
     }
+    if (this._displayUnit === 'metros') return { suffix: 'm', toDisplay: (m) => +m.toFixed(6), toMeters: (v) => v, step: 'any', min: 0.00001 };   /* [366ª] só metros */
     // 'centimetros_metros' (padrão) — o valor é digitado em CENTÍMETROS
     // (mesma unidade da subgrade de pontos, 10cm — ver _drawWorldGrid),
     // mais intuitivo que metros pra distâncias pequenas de encaixe.
@@ -10421,7 +10504,7 @@ const MapView = {
     const c = this._renderer && this._renderer.canvas; if (!c || !c.isConnected) return true;
     const r = c.getBoundingClientRect();
     const dentro = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom
-      && !(e.target && e.target.closest && e.target.closest('.map-panel, .modal-backdrop, .modal-sheet'));
+      && !(e.target && e.target.closest && e.target.closest('.map-panel, .map-obj-picker-panel, .modal-backdrop, .modal-sheet, #map-toolsidebar, [data-janela374], .history-widget, #notif361, .carimbo374, [id^="tbm-row"], .tbm-cab, #classic-shell > header, #classic-shell > nav'));   /* [374ª E] janelas e barras por cima do mapa não contam como "sobre o mapa" */
     if (!dentro) { if (this._ptrSobre2D) { this._ptrSobre2D = false; return true; } return false; }
     this._ptrSobre2D = true; return true;
   },
@@ -10439,7 +10522,9 @@ const MapView = {
       // consumindo CPU/bateria à toa (invisível, mas rodando) e, se uma
       // tecla de mover o personagem estivesse presa, ele continuaria
       // andando "no escuro" enquanto Organizar estivesse aberto.
-      if (this._organizeIsOpen()) { requestAnimationFrame(step); return; }
+      if (this._organizeIsOpen()) { if (window.Repouso378) Repouso378.quadroPreguicoso(step, 150, true); else requestAnimationFrame(step); return; }
+      /* [369ª lote 1] mapa 2D escondido atrás de uma tela cheia (Configurações, Apresentação, Interagir, Ver em 3D): não desenha */
+      if (window.Cobertura369 && Cobertura369.ligado() && this._renderer && this._renderer.canvas && Cobertura369.coberto(this._renderer.canvas)) { this._redrawDirty = true; if (window.Repouso378) Repouso378.quadroPreguicoso(step, 150, true); else requestAnimationFrame(step); return; }   /* [378ª] coberto: confere ~6× por segundo, não 60 */
       try { this._sincronizarPaineisAbertos(); } catch (err) { /* ignora */ }   /* [216ª] cenário → janela de propriedades, sempre */
       if (this._renderer) { const oc = this._outrasCamadasCfg, v = oc && oc.ativo ? Math.max(0, Math.min(1, oc.valor)) : null; if (this._renderer.camadaAtivaId !== this._activeLayerId || this._renderer.outrasCamadasOpacidade !== v) { this._renderer.camadaAtivaId = this._activeLayerId; this._renderer.outrasCamadasOpacidade = v; this._redrawDirty = true; } }   /* [216ª] opacidade das outras camadas */
       // Personagem 2D (ver _updatePersonagem2D) — dt em segundos, limitado a
@@ -10481,7 +10566,10 @@ const MapView = {
       // 'relogio'`) — mesmo motivo do tracejado de seleção acima: sem isto,
       // os ponteiros "congelariam" no modo "Sob demanda" (só andariam a cada
       // interação, em vez de mostrar a hora de verdade continuamente).
-      const relogiosVisiveis = window.Mapa2DDesempenho ? Mapa2DDesempenho.relogios(this) : (this._map?.objects || []).filter((o) => o.tipo === 'relogio' && this._layerVisible(o.layerId));   /* [260ª] cache de 1 s (antes varria todos os objetos a cada rAF) */
+      const relogiosVisiveis0 = window.Mapa2DDesempenho ? Mapa2DDesempenho.relogios(this) : (this._map?.objects || []).filter((o) => o.tipo === 'relogio' && this._layerVisible(o.layerId));   /* [260ª] cache de 1 s (antes varria todos os objetos a cada rAF) */
+      /* [368ª] Configurações 2D › ⚡ Desempenho do 2D › "Objetos animados" desligado: relógios não andam sozinhos no 2D (mostram a hora
+       *  do último quadro desenhado) — o mapa só redesenha quando algo muda de verdade. */
+      const relogiosVisiveis = (window.MapConfig && MapConfig._cache && MapConfig._cache.desempenho2DObjetosAnimados === false) ? [] : relogiosVisiveis0;
       const hasVisibleClock = !!relogiosVisiveis.length;
       /* [217ª] 2D POR DEMANDA — pedido verbatim: "Faça a atualização no mapa 2D ser por demanda, para o caso de ter muitos itens.
        *  Renderiza tudo naquele nível de zoom e, depois, só quando houver alguma alteração [...] Apenas os objetos que imprimem
@@ -10526,7 +10614,10 @@ const MapView = {
       let relogioMudou = false;
       if (hasVisibleClock) {
         const hM = window.RelogioMundo?.getHoraAtual?.(), d = new Date(); let chave = '';
-        for (const o of relogiosVisiveis) chave += (Number.isFinite(o.horaPonteiro) ? o.horaPonteiro : (hM?.horas ?? d.getHours())) + ':' + (Number.isFinite(o.minutoPonteiro) ? o.minutoPonteiro : (hM?.minutos ?? d.getMinutes())) + ':' + (Number.isFinite(o.segundoPonteiro) ? o.segundoPonteiro : (hM?.segundos ?? d.getSeconds())) + '|';
+        /* [368ª] "um objeto que aplica atualização (como o relógio), se estiver olhando de muito longe, não influenciará" — relógio fora da
+         *  tela ou com menos de 6 px na tela não pede quadro novo (os ponteiros nem seriam vistos). */
+        const Rr = this._renderer, Rv = Rr && Rr._rectVisivel2D ? Rr._rectVisivel2D() : null, zz = Rr ? Rr.view.zoom : 1;
+        for (const o of relogiosVisiveis) if ((Math.max(+o.largura || 0.3, +o.profundidade || 0.3) * zz >= 6) && (!Rv || Rr._naTela2D(o, Rv))) chave += (Number.isFinite(o.horaPonteiro) ? o.horaPonteiro : (hM?.horas ?? d.getHours())) + ':' + (Number.isFinite(o.minutoPonteiro) ? o.minutoPonteiro : (hM?.minutos ?? d.getMinutes())) + ':' + (Number.isFinite(o.segundoPonteiro) ? o.segundoPonteiro : (hM?.segundos ?? d.getSeconds())) + '|';
         if (chave !== this._relogio2DChave) { this._relogio2DChave = chave; relogioMudou = true; }
       }
       const formigas = hasSelectionAnts && _nowT - (this._formigasT || 0) > 33;
@@ -10538,7 +10629,12 @@ const MapView = {
       const vistaMudou = assinaturaVista !== this._vista2DAssinatura || this._map !== this._mapa2DDesenhado;
       const tweens = !!(window.TWEEN && typeof window.TWEEN.getAll === 'function' && window.TWEEN.getAll().length);
       const animando = formigas || relogioMudou || vistaMudou || tweens || !!this._medidaVertexCarry || !!this._medidaVertexHover;
-      if (this._redrawModoSobDemanda && !this._redrawDirty && !animando) {
+      /* [368ª] canvas escondido (outra tela por cima, aba Caixa/Buscar...): não desenha nada — antes o relógio redesenhava o mapa
+       *  inteiro 1×/s mesmo invisível. _redrawDirty fica como está e o quadro sai quando o mapa voltar a aparecer. */
+      if (cv && (!cv.clientWidth || !cv.clientHeight || document.hidden)) { requestAnimationFrame(step); return; }
+      const soHover368 = this._redrawModoSobDemanda && !!this._redrawHover368 && !this._redrawDirty && !animando;
+      if (this._verif374 && !this._redrawDirty) { this._verif374 = false; try { const sg = this._assin374(); if (sg !== this._assin374Ult) this._redrawDirty = true; } catch (_) { this._redrawDirty = true; } }   /* [374ª E] */
+      if (this._redrawModoSobDemanda && !this._redrawDirty && !animando && !this._redrawHover368) {
         // NOVO (07/09/2026) — a chamada a `_updateMinimap3D()` que existia
         // aqui (pedido antigo: "a miniatura do 3D ainda está com a tela
         // preta" no modo "sob demanda") foi REMOVIDA: a miniatura agora tem
@@ -10546,11 +10642,13 @@ const MapView = {
         // (ver `_startMinimap3DLoop`, chamado por `_mountMinimap3D`), que já
         // cobre este caso (e também o caso de `_loop()` nem estar rodando,
         // fora do Mapa — ver comentário grande em `_ensureMinimap3DPanel`).
-        requestAnimationFrame(step);
+        /* [378ª] nada mudou e ninguém mexe há 1,5 s: a próxima conferência é no próximo gesto ou em 120 ms (antes 60× por segundo, sem fim) */
+        if (window.Repouso378) Repouso378.quadroPreguicoso(step, 120); else requestAnimationFrame(step);
         return;
       }
-      this._motivoQuadro2D = this._redrawDirty ? 'alteração' : (formigas ? 'seleção' : relogioMudou ? 'relógio' : vistaMudou ? 'vista' : tweens ? 'tween' : 'medida');   /* [217ª] diagnóstico */
-      this._redrawDirty = false;
+      this._redrawHover368 = false;
+      this._motivoQuadro2D = soHover368 ? 'hover' : this._redrawDirty ? 'alteração' : (formigas ? 'seleção' : relogioMudou ? 'relógio' : vistaMudou ? 'vista' : tweens ? 'tween' : 'medida');   /* [217ª] diagnóstico */
+      this._redrawDirty = false; this._verif374 = false; try { this._assin374Ult = this._assin374 ? this._assin374() : ''; } catch (_) { /* ignora */ }
       this._vista2DAssinatura = assinaturaVista; this._mapa2DDesenhado = this._map;   /* [217ª] */
       this._quadros2DDesenhados = (this._quadros2DDesenhados || 0) + 1;   /* [217ª] contador (testes/diagnóstico) */
       try { window.PisoCustomEdit?.syncBar(); } catch (_) { /* a barra nunca derruba o quadro */ }
@@ -10992,7 +11090,7 @@ const MapView = {
         placementSnapGhost = { x: p.x, y: p.y, tipo };
       }
       this._ortoPreparar();   // [122ª] modo 'câmera ortográfica'
-      this._renderer.render({ drawingPoints: this._drawingPoints, ghost, snapPreview, objectGhost, toolSelection, rectSelect, selectionRegions, lassoPreview, ellipsePreview, pencilPreview, railingPreview, ctPreview, gcVerticeHover, curvePreview, curveEdit, curveHover, formaResizeHandles, formaDraft, textHandles, textCreateDraft, groupGizmo, paredeGhost, paredeSquareGhost, paredeJoin, placementSnapGhost, doorWindowGhost: this._doorWindowGhost, fotoOrbGhost: this._fotoOrbGhost, personagem2D: (this._navMode || (window.GrapplingHookEngine && (GrapplingHookEngine.v2d || GrapplingHookEngine.ultimo2D))) ? this._personagem2D : null /* [284ª] depois de um gancho no Modo Desenho, o personagem aparece onde pousou */, hoverEl: this._hoverEl, cursorScreen, selectionBoundsWorld });
+      this._renderer.render({ drawingPoints: this._drawingPoints, ghost, snapPreview, objectGhost, toolSelection, rectSelect, selectionRegions, lassoPreview, ellipsePreview, pencilPreview, railingPreview, ctPreview, gcVerticeHover, curvePreview, curveEdit, curveHover, formaResizeHandles, formaDraft, textHandles, textCreateDraft, groupGizmo, paredeGhost, paredeSquareGhost, paredeJoin, placementSnapGhost, doorWindowGhost: this._doorWindowGhost, fotoOrbGhost: this._fotoOrbGhost, personagem2D: (this._navMode || (window.GrapplingHookEngine && (GrapplingHookEngine.v2d || GrapplingHookEngine.ultimo2D))) ? this._personagem2D : null /* [284ª] depois de um gancho no Modo Desenho, o personagem aparece onde pousou */, hoverEl: this._hoverEl, cursorScreen, selectionBoundsWorld, __soHover368: soHover368 });
       // NOVO (03/09/2026) — "Régua"/"Traço guia" da bandeja lateral (ver
       // _onMedida2DClique/_onTraco2DClique): desenhados numa passada PRÓPRIA,
       // por cima do quadro que Map2DRenderer.render acabou de terminar (o
@@ -11194,7 +11292,7 @@ const MapView = {
     const m2 = this._map, m3 = v._map, eng = v._engine;
     const clone = (x) => JSON.parse(JSON.stringify(x));
     const copiar = (o3, o2) => { Object.keys(o3).forEach((k) => { if (!(k in o2)) delete o3[k]; }); Object.assign(o3, clone(o2)); };
-    const noMotor = (o3) => ['objects', 'portas', 'janelas'].some((k) => (eng.mapData?.[k] || []).includes(o3));
+    let doMotor378 = null; const noMotor = (o3) => { if (!doMotor378) { doMotor378 = new Set(); ['objects', 'portas', 'janelas'].forEach((k) => (eng.mapData?.[k] || []).forEach((o) => doMotor378.add(o))); } return doMotor378.has(o3); };   // [378ª] era .includes() por peça: 7 mil × 7 mil comparações a cada gravação
     // [01/10/2026] CORRIGIDO (44ª rodada) — "A atualização em tempo real está funcionando do 3D para o 2D (3D->2D). Porém, não está funcionando do 2D para o 3D (2D->3D). É só para atualizar a posição
     // do objeto no 3D. Está sendo considerado como malha estática, no 3D? [...] Verifique qual o impedimento que está acontecendo na engine 3D." CAUSA RAIZ (reproduzida num Chromium com o Workspace
     // montado): DB.getMap devolve cloneRec = cópia RASA, então MapView._map.objects e View3D._map.objects são O MESMO ARRAY com os MESMOS objetos. Mover no 2D já mexe no objeto que o 3D usa; a
@@ -11204,6 +11302,10 @@ const MapView = {
     this._sync3DMovidos = this._sync3DMovidos || new Set();
     const sujos = [];
     let completo = false;
+    /* [378ª] "tornar fluido (sem travadinhas) a experiência" — CAUSA de uma travada longa e repetida em mapa com camada/andar oculto: a peça que não está
+       na cena porque está OCULTA contava como "falta no 3D" e a cena INTEIRA era refeita a cada gravação do mapa — inclusive as gravações silenciosas da
+       simulação e do relógio do cenário (até a cada 30 s): 20 a 40 s de cena remontando. Agora só refaz se a peça que falta deveria estar visível. */
+    const fora378 = [];
     const aplicar = (o3, o2) => {
       if (o3 !== o2) copiar(o3, o2);
       // [47ª rodada] Digitando o texto da folha: só reconstrói a malha quando a digitação parar por 3 s (ver ObjectPanelCard/_segurarSync3DTexto).
@@ -11211,9 +11313,13 @@ const MapView = {
       // [01/10/2026] 43ª rodada — elevação dinâmica: ao mudar de posição, o 2D recalcula o apoio (ver Mapping.recalcularElevacao) e o 3D sobe/desce junto. Posição "antes" = linha de base do motor.
       const base = eng._liveBase && eng._liveBase.get(o3);
       if (base && (o3.x !== base.x || o3.y !== base.y) && window.Mapping && Mapping.recalcularElevacao) { try { Mapping.recalcularElevacao(m2, o3); } catch (e) { /* ignora */ } }
+      /* [378ª] peça que o carregamento por distância ainda não montou (ou descarregou por estar longe): não há malha para acertar — ela entra na
+         cena já com os dados atuais. Sem isto, UMA gravação do mapa agendava milhares de "refazer esta peça" (cada um passa por uns 12 módulos
+         que percorrem os nós de topo da cena): 7 s de CPU logo depois de gravar, medido num mapa de 7 mil peças. */
+      try { if (window.SceneStreamer && SceneStreamer.naFila && SceneStreamer.naFila(eng, o3) && !eng._ss.marcadosFeitos.has(o3.id)) { eng._ss.chk = null; return; } } catch (e) { /* ignora */ }
       const r = noMotor(o3) ? eng.syncObjectLive(o3) : false;
       if (r === 'moved') this._sync3DMovidos.add(o3);
-      else if (r === false) { if (noMotor(o3)) sujos.push(o3); else completo = true; }
+      else if (r === false) { if (noMotor(o3)) sujos.push(o3); else fora378.push(o3); }
     };
     if (objs) {
       const idx = new Map((m3.objects || []).map((o) => [o.id, o]));
@@ -11255,6 +11361,7 @@ const MapView = {
       if (this._sync3DWallsJson === undefined) this._sync3DWallsJson = wj;
       if (!rapido && wj !== this._sync3DWallsJson) { this._sync3DWallsJson = wj; if (m3.walls !== m2.walls) m3.walls = m2.walls; completo = true; }
     }
+    if (!completo && fora378.length && (objs || rapido)) { try { const vis = Mapping.filterByPiso(Mapping.filterByLayerVisibility(m3), v._pisoFiltro3D), S = new Set([].concat(vis.objects || [], vis.portas || [], vis.janelas || [])); completo = fora378.some((o) => S.has(o)); } catch (e) { completo = true; } }   /* sem objs/rapido, a comparação da lista visível com a da cena (acima) já decidiu */
     if (completo) { this._sync3DMovidos.clear(); try { v._rebuildScene({ liveSync: true }); } catch (e) { console.warn('[MapView] sync 3D (reconstrução completa):', e); } return; }
     // acerto final (só fora do arraste): objetos que só foram deslocados ganham a reconstrução de verdade da malha (selos, luzes, pools de instâncias).
     if (!rapido && !objs && this._sync3DMovidos.size) { this._sync3DMovidos.forEach((o3) => sujos.push(o3)); this._sync3DMovidos.clear(); }
@@ -12570,7 +12677,7 @@ const MapView = {
     const objs = (this._map.objects || []).filter((o) => ids.includes(o.id));
     const fus = [...new Set(objs.map((o) => o.fusaoId).filter(Boolean))];
     let h = '';
-    if (objs.length >= 2 && !(fus.length === 1 && objs.every((o) => o.fusaoId === fus[0]) && FusaoObjetos.fusaoDe(this._map, objs[0].id)?.membros.length === objs.length)) h += `<button class="icon-btn" id="toolctx-fundir" title="Funde os ${objs.length} objetos selecionados numa malha só no Ver em 3D: peças do mesmo material viram uma única draw call (renderização mais leve). Os objetos continuam existindo (2D, propriedades); dá para desfundir depois. — [350ª] Diferença para o 🔥 Assar: Fundir junta SÓ os objetos escolhidos, sempre num objeto só (clicar seleciona a fusão inteira, não dá para arrastar no 3D); Assar junta por material e por célula/setor muitas peças de uma vez (até o mapa todo, automático), e cada peça continua clicável e editável sozinha.">🧩 Fundir (${objs.length})</button>`;
+    if (objs.length >= 2 && !(fus.length === 1 && objs.every((o) => o.fusaoId === fus[0]) && FusaoObjetos.fusaoDe(this._map, objs[0].id)?.membros.length === objs.length)) h += `<button class="icon-btn" id="toolctx-fundir" title="Funde os ${objs.length} objetos selecionados numa malha só no Ver em 3D: peças do mesmo material viram uma única draw call (renderização mais leve). Os objetos continuam existindo (2D, propriedades); dá para desfundir depois. — Diferença para o 🔥 Assar: Fundir junta SÓ os objetos escolhidos, sempre num objeto só (clicar seleciona a fusão inteira, não dá para arrastar no 3D); Assar junta por material e por célula/setor muitas peças de uma vez (até o mapa todo, automático), e cada peça continua clicável e editável sozinha.">🧩 Fundir (${objs.length})</button>`;
     if (fus.length) h += `<button class="icon-btn" id="toolctx-desfundir" title="Separa de novo os objetos da${fus.length > 1 ? 's ' + fus.length + ' fusões' : ' fusão'} selecionada${fus.length > 1 ? 's' : ''} (cada um volta a ser uma malha própria no 3D)">✂️ Desfundir</button>`;
     return h;
   },
@@ -21571,7 +21678,7 @@ const MapView = {
         <label class="map-panel-field" title="Altura da parede (do chão do andar até o topo)"><span>Altura (m)</span><input type="number" step="0.05" min="0.05" max="50" id="wall-alt" value="${Utils.fmtExato(+w.height || 2.6)}"></label>
         <label class="map-panel-field" title="Comprimento da parede: o ponto inicial fica onde está e o final anda na mesma direção (portas e janelas presas continuam no mesmo lugar ao longo dela)"><span>Comprimento (m)</span><input type="number" step="0.01" min="0.02" id="wall-comp" value="${Utils.fmtExato(+Math.hypot(w.x2 - w.x1, w.y2 - w.y1).toFixed(6))}"></label>
         <label class="map-panel-field" title="Flecha do arco em metros (0 = reta; positivo/negativo = curva para cada lado). Paredes com porta/janela ficam retas."><span>Curvatura (m)</span><input type="number" step="0.1" min="-20" max="20" id="wall-curva" value="${Utils.fmtExato((+w.curva || 0))}"></label>
-        <label class="map-panel-field" title="[287ª] Desligado (padrão): de vértice a vértice exato — uma parede de 2 m mede 2 m no 2D e no 3D. Ligado: cada ponta SOLTA (que não encosta em outra parede) ganha o resto da caixa, meia espessura além do vértice (o vértice fica no centro do quadrado da ponta). As pontas que se ligam a outra parede seguem a junção das Configurações 2D (sem tratamento, chanfro, poste, arredondada, bico exato)."><span>Ponta solta com a caixa inteira</span><input type="checkbox" id="wall-pontascaixa"${w.pontasCaixa ? ' checked' : ''}></label>
+        <label class="map-panel-field" title="Desligado (padrão): de vértice a vértice exato — uma parede de 2 m mede 2 m no 2D e no 3D. Ligado: cada ponta SOLTA (que não encosta em outra parede) ganha o resto da caixa, meia espessura além do vértice (o vértice fica no centro do quadrado da ponta). As pontas que se ligam a outra parede seguem a junção das Configurações 2D (sem tratamento, chanfro, poste, arredondada, bico exato)."><span>Ponta solta com a caixa inteira</span><input type="checkbox" id="wall-pontascaixa"${w.pontasCaixa ? ' checked' : ''}></label>
         ${this._paredePosicaoHtml284 ? this._paredePosicaoHtml284(w) : ''}${'' /* [284ª] seção Posição (X, Z, pontas, andar, Y global/local) */}
         ${window.Divisorias ? Divisorias.painelHtml(w) : ''}
         <div class="map-panel-section" id="wall-sec-mat"><div class="map-panel-section-title">🎨 Material e cor</div>
@@ -21694,7 +21801,7 @@ const MapView = {
       <label class="map-panel-field"><span>Ponta 1 — Z (m)</span><input type="number" step="any" id="md-y1" value="${fmt6(x.y1)}"></label>
       <label class="map-panel-field"><span>Ponta 2 — X (m)</span><input type="number" step="any" id="md-x2" value="${fmt6(x.x2)}"></label>
       <label class="map-panel-field"><span>Ponta 2 — Z (m)</span><input type="number" step="any" id="md-y2" value="${fmt6(x.y2)}"></label>
-      <!-- [217ª] NOVO — pedido verbatim: "A medida deve poder ter o campo 'Andar', também." Mesmo campo dos outros painéis (inteiro;
+      <!-- NOVO — pedido verbatim: "A medida deve poder ter o campo 'Andar', também." Mesmo campo dos outros painéis (inteiro;
            no "Ver em 3D" a medida sobe andar × altura do andar). A Camada fica logo abaixo dele, como em todo painel. -->
       <label class="map-panel-field" title="Número inteiro do andar (0 = térreo, 1 = primeiro andar, -1 = subsolo...). No 3D, a medida sobe andar × altura do andar (Y global = andar × altura do andar + Y local das pontas)."><span>Andar / piso</span><input type="number" step="1" id="md-piso" value="${x.piso || 0}"></label>
       ${this._camadaFieldHtml('md', x)}
@@ -21704,7 +21811,7 @@ const MapView = {
       <label class="map-panel-field" title="Comprimento da medida. Muda a 2ª ponta, mantendo a 1ª e a direção. A precisão digitada (ex.: 0,185) passa a ser a do rótulo."><span>Comprimento (m)</span><input type="number" step="any" min="0.0001" id="md-comp" value="${fmt6(comp(x))}"></label>
       ${this._secaoHtml('Aparência')}
       <label class="map-panel-field" style="flex-direction:row;gap:6px;align-items:center"><input type="checkbox" id="md-vis" style="width:auto"${x.visibility === false ? '' : ' checked'}><span>Visível</span></label>
-      <!-- [284ª] "Deve haver outras bandeiras, além da 'Medida estimada', por exemplo, 'Medida de referência' [...] A amarela, que é a padrão, é
+      <!-- "Deve haver outras bandeiras, além da 'Medida estimada', por exemplo, 'Medida de referência' [...] A amarela, que é a padrão, é
            para ser uma medida tirada em loco": x.bandeira = 'loco' (padrão, amarela) | 'estimada' (vermelha, ≈) | 'referencia' (lilás, ⌖). -->
       <label class="map-panel-field" title="Origem desta medida. Em loco (amarela, padrão): medida tirada no mundo real (trena/laser) e registrada na grade. Estimada (vermelha, ≈): não conferida — alguns centímetros de erro podem comprometer uma obra. Referência (lilás, ⌖): medida feita no app pela grade, usada como base para posicionar outras medidas."><span>🚩 Bandeira</span><select id="md-bandeira">${[['loco', '🟡 Medida em loco (tirada no mundo real)'], ['estimada', '🔴 Medida estimada (não conferida)'], ['referencia', '🟣 Medida de referência (feita na grade)']].map(([v, t]) => `<option value="${v}"${this._bandeiraMedida(x) === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
       <div id="md-bandeira-dica" style="font-size:11px;opacity:.75;margin:-4px 0 6px">${this._bandeiraMedida(x) === 'estimada' ? '≈ Confira com trena antes de usar em obra — veja por quê na 📘 Documentação.' : this._bandeiraMedida(x) === 'referencia' ? '⌖ Base para posicionar outras medidas na grade.' : 'Medida real, conferida no local.'}</div>
@@ -21864,11 +21971,11 @@ const MapView = {
             <label title="Folha sem maçaneta. Abrir levanta a trava do chão dela"><input type="checkbox" id="porta-f2" ${ab2 ? 'checked' : ''}> 🚪 ${nF2} aberta</label>
             ${temB ? `<label title="Vidro basculante da bandeira sobre a ${nF1.toLowerCase()}: gira no eixo horizontal do meio"><input type="checkbox" id="porta-basc0" ${+bs[0] > 1 ? 'checked' : ''}> 🪟 ${nB1} aberta</label>
             <label title="Vidro basculante da bandeira sobre a ${nF2.toLowerCase()}: gira no eixo horizontal do meio"><input type="checkbox" id="porta-basc1" ${+bs[1] > 1 ? 'checked' : ''}> 🪟 ${nB2} aberta</label>` : ''}
-            ${temB ? `<label title="[337ª] Onde fica o eixo em que os vidros da bandeira giram: no meio da altura (pivotante — a parte de cima entra e a de baixo sai) ou em cima (maxim-ar — a borda de baixo vai para fora)" style="display:flex;gap:6px;align-items:center">Eixo da bandeira <select id="porta-eixo337"><option value="meio"${d.eixoBandeira337 !== 'topo' ? ' selected' : ''}>No meio (pivotante)</option><option value="topo"${d.eixoBandeira337 === 'topo' ? ' selected' : ''}>Em cima (maxim-ar)</option></select></label>` : ''}
+            ${temB ? `<label title="Onde fica o eixo em que os vidros da bandeira giram: no meio da altura (pivotante — a parte de cima entra e a de baixo sai) ou em cima (maxim-ar — a borda de baixo vai para fora)" style="display:flex;gap:6px;align-items:center">Eixo da bandeira <select id="porta-eixo337"><option value="meio"${d.eixoBandeira337 !== 'topo' ? ' selected' : ''}>No meio (pivotante)</option><option value="topo"${d.eixoBandeira337 === 'topo' ? ' selected' : ''}>Em cima (maxim-ar)</option></select></label>` : ''}
             <label title="A ${nF2.toLowerCase()} acompanha a ${nF1.toLowerCase()} (abre e fecha junto)"><input type="checkbox" id="porta-ambas" ${d.ambasFolhas && d.anguloFolha2 == null ? 'checked' : ''}> ${nF2} abre junto com a ${iguais ? ladoP : 'maior'}</label>
           </div>`;
         })() : ''}
-        <!-- [217ª] seções Posição / Rotação / Forma — pedido verbatim: "Padronize a janela de propriedades dos objeto porta,
+        <!-- seções Posição / Rotação / Forma — pedido verbatim: "Padronize a janela de propriedades dos objeto porta,
              colocando em seções também: Posição, Rotação, Forma. Para que fique mais organizado." (mesmo visual da janela do objeto) -->
         ${this._secaoHtml('Posição')}
         ${presa
@@ -21892,7 +21999,7 @@ const MapView = {
         ${this._scriptFieldsetHtml('porta', d)}
         ${this._historicoFieldsetHtml('porta', d)}
         <div class="map-panel-actions">
-          <button class="btn secondary sm" id="porta-cor-reset">Cor padrão</button>
+          <button class="btn secondary sm" id="porta-cor-reset" data-semcor375="${d.colorRGB ? '' : 1}">Cor padrão</button>
           ${presa ? '<button class="btn secondary sm" id="porta-soltar">Soltar da parede</button>' : ''}
           ${attachCandidate ? '<button class="btn secondary sm" id="porta-unir" title="Junta esta porta solta à parede que está embaixo dela agora, sem mudar sua posição/ângulo na tela">🔗 Unir à parede</button>' : ''}
           <button class="btn danger sm" id="porta-excluir">🗑️ Excluir porta</button>
@@ -22115,7 +22222,7 @@ const MapView = {
              de 4m/3m pra 10m cada (ver comentário grande abaixo, no campo
              "Altura em relação ao chão — peitoril", sobre a distinção entre
              este limite — dimensão do vão — e o limite de instalação). -->
-        <!-- [217ª] mesmas seções da porta (Posição / Rotação / Forma), para as duas janelas ficarem padronizadas -->
+        <!-- mesmas seções da porta (Posição / Rotação / Forma), para as duas janelas ficarem padronizadas -->
         ${this._secaoHtml('Posição')}
         ${presa
           ? `${window.OrigemObj ? OrigemObj.htmlBotao(j) : ''}${'' /* [325ª] "Na janela de propriedades da porta, está faltando o botão para definir o 'Ponto do objeto que vale como a posição dele'. Todos os objetos devem ter este botão na janela de propriedades." */}
@@ -22148,7 +22255,7 @@ const MapView = {
         ${this._scriptFieldsetHtml('janela', j)}
         ${this._historicoFieldsetHtml('janela', j)}
         <div class="map-panel-actions">
-          <button class="btn secondary sm" id="janela-cor-reset">Cor padrão</button>
+          <button class="btn secondary sm" id="janela-cor-reset" data-semcor375="${j.colorRGB ? '' : 1}">Cor padrão</button>
           ${presa ? '<button class="btn secondary sm" id="janela-soltar">Soltar da parede</button>' : ''}
           ${attachCandidate ? '<button class="btn secondary sm" id="janela-unir" title="Junta esta janela solta à parede que está embaixo dela agora, sem mudar sua posição/ângulo na tela">🔗 Unir à parede</button>' : ''}
           <button class="btn danger sm" id="janela-excluir">🗑️ Excluir janela</button>
@@ -25056,12 +25163,15 @@ const MapView = {
     }
     const overlay = document.createElement('div');
     overlay.className = 'map2d-acessarmodelos-confinado';
+    overlay.innerHTML = '<div style="padding:22px;color:var(--text-dim);font-size:14px">🛠️ Abrindo os modelos…</div>';   /* [376ª] a tela aparece no clique; a lista entra em seguida */
     overlay.style.cssText = 'position:absolute; inset:0; z-index:80; background:#0a0d11; overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain;';
     // A rolagem tem de ficar SÓ com a lista: sem isto o zoom do mapa (roda do mouse no container) e
     // outros ouvintes de baixo capturavam o evento e a tela parecia travada.
     ['wheel', 'touchmove'].forEach((ev) => overlay.addEventListener(ev, (e) => e.stopPropagation(), { passive: true }));
     this._container.appendChild(overlay);
     this._acessarModelosOverlay = overlay;
+    await new Promise((r) => { let ok = false; const f = () => { if (!ok) { ok = true; r(); } }; requestAnimationFrame(() => setTimeout(f, 0)); setTimeout(f, 120); });
+    if (!overlay.isConnected) return;
     if (window.Modelos3DView?.mount) {
       await window.Modelos3DView.mount(overlay, { onClose: () => this._closeAcessarModelosConfinado() });
     }
@@ -25242,6 +25352,9 @@ const MapView = {
     // 'Compactar'." Antes o padrão era 'atual'; agora é 'compacto' (só vale pra quem ainda não escolheu nada).
     let buscaModo = await DB.getSetting('mapa2dObjPickerBuscaModo', 'compacto');
     if (buscaModo !== 'atual') buscaModo = 'compacto';
+    // [370ª] o tamanho salvo é lido ANTES de a janela entrar na página (antes era lido depois do appendChild: durante essa leitura do banco,
+    // ~0,2 s, a janela aparecia com o tamanho natural do conteúdo, 393×188, e só então pulava para 560×497)
+    const savedSize = await DB.getSetting('mapa2dObjPickerPanelSize', null);
     if (!this._container) return; // painel fechado enquanto esperava os awaits acima
     const panel = document.createElement('div');
     // [15/09/2026 UTC] NOVO — classe extra `.map-obj-picker-panel-resizable`
@@ -25256,8 +25369,7 @@ const MapView = {
     panel.className = 'map-obj-picker-panel map-obj-picker-panel-resizable';
     panel.innerHTML = window.MapPanelCards.objectPickerPanel();
     panel.querySelector('#map-obj-picker-organize').value = organizeMode;
-    this._container.querySelector('.map2d-wrap')?.appendChild(panel);
-    this._objectPickerEl = panel;
+    this._objectPickerEl = panel;   /* [370ª] entra na página só depois de ter o tamanho definitivo (ver abaixo) */
 
     // Posiciona no canto superior do canvas — antes media a barra
     // `.map2d-toolbar` (alternador Desenho/Navegação), que morava ali; ela
@@ -25267,8 +25379,6 @@ const MapView = {
     // Tamanho salvo (ver `onResizeEnd` abaixo) — sem nada salvo ainda,
     // aplica 300×360 de fábrica (largura suficiente pra grade não ficar
     // apertada com 1 coluna só).
-    const savedSize = await DB.getSetting('mapa2dObjPickerPanelSize', null);
-    if (!this._container || this._objectPickerEl !== panel) return; // painel já fechado/trocado enquanto esperava o await acima
     // [30/09/2026] NOVO (12ª rodada) — pedido verbatim: "No mapa 2D, se a largura da tela que estiver no
     // momento em que o botão 'Objetos' [...] for clicado for maior do que a altura, então, a janela de
     // 'Objetos' deve aparecer com a largura de 500px e altura 500px. Senão, deve aparecer com o tamanho que
@@ -25297,6 +25407,7 @@ const MapView = {
       panel.style.width = '300px';
       panel.style.height = '360px';
     }
+    this._container.querySelector('.map2d-wrap')?.appendChild(panel);   /* [370ª] já com a largura/altura definitivas no style */
     this._makePanelResizable(panel, {
       minWidth: 220, minHeight: 200, maxWidth: 560, maxHeight: 640,
       onResizeEnd: (w, h) => { DB.setSetting('mapa2dObjPickerPanelSize', { w, h }); this._objPickerMem = Object.assign({}, this._objPickerMem || {}, { w, h }); },
@@ -25674,7 +25785,7 @@ const MapView = {
       </button>
       ${key && window.CableTrayDraw?.trata?.(key) ? window.CableTrayDraw.cabecalhoHtml(key, 'toolctx-ct') : ''}
       ${this._modeloStampHtml(key)}
-      ${key === 'escada' && window.EscadaModelos ? `<label class="map2d-toolctx-info" style="display:inline-flex;gap:4px;align-items:center" title="Tipo da próxima escada colocada: medidas e degraus de fábrica (a escada já colocada muda o tipo nas propriedades dela).">Tipo <select id="toolctx-escada-modelo">${Object.keys(window.EscadaModelos.MODELOS).map((k) => `<option value="${k}"${k === window.EscadaModelos.atual ? ' selected' : ''} title="${Utils.escapeHtml(window.EscadaModelos.MODELOS[k].rotulo)}">${Utils.escapeHtml(window.EscadaModelos.MODELOS[k].rotulo)}</option>`).join('')}</select></label><label class="map2d-toolctx-info" style="display:inline-flex;gap:4px;align-items:center" title="[297ª] Bocel nas próximas escadas (placa de 2 cm na borda de cada pisada). Não muda as medidas do tipo."><input type="checkbox" id="toolctx-escada-bocel"${window.EscadaModelos.atualBocel ? ' checked' : ''}> Bocel</label>` : ''}
+      ${key === 'escada' && window.EscadaModelos ? `<label class="map2d-toolctx-info" style="display:inline-flex;gap:4px;align-items:center" title="Tipo da próxima escada colocada: medidas e degraus de fábrica (a escada já colocada muda o tipo nas propriedades dela).">Tipo <select id="toolctx-escada-modelo">${Object.keys(window.EscadaModelos.MODELOS).map((k) => `<option value="${k}"${k === window.EscadaModelos.atual ? ' selected' : ''} title="${Utils.escapeHtml(window.EscadaModelos.MODELOS[k].rotulo)}">${Utils.escapeHtml(window.EscadaModelos.MODELOS[k].rotulo)}</option>`).join('')}</select></label><label class="map2d-toolctx-info" style="display:inline-flex;gap:4px;align-items:center" title="Bocel nas próximas escadas (placa de 2 cm na borda de cada pisada). Não muda as medidas do tipo."><input type="checkbox" id="toolctx-escada-bocel"${window.EscadaModelos.atualBocel ? ' checked' : ''}> Bocel</label>` : ''}
       ${key && window.CableTrayDraw?.trata?.(key) ? '' : key === 'guarda-corpo' && window.RailingDraw
         ? window.RailingDraw.cabecalhoHtml(this._gcModo, 'toolctx-gc') + `<span class="map2d-toolctx-info" style="font-size:11px">${this._gcModo === 'livre' ? 'clique ponto a ponto · Enter, Esc ou duplo clique finalizam · Backspace desfaz' : 'estrutura pronta: clique na grade para colocar · ou ative a polilinha'}</span>`
         : `<span class="map2d-toolctx-info">${item ? 'clique/arraste na grade pra colocar mais um' : 'escolha um tipo na janela de Objetos'}</span>`}

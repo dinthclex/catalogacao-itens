@@ -211,6 +211,15 @@ const WindowManager = {
       this._windows.set(el, w);
     }
 
+    /* [375ª I] "clicar na barra de título dessa janela, ela acaba indo para trás em vez de ficar mais a frente" (Quadro 3D no computador).
+       CAUSA MEDIDA: a regra "botão que abre janela a traz para a frente" chamava este método, que numera a partir de 961 — a janela, que nasce
+       na faixa das janelas altas (≥ 1000, cuidada por Janelas351), DESCIA para 965, atrás do estudo (2147482009), e dali não subia mais
+       (Janelas351 só olha quem está em 1000 ou mais). Quem já vive na faixa alta agora sobe dentro da faixa alta e nunca é rebaixado. */
+    if (el.parentNode === document.body && window.Janelas351 && Janelas351.porCima) {
+      const zAtual = parseInt(getComputedStyle(el).zIndex, 10);
+      if (zAtual >= 1000) { Janelas351.porCima(el); w.active = true; if (this._topWindow === w) this._topWindow = null; try { this.garantirNaTela(el); } catch (e) { /* ignora */ } return parseInt(getComputedStyle(el).zIndex, 10) || zAtual; }
+    }
+
     // (1) devolve quem estava no topo (se for OUTRA janela) pra origem dela.
     if (this._topWindow && this._topWindow !== w && this._topWindow.el) {
       this._topWindow.el.style.zIndex = String(this._topWindow.baseZIndex);
@@ -224,6 +233,9 @@ const WindowManager = {
     el.style.zIndex = String(this._focusZ);
     w.active = true;
     this._topWindow = w;
+    /* [376ª] a conferência mede a janela (getComputedStyle + getBoundingClientRect); com a janela Objetos recém-aberta (~900 botões) isso obrigava o
+       navegador a refazer o leiaute dentro do clique. Na janela Objetos ela espera o quadro em que o leiaute já foi feito. */
+    if (el.querySelector && el.querySelector('#map-obj-picker-grid')) { requestAnimationFrame(() => setTimeout(() => { try { this.garantirNaTela(el); } catch (e) { /* ignora */ } }, 0)); return this._focusZ; }
     /* [236ª] Pedido: "às vezes algumas janelas não abrem mais (ex.: depois de trocar Workspace ↔ layout clássico); mesmo clicando no botão, a
        janela tem que aparecer e ficar mais à frente de todas". Além do z-index, garante que a janela focada esteja VISÍVEL: se ficou fora da
        tela (posição guardada de uma área maior, como uma divisão do Workspace) ela volta para dentro da janela do navegador. */

@@ -195,7 +195,7 @@
     el.querySelector('[data-a="voz"]').onchange = (e) => { st.voz = e.target.checked; if (!st.voz) try { speechSynthesis.cancel(); } catch (er) { /* ignora */ } };
     /* ── abas de texto ── */
     const txt = el.querySelector('[data-txt]');
-    const aba = (k) => { el.querySelectorAll('[data-aba]').forEach((b) => b.classList.toggle('on', b.dataset.aba === k)); txt.innerHTML = TXT[k] || ''; };
+    const aba = (k) => { el.querySelectorAll('[data-aba]').forEach((b) => b.classList.toggle('on', b.dataset.aba === k)); Estudo320.guardarAba(txt, k, () => { txt.innerHTML = TXT[k] || ''; }); };
     el.querySelectorAll('[data-aba]').forEach((b) => { b.onclick = () => aba(b.dataset.aba); });
     aba(o.aba || 'oque');
     /* ── vistas ── */
@@ -225,14 +225,15 @@
     /* ── roteiro guiado ── */
     const rotEl = el.querySelector('[data-rot]');
     const passoRot = (i) => {
-      clearTimeout(st.tRot); if (i >= ROTEIRO.length || i < 0) { st.iRot = -1; st.destaque = null; rotEl.hidden = true; return; }
+      /* [375ª I] roteiro que pausa e continua (js/roteiro-pausavel-375.js) */
+      if (i >= ROTEIRO.length || i < 0) { Roteiro375.cancelar(st); st.iRot = -1; st.destaque = null; rotEl.hidden = true; return; }
       st.iRot = i; const R = ROTEIRO[i]; st.destaque = R.parte || null; rotEl.hidden = false;
       rotEl.innerHTML = '<b>' + (i + 1) + '/' + ROTEIRO.length + '</b> ' + R.t + ' <button data-a="prox">Próximo ▶</button> <button data-a="fimrot">■</button>';
-      rotEl.querySelector('[data-a="prox"]').onclick = () => passoRot(i + 1); rotEl.querySelector('[data-a="fimrot"]').onclick = () => passoRot(-1);
+      rotEl.querySelector('[data-a="prox"]').onclick = () => passoRot(i + 1); rotEl.querySelector('[data-a="fimrot"]').onclick = () => { try { speechSynthesis.cancel(); } catch (e) { /* ignora */ } passoRot(-1); };
       try { R.acao && R.acao(st, J); } catch (e) { /* ignora */ }
-      falar(R.t.replace(/<[^>]+>/g, ''), st.voz); st.tRot = setTimeout(() => passoRot(i + 1), Math.max(8000, R.t.length * 70));
+      falar(R.t.replace(/<[^>]+>/g, ''), st.voz); Roteiro375.agendar(st, () => passoRot(i + 1), Math.max(8000, R.t.length * 70));
     };
-    el.querySelector('[data-a="rot"]').onclick = () => passoRot(0);
+    Roteiro375.ligar(st, { topo: el.querySelector('[data-a="rot"]'), barra: rotEl, comecar: () => passoRot(0), encerrar: () => passoRot(-1) });
     if (o.roteiro) setTimeout(() => passoRot(0), 300);
     /* ── interação na planta ── */
     const ptr = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]; };
@@ -269,7 +270,7 @@
     raf = requestAnimationFrame(quadro);
     const tecla = (e) => { if (e.key === 'Escape') { e.stopPropagation(); fechar(); } };
     document.addEventListener('keydown', tecla, true);
-    const fechar = () => { cancelAnimationFrame(raf); clearTimeout(st.tRot); document.removeEventListener('keydown', tecla, true); try { speechSynthesis.cancel(); } catch (e) { /* ignora */ } if (J && J.m3) J.m3.dispose(); el.remove(); if (J && J.el === el) J = null; };
+    const fechar = () => { cancelAnimationFrame(raf); Roteiro375.cancelar(st); document.removeEventListener('keydown', tecla, true); try { speechSynthesis.cancel(); } catch (e) { /* ignora */ } if (J && J.m3) J.m3.dispose(); el.remove(); if (J && J.el === el) J = null; };
     J.fechar = fechar;
     el.querySelector('[data-a="x"]').onclick = fechar;
     trocarTipo(tipo);
@@ -851,7 +852,7 @@
       const tg = document.createElement('button'); tg.textContent = '🏷️ nomes'; tg.className = mostrarNomes ? 'on' : ''; tg.onclick = () => { mostrarNomes = !mostrarNomes; tg.classList.toggle('on', mostrarNomes); }; perto.appendChild(tg);
       const rx = document.createElement('button'); rx.textContent = '🩻 raio-X'; rx.className = raioX ? 'on' : ''; rx.title = 'Pneus e aros transparentes, sem as longarinas'; rx.dataset.rx = '1'; rx.onclick = () => setRaioX(!raioX); perto.appendChild(rx);
       const tudo = document.createElement('button'); tudo.textContent = '⤢ visão geral'; tudo.onclick = () => { focar(null); }; perto.appendChild(tudo);
-      if (!st.P.moto && st.P.mec !== 'barra') { const su = document.createElement('button'); su.textContent = st.P.susp === 'duplo' ? '🔁 suspensão: bandeja dupla' : '🔁 suspensão: McPherson'; su.title = 'Troca a suspensão dianteira (McPherson ou bandeja dupla, como na foto de carro de corrida)'; su.onclick = () => { st.P.susp = st.P.susp === 'duplo' ? 'mcpherson' : 'duplo'; construir(); montarRotulos(); focar('mangaE'); }; perto.appendChild(su); }
+      if (!st.P.moto && st.P.mec !== 'barra') { const su = document.createElement('button'); su.textContent = st.P.susp === 'duplo' ? '🔁 suspensão: bandeja dupla' : '🔁 suspensão: McPherson'; su.title = 'Troca a suspensão dianteira (McPherson ou bandeja dupla, de carro de corrida)'; su.onclick = () => { st.P.susp = st.P.susp === 'duplo' ? 'mcpherson' : 'duplo'; construir(); montarRotulos(); focar('mangaE'); }; perto.appendChild(su); }
       const cima = document.createElement('button'); cima.textContent = '⬇ de cima'; cima.title = 'Vista de cima, como a planta'; cima.onclick = () => { orb.yawTo = 0; orb.pitchTo = 1.45; orb.dTo = Math.max(5, st.P.L * 2.4); orb.alvoTo = W3(0, sgnS(st.P) * st.P.L / 2, 0); info.textContent = ''; }; perto.appendChild(cima);
       Object.keys(pecas).forEach((k) => {
         if (!ROT[k]) return; const p = pecas[k];

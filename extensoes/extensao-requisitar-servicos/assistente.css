@@ -66,3 +66,17 @@ body.previa350 #meio { flex-direction: row; }
 body.previa350 #lateral { width: 280px; max-width: 48%; max-height: none; border-left: 1px solid var(--borda); border-top: 0; padding: 10px; }
 body.previa350 #topo { padding: 6px 8px; gap: 6px; }
 body.previa350 #trilha button { padding: 2px 4px; font-size: 12.5px; }
+/* [363ª, lote J] zoom (＋ − ⟲) e câmera nas etapas — js/zoom-camera-363j.js */
+.zoom363j { position: absolute; right: 10px; bottom: 10px; display: flex; flex-direction: column; gap: 4px; z-index: 5; }
+.zoom363j button { width: 36px; height: 36px; border-radius: 8px; border: 1px solid var(--borda); background: var(--painel); color: var(--texto); font: 700 20px/1 system-ui, sans-serif; cursor: pointer; box-shadow: 0 1px 4px rgba(0, 0, 0, .25); }
+.zoom363j button:hover { background: var(--azul2); }
+.zoom363j button[data-z="volta"] { font-size: 16px; }
+#palco { cursor: grab; user-select: none; -webkit-user-select: none; }
+#palco:active { cursor: grabbing; }
+#regioes .reg.ponto.sem-nome363j span { display: none; }
+#regioes .reg.ponto.sem-nome363j:hover span, #regioes .reg.ponto.sem-nome363j.foco span { display: inline-block; z-index: 3; }
+/* [365ª, lote 9] rótulo da descrição com o botão ↺ Restaurar; ✏️ do link na prévia */
+#final .rotulo-acao { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; margin: 8px 0 2px; }
+#final .rotulo-acao label { margin: 0; }
+#final button.mini { font-size: 12px; padding: 2px 8px; min-height: 0; }
+#final button.mini:disabled { opacity: .45; cursor: default; }

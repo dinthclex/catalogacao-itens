@@ -12,8 +12,8 @@ const Utils = {
   // lá): sempre que `CACHE_VERSION` for incrementado numa rodada, atualizar
   // os dois valores abaixo junto, no mesmo commit/rodada.
   // [312ª] pedido verbatim: "no topo, há uma mensagem de quando foi atualizado. Atualize esse texto." — estava parado em v564 de 18/09/2026.
-  APP_VERSION: 'v1186',
-  APP_LAST_UPDATE: '06/12/2026 (361ª rodada, lote G)',
+  APP_VERSION: 'v1332',
+  APP_LAST_UPDATE: '26/12/2026 (379ª rodada, lote 3)',
 
   formatDateTime(iso) {
     if (!iso) return '—';
@@ -292,6 +292,15 @@ const Utils = {
    *  contentor de um elemento position:fixed (no modo Clássico: 0, 0 e o tamanho do navegador), medidos com uma sonda fixed invisível irmã do elemento — vale para qualquer ancestral com
    *  transform/filter/contain, sem lista de casos. Quem arrasta subtrai x/y das coordenadas de tela e limita pelo w/h. */
   fixedOrigin(el) {
+    /* [366ª] "sem precisar ficar 'reconstruindo a tela' a todo momento" — os laços que mantêm as janelas dentro da tela chamam isto várias vezes
+       por segundo, e cada chamada punha e tirava uma sonda no DOM (o mapa 2D era remontado ~5×/s). Agora a medida fica guardada por 1,5 s para
+       o mesmo pai e o mesmo tamanho de janela. */
+    const pai0 = el && el.parentNode ? el.parentNode : document.body, k0 = innerWidth + 'x' + innerHeight, now0 = performance.now();
+    const W0 = Utils._fixedOriginCache || (Utils._fixedOriginCache = new WeakMap()), c0 = W0.get(pai0);
+    if (c0 && c0.k === k0 && now0 - c0.t < 1500) return Object.assign({}, c0.r);
+    const r0 = Utils._fixedOriginMedir(el); W0.set(pai0, { k: k0, t: now0, r: r0 }); return Object.assign({}, r0);
+  },
+  _fixedOriginMedir(el) {
     try {
       const p = document.createElement('div');
       p.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;visibility:hidden;pointer-events:none;margin:0;padding:0;border:0;transform:none';

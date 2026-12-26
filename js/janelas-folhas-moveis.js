@@ -37,7 +37,12 @@
 (function () {
   'use strict';
   const NOVOS = {
-    aluminio_2bandeiras: { label: 'Alumínio branco — 2 bandeiras maxim-ar em cima + vidro grande embaixo (190 × 180 cm, a 100 cm do chão — medidas estimadas pela foto)', color: '#bfe3ff', frameColor: '#eceff1', material: 'aba', detalhe: 'bandeiras2', preset: { largura: 1.9, altura: 1.8, alturaPeitoril: 1.0 } },
+    /* [363ª D] "Sobre o objeto Janela, deve ter janelas como as com partes verticais que abrem empurrando para cima e fecham empurrando para baixo" —
+     * GUILHOTINA: 2 folhas em 2 trilhos verticais; a de baixo (trilho de dentro) sobe por trás da de cima; a de cima (trilho de fora) desce. */
+    /* [365ª] tipo LOWPOLY ('Janela (que abre, fecha e em vidro)'): marco + 2 folhas de abrir com vidro, só caixas e planos (~200 triângulos) */
+    lowpoly365: { label: 'Lowpoly — 2 folhas de abrir com vidro (~200 triângulos; medidas livres, começa com 120 × 120 cm)', color: '#bfe3ff', frameColor: '#e8ecf2', material: 'externa', preset: { largura: 1.2, altura: 1.2 } },
+    guilhotina363: { label: 'Guilhotina — 2 folhas que sobem e descem em trilhos verticais (medidas livres; começa com 100 × 140 cm)', color: '#bfe3ff', frameColor: '#f1efe9', material: 'aba', preset: { largura: 1.0, altura: 1.4 } },
+    aluminio_2bandeiras: { label: 'Alumínio branco — 2 bandeiras maxim-ar em cima + vidro grande embaixo (190 × 180 cm, a 100 cm do chão — medidas estimadas)', color: '#bfe3ff', frameColor: '#eceff1', material: 'aba', detalhe: 'bandeiras2', preset: { largura: 1.9, altura: 1.8, alturaPeitoril: 1.0 } },
     madeira_1vidro_relevos: { label: 'Madeira — 1 vidro fixo (sem haste), moldura de 3 relevos (235,5 × 118 cm, a 101,5 cm do chão)', color: '#bfe3ff', frameColor: '#7a3f20', material: 'aba', detalhe: 'madeira3relevos1', preset: { largura: 2.355, altura: 1.18, alturaPeitoril: 1.015 } },
   };
   const ROTULOS = {
@@ -53,6 +58,8 @@
     padrao: { baixo: 'correr', quadro: 'aluminio' }, vidro_correr: { baixo: 'correr', quadro: 'aluminio' },
     madeira_aba: { baixo: 'basculante', quadro: 'madeira' }, vidro_externa: { baixo: 'abrir', quadro: 'aluminio' },
     aluminio_2bandeiras: { baixo: null, quadro: 'aluminio', bandeiras: 2 },
+    guilhotina363: { baixo: 'guilhotina', quadro: 'madeira' },
+    lowpoly365: { baixo: 'abrir', quadro: 'aluminio', lowpoly: true },
   };
   const MOLDURADAS = { madeira_1vidro: 1, madeira_2vidros: 2 };
   /** tipos de outros construtores cujas folhas são separadas depois de montadas (montadas fechadas) */
@@ -128,6 +135,7 @@
     if (fo.modo === 'correr') fo.grupo.position.x = fo.x0 + fo.sinal * fo.max * f;
     else if (fo.modo === 'giroX') fo.grupo.rotation.x = fo.sinal * fo.max * f;
     else if (fo.modo === 'giroY') fo.grupo.rotation.y = fo.ry0 + fo.sinal * fo.max * f;
+    else if (fo.modo === 'subir') fo.grupo.position.y = fo.y0 + fo.sinal * fo.max * f;   /* [363ª D] guilhotina */
     if (fo.mec) { try { fo.mec.atualizar(fo.sinal * fo.max * f); } catch (e) { /* ignora */ } }   /* [335ª] alavanca + haste + braço acompanham a folha */
   }
   /** folhas no mesmo trilho: a de trás só anda até onde a da frente deixou (deslocamento ≤ o da outra + folga inicial) */
@@ -136,7 +144,7 @@
     if (!folhas.length) return;
     folhas.forEach((fo, i) => { fo.grupo.userData.folha333 = { id: el.id, i, nome: fo.nome }; fo.grupo.traverse((m) => { if (m.isMesh) m.userData.folha333 = fo.grupo.userData.folha333; }); });
     const ant = !engine._estudio3d && engine._jf333F && engine._jf333F.get(el.id), r = { el, raiz, folhas };   /* [334ª] no estúdio a folha nasce no estado pedido */
-    folhas.forEach((fo, i) => pose(fo, ant && ant[i] != null ? ant[i] : alvo(el, i)));
+    folhas.forEach((fo, i) => pose(fo, ant && ant[i] != null ? ant[i] : fo.alvo377 ? fo.alvo377() : alvo(el, i)));
     aplicarTravas(r); rtDe(engine); engine._jf333F.set(el.id, folhas.map((fo) => fo.f));
     rtDe(engine).set(el.id, r);
   }
@@ -146,7 +154,7 @@
     RT.forEach((r, id) => {
       if (!r.raiz.parent) { RT.delete(id); return; }
       let mexeu = false;
-      r.folhas.forEach((fo, i) => { const a = alvo(r.el, i), d = a - fo.f; if (Math.abs(d) < 1e-4) return; pose(fo, fo.f + Math.sign(d) * Math.min(Math.abs(d), passo)); mexeu = true; });
+      r.folhas.forEach((fo, i) => { const a = fo.alvo377 ? fo.alvo377() : alvo(r.el, i), d = a - fo.f; if (Math.abs(d) < 1e-4 || (fo.espera377 && fo.espera377(d))) return; pose(fo, fo.f + Math.sign(d) * Math.min(Math.abs(d), passo * (fo.vel377 || 1))); mexeu = true; });   /* [377ª] espera377: a folha espera a tranca (e a tranca, a folha); vel377: ritmo próprio */
       if (mexeu) { aplicarTravas(r); engine._jf333F.set(id, r.folhas.map((fo) => fo.f)); }
     });
   }
@@ -226,9 +234,23 @@
       [-1, 1].forEach((s, k) => {
         const g = new T.Group(); g.position.set(s * wi / 2, yc, -d / 2 + 0.015); raiz.add(g);
         folha(F, g, wl, hBaixo - 0.008, 0.026, 0.04, -s * wl / 2, 0, 0, s, matP);
-        [hBaixo * 0.35, -hBaixo * 0.35].forEach((yy) => F.caixa(g, 0.012, 0.06, 0.03, 0, yy, 0, matP));   /* dobradiças */
+        if (!cfg.lowpoly) [hBaixo * 0.35, -hBaixo * 0.35].forEach((yy) => F.caixa(g, 0.012, 0.06, 0.03, 0, yy, 0, matP));   /* dobradiças (o lowpoly não tem) */
         folhas.push({ grupo: g, modo: 'giroY', ry0: 0, sinal: s < 0 ? 1 : -1, max, nome: 'Folha ' + (k === 0 ? 'esquerda' : 'direita') + ' (abre para fora)', saida: { fora: wl, dentro: 0 } });
       });
+    } else if (baixo === 'guilhotina') {
+      /* [363ª D] guilhotina: 2 trilhos verticais (baguetes nas laterais), folha de cima no trilho de FORA e de baixo no de DENTRO, cada uma com
+       * metade da altura + 4 cm de traspasse no encontro (o "meeting rail", onde fica o fecho). Abrir = a de baixo sobe até atrás da de cima; a de
+       * cima pode descer até atrás da de baixo. Contrapeso: no lugar dele, cada folha fica onde foi deixada. */
+      const zr = Math.min(d / 2 - 0.006, 0.018), hl = hBaixo / 2 + 0.02, curso = hBaixo - hl, fb = 0.045, dl = 0.026;
+      [-1, 1].forEach((sx) => [-zr * 2, 0, zr * 2].forEach((z) => F.caixa(raiz, 0.01, hBaixo, 0.006, sx * (wi / 2 - 0.005), yc, z)));   /* baguetes: 3 por lado = 2 canais */
+      const gCima = new T.Group(); gCima.position.set(0, y0 + hBaixo - hl / 2, -zr); raiz.add(gCima);
+      folha(F, gCima, wi - 0.024, hl - 0.004, dl, fb, 0, 0, 0, 0, matP);
+      const gBaixo = new T.Group(); gBaixo.position.set(0, y0 + hl / 2, zr); raiz.add(gBaixo);
+      folha(F, gBaixo, wi - 0.024, hl - 0.004, dl, fb, 0, 0, 0, 0, matP);
+      F.caixa(gBaixo, 0.07, 0.016, 0.022, 0, hl / 2 - 0.03, dl / 2 + 0.011, matP);                        /* fecho no encontro */
+      [-1, 1].forEach((sx) => F.caixa(gBaixo, 0.05, 0.012, 0.03, sx * (wi * 0.3), -hl / 2 + fb / 2, dl / 2 + 0.015, matP));   /* puxadores de dedo embaixo */
+      folhas.push({ grupo: gBaixo, modo: 'subir', y0: gBaixo.position.y, sinal: 1, max: curso, nome: 'Folha de baixo (sobe)', saida: { fora: 0, dentro: 0 } });
+      folhas.push({ grupo: gCima, modo: 'subir', y0: gCima.position.y, sinal: -1, max: curso, nome: 'Folha de cima (desce)', saida: { fora: 0, dentro: 0 } });
     } else {   /* vidro fixo com baguete */
       F.anel(raiz, wi, hBaixo, 0.02, 0.015, 0, yc, 0); F.vidro(raiz, wi - 0.03, hBaixo - 0.03, 0, yc, 0);
     }
@@ -358,20 +380,23 @@
   /* ─────────── grade de proteção ─────────── */
   function cfgGrade(el, folhas) {
     const g = el.grade333 || {}, abreFora = folhas.some((f) => f.saida && f.saida.fora > 0.05);
-    return { lado: g.lado || (el.tipo === 'vidro_externa' ? 'dentro' : 'fora'), vao: cl(num(g.vao, 0.12), 0.06, 0.4), cor: g.cor || '#2b2f33', abreFora };
+    /* [363ª D] "a grade de proteção deve ter mais controles [...] espaçamento entre as barras verticais e as hastes horizontais, a distância da grade
+     * até a parede [...] Não coloque limites muito justos" — vao 2 cm…1,5 m; vaoH (travessas) 5 cm…3 m (0 = sem travessas); dist 0…1 m da face
+     * da parede (vazio = automático: encostada ou afastada o bastante para as folhas); barra Ø 6…50 mm; margem 0…50 cm além do vão. */
+    return { lado: g.lado || (el.tipo === 'vidro_externa' ? 'dentro' : 'fora'), vao: cl(num(g.vao, 0.12), 0.02, 1.5), vaoH: g.vaoH === 0 ? 0 : cl(num(g.vaoH, 0.3), 0.05, 3), dist: g.dist == null || g.dist === '' ? null : cl(num(g.dist, 0.025), 0, 1), barra: cl(num(g.barra, 0.012), 0.006, 0.05), margem: cl(num(g.margem, 0.05), 0, 0.5), cor: g.cor || '#2b2f33', abreFora };
   }
   function grade(engine, el, raiz, W, H, esp, folhas, y0) {
     const T = engine.THREE, wf = engine.mode === 'wireframe', c = cfgGrade(el, folhas), sz = c.lado === 'dentro' ? 1 : -1;
     const mat = wf ? new T.MeshBasicMaterial({ color: 0x78c8ff, wireframe: true }) : new T.MeshStandardMaterial({ color: hexNum(c.cor, 0x2b2f33), roughness: 0.6, metalness: 0.5 });
     const saida = folhas.reduce((m, f) => Math.max(m, (f.saida && (sz < 0 ? f.saida.fora : f.saida.dentro)) || 0), 0);
-    const afasta = saida > 0.02 ? saida + 0.03 : 0.025, z = sz * (esp / 2 + afasta), mg = 0.05, Wg = W + 2 * mg, Hg = H + 2 * mg, yc = (y0 || 0) + H / 2;
+    const afasta = c.dist != null ? Math.max(0.004, c.dist) : saida > 0.02 ? saida + 0.03 : 0.025, z = sz * (esp / 2 + afasta), mg = c.margem, Wg = W + 2 * mg, Hg = H + 2 * mg, yc = (y0 || 0) + H / 2;
     const G = new T.Group(); raiz.add(G);
     const cx = (w, h, d, x, y, zz) => { const m = new T.Mesh(new T.BoxGeometry(Math.max(0.001, w), Math.max(0.001, h), Math.max(0.001, d)), mat); m.position.set(x, y, zz); G.add(m); return m; };
-    const fb = 0.032, ft = 0.0064, br = 0.012;   /* quadro de barra chata 1¼" × ¼" e barras de ½" */
+    const fb = 0.032, ft = 0.0064, br = c.barra;   /* quadro de barra chata 1¼" × ¼" e barras de ½" (Ø editável) */
     cx(Wg, fb, ft, 0, yc + Hg / 2 - fb / 2, z); cx(Wg, fb, ft, 0, yc - Hg / 2 + fb / 2, z); cx(fb, Hg, ft, -Wg / 2 + fb / 2, yc, z); cx(fb, Hg, ft, Wg / 2 - fb / 2, yc, z);
     const nV = Math.max(1, Math.round((Wg - 2 * fb) / c.vao)), passoV = (Wg - 2 * fb) / nV;
     for (let i = 1; i < nV; i++) cx(br, Hg - 2 * fb, br, -Wg / 2 + fb + i * passoV, yc, z);
-    const nH = Math.max(1, Math.round((Hg - 2 * fb) / 0.3)), passoH = (Hg - 2 * fb) / nH;
+    const nH = c.vaoH ? Math.max(1, Math.round((Hg - 2 * fb) / c.vaoH)) : 1, passoH = (Hg - 2 * fb) / nH;
     for (let i = 1; i < nH; i++) cx(Wg - 2 * fb, fb * 0.8, ft, 0, yc - Hg / 2 + fb + i * passoH, z);
     /* chumbadores: grapas de barra chata dobradas, chumbadas 8 cm na parede, nos 4 cantos */
     const dz = Math.abs(z) - esp / 2 + 0.08, zc = sz * (esp / 2 - 0.08 + dz / 2);
@@ -449,7 +474,7 @@
   function instalarInteracao() {
     const I = window.Interacao; if (!I || I._jf333) return !!(I && I._jf333); I._jf333 = true;
     I.registrar({ id: 'janela333', prioridade: 24, alvo(m, view) {
-      const pk = m.malha && m.malha.userData.pick, el = pk && pk.type === 'janela' ? pk.ref : null; if (!el) return null;
+      const pk = m.malha && m.malha.userData.pick, el = pk && pk.type === 'janela' ? pk.ref : null; if (!el || el.tipo === 'veneziana376') return null;   /* [376ª] a veneziana tem as próprias regras (gárgulas, ordem das folhas) */
       const eng = view && view._engine, r = eng && eng._jf333 && eng._jf333.get(el.id); if (!r || !r.folhas.length) return null;
       const fo = m.malha.userData.folha333, n = r.folhas.length;
       if (fo && fo.id === el.id) { const ab = alvo(el, fo.i) > 0.5, tv = r.folhas[fo.i] && r.folhas[fo.i].trava, preso = !ab && tv != null && alvo(el, tv) < 0.05; return { rotulo: (ab ? 'fechar' : 'abrir') + ' — ' + fo.nome + (preso ? ' (no mesmo trilho: só corre até onde a ' + String(r.folhas[tv].nome || '').toLowerCase().replace(/ \(.*$/, '') + ' deixar)' : ''), executar: () => { definirFolha(el.id, n, fo.i, ab ? 0 : 1); salvarMapa(view); } }; }
@@ -471,6 +496,7 @@
       if (bx === 'correr') out.push('Folha esquerda (trilho de fora)', 'Folha direita (trilho de dentro)');
       else if (bx === 'basculante') out.push('Folha esquerda (basculante)', 'Folha direita (basculante)');
       else if (bx === 'abrir') out.push('Folha esquerda (abre para fora)', 'Folha direita (abre para fora)');
+      else if (bx === 'guilhotina') out.push('Folha de baixo (sobe)', 'Folha de cima (desce)');
       return out;
     }
     if (j.tipo === 'aluminio_basculante' && window.JanelasBascula335) return JanelasBascula335.nomes(j);   /* [335ª] lado escolhido */
@@ -481,7 +507,7 @@
   function htmlSecao(j) {
     const nomes = nomesFolhas(j), cm = (v) => +(v * 100).toFixed(1);
     const espP = (() => { const M = window.MapView, mm = M && M._map, w = mm && j.parentWallId && (mm.walls || []).find((x) => x.id === j.parentWallId); return (w && +w.espessura) || 0.15; })();
-    let h = '<label class="map-panel-field" title="[334ª] Desloca a janela entre as duas faces da parede: 0 = no meio (padrão); valor positivo = para o lado da face A; negativo = para o lado da face B. O vão na parede não muda."><span>Posição entre as faces (cm) <small style="opacity:.7">(+ face A · − face B)</small></span><input type="number" id="jf334-faces" step="0.5" min="' + (-espP * 50).toFixed(1) + '" max="' + (espP * 50).toFixed(1) + '" value="' + (+(((+j.desvioFaces334 || 0) * 100).toFixed(2))) + '"></label>';
+    let h = '<label class="map-panel-field" title="Desloca a janela entre as duas faces da parede: 0 = no meio (padrão); valor positivo = para o lado da face A; negativo = para o lado da face B. O vão na parede não muda."><span>Posição entre as faces (cm) <small style="opacity:.7">(+ face A · − face B)</small></span><input type="number" id="jf334-faces" step="0.5" min="' + (-espP * 50).toFixed(1) + '" max="' + (espP * 50).toFixed(1) + '" value="' + (+(((+j.desvioFaces334 || 0) * 100).toFixed(2))) + '"></label>';
     h += '<div class="map-panel-section-title">🪟 Folhas — abrir / fechar no 3D</div>';
     if (nomes === null) h += '<div class="map2d-toolctx-info" style="display:block;margin:2px 0">Esta janela abre pela manivela/alavanca (campos de abertura logo acima) e por E / duplo clique no 3D.</div>';
     else if (!nomes.length) h += '<div class="map2d-toolctx-info" style="display:block;margin:2px 0">Vidro fixo: esta janela não abre.</div>';
@@ -489,16 +515,20 @@
       nomes.forEach((nm, i) => { h += '<label class="map-panel-field" title="0% = fechada · 100% = aberta (anima no Ver em 3D; também com E ou duplo clique na folha)"><span>' + esc(nm) + ' (%)</span><input type="range" class="jf333-f" data-i="' + i + '" min="0" max="100" step="5" value="' + Math.round(alvo(j, i) * 100) + '" style="flex:1"></label>'; });
       h += '<div style="display:flex;gap:4px;margin:2px 0 4px"><button type="button" class="btn secondary sm jf333-todas" data-v="1" style="flex:1">Abrir todas</button><button type="button" class="btn secondary sm jf333-todas" data-v="0" style="flex:1">Fechar todas</button></div>';
     }
-    if (j.tipo === 'aluminio_basculante') { const v = j.ladoBasc335 || 'esquerda'; h += '<label class="map-panel-field" title="[335ª] Qual parte abre (a outra fica fixa, com um só contorno de alumínio)"><span>Parte basculante</span><select id="jf335-lado-basc"><option value="esquerda"' + (v === 'esquerda' ? ' selected' : '') + '>Esquerda (alavanca à esquerda)</option><option value="direita"' + (v === 'direita' ? ' selected' : '') + '>Direita (alavanca à direita)</option><option value="ambas"' + (v === 'ambas' ? ' selected' : '') + '>As duas (uma alavanca de cada lado)</option></select></label>'; }
-    if (GEN[j.tipo] && !GEN[j.tipo].bandeiras && j.bandeira) { const v = j.ladoAlavanca335 || 'esquerda'; h += '<label class="map-panel-field" title="[335ª] Lado da alavanca que abre a bandeira (a haste sobe rente ao marco desse lado)"><span>Alavanca da bandeira</span><select id="jf335-lado-alav"><option value="esquerda"' + (v === 'esquerda' ? ' selected' : '') + '>À esquerda</option><option value="direita"' + (v === 'direita' ? ' selected' : '') + '>À direita</option></select></label>'; }
-    if (j.tipo === 'aluminio_2bandeiras' || (GEN[j.tipo] && !GEN[j.tipo].bandeiras && j.bandeira)) { const v = j.eixoBandeira337 === 'meio' ? 'meio' : 'topo'; h += '<label class="map-panel-field" title="[337ª] Onde fica o eixo em que a bandeira gira: em cima (maxim-ar — a borda de baixo vai para fora) ou no meio da altura (pivotante — a parte de cima entra e a de baixo sai). A alavanca e a haste acompanham."><span>Eixo da bandeira</span><select id="jf337-eixo"><option value="topo"' + (v === 'topo' ? ' selected' : '') + '>Em cima (maxim-ar)</option><option value="meio"' + (v === 'meio' ? ' selected' : '') + '>No meio (pivotante)</option></select></label>'; }
+    if (j.tipo === 'aluminio_basculante') { const v = j.ladoBasc335 || 'esquerda'; h += '<label class="map-panel-field" title="Qual parte abre (a outra fica fixa, com um só contorno de alumínio)"><span>Parte basculante</span><select id="jf335-lado-basc"><option value="esquerda"' + (v === 'esquerda' ? ' selected' : '') + '>Esquerda (alavanca à esquerda)</option><option value="direita"' + (v === 'direita' ? ' selected' : '') + '>Direita (alavanca à direita)</option><option value="ambas"' + (v === 'ambas' ? ' selected' : '') + '>As duas (uma alavanca de cada lado)</option></select></label>'; }
+    if (GEN[j.tipo] && !GEN[j.tipo].bandeiras && j.bandeira) { const v = j.ladoAlavanca335 || 'esquerda'; h += '<label class="map-panel-field" title="Lado da alavanca que abre a bandeira (a haste sobe rente ao marco desse lado)"><span>Alavanca da bandeira</span><select id="jf335-lado-alav"><option value="esquerda"' + (v === 'esquerda' ? ' selected' : '') + '>À esquerda</option><option value="direita"' + (v === 'direita' ? ' selected' : '') + '>À direita</option></select></label>'; }
+    if (j.tipo === 'aluminio_2bandeiras' || (GEN[j.tipo] && !GEN[j.tipo].bandeiras && j.bandeira)) { const v = j.eixoBandeira337 === 'meio' ? 'meio' : 'topo'; h += '<label class="map-panel-field" title="Onde fica o eixo em que a bandeira gira: em cima (maxim-ar — a borda de baixo vai para fora) ou no meio da altura (pivotante — a parte de cima entra e a de baixo sai). A alavanca e a haste acompanham."><span>Eixo da bandeira</span><select id="jf337-eixo"><option value="topo"' + (v === 'topo' ? ' selected' : '') + '>Em cima (maxim-ar)</option><option value="meio"' + (v === 'meio' ? ' selected' : '') + '>No meio (pivotante)</option></select></label>'; }
     if (j.tipo === 'aluminio_2bandeiras') h += '<div class="map2d-toolctx-info" style="display:block;margin:2px 0">Cada bandeira tem a sua alavanca na lateral de fora, no meio da altura do vidro grande (no montante do meio ficaria no meio do vidro).</div>';
-    if (j.tipo === 'aluminio_2bandeiras') h += '<label class="map-panel-field"><span>Parte de baixo</span><select id="jf333-baixo"><option value="fixo"' + (j.baixo333 !== 'correr' ? ' selected' : '') + '>Vidro fixo (como na foto)</option><option value="correr"' + (j.baixo333 === 'correr' ? ' selected' : '') + '>2 folhas de correr</option></select></label>';
+    if (j.tipo === 'aluminio_2bandeiras') h += '<label class="map-panel-field"><span>Parte de baixo</span><select id="jf333-baixo"><option value="fixo"' + (j.baixo333 !== 'correr' ? ' selected' : '') + '>Vidro fixo</option><option value="correr"' + (j.baixo333 === 'correr' ? ' selected' : '') + '>2 folhas de correr</option></select></label>';
     if (j.grade) {
       const g = cfgGrade(j, []);
       h += '<div class="map-panel-section-title" style="margin-top:6px">🔩 Grade de proteção</div>'
         + '<label class="map-panel-field" title="Fora = do lado −z (o mesmo das folhas que abrem para fora); se as folhas abrem para o lado da grade, ela fica afastada da parede (caixote)"><span>Lado</span><select id="jf333-g-lado"><option value="fora"' + (g.lado === 'fora' ? ' selected' : '') + '>Lado de fora</option><option value="dentro"' + (g.lado === 'dentro' ? ' selected' : '') + '>Lado de dentro</option></select></label>'
-        + '<label class="map-panel-field"><span>Espaço entre as barras (cm)</span><input type="number" id="jf333-g-vao" min="6" max="40" step="0.5" value="' + cm(g.vao) + '"></label>'
+        + '<label class="map-panel-field" title="Distância entre as barras verticais (2 a 150 cm)"><span>Espaço entre as barras verticais (cm)</span><input type="number" id="jf333-g-vao" min="2" max="150" step="0.5" value="' + cm(g.vao) + '"></label>'
+        + '<label class="map-panel-field" title="Distância entre as hastes horizontais (5 a 300 cm; 0 = sem hastes no meio)"><span>Espaço entre as hastes horizontais (cm, 0 = sem)</span><input type="number" id="jf363-g-vaoh" min="0" max="300" step="0.5" value="' + (g.vaoH ? cm(g.vaoH) : 0) + '"></label>'
+        + '<label class="map-panel-field" title="Distância da grade até a face da parede (0 a 100 cm). Vazio = automático (encostada, ou afastada o bastante para as folhas abrirem)"><span>Distância até a parede (cm, vazio = automático)</span><input type="number" id="jf363-g-dist" min="0" max="100" step="0.5" value="' + (g.dist == null ? '' : cm(g.dist)) + '" placeholder="automático"></label>'
+        + '<label class="map-panel-field" title="Diâmetro das barras (6 a 50 mm)"><span>Barra (mm)</span><input type="number" id="jf363-g-barra" min="6" max="50" step="1" value="' + Math.round(g.barra * 1000) + '"></label>'
+        + '<label class="map-panel-field" title="Quanto a grade passa do vão em cada lado (0 a 50 cm)"><span>Sobra além do vão (cm)</span><input type="number" id="jf363-g-margem" min="0" max="50" step="0.5" value="' + cm(g.margem) + '"></label>'
         + '<label class="map-panel-field"><span>Cor da grade</span><input type="color" id="jf333-g-cor" value="' + esc(g.cor) + '"></label>';
     }
     if (MOLDURADAS[j.tipo]) {
@@ -556,7 +586,9 @@
     sel('#jf337-eixo', (e) => salvar({ eixoBandeira337: e.value === 'meio' ? 'meio' : null }, '🪟 Eixo da bandeira'));   /* [337ª] */
     sel('#jf334-faces', (e) => { const v = parseFloat(String(e.value).replace(',', '.')); if (!Number.isFinite(v)) return; const mx = Math.abs(+e.min || 30); const c = Math.max(-mx, Math.min(mx, v)); e.value = c; salvar({ desvioFaces334: c ? +(c / 100).toFixed(4) : null }, '🪟 Posição entre as faces'); });
     const g = (patch) => salvar({ grade333: Object.assign({}, j.grade333 || {}, patch) }, '🔩 Grade da janela');
-    sel('#jf333-g-lado', (e) => g({ lado: e.value })); sel('#jf333-g-vao', (e) => { const v = parseFloat(String(e.value).replace(',', '.')); if (Number.isFinite(v)) g({ vao: cl(v, 6, 40) / 100 }); }); sel('#jf333-g-cor', (e) => g({ cor: e.value }));
+    sel('#jf333-g-lado', (e) => g({ lado: e.value })); sel('#jf333-g-vao', (e) => { const v = parseFloat(String(e.value).replace(',', '.')); if (Number.isFinite(v)) g({ vao: cl(v, 2, 150) / 100 }); });
+    const nG = (id, fn) => sel(id, (e) => { const t = String(e.value).trim(); if (t === '' && id === '#jf363-g-dist') { g({ dist: null }); return; } const v = parseFloat(t.replace(',', '.')); if (Number.isFinite(v)) g(fn(v)); });   /* [363ª D] */
+    nG('#jf363-g-vaoh', (v) => ({ vaoH: v <= 0 ? 0 : cl(v, 5, 300) / 100 })); nG('#jf363-g-dist', (v) => ({ dist: cl(v, 0, 100) / 100 })); nG('#jf363-g-barra', (v) => ({ barra: cl(v, 6, 50) / 1000 })); nG('#jf363-g-margem', (v) => ({ margem: cl(v, 0, 50) / 100 })); sel('#jf333-g-cor', (e) => g({ cor: e.value }));
     const m = (patch) => salvar({ moldura333: Object.assign({}, j.moldura333 || {}, patch) }, '🪵 Moldura da janela');
     const cmF = (id, k, a, b) => sel(id, (e) => { const v = parseFloat(String(e.value).replace(',', '.')); if (Number.isFinite(v)) m({ [k]: cl(v, a, b) / 100 }); });
     cmF('#jf333-m-larg', 'largura', 1, 30); cmF('#jf333-m-esp', 'espessura', 0.4, 8); cmF('#jf333-m-cobre', 'cobre', 0, 30); cmF('#jf333-m-haste', 'haste', 2, 20);

@@ -96,7 +96,7 @@
     const zA = zF - lenF * 0.35, yA = s.ys + s.sh * 0.36;
     Q.esfera(0.018, 0, yA, zA, preto, { seg: 14, segV: 6, thetaL: Math.PI / 2 });
     const yB = s.yBase, xFb = s.W * 0.22, zFb = zF - lenF * 0.55;
-    Q.tubo([[0, yA + 0.012, zA], [0.05, yA + 0.02, zA - 0.04], [xFb, yA - 0.04, zFb], [xFb, yB + 0.06, zFb]], 0.004, K.plastico(0xb91c1c, 0.5), { curvo: true, seg: 8 });
+    Q.tubo([[0, yA + 0.012, zA], [0.05, yA + 0.02, zA - 0.04], [xFb, yA - 0.04, zFb], [xFb, yB + 0.06, zFb]], 0.004, K.plastico(0xb91c1c, 0.5), { cabo: 1, curvo: true, seg: 8 });
     /* placa principal (chassi) embaixo, com o flyback, dissipadores, capacitores, transformador e o sintonizador (TV) */
     const pW = s.W * 0.82, pD = Math.min(s.D * 0.55, lenF), zP = zF - 0.01 - pD / 2;
     Q.caixa(pW, 0.0016, pD, 0, yB + 0.008, zP, K.plastico(0x7a5c3a, 0.8), o);   /* fenolite marrom */
@@ -111,7 +111,7 @@
       Q.caixa(0.075, 0.05, 0.018, -s.W * 0.26, yB + 0.035, s.zf - 0.11, K.plastico(0x15161a, 0.6), o);   /* alto-falante oval (ímã) */
     }
     /* cabo de força saindo por trás */
-    Q.tubo([[-pW * 0.4, yB + 0.012, zP - pD * 0.4], [-pW * 0.42, yB + 0.012, -s.D / 2 + 0.005]], 0.0035, preto, { seg: 6 });
+    Q.tubo([[-pW * 0.4, yB + 0.012, zP - pD * 0.4], [-pW * 0.42, yB + 0.012, -s.D / 2 + 0.005]], 0.0035, preto, { cabo: 1, seg: 6 });
   }
   /** casca da tampa de trás (tronco SEM a face da frente — a boca aberta), material dos dois lados */
   const _mtT = {};
@@ -193,7 +193,7 @@
   function pcDoMonitor(o) {
     const m = mapa(); if (!m || !window.PCSim) return null; const lst = (m.objects || []).filter((x) => PCSim.HOSTS && PCSim.HOSTS[PCSim.classeObj ? PCSim.classeObj(x) : null] && x.tipo !== 'notebook');
     if (o.entradaPc && o.entradaPc !== 'auto') return lst.find((x) => x.id === o.entradaPc) || null;
-    let best = null; lst.forEach((x) => { if ((x.piso || 0) !== (o.piso || 0)) return; const d = Math.hypot(x.x - o.x, x.y - o.y); if (d <= 2.5 && (!best || d < best.d)) best = { x, d }; }); return best && best.x;
+    let best = null; lst.forEach((x) => { if (!(window.Mapping && Mapping.mesmoAndar ? Mapping.mesmoAndar(x, o) : (x.piso || 0) === (o.piso || 0))) return; const d = Math.hypot(x.x - o.x, x.y - o.y); if (d <= 2.5 && (!best || d < best.d)) best = { x, d }; }); return best && best.x;
   }
   function pintarMonitor(e, o, t) {
     const g = e.ctx, w = e.cv.width, h = e.cv.height, pc = pcDoMonitor(o), S = window.PCSim, P3 = window.PCSim3D;
@@ -253,14 +253,14 @@
 
   /* ═════════════════════════ por quadro: telas vivas e o chiado ═════════════════════════ */
   function quadro(dt, view, eng) {
-    if (!eng || !view || !view._map) return;
+    if (!eng || !view || !view._map || (window.Desempenho && Desempenho.semTipo && Desempenho.semTipo(view._map, /^(tv|monitor)-crt$/))) return;
     const agora = performance.now(), cam = view._camera; let chiado = 0;
     (view._map.objects || []).forEach((o) => {
       if (o.tipo !== 'tv-crt' && o.tipo !== 'monitor-crt') return; const e = TELAS.get(o.id); if (!e) return; if (!o.ligado) { e._ligPrev = false; return; }
       const d = cam ? Math.hypot(o.x - cam.x, o.y - cam.z) : 99; if (d > 14) return;
-      if (e.gpu && eng.renderer) { try { const q = quadroGpu(e, o, agora, eng.renderer, d); if (o.tipo === 'tv-crt') { const vol = (o.volume != null ? +o.volume : 12) / 20; chiado = Math.max(chiado, (1 - q) * vol * Math.max(0, 1 - d / 7)); } } catch (er) { if (window.TelaCRTGPU) TelaCRTGPU.desligar(er && er.message); e.gpu = false; try { eng.rebuildObjectIncremental(o); } catch (er2) { /* ignora */ } } return; }
+      if (e.gpu && eng.renderer) { try { const q = quadroGpu(e, o, agora, eng.renderer, d); if (o.tipo === 'tv-crt') { const vol = (o.volume != null ? +o.volume : 12) / 20; chiado = Math.max(chiado, (1 - q) * vol * Math.max(0, 1 - d / 7)); if ((1 - q) * vol > 0.05 && window.Acess376) Acess376.cont('tv:' + o.id, o, { rotulo: 'chiado da TV', cat: 'telecom', forca: 0.5 }); } } catch (er) { if (window.TelaCRTGPU) TelaCRTGPU.desligar(er && er.message); e.gpu = false; try { eng.rebuildObjectIncremental(o); } catch (er2) { /* ignora */ } } return; }
       if (agora - e.t < 66) return; e.t = agora;   /* ~15 quadros/s */
-      if (o.tipo === 'tv-crt') { const q = pintarTv(e, o, agora); const vol = (o.volume != null ? +o.volume : 12) / 20; chiado = Math.max(chiado, (1 - q) * vol * Math.max(0, 1 - d / 7)); }
+      if (o.tipo === 'tv-crt') { const q = pintarTv(e, o, agora); const vol = (o.volume != null ? +o.volume : 12) / 20; chiado = Math.max(chiado, (1 - q) * vol * Math.max(0, 1 - d / 7)); if ((1 - q) * vol > 0.05 && window.Acess376) Acess376.cont('tv:' + o.id, o, { rotulo: 'chiado da TV', cat: 'telecom', forca: 0.5 }); }
       else pintarMonitor(e, o, agora);
     });
     if (chiado > 0.005 || (ganho && ganho.gain.value > 0.001)) { const a = audio(); if (a && ganho) { if (a.state === 'suspended') { a.resume().catch(() => {}); } ganho.gain.setTargetAtTime(Math.min(0.22, chiado * 0.22), a.currentTime, 0.08); } }
@@ -293,7 +293,7 @@
     P.cil(0.012, 0.012, 1.6, 0, 2.6, 0, al, { rz: Math.PI / 2, seg: 10 });                               /* gôndola (boom) */
     for (let i = 0; i < 9; i++) { const x = -0.75 + i * 0.18, L = 0.62 - i * 0.04; P.cil(0.005, 0.005, L, x, 2.6, 0, al, { rx: Math.PI / 2, seg: 6 }); }   /* elementos (diretores, dipolo, refletor) */
     P.caixa(0.06, 0.04, 0.03, 0.03, 2.57, 0, preto, { semArred: true });                                 /* caixinha do balun */
-    P.tubo([[0.03, 2.55, 0], [0.03, 2.4, 0.02], [0.02, 0.2, 0.02], [0.2, 0.01, 0.05]], 0.0035, preto, { curvo: true });   /* cabo coaxial descendo */
+    P.tubo([[0.03, 2.55, 0], [0.03, 2.4, 0.02], [0.02, 0.2, 0.02], [0.2, 0.01, 0.05]], 0.0035, preto, { cabo: 1, curvo: true });   /* cabo coaxial descendo */
   }
   function registrar() {
     const O = OD(); if (!O || !O.registrar || (O.REG && O.REG['antena-tv-externa'])) return !!(O && O.REG && O.REG['antena-tv-externa']);

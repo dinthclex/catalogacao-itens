@@ -1,0 +1,51 @@
+{
+ "id": "map_ex361i",
+ "nome": "Exemplo 361 — PC com caixas de som (Mídia, Terminal, site de exemplo)",
+ "modo": "manual",
+ "walls": [],
+ "portas": [],
+ "janelas": [],
+ "objects": [
+  {
+   "id": "pc1",
+   "tipo": "pc_escritorio",
+   "x": 0,
+   "y": 0,
+   "layerId": "layer_ex361i",
+   "piso": 0,
+   "angulo": 0,
+   "nome": "PC da sala"
+  },
+  {
+   "id": "cx1",
+   "tipo": "caixa-som",
+   "x": 0.6,
+   "y": 0,
+   "layerId": "layer_ex361i",
+   "piso": 0,
+   "angulo": 0,
+   "elevacao": 0.75
+  },
+  {
+   "id": "me1",
+   "tipo": "mesa",
+   "x": 0,
+   "y": 0.2,
+   "layerId": "layer_ex361i",
+   "piso": 0,
+   "angulo": 0
+  }
+ ],
+ "textos": [],
+ "points": [],
+ "trilha": [],
+ "layers": [
+  {
+   "id": "layer_ex361i",
+   "nome": "Exemplo 361 I",
+   "visivel": true,
+   "bloqueada": false,
+   "opacidade": 255
+  }
+ ]
+}

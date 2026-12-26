@@ -109,7 +109,7 @@
     }
     if (tipo === 'gres' && window.ParedeGres282 && ParedeGres282.material) {
       /* o grês refaz as UVs e a cor de vértice (limo) da caixa inteira: monta numa cópia e passa só os da face B */
-      const gc = geo.clone(), wB = Object.assign({}, w, { material: 'gres', colorRGB: f.cor ? [Math.round(cor.r * 255), Math.round(cor.g * 255), Math.round(cor.b * 255)] : null });
+      const gc = geo.clone(), wB = Object.assign({}, w, { material: 'gres', colorRGB: cor0 /* [378ª] era f.cor: o f não existe aqui desde que a função passou a servir também às outras faces, e o grês na face B dava erro ao montar a parede */ ? [Math.round(cor.r * 255), Math.round(cor.g * 255), Math.round(cor.b * 255)] : null });
       const m = ParedeGres282.material(T, wB, segLen, segH, t0, y0, cor, gc); if (!m) return null;
       const nr = geo.attributes.normal, uvO = geo.attributes.uv, uvC = gc.attributes.uv, cC = gc.attributes.color;
       if (cC && !geo.attributes.color) { const a = new Float32Array(nr.count * cC.itemSize).fill(1); geo.setAttribute('color', new T.BufferAttribute(a, cC.itemSize)); }

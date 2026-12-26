@@ -33,8 +33,8 @@
         <h2>Mapa e inventário</h2>
         <p class="miudo" id="dados-resumo"></p>
         <!-- [350ª] "os botões devem ter titles explicativos" -->
-        <div class="linha"><button id="bt-imp-mapa" title="Troca o mapa usado pelo assistente. Aceita o .json do mapa simples (no app: 🧰 Ferramentas › 🧊 Mapa simples › Baixar… › .json) ou a exportação inteira do app (.json com o mapa). Fica guardado nesta extensão até voltar ao mapa que veio nela.">Importar mapa…</button><button id="bt-imp-inv" title="Junta equipamentos ao mapa (PCs, impressoras… com patrimônio, IP, MAC). Aceita o .json ou .csv exportado pela extensão do Znuny (aba Dados › Exportar) ou pelo app (Ver em 3D › 🧰 Ferramentas › 🖧 Dispositivos › ⬇️ Exportar inventário). O que já está no mapa continua.">Importar inventário…</button></div>
-        <p class="miudo">Mapa: o .json do botão 🧊 Mapa simples do catalogacao-itens (ou a exportação inteira do app). Inventário: o .json ou .csv exportado pela extensão “Mapa e inventário de rede para o Znuny”.</p>
+        <div class="linha"><button id="bt-imp-mapa" title="Troca o mapa usado pelo assistente. Aceita o .json do mapa simples (no app: 🧰 Ferramentas › 🧊 Mapa simples › Baixar… › .json) ou a exportação inteira do app (.json com o mapa). Fica guardado nesta extensão até voltar ao mapa que veio nela.">Importar mapa…</button><button id="bt-imp-inv" title="Junta equipamentos ao mapa (PCs, impressoras… com patrimônio, IP, MAC). Aceita o .json ou .csv exportado pela extensão do sistema de chamados (extensão de mapa, aba Dados › Exportar) ou pelo app (Ver em 3D › 🧰 Ferramentas › 🖧 Dispositivos › ⬇️ Exportar inventário). O que já está no mapa continua.">Importar inventário…</button></div>
+        <p class="miudo">Mapa: o .json do botão 🧊 Mapa simples do catalogacao-itens (ou a exportação inteira do app). Inventário: o .json ou .csv exportado pela extensão “Mapa e inventário de rede para sistemas de chamados” (Znuny, CAU, GLPI…).</p>
         <!-- [349ª] "um modo de detalhamento [...] (priorizando o detalhamento ou a fluidez) [...] Uma barra deve controlar isso." -->
         <label class="miudo" title="Quanto desenhar: à esquerda o mapa fica leve e fluido (prédios como caixas); à direita, todos os objetos com todos os detalhes, a qualquer distância (mais pesado)">⚡ Fluidez <input id="detalhe" type="range" min="0" max="10" step="1" value="5"> Detalhe 🔍</label>
         <label class="miudo" title="Enquanto a câmera anda vale a barra acima; parada, o que está na tela é refeito com o detalhe máximo"><input id="det-parado" type="checkbox"> detalhar ao parar</label>
@@ -54,5 +54,6 @@
 <script src="mapas/if-navegavel.js"></script>
 <script src="config-assistente.js"></script>   <!-- [349ª] nomes, passos, listas e botões: gerado pelo app (🧩 Construtor de extensões) -->
 <script src="js/assistente-requisitar.js"></script>
+<script src="js/zoom-camera-363j.js"></script>   <!-- [363ª, J] zoom (roda, pinça, ＋ −) e arraste da câmera nas etapas -->
 </body>
 </html>

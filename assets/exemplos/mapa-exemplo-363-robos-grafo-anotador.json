@@ -1,0 +1,449 @@
+{
+ "versao": 1,
+ "exportadoEm": "2026-12-13T00:00:00Z",
+ "_leiaMe363i": "Exemplo do lote I da 363ª rodada: o robô 'Vigia' já tem um programa em grafo (app 🤖 Robôs › 🧭 Programa em grafo › ▶ Rodar). O robô de anotações fica no balcão do Setor de informática: mova o Gabinete 2 (Sala 203) para dentro do setor e ele anota a ENTRADA; tire o Gabinete 1 e ele anota a SAÍDA. E no robô abre o diálogo; a prancheta mostra a planilha impressa.",
+ "maps": [
+  {
+   "predio363": "Prédio O",
+   "id": "map_exemplo_363i",
+   "nome": "Exemplo 363ª I — robôs: programa em grafo e robô de anotações",
+   "modo": "manual",
+   "points": [],
+   "trilha": [],
+   "objects": [
+    {
+     "id": "anot",
+     "tipo": "robo-anotador363",
+     "x": -3,
+     "y": 2.6,
+     "elevacao": 0,
+     "layerId": "layer_i363",
+     "piso": 0,
+     "angulo": 3.141592653589793,
+     "modelo": "balcao",
+     "nome": "Anotador do setor"
+    },
+    {
+     "id": "mesaS",
+     "tipo": "mesa",
+     "x": -4.5,
+     "y": -2.5,
+     "elevacao": 0,
+     "layerId": "layer_i363",
+     "piso": 0,
+     "angulo": 0,
+     "largura": 1.6,
+     "profundidade": 0.8,
+     "altura": 0.75
+    },
+    {
+     "id": "prancheta",
+     "tipo": "planilha-impressa363",
+     "x": -2.6,
+     "y": 2.7,
+     "elevacao": 1.04,
+     "layerId": "layer_i363",
+     "piso": 0,
+     "angulo": 0,
+     "modelo": "a4",
+     "roboId363": "anot"
+    },
+    {
+     "id": "gab1",
+     "tipo": "pc_escritorio",
+     "x": -4.8,
+     "y": -2.5,
+     "elevacao": 0.75,
+     "layerId": "layer_i363",
+     "piso": 0,
+     "angulo": 0,
+     "nome": "Gabinete 1",
+     "patrimonio": "104233"
+    },
+    {
+     "id": "gab2",
+     "tipo": "pc_escritorio",
+     "x": 3.5,
+     "y": -2.5,
+     "elevacao": 0.75,
+     "layerId": "layer_i363",
+     "piso": 0,
+     "angulo": 0,
+     "nome": "Gabinete 2",
+     "patrimonio": "104871"
+    },
+    {
+     "id": "mesa203",
+     "tipo": "mesa",
+     "x": 3.5,
+     "y": -2.5,
+     "elevacao": 0,
+     "layerId": "layer_i363",
+     "piso": 0,
+     "angulo": 0,
+     "largura": 1.6,
+     "profundidade": 0.8,
+     "altura": 0.75
+    },
+    {
+     "id": "lim",
+     "tipo": "robo-limpador361",
+     "x": -1.5,
+     "y": 5.5,
+     "elevacao": 0,
+     "layerId": "layer_i363",
+     "piso": 0,
+     "angulo": 0,
+     "modelo": "base",
+     "nome": "Limpador"
+    },
+    {
+     "id": "hum",
+     "tipo": "robo-limpador361",
+     "x": 2,
+     "y": 5.5,
+     "elevacao": 0,
+     "layerId": "layer_i363",
+     "piso": 0,
+     "angulo": 0,
+     "modelo": "humanoide",
+     "nome": "Vigia",
+     "programa": {
+      "tarefas": [],
+      "grafo363": {
+       "inicio": "n1",
+       "repetir": false,
+       "nos": [
+        {
+         "id": "n1",
+         "x": 2,
+         "z": 5.5,
+         "andar": 0,
+         "tipo": "passo",
+         "nome": "Início"
+        },
+        {
+         "id": "n2",
+         "x": 3,
+         "z": 5.2,
+         "andar": 0,
+         "tipo": "passo",
+         "nome": "Porta 203"
+        },
+        {
+         "id": "n3",
+         "x": 3,
+         "z": 1.5,
+         "andar": 0,
+         "tipo": "acao",
+         "nome": "Ronda na 203",
+         "acoes": [
+          {
+           "tipo": "falar",
+           "texto": "Sala 203 verificada."
+          },
+          {
+           "tipo": "girar",
+           "graus": 360
+          },
+          {
+           "tipo": "anotar",
+           "texto": "Ronda na sala 203"
+          }
+         ]
+        },
+        {
+         "id": "n4",
+         "x": 0,
+         "z": 5.6,
+         "andar": 0,
+         "tipo": "decisao",
+         "nome": "Mais uma volta?",
+         "cond": {
+          "tipo": "voltas",
+          "v": 2
+         }
+        },
+        {
+         "id": "n5",
+         "x": -3,
+         "z": 5.2,
+         "andar": 0,
+         "tipo": "passo",
+         "nome": "Porta do setor"
+        },
+        {
+         "id": "n6",
+         "x": -1.2,
+         "z": 1.0,
+         "andar": 0,
+         "tipo": "acao",
+         "nome": "Ronda no setor",
+         "acoes": [
+          {
+           "tipo": "anim",
+           "nome": "acenar",
+           "s": 2
+          },
+          {
+           "tipo": "falar",
+           "texto": "Bom dia, setor de informática!"
+          }
+         ]
+        },
+        {
+         "id": "n7",
+         "x": 5,
+         "z": 6,
+         "andar": 0,
+         "tipo": "acao",
+         "nome": "Descanso",
+         "acoes": [
+          {
+           "tipo": "falar",
+           "texto": "Ronda terminada."
+          },
+          {
+           "tipo": "esperar",
+           "s": 2
+          }
+         ]
+        }
+       ],
+       "arestas": [
+        {
+         "id": "a1",
+         "de": "n1",
+         "para": "n2",
+         "noCaminho": ""
+        },
+        {
+         "id": "a2",
+         "de": "n2",
+         "para": "n3",
+         "noCaminho": "vigiar"
+        },
+        {
+         "id": "a4",
+         "de": "n3",
+         "para": "n4",
+         "noCaminho": "devagar"
+        },
+        {
+         "id": "a5",
+         "de": "n4",
+         "para": "n5",
+         "ramo": "sim",
+         "noCaminho": ""
+        },
+        {
+         "id": "a6",
+         "de": "n5",
+         "para": "n6",
+         "noCaminho": "limpar"
+        },
+        {
+         "id": "a7",
+         "de": "n6",
+         "para": "n1",
+         "noCaminho": "falar",
+         "texto": "Voltando ao início."
+        },
+        {
+         "id": "a8",
+         "de": "n4",
+         "para": "n7",
+         "ramo": "nao",
+         "noCaminho": ""
+        }
+       ]
+      }
+     }
+    }
+   ],
+   "textos": [
+    {
+     "id": "t1",
+     "x": -3,
+     "y": -3.5,
+     "content": "Setor de informática",
+     "tamanho": 16,
+     "cor": "#ffffff",
+     "nome": "Texto 1",
+     "layerId": "layer_i363",
+     "piso": 0
+    },
+    {
+     "id": "t2",
+     "x": 3,
+     "y": -3.5,
+     "content": "Sala 203",
+     "tamanho": 16,
+     "cor": "#ffffff",
+     "nome": "Texto 2",
+     "layerId": "layer_i363",
+     "piso": 0
+    }
+   ],
+   "portas": [
+    {
+     "id": "pA",
+     "tipo": "madeira",
+     "parentWallId": "w5",
+     "posAoLongoDaParede": 3.0,
+     "x": -3,
+     "y": 4,
+     "largura": 0.9,
+     "altura": 2.1,
+     "layerId": "layer_i363",
+     "piso": 0,
+     "abertura": "esquerda"
+    },
+    {
+     "id": "pB",
+     "tipo": "madeira",
+     "parentWallId": "w4",
+     "posAoLongoDaParede": 3.0,
+     "x": 3,
+     "y": 4,
+     "largura": 0.9,
+     "altura": 2.1,
+     "layerId": "layer_i363",
+     "piso": 0,
+     "abertura": "esquerda"
+    }
+   ],
+   "janelas": [],
+   "walls": [
+    {
+     "id": "w1",
+     "x1": -6,
+     "y1": -4,
+     "x2": 0,
+     "y2": -4,
+     "height": 2.8,
+     "espessura": 0.12,
+     "piso": 0,
+     "tipo": "padrao",
+     "layerId": "layer_i363"
+    },
+    {
+     "id": "w2",
+     "x1": 0,
+     "y1": -4,
+     "x2": 6,
+     "y2": -4,
+     "height": 2.8,
+     "espessura": 0.12,
+     "piso": 0,
+     "tipo": "padrao",
+     "layerId": "layer_i363"
+    },
+    {
+     "id": "w3",
+     "x1": 6,
+     "y1": -4,
+     "x2": 6,
+     "y2": 4,
+     "height": 2.8,
+     "espessura": 0.12,
+     "piso": 0,
+     "tipo": "padrao",
+     "layerId": "layer_i363"
+    },
+    {
+     "id": "w4",
+     "x1": 6,
+     "y1": 4,
+     "x2": 0,
+     "y2": 4,
+     "height": 2.8,
+     "espessura": 0.12,
+     "piso": 0,
+     "tipo": "padrao",
+     "layerId": "layer_i363"
+    },
+    {
+     "id": "w5",
+     "x1": 0,
+     "y1": 4,
+     "x2": -6,
+     "y2": 4,
+     "height": 2.8,
+     "espessura": 0.12,
+     "piso": 0,
+     "tipo": "padrao",
+     "layerId": "layer_i363"
+    },
+    {
+     "id": "w6",
+     "x1": -6,
+     "y1": 4,
+     "x2": -6,
+     "y2": -4,
+     "height": 2.8,
+     "espessura": 0.12,
+     "piso": 0,
+     "tipo": "padrao",
+     "layerId": "layer_i363"
+    },
+    {
+     "id": "w7",
+     "x1": 0,
+     "y1": -4,
+     "x2": 0,
+     "y2": 4,
+     "height": 2.8,
+     "espessura": 0.12,
+     "piso": 0,
+     "tipo": "padrao",
+     "layerId": "layer_i363"
+    },
+    {
+     "id": "w8",
+     "x1": -6,
+     "y1": 4,
+     "x2": -6,
+     "y2": 7,
+     "height": 2.8,
+     "espessura": 0.12,
+     "piso": 0,
+     "tipo": "padrao",
+     "layerId": "layer_i363"
+    },
+    {
+     "id": "w9",
+     "x1": -6,
+     "y1": 7,
+     "x2": 6,
+     "y2": 7,
+     "height": 2.8,
+     "espessura": 0.12,
+     "piso": 0,
+     "tipo": "padrao",
+     "layerId": "layer_i363"
+    },
+    {
+     "id": "w10",
+     "x1": 6,
+     "y1": 7,
+     "x2": 6,
+     "y2": 4,
+     "height": 2.8,
+     "espessura": 0.12,
+     "piso": 0,
+     "tipo": "padrao",
+     "layerId": "layer_i363"
+    }
+   ],
+   "layers": [
+    {
+     "id": "layer_i363",
+     "nome": "Camada 1",
+     "visivel": true,
+     "bloqueada": false
+    }
+   ]
+  }
+ ]
+}

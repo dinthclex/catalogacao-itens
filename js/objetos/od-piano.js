@@ -177,7 +177,8 @@
     P.caixa(g.KBW * 0.62, 0.3, 0.014, 0, 1.12, g.zc0 - 0.1, pr, { rx: -0.22 }); P.caixa(g.KBW * 0.62, 0.02, 0.05, 0, 0.98, g.zc0 - 0.07, pr);
     /* pernas (3), lira e pedais */
     const xt = -g.W / 2 + 0.3; perna(P, K, -g.W / 2 + 0.13, g.zc0 - 0.12, yR0); perna(P, K, g.W / 2 - 0.13, g.zc0 - 0.12, yR0); perna(P, K, xt, zFundo(g, xt) + 0.28, yR0);
-    [-0.07, 0.07].forEach((x) => P.caixa(0.03, 0.5, 0.03, x, 0.33, g.zkf - 0.3, pr)); P.caixa(0.24, 0.05, 0.12, 0, 0.08, g.zkf - 0.28, pr, { r: 0.01 });
+    [-0.07, 0.07].forEach((x) => P.caixa(0.03, 0.56, 0.03, x, 0.355, g.zkf - 0.3, pr)); P.caixa(0.24, 0.05, 0.12, 0, 0.08, g.zkf - 0.28, pr, { r: 0.01 });   /* [378ª] a lira vai até o fundo do piano (faltavam 4 cm) */
+    P.caixa(g.W - 0.12, 0.012, 0.052, 0, 0.866, g.zc0 - 0.168, K.madeira(0x2a1a10));   /* trilho dos abafadores */
     pedais(P, K, 0, 0.075, g.zkf - 0.28, 3, 0.07);
     /* tampa (lid) articulada no lado reto (esquerdo) e vareta */
     P.sub(-g.W / 2, yR0 + hR + 0.012, 0, { parte: 'tampa' }, (Q) => Q.extrudar(forma(T, ext.map(([x, z]) => [x + g.W / 2, z])), 0.022, 0, 0, 0, pr, { rx: -Math.PI / 2 }));
@@ -198,29 +199,37 @@
     const sh = new T.Shape(); const x0 = -W / 2 + 0.08, x1 = W / 2 - 0.08, y0 = 0.14, y1 = H - 0.06; sh.moveTo(x0, y0); sh.lineTo(x1, y0); sh.lineTo(x1, y1); sh.lineTo(x0, y1); sh.closePath();
     for (let i = 0; i < 4; i++) sh.holes.push((() => { const p = new T.Path(); p.absarc(-W / 3 + i * W / 4.5, H * 0.45, Math.min(0.08, H * 0.08), 0, TAU, true); return p; })());
     P.extrudar(sh, 0.016, 0, 0, g.zs - 0.02, ouro);
-    P.caixa(W - 0.12, 0.08, 0.05, 0, H - 0.1, g.zs - 0.01, K.madeira(0x8a5a33));                                      /* cepo das cravelhas */
+    P.caixa(W - 0.05, 0.08, 0.125, 0, H - 0.1, zb + 0.0925, K.madeira(0x8a5a33)); P.caixa(W - 0.05, 0.05, 0.09, 0, 0.125, zb + 0.075, K.madeira(0x8a5a33));   /* cepo das cravelhas e travessa de baixo — [378ª] das costas até a harpa (harpa, tampo e cordas flutuavam dentro do móvel) */
+    { const yh = g.drop ? g.YK - 0.25 : g.YK + 0.1, mm = K.madeira(0x5a3a22); P.caixa(W - 0.03, 0.02, 0.03, 0, yh + 0.17, g.zs + 0.034, mm); P.caixa(W - 0.03, 0.03, 0.05, 0, yh - 0.01, g.zs + 0.055, mm); }   /* trilhos dos abafadores e dos martelos */
     pedais(P, K, 0, 0.06, zf - 0.03, g.mid === 'espineta' ? 2 : 3, 0.075);
     /* tampa de cima (dobradiça atrás) e painel frontal superior (abrem ao sentar para mostrar a mecânica) */
     P.sub(0, H + 0.002, zb + 0.06, { parte: 'tampa' }, (Q) => Q.caixa(W, 0.018, 0.4, 0, 0.009, 0.2, pr));
-    const yF0 = g.YK + 0.1, yF1 = H - 0.02; P.sub(0, yF1, zf - 0.012, { parte: 'frente' }, (Q) => { Q.caixa(W - 0.05, yF1 - yF0, 0.02, 0, -(yF1 - yF0) / 2, 0, pr); Q.caixa(g.KBW * 0.5, 0.025, 0.06, 0, -(yF1 - yF0) * 0.75, 0.035, pr); });
+    const yF0 = g.YK + 0.1, yF1 = H - 0.02; P.sub(0, yF1, zf - 0.012, { parte: 'frente' }, (Q) => { Q.caixa(W - 0.05, yF1 - yF0, 0.02, 0, -(yF1 - yF0) / 2, 0, pr); Q.caixa(W - 0.05, 0.082, 0.016, 0, -(yF1 - yF0) - 0.037, -0.006, pr); [-1, 1].forEach((sd) => Q.caixa((W - 0.05 - g.KBW) / 2, 0.09, 0.016, sd * (g.KBW / 2 + (W - 0.05 - g.KBW) / 4), -(yF1 - yF0) - 0.12, -0.006, pr)); /* [378ª] régua atrás das teclas e os cantos dela: por esse vão apareciam as cordas */ Q.caixa(g.KBW * 0.5, 0.025, 0.06, 0, -(yF1 - yF0) * 0.75, 0.035, pr); });
     banqueta(P, K, g.zkf + 0.48, 0.76);
   }
   function corpoDigital(P, c, g) {
     const K = c.K, T = P.T, pr = K.pintado(0x1c1c1f), W = g.W, zb = g.zb;
-    P.caixa(W, 0.12, 0.38, 0, g.YK - 0.07, zb + 0.19, pr, { r: 0.01 }); P.caixa(W, 0.08, 0.14, 0, g.YK + 0.03, zb + 0.07, pr, { r: 0.01 });
+    P.caixa(W, 0.12, 0.395, 0, g.YK - 0.07, zb + 0.1975, pr, { r: 0.01 }); P.caixa(W, 0.08, 0.14, 0, g.YK + 0.03, zb + 0.07, pr, { r: 0.01 });
     P.caixa(W * 0.6, 0.06, 0.003, 0, g.YK + 0.035, zb + 0.141, K.tecido(0x111114));
     P.sub(0.3, g.YK + 0.05, zb + 0.142, { parte: 'visor' }, (Q) => Q.add(new T.PlaneGeometry(0.1, 0.025), K.emissor(0x22d3ee, 1.4), 0, 0, 0));
     [-1, 1].forEach((s) => P.caixa(0.03, g.YK - 0.13, 0.34, s * (W / 2 - 0.03), (g.YK - 0.13) / 2, zb + 0.18, pr)); P.caixa(W - 0.06, 0.25, 0.015, 0, 0.35, zb + 0.05, pr);
-    P.caixa(0.3, 0.04, 0.12, 0, 0.03, zb + 0.28, pr); pedais(P, K, 0, 0.055, zb + 0.24, 3, 0.07);
+    P.caixa(W - 0.06, 0.05, 0.03, 0, 0.035, zb + 0.225, pr); P.caixa(0.3, 0.04, 0.12, 0, 0.03, zb + 0.28, pr); pedais(P, K, 0, 0.055, zb + 0.24, 3, 0.07);
     P.caixa(0.5, 0.25, 0.012, 0, g.YK + 0.18, zb + 0.06, K.plastico(0x111114), { rx: -0.18 });
     banqueta(P, K, g.zkf + 0.48, 0.7);
   }
   function corpoQuadrado(P, c, g) {
     const K = c.K, mog = K.madeira(0x5a2e16, 'mogno'), W = g.W, zb = g.zb, zc = g.zcf, mad = K.madeira(0xd9b88c, 'abeto');
-    P.caixa(W, 0.28, 0.85, 0, 0.76, zb + 0.425, mog, { r: 0.02 }); P.caixa(W - 0.06, 0.004, 0.79, 0, 0.88, zb + 0.425, mad);
+    /* [378ª] "faces invisíveis": a caixa era um bloco maciço que escondia o teclado, os martelos, os abafadores e as cordas. Agora é oca, com o vão do
+       teclado na frente (à esquerda, como nos pianos quadrados), a régua atrás das teclas e a tampa só sobre a mecânica. */
+    const kb0 = g.x0 - g.KBW / 2 - 0.01, kb1 = g.x0 + g.KBW / 2 + 0.01, kbw = kb1 - kb0, zr = g.zkf - 0.212, ld = kb1 + 0.02, lw = W / 2 - ld;
+    P.caixa(W, 0.03, 0.85, 0, 0.635, zb + 0.425, mog); P.caixa(W, 0.28, 0.025, 0, 0.76, zb + 0.0125, mog); [-1, 1].forEach((s) => P.caixa(0.025, 0.28, 0.85, s * (W / 2 - 0.0125), 0.76, zb + 0.425, mog));
+    P.caixa(kbw, 0.15, 0.025, g.x0, 0.695, zc - 0.0125, mog); P.caixa(lw, 0.28, 0.025, ld + lw / 2, 0.76, zc - 0.0125, mog); P.caixa(kb0 + W / 2, 0.28, 0.025, (kb0 - W / 2) / 2, 0.76, zc - 0.0125, mog);
+    P.caixa(kbw, 0.1, 0.016, g.x0, 0.853, zr, mog); [kb0 - 0.01, kb1 + 0.01].forEach((x) => P.caixa(0.02, 0.14, zc - zr, x, 0.835, (zc + zr) / 2, mog));
+    P.caixa(W - 0.05, 0.004, zr - zb - 0.03, 0, 0.79, (zr + zb + 0.02) / 2, mad); P.caixa(lw, 0.02, 0.22, ld + lw / 2, 0.915, zc - 0.11, mog); P.caixa(kb0 + W / 2, 0.02, 0.22, (kb0 - W / 2) / 2, 0.915, zc - 0.11, mog);
+    P.caixa(0.1, 0.05, 0.25, W / 2 - 0.12, 0.817, g.zkf - 0.345, K.madeira(0x8a5a33), { semArred: true }); P.caixa(0.04, 0.07, 0.25, -W / 2 + 0.05, 0.828, g.zkf - 0.345, K.madeira(0x8a5a33), { semArred: true });   /* cepo das cravelhas e travessa onde as cordas prendem ([378ª] as cordas graves saíam 27 cm pela lateral do móvel) */
     [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => P.torno([[0, 0], [0.03, 0], [0.04, 0.1], [0.035, 0.3], [0.05, 0.5], [0.05, 0.62], [0, 0.62]], a * (W / 2 - 0.08), 0, zb + 0.425 + b * 0.34, mog, { seg: 14 }));
-    P.caixa(0.12, 0.05, 0.1, -0.1, 0.07, zc - 0.25, mog); pedais(P, K, -0.1, 0.06, zc - 0.25, 1, 0.07);
-    P.sub(0, 0.905, zb + 0.02, { parte: 'tampa' }, (Q) => Q.caixa(W, 0.02, 0.83, 0, 0.01, 0.415, mog));
+    P.caixa(0.12, 0.05, 0.1, -0.1, 0.07, zc - 0.25, mog); [-0.04, 0.04].forEach((x) => P.caixa(0.02, 0.54, 0.03, -0.1 + x, 0.36, zc - 0.25, mog)); pedais(P, K, -0.1, 0.06, zc - 0.25, 1, 0.07);
+    P.sub(0, 0.905, zb + 0.02, { parte: 'tampa' }, (Q) => Q.caixa(W, 0.02, 0.61, 0, 0.01, 0.305, mog));
     banqueta(P, K, g.zkf + 0.48, 0.7);
   }
 
@@ -252,7 +261,7 @@
         const y0 = 0.16 + 0.32 * u, y1 = g.H - 0.12 - 0.12 * u; for (let j = 0; j < nU(m); j++) CORDAS.push({ m, a: [xs + (j - (nU(m) - 1) / 2) * 0.0035, y0, g.zs], b: [xs + (j - (nU(m) - 1) / 2) * 0.0035, y1, g.zs], dir: [0, 0, 1], cobre: m < 47 });
       } else {
         const zh = g.zkf - 0.24 - 0.2 * u; HM[m] = { p: [x, 0.83, zh + 0.1], tipo: 'cauda' }; DM[m] = { p: [x, 0.88, zh - 0.03], mov: [0, 0.012, 0] };
-        for (let j = 0; j < (m < 40 ? 1 : 2); j++) CORDAS.push({ m, a: [x - 0.12 - 0.25 * (1 - u), 0.865, zh - j * 0.004], b: [g.W / 2 - 0.12, 0.86, zh - j * 0.004], dir: [0, 1, 0], cobre: m < 45 });
+        for (let j = 0; j < (m < 40 ? 1 : 2); j++) CORDAS.push({ m, a: [Math.max(-g.W / 2 + 0.05, x - 0.12 - 0.25 * (1 - u)), 0.865, zh - j * 0.004], b: [g.W / 2 - 0.12, 0.86, zh - j * 0.004], dir: [0, 1, 0], cobre: m < 45 });
       }
     }
     /* martelos: cabo + cabeça (mesmas matrizes) */
@@ -303,6 +312,7 @@
   function noteOn(R, m, vel) {
     if (m < R.geo.lo || m > R.geo.hi) return false; vel = cl(vel == null ? 0.7 : vel, 0.05, 1); const A = audio(R);
     R.vozes.filter((x) => x.m === m).forEach((x) => x.soltar());
+    if (window.Acess376) Acess376.som(R.id, { rotulo: 'piano', cat: 'instrumentos', forca: 0.4 + 0.6 * vel }); 
     if (A) { const v = Synth.voz(A.ctx, A.dest, m, vel, { unaCorda: R.unaCorda, tauMult: R.geo.fam === 'cauda' ? 1.15 : R.geo.fam === 'quadrado' ? 0.7 : R.geo.fam === 'digital' ? 0.95 : 1 }); R.vozes.push(v); if (R.vozes.length > 28) R.vozes.shift().parar(); }
     R.down[m] = true; R.hT[m] = 0; R.vel[m] = vel; R.vib[m] = 0.0035 * (0.4 + vel); R.fase[m] = 0; R.sujo = true; R.ultima = { m, nome: Synth.nome(m), hz: Synth.freq(m) }; R.tocadas = (R.tocadas || 0) + 1; return true;
   }
@@ -311,7 +321,7 @@
 
   let _tq = 0;
   function quadro(dt, view) {
-    if (!RT.size) return; dt = Math.min(0.05, dt || 0.016); _tq += dt; const cam = view && view._camera;
+    if (!RT.size) return; dt = Math.min(0.2, dt || 0.016);   /* [378ª] real até 10 quadros por segundo (o limite de 0,05 s deixava tudo em câmera lenta abaixo de 20) */ _tq += dt; const cam = view && view._camera;
     RT.forEach((R, id) => {
       if (!R.g.parent) { if (!R.sentado) { liberarAudio(R); RT.delete(id); } return; }
       /* culling da mecânica e descarte do som */

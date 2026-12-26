@@ -21,7 +21,13 @@
   function botao(cont, id, txt, titulo, modo) {
     if (!cont || cont.querySelector('#' + id)) return;
     const b = document.createElement('button'); b.className = 'icon-btn'; b.id = id; b.type = 'button'; b.textContent = txt; b.title = titulo;
-    b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); ST.modo = ST.modo === modo ? null : modo; ST.orbMovendo = null; marcar(); if (ST.modo) toast(ROT[modo], { duration: 3200 }); });
+    b.addEventListener('click', (e) => {
+      e.preventDefault(); e.stopPropagation(); ST.modo = ST.modo === modo ? null : modo; ST.orbMovendo = null;
+      /* [362ª] Mover/Editar orb e Adicionar/Apagar orb são exclusivos: ligar um destes desliga os da tela */
+      const ap = window.AmbientePhotos;
+      if (ST.modo && ap && (ap._placingOrb || ap._deletingOrb) && !ap._pendingOrbItemId) { ap._placingOrb = false; ap._deletingOrb = false; const ov = ap._overlayEl; if (ov) { ov.querySelector('#ambphotos-mode-orb')?.classList.remove('active'); ov.querySelector('#ambphotos-mode-del')?.classList.remove('active'); } }
+      marcar(); if (ST.modo) toast(ROT[modo], { duration: 3200 });
+    });
     cont.appendChild(b);
   }
   function marcar() { [['ambphotos-medida-edit354', 'medida'], ['ambphotos-traco-edit354', 'traco'], ['ambphotos-orb-mover354', 'orbMover'], ['ambphotos-orb-edit354', 'orbEditar'], ['ambphotos-texto-edit354', 'texto']].forEach(([id, m]) => { const b = document.getElementById(id); if (b) b.classList.toggle('active', ST.modo === m); }); }
@@ -33,6 +39,10 @@
     botao(orbBox, 'ambphotos-orb-mover354', '↔ Mover orb', 'Mover: toque num orb e depois no lugar novo da foto', 'orbMover');
     botao(orbBox, 'ambphotos-orb-edit354', '✏️ Editar orb', 'Editar: toque num orb para trocar o patrimônio associado a ele', 'orbEditar');
     const apT = ov.querySelector('[data-ferr="apagarT"]'), rowT = apT && apT.parentElement; botao(rowT, 'ambphotos-texto-edit354', '✏️ Editar texto', 'Editar: toque num texto da foto para trocar o que está escrito', 'texto');
+    /* [362ª] "Os botões 'Mover orb' e 'Editar orb' devem ser exibidos apenas quando o botão lateral 'Marcações de patrimônios' estiver ativo." */
+    const vis = !!ap._marcacoesPatrimonioVisiveis;
+    ['ambphotos-orb-mover354', 'ambphotos-orb-edit354'].forEach((id) => { const b = ov.querySelector('#' + id); if (b) b.classList.toggle('hidden', !vis); });
+    if (!vis && /^orb/.test(ST.modo || '')) { ST.modo = null; ST.orbMovendo = null; marcar(); }
     const cv = ov.querySelector('#ambphotos-canvas'); if (cv && !cv._edit354) { cv._edit354 = true; cv.addEventListener('click', (e) => aoTocar(ap, cv, e), true); }
     if (ap._drawTraco && !ap._drawTraco._t354) { const d0 = ap._drawTraco; ap._drawTraco = function (traco, o) { const r = d0.apply(this, arguments); try { if (traco && traco.texto && !(o && o.draft)) rotuloTraco(this, traco); } catch (er) { /* ignora */ } return r; }; ap._drawTraco._t354 = true; }
   }
@@ -46,6 +56,7 @@
   async function salvar(ap) { try { await ap._persistCurrent(); } catch (e) { console.warn('[354ª] fotos', e); } try { if (ap._resolveOrbLabels && ap._current) await ap._resolveOrbLabels(ap._current); } catch (e) { /* ignora */ } try { ap.render(); } catch (e) { /* ignora */ } }
   async function aoTocar(ap, cv, e) {
     if (!ST.modo || !ap._current) return;
+    if (ap._suppressNextClick) return;   /* [362ª] foi arraste/pinça (a foto agora se move em todos os modos): o clique principal consome a trava */
     e.stopImmediatePropagation(); e.preventDefault(); const { sx, sy } = xy(ap, cv, e), m = ST.modo;
     if (m === 'medida') {
       const md = ap._hitTestMedidaAny ? ap._hitTestMedidaAny(sx, sy) : null; if (!md) { toast('Nenhuma medida ali perto — toque mais em cima da reta.', { type: 'warn' }); return; }
@@ -73,5 +84,5 @@
     }
   }
   setInterval(montar, 600);
-  window.FotosEditar354 = { ST, montar };
+  window.FotosEditar354 = { ST, montar, marcar };
 })();

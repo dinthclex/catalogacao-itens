@@ -67,7 +67,7 @@
       const r = u0.apply(this, arguments);
       try {
         const hit = this._miraAtual, gSel = this._grupoSel287;
-        const gHover = !alt && hit && hit.type === 'object' && hit.ref && hit.ref.grupoId ? hit.ref.grupoId : null;
+        const gHover = !alt && !(window.CTMontar377 && CTMontar377.modo3D()) && hit && hit.type === 'object' && hit.ref && hit.ref.grupoId ? hit.ref.grupoId : null;
         mostrarGrupo(this, gSel || gHover, !!gSel);
       } catch (e) { /* ignora */ }
       return r;

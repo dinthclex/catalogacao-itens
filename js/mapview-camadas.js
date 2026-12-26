@@ -650,7 +650,7 @@
     // posição de antes.
     const prevScrollTop = panel.querySelector('#map-layers-list')?.scrollTop || 0;
     // [01/10/2026] NOVO — "Ao possicionar o cursor do mouse exatamente em cima do ícone de cadeado da camada que está bloqueada, deve aparecer um title explicativo. No restante, como já é, deve aparecer o title genérico da camada ativa." Causa raiz: o cadeado era só texto dentro do label da linha, herdando o title genérico; agora é um span próprio (.map-layer-lock) com title próprio — o title mais interno vence só sobre o cadeado.
-    panel.innerHTML = `
+    const _html363 = `
       <div class="map-panel-clip">
         <div class="map-panel-head" id="map-layers-head"><b>🗂️ Camadas</b><button type="button" class="icon-btn sm map-panel-close" id="map-layers-close" title="Fechar">✕</button></div>
         <div class="map-layers-list" id="map-layers-list">
@@ -669,11 +669,22 @@
         </div>
       </div>
     `;
+    /* [363ª, lote A] "A janela 'Camadas' deve ficar fixa, com botões fixos e com propriedades fixas, sem ficar a todo o tempo sendo reconstruída"
+       (o botão ao lado do ✕ piscava, a faixa das escavações sumia e voltava, a linha com altura própria pulava) — o esqueleto da janela
+       (cabeçalho, lista e barra de botões) é feito uma vez; depois só o CONTEÚDO da lista e da barra é trocado, e o estilo das linhas é
+       aplicado na hora (antes, 30 ms depois). */
+    const _clip363 = panel.querySelector(':scope > .map-panel-clip'), _lst363 = _clip363 && _clip363.querySelector(':scope > #map-layers-list'), _tb363 = _clip363 && _clip363.querySelector(':scope > .map-layers-toolbar');
+    if (_clip363 && _lst363 && _tb363 && _clip363.querySelector(':scope > #map-layers-head')) {
+      const _tmp363 = document.createElement('div'); _tmp363.innerHTML = _html363;
+      _lst363.innerHTML = _tmp363.querySelector('#map-layers-list').innerHTML; _tb363.innerHTML = _tmp363.querySelector('.map-layers-toolbar').innerHTML;
+    } else panel.innerHTML = _html363;
+    try { if (window.CamadasEstilo361 && CamadasEstilo361.decorar) CamadasEstilo361.decorar(); } catch (e) { /* ignora */ }
     const newList = panel.querySelector('#map-layers-list');
     if (newList) newList.scrollTop = prevScrollTop;
     panel.querySelector('#map-layers-close').onclick = () => this._closeLayersPanel();
     panel.querySelectorAll('.map-layer-row').forEach((row) => {
       const id = row.dataset.id;
+      if (row.classList.contains('cesc361') || !row.querySelector('[data-act="vis"]')) return;   /* [367ª] a linha "⛏️ Escavações e blocos" (Controles na janela Camadas) não é camada: sem ela, "Cannot set properties of null (setting 'onclick')" */
       if (row.classList.contains('map-layer-grupo')) { this._camadasWireGrupo(row); this._wireLayerRowDrag(row, id); return; }   // [224ª]
       row.querySelector('[data-act="vis"]').onclick = this._camadasGuard((e) => {
         e.stopPropagation();
@@ -1000,10 +1011,10 @@
           <input type="range" id="layerprops-opacidade" title="Arraste para ajustar a opacidade (0 a 255)" min="0" max="255" step="1" value="${l.opacidade ?? 255}" style="flex:1">
           <input type="number" id="layerprops-opacidade-num" title="Valor exato da opacidade (0 a 255); acompanha a barra ao lado. Enter = OK" min="0" max="255" step="1" value="${l.opacidade ?? 255}" style="width:4.4em">
         </label>
-        <!-- [235ª] "Na janela de propriedades da camada, deve aparecer a quantidade de objetos que tem nela." -->
+        <!-- "Na janela de propriedades da camada, deve aparecer a quantidade de objetos que tem nela." -->
         ${(() => { const M = this._map || {}, conta = [['objects', 'objeto'], ['walls', 'parede'], ['portas', 'porta'], ['janelas', 'janela'], ['textos', 'texto'], ['medidas2d', 'medida'], ['tracos2d', 'traço'], ['points', 'ponto'], ['itens', 'patrimônio']].map(([k, nome]) => [nome, (M[k] || []).filter((e) => e && e.layerId === l.id).length]).filter((x) => x[1]); const tot = conta.reduce((s, x) => s + x[1], 0); return `
         <div class="map-panel-field" id="layerprops-qtd" title="Quantos elementos estão nesta camada (objetos, paredes, portas, janelas, textos, medidas…)"><span>Objetos nela</span><b>${tot}</b><small style="opacity:.7;margin-left:6px">${conta.map((x) => x[1] + ' ' + x[0] + (x[1] > 1 ? (x[0].endsWith('l') ? 'is' : 's') : '')).join(' · ') || 'camada vazia'}</small></div>`; })()}
-        <!-- [224ª] subdivisões: o retângulo da camada vira um grupo de camadas que dividem a mesma linha (altura igual) -->
+        <!-- subdivisões: o retângulo da camada vira um grupo de camadas que dividem a mesma linha (altura igual) -->
         ${(() => { const ms = l.grupoCamada ? (this._map.layers || []).filter((x) => x.grupoCamada === l.grupoCamada) : [l], n = ms.length, lay = l.grupoLayout || { modo: 'linha', cols: Math.ceil(Math.sqrt(n)) }; return `
         <label class="map-panel-field" title="Em quantas camadas este retângulo da lista se divide (1 = camada simples). Cada subdivisão é uma camada própria: clique nela para ocultar/exibir, botão direito para torná-la a camada ativa. Ao reduzir, o conteúdo das subdivisões retiradas passa para a primeira (nada é apagado)."><span>Subdivisões</span><input type="number" id="layerprops-subs" min="1" max="16" step="1" value="${n}" style="width:4.4em"></label>
         <label class="map-panel-field" title="Como as subdivisões se arrumam dentro da linha da camada (a altura da linha não muda)."><span>Disposição</span><select id="layerprops-disp"><option value="linha" ${lay.modo !== 'tabela' ? 'selected' : ''}>Em linha</option><option value="tabela" ${lay.modo === 'tabela' ? 'selected' : ''}>Tabela</option></select>

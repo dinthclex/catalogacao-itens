@@ -206,7 +206,7 @@
       const ray = (org, dir, max, tipos, rec = 0.05) => {
         if (!amb || !amb.raycast) return null;
         const h = amb.raycast(V.sub(org, V.mul(dir, rec)), dir, max + rec, tipos);
-        return h ? { ...h, dist: Math.max(0, h.dist - rec) } : null;
+        return h && !(h.frente < 0.94) ? { ...h, dist: Math.max(0, h.dist - rec) } : null;   // [377ª] só vale a superfície de frente: num ramal a 45° a mão francesa saía torta até uma parede que passa na diagonal
       };
       // [147ª] CANALETA: não leva suspensão/mão francesa/pedestal — é PARAFUSADA (bucha + parafuso) direto na superfície em que a base encosta.
       //   Raio curto a partir da BASE no sentido −n (n = lado da abertura): achou parede/pilar/piso/teto/viga a ≤ 3 cm → fixação direta; senão "no ar".
@@ -350,7 +350,9 @@
               rel.barras.push({ L, cortada: L < c.barra - 1e-3 });
               if (b > 0) emendaEm(quadroEm(V.add(pi, V.mul(s.d, xb)), s.d, n));
             }
-            if (j > 0 || x0 > 1e-4) emendaEm(quadroEm(pi, s.d, n));
+            // [377ª] a tala fica na ponta reta da curva (8 cm), não em cima da dobra: centrada na dobra, metade dela atravessava a parede da curva
+            const naCurva = x0 <= 1e-4 && j > 0 && an.nos[j - 1] && an.nos[j - 1].tipo !== 'juncaoV', dx = naCurva ? Math.min(0.08, L0 / 3) : 0;
+            if (j > 0 || x0 > 1e-4) emendaEm(quadroEm(V.add(pi, V.mul(s.d, dx)), s.d, n));
             if (x1 < Lreto - 1e-4) emendaEm(quadroEm(V.add(p0, V.mul(s.d, x1)), s.d, n));
           });
           obst.forEach((o) => {
@@ -378,7 +380,7 @@
           P.varrerSecao(mb, c, q);
           rel.conexoes.push({ rotulo: no.rotulo + (no.reduzido ? ' (raio reduzido)' : ''), ponto: no.ponto, tipo: no.tipo });
           rel.comprimento += no.R * no.th;
-          if (Lreto > 1e-4) emendaEm(quadroEm(pA, no.din, n));
+          if (Lreto > 0.3) emendaEm(quadroEm(V.sub(pA, V.mul(no.din, 0.08)), no.din, n));   // [377ª] idem, do lado de cá da curva (trecho curto: basta a tala do outro lado)
         }
       });
       // terminais nas pontas livres

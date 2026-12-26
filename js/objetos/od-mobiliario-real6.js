@@ -117,7 +117,7 @@
     const jx = g.xA - g.leg - 0.09, jz = -(g.zA - g.leg - 0.09), yJ = g.yT - g.e - 0.025;
     M.box(jx - 0.05, jx + 0.05, yJ - 0.025, yJ + 0.025, jz - 0.05, jz + 0.05, caixa, { r: 0.004, semArred: false });
     /* fios: de cada caixa, por dentro da aba (grampeados) até a esquina, depois sob o tampo até a caixa de passagem */
-    const cabo = (pts, mat, r) => P.tubo(pts.map((p) => [p[0] * M.sx, p[1] * M.sy, p[2] * M.sz]), r || 0.0022, mat, { curvo: false, seg: 6 });
+    const cabo = (pts, mat, r) => P.tubo(pts.map((p) => [p[0] * M.sx, p[1] * M.sy, p[2] * M.sz]), r || 0.0022, mat, { cabo: 1, curvo: false, seg: 6 });
     pontos.forEach((p, i) => {
       const t = p.t, dy = [0, 0.006, -0.006], cores = [fase, neutro, terra];
       cores.forEach((cor, k) => {
@@ -138,6 +138,8 @@
     });
     /* cabo de força (PP preto): da caixa de passagem até a perna de trás da direita e descendo por ela até o chão, com o plugue */
     const px = g.xA - g.leg / 2, pz = -(g.zA - g.leg) + 0.012;
+    /* [369ª] plugue no padrão escolhido (antigo/NBR 14136/Schuko/IEC 60309), gancho na perna e cabo enrolado: js/objetos/placas-tomadas-369.js */
+    if (window.Plugue369 && Plugue369.caboMesa) { try { Plugue369.caboMesa(P, c, M, g, jx, yJ, jz, cabo, pp); return; } catch (e) { console.warn('[369] plugue da mesa', e); } }
     cabo([[jx, yJ - 0.02, jz], [px - g.leg / 2 - 0.008, yJ - 0.02, pz], [px - g.leg / 2 - 0.008, 0.08, pz], [px - g.leg / 2 - 0.05, 0.012, pz - 0.06], [px - g.leg / 2 - 0.12, 0.012, pz - 0.12]], pp, 0.004);
     M.box(px - g.leg / 2 - 0.15, px - g.leg / 2 - 0.12, 0.002, 0.03, pz - 0.135, pz - 0.105, pp, { r: 0.004, semArred: false });
   }
@@ -202,7 +204,7 @@
     const PC = window.PCSim; if (!PC || !PC.tomadaEnergizada || PC._tomadaMesa265) return !!(PC && PC._tomadaMesa265); PC._tomadaMesa265 = true;
     const t0 = PC.tomadaEnergizada;
     PC.tomadaEnergizada = function (map, id) {
-      const t = map && (map.objects || []).find((q) => q.id === id);
+      const t = map && (window.InfraRede && InfraRede._idx ? InfraRede._idx(map).porId.get(id) : (map.objects || []).find((q) => q.id === id));   /* [378ª] índice (antes: percorria o mapa inteiro para cada tomada de cada switch) */
       if (t && t.kitPapel === 'tomadaMesa') { const mesa = (map.objects || []).find((q) => q.id === t.kitDono); if (!mesa) return false; if (tomCfg(mesa, OD.modeloDe(mesa)).ligada === false) return false; const e = this.fonteDeEnergia(map, mesa, 1); return !!(e && e.ok); }
       return t0.apply(this, arguments);
     };
@@ -365,13 +367,14 @@
     P.tubo([[tx, H + 0.02, tz], [tx, H + 0.2, tz], [tx, H + 0.25, tz + 0.04], [tx, H + 0.22, tz + 0.12], [tx, H + 0.16, tz + 0.15]].map((p) => [p[0] * sx, p[1] * sy, p[2] * sz]), 0.011 * Math.min(sx, sz), cromo, { curvo: true, seg: 12 });
     /* [270ª] "Deve ser possível abrir e fechar a torneira com água de verdade": a ALAVANCA é parte móvel (E ou duplo clique nela) — levanta e
        abre; a água sai da bica, cai na cuba, espalha no fundo, gira no ralo e desce pela válvula (animação em ganchoAguaPia) */
+    P.cil(0.0085 * Math.min(sx, sy), 0.0085 * Math.min(sx, sy), 0.03 * sx, (tx + 0.015) * sx, (H + 0.05) * sy, (tz - 0.003) * sz, cromo, { rz: Math.PI / 2, seg: 12 });   /* [363ª E] cartucho lateral: a alavanca sai da bica (antes ficava ~1,2 cm solta no ar) */
     P.sub((tx + 0.03) * sx, (H + 0.05) * sy, (tz - 0.005) * sz, { movel: { chave: 'torneira', tipo: 'porta', eixo: 'x', angulo: -0.55, rotulos: ['abrir a torneira', 'fechar a torneira'] } }, (Q) => {
       Q.cil(0.007 * sx, 0.007 * sx, 0.016 * sy, 0, 0.004 * sy, 0, cromo, { seg: 12 });
       Q.caixa(0.012 * sx, 0.012 * sy, 0.07 * sz, 0, 0.01 * sy, 0.032 * sz, cromo, { semArred: true, rx: -0.3 });
       Q.esfera(0.008 * Math.min(sx, sz), 0, 0.02 * sy, 0.066 * sz, cromo, { seg: 10, segV: 8 });
     });
     /* água (malhas soltas, invisíveis com a torneira fechada) */
-    const zB = tz + 0.15, yB = H + 0.16 - 0.011, mAgua = () => new T.MeshStandardMaterial({ color: 0xdff2ff, emissive: 0x1e3a4f, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0, depthWrite: false, map: texAguaPia(T) });
+    const zB = tz + 0.15, yB = H + 0.16 - 0.011, mAgua = () => new T.MeshStandardMaterial({ color: 0xdff2ff, emissive: 0x1e3a4f, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.01, depthWrite: false, map: texAguaPia(T) });   /* [363ª] > 0: o Assador não esconde a pia inteira (a água ficava invisível) */
     const jato = P.add(new T.CylinderGeometry(0.0045 * sx, 0.0055 * sx, (yB - yFundo) * sy, 12, 1, true), mAgua(), tx * sx, (yB + yFundo) / 2 * sy, zB * sz, { solta: true, parte: 'aguaPia:jato' });
     const lamG = new T.RingGeometry(rR * 1.05 * Math.min(sx, sz), Math.min(cW, cD) * 0.47 * Math.min(sx, sz), 40, 1); lamG.rotateX(-Math.PI / 2); lamG.scale(cW / cD, 1, 1);
     P.add(lamG, mAgua(), cX * sx, (yFundo + 0.0025) * sy, cZ * sz, { solta: true, parte: 'aguaPia:lamina' });
@@ -381,8 +384,11 @@
     void jato;
     /* sifão sanfonado: da válvula até o ralo do esgoto na parede do fundo */
     const yV = H - cP - 0.042;
-    P.add(sanfonado(T, [[cX, yV, cZ], [cX, yV - 0.12, cZ + 0.02], [cX + 0.03, yV - 0.26, cZ - 0.02], [cX + 0.06, yV - 0.3, -0.13], [cX + 0.08, yV - 0.3, -D2 + 0.06], [cX + 0.08, yV - 0.3, -D2 + 0.012]].map((p) => [p[0] * sx, p[1] * sy, p[2] * sz]), 0.02 * Math.min(sx, sz), 0.012), cano, 0, 0, 0);
-    P.cil(0.032 * sx, 0.032 * sx, 0.01 * sz, (cX + 0.08) * sx, (yV - 0.3) * sy, (-D2 + 0.017) * sz, cano, { seg: 16, rx: Math.PI / 2 });
+    P.add(sanfonado(T, [[cX, yV, cZ], [cX, yV - 0.12, cZ + 0.02], [cX + 0.03, yV - 0.26, cZ - 0.02], [cX + 0.06, yV - 0.3, -0.13], [cX + 0.08, yV - 0.3, -D2 + 0.06], [cX + 0.08, yV - 0.3, -D2 + 0.012]].map((p) => [p[0] * sx, p[1] * sy, p[2] * sz]), 0.02 * Math.min(sx, sz), 0.012), window.PiaKit363 ? PiaKit363.matSanfona(T) : cano, 0, 0, 0);   /* [363ª E] sanfona oca (dois lados) */
+    if (window.PiaKit363) {   /* [363ª E] "Deve ter uma saída atrás da pia para o cano corrugado e a vazão de água": luva oca entrando no fundo, com o furo escuro */
+      P.add(PiaKit363.tuboOco(T, [[(cX + 0.08) * sx, (yV - 0.3) * sy, (-D2 + 0.03) * sz], [(cX + 0.08) * sx, (yV - 0.3) * sy, (-D2 - 0.02) * sz]], 0.026 * sx, 0.0215 * sx), cano, 0, 0, 0);
+      const fr = new T.CircleGeometry(0.03 * sx, 20); P.add(fr, PiaKit363.matEscuro(T), (cX + 0.08) * sx, (yV - 0.3) * sy, (-D2 + 0.0125) * sz);
+    } else P.cil(0.032 * sx, 0.032 * sx, 0.01 * sz, (cX + 0.08) * sx, (yV - 0.3) * sy, (-D2 + 0.017) * sz, cano, { seg: 16, rx: Math.PI / 2 });
     /* duas portas de madeira pintada, dobradiças nas bordas de fora; abrem para fora (E ou duplo clique) */
     const gap = 0.003, py0 = hBase + 0.004, py1 = yT0 - 0.05 - 0.003, vao = xPD - xPE, pw = vao / 2 - gap * 1.5;
     [[xPE + gap, 1, 'porta:0'], [xPD - gap, -1, 'porta:1']].forEach(([xh, sg, chave]) => {
@@ -414,7 +420,7 @@
   function ganchoAguaPia() {
     const E = window.EnvironmentTimeSystem; if (!E || !E.porQuadro || E._aguaPia270) return; E._aguaPia270 = true;
     E.porQuadro.push((dt, view, eng) => {
-      if (!PIAS.size) return; dt = Math.min(dt || 0.016, 0.05);
+      if (!PIAS.size) return; dt = Math.min(dt || 0.016, 0.1);   /* [378ª] real até 10 quadros por segundo (o limite de 0,05 s deixava tudo em câmera lenta abaixo de 20) */
       PIAS.forEach((P) => {
         let p = P.g; while (p && p.parent) p = p.parent; if (!p || !p.isScene) { PIAS.delete(P); return; }
         const k = Math.max(0, Math.min(1, P.alav.userData.odMovel.k || 0)); P.t += dt;

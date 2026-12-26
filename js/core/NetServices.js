@@ -15,6 +15,8 @@
  *   O firewall é o roteador entre as zonas: tráfego dentro da mesma zona não passa por ele (mesmo switch/VLAN); entre zonas, avalia as regras na ordem
  *   {origem, destino, serviço: ICMP|DNS|SMB|Impressão|CFTV|Acesso|Qualquer, ação} e cai na política padrão. Firewall desligado/sem energia/sem cabo
  *   = sem roteamento entre zonas. Cada bloqueio vai para o log (últimos 60).
+ * [375ª N] "um computador podendo se comunicar com o outro": um computador comum também serve pasta (\\\\PC-02\\publico) e o nome dos vizinhos resolve sem
+ *   servidor DNS. A regra de cada PC fica em js/core/rede-pares-375.js; aqui, nasCfg/nasPorHost/acessoNas/salvarArquivo aceitam um PC no lugar do NAS.
  * Integração: NetworkManager.ping (ICMP do terminal) e NetworkManager.alcanca (impressão, CFTV, controle de acesso…) passam pelo firewall; o terminal
  *   ganha ping/tracert por nome, nslookup, net use, net view, mount/umount, smbclient -L, ipconfig /all (DNS) e cat /etc/resolv.conf.
  */
@@ -23,6 +25,10 @@
   const IT = () => window.InfraTipos, IR = () => window.InfraRede, NM = () => window.NetworkManager, S = () => window.PCSim, N = () => window.EletricaNucleo;
   const SERVICOS = { '*': 'Qualquer', icmp: 'ICMP (ping)', dns: 'DNS (53/udp)', smb: 'SMB (445/tcp)', impressao: 'Impressão (9100/631)', cftv: 'CFTV (RTSP 554)', acesso: 'Controle de acesso' };
   const TIPOS_NS = { servidor_dns: 'DNS', nas_storage: 'NAS', firewall_utm: 'FW' };
+
+  /* [375ª N] computador que compartilha pasta (js/core/rede-pares-375.js) */
+  const RP = () => window.RedePares375, ehPC375 = (o) => !!(o && RP() && RP().ehPC(o));
+  const hostDe = (o) => (ehPC375(o) ? NM().estado(IT().mapaAtivo(), o).hostname : IR().rede(o).hostname);
 
   const NS = {
     SERVICOS,
@@ -48,8 +54,13 @@
       if (c.dinamico) NM().hosts(map).forEach((h) => { const e = NM().estado(map, h); if (!e.hostname || !e.ip || /^169\.254/.test(e.ip)) return; const n = String(e.hostname).toLowerCase(); if (!out.some((r) => r.nome === n)) out.push({ nome: n, ip: e.ip, tipo: 'A', origem: 'dinâmico' }); });
       return out;
     },
-    /** Resolve `nome` a partir do host `o`: { ok, ip, fqdn, servidor, motivo } */
+    /** Resolve `nome` a partir do host `o`: { ok, ip, fqdn, servidor, motivo }
+     *  [375ª N] sem resposta do servidor DNS, pergunta aos vizinhos do segmento (LLMNR); nslookup usa resolverDns, que só fala com o servidor. */
     resolver(map, o, nome) {
+      const r = this.resolverDns(map, o, nome); if (r.ok || !RP()) return r;
+      return RP().llmnr(map, o, nome) || r;
+    },
+    resolverDns(map, o, nome) {
       nome = String(nome || '').trim().toLowerCase().replace(/\.$/, ''); if (!nome) return { ok: false, motivo: 'Nome vazio.' };
       if (NM().ipValido(nome)) return { ok: true, ip: nome, fqdn: nome };
       const e = NM().estado(map, o), dnsIp = e.dns; if (!dnsIp) return { ok: false, motivo: 'Nenhum servidor DNS configurado.' };
@@ -68,7 +79,7 @@
     firewalls(map) { return (map.objects || []).filter((o) => o.tipo === 'firewall_utm'); },
     fwCfg(o) { return Object.assign({ ligado: true, padrao: 'permitir', regras: [], log: [] }, o.firewall || {}); },
     comodos(map) { return ((map.eletrica && map.eletrica.comodos) || []).filter((c) => (c.pontos || []).length >= 3); },
-    zonaDe(map, o) { const Z = N(); if (!Z || !o) return 'externa'; const c = this.comodos(map).filter((c2) => (c2.piso || 0) === (o.piso || 0) && new Z.RoomZone(c2).isDeviceInside({ x: o.x, y: o.y })).sort((a, b) => new Z.RoomZone(a).area() - new Z.RoomZone(b).area())[0]; return c ? c.id : 'externa'; },
+    zonaDe(map, o) { const Z = N(); if (!Z || !o) return 'externa'; const c = this.comodos(map).filter((c2) => (window.Mapping && Mapping.noAndarDe ? Mapping.noAndarDe(c2, o) : (c2.piso || 0) === (o.piso || 0)) && new Z.RoomZone(c2).isDeviceInside({ x: o.x, y: o.y })).sort((a, b) => new Z.RoomZone(a).area() - new Z.RoomZone(b).area())[0]; return c ? c.id : 'externa'; },
     nomeZona(map, id) { if (id === '*') return 'Qualquer'; if (id === 'externa') return 'Externa (fora de cômodo)'; const c = this.comodos(map).find((x) => x.id === id); return c ? c.rotulo : id; },
     fwOnline(map, fw) { const c = this.fwCfg(fw); if (!c.ligado) return { ok: false, motivo: 'firewall desligado' }; const en = IR().energizado(map, fw); if (!en.ok) return { ok: false, motivo: 'firewall sem energia' }; if (!NM().estado(map, fw).link) return { ok: false, motivo: 'firewall sem cabo de rede' }; return { ok: true }; },
     /** Avalia o tráfego origem → destino no serviço: { ok, regra, motivo } */
@@ -95,15 +106,15 @@
     },
 
     // ─────────────── NAS ───────────────
-    nasCfg(o) { const c = Object.assign({ compartilhamentos: [{ nome: 'publico', acesso: 'rw' }, { nome: 'ti', acesso: 'rw' }, { nome: 'manuais', acesso: 'ro' }], arquivos: {}, discos: 4, tbPorDisco: 4, raid: 'RAID 5' }, o.nas || {}); return c; },
+    nasCfg(o) { if (ehPC375(o)) return RP().comoNas(o); const c = Object.assign({ compartilhamentos: [{ nome: 'publico', acesso: 'rw' }, { nome: 'ti', acesso: 'rw' }, { nome: 'manuais', acesso: 'ro' }], arquivos: {}, discos: 4, tbPorDisco: 4, raid: 'RAID 5' }, o.nas || {}); return c; },
     nasPorHost(map, host) {
       host = String(host || '').toLowerCase(); this.garantirNomes(map);
-      return (map.objects || []).find((o) => o.tipo === 'nas_storage' && (String(IR().rede(o).hostname).toLowerCase() === host || this.ip(map, o) === host)) || null;
+      return (map.objects || []).find((o) => o.tipo === 'nas_storage' && (String(IR().rede(o).hostname).toLowerCase() === host || this.ip(map, o) === host)) || (RP() ? RP().porHost(map, host) : null);
     },
     /** Acesso do PC ao NAS (camada física/rede + firewall SMB): { ok, motivo, codigo } */
     acessoNas(map, pc, nas) {
       if (!nas) return { ok: false, codigo: 53, motivo: 'O caminho da rede não foi encontrado.' };
-      if (!this.ativo(map, nas)) return { ok: false, codigo: 53, motivo: 'O caminho da rede não foi encontrado (NAS desligado/sem energia).' };
+      if (ehPC375(nas)) { if (!RP().ligado(map, nas)) return { ok: false, codigo: 53, motivo: 'O caminho da rede não foi encontrado (o computador está desligado).' }; } else if (!this.ativo(map, nas)) return { ok: false, codigo: 53, motivo: 'O caminho da rede não foi encontrado (NAS desligado/sem energia).' };
       const r = this.comServico('smb', () => NM().ping(map, pc, this.ip(map, nas))); if (!r.ok) return { ok: false, codigo: 53, motivo: 'O caminho da rede não foi encontrado (' + r.motivo + ')' };
       return { ok: true };
     },
@@ -111,10 +122,10 @@
     caminho(map, pc, unc) {
       const m = String(unc || '').replace(/\//g, '\\').match(/^\\\\([^\\]+)\\([^\\]+)\\?$/); if (!m) return { ok: false, codigo: 67, motivo: 'O nome da rede não pode ser encontrado.' };
       let host = m[1]; if (!NM().ipValido(host)) { const r = this.resolver(map, pc, host); if (!r.ok) return { ok: false, codigo: 53, motivo: 'O caminho da rede não foi encontrado (o nome "' + host + '" não resolveu: ' + r.motivo + ')' }; host = r.ip; }
-      const nas = this.nasPorHost(map, host); if (!nas) return { ok: false, codigo: 53, motivo: 'O caminho da rede não foi encontrado (' + host + ' não é um NAS).' };
+      const nas = this.nasPorHost(map, host); if (!nas) return { ok: false, codigo: 53, motivo: 'O caminho da rede não foi encontrado (' + host + ' não tem pasta compartilhada).' };
       const a = this.acessoNas(map, pc, nas); if (!a.ok) return a;
       const sh = this.nasCfg(nas).compartilhamentos.find((s) => s.nome.toLowerCase() === m[2].toLowerCase()); if (!sh) return { ok: false, codigo: 67, motivo: 'O nome da rede não pode ser encontrado (compartilhamento "' + m[2] + '" não existe).' };
-      return { ok: true, nas, share: sh.nome, host: IR().rede(nas).hostname };
+      return { ok: true, nas, share: sh.nome, host: hostDe(nas) };
     },
     mapear(map, pcId, letra, unc) {
       const pc = S().obj(pcId, map), r = this.caminho(map, pc, unc); if (!r.ok) return r;
@@ -175,15 +186,15 @@
   function ganchos() {
     const nm = NM(); if (nm && !nm._ns) { nm._ns = true;
       const est = nm.estado; nm.estado = function (map, o) {
-        const e = est.apply(this, arguments); map = map || S().mapaAtivo();
+        const e = est.apply(this, arguments); map = map || S().mapaAtivo() || nm.SEM_MAPA375;
         if (e && e.modo === 'dhcp' && e.uplink && !NS._emDns) { NS._emDns = true; try { const s = NS.servidoresDns(map).find((x) => NS.dnsCfg(x).ligado); if (s) { const ip = IR().rede(s).ip; if (ip) e.dns = ip; } } finally { NS._emDns = false; } }
         return e;
       };
       const ping = nm.ping; nm.ping = function (map, o, ip) {
         const r = ping.apply(this, arguments); if (!r || !r.ok || NS._emFw) return r;
-        map = map || S().mapaAtivo(); if (!NS.firewalls(map).length) return r;
+        map = map || S().mapaAtivo() || nm.SEM_MAPA375; if (!NS.firewalls(map).length) return r;
         NS._emFw = true; try {
-          const alvo = (map.objects || []).find((x) => x.id !== o.id && (NM().hosts(map).indexOf(x) >= 0) && NM().estado(map, x).ip === ip); if (!alvo) return r;
+          const a378 = nm._porIp(map, o, ip), alvo = a378 && nm.hosts(map).indexOf(a378.o) >= 0 ? a378.o : null; if (!alvo) return r;   /* [378ª] a lista de aparelhos da rede era refeita (percorrendo o mapa inteiro) para CADA objeto do mapa: com um firewall e 7.179 objetos, um único ping custava 51 milhões de consultas, e o monitor do CFTV faz um por câmera (o "Ver em 3D" parava mais de 90 s) */
           const av = NS.avaliar(map, o, alvo, NS._srv || 'icmp'); if (!av.ok) return { ok: false, motivo: 'Esgotado o tempo limite do pedido (' + av.motivo + ').', firewall: true };
           return r;
         } finally { NS._emFw = false; }
@@ -200,14 +211,15 @@
     const P = window.PCOS; if (P && !P._ns) { P._ns = true;
       const un = P.unidades, ar = P.arquivos, sv = P.salvarArquivo, ap = P.apagarArquivo;
       P.unidades = function (pcId) { const l = un.apply(this, arguments) || [], map = IT().mapaAtivo(); if (!map) return l; const ms = NS.dados(map).mapeamentos[pcId] || [];
-        ms.forEach((m) => { const nas = (map.objects || []).find((x) => x.id === m.nasId); if (!nas) return; const a = NS.acessoNas(map, S().obj(pcId, map), nas); l.push({ id: 'nas:' + pcId + ':' + m.nasId + ':' + m.share, letra: m.letra, rotulo: '\\\\' + IR().rede(nas).hostname + '\\' + m.share, tipo: 'rede', gb: (NS.nasCfg(nas).discos - 1) * NS.nasCfg(nas).tbPorDisco * 1000, desconectada: a.ok ? null : a.motivo }); });
+        ms.forEach((m) => { const nas = (map.objects || []).find((x) => x.id === m.nasId); if (!nas) return; const a = NS.acessoNas(map, S().obj(pcId, map), nas); l.push({ id: 'nas:' + pcId + ':' + m.nasId + ':' + m.share, letra: m.letra, rotulo: '\\\\' + hostDe(nas) + '\\' + m.share, tipo: 'rede', gb: (NS.nasCfg(nas).discos - 1) * NS.nasCfg(nas).tbPorDisco * 1000, desconectada: a.ok ? null : a.motivo }); });
         return l; };
       P.arquivos = function (uid) { const u = NS._unid(uid); if (!u) return ar.apply(this, arguments); const r = NS._nasArquivos(IT().mapaAtivo(), u); if (!r.ok) return []; return Object.keys(r.arq).sort().map((n) => ({ nome: n, texto: r.arq[n], tam: String(r.arq[n] || '').length })); };
       P.salvarArquivo = function (uid, nome, texto) { const u = NS._unid(uid); if (!u) return sv.apply(this, arguments); const map = IT().mapaAtivo(), r = NS._nasArquivos(map, u); if (!r.ok) return { ok: false, motivo: r.motivo };
         if (r.sh.acesso === 'ro') return { ok: false, motivo: 'Acesso negado: o compartilhamento "' + u.share + '" é somente leitura.' };
         nome = (P._limpar ? P._limpar(nome) : String(nome || '').replace(/[\\/:*?"<>|]/g, '').trim()) || 'sem nome.txt';   /* [166ª] pastas ('/') também no NAS */ const c = NS.nasCfg(r.nas), arqs = Object.assign({}, c.arquivos); arqs[u.share] = Object.assign({}, arqs[u.share] || {}, { [nome]: String(texto || '') });
+        if (c.pc375) { const g = sv.call(this, r.nas.id, RP().PASTA + '/' + nome, texto); return g && g.ok ? { ok: true, nome } : g; }   /* [375ª N] grava no disco do computador dono */
         IT().paraTodos(r.nas.id, (x) => { x.nas = Object.assign({}, NS.nasCfg(x), { arquivos: arqs }); }); IT().salvar(map); return { ok: true, nome }; };
-      P.apagarArquivo = function (uid, nome) { const u = NS._unid(uid); if (!u) return ap.apply(this, arguments); const map = IT().mapaAtivo(), r = NS._nasArquivos(map, u); if (!r.ok || r.sh.acesso === 'ro') return; const c = NS.nasCfg(r.nas), arqs = Object.assign({}, c.arquivos); arqs[u.share] = Object.assign({}, arqs[u.share] || {}); Object.keys(arqs[u.share]).forEach((n) => { if (n === nome || n.indexOf(String(nome).replace(/\/$/, '') + '/') === 0) delete arqs[u.share][n]; }); IT().paraTodos(r.nas.id, (x) => { x.nas = Object.assign({}, NS.nasCfg(x), { arquivos: arqs }); }); IT().salvar(map); };
+      P.apagarArquivo = function (uid, nome) { const u = NS._unid(uid); if (!u) return ap.apply(this, arguments); const map = IT().mapaAtivo(), r = NS._nasArquivos(map, u); if (!r.ok || r.sh.acesso === 'ro') return; if (ehPC375(r.nas)) { ap.call(this, r.nas.id, RP().PASTA + '/' + nome); return; } const c = NS.nasCfg(r.nas), arqs = Object.assign({}, c.arquivos); arqs[u.share] = Object.assign({}, arqs[u.share] || {}); Object.keys(arqs[u.share]).forEach((n) => { if (n === nome || n.indexOf(String(nome).replace(/\/$/, '') + '/') === 0) delete arqs[u.share][n]; }); IT().paraTodos(r.nas.id, (x) => { x.nas = Object.assign({}, NS.nasCfg(x), { arquivos: arqs }); }); IT().salvar(map); };
       /* [166ª] renomear arquivo/pasta numa pasta de rede: copia tudo com o prefixo novo e apaga o antigo */
       const rn = P.renomearArquivo; P.renomearArquivo = function (uid, de, para) { const u = NS._unid(uid); if (!u) return rn.apply(this, arguments); const l = P.arquivos(uid).filter((a) => a.nome === de || a.nome.indexOf(de + '/') === 0); if (!l.length) return { ok: false, motivo: 'Arquivo não encontrado.' }; let r = { ok: true }; l.forEach((a) => { if (r.ok) r = P.salvarArquivo(uid, para + a.nome.slice(de.length), a.texto); }); if (!r.ok) return r; P.apagarArquivo(uid, de); return { ok: true, nome: para }; };
     }
@@ -215,7 +227,8 @@
   /** Comandos novos do terminal (devolve null para cair no original). */
   function terminal(self, ex, map, o, pcId, ln, cmd, args, win, so) {
     const e = () => NM().estado(map, o); NS.garantirNomes(map);
-    if (cmd === 'help' || cmd === 'ajuda' || cmd === '?') { const r = ex.call(self, pcId, ln, so); r.linhas.push(win ? '          ping/tracert <nome>, nslookup <nome>, ipconfig /flushdns, net use [Z: \\\\NAS01\\pasta | Z: /delete], net view \\\\NAS01' : '          ping <nome>, nslookup <nome>, cat /etc/resolv.conf, mount -t cifs //nas01/pasta /mnt/pasta, umount /mnt/pasta, smbclient -L nas01'); return r; }
+    const r375 = RP() && RP().terminal(map, o, cmd, args, win, ln); if (r375) return r375;   /* [375ª N] msg, net share, net view */
+    if (cmd === 'help' || cmd === 'ajuda' || cmd === '?') { const r = ex.call(self, pcId, ln, so); r.linhas.push(win ? '          ping/tracert <nome>, nslookup <nome>, ipconfig /flushdns, net use [Z: \\\\NAS01\\pasta | Z: /delete], net view [\\\\NAS01 | \\\\PC-02], net share, msg PC-02 texto' : '          ping <nome>, nslookup <nome>, cat /etc/resolv.conf, mount -t cifs //nas01/pasta /mnt/pasta, umount /mnt/pasta, smbclient -L nas01, msg pc-02 texto'); return r; }
     if (cmd === 'ping' || cmd === 'tracert' || cmd === 'traceroute') {
       const alvo = args.filter((a) => !/^-/.test(a)).pop(); if (!alvo || NM().ipValido(alvo) || !/[a-z]/i.test(alvo)) return null;
       const r = NS.resolver(map, o, alvo);
@@ -227,7 +240,7 @@
     if (cmd === 'nslookup') {
       const nome = args[0]; const dns = e().dns || '(nenhum)', srv = NS.servidoresDns(map).find((s) => IR().rede(s).ip === dns), cab = ['Servidor:  ' + (srv ? IR().rede(srv).hostname.toLowerCase() + '.' + NS.dnsCfg(srv).zona : 'UnKnown'), 'Address:  ' + dns, ''];
       if (!nome) return { linhas: cab.concat(['(modo interativo não simulado — use: nslookup <nome>)']) };
-      const r = NS.resolver(map, o, nome);
+      const r = NS.resolverDns(map, o, nome);
       if (r.ok) return { linhas: cab.concat(['Nome:    ' + r.fqdn, 'Address:  ' + r.ip]), atraso: 120 };
       return { linhas: (r.timeout ? ['DNS request timed out.', '    timeout was 2 seconds.'] : cab).concat([r.nx ? r.motivo : '*** ' + r.motivo]), atraso: 120 };
     }
@@ -236,7 +249,7 @@
     if (!win && cmd === 'cat' && args[0] === '/etc/resolv.conf') return { linhas: ['# gerado pelo NetworkManager', 'search ' + NS.zonaPrincipal(map), 'nameserver ' + (e().dns || '')] };
     if (win && cmd === 'net' && (args[0] || '').toLowerCase() === 'use') {
       const d = NS.dados(map), l = d.mapeamentos[pcId] || [];
-      if (!args[1]) return { linhas: l.length ? ['Novas conexões serão lembradas.', '', 'Status       Local     Remoto', '-------------------------------------------------------------'].concat(l.map((m) => { const nas = (map.objects || []).find((x) => x.id === m.nasId), ok = nas && NS.acessoNas(map, o, nas).ok; return (ok ? 'OK          ' : 'Indisponível') + ' ' + m.letra.padEnd(9) + ' \\\\' + (nas ? IR().rede(nas).hostname : '?') + '\\' + m.share; }), ['O comando foi concluído com êxito.']) : ['Novas conexões serão lembradas.', '', 'Não há entradas na lista.'] };
+      if (!args[1]) return { linhas: l.length ? ['Novas conexões serão lembradas.', '', 'Status       Local     Remoto', '-------------------------------------------------------------'].concat(l.map((m) => { const nas = (map.objects || []).find((x) => x.id === m.nasId), ok = nas && NS.acessoNas(map, o, nas).ok; return (ok ? 'OK          ' : 'Indisponível') + ' ' + m.letra.padEnd(9) + ' \\\\' + (nas ? hostDe(nas) : '?') + '\\' + m.share; }), ['O comando foi concluído com êxito.']) : ['Novas conexões serão lembradas.', '', 'Não há entradas na lista.'] };
       const letra = args[1].toUpperCase(); if (!/^[D-Z]:$/.test(letra)) return { linhas: ['A sintaxe deste comando é: NET USE [unidade: [\\\\computador\\compartilhamento]] [/DELETE]'] };
       if (/^\/del(ete)?$/i.test(args[2] || '')) return { linhas: [NS.desmapear(map, pcId, letra) ? letra + ' foi excluído com êxito.' : 'A conexão de rede não foi encontrada.'] };
       const r = NS.mapear(map, pcId, letra, args[2]); return { linhas: r.ok ? ['O comando foi concluído com êxito.'] : ['Erro de sistema ' + r.codigo + '.', '', r.motivo], atraso: 200 };
@@ -245,7 +258,7 @@
       const m = String(args[1] || '').match(/^\\\\(.+)$/); if (!m) return { linhas: ['Uso: net view \\\\NAS01'] };
       let host = m[1]; if (!NM().ipValido(host)) { const r = NS.resolver(map, o, host); if (!r.ok) return { linhas: ['Erro de sistema 53.', '', 'O caminho da rede não foi encontrado.'] }; host = r.ip; }
       const nas = NS.nasPorHost(map, host), a = NS.acessoNas(map, o, nas); if (!a.ok) return { linhas: ['Erro de sistema ' + a.codigo + '.', '', a.motivo] };
-      return { linhas: ['Recursos compartilhados em \\\\' + IR().rede(nas).hostname, '', 'Nome do compartilhamento  Tipo   Comentário', '-------------------------------------------------------------'].concat(NS.nasCfg(nas).compartilhamentos.map((s) => s.nome.padEnd(26) + 'Disco  ' + (s.acesso === 'ro' ? 'somente leitura' : '')), ['O comando foi concluído com êxito.']) };
+      return { linhas: ['Recursos compartilhados em \\\\' + hostDe(nas), '', 'Nome do compartilhamento  Tipo   Comentário', '-------------------------------------------------------------'].concat(NS.nasCfg(nas).compartilhamentos.map((s) => s.nome.padEnd(26) + 'Disco  ' + (s.acesso === 'ro' ? 'somente leitura' : '')), ['O comando foi concluído com êxito.']) };
     }
     if (!win && (cmd === 'mount' || (cmd === 'sudo' && args[0] === 'mount'))) {
       const a = cmd === 'sudo' ? args.slice(1) : args, alvo = a.filter((x) => /^\/\//.test(x))[0], ponto = a.filter((x) => /^\/mnt\//.test(x) || /^\/media\//.test(x))[0];
@@ -258,7 +271,7 @@
       const nas = NS.nasPorHost(map, host), a = NS.acessoNas(map, o, nas); if (!a.ok) return { linhas: ['do_connect: Connection to ' + host + ' failed (Error NT_STATUS_HOST_UNREACHABLE) — ' + a.motivo] };
       return { linhas: ['', '\tSharename       Type      Comment', '\t---------       ----      -------'].concat(NS.nasCfg(nas).compartilhamentos.map((s) => '\t' + s.nome.padEnd(16) + 'Disk      ' + (s.acesso === 'ro' ? 'somente leitura' : ''))) };
     }
-    if (!win && cmd === 'df') { const r = ex.call(self, pcId, ln, so); (NS.dados(map).mapeamentos[pcId] || []).forEach((m) => { const nas = (map.objects || []).find((x) => x.id === m.nasId); if (nas) r.linhas.push('//' + IR().rede(nas).hostname.toLowerCase() + '/' + m.share + '  ' + ((NS.nasCfg(nas).discos - 1) * NS.nasCfg(nas).tbPorDisco) + 'T  1G  ' + ((NS.nasCfg(nas).discos - 1) * NS.nasCfg(nas).tbPorDisco) + 'T   1% ' + m.letra); }); return r; }
+    if (!win && cmd === 'df') { const r = ex.call(self, pcId, ln, so); (NS.dados(map).mapeamentos[pcId] || []).forEach((m) => { const nas = (map.objects || []).find((x) => x.id === m.nasId); if (nas) r.linhas.push('//' + String(hostDe(nas)).toLowerCase() + '/' + m.share + '  ' + ((NS.nasCfg(nas).discos - 1) * NS.nasCfg(nas).tbPorDisco) + 'T  1G  ' + ((NS.nasCfg(nas).discos - 1) * NS.nasCfg(nas).tbPorDisco) + 'T   1% ' + m.letra); }); return r; }
     return null;
   }
   ganchos(); document.addEventListener('DOMContentLoaded', ganchos);

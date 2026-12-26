@@ -157,7 +157,13 @@
    * (3) se algum código regrava `el.title` durante o hover (painéis que atualizam ao vivo), o novo texto vai para o balão do app em
    * vez de reabrir o nativo. Ao sair, tudo volta como estava. */
   function textoSvgTitle(svg) { const t = svg && Array.from(svg.children || []).find((c) => c.tagName && c.tagName.toLowerCase() === 'title'); return t ? t : null; }
+  /* [366ª] "Ao se clicar na janela 'Ferramentas' e arrastar, um title fica aparecendo. O title deve aparecer só quando posicionar o cursor do
+     mouse, não no mover." — com um botão do mouse apertado (arrastando janela, desenhando, selecionando) nenhum balão nasce. */
+  let prem366 = false;
+  window.addEventListener('pointerdown', () => { prem366 = true; }, true);
+  ['pointerup', 'pointercancel', 'blur'].forEach((n) => window.addEventListener(n, () => { prem366 = false; }, true));
   document.addEventListener('mouseover', (ev) => {
+    if (prem366 || (ev.buttons & 7)) return;
     const alvo0 = ev.target && ev.target.closest ? ev.target : null; if (!alvo0) return;
     let t = alvo0.closest('[title]');
     if (t && t instanceof SVGElement && !(t instanceof SVGSVGElement) && t.closest('svg') && !t.getAttribute('title')) t = null;
@@ -189,7 +195,7 @@
       });
       T._obs.observe(dono, { attributes: true, attributeFilter: ['title'] });
     } catch (er) { /* sem MutationObserver */ }
-    T._timer = setTimeout(() => { if (T._alvo === dono && dono.isConnected) T._mostrar(dono, txtAtual); }, T.atrasoMs);
+    T._timer = setTimeout(() => { if (T._alvo === dono && dono.isConnected && !prem366) T._mostrar(dono, txtAtual); }, T.atrasoMs);
   }, true);
   document.addEventListener('mouseout', (ev) => {
     const a = T._alvo; if (!a) return;

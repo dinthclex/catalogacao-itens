@@ -359,7 +359,7 @@
         + (info.length ? '<details style="font-size:12px;margin-bottom:8px"><summary>ℹ️ ' + info.length + ' observação(ões) (modelos aproximados, objetos criados)</summary><div style="max-height:150px;overflow:auto;margin-top:4px">' + lista(info) + '</div></details>' : '')
         + '<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end">'
         + '<button class="btn secondary sm" data-a="cancelar">Cancelar</button>'
-        + (r.formato === 'ascii' && window.MapaTxtCorrespondencia ? '<button class="btn secondary sm" data-a="corresp" title="[315ª] Abre o texto ao lado da planta 2D/3D para conferir/corrigir antes de gravar">🔍 Ver correspondência</button>' : '')
+        + (r.formato === 'ascii' && window.MapaTxtCorrespondencia ? '<button class="btn secondary sm" data-a="corresp" title="Abre o texto ao lado da planta 2D/3D para conferir/corrigir antes de gravar">🔍 Ver correspondência</button>' : '')
         + (atual ? '<button class="btn secondary sm" data-a="substituir" title="Apaga o conteúdo do mapa atual e coloca este no lugar (mesmo mapa, mesmo id)">♻️ Substituir o mapa atual (' + esc(atual.nome) + ')</button>' : '')
         + '<button class="btn sm" data-a="novo" title="Cria um mapa novo com este conteúdo e passa a usá-lo">➕ Abrir como novo mapa</button></div></div>';
       document.body.appendChild(modal);

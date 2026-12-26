@@ -157,7 +157,7 @@
         'lib/codemirror/', 'assets/modelos/', 'assets/texturas/', 'assets/docs/', 'assets/docs/', 'js/data/BandeirasSVG.js', 'assets/biblia/'],   // [320ª] + texto da Bíblia (Almeida Recebida, lido sob demanda)
     },
     pcs: {
-      prefixos: ['js/pc/', 'js/os-simulators/system-', 'js/os-simulators/os-'],
+      prefixos: ['js/pc/', 'js/bios/', 'js/os-simulators/system-', 'js/os-simulators/os-'],   /* [377ª] + js/bios/ */
       scripts: ['js/core/TerminalEngine.js', 'js/core/PrinterEngine.js', 'js/core/PrintServerManager.js',
         'js/objetos/od-bancada-hardware.js', 'js/objetos/tv-monitor-crt-funcionais.js', 'js/objetos/crt-sistemas-tv.js', 'js/objetos/tv-canal-educativo.js', 'js/objetos/tv-tela-crt-gpu.js', 'js/objetos/crt-estudo-extras.js', 'js/objetos/tv-assistir.js'],   /* [322ª] Canal Saber */   // [314ª] + padrões de vídeo e modo estudo do tubo
       outros: ['js/os-simulators/os-comum.css'],

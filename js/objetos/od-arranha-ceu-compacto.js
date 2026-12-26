@@ -218,9 +218,9 @@
         const xb = s.x1 - 0.32, zb = s.r * (CC + 0.95);
         Pn.caixa(0.55, 0.06, 1.3, xb, y + 0.86, zb, K.pintado(0x1f2937)); [-0.35, 0.35].forEach((dz) => Pn.cil(0.17, 0.14, 0.12, xb, y + 0.92, zb + dz, loucas, { seg: 12 })); Pn.caixa(0.02, 0.9, 1.3, s.x1 - 0.13, y + 1.65, zb, K.metal(0xe5e7eb, 0.05));
       }
-      else if (s.id === 'wca') { Pn.caixa(0.4, 0.4, 0.6, cx + 0.8, y + 0.2, fundo, loucas); Pn.cil(0.02, 0.02, 0.8, cx + 0.3, y + 0.8, fundo, inox, { seg: 6, rz: Math.PI / 2 }); Pn.caixa(0.6, 0.06, 0.5, cx - 1, y + 0.8, s.r * (CC + 0.35), K.pintado(0x1f2937)); }
+      else if (s.id === 'wca') { Pn.caixa(0.4, 0.4, 0.6, cx + 0.8, y + 0.2, fundo, loucas); Pn.cil(0.02, 0.02, 0.8, cx + 0.3, y + 0.8, s.r * (CV - 0.17), inox, { seg: 6, rz: Math.PI / 2 }); [-0.34, 0.34].forEach((d) => Pn.cil(0.015, 0.015, 0.1, cx + 0.3 + d, y + 0.8, s.r * (CV - 0.13), inox, { seg: 6, rx: Math.PI / 2 })); Pn.caixa(0.6, 0.06, 0.5, cx - 1, y + 0.8, s.r * (CC + 0.35), K.pintado(0x1f2937)); }
       else if (s.id === 'copa') { Pn.caixa(w - 0.3, 0.9, 0.6, cx, y + 0.45, fundo, K.pintado(0xe5e7eb)); Pn.caixa(w - 0.3, 0.04, 0.62, cx, y + 0.92, fundo, K.pintado(0x111827)); Pn.caixa(0.7, 1.8, 0.65, s.x1 - 0.5, y + 0.9, zc, K.metal(0xd1d5db, 0.3)); Pn.cil(0.5, 0.5, 0.04, cx - 0.4, y + 0.75, zc - s.r * 0.2, K.pintado(0xf5f5f4), { seg: 16 }); Pn.cil(0.05, 0.05, 0.72, cx - 0.4, y + 0.37, zc - s.r * 0.2, preto, { seg: 6 }); }
-      else if (s.id === 'eletrica') { for (let i = 0; i < 2; i++) Pn.caixa(0.8, 1.8, 0.3, s.x0 + 0.7 + i * 1.2, y + 1.1, fundo, K.pintado(0x9ca3af)); Pn.caixa(0.4, 0.06, 0.02, s.x0 + 0.7, y + 1.7, fundo - s.r * 0.16, K.emissor(0x22c55e, 1)); }
+      else if (s.id === 'eletrica') { for (let i = 0; i < 2; i++) Pn.caixa(0.8, 1.8, 0.3, s.x0 + 0.7 + i * 1.2, y + 0.905, fundo, K.pintado(0x9ca3af)); Pn.caixa(0.4, 0.06, 0.02, s.x0 + 0.7, y + 1.5, fundo - s.r * 0.16, K.emissor(0x22c55e, 1)); }
       else if (s.id === 'telecom') { Pn.caixa(0.6, 2.0, 0.8, cx, y + 1.0, zc, preto); for (let i = 0; i < 6; i++) Pn.caixa(0.48, 0.04, 0.02, cx, y + 0.5 + i * 0.25, zc - s.r * 0.41, K.emissor(i % 2 ? 0x22c55e : 0x38bdf8, 1.2)); }
       else if (s.id === 'shaft') { [0.35, 0.75, 1.15].forEach((dx, i) => Pn.cil(0.08, 0.08, hN, s.x0 + dx, yN, zc, K.pintado([0x2563eb, 0x16a34a, 0xdc2626][i]), { seg: 8 })); }
       else { Pn.caixa(w - 0.4, 1.8, 0.45, cx, y + 0.9, fundo, K.pintado(0x94a3b8)); }
@@ -258,10 +258,11 @@
     const nome = String(cf.nome || 'TORRE').slice(0, 28), chave = ('arranhaCompacto_logo_' + nome).replace(/[^\w]/g, '_');
     P.caixa(9, 1.2, 0.04, 0, y + 2.4, CV + 0.13, K.textura(chave, (g, w, h) => { g.fillStyle = '#e7e3da'; g.fillRect(0, 0, w, h); g.fillStyle = '#1e293b'; g.font = 'bold ' + Math.round(h * 0.5) + 'px system-ui,Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(nome, w / 2, h / 2); }, 512, 64));
     /* catracas */
-    for (let i = 0; i < 6; i++) { const x = -4.5 + i * 1.8; P.caixa(0.25, 1.0, 1.2, x, y + 0.5, CV + 3.2, inox); P.caixa(0.04, 0.12, 0.08, x, y + 1.02, CV + 2.8, K.emissor(0x22c55e, 1.2)); if (i < 5) P.caixa(0.7, 0.75, 0.02, x + 0.9, y + 0.8, CV + 3.2, K.vidro(0xe0f2fe, 0.35)); }
+    for (let i = 0; i < 6; i++) { const x = -4.5 + i * 1.8; P.caixa(0.25, 1.0, 1.2, x, y + 0.5, CV + 3.2, inox); P.caixa(0.04, 0.12, 0.08, x, y + 1.02, CV + 2.8, K.emissor(0x22c55e, 1.2)); if (i < 5) [0.42, 1.38].forEach((dx) => P.caixa(0.6, 0.75, 0.02, x + dx, y + 0.8, CV + 3.2, K.vidro(0xe0f2fe, 0.35))); }   /* [378ª] duas folhas presas aos postes da catraca (era uma placa solta no meio do vão) */
     /* sofás, mesas de centro e plantas nas laterais */
     [-1, 1].forEach((s) => { const x = s * (W / 2 - 7); if (s < 0 && Math.abs(x - xr) < 5) return; [-1.6, 1.6].forEach((dz) => { P.caixa(2.2, 0.42, 0.85, x, y + 0.21, zr + dz, sofa); P.caixa(2.2, 0.45, 0.2, x, y + 0.6, zr + dz + Math.sign(dz) * 0.35, sofa); }); P.caixa(1.0, 0.4, 0.6, x, y + 0.2, zr, tampo); [-2.8, 2.8].forEach((dz) => { P.cil(0.32, 0.26, 0.6, x + s * 2.0, y + 0.3, zr + dz, vaso, { seg: 12 }); P.esfera(0.55, x + s * 2.0, y + 1.05, zr + dz, planta, { seg: 10, segV: 8 }); }); });
     /* quadro de avisos/diretório dos andares */
+    P.caixa(1.3, 2.32, 0.1, -W / 2 + 3, y + 1.16, CV + 0.075, K.pintado(0x334155));   /* [378ª] totem do diretório (a placa pairava no saguão) */
     P.caixa(1.2, 1.8, 0.06, -W / 2 + 3, y + 1.3, CV + 0.15, K.textura('arranhaCompacto_diretorio_' + cf.andares, (g, w, h) => { g.fillStyle = '#0f172a'; g.fillRect(0, 0, w, h); g.fillStyle = '#facc15'; g.font = 'bold 15px system-ui'; g.fillText('DIRETÓRIO', 10, 22); g.fillStyle = '#e2e8f0'; g.font = '11px system-ui'; for (let i = 1; i < Math.min(cf.andares, 20); i++) g.fillText(i + 'º andar — Escritórios', 10, 40 + (i - 1) * 12); }, 160, 260));
   }
   /** posição do robô recepcionista (atrás do balcão, à esquerda de quem entra) */
@@ -336,7 +337,7 @@
     PL.elev.forEach((e, i) => {
       const cx = (e.x0 + e.x1) / 2, fz = e.r > 0 ? e.z1 - 0.18 : e.z0 + 0.18;
       [e.x0 + 0.18, e.x1 - 0.18].forEach((x) => P.caixa(0.06, H + 1.2, 0.1, x, (H - 1.2) / 2, (e.z0 + e.z1) / 2, guia));
-      P.caixa(0.7, 1.6, 0.18, cx, H * 0.5, fz, cont); [-0.1, 0, 0.1].forEach((dx) => P.caixa(0.012, H, 0.012, cx + dx, H / 2, (e.z0 + e.z1) / 2, cabo));
+      P.caixa(0.7, 1.6, 0.18, cx, H * 0.5, fz, cont); [-0.2, 0.2].forEach((dx) => P.caixa(0.012, H * 0.5 - 0.6, 0.012, cx + dx, H * 0.75 + 0.4, fz, cabo, { semArred: true }));   /* [378ª] cabos do contrapeso (estava solto no poço) */ [-0.1, 0, 0.1].forEach((dx) => P.caixa(0.012, H, 0.012, cx + dx, H / 2, (e.z0 + e.z1) / 2, cabo));
       const w = e.x1 - e.x0 - 0.5, d = Math.abs(e.z1 - e.z0) - 0.45, Q = new OD.Pecas(T, K), metal = K.metal(0xa8a29e, 0.3);
       Q.caixa(w, 0.08, d, 0, 0, 0, K.pintado(0x44403c)); Q.caixa(w, 0.06, d, 0, 2.6, 0, K.pintado(0xd6d3d1));
       [[w, 0.05, 0, -e.r * d / 2], [0.05, d, w / 2, 0], [0.05, d, -w / 2, 0]].forEach(([a, b, x, z]) => Q.caixa(a, 2.55, b, x, 1.3, z, metal));   /* frente (lado do hall) aberta: vê-se a cabine quando a porta abre */

@@ -37,22 +37,27 @@
     let arestas = 0; ar.forEach((L) => { if (!(L.length === 2 && raiz(L[0]) === raiz(L[1]))) arestas++; });
     r = { v: id.size, a: arestas, f: polis.size, t: nT }; CACHE.set(g, r); return r;
   }
+  /* caixa invisível do clique (não é desenhada) */
+  const invisivel = (m) => { const L = Array.isArray(m.material) ? m.material : [m.material]; return L.every((x) => !x || x.visible === false || (x.transparent && x.opacity <= 0.001) || x.colorWrite === false); };
   /** conta um nó (grupo do objeto) e tudo dentro dele; instâncias multiplicam */
   function contar(raizNo) {
     const s = { malhas: 0, vertices: 0, arestas: 0, faces: 0, triangulos: 0 }; if (!raizNo) return s;
     raizNo.traverse((m) => {
-      if (!m.isMesh || !m.geometry || m.userData.semPick) return; const k = m.isInstancedMesh ? (m.count || 0) : 1, r = daGeometria(m.geometry);
+      if (!m.isMesh || !m.geometry || m.userData.semPick || invisivel(m)) return; const k = m.isInstancedMesh ? (m.count || 0) : 1, r = daGeometria(m.geometry);
       s.malhas++; s.vertices += r.v * k; s.arestas += r.a * k; s.faces += r.f * k; s.triangulos += r.t * k;
     });
     return s;
   }
   /** grupo do objeto no Ver em 3D (null se o 3D não está aberto) */
   function grupoDoObjeto(o) {
-    const V = window.View3D, E = V && V._engine; if (!E || !E._group || !o) return null; let g = null;
-    E._group.children.forEach((c) => { if (g) return; if (c.userData && c.userData.odObjId === o.id) { g = c; return; }   /* objeto detalhado (ObjDet): o grupo inteiro, com as partes móveis */ const pk = c.userData && c.userData.pick; if (pk && pk.ref && pk.ref.id === o.id) g = c; else { let achou = false; c.traverse((n) => { if (!achou && n.userData && n.userData.pick && n.userData.pick.ref && n.userData.pick.ref.id === o.id) achou = true; }); if (achou && c.userData && c.userData.pick && c.userData.pick.ref && c.userData.pick.ref.id === o.id) g = c; } });
-    if (g) return g;
-    const nos = []; E._group.children.forEach((c) => c.traverse((n) => { if (n.isMesh && n.userData && n.userData.pick && n.userData.pick.ref && n.userData.pick.ref.id === o.id) nos.push(n); }));
-    return nos.length ? { traverse: (fn) => nos.forEach((n) => fn(n)) } : null;
+    const V = window.View3D, E = V && V._engine; if (!E || !E._group || !o) return null;
+    /* [375ª D] "apontei para o objeto porta 27 e exibiu […] '📐 6 faces · 12 arestas · 8 vértices · 12 triângulos (1 malhas)'. Porém, essas informações
+       são da porta simples do catálogo." — a porta é montada como VÁRIOS grupos na cena (a caixa invisível do clique, o batente, a folha, a
+       maçaneta) e a conta parava no primeiro: a caixa do clique, 6 faces. Agora entram todos os grupos do objeto, e o que não é desenhado
+       (caixas invisíveis de clique) não conta. */
+    const meu = (n) => { const u = n.userData || {}, pk = u.pick; return u.odObjId === o.id || !!(pk && ((pk.ref && pk.ref.id === o.id) || pk.id === o.id)); }, nos = [];
+    const busca = (n) => { if (meu(n)) { nos.push(n); return; } (n.children || []).forEach(busca); }; E._group.children.forEach(busca);
+    return !nos.length ? null : nos.length === 1 ? nos[0] : { traverse: (fn) => nos.forEach((n) => n.traverse(fn)) };
   }
   function linha(s) { return fm(s.faces) + ' faces · ' + fm(s.arestas) + ' arestas · ' + fm(s.vertices) + ' vértices · ' + fm(s.triangulos) + ' triângulos' + (s.malhas ? ' (' + fm(s.malhas) + ' malhas)' : ''); }
   function htmlDoObjeto(o) {

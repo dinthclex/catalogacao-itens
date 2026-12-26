@@ -65,7 +65,7 @@
   function patioSE(P, K, x, z, nTr, w, d) {
     w = w || 60; d = d || 40; const brita = K.pintado(0x8b8f86), aco = K.metal(0x9aa0a6, 0.4), por = K.pintado(0xc8ccd0), tanque = K.pintado(0x5f6b73);
     P.caixa(w, 0.1, d, x, 0.05, z, brita);
-    for (let i = 0; i < nTr; i++) { const tx = x - w / 2 + (i + 0.5) * (w / nTr); P.caixa(6, 4.5, 4, tx, 2.6, z - d * 0.15, tanque); for (let r = 0; r < 5; r++) P.caixa(0.25, 3.6, 3.4, tx - 3.4, 2.2, z - d * 0.15 - 1.4 + r * 0.7, tanque); [-1.6, 0, 1.6].forEach((dx) => P.cil(0.18, 0.28, 3.2, tx + dx, 6.4, z - d * 0.15, por, { seg: 8 })); P.caixa(7, 0.4, 5, tx, 0.3, z - d * 0.15, K.pintado(0x6b6f72)); }
+    for (let i = 0; i < nTr; i++) { const tx = x - w / 2 + (i + 0.5) * (w / nTr); P.caixa(6, 4.5, 4, tx, 2.6, z - d * 0.15, tanque); for (let r = 0; r < 5; r++) P.caixa(0.5, 3.6, 0.16, tx - 3.24, 2.3, z - d * 0.15 - 1.4 + r * 0.7, tanque); [-1.6, 0, 1.6].forEach((dx) => P.cil(0.18, 0.28, 3.2, tx + dx, 6.4, z - d * 0.15, por, { seg: 8 })); P.caixa(7, 0.4, 5, tx, 0.3, z - d * 0.15, K.pintado(0x6b6f72)); }
     /* pórtico de linha (2 colunas treliçadas + viga) */
     const hP = 18; [-w / 2 + 6, w / 2 - 6].forEach((dx) => { P.caixa(1.2, hP, 1.2, x + dx, hP / 2, z + d * 0.35, aco); });
     P.caixa(w - 10, 1.0, 1.0, x, hP, z + d * 0.35, aco);
@@ -88,6 +88,11 @@
     P.add(new (OD_T().PlaneGeometry)(w, h), m, x, y, z, { ry: ry || 0 });
   }
   const OD_T = () => window.THREE;
+  /** [378ª] Hélice da torre de resfriamento: anel (difusor), eixo fixo saindo da caixa, cubo e pás. As pás giravam sozinhas no ar, sem cubo nem eixo. */
+  function helice(P, K, x, y0, z, L, larg, n, i, anel) {
+    const esc = K.pintado(0x374151); P.cil(0.3, 0.4, 0.7, x, y0 + 0.35, z, K.metal(0x6b7280, 0.5), { seg: 10 }); if (anel) P.cil(L / 2 + 0.35, L / 2 + 0.35, 1.3, x, y0 + 0.64, z, K.pintado(0x9ca3af), { seg: 20, aberto: true });
+    P.sub(x, y0 + 0.75, z, { parte: 'ventilador:' + i }, (Q) => { Q.cil(0.7, 0.8, 0.5, 0, 0, 0, esc, { seg: 12 }); for (let b = 0; b < n; b++) Q.caixa(L, 0.12, larg, 0, 0, 0, esc, { ry: b * Math.PI / n, semArred: true }); });
+  }
   /** Casa de força / sala de máquinas: estrutura metálica com faixa de vidro, pilares externos, PORTÃO DE ENROLAR aberto (frente),
    *  PORTA DE PEDESTRE aberta (empena oeste), lanternins na cobertura, ponte rolante e placa. opc.furos: [[x, z, s]] → poços no piso
    *  (hidrelétrica: dá para ver a turbina girando lá embaixo). */
@@ -104,7 +109,7 @@
     const porta = { c: z + d * 0.25, w: 1.3, h: 2.5 };
     paredeVaos(P, conc, 'z', zt, zf, xo, 0, h, 0.4, [porta]); paredeVaos(P, conc, 'z', zt, zf, xl, 0, h, 0.4, []);
     P.caixa(1.2, 2.45, 0.06, xo - 0.62, 1.25, porta.c - porta.w / 2 + 0.03, K.pintado(0x475569));   /* folha da porta aberta para fora */
-    P.caixa(0.5, 0.15, 1.6, xo - 0.6, 2.7, porta.c, aco);   /* marquise da porta */
+    P.caixa(0.9, 0.15, 1.6, xo - 0.6, 2.7, porta.c, aco);   /* marquise da porta */
     P.caixa(0.04, 0.9, 1.3, xo - 0.21, 1.5, porta.c - 1.6, K.textura('saidaTex', (g, W, H) => { g.fillStyle = '#047857'; g.fillRect(0, 0, W, H); g.fillStyle = '#fff'; g.font = 'bold 40px sans-serif'; g.textAlign = 'center'; g.fillText('ENTRADA', W / 2, H * 0.62); }, 256, 96));
     /* portão: guias, caixa do rolo e soleira amarela/preta */
     [-1, 1].forEach((sg) => P.caixa(0.25, portao.h, 0.5, portao.c + sg * (portao.w / 2 + 0.12), portao.h / 2, zf + 0.15, aco));
@@ -124,7 +129,7 @@
       let cur = xo; furos.slice().sort((a, b) => a[0] - b[0]).forEach(([fx]) => { if (fx - s - cur > 0.01) P.caixa(fx - s - cur, 0.2, 2 * s, (cur + fx - s) / 2, 0.1, zc, pis); cur = fx + s; }); if (xl - cur > 0.01) P.caixa(xl - cur, 0.2, 2 * s, (cur + xl) / 2, 0.1, zc, pis);
     }
     /* ponte rolante */
-    P.caixa(0.6, 0.8, d * 0.96, xo + 2, h - 2.2, z, am); P.caixa(0.6, 0.8, d * 0.96, xl - 2, h - 2.2, z, am); P.caixa(w - 4, 1.2, 1.2, x, h - 2.2, z, K.pintado(0xf59e0b));
+    /* [378ª] vigas de rolamento de parede a parede, sobre pilares (terminavam no ar) */ [xo + 2, xl - 2].forEach((xx) => { P.caixa(0.6, 0.8, d - 0.38, xx, h - 2.2, z, am); const nv = Math.max(1, Math.round(d / 12)); for (let q = 0; q <= nv; q++) P.caixa(0.4, h - 2.75, 0.4, xx, 0.15 + (h - 2.75) / 2, zt + 0.42 + q * (d - 0.84) / nv, aco); }); P.caixa(w - 4, 1.2, 1.2, x, h - 2.2, z, K.pintado(0xf59e0b));
     if (opc.nome) placa(P, K, opc.nome, Math.min(w * 0.5, 22), 1.6, x + w * 0.2, h - ht / 2, zf + 0.22, 0);
   }
   /** [232ª] Prédio de controle e administração (1 pavimento, 4,4 m): faixa de janelas, entrada com marquise na empena oeste, platibanda,
@@ -394,7 +399,7 @@
           const ln = u.Dr * 0.09 + 6, hn = u.Dr * 0.03 + 2.4;
           Q.caixa(ln, hn, hn, -ln * 0.35, 0, 0, branco, { r: hn * 0.25 });   /* nacele */
           for (let k = 0; k < 5; k++) Q.caixa(0.15, hn * 0.7, hn * 0.9, -ln * 0.85 + k * 0.3, 0, 0, cinza);   /* aletas do trocador de calor (traseira) */
-          Q.cil(0.05, 0.05, 2.2, -ln * 0.72, hn / 2 + 1.1, 0.4, cinza, { seg: 6 }); Q.caixa(0.6, 0.06, 0.06, -ln * 0.72, hn / 2 + 2.2, 0.4, cinza); Q.caixa(0.3, 0.35, 0.03, -ln * 0.72 - 0.4, hn / 2 + 2.0, -0.4, cinza);   /* anemômetro e biruta */
+          Q.cil(0.05, 0.05, 2.2, -ln * 0.72, hn / 2 + 1.1, 0.4, cinza, { seg: 6 }); Q.caixa(0.6, 0.06, 0.06, -ln * 0.72, hn / 2 + 2.2, 0.4, cinza); Q.cil(0.04, 0.05, 2.0, -ln * 0.72 - 0.27, hn / 2 + 1.0, -0.4, cinza, { seg: 6 }); Q.caixa(0.3, 0.35, 0.03, -ln * 0.72 - 0.4, hn / 2 + 2.0, -0.4, cinza);   /* anemômetro e biruta (cada um no seu mastro) */
           Q.sub(-ln * 0.72, hn / 2 + 0.25, -0.4, { parte: 'luzAv:' + i }, (Z) => Z.esfera(0.22, 0, 0, 0, K.emissor(0xff2020, 2.2), { seg: 8, segV: 6 }));   /* balizamento noturno */
           Q.sub(ln * 0.18, 0, 0, { parte: 'rotor:' + i }, (Z) => {
             Z.torno([[0, hn * 1.15], [hn * 0.3, hn * 0.95], [hn * 0.45, hn * 0.55], [hn * 0.5, 0]], 0, 0, 0, branco, { seg: 16, rz: -Math.PI / 2 });   /* spinner (cone do cubo) */
@@ -495,8 +500,9 @@
       P.sub(0, L.h + 4, 0, { parte: 'receptor' }, (Q) => { Q.cil(6, 6, 14, 0, 0, 0, K.emissor(0xff7a1a, 1.2), { seg: 24 }); Q.cil(7.5, 7.5, 1.2, 0, 7.5, 0, conc, { seg: 24 }); });
       const zB = L.Rm + 34; [-26, -8].forEach((x, i) => P.cil(9, 9, 13, x, 6.5, zB, K.metal(i ? 0xc4c8cc : 0xa3a8ad, 0.35), { seg: 22 }));   /* tanques frio e quente */
       salao(P, K, 40, 18, 20, 26, zB, 0xe2ddd2, { nome: 'BLOCO DE POTÊNCIA' }); predioControle(P, K, -110, zB, 28, 16, 'CONTROLE — HELIOTÉRMICA');
+      P.caixa(22, 2.2, 2.6, 26, 1.1, zB, K.pintado(0x8b8f94));   /* [378ª] base da turbina (o conjunto girante pairava) */
       P.sub(26, 3.0, zB, { parte: 'eixo:0' }, (Q) => Q.cilDeitado(1.0, 26, 'x', 0, 0, 0, K.pintado(0x1f4e79), { seg: 14 }));
-      for (let i = 0; i < 6; i++) { P.caixa(9, 10, 9, 58 + (i % 3) * 10, 5, zB - 10 + Math.floor(i / 3) * 10, K.pintado(0xb8bdc2)); P.sub(58 + (i % 3) * 10, 10.4, zB - 10 + Math.floor(i / 3) * 10, { parte: 'ventilador:' + i }, (Q) => { for (let b = 0; b < 4; b++) Q.caixa(8, 0.1, 0.8, 0, 0, 0, K.pintado(0x374151), { ry: b * Math.PI / 4 }); }); }
+      for (let i = 0; i < 6; i++) { P.caixa(9, 10, 9, 58 + (i % 3) * 10, 5, zB - 10 + Math.floor(i / 3) * 10, K.pintado(0xb8bdc2)); helice(P, K, 58 + (i % 3) * 10, 10, zB - 10 + Math.floor(i / 3) * 10, 8, 0.8, 4, i, true); }
       patioSE(P, K, ...L.se);
     },
     depois(R, L) {
@@ -549,12 +555,13 @@
       salao(P, K, L.W - 40, 22, 34, 0, 0, 0xe3e5e8, { nome: 'SALA DAS TURBINAS' });   /* sala das turbinas (TG + TV) */
       predioControle(P, K, -L.W / 2 + 50, 95, 36, 18, 'CENTRO DE CONTROLE'); estacionamento(P, K, -L.W / 2 + 50, 112, 34, 12);
       L.xs.forEach((x, i) => {
+        P.caixa(4.4, 2.1, 13, x, 1.05, 0, K.pintado(0x8b8f94));
         P.sub(x, 4, 0, { parte: 'eixo:' + i }, (Q) => { Q.cilDeitado(2.2, 16, 'z', 0, 0, 0, K.pintado(0x1f4e79), { seg: 16 }); Q.caixa(0.4, 4.6, 0.4, 0, 0, 7, K.pintado(0xf59e0b)); });
         P.caixa(14, 30, 18, x, 15, 40, cin); P.caixa(14.5, 1, 18.5, x, 30.5, 40, escuro);   /* HRSG */
         P.cil(3.2, 3.6, 62, x, 31, 40 + 12, escuro, { seg: 18 });   /* chaminé */
       });
-      for (let k = 0; k < Math.min(8, L.nTV * 4); k++) { const x = -L.W / 2 + 40 + k * 16; P.caixa(15, 12, 15, x, 6, -78, K.pintado(0xa8b0b8)); P.cil(6, 6.5, 4, x, 14, -78, K.pintado(0x9ca3af), { seg: 18, aberto: true }); P.sub(x, 13, -78, { parte: 'ventilador:' + k }, (Q) => { for (let b = 0; b < 5; b++) Q.caixa(11, 0.12, 1.2, 0, 0, 0, escuro, { ry: b * Math.PI / 5 }); }); }
-      for (let i = 0; i < 3; i++) P.cil(1.2, 1.2, 60, -L.W / 2 + 20, 1.5 + i * 3, 70, K.pintado(0xfacc15), { rx: Math.PI / 2, seg: 10 });   /* gasoduto */
+      for (let k = 0; k < Math.min(8, L.nTV * 4); k++) { const x = -L.W / 2 + 40 + k * 16; P.caixa(15, 12, 15, x, 6, -78, K.pintado(0xa8b0b8)); P.cil(6, 6.5, 4, x, 14, -78, K.pintado(0x9ca3af), { seg: 18, aberto: true }); helice(P, K, x, 12, -78, 11, 1.2, 5, k); }
+      for (let i = 0; i < 3; i++) P.cil(1.2, 1.2, 60, -L.W / 2 + 20, 1.5 + i * 3, 70, K.pintado(0xfacc15), { rx: Math.PI / 2, seg: 10 }); for (let i = 0; i < 4; i++) { const zg = 43 + i * 18, xg = -L.W / 2 + 20, ac = K.metal(0x6b7280, 0.5); [-1.5, 1.5].forEach((dx) => P.caixa(0.35, 9.2, 0.35, xg + dx, 4.6, zg, ac)); [0.15, 3.15, 6.15].forEach((y) => P.caixa(3.3, 0.3, 0.35, xg, y, zg, ac)); }   /* gasoduto — [378ª] sobre 4 cavaletes */
       patioSE(P, K, ...L.se);
       P.caixa(12, 4, 8, L.W / 2 - 30, 2, L.D / 2 - 20, K.pintado(0xe5e7eb));
     },
@@ -582,6 +589,7 @@
       L.xT.forEach((x) => torreHiperbolica(P, L.hT, L.rT, x, -110, conc));
       for (let i = 0; i < L.n; i++) P.caixa(40, 90, 40, -60 + i * 46, 45, 40 - 60, K.pintado(0xd1d5db));   /* caldeiras */
       salao(P, K, Math.max(90, L.n * 46), 28, 34, -60 + (L.n - 1) * 23, 40, 0xe4e1da, { nome: 'SALA DAS TURBINAS' }); predioControle(P, K, -L.W / 2 + 60, 80, 34, 18, 'CENTRO DE CONTROLE');
+      for (let i = 0; i < L.n * 2; i++) P.caixa(15, 2.2, 4.4, -80 + i * 24, 1.1, 40, K.pintado(0x8b8f94));
       for (let i = 0; i < L.n * 2; i++) P.sub(-80 + i * 24, 4, 40, { parte: 'eixo:' + i }, (Q) => Q.cilDeitado(2.0, 18, 'x', 0, 0, 0, K.pintado(0x1f4e79), { seg: 14 }));
       P.cil(8, 11, 220, L.W / 2 - 90, 110, 40, conc, { seg: 22 }); for (let k = 0; k < 4; k++) P.cil(11.2 - k * 0.6, 11.2 - k * 0.6, 3, L.W / 2 - 90, 40 + k * 50, 40, K.pintado(0xdc2626), { seg: 22 });
       for (let k = 0; k < 4; k++) P.add(new c.T.ConeGeometry(28, 18, 16), K.pintado(0x1c1c1c), -L.W / 2 + 50 + k * 50, 9, 150);   /* pilhas de carvão */
@@ -614,6 +622,7 @@
         P.caixa(4.2, 4.6, 3.2, x, 2.3, 23.4, K.pintado(0x64748b)); P.caixa(2.2, 2.6, 0.2, x, 1.3, 25.05, K.pintado(0x1f2937)); placa(P, K, 'ECLUSA DE PESSOAL', 4, 0.5, x, 4.0, 25.06, 0, '#111', '#facc15');   /* eclusa de acesso de pessoal */
         P.caixa(30, 24, 26, x + 40, 12, 0, K.pintado(0xe5e7eb));   /* prédio auxiliar */
         torreHiperbolica(P, L.hT, L.rT, x, -130, conc);
+        P.caixa(34, 1.9, 5, x + 34, 0.95, 60, K.pintado(0x8b8f94));
         P.sub(x + 34, 4, 60, { parte: 'eixo:' + L.xs.indexOf(x) }, (Q) => Q.cilDeitado(2.4, 40, 'x', 0, 0, 0, K.pintado(0x1f4e79), { seg: 16 }));
       });
       salao(P, K, L.n * L.sp - 30, 30, 36, L.xs[0] + 34 + (L.n - 1) * L.sp / 2, 60, 0xe4e1da, { nome: 'PRÉDIO DAS TURBINAS' }); predioControle(P, K, L.xs[0], 125, 40, 20, 'SALA DE CONTROLE PRINCIPAL');
@@ -635,7 +644,7 @@
       const { K } = c; P.add(new c.T.SphereGeometry(40, 18, 10, 0, TAU, 0, Math.PI / 2).scale(1.6, 0.35, 0.8), K.pintado(0xc9a96b), -L.W / 2 + 70, 0, -40);   /* pilha de bagaço */
       L.xs.forEach((x) => { P.caixa(24, 40, 22, x, 20, -10, K.pintado(0xd6d3cc)); P.cil(2.4, 3.0, 60, x, 30, -24, K.pintado(0x57534e), { seg: 16 }); });
       P.sub(0, 0, 0, { parte: 'esteira' }, (Q) => Q.tubo([[-L.W / 2 + 90, 3, -40], [L.xs[0] - 20, 26, -12]], 1.2, K.pintado(0x6b7280), { seg: 6 }));
-      salao(P, K, 50, 16, 24, 20, 40, 0xe6e2d8, { nome: 'CASA DE FORÇA' }); predioControle(P, K, -L.W / 2 + 40, 72, 30, 16, 'CONTROLE — COGERAÇÃO'); P.sub(20, 3, 40, { parte: 'eixo:0' }, (Q) => Q.cilDeitado(1.4, 24, 'x', 0, 0, 0, K.pintado(0x1f4e79), { seg: 12 }));
+      salao(P, K, 50, 16, 24, 20, 40, 0xe6e2d8, { nome: 'CASA DE FORÇA' }); predioControle(P, K, -L.W / 2 + 40, 72, 30, 16, 'CONTROLE — COGERAÇÃO'); P.caixa(20, 1.9, 3, 20, 0.95, 40, K.pintado(0x8b8f94)); P.sub(20, 3, 40, { parte: 'eixo:0' }, (Q) => Q.cilDeitado(1.4, 24, 'x', 0, 0, 0, K.pintado(0x1f4e79), { seg: 12 }));
       patioSE(P, K, ...L.se);
     },
     gerar(c, amb) { const safra = amb.dia >= 91 && amb.dia <= 334; return c.mw * (c.safra === false || safra ? 0.92 : 0.12); },
@@ -662,8 +671,8 @@
         P.tubo([[x, 2, z], [mx + (x - mx) * 0.1, 2, mz + (z - mz) * 0.1], [mx, 2, mz], [mx + nx, 2, mz + nz], [mx + nx * 0.4 - x * 0.04, 2, mz + nz * 0.4 - z * 0.04], [mx - x * 0.08, 2, mz - z * 0.08], [x * 0.12, 2, z * 0.12]], 0.4, tubo, { seg: 6 });
       });
       [-14, 6].forEach((x) => P.cil(2.2, 2.2, 10, x, 5, -14, K.metal(0xa3a8ad, 0.4), { seg: 14 }));   /* separadores */
-      salao(P, K, 40, 14, 22, 0, 0, 0xe5e1d6, { nome: 'CASA DE FORÇA' }); predioControle(P, K, -48, -42, 28, 14, 'CONTROLE — GEOTÉRMICA'); P.sub(0, 3, 0, { parte: 'eixo:0' }, (Q) => Q.cilDeitado(1.4, 22, 'x', 0, 0, 0, K.pintado(0x1f4e79), { seg: 12 }));
-      for (let k = 0; k < 3; k++) { P.caixa(14, 11, 14, -30 + k * 16, 5.5, 40, K.pintado(0xb8bdc2)); P.sub(-30 + k * 16, 11.4, 40, { parte: 'ventilador:' + k }, (Q) => { for (let b = 0; b < 4; b++) Q.caixa(11, 0.12, 1.0, 0, 0, 0, K.pintado(0x374151), { ry: b * Math.PI / 4 }); }); }
+      salao(P, K, 40, 14, 22, 0, 0, 0xe5e1d6, { nome: 'CASA DE FORÇA' }); predioControle(P, K, -48, -42, 28, 14, 'CONTROLE — GEOTÉRMICA'); P.caixa(18, 1.9, 3, 0, 0.95, 0, K.pintado(0x8b8f94)); P.sub(0, 3, 0, { parte: 'eixo:0' }, (Q) => Q.cilDeitado(1.4, 22, 'x', 0, 0, 0, K.pintado(0x1f4e79), { seg: 12 }));
+      for (let k = 0; k < 3; k++) { P.caixa(14, 11, 14, -30 + k * 16, 5.5, 40, K.pintado(0xb8bdc2)); helice(P, K, -30 + k * 16, 11, 40, 11, 1.0, 4, k, true); }
       patioSE(P, K, ...L.se);
     },
     gerar(c) { return c.mw * 0.94; },
@@ -684,7 +693,7 @@
       [-11.5, 11.5].forEach((zz) => P.caixa(L.W, 14, 3, 0, 7, zz, conc)); P.caixa(L.W, 1.4, 26, 0, 13.3, 0, conc); P.caixa(L.W, 0.4, 20, 0, 0.2, 0, K.pintado(0x9ca3af));
       P.caixa(3, 14, 20, -L.W / 2 + 1.5, 7, 0, conc); paredeVaos(P, conc, 'z', -10, 10, L.W / 2 - 1.5, 0, 14, 3, [{ c: 0, w: 2.2, h: 2.8 }]); placa(P, K, 'GALERIA DAS TURBINAS', 6, 0.7, L.W / 2 + 0.02, 3.6, 0, Math.PI / 2);
       P.caixa(L.W, 0.6, 12, 0, 14.3, 0, K.pintado(0x4b5563));   /* estrada no coroamento */
-      for (let i = 0; i < L.n; i++) { const x = -L.n * 7 + 7 + i * 14; P.sub(x, 4, 0, { parte: 'rotor:' + i }, (Q) => { Q.cilDeitado(2.6, 10, 'z', 0, 0, 0, K.pintado(0x1f4e79), { seg: 14 }); for (let b = 0; b < 4; b++) Q.caixa(0.3, 5.6, 0.8, 0, 0, 5.4, K.pintado(0xf59e0b), { rz: b * Math.PI / 4 }); }); }
+      for (let i = 0; i < L.n; i++) { const x = -L.n * 7 + 7 + i * 14; P.caixa(5, 1.8, 8, x, 0.9, 0, K.pintado(0x8b8f94)); P.sub(x, 4, 0, { parte: 'rotor:' + i }, (Q) => { Q.cilDeitado(2.6, 10, 'z', 0, 0, 0, K.pintado(0x1f4e79), { seg: 14 }); for (let b = 0; b < 4; b++) Q.caixa(0.3, 5.6, 0.8, 0, 0, 5.4, K.pintado(0xf59e0b), { rz: b * Math.PI / 4 }); }); }
       const am = aguaPropria(T, K, 'mar', '#1b5f7a'), ae = aguaPropria(T, K, 'est', '#24708f');
       const wA = L.n * 14 + 30;   /* espelho d'água só no trecho das turbinas (as ombreiras são terra firme) */
       P.add(new T.PlaneGeometry(wA, L.D / 2 - 13).rotateX(-Math.PI / 2), am, 0, 6, -(L.D / 4 + 6.5), { solta: true, parte: 'agMar' });

@@ -33,6 +33,7 @@
     paleteira: { giro: true, grupo: false, semEsterco: true },
     onibus: { giro: false, grupo: false },
   };
+  const RE_TIPOS = new RegExp('^(' + Object.keys(TIPOS).join('|') + ')$');
   const ESTADO = new Map();   /* id → estado */
   let tScan = 0, ofusc = null, tAviso = 0;
 
@@ -157,8 +158,13 @@
     if (!ofusc || !ofusc.isConnected) { ofusc = document.createElement('div'); ofusc.className = 'v3d-ofuscamento316'; ofusc.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:40;opacity:0;mix-blend-mode:screen;transition:opacity .12s'; box.appendChild(ofusc); }
     let px = 50, py = 50;
     if (ponto && eng.camera3 && eng.THREE) { const p = new eng.THREE.Vector3(ponto.x, ponto.y, ponto.z).project(eng.camera3); px = cl((p.x + 1) * 50, -20, 120); py = cl((1 - p.y) * 50, -20, 120); }
-    const alvo = cl(forca * 1.15, 0, 0.95), atual = +ofusc.dataset.v || 0, nv = atual + (alvo - atual) * Math.min(1, dt * 8);
-    ofusc.dataset.v = nv.toFixed(3); ofusc.style.opacity = nv < 0.01 ? '0' : String(nv);
+    /* [374ª A] escrevia data-v e a opacidade a CADA quadro mesmo sem farol nenhum (0.000 → 0.000): cada escrita acordava os ~10 vigias de
+       mudanças da página e invalidava o estilo — com uma janela grande aberta, ~45 % do tempo da página ia em recalcular estilos. Agora o
+       valor fica numa variável e o DOM só é tocado quando muda de verdade. */
+    const atual = ofusc._v374 || 0, alvo = cl(forca * 1.15, 0, 0.95);
+    let nv = atual + (alvo - atual) * Math.min(1, dt * 8); if (nv < 0.005 && alvo === 0) nv = 0;
+    if (nv === atual && nv === 0) return;
+    ofusc._v374 = nv; const op = nv < 0.01 ? '0' : nv.toFixed(3); if (ofusc._op374 !== op) { ofusc._op374 = op; ofusc.style.opacity = op; }
     if (nv >= 0.01) ofusc.style.background = 'radial-gradient(circle at ' + px.toFixed(1) + '% ' + py.toFixed(1) + '%, rgba(255,255,245,1) 0%, rgba(255,250,225,.85) ' + (6 + nv * 10).toFixed(1) + '%, rgba(255,245,210,.35) ' + (18 + nv * 22).toFixed(1) + '%, rgba(255,240,200,0) ' + (45 + nv * 30).toFixed(1) + '%)';
   }
 
@@ -171,7 +177,7 @@
     if (tScan <= 0) {
       tScan = 1;
       const vistos = new Set();
-      eng._group.children.forEach((g) => {
+      if (!(window.Desempenho && Desempenho.semTipo && Desempenho.semTipo(view._map, RE_TIPOS))) eng._group.children.forEach((g) => {
         const o = g.userData && g.userData.objRef; if (!o || !TIPOS[o.tipo]) return; vistos.add(o.id);
         const E = ESTADO.get(o.id); if (E && E.g === g) return;
         try { const N = montar(g, o, TIPOS[o.tipo], eng.THREE); if (N) { N.assentar = true; ESTADO.set(o.id, N); } } catch (e) { console.warn('[316ª] rodas', e); }

@@ -316,10 +316,11 @@
         const nums = new Map(); pcsDoMapa(map).sort((a, b) => String(a.id).localeCompare(String(b.id))).forEach((p, i) => nums.set(p.id, i + 1));
         const sel = this.selectedObjectId, rr = Math.max(7, Math.min(11, z * 0.12));
         ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.font = '700 ' + Math.round(rr * 1.1) + 'px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        const selo = (o, cor, n, quad) => { const s = this.worldToScreen(o.x, o.y), x = s.x + rr * 0.9, y = s.y - rr * 0.9; ctx.beginPath(); if (quad) ctx.rect(x - rr, y - rr, 2 * rr, 2 * rr); else ctx.arc(x, y, rr, 0, TAU); ctx.fillStyle = cor; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(10,12,16,.85)'; ctx.stroke(); ctx.fillStyle = '#fff'; ctx.fillText(String(n), x, y + 0.5); };
+        const noAndar = (o) => (!this._pisoVisible || this._pisoVisible(o)) && (!this._layerVisible || this._layerVisible(o.layerId));   /* [378ª] num prédio de vários andares, os selos de todos os andares apareciam por cima da planta do andar aberto */
+        const selo = (o, cor, n, quad) => { if (!noAndar(o)) return; const s = this.worldToScreen(o.x, o.y), x = s.x + rr * 0.9, y = s.y - rr * 0.9; ctx.beginPath(); if (quad) ctx.rect(x - rr, y - rr, 2 * rr, 2 * rr); else ctx.arc(x, y, rr, 0, TAU); ctx.fillStyle = cor; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(10,12,16,.85)'; ctx.stroke(); ctx.fillStyle = '#fff'; ctx.fillText(String(n), x, y + 0.5); };
         lig.forEach((pers, pid) => {
           const pc = porId.get(pid), cor = corPC(pid), n = nums.get(pid) || '?';
-          if (pc && (sel === pid || [...pers].some((p) => p.id === sel))) { const a = this.worldToScreen(pc.x, pc.y); ctx.setLineDash([5, 4]); ctx.strokeStyle = cor; ctx.lineWidth = 1.5; pers.forEach((p) => { const b = this.worldToScreen(p.x, p.y); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.quadraticCurveTo((a.x + b.x) / 2, Math.max(a.y, b.y) + 20, b.x, b.y); ctx.stroke(); }); ctx.setLineDash([]); }
+          if (pc && noAndar(pc) && (sel === pid || [...pers].some((p) => p.id === sel))) { const a = this.worldToScreen(pc.x, pc.y); ctx.setLineDash([5, 4]); ctx.strokeStyle = cor; ctx.lineWidth = 1.5; pers.forEach((p) => { const b = this.worldToScreen(p.x, p.y); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.quadraticCurveTo((a.x + b.x) / 2, Math.max(a.y, b.y) + 20, b.x, b.y); ctx.stroke(); }); ctx.setLineDash([]); }
           if (pc) selo(pc, cor, n, true); pers.forEach((p) => selo(p, cor, n, false));
         });
         ctx.restore();
@@ -334,7 +335,7 @@
     const r0 = P3.reconstruirCabos;
     P3.reconstruirCabos = function (engine, map) {
       const modo = ((window.MapConfig && MapConfig._cache) || {}).cabosPC354 || 'tubos', L = (S() && map) ? S().cabos(map) : [];
-      const tira = (eng) => { if (eng._linhas354) { eng._group.remove(eng._linhas354); try { eng._linhas354.geometry.dispose(); eng._linhas354.material.dispose(); } catch (e) { /* ignora */ } eng._linhas354 = null; } };
+      const tira = (eng) => { if (eng._linhas354) { eng._group.remove(eng._linhas354); try { eng._linhas354.geometry.dispose(); if (!(eng._linhas354.material.userData || {}).compartilhado) eng._linhas354.material.dispose(); } catch (e) { /* ignora */ } eng._linhas354 = null; } };
       if (!engine || !engine._group || !map) return r0.apply(this, arguments);
       /* os invisíveis (e, em "linhas"/"ocultos", todos) saem da lista durante a montagem dos tubos */
       const guardados = L.slice(), vis = L.filter((c) => !c.invisivel354 && modo === 'tubos');
@@ -342,15 +343,18 @@
       let r; try { r = r0.apply(this, arguments); } finally { L.length = 0; guardados.forEach((c) => L.push(c)); }
       tira(engine);
       if (modo === 'linhas') {
-        const T = engine.THREE, pos = [], col = [], cor = new T.Color();
+        const T = engine.THREE, C378 = window.Cabos378, itens = [], pos = [], col = [], cor = new T.Color();
         guardados.forEach((c) => {
           if (c.invisivel354 || c.direto) return; const oa = S().obj(c.a.obj, map), ob = S().obj(c.b.obj, map); if (!oa || !ob) return;
           const A = S().posPorta(map, oa, c.a.porta), B = S().posPorta(map, ob, c.b.porta); if (!A || !B) return;
           const k = (S().CONECTORES && S().CONECTORES[c.tipo]) || { cor: 0x222222 }; cor.setHex(k.cor || 0x222222);
           const d = Math.hypot(A.x - B.x, A.z - B.z), mY = Math.min(A.y, B.y) - Math.min(0.35, d * 0.25);
-          const cv = new T.QuadraticBezierCurve3(new T.Vector3(A.x, A.y, A.z), new T.Vector3((A.x + B.x) / 2, mY, (A.z + B.z) / 2), new T.Vector3(B.x, B.y, B.z)), ps = cv.getPoints(10);
+          /* [378ª] cabo moldado pelos orbs do Modo Edição passa pelos nós; cada linha fica na lista de cabos para a mira achá-la */
+          const mao378 = P3.rotaManual378 && P3.rotaManual378(engine, c, A, B), cv = mao378 || new T.QuadraticBezierCurve3(new T.Vector3(A.x, A.y, A.z), new T.Vector3((A.x + B.x) / 2, mY, (A.z + B.z) / 2), new T.Vector3(B.x, B.y, B.z)), ps = mao378 ? P3.amostra378(cv) : cv.getPoints(10);
+          if (engine._pcCabosInfo) engine._pcCabosInfo.set(c.id, { pts: ps, raio: k.raio || 0.003, comprimentoM: cv.getLength(), A, B }); if (C378) { itens.push({ p: C378.corrida(ps), r: k.raio || 0.003, cor: k.cor || 0x222222 }); return; }
           for (let i = 0; i < ps.length - 1; i++) { pos.push(ps[i].x, ps[i].y, ps[i].z, ps[i + 1].x, ps[i + 1].y, ps[i + 1].z); col.push(cor.r, cor.g, cor.b, cor.r, cor.g, cor.b); }
         });
+        if (itens.length) { const ls = C378.malha(T, itens, { aspecto: 'traco' }); ls.userData.cabos354 = true; engine._group.add(ls); ls.updateMatrixWorld(true); engine._linhas354 = ls; }   /* [378ª] a linha recebe a luz da cena: com cor pura brilhava no escuro */
         if (pos.length) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3));
           const ls = new T.LineSegments(g, new T.LineBasicMaterial({ vertexColors: true })); ls.userData.cabos354 = true; engine._group.add(ls); engine._linhas354 = ls; }
       }
@@ -359,14 +363,11 @@
     return true;
   }
   function opcaoCabos() {
-    const ref = document.querySelector('.mapconfig-sheet #mc-semcabo352'); if (!ref) return; const lb = ref.closest('label'); if (!lb || lb.parentNode.querySelector('#mc-cabos354')) return;
-    const v = ((window.MapConfig && MapConfig._cache) || {}).cabosPC354 || 'tubos', s2 = ((window.MapConfig && MapConfig._cache) || {}).selosPC354 !== false;
-    const d = document.createElement('div'); d.className = 'field'; d.style.margin = '6px 0';
-    d.innerHTML = '<label class="field" title="Tubos: o cabo de verdade, roteado sobre as mesas (várias malhas por cabo). Linhas leves: uma curva de Bézier por cabo, todas numa malha só (1 chamada de desenho para todos). Ocultos: as ligações continuam valendo, sem desenho."><span class="lbl">🔌 Cabos dos PCs no 3D</span><select id="mc-cabos354"><option value="tubos"' + (v === 'tubos' ? ' selected' : '') + '>Tubos roteados (de sempre)</option><option value="linhas"' + (v === 'linhas' ? ' selected' : '') + '>Linhas leves (Bézier, 1 malha)</option><option value="ocultos"' + (v === 'ocultos' ? ' selected' : '') + '>Ocultos</option></select></label>'
-      + '<label style="display:flex;gap:6px;align-items:center;font-size:12px"><input type="checkbox" id="mc-selos354"' + (s2 ? ' checked' : '') + '> No 2D: selo com a cor e o número do PC nos periféricos ligados</label>';
-    lb.after(d);
-    d.querySelector('#mc-cabos354').addEventListener('change', async (e) => { await MapConfig.set({ cabosPC354: e.target.value }); try { if (window.PCSim3D) { PCSim3D._cabosSujo = true; PCSim3D.marcarCabos && PCSim3D.marcarCabos(); } } catch (er) { /* ignora */ } });
-    d.querySelector('#mc-selos354').addEventListener('change', async (e) => { await MapConfig.set({ selosPC354: e.target.checked }); if (window.MapView) MapView._redrawDirty = true; });
+    /* [378ª] a escolha do desenho dos cabos dos computadores (#mc-cabos354) agora fica em Configurações 3D › 🔌 Cabos no 3D (js/cabos-simples-378.js); aqui ficou só o selo do 2D */
+    const ref = document.querySelector('.mapconfig-sheet #mc-semcabo352'); if (!ref) return; const lb = ref.closest('label'); if (!lb || lb.parentNode.querySelector('#mc-selos354')) return;
+    const s2 = ((window.MapConfig && MapConfig._cache) || {}).selosPC354 !== false, d = document.createElement('div'); d.className = 'field'; d.style.margin = '6px 0';
+    d.innerHTML = '<label style="display:flex;gap:6px;align-items:center;font-size:12px"><input type="checkbox" id="mc-selos354"' + (s2 ? ' checked' : '') + '> No 2D: selo com a cor e o número do PC nos periféricos ligados</label>';
+    lb.after(d); d.querySelector('#mc-selos354').addEventListener('change', async (e) => { await MapConfig.set({ selosPC354: e.target.checked }); if (window.MapView) MapView._redrawDirty = true; });
   }
 
   /* ═════════ registro ═════════ */
@@ -377,7 +378,7 @@
     encadear('mesa', painelM37, ligarM37);
     CC.reg('grade-protecao', { rotulo: 'Grade de proteção (janela, vão ou mureta)', icone: '▦', cat: 'casa', semEmpilhar: true, painelExtra: painelGrade, wireExtra: ligarGrade, modelos: {
       janela: { rotulo: 'Grade de janela — 150 × 120 cm (barras a cada 12 cm, 2 travessas)', w: 1.5, d: 0.04, h: 1.2, y0: 0.9, build: grade },
-      alta: { rotulo: 'Grade alta (como nas fotos) — 300 × 230 cm, azul', w: 3.0, d: 0.04, h: 2.3, y0: 0.3, build: grade },
+      alta: { rotulo: 'Grade alta — 300 × 230 cm, azul', w: 3.0, d: 0.04, h: 2.3, y0: 0.3, build: grade },
       vao: { rotulo: 'Grade de vão — 100 × 210 cm', w: 1.0, d: 0.04, h: 2.1, build: grade },
     } });
     try { if (window.OBJECT3D_PROFILES && OBJECT3D_PROFILES['grade-protecao']) OBJECT3D_PROFILES['grade-protecao'].color = 0x2f4f9a; } catch (e) { /* ignora */ }

@@ -40,8 +40,14 @@
   };
   const desChapa = (cor) => (g, w, h) => { g.fillStyle = cor; g.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 16) { g.fillStyle = 'rgba(0,0,0,0.18)'; g.fillRect(x, 0, 3, h); g.fillStyle = 'rgba(255,255,255,0.18)'; g.fillRect(x + 6, 0, 2, h); } };
   const desEnrolar = (g, w, h) => { g.fillStyle = '#9ca3af'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 6) { g.fillStyle = 'rgba(0,0,0,0.28)'; g.fillRect(0, y, w, 1.5); g.fillStyle = 'rgba(255,255,255,0.15)'; g.fillRect(0, y + 2, w, 1); } };
-  const desTijolo = (g, w, h) => { g.fillStyle = '#8b3a26'; g.fillRect(0, 0, w, h); g.fillStyle = '#c9b9a6'; for (let y = 0; y < h; y += 8) { g.fillRect(0, y, w, 1.5); for (let x = (y / 8) % 2 ? 0 : 10; x < w; x += 20) g.fillRect(x, y, 1.5, 8); } };
-  const desTelha = (g, w, h) => { g.fillStyle = '#9a3b22'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 10) { g.fillStyle = 'rgba(0,0,0,0.22)'; g.fillRect(0, y, w, 2); for (let x = (y / 10) % 2 ? 0 : 8; x < w; x += 16) { g.fillStyle = 'rgba(255,255,255,0.08)'; g.fillRect(x, y + 2, 8, 8); } } };
+  /* [378ª] "partes incoerentes": o desenho da chapa, do tijolo e da telha era esticado sobre a face inteira — no galpão de 40 m cada onda da chapa tinha 5 m, e na
+     fábrica cada tijolo tinha 8 m. Agora os desenhos se repetem em METROS: onda de 25 cm, tijolo de 24 × 7 cm, telha de 20 × 40 cm, régua da porta de 8 cm. */
+  const emMetros = (c, chave, des, tu, tv) => (window.ObjDet && ObjDet.texMetro ? ObjDet.texMetro(c, chave, des, tu, tv, { roughness: 0.7 }) : c.K.textura(chave, des, 128, 128));
+  const deitado = (des) => (g, w, h) => { g.save(); g.translate(0, h); g.rotate(-PI / 2); des(g, h, w); g.restore(); };   /* ondas na outra direção (sempre no sentido da água) */
+  const chapaM = (c, cor, deitada) => emMetros(c, 'chapa378' + cor + (deitada ? 'D' : ''), deitada ? deitado(desChapa(cor)) : desChapa(cor), 2, 2);
+  const tijoloM = (c) => emMetros(c, 'tijolo378', (g, w, h) => { g.fillStyle = '#8b3a26'; g.fillRect(0, 0, w, h); for (let r = 0; r < h / 8; r++) for (let i = 0; i <= w / 16; i++) { g.fillStyle = ['#8b3a26', '#94402a', '#7f3421', '#9a4730'][(r * 7 + i * 3) % 4]; g.fillRect(i * 16 - (r % 2 ? 8 : 0), r * 8, 16, 8); } g.fillStyle = '#c9b9a6'; for (let r = 0; r < h / 8; r++) { g.fillRect(0, r * 8, w, 1.2); for (let i = 0; i <= w / 16; i++) g.fillRect(i * 16 - (r % 2 ? 8 : 0), r * 8, 1.2, 8); } }, 1.92, 1.12);
+  const telhaM = (c) => emMetros(c, 'telha378', (g, w, h) => { g.fillStyle = '#9a3b22'; g.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 16) { g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(x, 0, 4, h); g.fillStyle = 'rgba(255,220,190,0.14)'; g.fillRect(x + 8, 0, 4, h); } for (let y = 0; y < h; y += 32) { g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(0, y, w, 4); } }, 1.6, 1.6);
+  const enrolarM = (c) => emMetros(c, 'enrolar378', (g, w, h) => { g.fillStyle = '#9ca3af'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 8) { g.fillStyle = 'rgba(0,0,0,0.28)'; g.fillRect(0, y, w, 2); g.fillStyle = 'rgba(255,255,255,0.15)'; g.fillRect(0, y + 3, w, 2); } }, 1.28, 1.28);
   const desJanelasEsc = (g, w, h) => { g.fillStyle = '#e7e5e4'; g.fillRect(0, 0, w, h); for (let a = 0; a < 2; a++) for (let v = 0; v < 6; v++) { g.fillStyle = '#6b8aa3'; g.fillRect(v * w / 6 + 6, a * h / 2 + 10, w / 6 - 12, h / 2 - 24); } };
 
   // ─────────────────────────── PRÉDIO RESIDENCIAL ───────────────────────────
@@ -69,7 +75,7 @@
   }
   function sobrado(P, c) {
     const { K } = c, W = c.W, D = c.D, hw = 8, hd = 9, z0 = -D / 2 + hd / 2 + 1, h = 5.8, cor = c.obj && c.obj.corParede ? c.obj.corParede : ['#f5e6c8', '#e7f0e3', '#f3e1e1', '#e2e8f0', '#fde68a'][Math.floor(hash(c.obj ? (c.obj.x || 0) : 0, c.obj ? (c.obj.y || 0) : 0) * 5)];
-    const parede = K.pintado(parseInt(cor.slice(1), 16)), telha = K.textura('telha_ceramica', desTelha, 128, 128);
+    const parede = K.pintado(parseInt(cor.slice(1), 16)), telha = telhaM(c);
     P.caixa(hw, h, hd, 0, h / 2, z0, parede);
     /* telhado de 2 águas (cumeeira no eixo x) + oitões */
     const rise = 2.0, run = hd / 2 + 0.5, L = Math.hypot(run, rise), th = Math.atan2(rise, run);
@@ -91,7 +97,7 @@
 
   // ─────────────────────────── GALPÃO INDUSTRIAL ───────────────────────────
   function galpao(P, c) {
-    const { K, T } = c, W = 40, D = 25, he = 9, rise = 2.2, base = K.pintado(0x9ca3af), chapa = K.textura('chapa_galpao', desChapa('#cbd5e1'), 128, 128), cob = K.textura('chapa_cob', desChapa('#94a3b8'), 128, 128);
+    const { K, T } = c, W = 40, D = 25, he = 9, rise = 2.2, base = K.pintado(0x9ca3af), chapa = chapaM(c, '#cbd5e1'), cob = chapaM(c, '#94a3b8');
     const z0 = -2;   /* corpo do galpão recuado: docas na frente (+z) */
     P.caixa(W, 1.2, D, 0, 0.6, z0, base); P.caixa(W - 0.1, he - 1.2, D - 0.1, 0, 1.2 + (he - 1.2) / 2, z0, chapa);
     const L = Math.hypot(D / 2 + 0.6, rise), th = Math.atan2(rise, D / 2 + 0.6);
@@ -101,7 +107,7 @@
     for (let x = -W / 2 + 4; x < W / 2 - 2; x += 6) P.caixa(1.6, 0.6, 1.0, x, he + rise + 0.25, z0, K.metal(0x64748b, 0.4));   /* lanternins */
     /* docas: plataforma 1,2 m, 3 portas de enrolar, para-choques, niveladoras */
     const zf = z0 + D / 2; P.caixa(W * 0.6, 1.2, 3.2, -2, 0.6, zf + 1.6, K.pintado(0x78716c)); P.caixa(W * 0.6, 0.12, 0.3, -2, 1.26, zf + 3.1, K.pintado(0xfacc15));
-    for (let k = -1; k <= 1; k++) { const x = -2 + k * 7.5; P.caixa(3.6, 4.0, 0.08, x, 1.2 + 2.0, zf + 0.05, K.textura('enrolar_galpao', desEnrolar, 64, 64)); [-1, 1].forEach((s) => P.caixa(0.25, 0.4, 0.2, x + s * 1.5, 0.75, zf + 3.3, K.borracha ? K.borracha() : K.plastico(0x111111))); P.caixa(2.2, 0.05, 2.0, x, 1.22, zf + 2.0, K.metal(0x52525b, 0.6)); }
+    for (let k = -1; k <= 1; k++) { const x = -2 + k * 7.5; P.caixa(3.6, 4.0, 0.08, x, 1.2 + 2.0, zf + 0.05, enrolarM(c)); [-1, 1].forEach((s) => P.caixa(0.25, 0.4, 0.2, x + s * 1.5, 0.75, zf + 3.3, K.borracha ? K.borracha() : K.plastico(0x111111))); P.caixa(2.2, 0.05, 2.0, x, 1.22, zf + 2.0, K.metal(0x52525b, 0.6)); }
     /* escritório anexo (−x) */
     P.caixa(9, 7, 8, -W / 2 - 4.5, 3.5, zf - 4, K.textura('escritorio_galpao', desJanelasEsc, 256, 128)); P.caixa(9.4, 0.3, 8.4, -W / 2 - 4.5, 7.15, zf - 4, K.pintado(0x57534e));
     /* chaminé com faixas e silos (+x, fundos) */
@@ -111,16 +117,16 @@
     for (let x = -W / 2 + 2; x < W / 2 + 6; x += 3.5) P.caixa(0.12, 0.012, 6, x, 0.035, zf + 8, K.pintado(0xf8fafc));
   }
   function fabricaShed(P, c) {
-    const { K, T } = c, W = 50, D = 30, he = 7, n = 5, tooth = W / n, rise = 3.2, tij = K.textura('tijolo_fab', desTijolo, 128, 128), vid = K.vidro(0xbfdbfe, 0.45), cob = K.textura('chapa_cob', desChapa('#94a3b8'), 128, 128);
-    P.caixa(W, he, D, 0, he / 2, 0, tij);
+    const { K, T } = c, W = 50, D = 30, he = 7, n = 5, tooth = W / n, rise = 3.2, tij = tijoloM(c), vid = K.vidro(0xbfdbfe, 0.45), cob = chapaM(c, '#94a3b8', true);
+    P.caixa(W, he, D, 0, he / 2, 0, tij); P.caixa(W - 0.3, 0.02, D - 0.3, 0, he + 0.011, 0, K.pintado(0x39414b), { semArred: true });   /* [378ª] o fundo escuro que se vê pelos vidros (aparecia o tijolo do bloco) */
     for (let i = 0; i < n; i++) {   /* dentes de serra: água inclinada + face vertical envidraçada voltada para o sul (luz difusa) */
       const x0 = -W / 2 + i * tooth, L = Math.hypot(tooth, rise), th = Math.atan2(rise, tooth);
-      P.caixa(L, 0.15, D, x0 + tooth / 2, he + rise / 2, 0, cob, { rz: th }); P.caixa(0.1, rise, D, x0 + tooth - 0.05, he + rise / 2, 0, vid);
+      P.caixa(L, 0.15, D + 0.3, x0 + tooth / 2, he + rise / 2, 0, cob, { rz: th }); P.caixa(0.1, rise, D - 0.24, x0 + tooth - 0.05, he + rise / 2, 0, vid);   /* [378ª] telha com beiral de 15 cm e vidro entre os oitões (as pontas estavam no plano das paredes: z-fighting) */
       const sh = new T.Shape(); sh.moveTo(0, 0); sh.lineTo(tooth, 0); sh.lineTo(tooth, rise); sh.lineTo(0, 0); [-1, 1].forEach((s) => P.extrudar(sh, 0.12, x0, he, s * (D / 2 - 0.06), tij));
     }
     for (let k = 0; k < 4; k++) P.caixa(6, 1.4, 0.06, -W / 2 + 8 + k * 11, 4.4, D / 2 + 0.03, vid);
-    P.caixa(5, 4.5, 0.08, W / 2 - 6, 2.25, D / 2 + 0.04, K.textura('enrolar_galpao', desEnrolar, 64, 64));
-    for (let i = 0; i < 5; i++) P.cil(0.8, 0.85, 4, -W / 2 + 4, 2 + i * 4, -D / 2 - 2, K.textura('tijolo_fab', desTijolo, 128, 128), { seg: 16 });
+    P.caixa(5, 4.5, 0.08, W / 2 - 6, 2.25, D / 2 + 0.04, enrolarM(c));
+    for (let i = 0; i < 5; i++) P.cil(0.8, 0.85, 4, -W / 2 + 4, 2 + i * 4, -D / 2 - 2, tij, { seg: 16 });
     P.caixa(3, 3, 3, W / 2 + 2.5, 1.5, -D / 2 + 3, K.pintado(0x6b7280)); P.caixa(1.2, 0.08, 3.2, W / 2 + 2.5, 3.1, -D / 2 + 3, K.pintado(0xfacc15));   /* subestação */
   }
 

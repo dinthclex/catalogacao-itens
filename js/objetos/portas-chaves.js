@@ -87,7 +87,7 @@
     return null;
   }
   window.addEventListener('keydown', (e) => {
-    if (e.code !== 'KeyT' || e.repeat || e.ctrlKey || e.metaKey) return; if (e.target && /input|textarea|select/i.test(e.target.tagName)) return;
+    if (e.code !== 'KeyT' || e.repeat || e.ctrlKey || e.metaKey || (window.Foco3D && Foco3D.ativo)) return; if (e.target && /input|textarea|select/i.test(e.target.tagName)) return;
     const V = window.View3D; if (!V || !V._engine || !document.pointerLockElement) return; if (document.getElementById('pb280')) return;
     const a = alvoNaMira(V); if (!a) return; e.preventDefault(); e.stopImmediatePropagation(); alternar(a.alvo, a.ehPorta, false);
   }, true);

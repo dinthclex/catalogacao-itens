@@ -193,6 +193,9 @@ const Mapping = {
     map.objects.forEach((o) => { if (o && o.tipo === 'vaso-sanitario') this._migrarVasoAntigo(o); });
     if (!map.textos) map.textos = [];
     if (!map.portas) map.portas = []; // ferramenta "Porta" (ver mapview.js) — mapas de antes desta rodada
+    /* [378ª] a porta de entrada do arranha-céu de peças e a do campus eram criadas com o tipo 'vidro', que não existe na lista de portas: saíam de madeira
+       marrom numa fachada de vidro. Vira a porta de alumínio com vidro da mesma largura. */
+    map.portas.forEach((d) => { if (d && d.tipo === 'vidro') d.tipo = +d.largura >= 1.4 ? 'aluminio_vidro_2f_iguais' : 'aluminio_vidro_bandeira'; });
     if (!map.janelas) map.janelas = []; // ferramenta "Janela" (ver mapview.js) — mapas de antes desta rodada
     // NOVO (03/09/2026) — ferramentas "Régua" (medição 2 cliques) e
     // "Traço guia" (linha tracejada de referência, não mede) do NOVO
@@ -1393,7 +1396,7 @@ const Mapping = {
     }
     this.applyDefaultShapeToObject(obj);
     // [69ª rodada] Texto 3D: parâmetros próprios + medidas reais derivadas da malha.
-    if (tipo === 'texto3d' && window.Texto3D && window.ModelerMesh) { obj.texto3d = obj.texto3d || {}; if (!obj.cor) obj.cor = '#e6e9ee'; window.Texto3D.sync(obj); }
+    if (tipo === 'texto3d' && window.Texto3D && window.ModelerMesh) { obj.texto3d = obj.texto3d || {}; if (!obj.texto3d.modo374 && window.Texto3D.MODO_PADRAO374) obj.texto3d.modo374 = window.Texto3D.MODO_PADRAO374; /* [374ª F] texto novo nasce no modo mais rápido (os antigos continuam em 3D) */ if (!obj.cor) obj.cor = '#e6e9ee'; window.Texto3D.sync(obj); }
     // [58ª rodada] Pilar novo: altura = distância entre andares do mapa (agora o campo Altura vale no 3D).
     if (tipo === 'pilar' && (extra.altura == null)) obj.altura = map.alturaPiso || 2.8;
     // Escada: nasce com as configurações de fábrica do catálogo (materializadas NO OBJETO);
@@ -1718,7 +1721,12 @@ const Mapping = {
   objectTopHeight(o) {
     const elevacao = o.elevacao || 0;
     if (o.forma === 'imagem') return elevacao;
-    return elevacao + this.y0Efetivo(o) + (o.altura || 0.5);
+    return elevacao + this.y0Efetivo(o) + (o.altura || this.alturaDoCatalogo(o));
+  },
+  /** [378ª] "testá-los e verificar se estão funcionando": peça guardada sem `altura` (piso lajotado, ralo, bancada e quadros dos prédios de peças) valia
+   *  meio metro aqui: nos banheiros a pessoa andava 50 cm acima do chão. Vale a altura do catálogo, a mesma com que o 3D desenha. */
+  alturaDoCatalogo(o) {
+    const p = window.OBJECT3D_PROFILES && window.OBJECT3D_PROFILES[o.tipo], h = p && +p.h; return h > 0 && o.tipo !== 'telha' && !/^ct-/.test(o.tipo) ? h : 0.5;
   },
 
   /** [21/09/2026] Deslocamento vertical extra (`y0` do catálogo) que o 3D REALMENTE aplica a `o`: 0 se o objeto tem
@@ -1861,7 +1869,7 @@ const Mapping = {
     for (const r of raios) {
       let best = 0, achou = false;
       for (const o of objs) {
-        if (o.colisaoTopo === false || ign.indexOf(o.tipo) >= 0) continue;
+        if (o.colisaoTopo === false || ign.indexOf(o.tipo) >= 0 || (o.tipo === 'texto3d' && o.colisaoTopo !== true)) continue;   /* [375ª A] a caixa de um Texto não é chão: no IF-mapa um letreiro deitado de 337 × 102 m a 11,2 m de altura segurava o personagem em y = 12,9, no vazio entre as letras. As letras continuam sólidas pela malha (ColisaoGlobal). */
         if (window.Ocultos331 && Ocultos331.semColisao(o, map)) continue;   /* [331ª] oculto e "sem colisão" (Configurações 3D) não serve de chão */
         if (opc.piso != null && (o.piso || 0) !== opc.piso) continue;
         for (const [sx, sz] of amostrasAnel(r)) {
@@ -1888,7 +1896,7 @@ const Mapping = {
     for (const r of raios) {
       const tops = [];
       for (const o of objs) {
-        if (o.colisaoTopo === false || ign.indexOf(o.tipo) >= 0) continue;
+        if (o.colisaoTopo === false || ign.indexOf(o.tipo) >= 0 || (o.tipo === 'texto3d' && o.colisaoTopo !== true)) continue;   /* [375ª A] a caixa de um Texto não é chão: no IF-mapa um letreiro deitado de 337 × 102 m a 11,2 m de altura segurava o personagem em y = 12,9, no vazio entre as letras. As letras continuam sólidas pela malha (ColisaoGlobal). */
         if (window.Ocultos331 && Ocultos331.semColisao(o, map)) continue;   /* [331ª] */
         if (opc.piso != null && (o.piso || 0) !== opc.piso) continue;
         for (const [sx, sz] of amostrasAnel(r)) {

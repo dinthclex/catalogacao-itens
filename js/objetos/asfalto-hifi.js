@@ -33,7 +33,9 @@
 (function () {
   'use strict';
   const cl = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
-  const SECO = { r: 0.52, env: 1.0, ns: 0.8 }, MOLHADO = { r: 0.12, env: 1.6, ns: 0.18 };   /* o prompt sugere envMapIntensity 2,2: nas capturas o céu nublado refletido lavava a sinalização — 1,6 (ajustável) */
+  /* [366ª] "na chuva, a estrada deve virar espelho / lâmina d'água": o molhado vai a roughness 0,05 e normalScale 0,06 (a água enche os poros
+     e fica lisa — reflexo nítido do céu e das luzes); a chuva normal molha a 0,85 (era 0,7) */
+  const SECO = { r: 0.52, env: 1.0, ns: 0.8 }, MOLHADO = { r: 0.05, env: 1.6, ns: 0.06 };   /* o prompt sugere envMapIntensity 2,2: nas capturas o céu nublado refletido lavava a sinalização — 1,6 (ajustável) */
   const TILE_M = 1.25;   /* metros por repetição do ladrilho de brita (256 px → ~5 mm/px: brita de 1–3 cm) */
   /* calibragem de brilho (medida em capturas: o asfalto seco com o PBR fica no mesmo tom do material antigo) */
   const AJ = { corSeco: 0.86, corMolhado: 0.42, corSecoEnv: 0.44, corMolhadoEnv: 0.3 };
@@ -151,7 +153,7 @@
 
   function alvoClima() {
     const W = window.WeatherEnvironmentSystem; if (!W) return 0;
-    const e = W.estado; return e === 'STORM' ? 1 : e === 'RAIN' ? 0.7 : 0;
+    const e = W.estado; return e === 'STORM' ? 1 : e === 'RAIN' ? 0.85 : e === 'DRIZZLE' ? 0.35 : 0;   /* [366ª] chuva fina molha menos */
   }
 
   /* ─────────────────────────── por quadro (barato: só números) ─────────────────────────── */

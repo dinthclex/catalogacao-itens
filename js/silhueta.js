@@ -45,6 +45,9 @@
   /** malhas do objeto inteiro a partir do alvo da mira (sobe até o grupo do objeto; parede/chão: a malha do próprio alvo) */
   function malhasDoAlvo(eng, hit) {
     if (!hit || !eng._group) return [];
+    if (hit.type === 'floor' && !hit.ref) return [];   /* [378ª] ladrilho do chão: não há malha de elemento (percorria todas as malhas clicáveis à toa) */
+    /* [363ª] membro de uma FUSÃO (js/fusao-objetos.js): a silhueta é a do próprio membro (as geometrias dele, guardadas na fusão), não a da fusão inteira */
+    if (hit.membroFusao363 && Array.isArray(hit.geos363) && hit.geos363.length) return hit.geos363.map((g) => ({ geo363: g.geo, m363: g.m }));
     const out = [];
     if (hit.ref && (hit.type === 'object' || hit.type === 'item' || hit.type === 'porta' || hit.type === 'janela')) {
       const raiz = eng._group.children.find((g) => g.userData && (g.userData.objRef === hit.ref || (hit.ref.id != null && g.userData.odObjId === hit.ref.id)));
@@ -52,7 +55,10 @@
     }
     /* [288ª] parede, pilar, piso…: TODAS as malhas do mesmo elemento (a parede tem um trecho por vão de porta/janela, cada um com o seu
        registro de mira; antes só o trecho exato do alvo — ou nenhum — entrava, e o destaque caía no contorno simples, fino e sem a espessura) */
-    if (!out.length) (eng._pickMeshes || []).forEach((m) => { const pk = m.userData && m.userData.pick; if (pk && (pk === hit || (hit.ref && pk.ref === hit.ref && pk.type === hit.type))) out.push(m); });
+    if (!out.length && hit.ref) {   /* [378ª] índice elemento → malhas (antes: as milhares de malhas clicáveis percorridas a cada mira) */
+      const P = eng._pickMeshes || []; let I = eng._pickIdx378; if (!I || I.P !== P || I.n !== P.length || performance.now() - I.t > 3000) { const mp = new Map(); for (let i = 0; i < P.length; i++) { const pk = P[i].userData && P[i].userData.pick; if (!pk || !pk.ref) continue; let L = mp.get(pk.ref); if (!L) { L = []; mp.set(pk.ref, L); } L.push(P[i]); } I = eng._pickIdx378 = { P, n: P.length, mp, t: performance.now() }; }
+      (I.mp.get(hit.ref) || []).forEach((m) => { const pk = m.userData.pick; if (pk && (pk === hit || pk.type === hit.type)) out.push(m); });
+    } else if (!out.length) (eng._pickMeshes || []).forEach((m) => { const pk = m.userData && m.userData.pick; if (pk && pk === hit) out.push(m); });
     return out.filter((m) => { for (let p = m; p; p = p.parent) if (p.visible === false) return false; return true; });
   }
 
@@ -126,23 +132,50 @@
     g.save(); g.strokeStyle = cor; g.globalAlpha = cfg.raycastSilPulsar287 === true ? 0.6 + 0.4 * (0.5 + 0.5 * Math.sin(performance.now() / 160)) : 1; g.lineWidth = Math.max(1, (+cfg.raycastSilEspessura285 || 2)) * Math.min(2, dpr);
     g.setLineDash(cfg.raycastSilTracejado285 === false ? [] : [5 * Math.min(2, dpr), 4 * Math.min(2, dpr)]); g.beginPath(); g.moveTo(hull[0].x, hull[0].y); for (let i = 1; i < hull.length; i++) g.lineTo(hull[i].x, hull[i].y); g.closePath(); g.stroke(); g.restore();
   }
-  /** chamado logo depois do renderer.render() principal (js/engine3d.js _presentFrame0) — target: null (framebuffer) ou o render target */
+  /** chamado logo depois do renderer.render() principal (js/engine3d.js _presentFrame0) — target: null (framebuffer) ou o render target
+   *  [363ª] OTIMIZADO ("Atualmente é a opção 'Silhueta pontilhada do objeto renderizado' é que está fazendo isso, porém não está otimizado"):
+   *   • as malhas da máscara são criadas UMA vez por alvo (antes: um THREE.Mesh novo por malha a cada quadro — lixo para o coletor);
+   *   • a caixa do alvo é projetada na tela e os dois passes (máscara e contorno) só desenham dentro desse retângulo (scissor) — o resto da
+   *     tela nem é tocado (antes: dois passes de tela cheia, 32 leituras de textura por pixel);
+   *   • a máscara é desenhada em MEIA resolução (o contorno é ampliado na volta — a espessura fica a mesma em pixels de tela);
+   *   • sem alvo, nada roda. É a técnica das engines (máscara do objeto + detecção da borda num passe de tela, como o OutlinePass do three.js
+   *     e o "selection outline" da Unity/Unreal), limitada à região do objeto. */
   E.prototype._posRender285 = function (target, w, h) {
     const S = this._sil285; if (!S || !S.meshes.length || !(w > 0 && h > 0)) return;
     if ((this._config || {}).raycastHighlightStyle !== 'silhueta' || pipeline(this) === 'renderer') return;
     const T = this.THREE, R = this.renderer, res = recursos(this), cfg = cfgDe(this);
-    if (res.w !== w || res.h !== h) { res.maskRT.setSize(w, h); res.quadMat.uniforms.texel.value.set(1 / w, 1 / h); res.w = w; res.h = h; }
-    while (res.maskScene.children.length) res.maskScene.remove(res.maskScene.children[0]);
-    S.meshes.forEach((m) => { m.updateWorldMatrix(true, false); const c = new T.Mesh(m.geometry, res.maskMat); c.matrixAutoUpdate = false; c.matrix.copy(m.matrixWorld); c.frustumCulled = false; res.maskScene.add(c); });
-    const U = res.quadMat.uniforms, dpr = Math.max(1, w / Math.max(1, (R.domElement && R.domElement.clientWidth) || w));
-    U.cor.value.setHex(S.cor); U.esp.value = Math.max(1, (+cfg.raycastSilEspessura285 || 2)) * Math.min(2, dpr); U.traco.value = Math.min(2, dpr);   /* [288ª] escala do traço (5/4 px × dpr) */ U.tracejar.value = cfg.raycastSilTracejado285 === false ? 0 : 1;
-    /* [287ª] intermitência (brilho pulsando) só se ligada — padrão: desligada, destaque constante como o contorno simples */
+    const mw = Math.max(1, Math.round(w / 2)), mh = Math.max(1, Math.round(h / 2));
+    if (res.w !== mw || res.h !== mh) { res.maskRT.setSize(mw, mh); res.quadMat.uniforms.texel.value.set(1 / mw, 1 / mh); res.w = mw; res.h = mh; }
+    /* malhas da máscara: refeitas só quando o alvo muda */
+    if (res.alvo !== S) {
+      res.alvo = S; while (res.maskScene.children.length) res.maskScene.remove(res.maskScene.children[0]);
+      res.itens = S.meshes.map((m) => { const c = new T.Mesh(m.geo363 || m.geometry, res.maskMat); c.matrixAutoUpdate = false; c.frustumCulled = false; res.maskScene.add(c); return { src: m, c }; });
+      res.caixa = null;
+    }
+    const g0 = this._group; if (g0) g0.updateMatrixWorld(false);
+    const caixa = res.caixa || (res.caixa = new T.Box3()); caixa.makeEmpty(); const bb = new T.Box3();
+    res.itens.forEach(({ src, c }) => {
+      if (src.geo363) { c.matrix.multiplyMatrices(g0 ? g0.matrixWorld : new T.Matrix4(), src.m363); } else { src.updateWorldMatrix(true, false); c.matrix.copy(src.matrixWorld); }
+      c.matrixWorld.copy(c.matrix); const gg = c.geometry; if (!gg.boundingBox) gg.computeBoundingBox(); bb.copy(gg.boundingBox).applyMatrix4(c.matrix); caixa.union(bb);
+    });
+    if (caixa.isEmpty()) return;
+    /* retângulo da tela (em pixels do alvo w×h) */
+    const cam = this.camera3, v = new T.Vector3(); let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, atras = false;
+    for (let i = 0; i < 8; i++) { v.set(i & 1 ? caixa.max.x : caixa.min.x, i & 2 ? caixa.max.y : caixa.min.y, i & 4 ? caixa.max.z : caixa.min.z).project(cam); if (v.z > 1) { atras = true; continue; } x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); }
+    if (atras) { x0 = -1; y0 = -1; x1 = 1; y1 = 1; }
+    const dpr = Math.max(1, w / Math.max(1, (R.domElement && R.domElement.clientWidth) || w)), espPx = Math.max(1, (+cfg.raycastSilEspessura285 || 2)) * Math.min(2, dpr), marg = Math.ceil(espPx + 3);
+    const px = (n, tam) => (n + 1) / 2 * tam;
+    let sx0 = Math.floor(Math.max(0, px(Math.max(-1, x0), w) - marg)), sy0 = Math.floor(Math.max(0, px(Math.max(-1, y0), h) - marg)), sx1 = Math.ceil(Math.min(w, px(Math.min(1, x1), w) + marg)), sy1 = Math.ceil(Math.min(h, px(Math.min(1, y1), h) + marg));
+    if (sx1 <= sx0 || sy1 <= sy0) return;
+    const U = res.quadMat.uniforms;
+    U.cor.value.setHex(S.cor); U.esp.value = espPx / 2; U.traco.value = Math.min(2, dpr);   /* máscara em meia resolução: espessura em texels da máscara */ U.tracejar.value = cfg.raycastSilTracejado285 === false ? 0 : 1;
     U.brilho.value = cfg.raycastSilPulsar287 === true ? 0.6 + 0.4 * (0.5 + 0.5 * Math.sin(performance.now() / 160)) : 1;
-    const cc = new T.Color(); R.getClearColor(cc); const ca = R.getClearAlpha(), auto = R.autoClear, vp = new T.Vector4(); R.getViewport(vp);
+    const cc = new T.Color(); R.getClearColor(cc); const ca = R.getClearAlpha(), auto = R.autoClear, vp = new T.Vector4(); R.getViewport(vp); const sc0 = R.getScissorTest();
     try {
-      R.setRenderTarget(res.maskRT); R.setClearColor(0x000000, 1); R.setViewport(0, 0, w, h); R.autoClear = true; R.render(res.maskScene, this.camera3);
-      R.setRenderTarget(target); R.setViewport(0, 0, w, h); R.autoClear = false; R.render(res.quadScene, res.quadCam);
-    } finally { R.autoClear = auto; R.setClearColor(cc, ca); R.setRenderTarget(target); R.setViewport(vp); }
+      R.setRenderTarget(res.maskRT); R.setClearColor(0x000000, 1); R.setViewport(0, 0, mw, mh); R.setScissorTest(true);
+      /* [376ª] a máscara é limpa e desenhada com folga em volta do retângulo: sem ela, a borda lia restos do quadro anterior e apareciam traços soltos longe do objeto */ const fg = Math.ceil(espPx / 2) + 3, mx0 = Math.max(0, Math.floor(sx0 / 2) - fg), my0 = Math.max(0, Math.floor(sy0 / 2) - fg); R.setScissor(mx0, my0, Math.min(mw, Math.ceil(sx1 / 2) + fg) - mx0, Math.min(mh, Math.ceil(sy1 / 2) + fg) - my0); R.autoClear = true; R.render(res.maskScene, cam);
+      R.setRenderTarget(target); R.setViewport(0, 0, w, h); R.setScissor(sx0, sy0, sx1 - sx0, sy1 - sy0); R.autoClear = false; R.render(res.quadScene, res.quadCam);
+    } finally { R.setScissorTest(sc0); R.autoClear = auto; R.setClearColor(cc, ca); R.setRenderTarget(target); R.setViewport(vp); }
   };
 
   /* ─────────────── Configurações 3D: estilo 'silhueta' × pipeline (estados guardados ao trocar) ─────────────── */

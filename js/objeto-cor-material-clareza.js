@@ -34,11 +34,13 @@
     if (!(typeof o.cor === 'string' && HEX.test(o.cor))) return false;
     const f = corFabrica(o); return !(f && o.cor.slice(0, 7).toLowerCase() === f);
   }
+  const semTex364 = () => { try { const V = window.View3D, E = V && V._engine; if (E && E._config) return !!E._config.semTexturas3D; const C = window.MapConfig && MapConfig.get3D ? MapConfig.get3D() : null; return !!(C && C.semTexturas3D); } catch (e) { return false; } };
   function estado(o) {
     const v = typeof o.material284 === 'string' ? o.material284 : '', BM = window.BibliotecaMateriais, bib = v.indexOf('bib:') === 0 && BM && BM.MAT ? BM.MAT[v.slice(4)] : null;
     const tex = !!o.texturaUrl, tinge = !!o.texturaTinge335, od = ehOD(o), def = window.ObjectTypes && ObjectTypes.get ? ObjectTypes.get(o.tipo) : null;
     let mat = 'modelo', matNome = 'o do modelo', cor3d;
     if (v === 'padrao') { mat = 'padrao'; matNome = 'Material padrão (liso)'; }
+    else if (v === 'cor') { mat = 'padrao'; matNome = 'Cor do Preenchimento (só a cor)'; }   /* [364ª D] */
     else if (v === 'concreto' || v === 'lavado') { mat = 'concreto'; matNome = v === 'lavado' ? 'Concreto lavado' : 'Concreto aparente'; }
     else if (v.indexOf('tex:') === 0) { mat = 'textura-editor'; matNome = 'textura do Editor de texturas'; }
     else if (bib) { mat = bib.pintavel ? 'bib-pintavel' : 'bib'; matNome = bib.rotulo; }
@@ -49,7 +51,7 @@
     else if (mat === 'bib-pintavel') cor3d = 'é a cor da tinta do material "' + matNome + '"';
     else if (mat === 'padrao') cor3d = 'pinta o objeto inteiro (material liso, só a cor)';
     else if (mat === 'concreto') cor3d = 'tinge o concreto';
-    else if (od) cor3d = corPropria(o) ? 'pinta só as peças PINTÁVEIS do modelo (corpo, portas, tampo pintado); madeira, metal, vidro e tecido mantêm a cor real' : 'cores de fábrica do modelo (nenhuma cor escolhida)';
+    else if (od) cor3d = corPropria(o) ? (semTex364() ? 'pinta as peças PINTÁVEIS e, com as texturas desligadas, as peças de textura (madeira, tecido…) ficam com esta cor, lisas; metal e vidro mantêm a cor real' : 'pinta as peças PINTÁVEIS e TINGE as peças com textura (madeira, tecido…: a textura × esta cor); metal e vidro mantêm a cor real') : 'cores de fábrica do modelo (nenhuma cor escolhida)';
     else if (def && typeof def.aplicarMaterial === 'function') cor3d = 'pinta o corpo da peça (suportes e conexões mantêm o material deles)';
     else cor3d = 'pinta o objeto no 3D';
     const ignora3d = /^não muda o 3D/.test(cor3d);

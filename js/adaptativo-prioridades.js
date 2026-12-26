@@ -46,7 +46,23 @@
     { id: 'vidro', k: 'adaptVidro346', nome: 'Renderização do vidro', desc: 'sem refração → uma face só → sem vidros a mais de 25 m', niv: 3 },
     { id: 'espelho', k: 'adaptEspelho346', nome: 'Espelhos (reflexo em tempo real)', desc: 'reflexo até 50 % → 25 % da distância → desligado', niv: 3 },
     { id: 'alu', k: 'adaptAluminio346', nome: 'Alumínio e metais', desc: 'sem brilho escovado e verniz → sem mapas de relevo', niv: 2 },
+    /* [374ª B] "Verifique quais outras configurações seriam úteis estar presentes na lista de campos adaptativos": no desenho por software o que
+       mais pesa é a quantidade de triângulos (lote A) — este campo aperta o limite do 🎯 Orçamento do quadro sem desligar nada */
+    { id: 'tri', k: 'adaptTri374', nome: 'Limite de triângulos', desc: '100 % → 75 % → 50 % → 35 % do máximo do 🎯 Orçamento do quadro (com o limite de triângulos ligado)', niv: 3 },
   ];
+  /* [374ª B] os degraus de cada campo (botão ☰ ao lado do ↑) */
+  const DEGRAUS = {
+    res: (lim) => { const a = []; for (let e = 100; e >= 30; e -= 5) a.push(e + ' % dos pixels' + (lim && e / 100 < lim - 1e-3 ? ' (abaixo da resolução mínima)' : '')); return a; },
+    lod: () => ['todos os objetos', 'objetos pequenos até 25 m', 'até 15 m', 'até 8 m', 'até 8 m e os de até 50 cm também'],
+    sombra: () => ['sombra a cada quadro', 'a cada 2 quadros', 'a cada 4', 'a cada 8', 'a cada 30'],
+    luzes: () => ['todas as luminárias com luz real', '66 %', '40 %', '20 %'],
+    dist: () => ['100 % da distância', '85 %', '70 %', '55 %', '40 %', '35 %'],
+    malha: () => ['modelos normais', 'versão simples a 60 % da distância; peças miúdas até 14 m', '35 %; até 7 m', '15 %; até 3,5 m'],
+    vidro: () => ['vidro normal', 'sem refração', 'uma face só', 'sem vidros a mais de 25 m'],
+    espelho: () => ['reflexo em toda a distância', 'até 50 %', 'até 25 %', 'sem reflexo (vidro cinza)'],
+    alu: () => ['metais normais', 'sem brilho escovado e verniz', 'sem mapas de relevo'],
+    tri: () => ['100 % do máximo de triângulos', '75 %', '50 %', '35 %'],
+  };
   const POR = {}; CAMPOS.forEach((c) => { POR[c.id] = c; });
   const ORDEM_PAD = CAMPOS.map((c) => c.id);
   const ordem = () => { const o = Array.isArray(cfg().adaptOrdem346) ? cfg().adaptOrdem346.filter((id) => POR[id]) : []; ORDEM_PAD.forEach((id) => { if (o.indexOf(id) < 0) o.push(id); }); return o; };
@@ -164,12 +180,13 @@
   function controlar() {
     this._frame347 = (this._frame347 || 0) + 1;   /* [347ª] a varredura em fatias anda uma fatia por quadro */
     const c = this._config || {}, C = camposLigados(c), algum = CAMPOS.some((f) => C[f.id]);
-    const A = this._ad || (this._ad = {}); ['lod', 'sombra', 'luzes', 'malha', 'vidro', 'espelho', 'alu'].forEach((k) => { if (A[k] == null) A[k] = 0; });
+    const A = this._ad || (this._ad = {}); ['lod', 'sombra', 'luzes', 'malha', 'vidro', 'espelho', 'alu', 'tri'].forEach((k) => { if (A[k] == null) A[k] = 0; });
     /* campo desligado volta ao normal na hora */
     if (!C.res && this._escalaAdaptativa && this._escalaAdaptativa !== 1) { this._escalaAdaptativa = 1; this._lastDpr = 0; this._lastW = -1; }
     if (!C.dist && this._distAdaptativa && this._distAdaptativa !== 1) { this._distAdaptativa = 1; this._aplicarNeblinaCorte(); }
-    ['lod', 'sombra', 'luzes', 'malha', 'vidro', 'espelho', 'alu'].forEach((k) => { if (!C[k]) A[k] = 0; });
+    ['lod', 'sombra', 'luzes', 'malha', 'vidro', 'espelho', 'alu', 'tri'].forEach((k) => { if (!C[k]) A[k] = 0; });
     window.AdaptEspelhoFator346 = [1, 0.5, 0.25, 0][A.espelho || 0];
+    window.AdaptTriFator374 = [1, 0.75, 0.5, 0.35][A.tri || 0];
     const precisaCena = A.malha > 0 || A.vidro > 0 || A.alu > 0 || (this._m346 && this._m346.sujo) || C.vidro || C.alu;
     if ((C.vidro || C.alu) && this.scene) { try { preaquecer(this, varrer(this)); } catch (e) { /* ignora */ } }   /* [347ª] variantes compiladas antes de precisar */
     if (precisaCena && this.scene) {
@@ -191,28 +208,52 @@
     const lim = +c.fpsLimite || 0, alvo = Math.min(Math.max(15, +c.resolucaoAdaptativaFps || 30), lim > 0 ? lim - 2 : 1e9);
     let e = this._escalaAdaptativa || 1, d = this._distAdaptativa || 1;
     const lista = ordem().filter((id) => C[id]), rod = modo() === 'rodizio';
+    /* [374ª B] piso da resolução DENTRO do controlador (window.ResMin374, ver3d-363.js): antes outro código subia a escala depois da decisão e os
+       dois brigavam (0,63 ↔ 0,40 sem parar). */
+    const escMin = Math.max(ESC_MIN, (C.res && window.ResMin374) ? Math.min(1, Math.ceil(ResMin374(this) * 100) / 100) : 0);
+    /* [374ª B] HISTERESE E CONCLUSÃO. Pedido: "Os campos adaptativos devem ter a conclusão, ou seja, um ponto que foi concluído e fica naquele estado.
+       Uma notificação deve aparecer, quando isso acontecer. E uma janelinha com o que ficou definido."
+       • teto: se um campo foi DEVOLVIDO (subiu) e logo em seguida (até 4 decisões) precisou baixar de novo, aquele degrau vira o teto — não tenta
+         subir de novo para ele (era o vai-e-volta);
+       • conclusão: 6 decisões seguidas sem mudar nada → "concluído": o estado fica parado, entra no arquivo de passos, aparece a notificação e a
+         janelinha "🎯 Campos adaptativos concluídos". Só recomeça se o fps cair abaixo de 60 % do alvo por 3 decisões seguidas, se uma
+         configuração mudar ou se a pessoa clicar em "🔄 Recomeçar" na janelinha. */
+    if (window.__adRecomecar374) { window.__adRecomecar374 = false; st.concluido = false; st.teto = {}; st.semMudar = 0; st.pioras = 0; st.folgas = 0; st.ultAviso = ''; }
+    st.jan = (st.jan || 0) + 1; const teto = st.teto || (st.teto = {});
+    if (st.concluido) {
+      /* reabre só se dá para fazer algo: piorou bem em relação à hora da conclusão (e ainda há degrau para baixar) ou sobra muito fps (e há o
+         que devolver). Com tudo no limite e o fps baixo, fica concluído (antes: reabria e concluía de novo a cada ~5 s, com notificação). */
+      const pior = st.podeBaixar && fps < alvo * 0.6 && fps < (st.fpsConcl || alvo) * 0.7, folga = st.podeSubir && fps > alvo + 12;
+      if (pior) st.pioras++; else st.pioras = 0; if (folga) st.folgas = (st.folgas || 0) + 1; else st.folgas = 0;
+      if (st.pioras >= 3 || st.folgas >= 5) { st.concluido = false; st.teto = {}; st.semMudar = 0; st.pioras = 0; st.folgas = 0; diag374('adaptativo-reaberto', { fps: Math.round(fps), alvo, motivo: pior ? 'fps caiu' : 'sobra fps' }); }
+      if (st.concluido) { const e0 = this._estadoAdaptativo; if (e0) { e0.fps = Math.round(fps); e0.concluido = true; } return; }
+    }
+    const valorDe = (id) => (id === 'res' ? e : id === 'dist' ? d : A[id]);
     const baixar = (id) => {
-      if (id === 'res') { if (e <= ESC_MIN + 1e-3) return false; let ne = rod ? e * 0.88 : e * Math.max(0.6, Math.min(0.93, Math.sqrt(Math.max(0.05, fps / alvo)))); ne = Math.round(ne * 20) / 20; if (ne >= e) ne = e - 0.05; e = Math.max(ESC_MIN, ne); return true; }
+      if (id === 'res') { if (e <= escMin + 1e-3) return false; let ne = rod ? e * 0.88 : e * Math.max(0.6, Math.min(0.93, Math.sqrt(Math.max(0.05, fps / alvo)))); ne = Math.round(ne * 20) / 20; if (ne >= e) ne = e - 0.05; e = Math.max(escMin, ne); return true; }
       if (id === 'dist') { if (d <= DIST_MIN + 1e-3) return false; d = Math.max(DIST_MIN, d - 0.15); return true; }
       if (A[id] < POR[id].niv) { A[id]++; return true; } return false;
     };
     const subir = (id) => {
-      if (id === 'res') { if (e >= 1) return false; e = Math.min(1, Math.round((e + 0.05) * 20) / 20); return true; }
-      if (id === 'dist') { if (d >= 1) return false; d = Math.min(1, d + 0.1); return true; }
-      if (A[id] > 0) { A[id]--; return true; } return false;
+      if (id === 'res') { if (e >= 1) return false; const ne = Math.min(1, Math.round((e + 0.05) * 20) / 20); if (teto.res != null && ne > teto.res + 1e-3) return false; e = ne; return true; }
+      if (id === 'dist') { if (d >= 1) return false; const nd = Math.min(1, d + 0.1); if (teto.dist != null && nd > teto.dist + 1e-3) return false; d = nd; return true; }
+      if (A[id] > 0) { if (teto[id] != null && A[id] - 1 < teto[id]) return false; A[id]--; return true; } return false;
     };
-    let mudou = '';
+    let mudou = '', dir = '';
     if (fps < alvo - 2) { st.boas = 0; st.ruins++;
       if (st.ruins >= 2 || fps < alvo * 0.6) {
+        const antes = {}; lista.forEach((id) => { antes[id] = valorDe(id); });
         if (rod) { for (let k = 0; k < lista.length; k++) { const id = lista[(st.ptr + k) % lista.length]; if (baixar(id)) { mudou = id; st.ptr = (st.ptr + k + 1) % lista.length; break; } } }
         else { for (const id of lista) { if (baixar(id)) { mudou = id; break; } } }
-        if (mudou) st.ruins = 0;
+        if (mudou) { st.ruins = 0; dir = 'baixou'; const u = st.ultSubida; if (u && u.id === mudou && st.jan - u.jan <= 4) teto[mudou] = u.antes; }
       }
     } else if (fps > alvo + 8) { st.ruins = 0; st.boas++;
       if (st.boas >= 3) {
         const inv = lista.slice().reverse();
-        if (rod) { for (let k = 0; k < inv.length; k++) { const id = inv[((st.ptrS || 0) + k) % inv.length]; if (subir(id)) { mudou = id; st.ptrS = ((st.ptrS || 0) + k + 1) % inv.length; break; } } }
-        else { for (const id of inv) { if (subir(id)) { mudou = id; break; } } }
+        let antesV = null;
+        if (rod) { for (let k = 0; k < inv.length; k++) { const id = inv[((st.ptrS || 0) + k) % inv.length]; const av = valorDe(id); if (subir(id)) { mudou = id; antesV = av; st.ptrS = ((st.ptrS || 0) + k + 1) % inv.length; break; } } }
+        else { for (const id of inv) { const av = valorDe(id); if (subir(id)) { mudou = id; antesV = av; break; } } }
+        if (mudou) { dir = 'subiu'; st.ultSubida = { id: mudou, antes: antesV, jan: st.jan }; }
         st.boas = 0;
       }
     } else { st.ruins = 0; st.boas = 0; }
@@ -220,8 +261,27 @@
     if (d !== (this._distAdaptativa || 1)) { this._distAdaptativa = d; this._aplicarNeblinaCorte(); }
     if (mudou === 'sombra') this._sombraForcar = true;
     if (mudou === 'malha' || mudou === 'vidro' || mudou === 'alu') { if (this._m346) this._m346.sujo = true; }
-    const esgotado = fps < alvo - 2 && !mudou && !lista.some((id) => (id === 'res' ? e > ESC_MIN + 1e-3 : id === 'dist' ? d > DIST_MIN + 1e-3 : A[id] < POR[id].niv));
-    this._estadoAdaptativo = { fps: Math.round(fps), alvo, campos: C, escala: e, dist: d, lod: A.lod, sombra: A.sombra, luzes: A.luzes, malha: A.malha, vidro: A.vidro, espelho: A.espelho, alu: A.alu, ultimo: mudou, modo: modo(), ordem: lista, gargalo: esgotado ? 'esgotado' : fps < alvo - 2 ? 'ajustando' : 'ok' };
+    const esgotado = fps < alvo - 2 && !mudou && !lista.some((id) => (id === 'res' ? e > escMin + 1e-3 : id === 'dist' ? d > DIST_MIN + 1e-3 : A[id] < POR[id].niv));
+    this._estadoAdaptativo = { fps: Math.round(fps), alvo, campos: C, escala: e, dist: d, lod: A.lod, sombra: A.sombra, luzes: A.luzes, malha: A.malha, vidro: A.vidro, espelho: A.espelho, alu: A.alu, tri: A.tri, ultimo: mudou, modo: modo(), ordem: lista, gargalo: esgotado ? 'esgotado' : fps < alvo - 2 ? 'ajustando' : 'ok' };
+    if (mudou) { st.semMudar = 0; diag374('adaptativo', { campo: mudou, direcao: dir, valor: mudou === 'res' ? +e.toFixed(2) : mudou === 'dist' ? +d.toFixed(2) : A[mudou], fps: Math.round(fps), alvo, pisoRes: +escMin.toFixed(2), teto: Object.assign({}, teto) }); }
+    else if (++st.semMudar >= 6 && st.jan >= 6) {
+      st.concluido = true; st.pioras = 0; st.folgas = 0; st.fpsConcl = fps; const ea = this._estadoAdaptativo; if (ea) ea.concluido = true;
+      st.podeBaixar = lista.some((id) => (id === 'res' ? e > escMin + 1e-3 : id === 'dist' ? d > DIST_MIN + 1e-3 : A[id] < POR[id].niv));
+      st.podeSubir = lista.some((id) => (id === 'res' ? e < 1 - 1e-3 : id === 'dist' ? d < 1 - 1e-3 : A[id] > 0));
+      const resumo = resumoEstado374(ea, lista), ass = JSON.stringify(resumo);
+      diag374('adaptativo-concluido', { fps: Math.round(fps), alvo, estado: resumo, podeBaixar: st.podeBaixar, podeSubir: st.podeSubir });
+      if (ass !== st.ultAviso) { st.ultAviso = ass; try { window.AdaptConcluido374 && AdaptConcluido374(resumo, Math.round(fps), alvo); } catch (er) { /* ignora */ } }   /* o mesmo estado não é avisado de novo */
+    }
+  }
+  function diag374(t, dd) { try { const S = window.StepRecorder; if (S && S.diag && S.ativo && S.ativo()) S.diag(t, dd); } catch (e) { /* ignora */ } }
+  function resumoEstado374(ea, lista) {
+    if (!ea) return []; const out = [];
+    lista.forEach((id) => { const f = POR[id]; if (!f) return; const g = DEGRAUS[id] ? DEGRAUS[id]() : []; let txt;
+      if (id === 'res') txt = Math.round((ea.escala || 1) * 100) + ' % dos pixels';
+      else if (id === 'dist') txt = Math.round((ea.dist || 1) * 100) + ' % da distância';
+      else txt = g[ea[id] || 0] || ('nível ' + (ea[id] || 0));
+      out.push({ id, nome: f.nome, txt }); });
+    return out;
   }
   function instalarMotor() {
     const E = window.Engine3D; if (!E || !E.prototype._atualizarResolucaoAdaptativa) return false; if (E.prototype._adapt346) return true; E.prototype._adapt346 = true;
@@ -245,7 +305,10 @@
   }
   function instalarConfig() {
     const MC = window.MapConfig; if (!MC || !MC.set) return false; if (MC._adapt346) return true; MC._adapt346 = true;
-    const s0 = MC.set; MC.set = function () { congelar(2000); return s0.apply(this, arguments); };
+    /* [374ª B] uma configuração mudou: a adaptação recomeça (sai do "concluído") — exceto as chaves que não mexem no desenho (ordem/modo/intervalo
+       dos campos, gravadas por MapConfig.setSilencioso sem passar por aqui) */
+    const REC374 = /^(resolucao3D|resolucaoCustom3D|pixelRatio350|renderDistance|cameraZFar|cameraZNear|sombras3D|texturas3D|resolucaoAdaptativaFps|fpsLimite|orcamento373|limiteChamadas(Ativo)?|objetoLimitePorFrame(Ativo)?|modoLuminarias3D|neblina3DAtiva|adaptTudoDesligado363|resMin[WH]363|resolucaoAdaptativa3D|adapt[A-Z]\w*)$/;
+    const s0 = MC.set; MC.set = function (patch) { congelar(2000); try { if (patch && Object.keys(patch).some((k) => REC374.test(k))) window.__adRecomecar374 = true; } catch (e) { /* ignora */ } return s0.apply(this, arguments); };
     return true;
   }
   /* ── interface: Configurações 3D › 🎯 Campos adaptativos ── */
@@ -255,6 +318,25 @@
       + '.mc-campos-adaptativos .mc-subtitulo{color:#7cc0ff}.mc-campos-adaptativos .ad346-orig{display:none!important}.ad346-modo{display:flex;flex-direction:column;gap:3px;margin:6px 0 4px;font-size:12.5px}';
     (document.head || document.documentElement).appendChild(st);
   }
+  /* [374ª B] "As opções 'Esgotar um campo…', 'Um degrau de cada campo por vez…' e '⏱️ Decidir a cada' devem ficar esmaecidas e desabilitadas, quando os
+     campos adaptativos estiverem desativados" — desativados = ⛔ Nada muda sozinho ligado ou nenhum campo marcado. Só escreve o que mudou. */
+  function acharResMin374(box) {
+    let rm = box.querySelector('#mc-resmin374');
+    if (!rm) { const nada = box.querySelector('#mc-nada363'); const bl = nada ? [...nada.children].filter((x) => x.tagName === 'DIV' && /Resolução mínima/.test(x.textContent || '')) : []; rm = bl[0] || null; if (rm) { rm.id = 'mc-resmin374'; rm.style.marginTop = '0'; rm.classList.add('lo-sub'); } }
+    return rm;
+  }
+  function cinza374() {
+    const box = document.getElementById('mc-campos-adaptativos'); if (!box) return; const c = cfg();
+    { const li = box.querySelector('.ad346-lista li[data-id="res"]'), rm = acharResMin374(box); if (li && rm && rm.parentNode !== li) li.appendChild(rm); }   /* o bloco da resolução mínima nasce depois da lista (ver3d-363) */
+    const off = c.adaptTudoDesligado363 !== false || !CAMPOS.some((f) => !!c[f.k]);
+    box.querySelectorAll('.ad346-modo, .ad348-janela').forEach((el) => {
+      if (el.classList.contains('mc-desabilitado') !== off) el.classList.toggle('mc-desabilitado', off);
+      if ((el.style.opacity === '0.45') !== off) { el.style.opacity = off ? '0.45' : ''; el.style.pointerEvents = off ? 'none' : ''; }
+      el.querySelectorAll('input,select,button').forEach((x) => { if (x.disabled !== off) x.disabled = off; });
+      el.title = off ? 'Sem efeito: os campos adaptativos estão desativados (⛔ Nada muda sozinho ligado ou nenhum campo marcado).' : '';
+    });
+  }
+  setInterval(() => { try { cinza374(); } catch (e) { /* ignora */ } }, 700);
   function montarUI() {
     const box = document.getElementById('mc-campos-adaptativos'); if (!box || box.querySelector('.ad346')) return;
     const LO = window.ListaOrdenavel346; if (!LO) return; css();
@@ -270,13 +352,33 @@
     const fpsWrap = box.querySelector('#mc-res-adaptativa-fps-wrap'); (fpsWrap ? fpsWrap.parentNode.insertBefore(w, fpsWrap.nextSibling) : box.appendChild(w));
     const ativos = CAMPOS.filter((f) => !!c[f.k]).map((f) => f.id);
     const syncFps = () => { if (fpsWrap) fpsWrap.classList.toggle('mc-desabilitado', !CAMPOS.some((f) => cfg()[f.k])); };
+    /* [374ª B] "Resolução mínima ao baixar sozinha" morava no bloco ⛔ Nada muda sozinho (contraditório: é do campo Resolução) — agora fica DENTRO da
+       linha "Resolução" da lista (como a neblina, que é da distância); o elemento é o mesmo (os campos continuam gravando resMinW363/resMinH363) */
+
     const lista = LO.montar(w.querySelector('.ad346-lista'), { itens: CAMPOS.map((f) => ({ id: f.id, nome: f.nome, desc: f.desc })), ordem: ordem(), ativos,
-      aoMudar: (r) => { const set = { adaptOrdem346: r.ordem }; CAMPOS.forEach((f) => { set[f.k] = r.ativos.indexOf(f.id) >= 0; if (orig[f.id]) orig[f.id].checked = set[f.k]; }); try { MapConfig.set(set).then(syncFps); } catch (e) { /* ignora */ } } });
+      botaoAntes: (id) => '<button type="button" class="lo-g" data-graus374="' + id + '" title="Ver todos os degraus deste campo (do normal ao mais leve)">☰</button>',
+      aoDesenhar: (ul) => { const li = ul.querySelector('li[data-id="res"]'), rm = acharResMin374(box); if (li && rm) li.appendChild(rm); const ld = ul.querySelector('li[data-id="dist"]'), nb = box.querySelector('#mc-adapt-neblina'); if (ld && nb) { const l = nb.closest('label'); if (l) { l.classList.add('lo-sub'); ld.appendChild(l); } } },
+      aoMudar: (r) => {
+        const set = { adaptOrdem346: r.ordem }; let ligou = false; CAMPOS.forEach((f) => { const v = r.ativos.indexOf(f.id) >= 0; if (!!cfg()[f.k] !== v) ligou = true; set[f.k] = v; if (orig[f.id]) orig[f.id].checked = v; });
+        /* [374ª B] só a ORDEM mudou: grava calado (o 3D não reaplica nada = sem piscar); ligar/desligar um campo continua avisando o motor */
+        try { (ligou || !MapConfig.setSilencioso ? MapConfig.set(set) : MapConfig.setSilencioso(set)).then(() => { syncFps(); cinza374(); }); } catch (e) { /* ignora */ }
+      } });
     lista.el.querySelectorAll('li').forEach((li) => { const f = POR[li.dataset.id]; if (f && f.id === 'malha') li.title = 'Ajusta a quantidade de polígonos dos modelos 3D para equilibrar visual e desempenho'; });
-    w.querySelectorAll('[data-j]').forEach((i) => i.addEventListener('change', () => { const un = w.querySelector('[data-j="un"]').value, inp = w.querySelector('[data-j="v"]'); if (i.dataset.j === 'un') inp.value = un === 'quadros' ? 6 : 1000; try { MapConfig.set({ adaptJanela348: { un, v: +inp.value } }); } catch (e) { /* ignora */ } }));
-    w.querySelectorAll('input[name="ad346-modo"]').forEach((r) => r.addEventListener('change', () => { try { MapConfig.set({ adaptModo346: r.value }); } catch (e) { /* ignora */ } }));
+    w.querySelectorAll('[data-j]').forEach((i) => i.addEventListener('change', () => { const un = w.querySelector('[data-j="un"]').value, inp = w.querySelector('[data-j="v"]'); if (i.dataset.j === 'un') inp.value = un === 'quadros' ? 6 : 1000; try { (MapConfig.setSilencioso || MapConfig.set).call(MapConfig, { adaptJanela348: { un, v: +inp.value } }); } catch (e) { /* ignora */ } }));
+    w.querySelectorAll('input[name="ad346-modo"]').forEach((r) => r.addEventListener('change', () => { try { (MapConfig.setSilencioso || MapConfig.set).call(MapConfig, { adaptModo346: r.value }); } catch (e) { /* ignora */ } }));
+    /* [374ª B] ☰ degraus de cada campo: janelinha com todos os passos, o atual marcado */
+    w.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-graus374]'); if (!b) return; e.preventDefault(); e.stopPropagation(); const id = b.dataset.graus374, f = POR[id]; if (!f || !LO.janela) return;
+      const E = window.View3D && View3D._engine, ea = E && E._estadoAdaptativo; let lim = 0; try { lim = E && window.ResMin374 ? ResMin374(E) : 0; } catch (er) { lim = 0; }
+      const g = DEGRAUS[id] ? DEGRAUS[id](lim) : []; let atual = -1;
+      if (ea) { if (id === 'res') atual = Math.round((1 - (ea.escala || 1)) / 0.05); else if (id === 'dist') atual = Math.round((1 - (ea.dist || 1)) / 0.15); else atual = ea[id] || 0; }
+      const J = LO.janela('☰ ' + f.nome + ' — degraus', 340, { centro: true });
+      J.corpo.innerHTML = '<div style="font-size:12px;opacity:.8;margin-bottom:6px">' + LO.esc(f.desc) + '. O controlador desce um degrau quando o fps fica abaixo do alvo e devolve (sobe) quando sobra fps.</div><ol style="margin:0;padding-left:22px;font-size:12.5px;line-height:1.6">'
+        + g.map((t, k) => '<li' + (k === atual ? ' style="font-weight:700;color:#7cc0ff"' : '') + '>' + LO.esc(t) + (k === atual ? '  ← agora' : '') + '</li>').join('') + '</ol>'
+        + (ea ? '' : '<div style="font-size:11.5px;opacity:.7;margin-top:6px">Abra o Ver em 3D com o campo ligado para ver em que degrau está.</div>');
+    });
     /* a neblina (sub-opção da distância) fica logo depois da lista */
-    const neb = box.querySelector('#mc-adapt-neblina'); if (neb) { const l = neb.closest('label'); l.style.marginLeft = '0'; w.appendChild(l); }
+    /* [374ª B] agora vai DENTRO da linha da distância (aoDesenhar da lista) */
     const txt = box.querySelector(':scope > .d'); if (txt) txt.textContent = 'Ligue o que pode ser ajustado sozinho para segurar o FPS alvo. Medido no intervalo escolhido acima (padrão 1 s); nada é gravado — o rodapé do 3D (F8) mostra o estado de cada campo.';
   }
   setInterval(() => { try { montarUI(); } catch (e) { /* ignora */ } }, 250);   /* [348ª] aparece logo ao abrir as Configurações 3D */

@@ -106,9 +106,14 @@
   /* ═════════════════════════ redação (pauta → matéria) ═════════════════════════ */
   let ultInput = -1e9; ['pointerdown', 'keydown'].forEach((ev) => window.addEventListener(ev, () => { ultInput = performance.now(); }, true));
   const PAUTA = new Map();   /* mapa.id → { m, objs: [], paredes: [], t } */
+  const ESTUDIO362 = /^(objdocs-|exp325|estudio|preview|previa|tmp-)/i;
   const IGNORA = /^(npc|pedestre|humanoide|texto|medida|cota|anotacao|cubo|forma-|seta-)/;
   function anotar(m, o, parede) {
     if (!m || !o || Noticias360.desligado) return; if (performance.now() - ultInput > 2500 && !Noticias360._forcar) return;
+    /* [362ª] CORRIGIDO — "Ao excluir o banco atual, acaba por surgir um mapa chamado 'Estúdio'": as miniaturas/fotos da galeria montam um mapa
+       de mentira ('Estúdio', id objdocs-estudio / exp325) com Mapping.addObject; logo depois de um clique isso entrava na pauta e o publicar()
+       gravava esse mapa no banco (DB.saveMap). Mapas que não são do cenário (estúdio, prévias) ficam de fora. */
+    if (ESTUDIO362.test(String(m.id || '')) || m._estudio || m.nome === 'Estúdio') return;
     if (!parede && (IGNORA.test(o.tipo || '') || o.temporario || o.temporarioPerseguicao || o.semNoticia)) return;
     let p = PAUTA.get(m.id); if (!p) { p = { m, objs: [], paredes: [] }; PAUTA.set(m.id, p); }
     p.m = m; (parede ? p.paredes : p.objs).push(o); clearTimeout(p.tm); p.tm = setTimeout(() => publicar(m.id), Noticias360.espera);
@@ -129,7 +134,10 @@
       tipos = ['parede'];
     } else {
       const cont = {}; objs.forEach((o) => { cont[o.tipo] = (cont[o.tipo] || 0) + 1; }); tipos = Object.keys(cont).sort((a, b) => cont[b] - cont[a]);
-      const princ = objs.find((o) => o.tipo === tipos[0]); secao = secaoDe(princ.tipo);
+      /* [374ª C] CORRIGIDO — item sem tipo (o "Novo Cubo" do 3D é uma malha própria, sem o.tipo) virava a chave "undefined" e o find() não achava
+         nenhum item: TypeError ao redigir a notícia. Agora o tipo vazio conta como 'cubo' e o principal sempre existe. */
+      objs.forEach((o) => { if (!o.tipo && cont.undefined) { cont.cubo = (cont.cubo || 0) + cont.undefined; delete cont.undefined; } }); tipos = Object.keys(cont).sort((a, b) => cont[b] - cont[a]);
+      const princ = objs.find((o) => (o.tipo || 'cubo') === tipos[0]) || objs[0]; secao = secaoDe(princ.tipo || 'cubo');
       const nome = nomeObj(princ), n = objs.length, total = (m.objects || []).filter((x) => x.tipo === princ.tipo).length;
       if (n === 1 || tipos.length === 1) {
         const predio361 = PREDIO361.test(princ.tipo || ''); if (predio361) secao = 'Cidade';   /* [361ª] "um novo prédio adicionado na cidade fictícia" */
@@ -147,7 +155,7 @@
   function publicar(mid) {
     const p = PAUTA.get(mid); if (!p) return null; PAUTA.delete(mid); clearTimeout(p.tm);
     const mat = redigir(p.m, p.objs, p.paredes); if (!mat) return null;
-    mapasVivos(p.m).forEach((m) => { const e = estado(m); if (!e.itens.some((x) => x.id === mat.id)) { e.itens.unshift(mat); if (e.itens.length > 80) e.itens.length = 80; } });
+    mapasVivos(p.m).forEach((m) => { const e = estado(m); if (!e.itens.some((x) => x.id === mat.id)) { e.itens.unshift(mat); if (e.itens.length > 300) e.itens.length = 300;   /* [375ª J] eram 80: o arquivo das edições anteriores precisa delas */ } });
     clearTimeout(publicar._s); publicar._s = setTimeout(() => { try { if (window.DB && DB.saveMap) DB.saveMap(p.m); } catch (e) { /* ignora */ } }, 500);
     Noticias360._versao++; try { if (window.Utils && Utils.toast && Noticias360.avisar) Utils.toast('📰 Diário do Catálogo: ' + mat.tit, { duration: 3200 }); } catch (e) { /* ignora */ }
     return mat;
@@ -162,7 +170,7 @@
     const tt = T != null && Number.isFinite(+T) ? Math.round(+T) + ' °C' : '', cid = localDe(m || {}, null);
     const tit = est === 'CLEAN' ? (noite ? 'Noite de céu limpo em ' + cid + (tt ? ': ' + tt : '') : 'Dia ensolarado em ' + cid + (tt ? ': termômetros marcam ' + tt : '')) : est === 'CLOUDY' ? 'Céu nublado em ' + cid + (tt ? ' e ' + tt : '') + ' — sem chuva por enquanto' : est === 'RAIN' ? 'Chuva em ' + cid + ': leve o guarda-chuva' + (tt ? ' (' + tt + ')' : '') : 'Alerta de tempestade em ' + cid + ': evite áreas abertas';
     const sub = est === 'CLEAN' ? (noite ? 'Boa noite para observar o céu; amanhã deve seguir firme' : 'Sol forte: use protetor e beba água') : est === 'CLOUDY' ? 'O sol aparece entre as nuvens ao longo do dia' : est === 'RAIN' ? 'Trânsito mais lento e calçadas escorregadias' : 'Ventos fortes e raios; a Defesa Civil pede atenção';
-    return { id: 'tempo361', t: Date.now(), secao: 'Tempo', tit, sub, corpo: 'Boletim do tempo do Diário do Catálogo: ' + (P.rotulo || est) + (tt ? ', ' + tt : '') + ', ' + String(Math.floor(h)).padStart(2, '0') + 'h.', rotina: true };
+    return { id: 'tempo361', t: Date.now(), secao: 'Tempo', tit: tit.replace(/ em a /g, ' na '), sub, corpo: 'Boletim do tempo do Diário do Catálogo: ' + (P.rotulo || est) + (tt ? ', ' + tt : '') + ', ' + String(Math.floor(h)).padStart(2, '0') + 'h.', rotina: true };
   }
   function rotinaBM() { const f = Noticias360._bm0; let l = []; try { l = f ? (f.call(window.BroadcastManager, 12) || []) : []; } catch (e) { /* ignora */ } return l.filter((x) => x && x.titulo && !/^São \d+ horas/.test(x.titulo) && !/^Tempo:/.test(x.titulo)).map((x) => ({ id: 'bm' + hash(x.titulo), t: Date.now(), secao: x.tema ? cap(String(x.tema)) : 'Cidade', tit: x.titulo.replace(/^Tempo: /, 'Tempo: '), sub: x.fonte ? 'Fonte: ' + x.fonte : 'Boletim das emissoras da cidade', corpo: '', rotina: true })); }
   function censo(m) {
@@ -178,11 +186,13 @@
     return out.slice(0, n || 40);
   }
   const manchetes = (n) => lista(null, n || 12).map((x) => [x.tit, x.sub]);
-  const edicao = (m) => 4357 + (((m || mapa()) && (m || mapa()).noticias360 && (m || mapa()).noticias360.itens.length) || 0);
+  /* [375ª J] o jornal é diário (js/web-375.js): o número acompanha a data, e não a quantidade de matérias */
+  const edicao = (m) => (window.Web375 ? Web375.numero(Date.now()) : 0) || 4357 + (((m || mapa()) && (m || mapa()).noticias360 && (m || mapa()).noticias360.itens.length) || 0);
   const versao = () => { const m = mapa(), it = m && m.noticias360 && m.noticias360.itens; return (it && it.length ? it.length + '-' + it[0].id : '0') + '-' + Noticias360._versao; };
 
   /* ═════════════════════════ site (navegador dos PCs) ═════════════════════════ */
   function paginaHTML() {
+    if (window.Web375) return Web375.pagina(HOST, '/');   /* [375ª J] edições, seções e matérias com endereço próprio */
     const m = mapa(), L = lista(m, 30), t = Date.now(), cores = { Obras: '#b45309', Ciência: '#7c3aed', Tecnologia: '#0369a1', Cidade: '#0f766e', Transporte: '#1d4ed8', Casa: '#a16207', Cultura: '#be185d', Esportes: '#15803d', 'Meio ambiente': '#16a34a', Infraestrutura: '#475569', Segurança: '#b91c1c' };
     const tag = (s) => '<span style="font:700 10px Arial;letter-spacing:.06em;text-transform:uppercase;color:' + (cores[s] || '#334155') + '">' + esc(s) + '</span>';
     const [lead, ...resto] = L;

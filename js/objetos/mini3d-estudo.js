@@ -38,6 +38,9 @@
     P.alternarTextos = (v) => { P.ocultos = v != null ? !!v : !P.ocultos; try { localStorage.setItem('mini3d.textos326', P.ocultos ? 'off' : 'on'); } catch (e) { /* ignora */ } rotBt(); P.aplicarTextos(); };
     btT.addEventListener('pointerdown', (e) => e.stopPropagation()); btT.addEventListener('click', (e) => { e.stopPropagation(); P.alternarTextos(); });
     rotBt(); box.appendChild(btT);
+    /* [375ª H] a câmera de cada palco fica como estava ao trocar de aba e voltar (o palco 3D é desmontado e remontado) */
+    const kV = JSON.stringify([o.alvo, o.dist, o.yaw, o.pitch]), mV = pai._vistas375 || (pai._vistas375 = {});
+    if (mV[kV]) { P.orb.alvo.set(...mV[kV].a); P.orb.yaw = mV[kV].y; P.orb.pitch = mV[kV].p; P.orb.d = mV[kV].d; }
     P.focar = (alvo, dist) => { P.alvoTo = new T.Vector3(...alvo); P.dTo = dist; };
     P.esvaziar = () => { P.limparRotulos(); [...cena.children].forEach((c) => { if (c.isLight) return; cena.remove(c); c.traverse((x) => { if (x.geometry) x.geometry.dispose(); const m = x.material; (Array.isArray(m) ? m : m ? [m] : []).forEach((mm) => { if (mm.map) mm.map.dispose(); mm.dispose(); }); }); }); };
     /* órbita */
@@ -51,6 +54,7 @@
     const v = new T.Vector3();
     const quadro = () => {
       if (!P.vivo) return; if (!box.isConnected) { P.destruir(); return; }
+      if (!box.clientWidth) { t0 = performance.now(); raf = requestAnimationFrame(quadro); return; }   /* [375ª H] aba escondida: parada */
       const ag = performance.now(), dt0 = Math.min(0.1, (ag - t0) / 1000); t0 = ag; const dt = P.pausa ? 0 : dt0 / (P.lento || 1); P.t += dt;
       const w = box.clientWidth, h = box.clientHeight;
       if (w > 0 && h > 0) { const s = ren.getSize(new T.Vector2()); if (s.x !== w || s.y !== h) { ren.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); } }
@@ -63,7 +67,7 @@
       P.rotulos.forEach((r) => { if (P.ocultos) { r.d.style.display = 'none'; return; } if (!r.obj.visible) { r.d.style.display = 'none'; return; } r.obj.getWorldPosition(v); v.project(cam); if (v.z > 1 || Math.abs(v.x) > 1.05 || Math.abs(v.y) > 1.05) { r.d.style.display = 'none'; return; } r.d.style.display = 'block'; r.d.style.left = ((v.x + 1) / 2 * w) + 'px'; r.d.style.top = ((1 - v.y) / 2 * h) + 'px'; });
       raf = requestAnimationFrame(quadro);
     };
-    P.destruir = () => { if (!P.vivo) return; P.vivo = false; cancelAnimationFrame(raf); try { P.esvaziar(); ren.dispose(); ren.forceContextLoss && ren.forceContextLoss(); } catch (e) { /* ignora */ } box.remove(); };
+    P.destruir = () => { if (!P.vivo) return; P.vivo = false; { const O = P.orb; mV[kV] = { a: O.alvo.toArray(), y: O.yaw, p: O.pitch, d: O.d }; } cancelAnimationFrame(raf); try { P.esvaziar(); ren.dispose(); ren.forceContextLoss && ren.forceContextLoss(); } catch (e) { /* ignora */ } box.remove(); };
     raf = requestAnimationFrame(quadro);
     return P;
   }

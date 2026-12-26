@@ -29,18 +29,20 @@
   const noCab = () => arr('noCabecalho347', NO_CAB_PAD), naFerr = () => arr('naFerr347', NA_FERR_PAD), ocultos = () => arr('ferrOcultos347', []);
   const norm = (t) => String(t || '').replace(/[^A-Za-zÀ-ÿ0-9 ]/g, '').trim().toLowerCase();
   function chave(b) {
+    if (b.dataset.slot375) return b.dataset.slot375;   /* [375ª H] botão do rodapé do 3D trazido para as Ferramentas */
     if (b.dataset.alvo) return 'alvo:' + b.dataset.alvo;
     if (b.dataset.ferr344) return 'ferr:' + b.dataset.ferr344;
     if (b.id) return 'id:' + b.id;
     return 'txt:' + norm(b.textContent);
   }
   const grade = () => { const V = V3(); return V && V._container && V._container.querySelector('#v3d-objcat-tab-content-ferramentas .v3d-ferr-grid'); };
+  const emOutra = (k) => { try { return window.Bandejas375 ? Bandejas375.fora(k) : false; } catch (e) { return false; } };   /* [375ª H] está numa outra bandeja (rodapé, faixa vertical…): some daqui */
   let ultimaNatural = [];
   const PREFERIDA = ['id:v3d-otim337', 'ferr:planta-controles', 'ferr:dispositivos-simples', 'ferr:mostrar-tipos', 'ferr:campos-disp', 'alvo:v3d-visualizar337', 'ferr:exportar-cena', 'alvo:v3d-hud', 'alvo:v3d-escritorio', 'txt:anotador'];
   function ordenar() {
     const g = grade(); if (!g) return;
     const filhos = [...g.children].filter((b) => b.classList.contains('v3d-ferr-btn'));
-    const ks = filhos.map(chave), assin = ks.slice().sort().join('|') + '#' + JSON.stringify([cfg().ferrOrdem347, ocultos(), noCab()]);
+    const ks = filhos.map(chave), assin = ks.slice().sort().join('|') + '#' + JSON.stringify([cfg().ferrOrdem347, ocultos(), noCab(), ks.filter(emOutra)]);
     if (g._assin347 === assin) return;
     /* ordem natural (a da montagem) = a dos filhos que ainda não foram reordenados por aqui */
     const natural = g._assin347 ? ultimaNatural.filter((k) => ks.indexOf(k) >= 0).concat(ks.filter((k) => ultimaNatural.indexOf(k) < 0)) : ks;
@@ -55,7 +57,7 @@
     const porK = {}; filhos.forEach((b, i) => { porK[ks[i]] = b; });
     ordem.forEach((k) => { const b = porK[k]; if (b) g.appendChild(b); });
     const oc = ocultos(), cab = noCab();
-    filhos.forEach((b, i) => { b.style.display = oc.indexOf(ks[i]) >= 0 || cab.indexOf(ks[i]) >= 0 ? 'none' : ''; });
+    filhos.forEach((b, i) => { b.style.display = oc.indexOf(ks[i]) >= 0 || cab.indexOf(ks[i]) >= 0 || emOutra(ks[i]) ? 'none' : ''; });
     g._assin347 = assin; g._ordem347 = ordem;
   }
   /* botões do cabeçalho que vão para as Ferramentas */
@@ -71,12 +73,14 @@
   }
   /* botões das Ferramentas que ficam no cabeçalho (cópias que acionam o original) */
   function acionar(k) {
+    if (k.indexOf('slot:') === 0) { try { V3()._ativarSlotRodape(k.slice(5)); } catch (e) { /* ignora */ } return; }   /* [375ª H] */
     const F = window.Ferr344;
     if (k.indexOf('ferr:') === 0 && F && F._botoes) { const b = F._botoes.find((x) => x.id === k.slice(5)); if (b) { try { document.exitPointerLock && document.exitPointerLock(); } catch (e) { /* ignora */ } b.aoClicar(); return; } }
     let g = grade(); if (!g || !g.children.length) { try { V3()._renderFerramentasPanel(); } catch (e) { /* ignora */ } g = grade(); }
-    const b = g && [...g.children].find((x) => chave(x) === k); if (b) b.click();
+    const b = g && [...g.children].find((x) => chave(x) === k); if (b) b.click(); else if (k.indexOf('alvo:') === 0) { const o = document.getElementById(k.slice(5)); if (o) o.click(); }
   }
   function rotuloDe(k) {
+    if (k.indexOf('slot:') === 0) return window.Bandejas375 ? Bandejas375.rotuloSlot(k.slice(5)) : null;
     const F = window.Ferr344; if (k.indexOf('ferr:') === 0 && F && F._botoes) { const b = F._botoes.find((x) => x.id === k.slice(5)); if (b) return { html: b.html, titulo: b.titulo || '' }; }
     const g = grade(), b = g && [...g.children].find((x) => chave(x) === k); return b ? { html: b.innerHTML, titulo: b.title } : null;
   }
@@ -111,7 +115,7 @@
   }
   function instalar() {
     const V = V3(); if (!V || typeof V._renderFerramentasPanel !== 'function') return false; if (V._renderFerramentasPanel._b347) return true;
-    const o = V._renderFerramentasPanel; V._renderFerramentasPanel = function () { const r = o.apply(this, arguments); try { const g = grade(); if (g) g._assin347 = null; ordenar(); } catch (e) { /* ignora */ } return r; };
+    const o = V._renderFerramentasPanel; V._renderFerramentasPanel = function () { { const g0 = grade(); if (g0 && g0._arrastando347 && g0.querySelector('.sa347-vaga')) return; }   /* [375ª H] trocar de aba com um botão destacado não refaz a grade de onde ele saiu */ const r = o.apply(this, arguments); try { const g = grade(); if (g) g._assin347 = null; ordenar(); } catch (e) { /* ignora */ } return r; };
     Object.keys(o).forEach((k) => { V._renderFerramentasPanel[k] = o[k]; }); V._renderFerramentasPanel._b347 = true;
     return true;
   }
@@ -128,7 +132,7 @@
     const ref = document.getElementById('mc-layout-rodape'); if (!ref || document.getElementById('mc-ferr347')) return;
     const sec0 = ref.closest('.mapconfig-section'); if (!sec0 || !window.ListaOrdenavel346) return;
     const s = document.createElement('div'); s.className = 'mapconfig-section'; s.id = 'mc-ferr347';
-    s.innerHTML = '<h4>🧰 Botões das Ferramentas (➕ › Ferramentas)</h4><span class="d" style="display:block;margin-bottom:6px">Todos os botões da aba Ferramentas do "Ver em 3D". Arraste ⠿ (ou ↑↓) para a ordem; a caixa deixa à mostra; "↑ Cabeçalho" manda o botão para o cabeçalho do 3D (e "↓ Ferramentas" traz de volta). No 3D, segurar um botão por ' + (+(cfg().segurarSeg347 || 3)) + ' s também o destaca para arrastar entre o cabeçalho e as Ferramentas.</span><div class="ferr347-lista"></div><button type="button" class="btn secondary sm" data-a="pad" style="margin-top:6px">Ordem e lugares de fábrica</button>';
+    s.innerHTML = '<h4>🧰 Botões das Ferramentas (➕ › Ferramentas)</h4><span class="d" style="display:block;margin-bottom:6px">Todos os botões da aba Ferramentas do "Ver em 3D". Arraste ⠿ (ou ↑↓) para a ordem; a caixa deixa à mostra; "↑ Cabeçalho" manda o botão para o cabeçalho do 3D (e "↓ Ferramentas" traz de volta). No 3D, segurar um botão por ' + (+(cfg().segurarSeg347 || 3)) + ' s também o destaca para arrastar entre o cabeçalho e as Ferramentas.</span><div class="ferr347-lista"></div><button type="button" class="btn secondary sm" data-a="pad" data-pad375="ferr3d" style="margin-top:6px">Ordem e lugares de fábrica</button>';
     sec0.parentNode.insertBefore(s, sec0);
     const desenhar = () => {
       const host = s.querySelector('.ferr347-lista'); host.innerHTML = ''; const L = todos(), cab = noCab(), oc = ocultos();
@@ -143,8 +147,10 @@
       });
     };
     desenhar();
-    s.querySelector('[data-a="pad"]').addEventListener('click', () => { Promise.resolve(setCfg({ ferrOrdem350: true, ferrOrdem347: null, ferrOcultos347: null, noCabecalho347: null, naFerr347: null, cabOrdem347: null })).then(() => { const g = grade(); if (g) g._assin347 = null; ultimaNatural = []; try { V3()._renderFerramentasPanel(); } catch (e) { /* ignora */ } desenhar(); }); });
+    s.querySelector('[data-a="pad"]').addEventListener('click', () => { Promise.resolve(setCfg({ ferrOrdem350: true, ferrOrdem347: null, ferrOcultos347: null, noCabecalho347: null, naFerr347: null, cabOrdem347: null, bandejas375: null })).then(() => { const g = grade(); if (g) g._assin347 = null; ultimaNatural = []; try { V3()._renderFerramentasPanel(); } catch (e) { /* ignora */ } desenhar(); }); });
   }
   setInterval(() => { try { montarSecao(); } catch (e) { /* ignora */ } }, 900);
-  window.Bandejas347 = { chave, chaveCab, ordenar, ordenarCab, ORDEM_CAB352, ordemCab, acionar, noCab, naFerr, todos, aplicarNoCab, aplicarNaFerr, grade };
+  /* [375ª B] já está de fábrica? → o botão ↺ fica esmaecido (js/fabrica-375.js) */
+  (window.FABRICA375 = window.FABRICA375 || []).push(['[data-pad375="ferr3d"]', () => { const c = cfg(), vz = (v) => v == null || (Array.isArray(v) && !v.length); return ['ferrOrdem347', 'ferrOcultos347', 'noCabecalho347', 'naFerr347', 'cabOrdem347', 'bandejas375'].every((k) => vz(c[k])); }]);
+  window.Bandejas347 = { rotuloDe, chave, chaveCab, ordenar, ordenarCab, ORDEM_CAB352, ordemCab, acionar, noCab, naFerr, todos, aplicarNoCab, aplicarNaFerr, grade };
 })();

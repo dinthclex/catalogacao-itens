@@ -283,8 +283,8 @@
     let xBancos1 = x1 - 0.3;
     if (opc.frente) {
       const xp = x1 - 0.42, yP = fl + 0.72;
-      I.caixa(x1 - 0.065 - (xp - 0.25), 0.22, W / 2 + 0.2, (x1 - 0.065 + xp - 0.25) / 2, yP, -W / 4 + 0.05, K.plastico(0x111827, 0.5), { r: 0.04 });   /* painel (encostado no para-brisa) */
-      I.caixa(0.3, yP - 0.11 - fl, W / 2 - 0.1, x1 - 0.215, (fl + yP - 0.11) / 2, -W / 4 - 0.05, K.plastico(0x111827, 0.5));   /* console do painel até o piso (à frente dos pedais) */
+      I.caixa(x1 - 0.065 - (xp - 0.25), 0.22, W / 2 + 0.12, (x1 - 0.065 + xp - 0.25) / 2, yP, -W / 4 + 0.09, K.plastico(0x111827, 0.5), { r: 0.04 });   /* painel (encostado no para-brisa) */
+      I.caixa(0.3, yP - 0.11 - fl, W / 2 - 0.13, x1 - 0.215, (fl + yP - 0.11) / 2, -W / 4 - 0.035, K.plastico(0x111827, 0.5));   /* console do painel até o piso (à frente dos pedais) */
       I.caixa(0.012, 0.13, 0.32, xp - 0.26, yP + 0.13, -W / 2 + 0.62, K.textura('painelOnibus', (g, w, h) => { g.fillStyle = '#05070a'; g.fillRect(0, 0, w, h); g.strokeStyle = '#e5e7eb'; g.lineWidth = 3; [0.3, 0.7].forEach((f) => { g.beginPath(); g.arc(w * f, h * 0.55, h * 0.32, Math.PI * 0.8, Math.PI * 2.2); g.stroke(); }); g.fillStyle = '#22c55e'; g.font = 'bold 16px Arial'; g.textAlign = 'center'; g.fillText('AR 8.5 bar', w / 2, h * 0.92); }, 256, 96, { emissive: 0x222222 }), { rz: 0.4 });
       I.caixa(0.15, 0.06, 0.3, xp - 0.1, yP + 0.14, -W / 2 + 1.05, K.plastico(0x111827, 0.5));   /* tela do itinerário / câmeras (sobre o painel) */
       I.caixa(0.3, 0.05, 0.18, xp - 0.05, yP + 0.135, -0.1, K.plastico(0x111827, 0.6));   /* caixa de comandos (portas, ajoelhamento) sobre o painel */
@@ -338,7 +338,7 @@
       I.caixa(0.6, 0.012, 0.85, xc, fl + 0.006, -W / 2 + 0.55, K.textura('simboloCadeira', (g, w, h) => { g.fillStyle = '#1d4ed8'; g.fillRect(0, 0, w, h); g.strokeStyle = '#fff'; g.lineWidth = 7; g.beginPath(); g.arc(w * 0.48, h * 0.6, h * 0.22, 0, Math.PI * 2); g.stroke(); g.beginPath(); g.arc(w * 0.45, h * 0.2, 7, 0, Math.PI * 2); g.fillStyle = '#fff'; g.fill(); g.beginPath(); g.moveTo(w * 0.45, h * 0.28); g.lineTo(w * 0.45, h * 0.5); g.lineTo(w * 0.7, h * 0.5); g.lineTo(w * 0.78, h * 0.78); g.stroke(); }, 128, 128));
         I.caixa(0.45, 0.06, 0.4, xa + 0.3, fl + 0.48, -W / 2 + 0.3, tecido, { rx: 0 }); I.caixa(0.45, 0.4, 0.05, xa + 0.3, fl + 0.72, -W / 2 + 0.13, tecido);   /* banco basculante */
         I.tubo([[xa + 0.05, fl + 0.75, -W / 2 + 0.1], [xa + 0.05, fl + 0.75, -W / 2 + 0.75], [xb - 0.05, fl + 0.75, -W / 2 + 0.75], [xb - 0.05, fl + 0.75, -W / 2 + 0.1]], 0.016, amarelo, { seg: 6 });   /* barra de apoio */
-        I.caixa(0.05, 0.025, 0.4, xc + 0.4, fl + 0.5, -W / 2 + 0.45, K.plastico(0x111827, 0.5));   /* cinto de retenção */
+        I.caixa(0.05, 0.025, 0.57, xc + 0.4, fl + 0.5, -W / 2 + 0.375, K.plastico(0x111827, 0.5));   /* cinto de retenção, preso na parede ([378ª]) */
         ocupado.push([xa, xb, -1]);
     }
     /* portas (lado direito): sem bancos na frente das portas */
@@ -350,7 +350,7 @@
       I.caixa(1.25, yR - fl - 0.05, 0.05, x0 + 0.75, (fl + yR) / 2, 0.06, K.plastico(0xe5e7eb, 0.6)); I.caixa(0.05, yR - fl - 0.05, W / 2 - 0.12, x0 + 1.38, (fl + yR) / 2, W / 4 + 0.03, K.plastico(0xe5e7eb, 0.6));
       I.caixa(0.03, 1.85, 0.6, x0 + 1.41, fl + 0.95, W / 4 + 0.03, K.plastico(0x6b7280, 0.6)); I.caixa(0.005, 0.15, 0.15, x0 + 1.43, fl + 1.65, W / 4 + 0.03, K.textura('placaWC', (g, w, h) => { g.fillStyle = '#0f172a'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.font = 'bold 40px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('WC', w / 2, h / 2); }, 96, 96));
       ocupado.push([x0, x0 + 1.45, 1]);
-      [-1, 1].forEach((s) => { I.caixa(x1 - x0 - 4.6, 0.33, 0.5, (x0 + x1) / 2 - 0.9, yR - 0.215, s * (W / 2 - 0.3), K.plastico(0xe5e7eb, 0.6)); for (let x = x0 + 1.6; x < x1 - 2.6; x += 0.88) I.caixa(0.14, 0.01, 0.08, x, yR - 0.385, s * (W / 2 - 0.42), K.emissor(0xfff1d6, 0.9)); });   /* bagageiros superiores + luzes de leitura */
+      [-1, 1].forEach((s) => { I.caixa(x1 - x0 - 4.6, 0.33, 0.5, (x0 + x1) / 2 - 0.9, yR - 0.215, s * (W / 2 - 0.3), K.plastico(0xe5e7eb, 0.6)); for (let x = x0 + 1.6; x < x1 - 3.3; x += 0.88) I.caixa(0.14, 0.01, 0.08, x, yR - 0.385, s * (W / 2 - 0.42), K.emissor(0xfff1d6, 0.9)); });   /* bagageiros superiores + luzes de leitura */
     }
     /* bancos em fileiras */
     const passo = m.tipo === 'rodoviario' ? 0.88 : 0.72, assentos = [];
@@ -366,7 +366,7 @@
         bancoDuplo(I, x, yA, zc, larg, s, m.tipo === 'rodoviario', pref, tecido, casca, amarelo, inox, fl);
         for (let k = 0; k < nL; k++) assentos.push([x - 0.2, yA, zc + (nL === 2 ? (k ? 1 : -1) * larg / 4 : 0), s]);
         if (m.tipo !== 'rodoviario' && fila % 2 === (s > 0 ? 0 : 1)) I.cil(0.0175, 0.0175, yR - 0.05 - fl, x - 0.45, fl + (yR - 0.05 - fl) / 2, s * (aisle / 2 + 0.01), amarelo, { seg: 8 });   /* balaústre (do piso ao forro) */
-        if (m.tipo !== 'rodoviario' && fila % 3 === 1) I.caixa(0.03, 0.04, 0.03, x - 0.45, fl + 1.25, s * (aisle / 2 - 0.01), vermelho);   /* botão de parada */
+        if (m.tipo !== 'rodoviario' && fila % 4 === (s > 0 ? 2 : 1)) I.caixa(0.03, 0.04, 0.03, x - 0.45, fl + 1.25, s * (aisle / 2 - 0.01), vermelho);   /* botão de parada — [378ª] só onde há balaústre */
       }
     });
     /* corrimãos superiores (2, paralelos, a 1,85 m do piso) com alças nas áreas de pé */

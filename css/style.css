@@ -3524,6 +3524,10 @@ datalist {}
   background: var(--bg-elev-2); border: 1px solid var(--border); border-radius: 10px;
   padding: 10px 12px;
 }
+/* [376ª] linhas e botões fora da vista não são montados até aparecerem (914 linhas / ~900 botões) */
+.modelos3d-list > .modelos3d-row { content-visibility: auto; contain-intrinsic-size: auto 150px; }
+.modelos3d-row.m3d-leve378 { min-height: 150px; box-sizing: border-box; }   /* [378ª] a linha recebe os botões ao chegar perto da tela (js/modelos3d.js) */
+.map-obj-picker-grid > .map-obj-pick-item { content-visibility: auto; contain-intrinsic-size: auto 62px; }
 .modelos3d-row-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-weight: 600; }
 .modelos3d-row-head .ic { width: 24px; height: 24px; flex: 0 0 auto; color: var(--text); }
 .modelos3d-row-head .ic svg { width: 100%; height: 100%; }
@@ -3855,11 +3859,13 @@ datalist {}
   position: absolute; top: 0; left: 50%; transform: translateX(-50%);
   background: rgba(255,209,0,.92); color: #1a1a1a; font-size: 12px; font-weight: 600;
   padding: 3px 12px; border-radius: 0 0 8px 8px; white-space: nowrap;
-  animation: v3dLockHintPulse 1.6s ease-in-out infinite;
+  animation: v3dLockHintPulse 1.6s ease-in-out 3;   /* [378ª] três pulsos e para: pulsando sem fim, o navegador recompunha a página inteira 60 vezes por segundo — no desenho por software isso tomava 30 % do tempo de cada quadro do 3D (333 → 233 ms, medido) */
 }
 .v3d-lockstate.locked { border: 1px solid rgba(70,220,140,.4); }
 .v3d-lockstate.locked .v3d-lockstate-hint { display: none; }
 @keyframes v3dLockHintPulse { 0%, 100% { opacity: .75; } 50% { opacity: 1; } }
+/* [374ª A] com uma janela por cima a dica nem aparece: a animação para */
+body.modal374 .v3d-lockstate-hint, body.sobreposto366 .v3d-lockstate-hint { animation: none; }
 /* [30/09/2026] NOVO — botão "ℹ️ Informações" (duplo clique num objeto em
    Modo Navegação, ver view3d.js `_armarBotaoInformacoes3D`). Posicionado
    logo abaixo do crosshair central (que fica no centro exato da tela) —
@@ -4462,6 +4468,12 @@ datalist {}
 .ambphotos-caption .ic { font-size: 12px; opacity: .85; flex-shrink: 0; }
 .ambphotos-caption.is-empty { color: var(--text-dim); border-style: dashed; font-weight: 600; }
 .ambphotos-caption.hidden { display: none; }
+/* [377ª] posição e total das fotos, ao lado do nome */
+.ambphotos-cont377 { flex: 0 0 auto; padding: 5px 9px; border-radius: 999px; background: rgba(0,0,0,.5); color: #cfd8e6; font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ambphotos-cont377.hidden { display: none; }
+/* [377ª] miniatura da foto que acabou de ser baixada (some no próximo clique ou ao perder o foco) */
+.ambphoto-thumb--baixada, .ambphoto-thumb--baixada.active { border-color: #5fd39a !important; box-shadow: 0 0 0 2px rgba(95,211,154,.28), 0 0 14px rgba(95,211,154,.45); }
+.ambphoto-thumb--baixada::before { content: '✓ baixada'; position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; padding: 2px 0; background: rgba(16,84,54,.82); color: #d8ffe9; font-size: 10px; font-weight: 600; text-align: center; pointer-events: none; }
 /* [145ª rodada] Celular: TODOS os botões do cabeçalho de Fotos (Fechar, Tirar foto, Adicionar foto, Fotos de patrimônio, nome da foto, Baixar,
    🗺️, 👁️2D, 👁️3D) ficam na MESMA linha, com o texto completo. Botões compactos (seletor com 2 classes vence a regra de toque grosso
    .icon-btn) e sem quebra de texto; se mesmo assim não couber (tela estreita), a linha rola na horizontal em vez de quebrar. O grupo
@@ -7224,7 +7236,7 @@ datalist {}
   max-width: 80vw; width: max-content; margin: 0 auto; text-align: center; pointer-events: none;
 }
 .toast--show { opacity: 1; transform: translateY(0); }
-.toast--pausada { box-shadow: 0 0 0 2px rgba(255,255,255,.45) inset; } /* [354ª] mouse em cima: o contador da notificação parou */
+.toast--pausada { box-shadow: 0 10px 28px rgba(0,0,0,.55), 0 0 18px rgba(255,255,255,.12); filter: brightness(1.08); transition: box-shadow .2s ease, filter .2s ease; } /* [354ª] mouse em cima: o contador da notificação parou — [368ª] só uma sombra suave e um leve clarear (antes: um 2º contorno por dentro) */
 .toast--warn { border-color: var(--warn); }
 .toast--danger { border-color: var(--danger); }
 .toast--ok { border-color: var(--ok); }
@@ -7340,7 +7352,8 @@ body.view-mapa .history-widget:not(.always) { display: none; }
    devem seguir a decisão do botão presente em 'configurações do app', em 'Mapa. 3D e aparelho', em '↶ Desfazer/Refazer'
    ('Sempre mostrar os botões ↶/↷ na tela')." -- com a Visualização 3D na tela (.view3d-wrap, ver view3d.js), o widget
    flutuante só aparece se "Sempre mostrar" estiver marcado (.always), igual à tela Mapa. */
-body:has(.view3d-wrap) .history-widget:not(.always) { display: none; }
+/* [374ª A] era body:has(.view3d-wrap): com :has() no <body>, cada mudança na página obrigava o navegador a reconferir o estilo da página inteira */
+body.view3d-aberto .history-widget:not(.always) { display: none; }
 body.view3d-aberto .history-widget:not(.always) { display: none; }
 /* [26/09/2026] NOVO -- HUD e ↶/↷ À FRENTE de tudo enquanto a tela de Configurações está aberta (ver
    Perf.trazerParaFrente/History.trazerParaFrente e App._openSettingsFullscreen). */
@@ -7816,7 +7829,9 @@ body.view3d-aberto .history-widget:not(.always) { display: none; }
 }
 /* Contorno pontilhado do destaque de raycasting em modo "outline2d" — desenhado
    num canvas 2D sobreposto ao WebGL (ver engine3d.js _drawOutline2D). */
-.v3d-hover-outline-canvas { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
+/* [375ª E] "o Cinematógrafo … as peças deveriam ser visíveis": o estudo "🧊 Modelo 3D" abria todo escuro. O contorno de seleção é uma
+   tela transparente POR CIMA do 3D; a regra ".cineE canvas{background}" da janela pintava essa tela de azul-escuro e tapava a cena. */
+.v3d-hover-outline-canvas { position: absolute; inset: 0; pointer-events: none; z-index: 4; background: transparent !important; border: 0 !important; }
 
 /* ---------- Tela de entrada do Mapa (mapview.js _mountEntryScreen) ---------- */
 /* 2 botões grandes ("Planta baixa"/"Foto") ocupando quase toda a área —
@@ -8531,7 +8546,7 @@ header.topbar .camera-topbar.v3d-topbar-no-app { position: static !important; di
 .v3d-sessao-rec span{width:9px;height:9px;border-radius:50%;background:#ef4444;animation:sgPisca 1s infinite}
 .v3d-sessao-rec button{background:none;border:0;color:#fecaca;cursor:pointer;font-size:12px}
 @keyframes sgPisca{50%{opacity:.25}}
-.v3d-sessao-player{position:absolute;left:12px;right:12px;bottom:132px;z-index:45;display:flex;align-items:center;gap:8px;background:rgba(15,18,24,.86);color:#e2e8f0;border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:6px 10px;font-size:12px}
+.v3d-sessao-player{position:absolute;left:56px;right:12px;bottom:132px;z-index:45;display:flex;align-items:center;gap:8px;background:rgba(15,18,24,.86);color:#e2e8f0;border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:6px 10px;font-size:12px}
 .v3d-sessao-player button,.v3d-sessao-player select{background:#262b37;color:#e2e8f0;border:1px solid #3a4150;border-radius:6px;padding:2px 8px;cursor:pointer}
 .v3d-sessao-player select{width:auto!important;flex:none!important;min-width:0}.v3d-sessao-player button{flex:none}
 .v3d-sessao-player .sg-barra{position:relative;flex:1 1 auto;min-width:120px;height:10px;background:#262b37;border-radius:5px;cursor:pointer}
@@ -8935,3 +8950,8 @@ html.sem-planta #mapa-entry-planta { display: none !important; }
 .organize-foto-item:hover .organize-foto-copiar304, .organize-grid-foto-item:hover .organize-foto-copiar304 { opacity: .85; }
 .organize-foto-copiar304:hover, .organize-foto-copiar304:focus-visible { opacity: 1 !important; }
 html:not(.tem-foto-copiada304) .organize-colar-foto304 { opacity: .45; }
+
+/* [375ª F] Texto 3D › "Como o texto é feito": as três opções são exclusivas; a escolhida fica marcada (cor cheia, contorno e ✓) */
+[data-t3d-modo374] { opacity: .72; }
+[data-t3d-modo374][aria-pressed="true"] { opacity: 1; background: #2563eb !important; color: #fff !important; border-color: #93c5fd !important; box-shadow: 0 0 0 2px rgba(147, 197, 253, .55); font-weight: 700; }
+[data-t3d-modo374][aria-pressed="true"]::before { content: '✓ '; }

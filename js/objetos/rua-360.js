@@ -57,8 +57,12 @@
   function placa(P, c, x, y, z, forma, w, h, tipo, dados) {
     const { K, T } = c, pts = forma === 'ret' ? retArred(w, h, Math.min(w, h) * 0.08) : FORMAS[forma](Math.max(w, h)), chave = 'placa360_' + tipo + '_' + JSON.stringify(dados || {}), px = forma === 'ret' ? [Math.round(512 * Math.min(1, w / h)), Math.round(512 * Math.min(1, h / w))] : [256, 256];
     const tx = K.textura(chave, (g, cw, ch) => desenho(g, cw, ch, tipo, dados || {}), Math.max(64, px[0]), Math.max(64, px[1]), { roughness: 0.45, metalness: 0.05 });
-    P.add(formaGeo(T, pts), tx, x, y, z + 0.004, {}); P.add(formaGeo(T, pts), K.metal(0x9aa0a4, 0.5), x, y, z - 0.0005, { ry: Math.PI });
-    P.add(new T.ExtrudeGeometry(new T.Shape(pts.map(([a, b]) => new T.Vector2(a, b))), { depth: 0.003, bevelEnabled: false }), K.metal(0xb7bbbe, 0.4), x, y, z - 0.0005, {});
+    /* [363ª D] "Sobre as placas de trânsito, estão com z-fighting." — o verso era um plano no MESMO plano da face de trás da chapa (z − 0,5 mm) e a
+     * face pintada ficava só 1,5 mm à frente da chapa: de longe a precisão da profundidade não separa. Agora o verso é a própria face de trás da
+     * chapa (sem plano extra) e a face pintada fica 2 mm à frente com polygonOffset (puxada para a câmera). */
+    try { if (!tx.polygonOffset) { tx.polygonOffset = true; tx.polygonOffsetFactor = -2; tx.polygonOffsetUnits = -4; tx.needsUpdate = true; } } catch (e) { /* ignora */ }
+    P.add(formaGeo(T, pts), tx, x, y, z + 0.0045, {});
+    P.add(new T.ExtrudeGeometry(new T.Shape(pts.map(([a, b]) => new T.Vector2(a, b))), { depth: 0.003, bevelEnabled: false }), K.metal(0xa9aeb2, 0.45), x, y, z - 0.0005, {});
   }
   const galv = (K) => K.metal(0xb8bdc2, 0.35);
   function haste(P, K, x, z, h, r) { P.cil(r || 0.032, r || 0.032, h, x, h / 2, z, galv(K), { seg: 14 }); P.cil((r || 0.032) + 0.004, (r || 0.032) + 0.004, 0.02, x, h - 0.01, z, galv(K), { seg: 14 }); }
@@ -72,12 +76,13 @@
       const x0 = -W / 2; P.cil(0.16, 0.18, hl, x0, hl / 2, -0.25, aco, { seg: 20 }); P.cil(0.3, 0.3, 0.05, x0, 0.025, -0.25, K.pintado(0x8a8f94), { seg: 20 });
       [hl - 0.15, hl - 0.85].forEach((y) => P.caixa(vao, 0.12, 0.12, x0 + vao / 2, y, -0.25, aco)); for (let i = 0; i < Math.round(vao / 0.7); i++) { const xa = x0 + 0.3 + i * 0.7; P.tubo([[xa, hl - 0.15, -0.25], [xa + 0.35, hl - 0.85, -0.25], [xa + 0.7, hl - 0.15, -0.25]], 0.025, aco); }   /* treliça do braço */
       P.tubo([[x0, hl - 1.8, -0.25], [x0 + 1.2, hl - 0.85, -0.25]], 0.05, aco);   /* mão-francesa */
+      { const xp = x0 + vao - pw / 2 - 0.2, yp = hl - 0.5 - ph / 2 + 0.1; [-0.3, 0.3].forEach((k) => P.caixa(0.06, ph * 0.94, 0.1, xp + k * pw, yp, -0.15, aco)); }   /* [378ª] montantes que prendem a placa nos dois banzos do braço */
       placa(P, c, x0 + vao - pw / 2 - 0.2, hl - 0.5 - ph / 2 + 0.1, -0.1, 'ret', pw, ph, def.tipo, d); return;
     }
     /* pórtico: colunas nos dois lados e viga treliçada atravessando a via; 2 placas */
     [-1, 1].forEach((k) => { P.cil(0.16, 0.18, hl, k * W / 2, hl / 2, -0.25, aco, { seg: 20 }); P.cil(0.3, 0.3, 0.05, k * W / 2, 0.025, -0.25, K.pintado(0x8a8f94), { seg: 20 }); });
     [hl - 0.1, hl - 0.9].forEach((y) => P.caixa(W, 0.12, 0.12, 0, y, -0.25, aco)); for (let i = 0; i < Math.round(W / 0.8); i++) { const xa = -W / 2 + i * 0.8; P.tubo([[xa, hl - 0.1, -0.25], [xa + 0.4, hl - 0.9, -0.25], [xa + 0.8, hl - 0.1, -0.25]], 0.025, aco); }
-    const pw2 = Math.min(pw, W / 2 - 0.4); placa(P, c, -W / 4, hl - 0.5 - ph / 2 + 0.1, -0.1, 'ret', pw2, ph, def.tipo, d); placa(P, c, W / 4, hl - 0.5 - ph / 2 + 0.1, -0.1, 'ret', pw2, ph, def.tipo, Object.assign({}, d, { texto1: d.texto1b || 'Centro', texto2: d.texto2b || '', seta: d.setab || 'direita' }));
+    const pw2 = Math.min(pw, W / 2 - 0.4); [-1, 1].forEach((s) => [-0.3, 0.3].forEach((k) => P.caixa(0.06, ph * 0.94, 0.1, s * W / 4 + k * pw2, hl - 0.5 - ph / 2 + 0.1, -0.15, aco))); placa(P, c, -W / 4, hl - 0.5 - ph / 2 + 0.1, -0.1, 'ret', pw2, ph, def.tipo, d); placa(P, c, W / 4, hl - 0.5 - ph / 2 + 0.1, -0.1, 'ret', pw2, ph, def.tipo, Object.assign({}, d, { texto1: d.texto1b || 'Centro', texto2: d.texto2b || '', seta: d.setab || 'direita' }));
   }
   const PLACAS = {
     pare: { rotulo: 'R-1 Parada obrigatória "PARE" (octógono 75 cm) — haste', forma: 'octogono', tipo: 'pare', sup: 'haste', tam: 0.75, w: 0.8, d: 0.1, h: 2.85 },

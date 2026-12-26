@@ -101,7 +101,7 @@
     d.painelExtra = (obj) => {
       let h = h0 ? (h0(obj) || '') : ''; if (!ehConj(obj)) return h;
       const perto = avulsasPerto(obj);
-      h += '<div class="map-panel-section d358"><div class="map-panel-section-title">▥ Divisória e peças (358ª)</div>'
+      h += '<div class="map-panel-section d358"><div class="map-panel-section-title">▥ Divisória e peças</div>'
         + '<label class="map-panel-field"><span>Divisória com o E</span><select data-d358="modo"><option value="levantar"' + ((obj.modoDiv358 || 'levantar') === 'levantar' ? ' selected' : '') + '>Levantar (fica no ar, como antes)</option><option value="pegar"' + (obj.modoDiv358 === 'pegar' ? ' selected' : '') + '>Pegar e levar (vai para a mão)</option></select></label>'
         + '<div style="font-size:11px;opacity:.75;margin:2px 0 4px">As duas ações ficam na lista do E; aqui se escolhe qual o E faz direto.</div>'
         + '<div style="display:flex;flex-wrap:wrap;gap:4px"><button type="button" class="btn secondary sm" data-d358="tira-div" title="Cada divisória encaixada vira um objeto Divisória da Mesa 37 ao lado do conjunto">📤 Divisória(s) para o mapa</button>'

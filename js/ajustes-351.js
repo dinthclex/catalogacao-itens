@@ -33,7 +33,7 @@
   const TETO = 2147483600, BASE_RENUM = 2147482000;
   const zDe = (el) => { const z = parseInt(getComputedStyle(el).zIndex, 10); return Number.isFinite(z) ? z : null; };
   const flutua = (el) => { const p = getComputedStyle(el).position; return p === 'fixed' || p === 'absolute'; };
-  const fora = (el) => { if (!el || el.nodeType !== 1 || el.hasAttribute('data-sem-topo')) return true; if (/^(SCRIPT|STYLE|LINK|META|TEMPLATE)$/.test(el.tagName)) return true; const id = el.id || ''; if (/parque|pcs-parque|telapc350-parque/.test(id)) return true; const r = el.getBoundingClientRect(); return r.right < -1000 || r.left > innerWidth + 1000; };
+  const fora = (el) => { if (!el || el.nodeType !== 1 || el.hasAttribute('data-sem-topo')) return true; if (el.classList.contains('v3d-trena3d-label') || el.classList.contains('rotulo3d')) return true;   /* [372ª] rótulos das medidas do 3D (milhares no IF-mapa, filhos diretos do body) não são janelas */ if (/^(SCRIPT|STYLE|LINK|META|TEMPLATE)$/.test(el.tagName)) return true; const id = el.id || ''; if (/parque|pcs-parque|telapc350-parque/.test(id)) return true; const r = el.getBoundingClientRect(); return r.right < -1000 || r.left > innerWidth + 1000; };
   const visivel = (el) => { if (!el.isConnected) return false; const cs = getComputedStyle(el); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
   const telaCheia = (el) => { const r = el.getBoundingClientRect(); return r.width >= innerWidth * 0.95 && r.height >= innerHeight * 0.9; };
   /** janelas visíveis do <body> com z-index ≥ 1000 */
@@ -53,11 +53,16 @@
   const obs = new MutationObserver((ms) => {
     ms.forEach((m) => {
       if (m.type === 'attributes') { const n = m.target; if (n.parentNode === document.body && n.nodeType === 1) conferir(n); return; }
-      m.addedNodes.forEach((n) => { if (n.nodeType === 1 && n.parentNode === document.body) { VIS.delete(n); conferir(n); } });
+      m.addedNodes.forEach((n) => { if (n.nodeType === 1 && n.parentNode === document.body && !fora(n)) { VIS.delete(n); conferir(n); vigiarAttr(n); } });
     });
   });
-  function iniciar() { if (!document.body) return; obs.observe(document.body, { childList: true }); [...document.body.children].forEach((n) => { try { VIS.set(n, visivel(n)); } catch (e) { /* ignora */ } }); obsAttr.observe(document.body, { attributes: true, subtree: true, attributeFilter: ['style', 'class', 'hidden', 'open'] }); }
-  const obsAttr = new MutationObserver((ms) => { for (const m of ms) { const n = m.target; if (n.parentNode === document.body && n.nodeType === 1) conferir(n); } });
+  /* [372ª] CAUSA MEDIDA de 923 ms de CPU a cada 8 s no IF-mapa: este observador vigiava os atributos de TODA a página (subtree: true) e só
+     usava os dos filhos diretos do body — com milhares de rótulos de medida do 3D mudando de posição (style) a cada quadro, recebia dezenas de
+     milhares de registros por segundo. Agora vigia só os atributos de cada filho direto do body (o que ele de fato usa). */
+  const obsAttr = new MutationObserver((ms) => { const vistos = new Set(); for (const m of ms) { const n = m.target; if (vistos.has(n)) continue; vistos.add(n); if (n.parentNode === document.body && n.nodeType === 1) conferir(n); } });
+  const ATTR = { attributes: true, attributeFilter: ['style', 'class', 'hidden', 'open'] };
+  function vigiarAttr(n) { try { if (n && n.nodeType === 1 && !fora(n)) obsAttr.observe(n, ATTR); } catch (e) { /* ignora */ } }
+  function iniciar() { if (!document.body) return; obs.observe(document.body, { childList: true }); [...document.body.children].forEach((n) => { try { VIS.set(n, visivel(n)); } catch (e) { /* ignora */ } vigiarAttr(n); }); }
   if (document.body) iniciar(); else document.addEventListener('DOMContentLoaded', iniciar);
   /* clique traz para a frente (janelas flutuantes que não cobrem a tela inteira) */
   document.addEventListener('pointerdown', (e) => {

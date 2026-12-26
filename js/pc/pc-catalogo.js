@@ -17,7 +17,7 @@
   // [154ª] estilo da frente ('malha' airflow | 'vidro' | 'solida'), cor da chapa e ventoinhas (frente / topo); mais modelos de mercado.
   const GABINETES = mapa([
     /* [357ª] mini PC ("Tiny", 1 litro) das fotos — carcaça em dois "U", fonte externa; o 3D é o de js/pc/mini-pc-357.js */
-    { id: 'gab_tiny_orvento', rotulo: 'Orvento OrbiCentre Tiny (mini PC 1 litro, 17,9 × 3,4 × 18,2 cm, fonte externa) — marca fictícia', marca: 'Orvento', formatos: ['ITX'], L: 0.179, A: 0.034, P: 0.182, fansFrente: 0, fanTraseira: false, gpuMaxMm: 0, coolerMaxMm: 25, baias35: 0, baias25: 1, frontal: { usbA: 2, usbC: 0, p2: true }, estilo: 'solida', cor: 0x16171a },
+    { id: 'gab_tiny_orvento', rotulo: 'Orvento OrbiCentre Tiny (mini PC 1 litro, 17,9 × 3,4 × 18,2 cm, fonte externa) — marca fictícia', marca: 'Orvento', tiny: true, formatos: ['TINY'], L: 0.179, A: 0.034, P: 0.182, fansFrente: 0, fanTraseira: false, gpuMaxMm: 0, coolerMaxMm: 25, baias35: 0, baias25: 1, frontal: { usbA: 2, usbC: 0, p2: true }, estilo: 'solida', cor: 0x16171a },
     { id: 'gab_mid_atx', rotulo: 'Mid Tower ATX (vidro lateral, 3 fans frontais)', formatos: ['ATX', 'mATX', 'ITX'], L: 0.215, A: 0.47, P: 0.44, fansFrente: 3, fanTraseira: true, gpuMaxMm: 360, coolerMaxMm: 165, baias35: 2, baias25: 2, frontal: { usbA: 2, usbC: 1, p2: true }, estilo: 'solida', cor: 0x1d1f23 },
     { id: 'gab_mid_airflow', rotulo: 'Mid Tower airflow (frente em malha, 3×140 mm)', formatos: ['E-ATX', 'ATX', 'mATX', 'ITX'], L: 0.23, A: 0.49, P: 0.46, fansFrente: 3, fan140: true, fanTraseira: true, fansTopo: 2, gpuMaxMm: 400, coolerMaxMm: 170, baias35: 2, baias25: 3, frontal: { usbA: 2, usbC: 1, p2: true }, estilo: 'malha', cor: 0x16181b },
     { id: 'gab_mid_branco', rotulo: 'Mid Tower branco (vidro frontal e lateral, 4 fans RGB)', formatos: ['ATX', 'mATX', 'ITX'], L: 0.22, A: 0.475, P: 0.45, fansFrente: 3, fanTraseira: true, fansTopo: 1, gpuMaxMm: 370, coolerMaxMm: 165, baias35: 1, baias25: 2, frontal: { usbA: 2, usbC: 1, p2: true }, estilo: 'vidro', cor: 0xeef0f2 },
@@ -37,7 +37,7 @@
     // [167ª] gabinetes comuns de casa. O primeiro reproduz as fotos enviadas (pasta "pc"): minitorre mATX preta, frente escovada com 2 tampas de baia
     // 5,25", linha de botões (POWER, 2 LEDs, USB 2.0 ×2, fone e microfone, USB 3.0) e faixa vermelha com "POWER"; fonte ATX EM CIMA; lateral de chapa
     // com grade sobre o cooler; traseira com grade colmeia (sem ventoinha) e 4 tampas de slot.
-    { id: 'gab_casa_escovado', rotulo: 'Minitorre de casa mATX (frente escovada, faixa vermelha, fonte em cima) — modelo das fotos', formatos: ['mATX', 'ITX'], L: 0.175, A: 0.4, P: 0.34, fansFrente: 0, fanTraseira: false, grelhaTraseira: true, gpuMaxMm: 260, coolerMaxMm: 140, baias35: 1, baias25: 1, baias525: 2, frontal: { usbA: 3, usbC: 0, p2: true, linha: true }, estilo: 'escovado', faixa: 0xc8102e, cor: 0x141517, psuTopo: true, tampaSolida: true, slotsExp: 4 },
+    { id: 'gab_casa_escovado', rotulo: 'Minitorre de casa mATX (frente escovada, faixa vermelha, fonte em cima)', formatos: ['mATX', 'ITX'], L: 0.175, A: 0.4, P: 0.34, fansFrente: 0, fanTraseira: false, grelhaTraseira: true, gpuMaxMm: 260, coolerMaxMm: 140, baias35: 1, baias25: 1, baias525: 2, frontal: { usbA: 3, usbC: 0, p2: true, linha: true }, estilo: 'escovado', faixa: 0xc8102e, cor: 0x141517, psuTopo: true, tampaSolida: true, slotsExp: 4 },
     { id: 'gab_casa_prata_dvd', rotulo: 'Gabinete de casa clássico (prata, gaveta de DVD, fonte em cima)', formatos: ['ATX', 'mATX', 'ITX'], L: 0.18, A: 0.42, P: 0.42, fansFrente: 0, fanTraseira: true, gpuMaxMm: 280, coolerMaxMm: 150, baias35: 2, baias25: 1, baias525: 2, dvd: true, frontal: { usbA: 2, usbC: 0, p2: true, linha: true }, estilo: 'escovado', cor: 0xa9adb3, psuTopo: true, tampaSolida: true, slotsExp: 7 },
     // [263ª] "implemente este novo pc" (fotos): minitorre de casa PRETA, frente brilhante (2 tampas de 5,25" — a de cima é o gravador de DVD —, leitor
     // de cartões XD/SD/CF/MS na baia de 3,5" com USB + fone + microfone ao lado, faixa central brilhante com o logotipo aceso, POWER com LED azul à
@@ -45,22 +45,22 @@
     // perfurada retangular sobre as placas de expansão; traseira com grade de furos redondos no lugar da ventoinha de 120 mm e 4 tampas de slot;
     // por dentro: gaiola de baias na frente (2 × 5,25" + 3 × 3,5", com rasgos e furos), SSD em adaptador na 1ª baia de 3,5", HD logo abaixo,
     // tomada de ar perfurada embaixo na frente; fundo com 4 pés de borracha e 2 grupos de 3 × 3 furos de ventilação.
-    { id: 'gab_casa_preto_leitor', rotulo: 'Minitorre de casa preta (frente brilhante, leitor de cartões, fonte em cima) — modelo das fotos', marca: 'Sino+', formatos: ['mATX', 'ITX'], L: 0.18, A: 0.36, P: 0.4, fansFrente: 0, fanTraseira: false, grelhaTraseira: 'redonda', gpuMaxMm: 250, coolerMaxMm: 140, baias35: 2, baias25: 1, baias525: 2, dvd: true, leitorCartao: true, gaiola: true, frontal: { usbA: 1, usbC: 0, p2: true, frontalY: 0.36 - 0.119, xUsb: [0.026], xP2: 0.058 }, powerPos: [0.062, 0.52], estilo: 'brilho', cor: 0x0d0e10, corChassi: 0xa9aeb4, psuTopo: true, tampaSolida: true, grelhaLateral: 'ret', recuoPlaca: 0.02, slotsExp: 4, furosFundo: true },
+    { id: 'gab_casa_preto_leitor', rotulo: 'Minitorre de casa preta (frente brilhante, leitor de cartões, fonte em cima)', marca: 'Sino+', formatos: ['mATX', 'ITX'], L: 0.18, A: 0.36, P: 0.4, fansFrente: 0, fanTraseira: false, grelhaTraseira: 'redonda', gpuMaxMm: 250, coolerMaxMm: 140, baias35: 2, baias25: 1, baias525: 2, dvd: true, leitorCartao: true, gaiola: true, frontal: { usbA: 1, usbC: 0, p2: true, frontalY: 0.36 - 0.119, xUsb: [0.026], xP2: 0.058 }, powerPos: [0.062, 0.52], estilo: 'brilho', cor: 0x0d0e10, corChassi: 0xa9aeb4, psuTopo: true, tampaSolida: true, grelhaLateral: 'ret', recuoPlaca: 0.02, slotsExp: 4, furosFundo: true },
     // [296ª] "Há fotos do gabinete aberto e sem o painel da frente [...] Analise as fotos para colocar mais detalhes ao chassi do gabinete": minitorre
     // de laboratório — frente de plástico preto brilhante (2 tampas de 5,25", faixa prata com POWER e RESET, 2 USB, etiqueta, furos de ventilação
     // embaixo), chassi de aço galvanizado (parede da frente com a grade de arcos da ventoinha, gaiola de baias com abas e furos, trilhos com rasgos
     // "buraco de fechadura"), fonte em cima, espelho do I/O de placa mATX, 4 tampas de slot com o vazado "+ − +", tampas laterais de chapa.
-    { id: 'gab_lab_galvanizado', rotulo: 'Minitorre de laboratório (frente preta brilhante, faixa prata POWER/RESET, chassi galvanizado) — modelo das fotos', formatos: ['mATX', 'ITX'], L: 0.18, A: 0.37, P: 0.39, fansFrente: 0, fanTraseira: false, grelhaTraseira: 'redonda', gpuMaxMm: 240, coolerMaxMm: 140, baias35: 2, baias25: 0, baias525: 2, gaiola: true, frontal: { usbA: 2, usbC: 0, p2: false, frontalY: 0.37 - 0.112, xUsb: [0.038, 0.054] }, powerPos: [-0.064, 0.66], estilo: 'galvanizado', cor: 0x07080a, corChassi: 0xaab0b6, psuTopo: true, tampaSolida: true, recuoPlaca: 0.02, slotsExp: 4 },
+    { id: 'gab_lab_galvanizado', rotulo: 'Minitorre de laboratório (frente preta brilhante, faixa prata POWER/RESET, chassi galvanizado)', formatos: ['mATX', 'ITX'], L: 0.18, A: 0.37, P: 0.39, fansFrente: 0, fanTraseira: false, grelhaTraseira: 'redonda', gpuMaxMm: 240, coolerMaxMm: 140, baias35: 2, baias25: 0, baias525: 2, gaiola: true, frontal: { usbA: 2, usbC: 0, p2: false, frontalY: 0.37 - 0.112, xUsb: [0.038, 0.054] }, powerPos: [-0.064, 0.66], estilo: 'galvanizado', cor: 0x07080a, corChassi: 0xaab0b6, psuTopo: true, tampaSolida: true, recuoPlaca: 0.02, slotsExp: 4 },
     // [350ª] "Novo modelo de PC do laboratório a partir das fotos (pasta pc)": torre ATX preta de chapa (laterais lisas), FONTE EM CIMA com a
     // chave AUTO SWITCH e a C14, grade redonda de 120 mm logo abaixo (sem ventoinha), 7 tampas de slot ventiladas, frente preta com 2 baias de
     // 5,25"; etiqueta de patrimônio vermelha e branca na lateral, perto da traseira (marca fictícia "Torquato Informática").
-    { id: 'gab_lab_atx_preto', rotulo: 'Torre ATX preta de laboratório (fonte em cima, etiqueta de patrimônio na lateral) — modelo das fotos (350ª)', marca: 'Torquato', formatos: ['ATX', 'mATX'], L: 0.185, A: 0.415, P: 0.43, fansFrente: 0, fanTraseira: false, grelhaTraseira: 'redonda', gpuMaxMm: 280, coolerMaxMm: 150, baias35: 2, baias25: 0, baias525: 2, gaiola: true, frontal: { usbA: 2, usbC: 0, p2: true, frontalY: 0.415 - 0.13, xUsb: [0.03, 0.046], xP2: 0.064 }, estilo: 'solida', cor: 0x0b0c0e, corChassi: 0x9ea3a9, psuTopo: true, tampaSolida: true, recuoPlaca: 0.02, slotsExp: 7, etiquetaLateral350: { marca: 'TORQUATO', cor: '#c62828' } },
+    { id: 'gab_lab_atx_preto', rotulo: 'Torre ATX preta de laboratório (fonte em cima, etiqueta de patrimônio na lateral)', marca: 'Torquato', formatos: ['ATX', 'mATX'], L: 0.185, A: 0.415, P: 0.43, fansFrente: 0, fanTraseira: false, grelhaTraseira: 'redonda', gpuMaxMm: 280, coolerMaxMm: 150, baias35: 2, baias25: 0, baias525: 2, gaiola: true, frontal: { usbA: 2, usbC: 0, p2: true, frontalY: 0.415 - 0.13, xUsb: [0.03, 0.046], xP2: 0.064 }, estilo: 'solida', cor: 0x0b0c0e, corChassi: 0x9ea3a9, psuTopo: true, tampaSolida: true, recuoPlaca: 0.02, slotsExp: 7, etiquetaLateral350: { marca: 'TORQUATO', cor: '#c62828' } },
     { id: 'gab_casa_gamer_led', rotulo: 'Gabinete gamer de entrada (frente com fita de LED, vidro lateral)', formatos: ['ATX', 'mATX', 'ITX'], L: 0.2, A: 0.44, P: 0.41, fansFrente: 3, fanTraseira: true, gpuMaxMm: 330, coolerMaxMm: 160, baias35: 1, baias25: 2, frontal: { usbA: 3, usbC: 0, p2: true }, estilo: 'solida', faixaLed: true, cor: 0x101113 },
     { id: 'gab_torre_servidor', rotulo: 'Torre servidor (8 baias hot-swap, frente em malha)', formatos: ['E-ATX', 'ATX'], L: 0.24, A: 0.56, P: 0.6, fansFrente: 3, fanTraseira: true, gpuMaxMm: 330, coolerMaxMm: 160, baias35: 8, baias25: 2, frontal: { usbA: 2, usbC: 0, p2: false }, estilo: 'malha', cor: 0x2e3238 },
   ]);
 
   // ───────────────────────── PLACAS-MÃE (formato em mm: ATX 305×244, mATX 244×244, ITX 170×170, E-ATX 305×330) ─────────────────────────
-  const FORMATO_MM = F({ 'E-ATX': [305, 330], ATX: [305, 244], mATX: [244, 244], ITX: [170, 170] });
+  const FORMATO_MM = F({ 'E-ATX': [305, 330], ATX: [305, 244], mATX: [244, 244], ITX: [170, 170], TINY: [170, 158] });   /* [378ª] TINY: a placa do mini PC de 1 litro (js/pc/mini-pc-357.js) */
   const PLACAS_MAE = mapa([
     { id: 'mb_ih1m_ddr4', rotulo: 'IH1M (IC-1, DDR4, Micro-ATX)', socket: 'IC-1', chipset: 'IH1', formato: 'mATX', ram: 'DDR4', slotsRam: 2, m2: 1, sata: 4, pcieGpu: '4.0', video: ['hdmi', 'vga'], lan: '1G', wifi: false, usbTras: 4 , pciex1: 1, ioIntegrado: false},
     { id: 'mb_ib3m_ddr5', rotulo: 'IB3M WiFi (IC-1, DDR5, Micro-ATX)', socket: 'IC-1', chipset: 'IB3', formato: 'mATX', ram: 'DDR5', slotsRam: 4, m2: 2, sata: 4, pcieGpu: '4.0', video: ['hdmi', 'dp'], lan: '2.5G', wifi: 'Wi-Fi 6E', usbTras: 6 , pciex1: 1, ioIntegrado: false},
@@ -72,6 +72,9 @@
     { id: 'mb_oa3m', rotulo: 'OA3M (OM-5, DDR5, Micro-ATX)', socket: 'OM-5', chipset: 'OA3', formato: 'mATX', ram: 'DDR5', slotsRam: 2, m2: 1, sata: 4, pcieGpu: '4.0', video: ['hdmi', 'dp'], lan: '1G', wifi: false, usbTras: 6, tdpMaxCpu: 120 , pciex1: 1, ioIntegrado: false},
     { id: 'mb_ob3m', rotulo: 'OB3M WiFi (OM-5, DDR5, Micro-ATX)', socket: 'OM-5', chipset: 'OB3', formato: 'mATX', ram: 'DDR5', slotsRam: 4, m2: 2, sata: 4, pcieGpu: '4.0', video: ['hdmi', 'dp'], lan: '2.5G', wifi: 'Wi-Fi 6E', usbTras: 6 , pciex1: 1, ioIntegrado: false},
     { id: 'mb_ob3i', rotulo: 'OB3I (OM-5, DDR5, Mini-ITX)', socket: 'OM-5', chipset: 'OB3', formato: 'ITX', ram: 'DDR5', slotsRam: 2, m2: 2, sata: 2, pcieGpu: '4.0', video: ['hdmi', 'dp'], lan: '2.5G', wifi: 'Wi-Fi 6E', usbTras: 6 , pciex1: 0, ioIntegrado: true},
+    /* [378ª] "Testes abrir, trocar peças": o mini PC tinha uma placa Mini-ITX de 17 × 17 cm com pentes de 13 cm, que não caberiam nele. Agora tem a placa
+       dele: memória e SSD de notebook, sem slot PCIe, alimentada pela entrada DC da traseira. */
+    { id: 'mb_tiny_ob3', rotulo: 'Placa Orvento Tiny (OM-5, 2 slots SO-DIMM DDR5, 2 slots M.2, mini PC)', marca: 'ORVENTO', mini: true, socket: 'OM-5', chipset: 'OB3', formato: 'TINY', ram: 'DDR5', slotsRam: 2, m2: 2, sata: 1, pcieGpu: '—', video: ['dp', 'vga'], lan: '1G', wifi: 'Wi-Fi 6E', usbTras: 4, pciex1: 0, ioIntegrado: true, w: 10 },
     { id: 'mb_ox3e', rotulo: 'OX3E (OM-5, DDR5, ATX, USB4)', socket: 'OM-5', chipset: 'OX3E', formato: 'ATX', ram: 'DDR5', slotsRam: 4, m2: 4, sata: 4, pcieGpu: '5.0', video: ['hdmi', 'usbc'], lan: '5G', wifi: 'Wi-Fi 7', usbTras: 10 , pciex1: 2, ioIntegrado: true},
     { id: 'mb_wrx_eatx', rotulo: 'Workstation E-ATX (OM-5, DDR5, 2× LAN)', socket: 'OM-5', chipset: 'OX3E', formato: 'E-ATX', ram: 'DDR5', slotsRam: 4, m2: 5, sata: 8, pcieGpu: '5.0', video: ['hdmi', 'dp'], lan: '10G', wifi: 'Wi-Fi 7', usbTras: 10 , pciex1: 3, ioIntegrado: true},
     // [192ª] marcas fictícias: mesmos campos de compatibilidade + nome no dissipador do chipset
@@ -81,7 +84,7 @@
     { id: 'mb_rochedo_ib3m', rotulo: 'Rochedo IB3M Forte (IC-1, DDR5, Micro-ATX)', marca: 'ROCHEDO', linha: 'IB3M FORTE', marcaCor: '#e5e7eb', socket: 'IC-1', chipset: 'IB3', formato: 'mATX', ram: 'DDR5', slotsRam: 4, m2: 2, sata: 4, pcieGpu: '4.0', video: ['hdmi', 'dp'], lan: '2.5G', wifi: false, usbTras: 6, pciex1: 1, ioIntegrado: false, m2Dissipador: true },
     // [263ª] a placa das fotos (marca fictícia): Micro-ATX de 1ª geração — socket IC-0 (mesma furação de cooler do IC-1), DDR3 em 4 slots (2 azuis,
     // 2 pretos), PCIe x16 + PCIe x1 + 2 PCI brancos, 4 SATA vermelhos no canto, dissipador de alumínio no chipset, bateria CR2032 e bipe.
-    { id: 'mb_pontual_ph55', rotulo: 'Pontual P-H55B (IC-0, DDR3, Micro-ATX, 1ª geração — a das fotos)', marca: 'PONTUAL', linha: 'P-H55B', marcaCor: '#e5e7eb', socket: 'IC-0', chipset: 'H55', formato: 'mATX', ram: 'DDR3', slotsRam: 4, m2: 0, sata: 4, pcieGpu: '2.0', video: ['vga'], lan: '1G', wifi: false, usbTras: 6, pciex1: 1, pci: 2, ioIntegrado: false, ps2: true, corSlotsRam: [0x1d4ed8, 0x111111], sataVermelhos: true },
+    { id: 'mb_pontual_ph55', rotulo: 'Pontual P-H55B (IC-0, DDR3, Micro-ATX, 1ª geração)', marca: 'PONTUAL', linha: 'P-H55B', marcaCor: '#e5e7eb', socket: 'IC-0', chipset: 'H55', formato: 'mATX', ram: 'DDR3', slotsRam: 4, m2: 0, sata: 4, pcieGpu: '2.0', video: ['vga'], lan: '1G', wifi: false, usbTras: 6, pciex1: 1, pci: 2, ioIntegrado: false, ps2: true, corSlotsRam: [0x1d4ed8, 0x111111], sataVermelhos: true },
   ]);
 
   /* [281ª] "A conexão paralela deve aparecer em um pc mais antigo" — placas antigas (marca fictícia Vetusta): porta PARALELA (LPT, DB-25 fêmea,
@@ -99,7 +102,7 @@
     { id: 'cpu_pentagono4_24', rotulo: 'Ícone Pentágono 4 2,4 GHz (1C/1T, S-478, 2002)', socket: 'S-478', nucleos: 1, threads: 1, base: 2.4, boost: 2.4, tdp: 57, igpu: 'Vídeo do chipset (northbridge)', marca: 'Ícone' },
     { id: 'cpu_duplo_e7500', rotulo: 'Ícone Núcleo Duplo E7500 2,93 GHz (2C/2T, S-775, 2009)', socket: 'S-775', nucleos: 2, threads: 2, base: 2.93, boost: 2.93, tdp: 65, igpu: 'Vídeo do chipset G41', marca: 'Ícone' },
     { id: 'cpu_v3_410', rotulo: 'Ícone V3-410 (4C/8T, 4,7 GHz)', socket: 'IC-1', nucleos: 4, threads: 8, base: 3.5, boost: 4.7, tdp: 60, igpu: 'Gráfico Ícone G1', marca: 'Ícone' },
-    { id: 'cpu_v5_650', rotulo: 'Ícone V5-650 (2C/4T, 3,2 GHz, vídeo integrado — 1ª geração, a das fotos)', socket: 'IC-0', nucleos: 2, threads: 4, base: 3.2, boost: 3.46, tdp: 73, igpu: 'Gráfico Ícone HD (1ª geração)', marca: 'Ícone' },   // [263ª]
+    { id: 'cpu_v5_650', rotulo: 'Ícone V5-650 (2C/4T, 3,2 GHz, vídeo integrado — 1ª geração)', socket: 'IC-0', nucleos: 2, threads: 4, base: 3.2, boost: 3.46, tdp: 73, igpu: 'Gráfico Ícone HD (1ª geração)', marca: 'Ícone' },   // [263ª]
     { id: 'cpu_v5_240f', rotulo: 'Ícone V5-240F (6C/12T, sem vídeo)', socket: 'IC-1', nucleos: 6, threads: 12, base: 2.5, boost: 4.4, tdp: 65, igpu: null, marca: 'Ícone' },
     { id: 'cpu_v5_440', rotulo: 'Ícone V5-440 (10C/16T, 4,7 GHz)', socket: 'IC-1', nucleos: 10, threads: 16, base: 2.5, boost: 4.7, tdp: 65, igpu: 'Gráfico Ícone G1', marca: 'Ícone' },
     { id: 'cpu_v7_470k', rotulo: 'Ícone V7-470K (20C/28T, 5,6 GHz)', socket: 'IC-1', nucleos: 20, threads: 28, base: 3.4, boost: 5.6, tdp: 125, pico: 253, igpu: 'Gráfico Ícone G2', marca: 'Ícone' },
@@ -111,6 +114,7 @@
     { id: 'cpu_z5_560g', rotulo: 'Ômega Z5-560G (6C/12T, gráfico de 7 CUs)', socket: 'OM-4', nucleos: 6, threads: 12, base: 3.9, boost: 4.4, tdp: 65, igpu: 'Gráfico (7 CUs)', marca: 'Ômega' },
     { id: 'cpu_z7_570c', rotulo: 'Ômega Z7-570C (8C/16T, sem vídeo)', socket: 'OM-4', nucleos: 8, threads: 16, base: 3.0, boost: 4.1, tdp: 105, igpu: null, marca: 'Ômega' },
     { id: 'cpu_z5_860g', rotulo: 'Ômega Z5-860G (6C/12T, gráfico de 8 CUs)', socket: 'OM-5', nucleos: 6, threads: 12, base: 4.3, boost: 5.0, tdp: 65, igpu: 'Gráfico (8 CUs)', marca: 'Ômega' },
+    { id: 'cpu_z5_860t', rotulo: 'Ômega Z5-860T (6C/12T, 35 W, gráfico de 8 CUs, mini PC)', socket: 'OM-5', nucleos: 6, threads: 12, base: 3.1, boost: 4.7, tdp: 35, igpu: 'Gráfico (8 CUs)', marca: 'Ômega' },   /* [378ª] versão de baixo consumo: cabe na fonte externa de 65 W */
     { id: 'cpu_z5_960x', rotulo: 'Ômega Z5-960X (6C/12T, 5,4 GHz)', socket: 'OM-5', nucleos: 6, threads: 12, base: 3.9, boost: 5.4, tdp: 65, igpu: 'Gráfico (2 CUs)', marca: 'Ômega' },
     { id: 'cpu_z7_980c', rotulo: 'Ômega Z7-980C (8C/16T, 96 MB L3)', socket: 'OM-5', nucleos: 8, threads: 16, base: 4.7, boost: 5.2, tdp: 120, igpu: 'Gráfico (2 CUs)', marca: 'Ômega' },
     { id: 'cpu_z9_995x', rotulo: 'Ômega Z9-995X (16C/32T, 5,7 GHz)', socket: 'OM-5', nucleos: 16, threads: 32, base: 4.3, boost: 5.7, tdp: 170, igpu: 'Gráfico (2 CUs)', marca: 'Ômega' },
@@ -121,8 +125,8 @@
   const COOLERS = mapa([
     { id: 'cl_box_ic', rotulo: 'Cooler box padrão Ícone (73 W)', tipo: 'box', tdpMax: 73, alturaMm: 47, sockets: ['IC-0', 'IC-1', 'IC-2'],   /* [263ª] + IC-0 (mesma furação) */ fans: 1 },
     { id: 'cl_box_om', rotulo: 'Cooler box padrão Ômega (65 W)', tipo: 'box', tdpMax: 65, alturaMm: 54, sockets: ['OM-4', 'OM-5'], fans: 1 },
-    { id: 'cl_blower_tiny', rotulo: 'Cooler de mini PC: dissipador de cobre + tubo de calor + ventoinha radial (65 W, 22 mm) — [357ª]', tipo: 'box', tdpMax: 65, alturaMm: 22, sockets: ['OM-4', 'OM-5'], fans: 1 },   /* [357ª] mini PC Tiny: "cooler baixo" que cabe em 25 mm */
-    { id: 'cl_box_legado', rotulo: 'Cooler box antigo de alumínio (S-478 / S-775, 89 W) — [281ª]', tipo: 'box', tdpMax: 89, alturaMm: 62, sockets: ['S-478', 'S-775'], fans: 1 },
+    { id: 'cl_blower_tiny', rotulo: 'Cooler de mini PC: dissipador de cobre + tubo de calor + ventoinha radial (65 W, 22 mm)', tipo: 'box', tdpMax: 65, alturaMm: 22, sockets: ['OM-4', 'OM-5'], fans: 1, mini: true },   /* [357ª] mini PC Tiny: "cooler baixo" que cabe em 25 mm */
+    { id: 'cl_box_legado', rotulo: 'Cooler box antigo de alumínio (S-478 / S-775, 89 W)', tipo: 'box', tdpMax: 89, alturaMm: 62, sockets: ['S-478', 'S-775'], fans: 1 },
     { id: 'cl_torre_120', rotulo: 'Air cooler torre 120 mm (≈180 W)', tipo: 'torre', tdpMax: 180, alturaMm: 155, sockets: TODOS_SOCKETS, fans: 1 },
     { id: 'cl_torre_dupla', rotulo: 'Air cooler torre dupla (≈250 W)', tipo: 'torre2', tdpMax: 250, alturaMm: 158, sockets: TODOS_SOCKETS, fans: 2 },
     { id: 'cl_aio_240', rotulo: 'Water cooler AIO 240 mm (≈250 W)', tipo: 'aio', tdpMax: 250, alturaMm: 52, sockets: TODOS_SOCKETS, fans: 2, radiadorMm: 240 },
@@ -132,7 +136,7 @@
   // ───────────────────────── MEMÓRIA (DIMM: DDR4 e DDR5 têm o chanfro em posições diferentes — não encaixam um no outro) ─────────────────────────
   const RAM = mapa([
     { id: 'ddr4_8_3200', rotulo: 'DDR4 8 GB 3200 MT/s CL16', tipo: 'DDR4', gb: 8, mts: 3200, cl: 16, w: 3 },
-    { id: 'ddr3_4_1333', rotulo: 'DDR3 4 GB 1333 MT/s CL9 (a das fotos)', tipo: 'DDR3', gb: 4, mts: 1333, cl: 9, w: 3 },   // [263ª]
+    { id: 'ddr3_4_1333', rotulo: 'DDR3 4 GB 1333 MT/s CL9', tipo: 'DDR3', gb: 4, mts: 1333, cl: 9, w: 3 },   // [263ª]
     /* [281ª] "Memórias antes da tecnologia DDR (também DDR, DDR2, DDR3 devem estar presentes)": SDRAM (168 pinos, 3,3 V, PC100/PC133), DDR
        (184 pinos, 2,5 V, PC3200), DDR2 (240 pinos, 1,8 V, PC2-6400), DDR3 (240 pinos, 1,5 V, PC3-12800) — cada geração com o entalhe próprio */
     /* [297ª] "e antes desta tecnologia": SIMM de 30 pinos (8 bits, 5 V, ~1989) e de 72 pinos (32 bits, FPM/EDO, 5 V, ~1994) — só ficam
@@ -153,6 +157,10 @@
     { id: 'ddr4_16_3600', rotulo: 'DDR4 16 GB 3600 MT/s CL18 (RGB)', tipo: 'DDR4', gb: 16, mts: 3600, cl: 18, w: 4, rgb: true },
     { id: 'ddr5_8_4800', rotulo: 'DDR5 8 GB 4800 MT/s CL40', tipo: 'DDR5', gb: 8, mts: 4800, cl: 40, w: 4 },
     { id: 'ddr5_16_5600', rotulo: 'DDR5 16 GB 5600 MT/s CL36', tipo: 'DDR5', gb: 16, mts: 5600, cl: 36, w: 5 },
+    /* [378ª] SO-DIMM: o pente curto (69,6 × 30 mm) dos notebooks e mini PCs; não entra no slot dos pentes de 13 cm, nem o contrário */
+    { id: 'ddr5s_8_5600', rotulo: 'DDR5 SO-DIMM 8 GB 5600 MT/s CL46 (pente curto, notebook e mini PC)', tipo: 'DDR5', gb: 8, mts: 5600, cl: 46, w: 2, forma: 'sodimm', lados: 1 },
+    { id: 'ddr5s_16_5600', rotulo: 'DDR5 SO-DIMM 16 GB 5600 MT/s CL46 (pente curto, notebook e mini PC)', tipo: 'DDR5', gb: 16, mts: 5600, cl: 46, w: 3, forma: 'sodimm', lados: 1 },
+    { id: 'ddr5s_32_5600', rotulo: 'DDR5 SO-DIMM 32 GB 5600 MT/s CL46 (pente curto, notebook e mini PC)', tipo: 'DDR5', gb: 32, mts: 5600, cl: 46, w: 4, forma: 'sodimm', lados: 2 },
     { id: 'ddr5_16_6000', rotulo: 'DDR5 16 GB 6000 MT/s CL30 (RGB)', tipo: 'DDR5', gb: 16, mts: 6000, cl: 30, w: 5, rgb: true },
     { id: 'ddr5_32_6400', rotulo: 'DDR5 32 GB 6400 MT/s CL32', tipo: 'DDR5', gb: 32, mts: 6400, cl: 32, w: 6 },
     // [192ª] marcas reais (medidas dos fabricantes; ver claude/pesquisa-objetos-detalhados.md, seção 7): estilo = desenho do dissipador
@@ -193,8 +201,11 @@
 
   // ───────────────────────── FONTES (ATX 3.x: 24p, EPS 4+4, PCIe 6+2, 12V-2x6 até 600 W, SATA) ─────────────────────────
   const PSUS = mapa([
-    { id: 'psu_230_atx', rotulo: 'Fonte ATX 230 W reais genérica (não modular, sem selo — a das fotos)', watts: 230, selo: '—', ef: 0.7, atx: '2.x', modular: 'nao', eps: 1, pcie8: 0, h12v2x6: false, sata: 2 },   // [167ª]
-    { id: 'psu_350_generica', rotulo: 'Fonte ATX 350 W genérica KP-526 (chave I/O e seletor 110/220 V — a das fotos)', watts: 350, selo: '—', ef: 0.72, atx: '2.x', modular: 'nao', eps: 1, pcie8: 0, h12v2x6: false, sata: 3, seletor: true, cor: 0x9ea3a8, marca: 'FONTE PARA PC', linha: 'KP-526', fanTraseira: true, etiquetaBranca: true },   // [263ª]
+    { id: 'psu_230_atx', rotulo: 'Fonte ATX 230 W reais genérica (não modular, sem selo)', watts: 230, selo: '—', ef: 0.7, atx: '2.x', modular: 'nao', eps: 1, pcie8: 0, h12v2x6: false, sata: 2 },   // [167ª]
+    { id: 'psu_350_generica', rotulo: 'Fonte ATX 350 W genérica KP-526 (chave I/O e seletor 110/220 V)', watts: 350, selo: '—', ef: 0.72, atx: '2.x', modular: 'nao', eps: 1, pcie8: 0, h12v2x6: false, sata: 3, seletor: true, cor: 0x9ea3a8, marca: 'FONTE PARA PC', linha: 'KP-526', fanTraseira: true, etiquetaBranca: true },   // [263ª]
+    /* [378ª] o adaptador de mesa do mini PC (o "tijolo" no meio do cabo) */
+    { id: 'psu_ext_65', rotulo: 'Fonte externa 65 W (20 V, 3,25 A, plugue retangular, mini PC)', watts: 65, selo: 'VI', ef: 0.88, atx: '—', modular: 'nao', eps: 0, pcie8: 0, h12v2x6: false, sata: 1, externa: true },
+    { id: 'psu_ext_90', rotulo: 'Fonte externa 90 W (20 V, 4,5 A, plugue retangular, mini PC)', watts: 90, selo: 'VI', ef: 0.89, atx: '—', modular: 'nao', eps: 0, pcie8: 0, h12v2x6: false, sata: 1, externa: true },
     { id: 'psu_450_white', rotulo: 'Fonte 450 W 80 Plus White (não modular)', watts: 450, selo: 'White', ef: 0.80, atx: '2.x', modular: 'nao', eps: 1, pcie8: 1, h12v2x6: false, sata: 4 },
     { id: 'psu_550_bronze', rotulo: 'Fonte 550 W 80 Plus Bronze', watts: 550, selo: 'Bronze', ef: 0.85, atx: '3.0', modular: 'nao', eps: 1, pcie8: 2, h12v2x6: false, sata: 5 },
     { id: 'psu_650_bronze', rotulo: 'Fonte 650 W 80 Plus Bronze (semimodular)', watts: 650, selo: 'Bronze', ef: 0.85, atx: '3.1', modular: 'semi', eps: 2, pcie8: 2, h12v2x6: true, sata: 6 },
@@ -251,14 +262,14 @@
     { id: 'nic_2x10g', rotulo: 'Placa de rede 2 × 10 GbE RJ45 (PCIe 3.0 x4, perfil baixo)', classe: 'rede', marcaTexto: 'DX-210', lan: '10G', mbps: 10000, porta: 'rj45', portas: 2, pcieX: 4, perfilBaixo: true, dissipador: true, comprimentoMm: 140, alturaMm: 68, w: 11 },
     { id: 'nic_sfp_25g', rotulo: 'Placa de rede 2 × SFP28 25 GbE (fibra, PCIe 3.0 x8)', classe: 'rede', marcaTexto: 'FX-25', lan: '25G', mbps: 25000, porta: 'sfp', portas: 2, pcieX: 8, perfilBaixo: true, dissipador: true, comprimentoMm: 145, alturaMm: 68, w: 12 },
     { id: 'nic_wifi6', rotulo: 'Elo Brisa W6 — Wi-Fi 6 AX3000 + Bluetooth (PCIe x1)', classe: 'wifi', marcaTexto: 'Elo', lan: 'Wi-Fi 6', mbps: 2402, porta: null, wifi: true, pcieX: 1, comprimentoMm: 100, alturaMm: 68, w: 4 },
-    { id: 'nic_wifi_n150', rotulo: 'Placa Wi-Fi N 150 Mbps com antena (PCIe x1 — a das fotos)', classe: 'wifi', marcaTexto: 'WIRELESS N', lan: 'Wi-Fi 4', mbps: 150, porta: null, wifi: true, antenas: 1 /* [273ª] uma antena só (as fotos) */, pcieX: 1, comprimentoMm: 120, alturaMm: 60, w: 3 },   // [263ª]
+    { id: 'nic_wifi_n150', rotulo: 'Placa Wi-Fi N 150 Mbps com antena (PCIe x1)', classe: 'wifi', marcaTexto: 'WIRELESS N', lan: 'Wi-Fi 4', mbps: 150, porta: null, wifi: true, antenas: 1 /* [273ª] uma antena só (as fotos) */, pcieX: 1, comprimentoMm: 120, alturaMm: 60, w: 3 },   // [263ª]
     { id: 'som_51_lp', rotulo: 'Placa de som 5.1 Sonora FX (PCIe x1, perfil baixo; 121 × 117 mm)', classe: 'som', marcaTexto: 'SONORA', lan: null, mbps: 0, porta: null, pcieX: 1, perfilBaixo: true, comprimentoMm: 121, alturaMm: 68, pcb: 0x111111, w: 3 },
     { id: 'cap_4k60', rotulo: 'Placa de captura 4K60 HDMI entrada/saída (PCIe x4)', classe: 'captura', marcaTexto: 'CAPTURA 4K60', lan: null, mbps: 0, porta: null, pcieX: 4, comprimentoMm: 165, alturaMm: 110, pcb: 0x111111, w: 7 },
   ]);
   /* [273ª] UNIDADES ÓPTICAS (baia de 5,25") — "deve ser possível retirar e colocar o driver de CD/DVD; deve ser funcional e poder ser aberto,
      tendo os detalhes na parte de dentro". Gaveta (tray) motorizada, SATA, 146 × 41,5 × 170 mm (padrão de mercado para drives de 5,25"). */
   const OPTICOS = mapa([
-    { id: 'dvd_rw_sata', rotulo: 'Gravador de DVD±RW SATA (gaveta, 24×) — o das fotos', tipo: 'dvd', marcaTexto: 'DVD RW', leGrava: 'DVD±RW / CD-RW', corBezel: 0x0b0c0f, w: 5, pico: 25 },
+    { id: 'dvd_rw_sata', rotulo: 'Gravador de DVD±RW SATA (gaveta, 24×)', tipo: 'dvd', marcaTexto: 'DVD RW', leGrava: 'DVD±RW / CD-RW', corBezel: 0x0b0c0f, w: 5, pico: 25 },
     { id: 'dvd_rom_sata', rotulo: 'Leitor de DVD-ROM SATA (gaveta, 16×)', tipo: 'dvd', marcaTexto: 'DVD-ROM', leGrava: 'DVD / CD (só leitura)', corBezel: 0x1a1b1e, w: 4, pico: 20 },
     { id: 'bd_re_sata', rotulo: 'Gravador de Blu-ray BD-RE SATA (gaveta)', tipo: 'bd', marcaTexto: 'BD-RE', leGrava: 'BD / DVD / CD', corBezel: 0x0b0c0f, w: 6, pico: 27 },
     { id: 'dvd_rw_prata', rotulo: 'Gravador de DVD±RW SATA prata (gabinete prata)', tipo: 'dvd', marcaTexto: 'DVD RW', leGrava: 'DVD±RW / CD-RW', corBezel: 0xc9cdd2, w: 5, pico: 25 },
@@ -267,7 +278,7 @@
 
   // ───────────────────────── MONITORES ─────────────────────────
   const MONITORES = mapa([
-    { id: 'mon_19_dvi', rotulo: 'Monitor 19" 1280 × 1024 75 Hz (VGA + DVI) — [281ª]', pol: 19, res: [1280, 1024], hz: 75, portas: ['vga', 'dvi'], w: 22, standby: 0.5 },
+    { id: 'mon_19_dvi', rotulo: 'Monitor 19" 1280 × 1024 75 Hz (VGA + DVI)', pol: 19, res: [1280, 1024], hz: 75, portas: ['vga', 'dvi'], w: 22, standby: 0.5 },
     { id: 'mon_215_fhd', rotulo: 'Monitor 21,5" Full HD 75 Hz (HDMI + VGA)', pol: 21.5, res: [1920, 1080], hz: 75, portas: ['hdmi', 'vga'], w: 18, standby: 0.3 },
     { id: 'mon_238_fhd', rotulo: 'Monitor 23,8" Full HD 100 Hz IPS (HDMI + DP)', pol: 23.8, res: [1920, 1080], hz: 100, portas: ['hdmi', 'dp'], w: 20, standby: 0.3 },
     { id: 'mon_27_qhd', rotulo: 'Monitor 27" QHD 180 Hz (2× HDMI + DP)', pol: 27, res: [2560, 1440], hz: 180, portas: ['hdmi', 'hdmi', 'dp'], w: 30, standby: 0.4 },
@@ -298,8 +309,8 @@
     pc_laboratorio: F({ gabinete: 'gab_lab_galvanizado', placaMae: 'mb_vetusta_g41_ddr2', cpu: 'cpu_duplo_e7500', cooler: 'cl_box_legado', ram: ['ddr2_2_800', 'ddr2_2_800'], gpu: 'gpu_vx84_passiva', psu: 'psu_350_generica', m2: [], sata: [null, 'hdd_1t_7200'], nic: [], espelho: 'espelho_io', optico: ['dvd_rw_sata', null] }),   // [296ª] o PC das fotos (minitorre galvanizada)
     pc_laboratorio_atx: F({ gabinete: 'gab_lab_atx_preto', placaMae: 'mb_pontual_ph55', cpu: 'cpu_v5_650', cooler: 'cl_box_ic', ram: ['ddr3_4_1333', 'ddr3_4_1333', null, null], gpu: null, psu: 'psu_350_generica', m2: [], sata: ['hdd_1t_7200', null], nic: [], espelho: 'espelho_io', optico: ['dvd_rw_sata', null] }),   // [350ª] o PC das fotos da pasta pc (torre ATX preta)
     pc_antigo: F({ gabinete: 'gab_casa_prata_dvd', placaMae: 'mb_vetusta_g41_ddr2', cpu: 'cpu_duplo_e7500', cooler: 'cl_box_legado', ram: ['ddr2_2_800', 'ddr2_2_800'], gpu: 'gpu_vx96_dvi', psu: 'psu_350_generica', m2: [], sata: ['hdd_1t_7200'], nic: [], espelho: 'espelho_io' }),
-    /* [357ª] mini PC: placa compacta (ITX), processador com vídeo integrado, 1 pente SO-DIMM, SSD M.2; a "fonte" representa o adaptador externo de 65 W */
-    pc_mini: F({ gabinete: 'gab_tiny_orvento', placaMae: 'mb_ob3i', cpu: 'cpu_z5_860g', cooler: 'cl_blower_tiny', ram: ['ddr5_16_5600', null], gpu: null, psu: 'psu_450_white', m2: ['nvme_g3_500'], sata: [], nic: [], espelho: null, optico: [] }),
+    /* [357ª] mini PC: placa dele, processador com vídeo integrado, 1 pente SO-DIMM, SSD M.2 e a fonte externa de 65 W ([378ª] peças do tamanho certo) */
+    pc_mini: F({ gabinete: 'gab_tiny_orvento', placaMae: 'mb_tiny_ob3', cpu: 'cpu_z5_860t', cooler: 'cl_blower_tiny', ram: ['ddr5s_16_5600', null], gpu: null, psu: 'psu_ext_65', m2: ['nvme_g3_500'], sata: [], nic: [], espelho: null, optico: [] }),
     vazio: F({ gabinete: 'gab_mid_atx', placaMae: null, cpu: null, cooler: null, ram: [], gpu: null, psu: null, m2: [], sata: [], nic: [], espelho: null, optico: [] }),
   });
 
@@ -307,9 +318,20 @@
   const lista = (fam) => Object.values(CATALOGOS[fam] || {});
   const cabeFormato = (gab, formato) => !!(gab && gab.formatos.indexOf(formato) >= 0);
 
+  /** [378ª] mini PC guardado com peças de computador de mesa (a placa Mini-ITX, os pentes de 13 cm e a fonte de 450 W que ele tinha até a 377ª):
+   *  passa para as equivalentes dele, com a mesma capacidade. Peça que ele já tinha tirado continua fora. */
+  function soMini(b) {
+    if (b.placaMae && !(get('placaMae', b.placaMae) || {}).mini) b.placaMae = 'mb_tiny_ob3';
+    if (b.cooler && !(get('cooler', b.cooler) || {}).mini) b.cooler = 'cl_blower_tiny';
+    if (Array.isArray(b.ram)) b.ram = b.ram.map((k) => { const r = get('ram', k); return !r ? null : r.forma === 'sodimm' ? k : r.gb <= 8 ? 'ddr5s_8_5600' : r.gb <= 16 ? 'ddr5s_16_5600' : 'ddr5s_32_5600'; });
+    if (b.psu && !(get('psu', b.psu) || {}).externa) b.psu = ((get('cpu', b.cpu) || {}).tdp || 0) > 35 ? 'psu_ext_90' : 'psu_ext_65';
+    b.gpu = null; b.nic = []; b.optico = []; b.espelho = null;
+  }
+
   /** Normaliza o objeto de peças (aceita dados antigos/parciais). Arrays de tamanho fixo pelos slots da placa-mãe. */
   function normalizar(p) {
     const base = Object.assign({}, PRESETS.vazio, p || {});
+    if ((get('gabinete', base.gabinete) || {}).tiny) soMini(base);
     const mb = get('placaMae', base.placaMae);
     const out = { gabinete: get('gabinete', base.gabinete) ? base.gabinete : 'gab_mid_atx', placaMae: mb ? base.placaMae : null, cpu: get('cpu', base.cpu) ? base.cpu : null, cooler: get('cooler', base.cooler) ? base.cooler : null, gpu: get('gpu', base.gpu) ? base.gpu : null, psu: get('psu', base.psu) ? base.psu : null };
     const nRam = mb ? mb.slotsRam : 4, nM2 = mb ? mb.m2 : 2, gab = get('gabinete', out.gabinete), nSata = gab ? gab.baias25 + gab.baias35 : 2;
@@ -325,7 +347,7 @@
     out.semEspelho = !!(base.semEspelho && !get('espelho', base.espelho));
     /* [280ª] "o espelho deve ser um objeto à parte [...] Tirando a placa mãe, ele deve permanecer": o espelho é preso na TRASEIRA DO GABINETE,
        não na placa — sem placa-mãe ele continua no lugar (só sai se o usuário tirá-lo, deixando a abertura) */
-    out.espelho = get('espelho', base.espelho) ? base.espelho : (mb && mb.ioIntegrado && !out.semEspelho ? 'espelho_io' : null);
+    out.espelho = gab && gab.tiny ? null : get('espelho', base.espelho) ? base.espelho : (mb && mb.ioIntegrado && !out.semEspelho ? 'espelho_io' : null);   /* [378ª] no mini PC a traseira é a própria carcaça */
     /* [273ª] unidades ópticas nas baias de 5,25" — dados antigos (sem 'optico'): gabinete com gaveta de DVD (gab.dvd) vem com o gravador na 1ª baia */
     const opt0 = p && p.optico !== undefined ? p.optico : (gab && gab.dvd ? [gab.corChassi != null || gab.estilo === 'brilho' ? 'dvd_rw_sata' : 'dvd_rw_prata'] : []);
     out.optico = fixa(opt0, gab ? (gab.baias525 || 0) : 0, 'optico');
@@ -335,7 +357,8 @@
   /** Consumo estimado (W na tomada) — CPU (TDP), GPU (TGP), placa-mãe ~35 W, RAM, drives, fans ~2 W cada; dividido pela eficiência da fonte. ocioso=true → ~30 %. */
   function consumo(pecas, ocioso) {
     const p = normalizar(pecas), cpu = get('cpu', p.cpu), gpu = get('gpu', p.gpu), psu = get('psu', p.psu), cl = get('cooler', p.cooler), gab = get('gabinete', p.gabinete);
-    let dc = (p.placaMae ? 35 : 0) + (cpu ? cpu.tdp : 0) + (gpu ? gpu.tgp : 0);
+    const wPl = p.placaMae ? (get('placaMae', p.placaMae) || {}).w || 35 : 0, folga = gab && gab.tiny ? 8 : 30;   /* [378ª] a placa do mini PC gasta uns 10 W */
+    let dc = wPl + (cpu ? cpu.tdp : 0) + (gpu ? gpu.tgp : 0);
     p.ram.forEach((k) => { if (k) dc += get('ram', k).w; });
     p.m2.concat(p.sata).forEach((k) => { if (k) dc += get('armaz', k).w; });
     (p.nic || []).forEach((k) => { if (k) dc += get('nic', k).w; });
@@ -343,7 +366,7 @@
     dc += ((cl ? cl.fans : 0) + (gab ? gab.fansFrente + (gab.fanTraseira ? 1 : 0) : 0)) * 2;
     if (ocioso) dc *= 0.3;
     const ef = psu ? psu.ef : 0.85;
-    return { dc: Math.round(dc), ac: Math.round(dc / ef), picoDc: Math.round((p.placaMae ? 35 : 0) + (cpu ? (cpu.pico || cpu.tdp) : 0) + (gpu ? gpu.tgp * 1.15 : 0) + 30) };
+    return { dc: Math.round(dc), ac: Math.round(dc / ef), picoDc: Math.round(wPl + (cpu ? (cpu.pico || cpu.tdp) : 0) + (gpu ? gpu.tgp * 1.15 : 0) + folga) };
   }
 
   /** Validação completa. Devolve { erros:[], avisos:[], ok } — erros impedem o boot (ou o encaixe); avisos só informam. */
@@ -367,7 +390,7 @@
     if (rams.length === 1) avisos.push('Um pente só: memória em canal simples (dual channel precisa de 2).');
     if (!psu) erros.push('Sem fonte de alimentação.');
     const c = consumo(p);
-    if (psu && c.picoDc > psu.watts) erros.push(`Fonte de ${psu.watts} W insuficiente (pico estimado de ${c.picoDc} W): desliga sob carga.`);
+    if (psu && c.picoDc > psu.watts) erros.push(`Fonte ${psu.externa ? 'externa ' : ''}de ${psu.watts} W insuficiente (pico estimado de ${c.picoDc} W): desliga sob carga.`);
     if (psu && gpu && gpu.psuMin > psu.watts) avisos.push(`O fabricante da ${gpu.rotulo} recomenda fonte de ${gpu.psuMin} W.`);
     if (gpu && gab && gpu.comprimentoMm > gab.gpuMaxMm) erros.push(`Placa de vídeo de ${gpu.comprimentoMm} mm não cabe (máx. ${gab.gpuMaxMm} mm).`);
     if (gpu && psu) {
@@ -377,7 +400,7 @@
     if (!gpu && cpu && !cpu.igpu) avisos.push('CPU sem vídeo integrado e sem placa de vídeo: não há saída de imagem.');
     const nSata = p.sata.filter(Boolean).length, nOpt = (p.optico || []).filter(Boolean).length; if (psu && nSata + nOpt > psu.sata) erros.push('Conectores SATA da fonte insuficientes.');   /* [273ª] o drive óptico também usa um SATA de energia */
     if (!p.m2.some(Boolean) && !nSata) avisos.push('Sem disco: liga e dá vídeo, mas não há sistema operacional para carregar.');
-    if (mb && !p.espelho) avisos.push('Sem o espelho do I/O traseiro: entra poeira e as portas ficam sem apoio.');
+    if (mb && !p.espelho && !(gab && gab.tiny)) avisos.push('Sem o espelho do I/O traseiro: entra poeira e as portas ficam sem apoio.');
     return { erros, avisos, ok: !erros.length, consumo: c };
   }
 
@@ -387,12 +410,19 @@
     if (!it) return 'Peça desconhecida.';
     const mb = get('placaMae', p.placaMae), gab = get('gabinete', p.gabinete);
     if (familia === 'placaMae') return cabeFormato(gab, it.formato) ? null : `Placa ${it.formato} não cabe neste gabinete.`;
-    if (familia === 'psu') return null;
+    /* [378ª] peças só do mini PC (fonte externa, carcaça, cooler baixo, pente curto) e o contrário */
+    const tiny = !!(gab && gab.tiny);
+    if (familia === 'psu') return !!it.externa === tiny ? null : tiny ? 'O mini PC usa fonte externa: não há lugar para uma fonte dentro dele.' : 'Fonte externa é só para o mini PC (plugue retangular na entrada DC).';
+    if (familia === 'gabinete' && !!it.tiny !== tiny) return tiny ? 'As peças do mini PC só cabem na carcaça dele.' : 'A carcaça do mini PC não recebe peças de computador de mesa.';
+    if (tiny && (familia === 'gpu' || familia === 'nic')) return 'A placa do mini PC não tem slot PCIe.';
+    if (tiny && familia === 'espelho') return 'No mini PC a traseira é a própria carcaça: não há espelho.';
+    if (tiny && familia === 'sata' && it.tipo === 'hdd35') return 'A baia do mini PC é de 2,5": um HD de 3,5" não cabe.';
     if (familia === 'gabinete') return !mb || cabeFormato(it, mb.formato) ? null : `A placa-mãe ${mb.formato} não cabe neste gabinete.`;
     if (familia === 'optico') return gab && (gab.baias525 || 0) > 0 ? null : 'Este gabinete não tem baia de 5,25" para unidade óptica.';   /* [273ª] */
     if (!mb && familia !== 'sata') return 'Instale a placa-mãe primeiro.';
     if (familia === 'cpu') return it.socket === mb.socket ? null : `Socket ${it.socket} ≠ ${mb.socket}.`;
-    if (familia === 'cooler') { if (!p.cpu) return 'Instale o processador antes do cooler.'; return it.sockets.indexOf(mb.socket) >= 0 ? null : `Sem suporte ao socket ${mb.socket}.`; }
+    if (familia === 'cooler') { if (!p.cpu) return 'Instale o processador antes do cooler.'; if (!!it.mini !== !!mb.mini) return mb.mini ? 'No mini PC só cabe o cooler baixo dele (altura livre de 2,5 cm).' : 'Este cooler é do mini PC: as aletas dele encostam na grade da carcaça.'; return it.sockets.indexOf(mb.socket) >= 0 ? null : `Sem suporte ao socket ${mb.socket}.`; }
+    if (familia === 'ram' && (it.forma === 'sodimm') !== !!mb.mini) return mb.mini ? 'Slot SO-DIMM: só entra o pente curto (7 cm), de notebook.' : 'O pente SO-DIMM (7 cm) é de notebook e mini PC: não entra no slot de 13 cm.';
     if (familia === 'ram') return it.tipo === mb.ram ? null : `Slot ${mb.ram}: pente ${it.tipo} não encaixa (chanfro diferente).`;
     if (familia === 'gpu') return gab && it.comprimentoMm > gab.gpuMaxMm ? `Não cabe: ${it.comprimentoMm} mm > ${gab.gpuMaxMm} mm.` : null;
     if (familia === 'm2') return it.tipo === 'nvme' ? null : 'Só SSD NVMe M.2 vai no slot M.2.';

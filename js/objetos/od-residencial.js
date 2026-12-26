@@ -123,7 +123,7 @@
     P.caixa(6.4, 3.2, 8.8, 0, H + 1.6 + 0.3, 0, conc); P.caixa(6.8, 0.2, 9.2, 0, H + 3.4, 0, escuro); P.caixa(0.05, 2.1, 1.0, -3.23, H + 1.35, -2.0, K.pintado(0x7f1d1d)); P.caixa(0.02, 0.18, 0.6, -3.26, H + 2.6, -2.0, K.emissor(0x16a34a, 1.2));
     [-1.6, 1.6].forEach((x) => P.cil(1.2, 1.2, 1.8, x, H + 4.4, 1.5, K.pintado(0x60a5fa), { seg: 20 }));
     const deck = K.madeira(0x8b5a2b); P.caixa(W - 9, 0.06, D / 2 - 3, 0, H + 0.33, D / 4 + 2.5, deck);
-    const pgx = W / 2 - 6; for (let i = 0; i < 4; i++) P.caixa(0.15, 2.6, 0.15, pgx + (i % 2 ? 3 : -3), H + 1.6, D / 4 + (i < 2 ? -2 : 2.5), deck); for (let i = 0; i < 10; i++) P.caixa(6.4, 0.1, 0.12, pgx, H + 2.95, D / 4 - 2 + i * 0.5, deck);
+    const pgx = W / 2 - 6; for (let i = 0; i < 4; i++) P.caixa(0.15, 2.6, 0.15, pgx + (i % 2 ? 3 : -3), H + 1.6, D / 4 + (i < 2 ? -2 : 2.5), deck); [-3, 3].forEach((dx) => P.caixa(0.15, 0.14, 4.9, pgx + dx, H + 2.84, D / 4 + 0.25, deck));   /* [378ª] vigas do pergolado: as ripas do meio não tinham apoio */ for (let i = 0; i < 10; i++) P.caixa(6.4, 0.1, 0.12, pgx, H + 2.95, D / 4 - 2 + i * 0.5, deck);
     for (let i = 0; i < 3; i++) { P.caixa(1.8, 0.45, 0.5, -W / 2 + 4 + i * 3, H + 0.55, D / 2 - 1.2, deck); P.caixa(1.2, 0.6, 0.6, -W / 2 + 2, H + 0.6, -D / 2 + 2 + i * 3, conc); P.esfera(0.6, -W / 2 + 2, H + 1.2, -D / 2 + 2 + i * 3, K.planta(0x2f7d32), { seg: 10, segV: 7 }); }
     /* ESGOTO (tampas): caixa de gordura e caixa de inspeção nos fundos; PV na rua */
     [[-W / 2 - 0.9, -D / 2 + 4, 'CG'], [-W / 2 - 0.9, -D / 2 + 6, 'CI'], [-W / 2 - 0.9, 0, 'CI']].forEach(([x, z]) => { P.caixa(0.7, 0.06, 0.7, x, 0.03, z, K.pintado(0x52525b)); P.caixa(0.6, 0.02, 0.6, x, 0.065, z, K.metal(0x3f3f46, 0.6)); });
@@ -242,7 +242,7 @@
     /* separação portaria × garagem (porta para a garagem em x = −4,25) */
     [[-W / 2 + 0.25, -3], [3, W / 2 - 0.25]].forEach(([a, b]) => KIT.parede(Pb, [a, -1.25, b, -1.25], y, hW, 0.15, X.parede, a < 0 ? [{ c: -4.25, w: 1.0 }] : [], 2.15));
     /* PORTARIA: balcão, porteiro-robô, caixas de correio, sofás, plantas */
-    const xr = -6, zr = D / 2 - 4.2; { const L = KIT.local(Pd, T, xr, y, zr, 0); L.caixa(3.4, 1.1, 0.7, 0, 0.55, 0, M.pint(0xe7e5e4)); L.caixa(3.6, 0.05, 0.85, 0, 1.12, 0, M.granito); L.caixa(0.5, 0.32, 0.03, -0.6, 1.32, -0.15, M.tela); L.caixa(0.5, 0.32, 0.03, 0.6, 1.32, -0.15, M.tela); L.caixa(1.6, 0.4, 0.04, 0, 1.6, -1.6, K.textura('residencialPredio_port', (gg, w, h) => { gg.fillStyle = '#111827'; gg.fillRect(0, 0, w, h); gg.fillStyle = '#e7d7b5'; gg.font = 'bold 34px Georgia,serif'; gg.textAlign = 'center'; gg.textBaseline = 'middle'; gg.fillText('PORTARIA', w / 2, h / 2); }, 256, 64)); }
+    const xr = -6, zr = D / 2 - 4.2; { const L = KIT.local(Pd, T, xr, y, zr, 0); L.caixa(3.4, 1.1, 0.7, 0, 0.55, 0, M.pint(0xe7e5e4)); L.caixa(3.6, 0.05, 0.85, 0, 1.12, 0, M.granito); L.caixa(0.5, 0.32, 0.03, -0.6, 1.32, -0.15, M.tela); L.caixa(0.5, 0.32, 0.03, 0.6, 1.32, -0.15, M.tela); [-0.7, 0.7].forEach((dx) => L.cil(0.025, 0.025, 1.78, dx, 0.89, -1.63, M.inox)); L.caixa(1.6, 0.4, 0.04, 0, 1.6, -1.6, K.textura('residencialPredio_port', (gg, w, h) => { gg.fillStyle = '#111827'; gg.fillRect(0, 0, w, h); gg.fillStyle = '#e7d7b5'; gg.font = 'bold 34px Georgia,serif'; gg.textAlign = 'center'; gg.textBaseline = 'middle'; gg.fillText('PORTARIA', w / 2, h / 2); }, 256, 64)); }
     for (let i = 0; i < 4; i++) for (let j = 0; j < 6; j++) Pd.caixa(0.03, 0.22, 0.32, -W / 2 + 0.3, y + 0.9 + i * 0.26, -0.2 + j * 0.36 + 3.0, K.metal(j % 2 ? 0xa8a29e : 0xb8b4ab, 0.4));
     [-1, 1].forEach((s) => { KIT.sofa(KIT.local(Pd, T, -1.5 + s * 1.3, y, D / 2 - 7.5 + s * 1.2, s > 0 ? Math.PI : 0), M, 2.0, 0x334155); }); KIT.mesa(KIT.local(Pd, T, -1.5, y, D / 2 - 7.5, 0), M, 1.0, 0.6, 0.4, M.vidro, M.inox);
     [[-W / 2 + 1, D / 2 - 1], [3.5, D / 2 - 1], [-W / 2 + 1, 1.8]].forEach(([x, z]) => KIT.planta(KIT.local(Pd, T, x, y, z, 0), M, 1.3));
@@ -291,7 +291,7 @@
     KIT.paineisAndar(R, A, k, circAndar(k), -5.42, y + 1.45, -0.62, 0, 0.62, Math.PI / 2, k + 'º ANDAR');
     Pd.cil(0.025, 0.025, PE - 1.9, -5.36, y + 1.9 + (PE - 1.9) / 2, 0.95, K.pintado(0x52525b), { seg: 6 });
     KIT.rackEl(R, A, { x: 5.12, y, z: 0.32, yaw: -Math.PI / 2, k, circ: 'Rack de telecom', hTeto: FORRO });
-    KIT.shaft(Pb, K, SHAFT.x0, SHAFT.x1, -1.18, -0.5, y, PE, 'x-'); KIT.leito(Pd, K, [[5.12, -0.84], [5.12, 0.32]], y + 2.45);
+    KIT.shaft(Pb, K, SHAFT.x0, SHAFT.x1, -1.18, -0.5, y, PE, 'x-'); KIT.leito(Pd, K, [[5.12, -0.84], [5.12, 0.32]], y + 2.45, y + FORRO);
     void T; void detG;
   }
   function salasTerreo(R, A, y, Pb, Pd, detG, K, LZ, parede) {
@@ -302,7 +302,7 @@
     [[3, 6, 0x64748b], [6, 9, 0x9ca3af]].forEach(([a, b, c]) => { Pb.caixa(b - a - 0.15, 0.01, 2.8, (a + b) / 2, y + 0.02, -2.72, K.pintado(c)); LZ.P('Salas técnicas').caixa(1.2, 0.05, 0.3, (a + b) / 2, y + FORRO - 0.05, -2.72, K.emissor(0xf8fafc, 1.4)); });
     KIT.paineisAndar(R, A, 0, circAndar(0), 8.9, y + 1.45, -3.55, 0, 0.62, -Math.PI / 2, 'TÉRREO'); KIT.qgbt(R, A, 7.1, y + 1.45, -1.35, Math.PI);
     KIT.rackEl(R, A, { x: 3.9, y, z: -2.75, yaw: Math.PI, k: 0, circ: 'Rack de telecom', hTeto: FORRO });
-    KIT.shaft(Pb, K, SHAFT.x0, SHAFT.x1, -1.95, -1.36, y, PE, 'z-'); KIT.leito(Pd, K, [[5.12, -1.65], [3.9, -1.65], [3.9, -2.75]], y + 2.45);
+    KIT.shaft(Pb, K, SHAFT.x0, SHAFT.x1, -1.95, -1.36, y, PE, 'z-'); KIT.leito(Pd, K, [[5.12, -1.65], [3.9, -1.65], [3.9, -2.75]], y + 2.45, y + FORRO);
     Pd.caixa(0.6, 0.5, 0.25, 3.6, y + 1.6, -1.45, K.pintado(0x334155)); Pd.caixa(0.5, 0.12, 0.02, 3.6, y + 1.7, -1.32, KIT.placaSala(K, 'DG — OPERADORA', '#0f172a'));   /* distribuidor geral da operadora (entrada da fibra) */
     /* splits da portaria e da central de monitoramento */
     const c = plano(R.cf).cftv; KIT.splitEl(R, A, detG, 0, y + 2.3, 1.25 + 0.08, 0, 'Split portaria'); KIT.splitEl(R, A, detG, c.x1 - 0.06, y + 2.3, c.z0 + 0.8, -Math.PI / 2, 'Split central');

@@ -63,7 +63,7 @@
         r.ip = '192.168.1.' + n;
         if (window.InfraTipos && this.def(o)) InfraTipos.paraTodos(o.id, (x) => { x.rede = Object.assign({}, x.rede || {}, { ip: r.ip }); });
       }
-      if (!r.hostname) r.hostname = String(o.nome || d.rotulo || o.tipo).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toUpperCase().slice(0, 15) || 'DISP';
+      if (!r.hostname) r.hostname = String(o.nome || d.rotulo || o.tipo).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toUpperCase().slice(0, 15).replace(/-+$/, '') || 'DISP';
       r.mac = r.mac || ['3C', (h >>> 24 & 255), (h >>> 16 & 255), (h >>> 8 & 255), (h & 255), ((h * 13) & 255)].map((x, i) => (i ? x.toString(16).padStart(2, '0') : x)).join(':').toUpperCase();
       return r;
     },
@@ -96,7 +96,7 @@
     },
     _pelaTomada(map, o) {
       const I = idx(map), c = I.ac.get(o.id);   /* [213ª] índice */
-      if (c) { const t = I.porId.get(c.a.obj === o.id ? c.b.obj : c.a.obj); if (!t) return { ok: false, motivo: 'Cabo de força solto.' }; return tomadaOk(map, t.id) ? { ok: true, fonte: 'tomada', tomadaId: t.id } : { ok: false, motivo: 'A tomada está sem energia (disjuntor desligado/desarmado).', tomadaId: t.id }; }
+      if (c) { const t = I.porId.get(c.a.obj === o.id ? c.b.obj : c.a.obj); if (!t) return { ok: false, motivo: 'Cabo de força solto.' }; return tomadaOk(map, t.id) ? { ok: true, fonte: 'tomada', tomadaId: t.id } : { ok: false, motivo: window.PCSim && PCSim.motivoTomada378 ? PCSim.motivoTomada378(t) : 'A tomada está sem energia (disjuntor desligado/desarmado).', tomadaId: t.id }; }
       const t = tomadaProxima(map, o, 8);
       if (t) return tomadaOk(map, t.id) ? { ok: true, fonte: 'tomada', tomadaId: t.id, implicita: true } : { ok: false, motivo: 'A tomada do cômodo (' + (t.nome || 'tomada') + ') está sem energia — disjuntor desligado/desarmado.', tomadaId: t.id, implicita: true };
       if (!simAtiva(map)) return { ok: true, fonte: 'ideal' };
@@ -131,7 +131,9 @@
       const msgs = [];
       this.portas(o).forEach((pt) => {
         if (S().caboNaPorta(map, o.id, pt.id)) return;
-        const ops = S().opcoesDeConexao(map, o, pt.id).map((x) => ({ x, d: Math.hypot(x.obj.x - o.x, x.obj.y - o.y) })).sort((a, b) => a.d - b.d);
+        /* [378ª] a altura conta na distância. CAUSA: só com x e y, o ponto "mais perto" podia ser o do andar de baixo */
+        const alt = (q) => (window.Mapping && Mapping.yGlobalObjeto ? Mapping.yGlobalObjeto(map, q) : +q.elevacao || 0);
+        const ops = S().opcoesDeConexao(map, o, pt.id).map((x) => ({ x, d: Math.hypot(x.obj.x - o.x, x.obj.y - o.y, (alt(x.obj) - alt(o)) * 1.5) })).sort((a, b) => a.d - b.d);
         const alvo = ops[0]; if (!alvo) { msgs.push((pt.tipo === 'rj45' ? 'Rede' : 'Energia') + ': nada livre ao alcance'); return; }
         const r = S().conectar({ obj: o.id, porta: pt.id }, { obj: alvo.x.obj.id, porta: alvo.x.porta.id }, { avisar: false });
         msgs.push((pt.tipo === 'rj45' ? '🌐 ' : '🔌 ') + (r.ok ? 'ligado em ' + (alvo.x.obj.nome || alvo.x.obj.tipo) : r.motivo));

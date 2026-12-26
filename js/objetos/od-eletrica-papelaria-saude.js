@@ -36,15 +36,15 @@
     const { K } = c, cabo = K.plastico(0xf2f2f2, 0.5);
     if (s.carretel) {
       [-1, 1].forEach((k) => P.cil(0.13, 0.13, 0.012, k * 0.07, 0.14, 0, K.plastico(0xf2b705, 0.4), { rz: Math.PI / 2, seg: 28 })); P.cil(0.08, 0.08, 0.13, 0, 0.14, 0, K.plastico(0xf2b705, 0.4), { rz: Math.PI / 2, seg: 22 });
-      for (let i = 0; i < 6; i++) P.toro(0.09 + (i % 3) * 0.008, 0.004, -0.05 + i * 0.02, 0.14, 0, cabo, { ry: Math.PI / 2, seg: 30, segT: 6 });
+      P.cilDeitado(0.0935, 0.122, 'x', 0, 0.14, 0, cabo, { seg: 22 }); for (let i = 0; i < 6; i++) P.toro(0.0935, 0.004, -0.05 + i * 0.02, 0.14, 0, cabo, { ry: Math.PI / 2, seg: 22, segT: 5 });   /* [378ª] as voltas flutuavam em volta do tambor: agora é o cabo enrolado, com as voltas de fora em relevo */
       P.caixa(0.16, 0.05, 0.07, 0, 0.29, 0, K.plastico(0x1b1b1b, 0.5), { r: 0.01 }); for (let i = 0; i < 4; i++) tomada(P, K, -0.06 + i * 0.04, 0.316, 0, 0x1b1b1b);
       P.cil(0.01, 0.01, 0.1, 0.09, 0.14, 0, K.plastico(0x1b1b1b, 0.5), { rz: Math.PI / 2, seg: 10 }); P.caixa(0.05, 0.3, 0.03, 0, 0.15, -0.14, K.plastico(0x1b1b1b, 0.5), { r: 0.008 });   /* manivela e pé */
-      plugue(P, K, 0.12, 0.02, 0.2, 0.4); P.tubo([[0.06, 0.12, 0.08], [0.1, 0.03, 0.15], [0.12, 0.02, 0.18]], 0.004, cabo, { curvo: true, seg: 6 });
+      plugue(P, K, 0.12, 0.02, 0.2, 0.4); P.tubo([[0.06, 0.12, 0.08], [0.1, 0.03, 0.15], [0.12, 0.02, 0.18]], 0.004, cabo, { cabo: 1, curvo: true, seg: 6 });
       return;
     }
     P.caixa(0.13, 0.04, 0.055, 0, 0.02, 0.2, cabo, { r: 0.008 }); for (let i = 0; i < 3; i++) tomada(P, K, -0.04 + i * 0.04, 0.041, 0.2);
-    for (let i = 0; i < 7; i++) P.toro(0.07 + (i % 3) * 0.006, 0.0035, 0, 0.0035 + i * 0.007, -0.02, cabo, { rx: Math.PI / 2, seg: 30, segT: 6 });
-    P.tubo([[0, 0.02, 0.17], [0.03, 0.01, 0.1], [0.07, 0.005, 0.03]], 0.0035, cabo, { curvo: true, seg: 6 }); plugue(P, K, -0.1, 0.02, -0.12, -0.6);
+    for (let i = 0; i < 7; i++) P.toro(0.07 + (i % 4 === 3 ? 1 : i % 4) * 0.005, 0.0044, 0, 0.0044 + i * 0.007, -0.02, cabo, { rx: Math.PI / 2, seg: 30, segT: 6 });
+    P.tubo([[0, 0.02, 0.17], [0.03, 0.01, 0.1], [0.07, 0.005, 0.03]], 0.0035, cabo, { cabo: 1, curvo: true, seg: 6 }); plugue(P, K, -0.1, 0.02, -0.12, -0.6);
   }
   function filtroLinha(P, c, s) {
     const { K } = c, lig = !!(c.obj && c.obj.ligado), n = s.n, L = 0.07 + n * 0.042, cor = K.plastico(c.cor || 0x1b1b1b, 0.4);
@@ -52,7 +52,7 @@
     for (let i = 0; i < n; i++) tomada(P, K, -L / 2 + 0.075 + i * 0.042, 0.0405, 0, 0x2a2a2a);
     P.caixa(0.026, 0.012, 0.018, -L / 2 + 0.03, 0.044, 0, lig ? K.emissor(0xef4444, 1.4) : K.plastico(0x7a1010, 0.4), { r: 0.003, rz: lig ? -0.15 : 0.15, parte: 'ligar' });   /* chave iluminada */
     P.caixa(0.008, 0.004, 0.004, L / 2 - 0.02, 0.041, 0.02, lig ? K.led(0x22c55e) : K.plastico(0x0a3a1a, 0.5));   /* LED "protegido" */
-    P.tubo([[L / 2, 0.02, 0], [L / 2 + 0.08, 0.01, 0.02], [L / 2 + 0.16, 0.005, 0.1], [L / 2 + 0.1, 0.005, 0.25]], 0.004, cor, { curvo: true, seg: 6 }); plugue(P, K, L / 2 + 0.1, 0.02, 0.28, Math.PI);
+    P.tubo([[L / 2, 0.02, 0], [L / 2 + 0.08, 0.01, 0.02], [L / 2 + 0.16, 0.005, 0.1], [L / 2 + 0.1, 0.005, 0.25]], 0.004, cor, { cabo: 1, curvo: true, seg: 6 }); plugue(P, K, L / 2 + 0.1, 0.02, 0.28, Math.PI);
   }
   CC.reg('extensao', { rotulo: 'Extensão elétrica (cabo / carretel)', icone: '🔌', cat: 'casa', mao: true, nomeMao: 'a extensão', modelos: {
     cabo_5m: { rotulo: 'Extensão 5 m, 3 tomadas 2P+T 10 A (cabo PP 2 × 1 mm²)', w: 0.24, d: 0.42, h: 0.05, build: (P, c) => extensao(P, c, {}) },
@@ -74,7 +74,7 @@
   };
   function lampada(P, c, k, acesa) {
     const { K } = c, b = BULBOS[k] || BULBOS.a60_60w, vid = acesa ? K.emissor(0xfff1c8, b.forte ? 2.2 : 1.5) : K.vidro(0xf5f2ea, 0.3);
-    P.torno(b.perfil, 0, 0, 0, vid, { seg: 28 });
+    P.torno(b.perfil, 0, 0, 0, vid, { seg: 24, suave: 16 });
     const rosca = K.metal(0xc0c4c8, 0.3); P.cil(0.0132, 0.0132, 0.024, 0, 0.014, 0, rosca, { seg: 20 }); for (let i = 0; i < 4; i++) P.toro(0.0134, 0.0012, 0, 0.005 + i * 0.0055, 0, rosca, { rx: Math.PI / 2, seg: 20, segT: 4 });   /* rosca Edison E27 */
     P.cil(0.009, 0.006, 0.004, 0, 0.001, 0, K.plastico(0x111111, 0.5), { seg: 14 }); P.cil(0.003, 0.003, 0.002, 0, -0.001, 0, K.metal(0x8a8a8a, 0.3), { seg: 10 });   /* isolante de vidro preto e contato central */
     const yf = b.h * 0.62, fil = acesa ? K.emissor(0xffd27a, 3) : K.metal(0x6a6a6a, 0.4);
@@ -102,7 +102,7 @@
   /* luz de verdade quando acesa: PointLight no centro do bulbo (limite de 6 luzes acesas) */
   (function ganchoLuz() { const E = window.EnvironmentTimeSystem; if (!E || !E.porQuadro) { setTimeout(ganchoLuz, 400); return; } if (E._luz280) return; E._luz280 = true; let tl = 0;
     E.porQuadro.push((dt, view, eng) => { try { eng = eng || (view && view._engine); if (!eng || !eng._group || !eng.THREE) return; const t = performance.now(); if (t - tl < 700) return; tl = t; let n = 0;
-      eng._group.traverse((m) => { const L = m.userData && m.userData.odLuz280; if (!L || m.userData._pl) return; if (n++ >= 6) return; const pl = new eng.THREE.PointLight(L.cor, L.int, L.dist, 2); pl.castShadow = false; m.add(pl); m.userData._pl = pl; });
+      const IC = window.IndiceCena372; (IC ? IC.comMarca(eng._group, 'odLuz280') : (() => { const l = []; eng._group.traverse((m) => { if (m.userData && m.userData.odLuz280) l.push(m); }); return l; })()).forEach((m) => { const L = m.userData && m.userData.odLuz280; if (!L || m.userData._pl) return; if (n++ >= 6) return;   /* [372ª] índice da cena */ const pl = new eng.THREE.PointLight(L.cor, L.int, L.dist, 2); pl.castShadow = false; m.add(pl); m.userData._pl = pl; });
     } catch (er) { /* ignora */ } }); })();
   (function ganchoI() { const I = window.Interacao; if (!I || !I.registrar) { setTimeout(ganchoI, 400); return; } if (I._soq280) return; I._soq280 = true;
     I.registrar({ id: 'soquete-280', prioridade: 27, alvo(mi) { const o = mi.obj; if (!o || o.tipo !== 'soquete') return null;
@@ -146,15 +146,8 @@
     P.plano(L + 0.01, Wd, 0, e + 0.0003, 0, tex, { rx: -Math.PI / 2 });
     if (s.metal) P.caixa(L + 0.01, e, Wd, 0, e / 2, 0, K.metal(0xc9ced3, 0.25));
   }
-  /** TESOURA articulada: lâmina de baixo fixa; a de cima gira no pino (E abre/fecha) */
-  function tesoura(P, c, s) {
-    const { K, T } = c, L = s.L, lam = K.metal(0xd4d8dc, 0.18), cabo = K.plastico(s.cor || 0x1d4ed8, 0.4), lb = L * 0.55;
-    const lamina = (Q, lado) => { const sh = new T.Shape(), k = lado; sh.moveTo(0, -0.004 * k); sh.lineTo(lb, -0.0005 * k); sh.lineTo(lb - 0.004, 0.003 * k); sh.lineTo(0, 0.006 * k); sh.lineTo(-0.01, 0.004 * k); sh.lineTo(-0.01, -0.004 * k); sh.closePath(); Q.extrudar(sh, 0.0018, 0, 0, 0, lam, { rx: -Math.PI / 2 }); };   /* espelho pelo contorno (sem escala negativa) */
-    const argola = (Q, lado, grande) => { const r = grande ? 0.016 : 0.012; Q.toro(r, 0.0045, -L * 0.33, 0, lado * 0.012, cabo, { rx: Math.PI / 2, seg: 20, sx: grande ? 1.35 : 1, tinta: true }); Q.caixa(L * 0.2, 0.004, 0.008, -L * 0.18, 0, lado * 0.006, cabo, { r: 0.002, ry: lado * 0.15, tinta: true }); };
-    P.sub(0, 0.006, 0, {}, (Q) => { lamina(Q, 1); argola(Q, 1, s.multiuso); });   /* fixa */
-    P.sub(0, 0.0082, 0, { movel: { chave: 'lamina', tipo: 'porta', eixo: 'y', angulo: 0.55, rotulos: ['abrir a tesoura', 'fechar a tesoura'] } }, (Q) => { lamina(Q, -1); argola(Q, -1, false); });   /* móvel (gira no pino) */
-    P.cil(0.0035, 0.0035, 0.007, 0, 0.0075, 0, K.metal(0x9aa0a6, 0.25), { seg: 12 });   /* pino/parafuso do eixo */
-  }
+  /** TESOURA articulada: as duas metades giram no pino (E abre/fecha). [377ª] mesmo desenho da tesoura de maquete: js/objetos/ferramentas-corte-377.js */
+  function tesoura(P, c, s) { window.FerramentasCorte377.tesoura(P, c, s); }
   CC.reg('caneta', { rotulo: 'Caneta esferográfica', icone: '🖊️', cat: 'papelaria', mao: true, nomeMao: 'a caneta', modelos: {
     cristal_azul: { rotulo: 'Caneta cristal azul 1.0 mm (corpo sextavado, tampa)', w: 0.15, d: 0.012, h: 0.01, build: (P, c) => caneta(P, c, { cor: 0x1d4ed8 }) },
     cristal_preta: { rotulo: 'Caneta cristal preta', w: 0.15, d: 0.012, h: 0.01, build: (P, c) => caneta(P, c, { cor: 0x111111 }) },
@@ -181,16 +174,37 @@
   } });
 
   // ═════════════════════════════════════ FARMÁCIA E BANHEIRO ═════════════════════════════════════
+  /** [377ª] alça soprada: tubo no plano z = 0 que segue os pontos [x, y], com seção oval constante (rz de meia largura, rx de meia espessura) e as duas
+      pontas que se abrem aos poucos até entrar no corpo do frasco (sem emenda seca) */
+  function alcaGeo(T, pts, rz, rx) {
+    const N = 44, S = 16, cur = new T.CatmullRomCurve3(pts.map(([x, y]) => new T.Vector3(x, y, 0)), false, 'centripetal'), pos = [], idx = [], L = cur.getLength();
+    for (let i = 0; i <= N; i++) {
+      const p = cur.getPointAt(i / N), t = cur.getTangentAt(i / N), d = Math.min(i, N - i) / N * L, ab = 1 + 1.15 * Math.pow(Math.max(0, 1 - d / 0.03), 2);
+      for (let j = 0; j < S; j++) { const a = j / S * TAU, u = Math.cos(a) * rx * ab, v = Math.sin(a) * rz * ab; pos.push(p.x - t.y * u, p.y + t.x * u, v); }
+    }
+    for (let i = 0; i < N; i++) for (let j = 0; j < S; j++) { const a = i * S + j, b = i * S + (j + 1) % S, c1 = a + S, d1 = b + S; idx.push(a, b, c1, b, d1, c1); }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
+  }
   function frasco(P, c, s) {
     const { K } = c, R = s.R, H = s.H, corpo = s.vidro ? K.vidro(s.cor || 0xf2f6f8, 0.4) : K.plastico(s.cor || 0xffffff, 0.35);
     const perf = s.perfil || [[R * 0.92, 0], [R, 0.006], [R, H * 0.78], [R * 0.6, H * 0.9], [s.gargalo || 0.014, H * 0.95], [s.gargalo || 0.014, H]];
-    P.torno(perf, 0, 0, 0, corpo, { seg: 28, sx: s.sx || 1, sz: s.sz || 1 });
-    if (s.rec) window.Liquido.desenhar(P, c, CC.perfilInterno(perf, 0.0015, 0.003).map(([r, y]) => [r * Math.min(s.sx || 1, s.sz || 1), y]), 0, 0, {});
-    if (s.rot) P.cil(R * Math.max(s.sx || 1, s.sz || 1) * 1.003 + 0.0005, R * Math.max(s.sx || 1, s.sz || 1) * 1.003 + 0.0005, H * 0.45, 0, H * 0.38, 0, CC.rotulo(K, s.rot.k, Object.assign({ w: 512, h: 192, tam: 0.24, nomeY: 0.33, subY: 0.68, tamSub: 0.13 }, s.rot)), { seg: 28, aberto: true, sx: s.sx || 1, sz: s.sz || 1 });
+    const xF = s.x || 0;   /* [377ª] frasco com alça: o corpo vai para um lado e o conjunto (corpo + alça) fica centrado */
+    P.torno(perf, xF, 0, 0, corpo, { seg: 28, sx: s.sx || 1, sz: s.sz || 1 });
+    if (s.rec) window.Liquido.desenhar(P, c, CC.perfilInterno(perf, 0.0015, 0.003).map(([r, y]) => [r * Math.min(s.sx || 1, s.sz || 1), y]), xF, 0, {});
+    if (s.rot) P.cil(R * Math.max(s.sx || 1, s.sz || 1) * 1.003 + 0.0005, R * Math.max(s.sx || 1, s.sz || 1) * 1.003 + 0.0005, s.rotH || H * 0.45, xF, s.rotY || H * 0.38, 0, CC.rotulo(K, s.rot.k, Object.assign({ w: 512, h: 192, tam: 0.24, nomeY: 0.33, subY: 0.68, tamSub: 0.13 }, s.rot)), { seg: 28, aberto: true, sx: s.sx || 1, sz: s.sz || 1, ry: s.tampa === 'alca' ? Math.PI : 0 });
     const g = s.gargalo || 0.014;
     if (s.tampa === 'pump') { P.cil(g + 0.004, g + 0.004, 0.015, 0, H + 0.007, 0, K.plastico(0xffffff, 0.4), { seg: 16 }); P.cil(0.004, 0.004, 0.025, 0, H + 0.027, 0, K.plastico(0xffffff, 0.4), { seg: 10 }); P.caixa(0.016, 0.012, 0.04, 0, H + 0.045, 0.012, K.plastico(0xffffff, 0.4), { r: 0.004 }); }
     else if (s.tampa === 'spray') { P.cil(g + 0.002, g + 0.002, 0.012, 0, H + 0.006, 0, K.metal(0xc8a24a, 0.25), { seg: 16 }); P.cil(0.009, 0.009, 0.016, 0, H + 0.02, 0, K.plastico(0x111111, 0.4), { seg: 14 }); if (s.capa) P.cil(g + 0.006, g + 0.006, 0.035, 0, H + 0.02, 0, K.vidro(0xf2f2f2, 0.5), { seg: 16 }); }
-    else if (s.tampa === 'alca') { P.cil(g + 0.002, g + 0.002, 0.02, 0, H + 0.01, 0, K.plastico(s.corTampa || 0x1565c0, 0.4), { seg: 16 }); P.tubo([[R * 0.3, H * 0.92, -R * 0.2], [R * 0.9, H * 0.98, -R * 0.2], [R * 1.05, H * 0.7, -R * 0.2], [R * 0.95, H * 0.5, -R * 0.2]], 0.01, corpo, { curvo: true, seg: 8 }); }
+    else if (s.tampa === 'alca') {
+      /* [377ª] "remodele a alça dando um melhor acabamento. Deve ficar simétrico e com o formato adequado para que se possa pegar, além de as
+         extremidades irem até a garrafa, sem ficarem parcialmente para fora" — causa: a alça era um tubo curvo posto a 1,1 cm do centro (z = −R·0,2),
+         e as pontas paravam no ar antes do ombro. Agora ela fica no plano do meio do frasco, tem seção redonda constante e vão de 2,3 cm para os
+         dedos; as duas pontas entram no corpo e um colar arredondado (como no plástico soprado) faz a emenda. */
+      P.cil(g + 0.003, g + 0.003, 0.022, xF, H + 0.009, 0, K.plastico(s.corTampa || 0x1565c0, 0.4), { seg: 20 });
+      for (let i = 0; i < 20; i++) { const a = i / 20 * TAU; P.caixa(0.0012, 0.017, 0.0014, xF + Math.cos(a) * (g + 0.0031), H + 0.008, Math.sin(a) * (g + 0.0031), K.plastico(s.corTampa || 0x1565c0, 0.4), { ry: -a }); }
+      P.torno([[g, 0], [g + 0.0055, 0.0006], [g + 0.0055, 0.0032], [g, 0.0038]], xF, H - 0.0065, 0, corpo, { seg: 24 });
+      P.add(alcaGeo(c.T, [[xF + R * 0.5, H * 0.838], [xF + R * 0.86, H * 0.862], [xF + R * 1.22, H * 0.868], [xF + R * 1.5, H * 0.83], [xF + R * 1.585, H * 0.74], [xF + R * 1.56, H * 0.64], [xF + R * 1.42, H * 0.545], [xF + R * 1.16, H * 0.478], [xF + R * 0.86, H * 0.435]], 0.0082, 0.0062), corpo, 0, 0, 0, {});
+    }
     else P.cil(g + 0.003, g + 0.003, 0.022, 0, H + 0.011, 0, K.plastico(s.corTampa || 0xffffff, 0.4), { seg: 16 });
   }
   const ROT = (k, faixa, nome, sub) => ({ k, fundo: '#ffffff', faixa, nome, sub, cor: faixa, corSub: '#fff', faixaY: 0.58, faixaH: 0.22 });
@@ -199,7 +213,7 @@
     gel: { rotulo: 'Álcool em gel 70% — 500 mL (válvula pump)', w: 0.075, d: 0.05, h: 0.23, build: (P, c) => frasco(P, c, { R: 0.037, H: 0.16, sz: 0.65, tampa: 'pump', rot: ROT('gel', '#1565c0', 'ÁLCOOL GEL', '70% · 500 mL') }) },
     isopropilico: { rotulo: 'Álcool isopropílico 99,8% — 1 L', w: 0.09, d: 0.07, h: 0.24, build: (P, c) => frasco(P, c, { R: 0.045, H: 0.215, sz: 0.75, rec: true, corTampa: 0x1565c0, rot: ROT('iso', '#0f766e', 'ISOPROPÍLICO', '99,8% · LIMPEZA ELETRÔNICA · 1 L') }) },
     iso_spray: { rotulo: 'Álcool isopropílico spray — 120 mL', w: 0.04, d: 0.04, h: 0.16, build: (P, c) => frasco(P, c, { R: 0.02, H: 0.13, gargalo: 0.01, tampa: 'spray', rot: ROT('isos', '#0f766e', 'ISOPROPÍLICO', 'SPRAY · 120 mL') }) },
-    algodao: { rotulo: 'Algodão hidrófilo em rolo — 50 g', w: 0.1, d: 0.06, h: 0.13, build: (P, c) => { const { K } = c; P.caixa(0.09, 0.12, 0.055, 0, 0.06, 0, K.vidro(0xeaf2f8, 0.45), { r: 0.012 }); P.caixa(0.08, 0.11, 0.045, 0, 0.06, 0, K.tecido(0xfdfdfd), { r: 0.02 }); P.plano(0.07, 0.05, 0, 0.07, 0.0285, CC.rotulo(K, 'alg', { fundo: '#1e88e5', nome: 'ALGODÃO', sub: 'HIDRÓFILO · 50 g', cor: '#fff', corSub: '#fff', subY: 0.72, w: 256, h: 180 })); } },
+    algodao: { rotulo: 'Algodão hidrófilo em rolo — 50 g', w: 0.1, d: 0.06, h: 0.13, build: (P, c) => { const { K } = c; P.caixa(0.09, 0.12, 0.055, 0, 0.06, 0, K.vidro(0xeaf2f8, 0.45), { r: 0.012 }); P.caixa(0.08, 0.11, 0.045, 0, 0.06, 0, K.tecido(0xfdfdfd), { r: 0.02 }); P.plano(0.07, 0.05, 0, 0.07, 0.0278, CC.rotulo(K, 'alg', { fundo: '#1e88e5', nome: 'ALGODÃO', sub: 'HIDRÓFILO · 50 g', cor: '#fff', corSub: '#fff', subY: 0.72, w: 256, h: 180 })); } },
     algodao_bolas: { rotulo: 'Algodão em bolas — 95 g (pote)', w: 0.09, d: 0.09, h: 0.12, build: (P, c) => { const { K } = c; P.cil(0.045, 0.045, 0.1, 0, 0.05, 0, K.vidro(0xeaf2f8, 0.35), { seg: 24 }); for (let i = 0; i < 26; i++) P.esfera(0.012, Math.cos(i * 2.4) * 0.025 * ((i % 3) / 2), 0.012 + Math.floor(i / 7) * 0.02, Math.sin(i * 2.4) * 0.025 * ((i % 3) / 2), K.tecido(0xfdfdfd), { seg: 8, segV: 6 }); P.cil(0.047, 0.047, 0.015, 0, 0.107, 0, K.plastico(0x1e88e5, 0.4), { seg: 24 }); } },
   } });
   window.Liquido.registrar('farmacia', { cap: (m) => (m === 'iso_spray' ? 0.12 : m === 'gel' ? 0.5 : 1), tipoPadrao: 'alcool', nivelPadrao: 1 });
@@ -209,7 +223,9 @@
   function higiene(P, c, k) {
     const { K, T } = c;
     if (k === 'escova') { P.sub(0, 0.006, 0, {}, (Q) => { Q.caixa(0.15, 0.007, 0.012, 0.02, 0, 0, K.plastico(c.cor || 0x22a06b, 0.3), { r: 0.003, tinta: true }); Q.caixa(0.06, 0.009, 0.014, 0.04, 0, 0, K.borracha(0xffffff), { r: 0.004 }); Q.caixa(0.026, 0.005, 0.011, -0.065, 0.004, 0, K.plastico(c.cor || 0x22a06b, 0.3), { r: 0.002 }); for (let i = 0; i < 8; i++) for (let j = 0; j < 3; j++) Q.cil(0.0012, 0.0012, 0.011, -0.075 + i * 0.003, 0.012, -0.0035 + j * 0.0035, K.plastico(j === 1 ? 0x60a5fa : 0xffffff, 0.6), { seg: 4 }); }); return; }
-    if (k === 'pasta') { const g = new T.CylinderGeometry(0.018, 0.018, 0.13, 20, 6), pos = g.attributes.position; for (let i = 0; i < pos.count; i++) { const y = pos.getY(i), t = (y + 0.065) / 0.13; pos.setZ(i, pos.getZ(i) * (0.25 + 0.75 * t)); pos.setX(i, pos.getX(i) * (1 + (1 - t) * 0.25)); } g.computeVertexNormals(); P.add(g, CC.rotulo(K, 'pasta', { fundo: '#ffffff', faixa: '#c62828', nome: 'SORRISO+', sub: 'CREME DENTAL · 90 g', cor: '#c62828', corSub: '#fff', subY: 0.72, w: 256, h: 256 }), 0, 0.018, 0, { rz: Math.PI / 2 }); P.cil(0.011, 0.012, 0.018, 0.074, 0.018, 0, K.plastico(0xffffff, 0.3), { rz: Math.PI / 2, seg: 16 }); return; }
+    if (k === 'pasta') {   /* [378ª] bisnaga: redonda no bico e achatada na dobra (era um cilindro cortado, com o rótulo impresso na tampa de trás) */
+      const nx = 9, na = 22, g = new T.PlaneGeometry(1, 1, nx, na), pos = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < pos.count; i++) { const t = pos.getX(i) + 0.5, q = pos.getY(i), a = q * Math.PI * 2, hb = 0.0007 + 0.0168 * Math.pow(t, 0.62), la = 0.027 - 0.0095 * t; pos.setXYZ(i, -0.066 + t * 0.121, hb + Math.cos(a) * hb, -Math.sin(a) * la); uv.setXY(i, t, q + 0.5); } g.computeVertexNormals();
+      P.caixa(0.007, 0.0016, 0.054, -0.0685, 0.0008, 0, K.plastico(0xf4f4f4, 0.4)); P.cil(0.0175, 0.011, 0.009, 0.0593, 0.0175, 0, K.plastico(0xffffff, 0.35), { rz: Math.PI / 2, seg: 22 }); P.add(g, CC.rotulo(K, 'pasta', { fundo: '#ffffff', faixa: '#c62828', nome: 'SORRISO+', sub: 'CREME DENTAL · 90 g', cor: '#c62828', corSub: '#fff', subY: 0.72, w: 256, h: 256 }), 0, 0, 0); P.cil(0.0125, 0.0115, 0.018, 0.0725, 0.0175, 0, K.plastico(0xffffff, 0.3), { rz: Math.PI / 2, seg: 16 }); return; }
     if (k === 'caixa_pasta') { P.caixa(0.17, 0.04, 0.04, 0, 0.02, 0, CC.rotulo(K, 'cxpasta', { fundo: '#ffffff', faixa: '#c62828', nome: 'SORRISO+', sub: 'CREME DENTAL · 90 g', cor: '#c62828', corSub: '#fff', subY: 0.72, w: 512, h: 128 })); return; }
     if (k === 'perfume') { const vid = K.vidro(0xf4d38c, 0.45); P.caixa(0.07, 0.09, 0.035, 0, 0.045, 0, vid, { r: 0.008 }); P.caixa(0.06, 0.07, 0.025, 0, 0.042, 0, K.vidro(0xe9b84a, 0.6), { r: 0.006 }); P.cil(0.006, 0.006, 0.012, 0, 0.096, 0, K.metal(0xc8a24a, 0.25), { seg: 12 }); P.cil(0.009, 0.009, 0.012, 0, 0.106, 0, K.metal(0xc8a24a, 0.2), { seg: 14 }); P.caixa(0.04, 0.035, 0.035, 0, 0.13, 0, K.plastico(0x111111, 0.2), { r: 0.004 }); P.plano(0.04, 0.02, 0, 0.05, 0.0181, CC.rotulo(K, 'perf', { fundo: 'rgba(0,0,0,0)', nome: 'ÉTOILE', sub: 'EAU DE PARFUM 100 mL', cor: '#3b2a0a', corSub: '#3b2a0a', w: 256, h: 128, tam: 0.3, nomeY: 0.4, subY: 0.75, tamSub: 0.12 })); return; }
     if (k === 'sabonete') { P.caixa(0.09, 0.025, 0.055, 0, 0.0125, 0, K.plastico(0xf8e1ec, 0.25), { r: 0.012 }); return; }
@@ -228,7 +244,7 @@
   } });
   CC.reg('desentupidor', { rotulo: 'Desentupidor de pia/vaso (ventosa)', icone: '🪠', cat: 'saude', mao: true, nomeMao: 'o desentupidor', modelos: { vaso: { rotulo: 'Desentupidor de vaso — ventosa Ø 14 cm, cabo 50 cm', w: 0.14, d: 0.14, h: 0.56, build: (P, c) => higiene(P, c, 'desentupidor') } } });
   CC.reg('agua-sanitaria', { rotulo: 'Água sanitária 2 L (frasco com alça)', icone: '🧴', cat: 'saude', mao: true, nomeMao: 'a água sanitária', modelos: {
-    l2: { rotulo: 'Água sanitária 2 L', info: 'Recipiente (despejar/derramar)', w: 0.14, d: 0.09, h: 0.3, build: (P, c) => frasco(P, c, { R: 0.055, H: 0.27, sz: 0.75, rec: true, tampa: 'alca', cor: 0xf4f4f4, corTampa: 0x1565c0, rot: ROT('agsan', '#1565c0', 'CLARIN', 'ÁGUA SANITÁRIA · 2 L') }) },
+    l2: { rotulo: 'Água sanitária 2 L', info: 'Recipiente (despejar/derramar)', w: 0.14, d: 0.09, h: 0.3, build: (P, c) => frasco(P, c, { R: 0.055, H: 0.27, sz: 0.75, x: -0.0145, rotH: 0.085, rotY: 0.062, rec: true, tampa: 'alca', cor: 0xf4f4f4, corTampa: 0x1565c0, rot: ROT('agsan', '#1565c0', 'CLARIN', 'ÁGUA SANITÁRIA · 2 L') }) },
     l1: { rotulo: 'Água sanitária 1 L', w: 0.1, d: 0.07, h: 0.25, build: (P, c) => frasco(P, c, { R: 0.045, H: 0.22, sz: 0.75, rec: true, cor: 0xf4f4f4, corTampa: 0x1565c0, rot: ROT('agsan1', '#1565c0', 'CLARIN', 'ÁGUA SANITÁRIA · 1 L') }) },
   } });
   window.Liquido.registrar('agua-sanitaria', { cap: (m) => (m === 'l1' ? 1 : 2), tipoPadrao: 'agua_sanitaria', nivelPadrao: 1 });
