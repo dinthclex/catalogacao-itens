@@ -47,7 +47,7 @@
      as malhas fundidas dela, sempre com todos os detalhes e fora da conta de perto/longe. Medido na torre de 13 andares do projeto de exemplo: 122 mil
      dos 200 mil triângulos do limite iam para essas malhas, e racks a mais de 10 m saíam da tela para caber. Sem ela: no CPD, 35 → 14,7 ms por quadro;
      na galeria do 8º andar, 18 → 7,7 ms e 70 → 13 chamadas de desenho. O HLOD das peças de longe já saía de cena pelo mesmo motivo (engine3d.js). */
-  const bufferUnico = () => { const S = window.Superficie375; try { return !!(S && S.cfg().modo !== 'padrao'); } catch (e) { return false; } };
+  const bufferUnico = () => { const S = window.Superficie375, C = window.CelulaUnica378; try { return !!((S && S.cfg().modo !== 'padrao') || (C && window.CullingPredial && CullingPredial.naCelula && C.prevista(window.View3D && View3D._engine))); } catch (e) { return false; } };   /* [379ª] ou com a célula única: as peças do prédio vão para as células (js/objetos/od-predio-runtime.js, chaveCelula) */
   const ligado = () => { try { return !bufferUnico() && localStorage.getItem(PREF) !== '0'; } catch (e) { return !bufferUnico(); } };
   const T = () => window.THREE;
   const BANDA = 4, CHECK_MS = 250, ESTAVEL_CHECKS = 2, REASSAR_MS = 2000, MIN_INST = 6, MIN_TRI_INST = 120, VIGIA_POR_TICK = 1500, ORCAMENTO_MS = 6, EMAX = 4;   /* ORCAMENTO_MS: tempo de CPU por quadro para assar (o resto do quadro fica para o jogo) */
@@ -386,10 +386,14 @@
       }
       const triDe = (p) => p.folhas.reduce((s0, f) => s0 + (f.geometry.index ? f.geometry.index.count : f.geometry.attributes.position.count) / 3, 0);
       const contaSig = new Map(); porNo.forEach((p) => { if (p.sig && triDe(p) >= MIN_TRI_INST) contaSig.set(p.sig, (contaSig.get(p.sig) || 0) + 1); });
-      const grupos = new Map(), inst = new Map(), regs = [];
+      /* [379ª] "Sobre as coisas que você identificar nos testes, já use para aplicar correções no renderizador." CAUSA de a fachada do quartel, da delegacia e do
+         hospital sumir: a parede com janelas é montada em vários pedaços (a do quartel, em 28), todos com o mesmo id, e o registro guardava um pedaço por id: o
+         último. Na primeira fusão nada se via; quando o andar era fundido de novo, só o último voltava a existir e os outros ficavam escondidos para sempre,
+         sem malha própria e fora da fundida. Agora o registro da peça tem todos os pedaços dela. */
+      const grupos = new Map(), inst = new Map(), regs = new Map();
       porNo.forEach((p) => {
         const ref = p.e.ref; ch.nos.push(p.n); ch.pais.push(p.pai); ch.refs.push(ref); ch.refsIds.push(ref.id); ch.entradas.push(p.e);
-        const reg = { chunk: key, ref, folhas: p.folhas, partes: [], inst: [], no: p.n }; regs.push([ref.id, reg]);
+        let reg = regs.get(ref.id); if (reg) { reg.folhas = reg.folhas.concat(p.folhas); reg.nos.push(p.n); } else regs.set(ref.id, (reg = { chunk: key, ref, folhas: p.folhas, partes: [], inst: [], nos: [p.n] }));
         if (p.sig && ((contaSig.get(p.sig) || 0) >= MIN_INST || (contaSig.get(p.sig) && bk.modelos.has(ch.id + '|' + p.sig)))) { let l = inst.get(p.sig); if (!l) inst.set(p.sig, (l = [])); l.push({ p, reg }); }
         else p.folhas.forEach((f) => {
           const m = matDe(f), k = chaveMat(m, f, p.spyCls) + '|uv' + (m.map || m.normalMap || m.roughnessMap || m.alphaMap || m.aoMap || m.bumpMap ? 1 : 0); let g = grupos.get(k); if (!g) grupos.set(k, (g = []));
@@ -443,7 +447,7 @@
           ch.nTri += P.geo.index.count / 3 * lista.length;
         });
       }
-      regs.forEach(([id, reg]) => bk.porRef.set(id, reg));
+      regs.forEach((reg, id) => bk.porRef.set(id, reg));
       const agoraV = performance.now(); vistos.forEach((n) => { n.userData._bkVisto = key; n.userData._bkVistoT = agoraV; });
       /* esconde as folhas originais (continuam clicáveis pelo raycast) e libera os buffers delas na GPU */
       let nf = 0;
@@ -472,7 +476,7 @@
     /** desfaz um chunk: folhas voltam a aparecer, malhas assadas vão embora (dispose) */
     _descartar(eng, ch, tudo) {
       const bk = eng._bk;
-      ch.refsIds.forEach((id) => { const reg = bk && bk.porRef.get(id); if (reg && reg.chunk === ch.key) { reg.folhas.forEach((f) => { if (f.userData._bk === ch.key) { mostrar(f); delete f.userData._bk; } }); if (reg.no && reg.no.userData) delete reg.no.userData._bkChunk; bk.porRef.delete(id); } });
+      ch.refsIds.forEach((id) => { const reg = bk && bk.porRef.get(id); if (reg && reg.chunk === ch.key) { reg.folhas.forEach((f) => { if (f.userData._bk === ch.key) { mostrar(f); delete f.userData._bk; } }); reg.nos.forEach((n) => { if (n.userData) delete n.userData._bkChunk; }); bk.porRef.delete(id); } });
       ch.slots.forEach(({ G, i }) => G.liberar(i));   /* pool vazio NÃO é descartado aqui: um reassar logo em seguida reaproveita o molde (ver _limparPools) */
       if (tudo && bk) this._limparPools(eng);
       ch.malhas.forEach((m) => { if (m.parent) m.parent.remove(m); try { m.geometry.dispose(); } catch (e) { /* ignora */ } try { m.material.dispose(); } catch (e) { /* ignora */ } if (m.isInstancedMesh && m.dispose) try { m.dispose(); } catch (e) { /* ignora */ } });
@@ -497,8 +501,8 @@
       });
       reg.inst.forEach(({ G, i }) => { G.morto[i] = true; G.sujo = true; });
       reg.folhas.forEach((f) => { mostrar(f); delete f.userData._bk; });
-      if (reg.no && reg.no.userData) delete reg.no.userData._bkChunk;
-      if (ch) { const i = ch.nos.indexOf(reg.no); if (i >= 0) ch.nosMortos.add(reg.no); ch.sujo = true; ch.tSujo = performance.now(); }
+      reg.nos.forEach((n) => { if (n.userData) delete n.userData._bkChunk; if (ch) ch.nosMortos.add(n); });
+      if (ch) { ch.sujo = true; ch.tSujo = performance.now(); }
       bk.porRef.delete(refId); bk.vigia = bk.vigia.filter((v) => v.ref.id !== refId); this.estat.desmembrados++; const mt = this.estat.motivos || (this.estat.motivos = {}); mt[motivo || '?'] = (mt[motivo || '?'] || 0) + 1;
       if (motivo === 'edicao' || motivo === 'xray') bk.editando.add(refId);
       if (motivo === 'animado') bk.nunca.add(refId);
@@ -557,7 +561,7 @@
     /** "Ver através das paredes" (global): mostra as malhas individuais enquanto ligado. */
     _suspender(eng, sim) {
       const bk = eng._bk; bk.suspenso = sim; if (bk.raiz) bk.raiz.visible = !sim;
-      bk.porRef.forEach((reg) => reg.folhas.forEach((f) => { if (sim) mostrar(f); else esconder(f, f === reg.no); }));
+      bk.porRef.forEach((reg) => reg.folhas.forEach((f) => { if (sim) mostrar(f); else esconder(f, reg.nos.indexOf(f) >= 0); }));
     }
 
     /** Óculos espião: fase ≥ 2 → translúcido (Tween 1 → 0,2) e neon por ramal no shader; pulso a cada quadro. */

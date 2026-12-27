@@ -85,11 +85,20 @@
   /* [375ª B] "Ao aparecer notificações de desempenho e que tenham a ver com o gráfico, quando a notificação desaparecer, o botão 'Desempenho' deve
      receber um destaque de animação temporário para indicar visualmente que tem a ver com ele." */
   const DESEMP375 = /desempenho|\bfps\b|quadros por segundo|modo leve|gr[áa]fic|resolu[çc][ãa]o (3D|do 3D|de render)|dist[âa]ncia de renderiza|sombras?\b.*(deslig|reduz)|triângulos|placa de vídeo|hardware/i;
-  { const st = document.createElement('style'); st.textContent = '@keyframes desemp375{0%,100%{box-shadow:0 0 0 0 rgba(250,204,21,0);transform:none}50%{box-shadow:0 0 0 5px rgba(250,204,21,.55);transform:scale(1.12)}}.desemp375{animation:desemp375 .8s ease-in-out 4!important;outline:2px solid #facc15!important;outline-offset:1px;position:relative;z-index:2}@media(prefers-reduced-motion:reduce){.desemp375{animation:none!important}}'; document.head.appendChild(st); }
-  function destacarDesempenho(txt) {
-    if (!DESEMP375.test(String(txt || ''))) return false; const b = document.getElementById('v3d-desemp354'); if (!b || !b.offsetWidth) return false;
-    b.classList.remove('desemp375'); void b.offsetWidth; b.classList.add('desemp375'); clearTimeout(b._t375); b._t375 = setTimeout(() => b.classList.remove('desemp375'), 3400); return true;
+  /* [380ª O27] "toda vez que a sua janela é aberta, fica em uma animação de aumentar e diminuir. Remova esse efeito. O efeito de destaque, na verdade, deve ser no
+     próprio botão ('⚡ Desempenho'). E deve ser aplicado, quando uma notificação ou algo relacionado aos gráficos aparece na tela." — CAUSA: a classe deste destaque
+     tinha o mesmo nome da classe da janela (desemp375), então a janela herdava a animação do botão a cada abertura. O destaque tem nome próprio (realce380) e acende
+     no botão quando o aviso APARECE, enquanto ele estiver na tela e por mais 3 s. */
+  { const st = document.createElement('style'); st.textContent = '@keyframes realce380{0%,100%{box-shadow:0 0 0 0 rgba(250,204,21,0);transform:none}50%{box-shadow:0 0 0 5px rgba(250,204,21,.55);transform:scale(1.1)}}#v3d-desemp354.realce380{animation:realce380 1.1s ease-in-out infinite!important;outline:2px solid #facc15!important;outline-offset:1px;position:relative;z-index:2}@media(prefers-reduced-motion:reduce){#v3d-desemp354.realce380{animation:none!important}}'; document.head.appendChild(st); }
+  const CARTOES380 = '#aviso-graf375,.otf-card,#parado380', naTela380 = new Set(); let ate380 = 0;
+  const pintar380 = () => { const b = document.getElementById('v3d-desemp354'), on = performance.now() < ate380; if (b && b.classList.contains('realce380') !== on) b.classList.toggle('realce380', on); };
+  function destacarDesempenho(txt, el) {
+    if (!DESEMP375.test(String(txt || ''))) return false; if (el) naTela380.add(el); ate380 = Math.max(ate380, performance.now() + 3000); pintar380(); return true;
   }
+  setInterval(() => {
+    if (!document.getElementById('v3d-desemp354')) return; let tem = [...document.querySelectorAll(CARTOES380)].some(visivel);
+    naTela380.forEach((el) => { if (el.isConnected && el.classList.contains('toast--show')) tem = true; else naTela380.delete(el); }); if (tem) ate380 = performance.now() + 3000; pintar380();
+  }, 500);
 
   /* ── saída animada: a original some na hora; uma cópia fixa faz o caminho ── */
   const vistos = new WeakSet();
@@ -132,6 +141,7 @@
       const el = m.target; if (m.type !== 'attributes' || !el.classList || !el.classList.contains('toast') || el.classList.contains('notif374-saindo')) continue;
       const tinha = / toast--show( |$)/.test(' ' + (m.oldValue || '') + ' ');
       if (tinha && !el.classList.contains('toast--show') && el.isConnected) enfileirar(el);
+      else if (!tinha && el.classList.contains('toast--show')) destacarDesempenho(el.textContent, el);   /* [380ª O27] ao aparecer */
     }
   });
   (function ligar() { const h = document.getElementById('toast-host'); if (!h) { setTimeout(ligar, 400); return; } if (h._n374) return; h._n374 = true; mo.observe(h, { attributes: true, attributeFilter: ['class'], attributeOldValue: true, subtree: true }); })();

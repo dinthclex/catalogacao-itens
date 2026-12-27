@@ -16,7 +16,7 @@
   const NOMES_MAT = { standard: 'MeshStandardMaterial', simples: 'MeshLambertMaterial (sem brilho)', basic: 'MeshBasicMaterial (sem luz)', minimo: 'Matcap (luz pintada)' };
   /** leva a uma seção das Configurações 3D (pelo id do campo) */
   async function irConfig(id) {
-    const V = window.View3D, M = window.MapView; if (!document.querySelector('.mapconfig-sheet')) { if (no3D()) await V._openMapConfig(); else { const m = (M && M._map) || (V && V._map); if (!m || !window.MapConfig) return; await MapConfig.open(m, { context: '3d' }); } }
+    const V = window.View3D, M = window.MapView; if (!(window.App369 && App369.folhaVista ? App369.folhaVista() : document.querySelector('.mapconfig-sheet'))) { if (no3D()) await V._openMapConfig(); else { const m = (M && M._map) || (V && V._map); if (!m || !window.MapConfig) return; await MapConfig.open(m, { context: '3d' }); } }
     for (let i = 0; i < 30; i++) { const e = document.getElementById(id); if (e) { for (let p = e; p; p = p.parentElement) if (p.tagName === 'DETAILS') p.open = true; e.scrollIntoView({ block: 'center' }); e.style.outline = '2px solid #38bdf8'; e.style.outlineOffset = '3px'; setTimeout(() => { e.style.outline = ''; }, 2400); return true; } await new Promise((r) => setTimeout(r, 150)); }
     return false;
   }

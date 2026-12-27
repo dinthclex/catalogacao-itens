@@ -12,6 +12,8 @@
 (function () {
   'use strict';
   const V = [
+    [1335, '2026-12-27T06:00', 380, 'conteiner-carga;cancela-poste;cancela-haste;cancela_auto;grua-torre;ar-condicionado|split12;ar-condicionado|cassete;ar-condicionado|pisoteto36;ar-condicionado|portatil;ar-condicionado|janela10;ar-condicionado|condensadora12;ar-condicionado|dutado;ar-condicionado|vertical;ar-condicionado|condensadora_vertical;ar-condicionado|condensadora_redonda'],
+    [1333, '2026-12-26T06:30', 379, 'torre-treino379;torre-radio379;heliponto379'],
     [1328, '2026-12-25T13:18', 378, 'bomba-agua378;boia-caixa378;cisterna378'],
     [1327, '2026-12-24T22:05', 378, 'rolo-filme|filme_jardim,filme_noir,filme_intervalo;sala-cinema;cinema-movel;poltrona-cinema;projetor-cinema;predio-cinema'],
     [1316, '2026-12-24T03:23', 377, 'ar-central362|rede'],

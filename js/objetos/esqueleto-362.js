@@ -205,7 +205,7 @@
   const mapaAtual = () => { const V = window.View3D; return (V && V._map) || null; };
   function colisao(dt) {   /* [377ª] os bichos desviam sozinhos (fauna-377-vida.js pergunta a bloqueado() antes de cada passo); aqui, só os robôs */
     if (!CFG.colisao) return; const m = mapaAtual(); if (!m || (window.Desempenho && Desempenho.semTipo && Desempenho.semTipo(m, /^robo/))) return;
-    (m.objects || []).forEach((o) => { if (!/^robo/.test(o.tipo || '')) return; const B = { x: o.x, y: o.y }, k = 'r:' + o.id, A = PREV.get(k); PREV.set(k, B); if (!A || (A.x === B.x && A.y === B.y)) return;
+    (window.Desempenho && Desempenho.daClasse ? Desempenho.daClasse(m, 'robos', (t) => /^robo/.test(t)) : (m.objects || [])).forEach((o) => { if (!/^robo/.test(o.tipo || '')) return; const B = { x: o.x, y: o.y }, k = 'r:' + o.id, A = PREV.get(k); PREV.set(k, B); if (!A || (A.x === B.x && A.y === B.y)) return;
       if (Math.hypot(B.x - A.x, B.y - A.y) > 1.5) return;   /* teleporte/troca de andar: não é passo */
       const bl = bloqueado(m, o.piso || 0, A, B, 0.18, true); if (!bl) return;
       const fn = (x) => { x.x = A.x; x.y = A.y; }; try { if (window.InfraTipos && InfraTipos.paraTodos) InfraTipos.paraTodos(o.id, fn); else fn(o); } catch (er) { fn(o); }

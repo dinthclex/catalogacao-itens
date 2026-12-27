@@ -129,7 +129,7 @@ void main(){
       const fAmb = this.fatorAmbiente(), st = E.estado, simOn = !!(map.eletrica && map.eletrica.ativo && st && st.res && st.mapaId === map.id);
       const cam = eng.camera3 ? eng.camera3.position : { x: 0, y: 0, z: 0 };
       const pkPorId = new Map(); (eng.pickables || []).forEach((p) => { if (p && p.type === 'object' && p.ref) pkPorId.set(p.ref.id, p); });   /* [241ª] antes: find nos itens para CADA lâmpada (2.856 × 4.000 no campus, 2×/s) */
-      const lamps = (map.objects || []).filter((o) => E.classeDe(o.tipo) === 'lampada' && o.visibility !== false).map((o) => {
+      const lamps = (window.Desempenho && Desempenho.daClasse ? Desempenho.daClasse(map, 'lampadas', (t) => E.classeDe(t) === 'lampada') : (map.objects || [])).filter((o) => E.classeDe(o.tipo) === 'lampada' && o.visibility !== false).map((o) => {
         const pk = pkPorId.get(o.id), pos = pk ? pk.pos : null;
         return pos ? { o, pos, d: Math.hypot(pos.x - cam.x, pos.y - cam.y, pos.z - cam.z), hy: pk.obb ? pk.obb.half.y : 0.05 } : null;
       }).filter(Boolean).sort((a, b) => a.d - b.d).slice(0, MAX_ENXAMES);

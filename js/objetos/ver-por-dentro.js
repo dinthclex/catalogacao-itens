@@ -52,6 +52,8 @@
        shader) a cada cena refeita; andando num mapa grande, o mesmo a cada objeto que sai de perto e volta. A cópia agora sai da placa junto com o material original */
     const solta = () => { m.removeEventListener('dispose', solta); if (DUP.get(m.uuid) === d) { DUP.delete(m.uuid); d.dispose(); } }; m.addEventListener('dispose', solta); return d;
   }
+  /* [379ª] ao fechar o 3D, a cópia de material que era só daquela cena não serve mais (na próxima, os materiais são outros); ficam as dos materiais que o app reaproveita entre as visitas */
+  window.addEventListener('od:motor-fechado', (e) => { if (e.detail.eng._estudio3d) return; DUP.forEach((d, k) => { const u = d.userData || {}; if (u.compartilhado || u.odCompartilhado) return; DUP.delete(k); try { d.dispose(); } catch (x) { /* ignora */ } }); S.mats.clear(); PREPARO.delete(e.detail.eng); });
   function doisLados(eng, o, on) {
     const T = eng.THREE || window.THREE;
     if (on) nosDe(eng, o.id).forEach((n) => n.traverse((x) => { if (!x.isMesh || S.mats.has(x)) return; const m0 = x.material; if (!m0) return; const m1 = Array.isArray(m0) ? m0.map((m) => duplo(T, m)) : duplo(T, m0); if (m1 !== m0) { S.mats.set(x, m0); x.material = m1; } }));

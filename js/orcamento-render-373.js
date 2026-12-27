@@ -62,6 +62,7 @@
   const UN = [];   /* reuso das unidades */
   let nUN = 0;
   const porTopo = new Map();
+  window.addEventListener('od:motor-fechado', () => { porTopo.clear(); nUN = 0; UN.length = 0; });   /* [379ª] as unidades guardavam as malhas da cena que fechou */
   function unidade(chave) { let u = porTopo.get(chave); if (u) return u; u = UN[nUN] || (UN[nUN] = { p: 0, dc: 0, tri: 0, w: 0, pri: 0, d: 0, ms: [] }); nUN++; u.p = 0; u.dc = 0; u.tri = 0; u.w = 0; u.pri = 0; u.e = false; u.d = Infinity; u.ms.length = 0; porTopo.set(chave, u); return u; }
 
   const fpsAlvo = () => { const c = cfg(); if (+c.fpsAlvo > 0) return +c.fpsAlvo; const k = C0().calib373; if (k && k.fpsVazio) return Math.max(10, Math.min(60, Math.round(k.fpsVazio * 0.75))); return 30; };

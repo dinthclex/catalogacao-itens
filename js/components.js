@@ -403,14 +403,18 @@
   // nomes de verdade encontrados) quanto pela UI (dropdown "método" de uma
   // ação de EventTrigger, `js/mapview.js` `_renderComponentsEditor`).
   // ---------------------------------------------------------------------
+  /* [379ª] o mesmo texto era relido a cada quadro para cada objeto com script (2 % do quadro no saguão do arranha-céu): a lista de nomes fica guardada por texto */
+  const NOMES379 = new Map();
   function extractFunctionNames(code) {
     if (!code) return [];
+    const pronto = NOMES379.get(code); if (pronto) return pronto.slice();
     const names = [];
     const re = /^[ \t]*(?:async\s+)?function\s+([A-Za-z_$][\w$]*)\s*\(/gm;
     let m;
     while ((m = re.exec(code))) {
       if (!names.includes(m[1])) names.push(m[1]);
     }
+    if (NOMES379.size > 400) NOMES379.clear(); NOMES379.set(code, names.slice());
     return names;
   }
 

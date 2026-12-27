@@ -621,7 +621,7 @@
       if (tr.portas > 0.3 && tr.fase !== 'rodando' && Math.abs(l.z) < W / 2 + 2.5 && Math.abs(l.z) >= W / 2 - 0.05 && naPorta(R, l.x) && (lim == null || lim >= base + (car.position.y || 0) + PISO_CARRO - 0.05)) y = base + (car.position.y || 0) + PISO_CARRO;
     })); });
     if (y != null) return y; const m = window.View3D && View3D._map;
-    for (const o of (m && m.objects) || []) {
+    for (const o of m ? (window.Desempenho && Desempenho.doTipo ? Desempenho.doTipo(m, 'estacao-ferroviaria') : (m.objects || [])) : []) {
       if (o.tipo !== 'estacao-ferroviaria') continue; const W = +o.largura || 130, D = +o.profundidade || 6, [lx, lz] = paraLocal(o, x, z), h = 1.15, e = +o.elevacao || 0;
       if (Math.abs(lx) <= W / 2 && Math.abs(lz) <= D / 2) return e + h;
       if (lx > W / 2 && lx < W / 2 + 6 && lz > D / 2 - 3 && lz < D / 2) return e + h * (1 - (lx - W / 2) / 6);   /* rampa de acesso */
@@ -633,7 +633,7 @@
       M.alturaDoPiso = function (map, x, z, opc) {
         /* [211ª] a caixa da via (4,8 m de altura) e a da plataforma (cobertura a 5,1 m) não são piso: quem pisa nelas é o pisoFerrovia (teto dos carros, soleira, plataforma) */
         const o2 = Object.assign({}, opc || {}, { ignorarTipos: ((opc && opc.ignorarTipos) || []).concat(['ferrovia', 'estacao-ferroviaria']) });
-        const r = orig.call(this, map, x, z, o2); if (!_vias.size && !(map && (map.objects || []).some((q) => q.tipo === 'estacao-ferroviaria'))) return r; const lim = opc && opc.limite; const y = pisoFerrovia(x, z, lim); if (y == null) return r; return lim == null || y <= lim + 0.05 ? Math.max(r, y) : r; }; }
+        const r = orig.call(this, map, x, z, o2); if (!_vias.size && !(map && (window.Desempenho && Desempenho.doTipo ? Desempenho.doTipo(map, 'estacao-ferroviaria') : (map.objects || [])).some((q) => q.tipo === 'estacao-ferroviaria'))) return r; const lim = opc && opc.limite; const y = pisoFerrovia(x, z, lim); if (y == null) return r; return lim == null || y <= lim + 0.05 ? Math.max(r, y) : r; }; }
     const V = window.View3D; if (V && typeof V._resolveCollision === 'function' && !V._odTremCol) { V._odTremCol = true; const o2 = V._resolveCollision;
       V._resolveCollision = function (nx, nz, feetY) { const r = o2.apply(this, arguments); if (!_vias.size || !r) return r; try { const q = colisaoTrens(r.x, r.z, feetY == null ? 0 : feetY, this.PLAYER_RADIUS || 0.32); r.x = q.x; r.z = q.z; } catch (e) { /* ignora */ } return r; }; }
   }

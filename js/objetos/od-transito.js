@@ -38,19 +38,39 @@
   let G = null;
   function grafo() {
     const m = mapa(); if (!m) return null; const agora = performance.now(); if (G && G.mapa === m && agora - G.t < 1000) return G;   /* assinatura conferida 1× por segundo */
-    const vias = (m.objects || []).filter((o) => o.tipo === 'via-urbana');
+    const vias = (window.Desempenho && Desempenho.doTipo ? Desempenho.doTipo(m, 'via-urbana') : (m.objects || [])).filter((o) => o.tipo === 'via-urbana');
     const sig = vias.map((o) => [o.id, o.modelo, o.x, o.y, o.angulo, o.largura, o.profundidade].join(':')).join('|') + '#' + (window.ODVias ? ODVias.semaforos.size : 0);
     if (G && G.sig === sig && G.mapa === m) { G.t = agora; return G; }
-    const segs = [], cruz = [];
+    const segs = [], cruz = [], emendas = [];
     vias.forEach((o) => {
       const mo = OD.modeloDe(o), d = OD.REG['via-urbana'].modelos[mo], W = +o.largura || d.w, D = +o.profundidade || d.d, u = eixoX(o);
       if (mo === 'cruzamento') cruz.push({ o, c: { x: o.x, z: o.y }, ex: u, ez: { x: -u.z, z: u.x }, W, D, segs: [], base: hashId(o.id) % CICLO, sem: false });
       else segs.push({ o, tipo: mo, A: { x: o.x - u.x * W / 2, z: o.y - u.z * W / 2 }, B: { x: o.x + u.x * W / 2, z: o.y + u.z * W / 2 }, u, n: { x: -u.z, z: u.x }, len: W, D, faixas: mo === 'avenida' ? [2.75, 6.25] : [1.75], sw: Math.min(SW[mo], D * 0.3), vmax: mo === 'avenida' ? 16.7 : 11.1, fim: { A: null, B: null } });
     });
+    /* [379ª] "Sobre as coisas que você identificar nos testes, já use para aplicar correções". RUAS EM SEQUÊNCIA. CAUSA: só cruzamento ligava uma rua à outra; numa
+       quadra feita de dois trechos todo carro fazia o retorno no meio dela, e o táxi chamado rodava para sempre, sem rota até quem chamou. Dois trechos iguais e
+       em linha reta viram uma rua só (o ponto de ônibus que fica bem na emenda continua valendo dos dois lados). */
+    { const idx = new Map(), fora = new Set(), ch = (x, z) => x + ',' + z, r = (v) => Math.round(v / 2);
+      segs.forEach((s) => [s.A, s.B].forEach((p) => { const k = ch(r(p.x), r(p.z)), L = idx.get(k); if (L) L.push(s); else idx.set(k, [s]); }));
+      const seguinte = (a, e) => { const P = a[e]; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const b of idx.get(ch(r(P.x) + i, r(P.z) + j)) || []) {
+        if (b === a || fora.has(b) || a.tipo !== b.tipo || Math.abs(a.D - b.D) > 0.3 || Math.abs(a.u.x * b.u.x + a.u.z * b.u.z) < 0.9995) continue;
+        for (const [q, longe] of [[b.A, b.B], [b.B, b.A]]) { const dx = q.x - P.x, dz = q.z - P.z, ao = (longe.x - P.x) * a.u.x + (longe.z - P.z) * a.u.z; if (Math.abs(dx * a.u.x + dz * a.u.z) <= 1.5 && Math.abs(dx * a.n.x + dz * a.n.z) <= 0.3 && (e === 'B' ? ao > 1 : ao < -1)) return { b, ao: Math.abs(ao) }; }
+      } return null; };
+      segs.forEach((a) => { if (fora.has(a)) return; ['B', 'A'].forEach((e) => { for (let q; (q = seguinte(a, e));) { fora.add(q.b); a.len += q.ao; if (e === 'B') a.B = { x: a.A.x + a.u.x * a.len, z: a.A.z + a.u.z * a.len }; else a.A = { x: a.B.x - a.u.x * a.len, z: a.B.z - a.u.z * a.len }; } }); });
+      if (fora.size) { const v = segs.filter((s) => !fora.has(s)); segs.length = 0; v.forEach((s) => segs.push(s)); }
+    }
     const local = (C, p) => { const dx = p.x - C.c.x, dz = p.z - C.c.z; return { x: dx * C.ex.x + dz * C.ex.z, z: dx * C.ez.x + dz * C.ez.z }; };
     segs.forEach((s) => ['A', 'B'].forEach((ponta) => {
       const P = s[ponta]; cruz.forEach((C) => { const l = local(C, P); if (Math.abs(l.x) <= C.W / 2 + 1.5 && Math.abs(l.z) <= C.D / 2 + 1.5) { const eixo = Math.abs(s.u.x * C.ex.x + s.u.z * C.ex.z) > 0.7 ? 'x' : 'z', lado = eixo === 'x' ? Math.sign(l.x) || 1 : Math.sign(l.z) || 1; s.fim[ponta] = { C, eixo, lado }; C.segs.push({ s, ponta, eixo, lado }); } });
     }));
+    /* [379ª] ruas encostadas pela ponta que não são iguais ou fazem uma curva (rua que vira avenida, dois trechos em ângulo): a emenda é um cruzamento de tamanho
+       zero, sem sinal e sem preferência */
+    const pontas = []; segs.forEach((s) => ['A', 'B'].forEach((ponta) => { if (!s.fim[ponta]) pontas.push({ s, ponta, P: s[ponta], h: ponta === 'B' ? s.u : { x: -s.u.x, z: -s.u.z } }); }));
+    pontas.forEach((a) => {
+      if (a.s.fim[a.ponta]) return; let mel = null, bd = 2.5; pontas.forEach((b) => { if (b.s === a.s || b.s.fim[b.ponta]) return; const d = Math.hypot(a.P.x - b.P.x, a.P.z - b.P.z); if (d < bd && a.h.x * b.h.x + a.h.z * b.h.z < 0.2) { bd = d; mel = b; } }); if (!mel) return;
+      const C = { o: { id: 'emenda' }, c: { x: (a.P.x + mel.P.x) / 2, z: (a.P.z + mel.P.z) / 2 }, ex: a.h, ez: { x: -a.h.z, z: a.h.x }, W: 0.1, D: 0.1, segs: [], base: 0, sem: false, emenda: true };
+      [[a, -1], [mel, 1]].forEach(([q, lado]) => { q.s.fim[q.ponta] = { C, eixo: 'x', lado }; C.segs.push({ s: q.s, ponta: q.ponta, eixo: 'x', lado }); }); emendas.push(C);
+    });
     /* semáforos → controlador do cruzamento mais próximo */
     const S = window.ODVias ? [...ODVias.semaforos] : [];
     S.forEach((sm) => {
@@ -60,7 +80,7 @@
       const eixo = mo === 'veicular' ? outro(par(braco)) : mo === 'coluna' ? par(frente) : outro(par(frente));
       sm.fase = C.base + (eixo === 'z' ? DESLOC_Z : 0); sm.cruz = C; C.sem = true;
     });
-    G = { sig, segs, cruz, mapa: m, t: agora }; return G;
+    G = { sig, segs, cruz, emendas, mapa: m, t: agora }; return G;
   }
   /** Estado do sinal para quem anda no eixo 'x' ou 'z' do cruzamento. */
   const estadoEixo = (C, eixo) => (C.sem ? estadoSem(agoraS() + C.base + (eixo === 'z' ? DESLOC_Z : 0)) : 'verde');
@@ -96,7 +116,7 @@
     const hin = { x: ia.s.u.x * ia.dir, z: ia.s.u.z * ia.dir }, direita = ops.find((x) => { if (x.eixo === entra.eixo) return false; const hout = { x: x.s.u.x * (x.ponta === 'A' ? 1 : -1), z: x.s.u.z * (x.ponta === 'A' ? 1 : -1) }; return hin.x * hout.z - hin.z * hout.x > 0; });   /* produto vetorial > 0 = vira para a direita (y para cima, z para baixo na tela) */
     const podeVirar = direita && ia.k === ia.s.faixas.length - 1;   /* só a faixa da direita converge à direita */
     /* [210ª] linha de ônibus: manobra da rota (determinística), com reserva fixa reto → direita → retorno */
-    const pref = ia.manobra ? ia.manobra(C) : null;
+    const pref = C.emenda ? 'reto' : ia.manobra ? ia.manobra(C) : null;   /* [379ª] na emenda só se segue em frente (não gasta manobra da linha do ônibus) */
     if (pref) { const ordem = pref === 'direita' ? ['direita', 'reto', 'retorno'] : pref === 'retorno' ? ['retorno'] : ['reto', 'direita', 'retorno']; for (const mn of ordem) { if (mn === 'reto' && reto) return { C, saida: reto }; if (mn === 'direita' && podeVirar) return { C, saida: direita }; if (mn === 'retorno') return { C, saida: null }; } }
     let saida = Math.random() < 0.7 || !podeVirar ? (reto || (podeVirar ? direita : null)) : direita; if (!saida) return { C, saida: null };
     return { C, saida };
@@ -112,9 +132,33 @@
     return { cam, prox: { s: x.s, dir: nd, k, t: t0 }, C: esc.C };
   }
   const lerpV = (a, b, t) => a + (b - a) * t;   /* [239ª] */
+  /** parado de vez: não anda sozinho nem está sendo dirigido (ou é o táxi esperando o passageiro) */
+  const estacionado = (q, ctrl) => q !== ctrl && Math.abs(q._velocidade || 0) < 0.15 && (!autonomo(q) || !!(q._taxiCorrida && /esperando|chegou/.test(q._taxiCorrida.fase || '')));
+  /**
+   * [379ª] CONTORNAR QUEM ESTÁ ESTACIONADO na faixa. CAUSA de o ônibus da linha parar para sempre: um carro que não anda sozinho (o táxi livre, um carro deixado
+   * pela pessoa), parado na faixa, valia como fila, e quem vinha atrás esperava uma fila que nunca anda. Agora sai para a esquerda, passa a 40 cm dele e volta
+   * para a faixa, se ninguém vier de frente. Fila de semáforo, ônibus no ponto e carro que anda sozinho continuam sendo esperados.
+   * O lugar do estacionado é medido na linha da faixa: a de agora ou, no cruzamento, a da rua em que se vai entrar.
+   * ia.dv = deslocamento para a esquerda (m). Devolve { q: o estacionado, v: velocidade máxima } ou null.
+   */
+  function contornar(o, ia, eo, carros, ctrl, dt) {
+    const x = ia.modo === 'cruz' ? ia.prox : ia, dv = ia.dv || 0; if (!x || !x.s) return null; const b = pontoFaixa(x.s, x.dir, x.k, x.t), ux = x.s.u.x * x.dir, uz = x.s.u.z * x.dir, falta0 = ia.modo === 'cruz' ? Math.max(0, ia.cam.total - ia.d) : 0;
+    const em = (q) => { const dx = q.x - b.x, dz = q.y - b.z; return { f: dx * ux + dz * uz + falta0, l: -dx * uz + dz * ux }; }; let alvo = null, bf = 1e9;
+    carros.forEach((q) => {
+      if (q === o || !estacionado(q, ctrl)) return; const p = em(q), eq = extensao(q), lat = (eo.w + eq.w) / 2;
+      if (p.f < -(eo.t + eq.f + 1) || p.f > eo.f + eq.t + 16 || p.l > lat + 0.4 || p.l < -lat || p.f > bf) return; bf = p.f; alvo = { q, f: p.f, quer: lat + 0.4 - p.l, folga: eo.f + eq.t + 1 };
+    });
+    let quer = 0; if (alvo) {
+      quer = Math.min(5, alvo.quer); const vem = carros.some((q) => { if (q === o || q === alvo.q || Math.abs(q._velocidade || 0) < 0.15) return false; const p = em(q), c = ux * Math.cos(q.angulo || 0) + uz * Math.sin(q.angulo || 0); return c < -0.5 && p.f > -3 && p.f < 45 && Math.abs(p.l + quer) < (eo.w + extensao(q).w) / 2 + 0.4; });
+      if (vem && dv < quer * 0.5) { ia.dvv = 0; return { q: alvo.q, v: alvo.f < alvo.folga + 1 ? -1 : Math.sqrt(2 * 3 * Math.max(0, alvo.f - alvo.folga - 1)) }; }   /* vem alguém: espera atrás dele */
+    }
+    const v = Math.abs(ia.v || 0), passo = Math.min(1.6, Math.max(0.5, v * 0.55)) * dt, travado = (ia.tPar = v > 0.05 ? 0 : (ia.tPar || 0) + dt) > 2, d = v > 0.05 || (alvo && alvo.f < alvo.folga + 2) || (travado && !alvo) ? cl(quer - dv, -passo, passo) : 0;   /* travado de frente com alguém no meio da ultrapassagem: volta para a faixa e libera a passagem */
+    ia.dv = Math.max(0, dv + d); ia.dvv = d / Math.max(dt, 1e-3);
+    if (!alvo) return null; const falta = quer - ia.dv; return { q: alvo.q, v: falta <= 0.35 || alvo.f <= 0 ? 6 : alvo.f < alvo.folga + 1.5 ? 0.9 : Math.max(1.5, Math.min(6, (alvo.f - alvo.folga) * 0.8)) };
+  }
   const _ia = new Map();   /* id do carro → estado da IA */
   function quadroCarros(Gr, dt, cp, eng) {
-    const m = mapa(), carros = (m.objects || []).filter((o) => o.tipo === 'carro' || o.tipo === 'onibus' || o.tipo === 'caminhao-lixo'),   /* [281ª] + caminhão de lixo */   /* [210ª] ônibus no mesmo trânsito */ peds = [..._peds.values()].concat(window.ODServicos && ODServicos.obstaculos ? ODServicos.obstaculos() : [], window.ODPassagem && ODPassagem.obstaculos ? ODPassagem.obstaculos() : []);   /* [205ª] cancela da passagem de nível */   /* [201ª] robôs de serviço também são "pedestres" para os carros */
+    const m = mapa(), carros = (window.Desempenho && Desempenho.doTipo ? Desempenho.doTipo(m, 'carro', 'onibus', 'caminhao-lixo') : (m.objects || [])).filter((o) => o.tipo === 'carro' || o.tipo === 'onibus' || o.tipo === 'caminhao-lixo'),   /* [281ª] + caminhão de lixo */   /* [210ª] ônibus no mesmo trânsito */ peds = [..._peds.values()].concat(window.ODServicos && ODServicos.obstaculos ? ODServicos.obstaculos() : [], window.ODPassagem && ODPassagem.obstaculos ? ODPassagem.obstaculos() : []);   /* [205ª] cancela da passagem de nível */   /* [201ª] robôs de serviço também são "pedestres" para os carros */
     const ctrl = window.View3D && View3D._carroControlado;
     carros.forEach((o) => {
       if (!autonomo(o) || o === ctrl) { _ia.delete(o.id); return; }
@@ -125,9 +169,9 @@
       if (o.tipo !== 'onibus') { const T_ = o._taxiCorrida && window.ODTaxi ? ODTaxi : null, RD_ = !T_ && o._rotaDest && window.ODRota ? ODRota : null; ia.manobra = T_ ? (C) => T_.manobra(o, C, ia) : RD_ ? (C) => RD_.manobra(o, C, ia) : null; ia.direita = !!(T_ || RD_); }   /* [260ª] + rota até um destino (ODRota) */   /* [258ª] táxi: manobras da rota planejada (Dijkstra no grafo) e faixa da direita */
       let vmax = ia.s.vmax, x, z, hx, hz; const eo = extensao(o);
       /* carro da frente (mesma direção, até 25 m, menos de 1,6 m de lado) e pedestre na frente */
-      const h0 = { x: Math.cos(o.angulo || 0), z: Math.sin(o.angulo || 0) };
-      carros.forEach((q) => { if (q === o) return; const eq = extensao(q), folga = eo.f + eq.t + 2, lat = (eo.w + eq.w) / 2;   /* [210ª] folga = L₁/2 + L₂/2 + 2 m (carro × carro = 6,5 m) */
-        const dx = q.x - o.x, dz = q.y - o.y, fr = dx * h0.x + dz * h0.z, la = Math.abs(-dx * h0.z + dz * h0.x); if (fr > 0 && fr < folga + 18.5 && la < lat) { vmax = Math.min(vmax, Math.sqrt(2 * 5 * Math.max(0, fr - folga))); if (fr < folga - 0.3) vmax = -1; } const dd = Math.hypot(dx, dz), contra /* [205ª] mão contrária passando ao lado não trava os dois */ = h0.x * Math.cos(q.angulo || 0) + h0.z * Math.sin(q.angulo || 0) < -0.7 && la > lat + 0.4; if (dd < folga + 1 && fr > dd * 0.35 && !contra) vmax = dd < folga - 0.7 ? -1 : Math.min(vmax, 2); });   /* raio de segurança (curvas e retornos: o da frente pode não estar na mesma reta) */   /* curva de frenagem até 6,5 m entre centros; colado: não avança */
+      const h0 = { x: Math.cos(o.angulo || 0), z: Math.sin(o.angulo || 0) }, volta = contornar(o, ia, eo, carros, ctrl, dt); if (volta) vmax = volta.v < 0 ? -1 : Math.min(vmax, volta.v);
+      carros.forEach((q) => { if (q === o) return; const est = estacionado(q, ctrl); if (est && (ia.modo === 'cruz' || (volta && q === volta.q))) return; if (ia.modo === 'cruz' && !est && Math.abs(q._velocidade || 0) < 0.15) { const qi = _ia.get(q.id); if (qi && qi.modo === 'via' && !(ia.prox && qi.s === ia.prox.s && qi.dir === ia.prox.dir)) return; }   /* [379ª] quem já está no cruzamento termina a manobra: o outro, parado na faixa dele, está esperando. Antes os dois se esperavam para sempre */ const eq = extensao(q), folga = eo.f + eq.t + 2, lat = (eo.w + eq.w) / 2;   /* [210ª] folga = L₁/2 + L₂/2 + 2 m (carro × carro = 6,5 m) */
+        const dx = q.x - o.x, dz = q.y - o.y, fr = dx * h0.x + dz * h0.z, la = Math.abs(-dx * h0.z + dz * h0.x); if (fr > 0 && fr < folga + 18.5 && la < lat) { vmax = Math.min(vmax, Math.sqrt(2 * 5 * Math.max(0, fr - folga))); if (fr < folga - 0.3) vmax = -1; } if (est) return; const dd = Math.hypot(dx, dz), contra /* [205ª] mão contrária passando ao lado não trava os dois */ = h0.x * Math.cos(q.angulo || 0) + h0.z * Math.sin(q.angulo || 0) < -0.7 && la > lat + 0.4; if (dd < folga + 1 && fr > dd * 0.35 && !contra) vmax = dd < folga - 0.7 ? -1 : Math.min(vmax, 2); });   /* raio de segurança (curvas e retornos: o da frente pode não estar na mesma reta) */   /* curva de frenagem até 6,5 m entre centros; colado: não avança */
       peds.forEach((P) => { const dx = P.o.x - o.x, dz = P.o.y - o.y, fr = dx * h0.x + dz * h0.z, la = Math.abs(-dx * h0.z + dz * h0.x); if (fr > 0 && fr < eo.f + 6.75 && la < eo.w / 2 + 1.1) vmax = 0; });
       if (o._taxiCorrida && window.ODTaxi) { const lt = ODTaxi.limite(o, ia, dt); if (lt != null) vmax = lt < 0 ? -1 : (vmax < 0 ? vmax : Math.min(vmax, lt)); }   /* [258ª] táxi: para no passageiro e no destino */
       if (o._rotaDest && !o._taxiCorrida && window.ODRota) { const lr = ODRota.limite(o, ia, dt); if (lr != null) vmax = lr < 0 ? -1 : (vmax < 0 ? vmax : Math.min(vmax, lr)); }   /* [260ª] para no destino */
@@ -135,7 +179,7 @@
       if (o.tipo === 'onibus' && window.ODOnibus) { const lb = ODOnibus.limite(o, ia, dt); if (lb != null) vmax = lb < 0 ? -1 : (vmax < 0 ? vmax : Math.min(vmax, lb)); }   /* [210ª] pontos de ônibus */
       if (ia.modo === 'via') {
         const d = ia.dir > 0 ? ia.s.len - ia.t : ia.t, fim = ia.s.fim[ia.dir > 0 ? 'B' : 'A'];
-        if (fim) { const e = estadoEixo(fim.C, fim.eixo), parar = e === 'vermelho' || (e === 'amarelo' && d > ia.v * ia.v / (2 * 4) + 1); const eixoQ = (q) => (q.s && Math.abs(q.s.u.x * fim.C.ex.x + q.s.u.z * fim.C.ex.z) > 0.7 ? 'x' : 'z'), ocupado = [..._ia.values()].some((q) => q !== ia && q.modo === 'cruz' && q.C === fim.C && (!fim.C.sem || eixoQ(q) !== fim.eixo));   /* cruzamento ainda com carro do outro eixo: espera esvaziar */ if (parar || ocupado) vmax = Math.min(vmax, Math.sqrt(2 * 3 * Math.max(0, d - 1.2 - (eo.f - EXT_CARRO.f))));   /* [210ª] a frente do ônibus fica atrás da linha de retenção */ ia.sinal = e; }
+        if (fim && !fim.C.emenda) { const e = estadoEixo(fim.C, fim.eixo), parar = e === 'vermelho' || (e === 'amarelo' && d > ia.v * ia.v / (2 * 4) + 1); const eixoQ = (q) => (q.s && Math.abs(q.s.u.x * fim.C.ex.x + q.s.u.z * fim.C.ex.z) > 0.7 ? 'x' : 'z'), ocupado = [..._ia.values()].some((q) => q !== ia && q.modo === 'cruz' && q.C === fim.C && (!fim.C.sem || eixoQ(q) !== fim.eixo));   /* cruzamento ainda com carro do outro eixo: espera esvaziar */ if ((parar || ocupado) && d > eo.f - 0.6) vmax = Math.min(vmax, Math.sqrt(2 * 3 * Math.max(0, d - 0.8 - eo.f)));   /* [210ª] a frente do ônibus fica atrás da linha de retenção; [379ª] 80 cm antes da faixa de pedestre (quem já passou da linha termina de atravessar) */ ia.sinal = e; }
         /* [251ª] a manobra do cruzamento é escolhida 40 m antes: o carro freia até a velocidade da curva (√(a·R)) e liga a seta a 30 m */
         if (d < 40 && !ia.plano) {   /* [258ª] também ônibus e rua sem saída: freia antes do retorno (antes fazia o retorno a 40 km/h e o ônibus não conseguia parar no ponto logo depois) */ ia.plano = planejarTravessia(Gr, ia); ia.plano.vc = velCurva(ia.plano.cam); ia.plano.seta = ladoCurva(ia.plano.cam); }
         if (ia.plano && vmax >= 0) vmax = Math.min(vmax, Math.sqrt(ia.plano.vc * ia.plano.vc + 2 * 2.8 * Math.max(0, d - 1.5)));
@@ -151,6 +195,7 @@
         if (ia.d >= ia.cam.total) { Object.assign(ia, ia.prox, { modo: 'via' }); ia.C = null; const p = pontoFaixa(ia.s, ia.dir, ia.k, ia.t); x = p.x; z = p.z; hx = ia.s.u.x * ia.dir; hz = ia.s.u.z * ia.dir; }
         else { const p = noCaminho(ia.cam, ia.d), pa = noCaminho(ia.cam, Math.max(0, ia.d - 1.2)), pb = noCaminho(ia.cam, Math.min(ia.cam.total, ia.d + 1.2)); x = p.x; z = p.z; hx = pb.x - pa.x; hz = pb.z - pa.z; if (Math.hypot(hx, hz) < 1e-3) { hx = p.hx; hz = p.hz; } }   /* [251ª] direção pela diferença central: o carro gira suave na curva (sem degraus a cada vértice) */
       }
+      if (ia.dv > 0.001 && Math.hypot(hx, hz) > 1e-6) { const n = Math.hypot(hx, hz), ux = hx / n, uz = hz / n, g = cl((ia.dvv || 0) / Math.max(ia.v, 0.8), -0.5, 0.5); x += uz * ia.dv; z -= ux * ia.dv; hx = ux + uz * g; hz = uz - ux * g; }   /* [379ª] contornando um carro estacionado: sai para a esquerda e volta, com o carro virado para onde vai */
       if (window.PerseguicaoPolicial && PerseguicaoPolicial.ativo) { const f = PerseguicaoPolicial.encostar(o) || 0; ia.enc = (ia.enc || 0) + (f - (ia.enc || 0)) * Math.min(1, dt * 1.5); }   /* [239ª] sirene da viatura: encosta à direita e reduz */
       else if (ia.enc) ia.enc = Math.max(0, ia.enc - dt);
       if (ia.enc > 0.01) { if (ia.modo === 'via') { const lim = lerpV(ia.s.vmax, 1.5, ia.enc); if (ia.v > lim) { ia.t -= ia.dir * (ia.v - lim) * dt; ia.v = lim; const p = pontoFaixa(ia.s, ia.dir, ia.k, ia.t); x = p.x; z = p.z; } } x += -hz * ia.enc * 1.4; z += hx * ia.enc * 1.4; }
@@ -180,10 +225,13 @@
   function planejarPed(ia) {
     const fim = ia.s.fim[ia.dir > 0 ? 'B' : 'A']; if (!fim) return null; const C = fim.C, entra = fim;
     const reto = C.segs.find((x) => x.s !== ia.s && x.eixo === entra.eixo && x.lado === -entra.lado); if (!reto) return null;
+    if (C.emenda) {   /* [379ª] a calçada continua na rua seguinte, do mesmo lado */
+      const p0 = pontoCalcada(ia), s = reto.s, l = Math.sign((p0.x - s.A.x) * s.n.x + (p0.z - s.A.z) * s.n.z) || 1, pr = { s, dir: reto.ponta === 'A' ? 1 : -1, t: reto.ponta === 'A' ? 0 : s.len, off: l * (s.D / 2 - s.sw / 2), lado: l }; return { C, direto: true, cam: polilinha([p0, pontoCalcada(pr)]), prox: pr };
+    }
     /* coordenadas locais do cruzamento: anda no eixo e (x ou z), de −lado para +lado; lateral = sinal do lado da calçada */
     const p0 = pontoCalcada(ia), l0 = { x: (p0.x - C.c.x) * C.ex.x + (p0.z - C.c.z) * C.ex.z, z: (p0.x - C.c.x) * C.ez.x + (p0.z - C.c.z) * C.ez.z };
     const ehX = entra.eixo === 'x', Wl = ehX ? C.W : C.D, Dl = ehX ? C.D : C.W, sw = SW.cruzamento, sg = -entra.lado, lat = ehX ? l0.z : l0.x, sl = Math.sign(lat) || 1;
-    const zz = sl * (Dl / 2 - sw - 2.1), canto = sl * (Dl / 2 - sw / 2);
+    const canto = sl * (Dl / 2 - sw / 2), zz = canto;   /* [379ª] a faixa fica entre as calçadas das esquinas: atravessa em linha reta */
     const loc = [[-sg * (Wl / 2 - sw / 2), canto], [-sg * (Wl / 2 - sw), zz], [sg * (Wl / 2 - sw), zz], [sg * (Wl / 2 - sw / 2), canto]];
     const mundo = (a, b) => { const lx = ehX ? a : b, lz = ehX ? b : a; return { x: C.c.x + C.ex.x * lx + C.ez.x * lz, z: C.c.z + C.ex.z * lx + C.ez.z * lz }; };
     const outraVia = ehX ? 'z' : 'x';   /* a rua atravessada anda no outro eixo */
@@ -208,7 +256,7 @@
       let v = 1.3, x, z, hx, hz;
       if (ia.modo === 'calcada') {
         ia.t += ia.dir * v * dt;
-        if ((ia.dir > 0 && ia.t >= ia.s.len) || (ia.dir < 0 && ia.t <= 0)) { ia.t = ia.dir > 0 ? ia.s.len : 0; const pl = planejarPed(ia); if (pl) { Object.assign(ia, { modo: 'esperando', pl, d: 0 }); } else ia.dir = -ia.dir; }
+        if ((ia.dir > 0 && ia.t >= ia.s.len) || (ia.dir < 0 && ia.t <= 0)) { ia.t = ia.dir > 0 ? ia.s.len : 0; const pl = planejarPed(ia); if (pl) { Object.assign(ia, { modo: pl.direto ? 'atravessando' : 'esperando', pl, d: 0 }); } else ia.dir = -ia.dir; }
         const q = pontoCalcada(ia); x = q.x; z = q.z; hx = ia.s.u.x * ia.dir; hz = ia.s.u.z * ia.dir;
       }
       if (ia.modo === 'esperando') {
@@ -232,7 +280,7 @@
   function quadroTransito(dt, view, eng) {
     if (!eng) return; const m = mapa(); if (!m) return; dt = Math.min(dt || 0.016, 0.1);
     if (!_peds.size && !(window.ODVias && ODVias.semaforos.size) && window.Desempenho && Desempenho.semTipo && Desempenho.semTipo(m, /^(carro|onibus|caminhao|pedestre|via|estrada|rua|avenida|semaforo)/)) return;
-    const temSem = window.ODVias && ODVias.semaforos.size, temCarro = (window.Desempenho ? Desempenho.porTipo(m, 'carro').concat(Desempenho.porTipo(m, 'onibus')) : (m.objects || [])).some((o) => (o.tipo === 'carro' || o.tipo === 'onibus') && autonomo(o)) || (window.CaminhaoLixo && (m.objects || []).some((o) => o.tipo === 'caminhao-lixo' && autonomo(o)));   /* [281ª] caminhão de lixo pelas ruas */   /* [241ª] índice por tipo */ if (!temCarro && !_peds.size && !temSem) return;
+    const temSem = window.ODVias && ODVias.semaforos.size, temCarro = (window.Desempenho ? Desempenho.porTipo(m, 'carro').concat(Desempenho.porTipo(m, 'onibus')) : (m.objects || [])).some((o) => (o.tipo === 'carro' || o.tipo === 'onibus') && autonomo(o)) || (window.CaminhaoLixo && (window.Desempenho && Desempenho.doTipo ? Desempenho.doTipo(m, 'caminhao-lixo') : (m.objects || [])).some((o) => o.tipo === 'caminhao-lixo' && autonomo(o)));   /* [281ª] caminhão de lixo pelas ruas */   /* [241ª] índice por tipo */ if (!temCarro && !_peds.size && !temSem) return;
     const Gr = grafo(); if (!Gr || !Gr.segs.length) { if (_peds.size && eng.camera3) quadroPedestres(null, dt, eng.camera3.getWorldPosition(new eng.THREE.Vector3())); return; }   /* [378ª] sem rua no mapa a pessoa fica parada, mas viva */
     if (!temCarro && !_peds.size) return;   /* só semáforos: o grafo já sincronizou as fases com o controlador do cruzamento */
     const cp = eng.camera3 ? eng.camera3.getWorldPosition(new eng.THREE.Vector3()) : null;

@@ -201,7 +201,7 @@
       if (map.eletrica && map.eletrica.ativo && st && st.mapaId === map.id && st.sis && st.sis._carga) {
         Object.values(st.sis._carga.porQuadro || {}).forEach((q) => { W += +q.P || 0; });
       } else if (E) {
-        (map.objects || []).forEach((o) => {
+        (window.Desempenho && Desempenho.daClasse ? Desempenho.daClasse(map, 'eletrica', (t) => !!E.classeDe(t)) : (map.objects || [])).forEach((o) => {   /* [379ª] só o que é elétrico (era o mapa inteiro a cada passo do relógio) */
           const cl = E.classeDe(o.tipo); if (!cl) return; const e = E.eDe(o);
           if (cl === 'lampada') W += +e.potencia || 0;
           else if (cl === 'tomada') W += (e.aparelhoLigado ? +e.potencia || 0 : 0) + (window.PCSim && PCSim.cargaNaTomada ? PCSim.cargaNaTomada(map, o.id) || 0 : 0);

@@ -25,7 +25,13 @@
   if (window.Preservar2D350) return;
   const cfg = () => (window.MapConfig && MapConfig._cache) || {};
   let guardado = null, rolCamadas = null;
-  function rolagens(raiz) { const L = []; if (!raiz) return L; [raiz, ...raiz.querySelectorAll('*')].forEach((el) => { if (el.scrollTop > 0 || el.scrollLeft > 0) L.push([el, el.scrollTop, el.scrollLeft]); }); return L; }
+  /* [380ª] "Um travamento ao trocar de mapa aconteceu. Estava na Galeria de objetos e fui trocar de mapa." — CAUSA MEDIDA: aqui se perguntava a rolagem de TODOS os elementos do
+     painel (34.497 com a Galeria aberta). Os cartões da Galeria usam content-visibility: auto, e ler scrollTop dentro de um deles obriga o navegador a montar o cartão naquela
+     hora: 19,5 s no navegador de teste e 87 s no PC dele, com a página parada. Enquanto isso, o prazo de 60 s das gravações vencia e o cão de guarda acusava o banco de dados.
+     Agora só é perguntado a quem rolou de verdade: o evento "scroll" (na captura, porque ele não sobe) anota os elementos; quem nunca rolou está em 0. */
+  const rolados = new Set();
+  document.addEventListener('scroll', (ev) => { const el = ev.target; if (el && el.nodeType === 1 && el !== document.documentElement && el !== document.body) rolados.add(el); }, { capture: true, passive: true });
+  function rolagens(raiz) { const L = []; if (!raiz) return L; rolados.forEach((el) => { if (!el.isConnected) { rolados.delete(el); return; } if (el !== raiz && !raiz.contains(el)) return; const t = el.scrollTop, l = el.scrollLeft; if (t > 0 || l > 0) L.push([el, t, l]); }); return L; }
   function devolver(L) { (L || []).forEach(([el, t, l]) => { try { el.scrollTop = t; el.scrollLeft = l; } catch (e) { /* ignora */ } }); }
   function antesDeSair(MV) {
     try {

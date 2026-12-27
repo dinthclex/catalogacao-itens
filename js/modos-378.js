@@ -17,6 +17,9 @@
  *  • Modo com barra própria inteira na tela e com saída: a dele vale, e esta não repete. Se a dele for escondida, cortada ou coberta, esta aparece.
  *  • Fica acima do rodapé, sem cobrir o painel do modo; pode ser arrastada, recolhida (nome + sair) e ajustada em Configurações 2D, 3D e do app ›
  *    🎛️ Modos especiais, onde está a lista de todos os modos.
+ *  • [380ª, V16] Modo com `fixo: true` (os que andam de peça em peça ou de etapa em etapa): cada botão tem o seu lugar. O nome ocupa uma largura que não
+ *    muda (o que não cabe vira reticências e aparece inteiro na dica), a conta "12 de 340" também, e o que só vale às vezes guarda a vaga. Item com
+ *    `antes: true` fica à esquerda do nome; com `foco: true`, o botão clicado fica com o foco, e Enter ou Espaço repetem.
  * Só escreve na página quando o modo ou os controles mudam. JavaScript global puro; funciona em file:///.
  * ========================================================================================================================================== */
 (function () {
@@ -100,7 +103,7 @@
   registrar({ id: 'ibmpc', onde: '3d', rot: '⌨️ Digitar no IBM PC 5150', nome: () => '⌨️ Digitando no IBM PC 5150', ativo: () => { const I = W('IBMPC321'); return I && I.capturado || null; }, itens: () => [C('teclado', 'vai para o PC DOS'), C('Enter', 'executa o comando', 'Enter')], sair: () => C('Esc', 'soltar o teclado', () => IBMPC321.soltar()) });
   registrar({ id: 'pc', onde: '3d', rot: '🖥️ Acessar o PC ou a impressora', proprio: '#pcm-barra', nome: () => '🖥️ Usando o computador', ativo: () => { const P = W('PCImersao'); return P && P._im && P._im.fase !== 'voltando' ? P : null; }, itens: () => [C('mouse e teclado', 'vão para o computador')], sair: () => C('Esc', 'sair', () => PCImersao.sair()) });
   registrar({ id: 'gabinete', onde: '3d', rot: '🧰 Mexer nas peças do gabinete', proprio: '.gab375-barra', nome: () => '🧰 Mexendo no gabinete', ativo: () => { const G = W('GabineteMexer375'); return G && G.ativo || null; }, itens: () => [C('clique', 'usa ou tira a parte'), C('arrastar', 'gira em volta'), C('roda', 'aproxima')], sair: () => C('Esc', 'sair', () => GabineteMexer375.sair()) });
-  registrar({ id: 'mao', onde: '3d', rot: '🖐 Objeto pequeno na mão', proprio: '#mao278-hud', nome: (m) => '🖐 Na mão: ' + (nomeObj(m.dados) || m.tipo), ativo: () => { const M = W('MaoItens'); return M && M._m || null; }, itens: (m) => [C('E', 'deixa na superfície ou encaixa no lugar verde', 'KeyE')].concat(W('Liquido') && Liquido.ehRecipiente(m.tipo) ? [C('R', 'esvazia', 'KeyR')] : []), sair: () => C('Esc', 'devolver ao lugar', 'Escape') });
+  registrar({ id: 'mao', onde: '3d', rot: '🖐 Objeto pequeno na mão', proprio: '#mao278-hud', nome: (m) => '🖐 Na mão: ' + (nomeObj(m.dados) || (W('MaoItens').nomeItem ? W('MaoItens').nomeItem(m.tipo, m.dados) : m.tipo)), ativo: () => { const M = W('MaoItens'); return M && M._m || null; }, itens: (m) => [C('E', 'deixa na superfície ou encaixa no lugar verde', 'KeyE')].concat(W('Liquido') && Liquido.ehRecipiente(m.tipo) ? [C('R', 'esvazia', 'KeyR')] : []), sair: () => C('Q', 'guardar ou devolver ao lugar', 'KeyQ') });
   registrar({ id: 'carrinho', onde: '3d', rot: '🛒 Empurrar carrinho', nome: () => '🛒 Empurrando o carrinho', ativo: () => { const K = W('Carrinhos376'); return K && K.segurando ? { id: K.segurando } : null; }, itens: () => andar('empurra').concat([C('mouse', 'vira')]), sair: () => C('E', 'soltar o carrinho', 'KeyE') });
   registrar({ id: 'medir', onde: '3d', rot: '📏 Medir com trena, rolo, roda ou laser', proprio: '#med375-hud', nome: () => '📏 Medindo', ativo: () => { const M = W('Medir375'); return M && M.S || null; }, itens: () => [C('clique', 'marca o ponto'), C('Enter', 'marca o ponto', 'Enter'), C('Shift', 'mantém reto', 'ShiftLeft', 1), C('T', 'encosta na superfície', 'KeyT'), C('R', 'recolhe ou troca o modo', 'KeyR'), C('E', 'termina e deixa aqui', 'KeyE')], sair: () => C('Esc', 'devolver ao lugar', () => Medir375.terminar(false)) });
   registrar({ id: 'escada', onde: '3d', rot: '🪜 Subir escada de mão ou carregar a escada', nome: (e) => (e.escalando ? '🪜 Na escada: ' + (e.escalando.rotulo || '') : '🪜 Levando a escada'), ativo: () => { const X = W('ODEscadasMetal'), e = X && X.estado && X.estado(); return e && (e.escalando || e.carregando) ? e : null; },
@@ -183,12 +186,12 @@
   }
 
   /* ═════════ a barra ═════════ */
-  let el = null, sig = '', vivo = null, presas = {}, tPos = 0;
+  let el = null, sig = '', vivo = null, presas = {}, tPos = 0, agir = null, wPos = 0, hPos = 0;
   const CSS = '#modos378{position:fixed;z-index:945;left:50%;display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;justify-content:center;box-sizing:border-box;padding:6px 9px;border-radius:11px;border:1px solid rgba(96,165,250,.5);background:rgba(13,18,28,var(--mo378,.92));color:#e8eef7;font:500 12.5px/1.3 system-ui,sans-serif;box-shadow:0 5px 18px rgba(0,0,0,.4);user-select:none;-webkit-user-select:none;width:max-content;max-width:min(980px,calc(100vw - 16px))}'
     + '#modos378[data-tam="p"]{font-size:11.5px;padding:4px 7px}#modos378[data-tam="g"]{font-size:15px;padding:8px 12px}#modos378 .n{font-weight:700;cursor:grab;padding:2px 4px;touch-action:none}#modos378 .x{flex:1 1 320px;min-width:180px;max-width:640px}'
     + '#modos378 kbd{display:inline-block;font:600 .92em ui-monospace,Consolas,monospace;background:#26324a;color:#f3f7ff;border:1px solid #4b5f86;border-bottom-width:2px;border-radius:5px;padding:0 5px;margin-right:4px}'
     + '#modos378 button,#modos378 .i{font:inherit;color:inherit;background:none;border:1px solid transparent;border-radius:7px;padding:3px 5px;margin:0;min-height:0;white-space:nowrap}#modos378 button{cursor:pointer;touch-action:none}#modos378 button:hover{background:rgba(96,165,250,.18);border-color:rgba(96,165,250,.45)}#modos378 button.ap{background:rgba(37,99,235,.55)}'
-    + '#modos378 .s{background:rgba(185,28,28,.42);border-color:rgba(248,113,113,.75);font-weight:700}#modos378 .s:hover{background:rgba(220,38,38,.65);border-color:#fca5a5}#modos378 .s kbd{background:#5b1a1a;border-color:#f87171}#modos378 .r{opacity:.75;padding:3px 6px}#modos378.curto .i:not(.s),#modos378.curto button:not(.s):not(.r),#modos378.curto .x{display:none}#modos378.curto .r{font-size:0}#modos378.curto .r::after{content:"▸ controles";font-size:12px}'
+    + '#modos378 button:focus{outline:2px solid #60a5fa;outline-offset:1px;background:rgba(96,165,250,.22)}#modos378.fixo .n{width:clamp(150px,21vw,290px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}#modos378.fixo .c{white-space:nowrap;text-align:center;opacity:.8;font-variant-numeric:tabular-nums}#modos378 .vaga{visibility:hidden}#modos378 .s{background:rgba(185,28,28,.42);border-color:rgba(248,113,113,.75);font-weight:700}#modos378 .s:hover{background:rgba(220,38,38,.65);border-color:#fca5a5}#modos378 .s kbd{background:#5b1a1a;border-color:#f87171}#modos378 .r{opacity:.75;padding:3px 6px}#modos378.curto .i:not(.s),#modos378.curto button:not(.s):not(.r),#modos378.curto .x{display:none}#modos378.curto .r{font-size:0}#modos378.curto .r::after{content:"▸ controles";font-size:12px}'
     + '#modos378-folha{position:fixed;left:8px;right:8px;bottom:70px;z-index:100004;max-width:520px;margin:auto;max-height:70vh;overflow:auto;background:rgba(13,18,28,.97);color:#e8eef7;border:1px solid rgba(96,165,250,.6);border-radius:12px;padding:12px 14px;font:500 14px/1.7 system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.6)}#modos378-folha p{margin:4px 0 6px;line-height:1.4}#modos378-folha kbd{font:600 .92em ui-monospace,Consolas,monospace;background:#26324a;border:1px solid #4b5f86;border-radius:5px;padding:1px 6px;margin-right:6px}body.interagirTela-ativo #modos378{z-index:100003}@media (max-width:640px){#modos378{gap:3px;font-size:12px}#modos378 button,#modos378 .i{white-space:normal;padding:5px 5px}}'
     + 'body.modos378-carro .carro-hud .aj{display:none}body.modos378-ferr #v3d-carimbo362{display:none!important}body.modos378-on #aviso-graf375:not(.movida){bottom:auto;top:112px}';
   const estilo = () => { if (!document.getElementById('modos378-css')) { const s = document.createElement('style'); s.id = 'modos378-css'; s.textContent = CSS; document.head.appendChild(s); } };
@@ -203,10 +206,10 @@
     });
     /* quem chega ao botão pelo Tab (ou por leitor de tela) aperta com Enter: vem um click sem ponteiro, que antes não fazia nada */
     el.addEventListener('click', (e) => { const b = !e.detail && e.target.closest('button'); if (b) agir(b, null); });
-    const agir = (b, e) => {
+    agir = (b, e) => {
       if (b.dataset.r) { const id = vivo && vivo.m.id; if (aperto) { abrirFolha(); return; } if (id) { const R = Object.assign({}, cfg().recolhidos); if (recolhido(id)) R[id] = 0; else R[id] = 1; gravar({ recolhidos: R }); } return; }
       const it = vivo && (b.dataset.s ? vivo.s : vivo.itens[+b.dataset.i]); if (!it) return;
-      if (it.a) { try { it.a(); } catch (er) { console.warn('[modos378]', er); } setTimeout(quadro, 60); return; }
+      if (it.a) { if (it.foco) b.focus({ preventScroll: true }); try { it.a(); } catch (er) { console.warn('[modos378]', er); } setTimeout(quadro, 60); return; }
       if (!it.k) return; b.classList.add('ap');
       if (it.s && e) { presas[it.k] = 1; tecla(it.k, true); try { b.setPointerCapture(e.pointerId); } catch (er) { /* ignora */ } } else { bater(it.k); setTimeout(() => b.classList.remove('ap'), 160); setTimeout(quadro, 90); }
     };
@@ -220,7 +223,7 @@
     setTimeout(() => document.addEventListener('pointerdown', () => f.remove(), { capture: true, once: true }), 0);
   }
   const recolhido = (id) => { const r = cfg().recolhidos[id]; return r === 1 || (r !== 0 && cfg().conteudo === 'saida'); };
-  const bt = (it, i, cl) => { const f = it.f + (cl === 's' && it.t === 'Esc' && document.pointerLockElement ? ' (2×: o 1º solta o mouse)' : ''), h = '<kbd>' + esc(nomeTecla(it)) + '</kbd>' + esc(f), cli = it.a || it.k; return cli ? '<button type="button" tabindex="-1" class="' + (cl || '') + '" ' + (cl === 's' ? 'data-s="1"' : 'data-i="' + i + '"') + ' title="' + esc(it.f) + (it.s ? ' (segure)' : '') + '">' + h + '</button>' : '<span class="i ' + (cl || '') + '">' + h + '</span>'; };
+  const bt = (it, i, cl) => { const f = it.f + (cl === 's' && it.t === 'Esc' && document.pointerLockElement ? ' (2×: o 1º solta o mouse)' : ''), h = '<kbd>' + esc(nomeTecla(it)) + '</kbd>' + esc(f), cli = it.a || it.k; cl = [cl, it.vaga && 'vaga', it.k && presas[it.k] && 'ap'].filter(Boolean).join(' '); const lg = it.w ? ' style="min-width:' + it.w + '"' : '', s = /^s\b/.test(cl); return cli ? '<button type="button" tabindex="' + (it.foco ? 0 : -1) + '" data-k="' + (s ? 'sair' : 'b' + i) + '"' + lg + ' class="' + cl + '" ' + (s ? 'data-s="1"' : 'data-i="' + i + '"') + ' title="' + esc(it.d || it.f) + (it.s ? ' (segure)' : '') + '">' + h + '</button>' : '<span class="i ' + cl + '"' + lg + '>' + h + '</span>'; };
   /* ── lugar da barra: uma faixa livre embaixo (ou em cima), sem tapar painéis, dicas com botões nem a mira ── */
   const PAINEIS = '.carro-hud,.pass-hud,.dirig377,.v3d-sessao-player,.mobile-jumpbtn:not(.hidden),#map-toolsidebar,.map-layers-panel,.map-obj-picker-panel,#pianoHud,.ctm377,.trilhoEdPainel,#rap-barra';
   let sigPos = '', aperto = false, extras = [], avisosAntes = new WeakSet();
@@ -245,8 +248,10 @@
     /* aviso (toast) que continua na tela na conferida seguinte: a barra de cima desce para baixo dele */
     { const at = [...document.querySelectorAll('#toasts > *, .toast')].filter((e) => naTela(e) && +getComputedStyle(e).opacity > 0.3); at.filter((e) => avisosAntes.has(e)).forEach((e) => { const r = e.getBoundingClientRect(); if (r.top < H0 * 0.35 && r.bottom < H0 * 0.42 && r.right > W0 * 0.25 && r.left < W0 * 0.75) topo = Math.max(topo, r.bottom + 6); }); avisosAntes = new WeakSet(at); }
     const chave = [sig, c.pos, c.x, c.y, W0, H0, Math.round(base), Math.round(topo)].concat(ob.map((r) => [r.left, r.top, r.right, r.bottom].map(Math.round))).join('|'); if (chave === sigPos) { if (!r3 || c.pos === 'livre' || el.matches(':hover')) return; const nv = soltosSob(el.offsetLeft, el.offsetTop, el.offsetWidth, el.offsetHeight, cont).filter((e) => extras.indexOf(e) < 0); if (!nv.length || extras.length > 12) return; }
+    /* [380ª V16] a barra de botões fixos não sai de baixo do mouse nem do botão em foco: dá para clicar várias vezes no mesmo ponto */
+    if (sigPos && vivo && vivo.m.fixo && el.offsetWidth === wPos && el.offsetHeight === hPos && el.offsetLeft + wPos <= W0 && el.offsetTop + hPos <= H0 && (el.matches(':hover') || el.contains(document.activeElement))) return;
     sigPos = chave; el.classList.remove('curto'); aperto = false; S.zIndex = '';
-    const por = (x, y) => { S.left = Math.round(Math.max(4, Math.min(W0 - el.offsetWidth - 4, x))) + 'px'; S.top = Math.round(Math.max(4, Math.min(H0 - el.offsetHeight - 4, y))) + 'px'; };
+    const por = (x, y) => { S.left = Math.round(Math.max(4, Math.min(W0 - el.offsetWidth - 4, x))) + 'px'; S.top = Math.round(Math.max(4, Math.min(H0 - el.offsetHeight - 4, y))) + 'px'; wPos = el.offsetWidth; hPos = el.offsetHeight; };
     if (c.pos === 'livre' && c.x != null) { S.maxWidth = ''; por(c.x * W0, c.y * H0); return; }
     if (c.pos === 'esquerda' || c.pos === 'direita') { S.maxWidth = '270px'; por(c.pos === 'direita' ? W0 : 8, (H0 - el.offsetHeight) / 2); return; }
     /** faixa livre em volta do meio para uma barra de altura h com a borda em y */
@@ -276,12 +281,15 @@
   function quadro() {
     const c = cfg(), a = c.ligado ? atual() : null; if (!a || (!c.d2 && !em3D())) { ligarCorpo('modos378-on'); subirDica(null); return esconder(); } estilo(); ligarCorpo('modos378-on', 1);
     const p = a.m.proprio && !c.sempre ? propriaVale(a.m) : 0; if (p === 2 || (p === 1 && a.m.semBotaoSair)) { const q = propriaDe(a.m); subirDica(q && q.getBoundingClientRect()); return esconder(); }
-    let itens = [], s = null, nome = '', txt = ''; try { nome = a.m.nome(a.c); itens = p === 1 ? [] : a.m.itens(a.c).filter(Boolean); s = a.m.sair(a.c); txt = p === 1 || !a.m.texto ? '' : a.m.texto(a.c); if (document.pointerLockElement && !(s && s.t === 'Esc') && !itens.some((i) => i.t === 'Esc')) itens = itens.concat(C('Esc', 'solta o mouse')); } catch (e) { if (!a.m._av) { a.m._av = 1; console.warn('[modos378] ' + a.m.id, e); } }
-    vivo = { m: a.m, c: a.c, itens, s, nome, txt }; const rec = p !== 1 && recolhido(a.m.id), nv = a.m.id + '|' + nome + '|' + txt + '|' + rec + '|' + c.tam + '|' + c.opac + '|' + itens.map((i) => i.t + i.f).join() + '|' + (s ? s.t + s.f : '') + '|' + !!document.pointerLockElement;
+    let itens = [], s = null, nome = '', txt = ''; try { nome = a.m.nome(a.c); itens = p === 1 ? [] : a.m.itens(a.c).filter(Boolean); s = a.m.sair(a.c); txt = p === 1 || !a.m.texto ? '' : a.m.texto(a.c); if ((document.pointerLockElement || (a.m.fixo && em3D())) && !(s && s.t === 'Esc') && !itens.some((i) => i.t === 'Esc')) itens = itens.concat(Object.assign(C('Esc', 'solta o mouse'), { vaga: !document.pointerLockElement })); } catch (e) { if (!a.m._av) { a.m._av = 1; console.warn('[modos378] ' + a.m.id, e); } }
+    vivo = { m: a.m, c: a.c, itens, s, nome, txt }; const rec = p !== 1 && recolhido(a.m.id), fixo = !!a.m.fixo && p !== 1, conta = fixo && a.m.conta ? a.m.conta(a.c) : '', nv = a.m.id + '|' + nome + '|' + conta + '|' + txt + '|' + rec + '|' + c.tam + '|' + c.opac + '|' + itens.map((i) => i.t + i.f + (i.vaga ? 1 : '')).join() + '|' + (s ? s.t + s.f : '') + '|' + !!document.pointerLockElement;
     if (!el || !el.isConnected) criar();
     if (nv !== sig) {
       sig = nv; el.dataset.tam = c.tam; el.dataset.modo = a.m.id; el.style.setProperty('--mo378', c.opac / 100);
-      el.innerHTML = '<span class="n" title="Arraste para mudar de lugar">' + esc(nome) + '</span>' + (rec ? '' : (txt ? '<span class="x">' + esc(txt) + '</span>' : '') + itens.map((i, k) => bt(i, k)).join('')) + (s ? bt(s, 0, 's') : '') + (p === 1 || !(itens.length || txt) ? '' : '<button type="button" tabindex="-1" class="r" data-r="1" title="' + (rec ? 'Mostrar todos os controles' : 'Recolher: deixa só o nome e a saída') + '">' + (rec ? '▸ ' + (itens.length + (txt ? 1 : 0)) + ' controles' : '▾') + '</button>');
+      const nm = '<span class="n" data-k="nome" title="' + esc(fixo ? nome + (txt ? '. ' + txt : '') + ' Arraste para mudar de lugar.' : 'Arraste para mudar de lugar') + '">' + esc(nome) + '</span>' + (conta ? '<span class="c" data-k="conta" style="min-width:' + (conta.length + 1) + 'ch">' + esc(conta) + '</span>' : ''), H = itens.map((i, k) => [i.antes, bt(i, k)]);
+      const html = (rec ? nm : fixo ? H.filter((x) => x[0]).map((x) => x[1]).join('') + nm + H.filter((x) => !x[0]).map((x) => x[1]).join('') : nm + (txt ? '<span class="x">' + esc(txt) + '</span>' : '') + H.map((x) => x[1]).join('')) + (s ? bt(s, 0, 's') : '') + (p === 1 || !(itens.length || txt) ? '' : '<button type="button" tabindex="-1" class="r" data-k="recolher" data-r="1" title="' + (rec ? 'Mostrar todos os controles' : 'Recolher: deixa só o nome e a saída') + '">' + (rec ? '▸ ' + (itens.length + (txt ? 1 : 0)) + ' controles' : '▾') + '</button>');
+      /* [380ª V16] só o que mudou é escrito: o botão clicado continua o mesmo, com o foco, e a tecla segurada não se solta quando o nome muda */
+      el.classList.toggle('fixo', fixo); if (window.Remendo380) Remendo380.aplicar(el, html); else el.innerHTML = html;
       el.style.display = 'flex'; tPos = 0;
     } else if (el.style.display === 'none') { el.style.display = 'flex'; tPos = 0; }
     const cc = a.m.id === 'dirigir' && !rec, cf = a.m.id === 'ferramenta3d' || a.m.id === 'dividir'; ligarCorpo('modos378-carro', cc); ligarCorpo('modos378-ferr', cf);
@@ -293,6 +301,13 @@
     const v = vivo, g = v && (typeof v.m.garante === 'function' ? v.m.garante() : v.m.garante); if (!g || g !== e.code || e.repeat || e.ctrlKey || e.altKey || e.metaKey || !v.s || !v.s.a) return; const t = e.target; if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || ''))) return;
     setTimeout(() => { const a = atual(); if (a && a.m === v.m && !(window.JanelasEsc374 && JanelasEsc374.topo && JanelasEsc374.topo())) { try { v.s.a(); } catch (er) { /* ignora */ } quadro(); } }, 120);
   }, true);
+  /* [380ª V16] Enter e Espaço no botão em foco repetem o botão, e só ele: sem isto o Espaço também faria o personagem pular */
+  window.addEventListener('keydown', (e) => {
+    if (e.code !== 'Space' && e.code !== 'Enter' && e.code !== 'NumpadEnter') return; const b = el && el.style.display !== 'none' && !document.pointerLockElement && el.contains(document.activeElement) && document.activeElement.closest('button'); if (!b || e.__t364) return;
+    e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat && agir) agir(b, null);
+  }, true);
+  /* de volta ao 3D (mouse preso na mira), o foco sai da barra e o teclado é todo do personagem */
+  document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement && el && el.contains(document.activeElement)) document.activeElement.blur(); });
   setInterval(() => { try { quadro(); } catch (e) { /* ignora */ } secoes(); }, 220);
   window.addEventListener('resize', () => { tPos = 0; });
   ['click', 'keyup'].forEach((n) => window.addEventListener(n, () => setTimeout(() => { try { quadro(); } catch (e) { /* ignora */ } }, 60), true));   /* logo depois da ação, sem esperar a próxima conferida */

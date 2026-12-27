@@ -848,15 +848,15 @@ const View3D = {
                    verbatim, mesma mensagem). -->
               <div class="v3d-proppanel-section" id="v3d-proppanel-transformacao">
                 <div class="v3d-proppanel-head" id="v3d-proppanel-transformacao-head"><span><i class="v3d-proppanel-chevron">&#9662;</i> Transformação</span></div>
-                <div class="v3d-proppanel-body" id="v3d-proppanel-transformacao-body"><div class="v3d-proppanel-empty">Nenhuma edicao em andamento (abra o Modelador).</div></div>
+                <div class="v3d-proppanel-body" id="v3d-proppanel-transformacao-body"><div class="v3d-proppanel-empty">Nenhuma edição em andamento (abra o Modelador).</div></div>
               </div>
               <div class="v3d-proppanel-section collapsed" id="v3d-proppanel-fundo">
                 <div class="v3d-proppanel-head" id="v3d-proppanel-fundo-head"><span><i class="v3d-proppanel-chevron">&#9656;</i> Fundo</span></div>
-                <div class="v3d-proppanel-body" id="v3d-proppanel-fundo-body"><div class="v3d-proppanel-empty">Disponivel dentro de "Ver atraves desta camera".</div></div>
+                <div class="v3d-proppanel-body" id="v3d-proppanel-fundo-body"><div class="v3d-proppanel-empty">Disponível dentro de "Ver através desta câmera".</div></div>
               </div>
               <div class="v3d-proppanel-section collapsed" id="v3d-proppanel-camera">
                 <div class="v3d-proppanel-head" id="v3d-proppanel-camera-head"><span><i class="v3d-proppanel-chevron">&#9656;</i> C&acirc;mera</span></div>
-                <div class="v3d-proppanel-body" id="v3d-proppanel-camera-body"><div class="v3d-proppanel-empty">Disponivel dentro de "Ver atraves desta camera".</div></div>
+                <div class="v3d-proppanel-body" id="v3d-proppanel-camera-body"><div class="v3d-proppanel-empty">Disponível dentro de "Ver através desta câmera".</div></div>
               </div>
             </div>
           </div>
@@ -1123,7 +1123,7 @@ const View3D = {
         const fotoIdAtivo = this._fotoCamMode?.fotoId;
         if (fotoIdAtivo != null && this._engine?.hasCameraFrustum?.(fotoIdAtivo)) {
           this._updateFotoCamOverlayZoomScale?.(); // redesenha o traço no canvas 2D (ver comentário grande em _renderPropriedadesPanel, botão "🟨 Enquadramento")
-          this._container?.querySelector('#v3d-proppanel-frustum-toggle')?.classList.toggle('active', novoAtivo);
+          this._estadoBotao380(this._container?.querySelector('#v3d-proppanel-frustum-toggle'), novoAtivo);
         }
       };
       MapConfig.onChange(this._onMapConfigChange);
@@ -1920,11 +1920,11 @@ const View3D = {
     if (!canvas) return;
     if (resCustom && resCustom.fit === 'caber') {
       canvas.style.objectFit = 'contain';
-      canvas.style.backgroundColor = '#000';
+      canvas.style.backgroundColor = this._fotoTras380 ? 'transparent' : '#000';
     } else if (resCustom && resCustom.fit === 'original') {   /* [227ª] "Original (tamanho real em pixels)": 1 px renderizado = 1 px, centralizado */
       canvas.style.objectFit = 'none';
       canvas.style.objectPosition = 'center';
-      canvas.style.backgroundColor = '#000';
+      canvas.style.backgroundColor = this._fotoTras380 ? 'transparent' : '#000';
     } else {
       canvas.style.objectFit = '';
       canvas.style.objectPosition = '';
@@ -2251,7 +2251,7 @@ const View3D = {
     // (120ms, ver `onPointerLockChange`), o "salto" é desfeito ali mesmo,
     // devolvendo yaw/pitch pro valor de imediatamente antes dele. Ver uso
     // em `onMouseMove`/`onPointerLockChange` (`_bindDesktopControls`).
-    this._camLastMoveSnapshot = null;
+    this._giro380 = null;   /* [380ª V18] no lugar de `_camLastMoveSnapshot`: ver js/giro-mouse-380.js */
     // [18/09/2026 UTC] NOVO (RODADA 154) — trava incondicional de yaw/pitch,
     // ligada no início do `onKeyDown` do ESC e desligada no fim do mesmo
     // bloco (ver comentário grande lá) — consumida bem no topo de
@@ -2848,6 +2848,7 @@ const View3D = {
       panel.classList.remove('open');
       setTimeout(() => panel.classList.add('hidden'), 220); // espera a transição (.2s, ver CSS) antes de sumir de vez
     }
+    if (this._fotoCamMode) requestAnimationFrame(() => this._lugares380());   /* [380ª O24] */
   },
 
   /** [10/09/2026] NOVA — troca a aba ativa dentro do painel unificado da
@@ -3021,14 +3022,15 @@ const View3D = {
         fundoBody.innerHTML = '<div class="v3d-proppanel-empty">Sem imagem de referência associada a esta câmera.</div>';
       } else {
         fundoBody.innerHTML = this._fotoCamBackdropPanelHtml()
-          + '<button type="button" class="btn secondary sm" id="v3d-proppanel-darkimg-toggle" title="Escurece a imagem de referência (facilita comparar com o cenário 3D por baixo)">🌒 Escurecer imagem</button>';
+          + '<button type="button" class="btn secondary sm liga380" id="v3d-proppanel-darkimg-toggle" title="Escurece a imagem de referência (facilita comparar com o cenário 3D por baixo)">🌒 Escurecer imagem</button>';
         const backdropPanel = fundoBody.querySelector('#v3d-fotocam-backdrop-panel');
         backdropPanel?.classList.remove('hidden');
         this._wireFotoCamBackdropPanel(backdropPanel);
         const range = fundoBody.querySelector('#v3d-fotocam-opacidade');
+        const pct = fundoBody.querySelector('#v3d-fotocam-opacidade-v'), escreve = () => { if (pct && range) pct.textContent = Math.round(range.value * 100) + ' %'; }; escreve();   /* [380ª O24] o valor à vista */
         if (range) {
           range.oninput = () => {
-            const v = parseFloat(range.value);
+            const v = parseFloat(range.value); escreve();
             // [16/09/2026 — RODADA SEGUINTE] `#v3d-fotocam-overlay-img`
             // (antigo `<img>` DOM) virou `#v3d-fotocam-photo-canvas` — a
             // opacidade continua sendo aplicada via CSS (`style.opacity`
@@ -3072,7 +3074,7 @@ const View3D = {
           // visto).
           const canvasEl2 = container.querySelector('#v3d-fotocam-photo-canvas');
           if (canvasEl2) canvasEl2.style.filter = ativo ? 'brightness(0.45)' : '';
-          darkimgBtn?.classList.toggle('active', ativo);
+          this._estadoBotao380(darkimgBtn, ativo);
         };
         aplicarEscurecerImagem(this._getEscurecerImagemAtivo());
         if (darkimgBtn) {
@@ -3088,9 +3090,9 @@ const View3D = {
     if (rebuild || !cameraBody.dataset.built) {
       cameraBody.innerHTML = `
         <div class="v3d-proppanel-camera-buttons">
-          ${temFrustum ? '<button type="button" class="btn secondary sm" id="v3d-proppanel-frustum-toggle" title="Mostrar/ocultar o enquadramento (retângulo amarelo) desta câmera">🟨 Enquadramento</button>' : ''}
-          <button type="button" class="btn secondary sm" id="v3d-proppanel-vignette-toggle" title="Escurece tudo fora do retângulo amarelo (enquadramento)">🌑 Escurecer o entorno</button>
-          <button type="button" class="btn secondary sm" id="v3d-proppanel-info-toggle" title="Mostrar/editar as informações do vanishCam desta câmera">ℹ️ Informações do vanishCam</button>
+          ${temFrustum ? '<button type="button" class="btn secondary sm liga380" id="v3d-proppanel-frustum-toggle" title="Mostrar/ocultar o enquadramento (retângulo amarelo) desta câmera">🟨 Enquadramento</button>' : ''}
+          <button type="button" class="btn secondary sm liga380" id="v3d-proppanel-vignette-toggle" title="Escurece tudo fora do retângulo amarelo (enquadramento)">🌑 Escurecer o entorno</button>
+          <button type="button" class="btn secondary sm liga380" id="v3d-proppanel-info-toggle" title="Mostrar/editar as informações do vanishCam desta câmera">ℹ️ Informações do vanishCam</button>
         </div>
         <!-- [11/09/2026] NOVO — pedido verbatim: "Lado abaixo deste botão
              [Escurecer o entorno], deve ter um botão triplo para definir o
@@ -3114,11 +3116,11 @@ const View3D = {
       // refletindo o novo estado (mostrar/esconder o traço).
       if (frustumBtn && foto?.id != null) {
         const frustumAtivo0 = this._engine.isCameraFrustumVisible(foto.id);
-        frustumBtn.classList.toggle('active', frustumAtivo0);
+        this._estadoBotao380(frustumBtn, frustumAtivo0);
         frustumBtn.onclick = () => {
           const novo = !this._engine.isCameraFrustumVisible(foto.id);
           this._engine.setCameraFrustumVisible(foto.id, novo);
-          frustumBtn.classList.toggle('active', novo);
+          this._estadoBotao380(frustumBtn, novo);
           this._updateFotoCamOverlayZoomScale();
         };
       }
@@ -3134,7 +3136,8 @@ const View3D = {
       };
       const aplicarVignette = (ativo) => {
         vignetteEl?.classList.toggle('hidden', !ativo);
-        vignetteBtn?.classList.toggle('active', ativo);
+        this._estadoBotao380(vignetteBtn, ativo);
+        cameraBody.querySelector('#v3d-proppanel-vignette-opacity-wrap')?.classList.toggle('apagado380', !ativo);   /* [380ª O24] a opacidade só vale com o escurecimento ligado */
       };
       aplicarVignette(this._getEscurecerEntornoAtivo());
       aplicarVignetteOpacidade(this._getEscurecerEntornoOpacidade());
@@ -3167,11 +3170,34 @@ const View3D = {
       }
       const infoToggle = cameraBody.querySelector('#v3d-proppanel-info-toggle');
       if (infoToggle) {
-        infoToggle.onclick = () => { wrap.querySelector('#v3d-fotocam-info-panel')?.classList.toggle('hidden'); };
+        const infoEl = wrap.querySelector('#v3d-fotocam-info-panel'); this._estadoBotao380(infoToggle, !!infoEl && !infoEl.classList.contains('hidden'));
+        infoToggle.onclick = () => { if (!infoEl) return; infoEl.classList.toggle('hidden'); this._estadoBotao380(infoToggle, !infoEl.classList.contains('hidden')); this._lugares380(); };
       }
       this._wireLiveCamPropsPanel(cameraBody.querySelector('#v3d-proppanel-camera-fields'));
       cameraBody.dataset.built = '1';
     }
+  },
+
+  /** [380ª O24] "verifique se os botões estão funcionando e indicando o seu estado (ativado ou desativado)": funcionavam, mas nenhum mostrava o estado. CAUSA: quando saíram da
+   *  barra de baixo para a aba "Propriedades" eles trocaram de id, e a cor de "ligado" no CSS ficou presa aos ids antigos. Agora cada um diz "ligado" ou "desligado" e muda de cor. */
+  _estadoBotao380(btn, ligado) { if (!btn) return; btn.classList.toggle('active', !!ligado); btn.setAttribute('aria-pressed', ligado ? 'true' : 'false'); },
+  /** [380ª O24] Arruma as peças da vista de câmera em volta do que está aberto. DEFEITO medido na tela de 1600 px: a miniatura cobria o próprio '+' da lateral direita, o menu abria por
+   *  baixo do "Controle da câmera" e o "Sair da câmera" ficava em cima dos botões do alto. Com o menu da direita aberto, a miniatura e o controle passam para o lado esquerdo. */
+  _lugares380() {
+    const W = this._container?.querySelector('.view3d-wrap') || this._container, ov = this._fotoCamOverlayEl; if (!W || !ov || !ov.isConnected) return; const r = W.getBoundingClientRect(); if (!r.width) return;
+    const barra = W.querySelector('.camera-topbar'), lat = W.querySelector('#v3d-objcat-panel'), aberto = !!(lat && lat.classList.contains('open')); let bd = r.left, bb = r.top;
+    if (barra) for (const n of barra.children) { const q = n.getBoundingClientRect(); if (q.width && q.height && q.bottom < r.top + r.height / 2) { bd = Math.max(bd, q.right); bb = Math.max(bb, q.bottom); } }
+    const sair = ov.querySelector('#v3d-fotocam-sair'), poe = (el, k, v) => { if (el && el.style[k] !== v) el.style[k] = v; };
+    if (sair) {
+      const y = Math.round(r.left + r.width / 2 - sair.offsetWidth / 2 < bd + 8 ? bb - r.top + 8 : 30); poe(sair, 'top', y + 'px'); let des = 0;   // e fora do anel: a bolinha do "roll" nivelado fica bem no meio
+      const an = document.querySelector('.cc3d-ring'), q = an && an.offsetParent && an.getBoundingClientRect();
+      if (q && q.width) { const R = q.width / 2, base = r.top + y + sair.offsetHeight + 4; if (base > q.top - 12 && r.top + y < q.bottom) { const dy = R - (base - q.top); des = Math.max(30, dy < R ? Math.sqrt(R * R - dy * dy) : 0) + 10 + sair.offsetWidth / 2 - (q.left + R - r.left - r.width / 2); } }
+      poe(sair, 'left', des ? `calc(50% - ${Math.round(des)}px)` : '');
+    }
+    const dir = 34, topo = aberto || r.right - dir - 160 < bd + 8 ? bb + 8 : r.top + 12, painel = !!(this._camCtl && this._camCtl.visivel && this._camCtl.visivel());
+    this._camCtl?.posicionar?.({ lado: aberto ? 'esq' : 'dir', x: aberto ? r.left + 66 : innerWidth - r.right + dir, topo, pe: r.bottom });
+    const rel = W.querySelector('.relogio-mundo-hud') || this._container.querySelector('.relogio-mundo-hud'); if (rel) { if (rel.__dir380 == null) rel.__dir380 = rel.style.right; poe(rel, 'right', aberto ? lat.offsetWidth + 40 + 'px' : painel ? dir + 160 + 'px' : rel.__dir380); }
+    const info = ov.querySelector('#v3d-fotocam-info-panel'); if (info) { poe(info, 'right', (aberto ? lat.offsetWidth + 40 : dir + (painel ? 272 : 0)) + 'px'); poe(info, 'top', Math.round(bb - r.top + 10) + 'px'); }
   },
 
   /** [15/09/2026] NOVO -- reseta a seção "Transformação" (aba lateral
@@ -5042,11 +5068,9 @@ const View3D = {
   // cada zoom, então a foto (ajustada por Esticar/Caber/Cortar contra
   // ESTE tamanho) já sai correta sem nenhuma escala extra.
   _activeCamFrameRectPx() {
-    const canvas = this._container?.querySelector('#v3d-canvas');
-    const cw = canvas?.clientWidth || this._container?.clientWidth || 1;
-    const ch = canvas?.clientHeight || this._container?.clientHeight || 1;
+    const cx380 = this._caixaNoCanvas380(), cw = cx380.width, ch = cx380.height;   /* [380ª O24] o tamanho da IMAGEM, que com resolução personalizada não é o do canvas */
     const frameAspect = this._activeCamFrameAspect();
-    const containerAspect = cw / Math.max(1, ch);
+    const containerAspect = cx380.aspecto;   /* a proporção em que a cena foi desenhada (em "Esticar" ela não é a da tela) */
     const zcfg = this._activeCamZoomCfg();
     const zoomFovDeg = zcfg?.zoomFov ?? zcfg?.calibFov ?? this._CAM_VIEW_DEFAULT_FOV;
     const zoomFovRad = (zoomFovDeg * Math.PI) / 180;
@@ -5054,7 +5078,7 @@ const View3D = {
     const fracH = Math.tan(camPropsVFovRad / 2) / Math.max(0.0001, Math.tan(zoomFovRad / 2));
     const fracW = fracH * (frameAspect / Math.max(0.0001, containerAspect));
     const w = cw * fracW, h = ch * fracH;
-    const rawLeft = (cw - w) / 2, rawTop = (ch - h) / 2;
+    const rawLeft = cx380.left + (cw - w) / 2, rawTop = cx380.top + (ch - h) / 2;
     // [12/09/2026 — RODADA "faixa de 1px"] NOVO — pedido verbatim: "Quando
     // está marcado 'Trás', em algum nível de zoom, aparece uma tira vertical
     // de 1 pixel de largura [...] com a cor rgb: 127, 0, 127 [...] No zoom
@@ -5091,7 +5115,27 @@ const View3D = {
     // eliminando a divergência de arredondamento entre eles.
     const left = Math.round(rawLeft), top = Math.round(rawTop);
     const right = Math.round(rawLeft + w), bottom = Math.round(rawTop + h);
-    return { left, top, width: right - left, height: bottom - top, cw, ch };
+    return { left, top, width: right - left, height: bottom - top, cw, ch, caixa: cx380, ex: (cw / Math.max(1, ch)) / Math.max(0.0001, containerAspect), exato: { cx: rawLeft + w / 2, cy: rawTop + h / 2, w, h } };
+  },
+  /** [380ª O24] "imagem deslocada, rotacionada, trás, frente etc. Para verificar se há alguma inconsistência": onde a imagem 3D está DENTRO do canvas (em px dele)
+   *  e em que proporção foi desenhada. DEFEITO medido nas 30 combinações: com a resolução personalizada o canvas tem um tamanho e a imagem outro ("Caber" e
+   *  "Original" deixam barras, "Esticar" deforma), mas o retângulo amarelo, a foto, o escurecer e o recorte do "Trás" eram calculados com o canvas inteiro: o
+   *  quadro saía maior que o da câmera e, em "Trás", a foto não aparecia (ficava a cor-marcadora no lugar dela). */
+  _caixaNoCanvas380() {
+    const canvas = this._container?.querySelector('#v3d-canvas'), cw = canvas?.clientWidth || this._container?.clientWidth || 1, ch = canvas?.clientHeight || this._container?.clientHeight || 1, cr = this._engine?._customRes;
+    if (!canvas || !cr || !canvas.width || !canvas.height) return { left: 0, top: 0, width: cw, height: ch, aspecto: cw / Math.max(1, ch), inteira: true };
+    const b = this._computeContainRect({ left: 0, top: 0, width: cw, height: ch }, canvas.width, canvas.height, cr.fit === 'original' ? 'original' : cr.fit === 'caber');
+    return { left: b.left, top: b.top, width: b.width, height: b.height, aspecto: canvas.width / canvas.height, inteira: b.left <= 0.5 && b.top <= 0.5 };
+  },
+  /** [380ª O24] nada do quadro da câmera sai por cima das barras de "Caber"/"Original" (a foto em "Cortar" e o quadro com zoom são maiores que a imagem) */
+  _recortaNaImagem380(el, left, top, w, h, cx) {
+    let v = ''; if (cx && !cx.inteira) { const p = (n) => Math.max(0, n).toFixed(1) + 'px'; v = `inset(${p(cx.top - top)} ${p(left + w - cx.left - cx.width)} ${p(top + h - cx.top - cx.height)} ${p(cx.left - left)})`; }
+    if (el.__recorte380 !== v) { el.__recorte380 = v; el.style.clipPath = v; }
+  },
+  /** [380ª O24] "Caber" e "Original" pintam o próprio canvas de preto; com a foto POR BAIXO dele ("Trás"), esse preto tampava a foto inteira. Enquanto o recorte do
+   *  "Trás" vale, o fundo do canvas fica transparente (as barras continuam escuras: por trás delas está o fundo do visualizador). */
+  _fundoDoCanvas380(tras) {
+    if (this._fotoTras380 === !!tras) return; this._fotoTras380 = !!tras; const cv = this._container?.querySelector('#v3d-canvas'); if (cv) { this._applyResolucaoCustom3D(cv, this._engine?._customRes || null); window.DesenhoDireto369?.agora380?.(); }
   },
 
   /** Escala compensatória da foto-guia (`.v3d-fotocam-overlay-img`) —
@@ -5210,10 +5254,7 @@ const View3D = {
    *  continua relativa aos EIXOS PRÓPRIOS da câmera (right/up), não ao
    *  horizonte do mundo" (pedido original, 2 rodadas atrás, mantido). A
    *  "distância de referência" é só um valor arbitrário e estável
-   *  (`dist = max(2, far*0.9)`, calculado abaixo — [19/09/2026] antes desta
-   *  rodada era também a posição do plano 3D do backdrop 'back', REMOVIDO;
-   *  a fórmula continua igual, agora só como escala de conversão
-   *  metros→fração, sem nenhum objeto 3D posicionado nela) — mover
+   *  (`_FOTOCAM_OFFSET_DIST380`, 10 m da câmera) — mover
    *  o campo pra "1.0" desloca a imagem 1m de verdade nessa distância, nos
    *  2 modos, de forma consistente entre eles (independente de qual dos 2
    *  estiver ativo no momento — a config é a mesma pros dois, ver
@@ -5231,8 +5272,11 @@ const View3D = {
   // aqui uma referência DIFERENTE faria "1 metro" de offset corresponder a
   // uma fração ERRADA do quadro real (dessincronizado do tamanho de
   // verdade do plano/retângulo amarelo). Agora usa a MESMA função.
+  /* [380ª O24] a distância de referência era 90 % do alcance da câmera, que muda com o mapa e com as Configurações 3D: 1 m de Offset valia 1 % do quadro num mapa pequeno e quase nada
+     num grande (o campo parecia não funcionar), e a foto andava sozinha quando o alcance mudava. Agora são 10 m, sempre. */
+  _FOTOCAM_OFFSET_DIST380: 10,
   _backdropOffsetFrac(offsetXm, offsetYm) {
-    const dist = Math.max(2, (this._engine?.camera3?.far || 60) * 0.9);
+    const dist = this._FOTOCAM_OFFSET_DIST380;
     const camPropsVFovRad = this._activeCamPropsVFovRad();
     const halfH = dist * Math.tan(camPropsVFovRad / 2);
     const halfW = halfH * this._activeCamFrameAspect();
@@ -5242,271 +5286,58 @@ const View3D = {
     };
   },
 
-  /** [12/09/2026 — RODADA "buffer de verdade"] REESCRITO DE NOVO — pedido
-   *  verbatim: "Você não consegue usar o mesmo buffer/canvas/imagem de
-   *  quando está marcado 'Frente' para que possa ser usado quando está
-   *  marcado 'Trás'? Pois em 'Trás', a imagem fica pixelizada no zoom. Use
-   *  a mesma coisa de 'Frente' em 'Trás'. E use o depth buffer para
-   *  imprimir os objetos na tela." + confirmação seguinte: "Se em 'Frente'
-   *  é CSS ou canvas, faça o mesmo em 'Trás'. E use o depth buffer para
-   *  imprimir os objetos e cima da imagem (quando estiver marcado
-   *  'Trás')."
-   *  CAUSA RAIZ do pixelado que sobrava mesmo depois da rodada "mesma
-   *  função" (comentário antigo preservado abaixo): mesmo usando
-   *  `camera3.projectionMatrix` de verdade (sem shader manual), o plano
-   *  ainda era desenhado DENTRO do pipeline WebGL comum a toda a cena —
-   *  `Engine3D._sharedRenderer`/`this.renderTarget`/`readRenderTargetPixels`
-   *  (arquitetura "MODO EYE", engine3d.js) — cuja resolução é limitada por
-   *  `_pixelRatioCap()` (`RESOLUCAO_DPR = {alta:2, media:1.5, baixa:1}`,
-   *  um TETO deliberado de qualidade/performance pra cena 3D real, correto
-   *  pra paredes/objetos mas baixo demais pra uma FOTO plana, que deveria
-   *  poder ficar tão nítida quanto a tela permitir). O `<canvas>` de
-   *  'Frente' (`#v3d-fotocam-photo-canvas`) NUNCA passa por esse pipeline —
-   *  é um elemento DOM comum, pintado pelo navegador na resolução que o
-   *  próprio `canvasEl.width/height` pedir (ver `_updateFotoCamOverlayZoomScale`),
-   *  sem NENHUM teto de `resolucao3D` — por isso sempre foi nítido.
-   *  SOLUÇÃO (o pedido, ao pé da letra): 'Trás' passa a usar O MESMO
-   *  `<canvas>` DOM de 'Frente' — nunca mais escondido (`style.visibility`
-   *  REMOVIDO de `_updateFotoCamOverlayZoomScale`), sempre desenhado pela
-   *  MESMA função, na MESMA resolução nítida. A diferença entre os 2
-   *  modos deixa de ser "existe uma foto ou não" e passa a ser SÓ a ORDEM
-   *  DE EMPILHAMENTO CSS (`z-index`, ver `_updateFotoCamOverlayZoomScale`):
-   *  'Frente' mantém o canvas ACIMA de `#v3d-canvas` (como sempre);
-   *  'Trás' põe o MESMO canvas ABAIXO de `#v3d-canvas` — pra que os
-   *  OBJETOS 3D reais (desenhados por cima, no `#v3d-canvas`) apareçam
-   *  por cima da foto, e a foto apareça nos pixels onde não há objeto.
-   *  "Onde não há objeto" ainda precisa vir do DEPTH BUFFER de verdade
-   *  (pedido explícito) — é exatamente pra isso que este plano 3D
-   *  continua existindo, só que agora com um papel bem mais simples: não
-   *  carrega mais NENHUMA textura/imagem — é um OCLUSOR que pinta uma cor-
-   *  MARCADORA sólida e reservada (ver `_FOTOCAM_BACKDROP_MASK_COLOR`,
-   *  logo abaixo) posicionado exatamente onde a foto "estaria" no mundo
-   *  3D (mesma fórmula de tamanho/posição/billboard de sempre). Com
-   *  `depthWrite:true`+`renderOrder` bem baixo (desenha ANTES de tudo mais
-   *  na cena), ele grava sua PRÓPRIA profundidade no z-buffer — qualquer
-   *  geometria real MAIS DISTANTE que ele (o ambiente/paredes atrás da
-   *  posição da "foto") falha o depth-test de verdade da GPU e é
-   *  descartada, deixando só a cor-marcadora naquele pixel.
-   *  [12/09/2026] CORRIGIDO — 1ª tentativa desta rodada usava
-   *  `colorWrite:false` (achando que um pixel "não pintado por ninguém"
-   *  ficaria automaticamente transparente) — só que a cena SEMPRE tem
-   *  `scene.background` sólido (o céu), pintado opaco em todo pixel não
-   *  coberto por outro objeto, ANTES de qualquer depth-test — o pixel
-   *  "reservado" nunca ficava transparente de verdade, só ficava com a
-   *  cor do céu (sempre opaca), escondendo a foto por baixo ("o 'Trás'
-   *  não está aparecendo a imagem", bug reportado). CORRIGIDO: o oclusor
-   *  pinta a cor-marcadora de verdade (`colorWrite:true`) e
-   *  `Engine3D._presentToCanvas`/`setFotoCamBackdropMask` (engine3d.js,
-   *  chamados por `_updateFotoCamBackdropPlane` logo abaixo) fazem, FORA
-   *  do pipeline WebGL, a única etapa manual que sobrou: zerar o alfa de
-   *  todo pixel que bater com essa cor, só dentro do retângulo do quadro
-   *  (barato, delimitado) — é ESSA etapa que produz o "buraco"
-   *  transparente de verdade, contornando o preenchimento opaco do céu.
-   *  Objetos MAIS PERTO que a "foto" (móveis/itens reais na frente)
-   *  continuam vencendo o depth-test contra o oclusor normalmente (mais
-   *  perto sempre vence, independente de ordem de desenho, z-buffer
-   *  comum), pintando sua PRÓPRIA cor por cima do marcador — nunca batem
-   *  com a cor-marcadora, então a máscara os deixa em paz, opacos,
-   *  cobrindo a foto por baixo normalmente. "Usa o depth buffer para
-   *  decidir se algum pixel será substituído pelo pixel de um objeto" —
-   *  o depth-test de verdade da GPU continua sendo quem decide QUAIS
-   *  pixels viram "buraco"; a máscara em JS só executa essa decisão fora
-   *  do framebuffer (transformando "cor-marcadora" em "alfa=0"), porque o
-   *  `scene.background` sólido não deixa a GPU fazer isso sozinha. */
-  // [12/09/2026] NOVO — cor-marcadora sólida e reservada (magenta puro,
-  // pouco provável de ocorrer "de verdade" em paredes/objetos/luz de um
-  // ambiente mapeado) pintada pelo oclusor invisível do backdrop 'Trás'
-  // (ver `_ensureFotoCamBackdropPlane`) — `Engine3D.setFotoCamBackdropMask`/
-  // `_presentToCanvas` (engine3d.js) zeram o alfa de todo pixel que bater
-  // EXATAMENTE com esta cor, dentro do retângulo do quadro. Compartilhada
-  // aqui (em vez de duplicada em 2 lugares) porque as 2 pontas — a cor do
-  // material E o valor comparado pixel a pixel — precisam ser IDÊNTICAS,
-  // senão a máscara nunca encontra nada pra apagar (mesma lição da
-  // armadilha #4 do projeto: uma única fonte de verdade).
-  _FOTOCAM_BACKDROP_MASK_COLOR: [255, 0, 255],
-
+  /* ───────── Foto da câmera em "Trás" ─────────
+   *  Pedidos que valem aqui: "Use a mesma coisa de 'Frente' em 'Trás'. E use o depth buffer para imprimir os objetos e cima da imagem", "Mesmo com a opacidade < 1,
+   *  estando marcado 'Trás' a imagem deve continuar atrás dos objetos" e "O efeito de mistura de cor gerado pela opacidade deve ser igual nos dois".
+   *  A foto é o MESMO <canvas> nos dois modos; em "Trás" ele fica por baixo do canvas do 3D, que precisa de um furo onde a foto aparece. Quem fura é este plano: fica
+   *  no fundo da cena, na posição da foto, é desenhado antes de tudo e apaga o céu; o que estiver na frente dele (qualquer objeto) é desenhado por cima normalmente.
+   *
+   *  [380ª O24] "Faça testes com todas as combinações possíveis, imagem deslocada, rotacionada, trás, frente etc." — COMO ERA: o plano pintava magenta e, depois, todo
+   *  quadro era lido da placa de vídeo e varrido ponto a ponto para trocar o magenta por transparente. DEFEITOS medidos nas 30 combinações: o plano era o retângulo
+   *  EM VOLTA da foto e ficava sempre centrado, então foto girada sobrava com os quatro cantos pretos e foto deslocada saía cortada; objeto magenta furava o cenário; e
+   *  a leitura custava metade dos quadros por segundo. AGORA o plano tem o contorno exato da foto (girada, deslocada e recortada no quadro) e escreve direto a
+   *  transparência: sem cor-marcadora, sem leitura, e a opacidade entra na mesma conta (o céu e o chão ficam com o que falta dela, como o navegador faz em "Frente"). */
   _ensureFotoCamBackdropPlane() {
-    const engine = this._engine;
-    const THREE = engine?.THREE;
+    const engine = this._engine, THREE = engine?.THREE;
     if (!engine?.scene || !THREE) return null;
     if (this._fotoCamBackdropMesh) return this._fotoCamBackdropMesh;
-    // [12/09/2026 — RODADA "buffer de verdade"] SEM textura/canvas/imagem
-    // nenhuma — este plano nunca é visto DE VERDADE (pinta uma cor-
-    // marcadora reservada, ver `_FOTOCAM_BACKDROP_MASK_COLOR`/comentário
-    // grande logo abaixo); ele só EXISTE pra gravar profundidade no
-    // z-buffer + marcar, com essa cor, os pixels onde o ambiente real é
-    // mais distante que a posição da "foto". A foto de verdade vive
-    // inteiramente no `<canvas>` DOM de 'Frente' (`#v3d-fotocam-photo-canvas`),
-    // por baixo de `#v3d-canvas` via CSS quando 'Trás' está ativo.
-    // [12/09/2026] CORRIGIDO — pedido verbatim: "Agora, o 'Trás' não está
-    // aparecendo a imagem." CAUSA RAIZ: `colorWrite:false` (comentário
-    // antigo, preservado abaixo) partia da premissa de que um pixel "não
-    // pintado por ninguém" ficaria transparente (alfa=0, a cor de limpeza
-    // do frame) — mas a cena SEMPRE tem `scene.background` definido como
-    // uma `THREE.Color` sólida (o céu, ver `engine3d.js _updateSky`), e o
-    // Three.js pinta esse fundo OPACO em TODO pixel não coberto por outro
-    // objeto, ANTES de qualquer depth-test — o pixel "reservado" pelo
-    // oclusor nunca ficava transparente de verdade, só ficava com a cor do
-    // céu (sempre opaca), escondendo a foto por baixo. CORRIGIDO: volta a
-    // `colorWrite:true`, mas pintando uma cor-MARCADORA sólida e reservada
-    // (magenta puro) em vez de textura nenhuma — `Engine3D._presentToCanvas`
-    // (engine3d.js, ver `setFotoCamBackdropMask`) zera o alfa de todo pixel
-    // que bater com essa cor, só dentro do retângulo do quadro — é ESSA
-    // etapa (fora do pipeline WebGL) que produz o "buraco" transparente de
-    // verdade, contornando o preenchimento opaco do céu.
-    const mat = new THREE.MeshBasicMaterial({
-      color: new THREE.Color(
-        this._FOTOCAM_BACKDROP_MASK_COLOR[0] / 255,
-        this._FOTOCAM_BACKDROP_MASK_COLOR[1] / 255,
-        this._FOTOCAM_BACKDROP_MASK_COLOR[2] / 255,
-      ),
-      // [12/09/2026] `depthWrite:true`/`depthTest:true` continuam iguais —
-      // é o que garante a oclusão de verdade por objetos reais mais perto
-      // (ver `renderOrder`, abaixo). `transparent:false` — precisa ficar
-      // na fila OPACA da cena (a fila "transparente" é ordenada de trás
-      // pra frente DEPOIS da opaca, o que quebraria a garantia de
-      // `renderOrder` desenhar este oclusor sempre PRIMEIRO).
-      transparent: false,
-      depthWrite: true,
-      depthTest: true,
-      side: THREE.DoubleSide,
-      toneMapped: false,
-      fog: false,
-    });
-    const geo = new THREE.PlaneGeometry(1, 1);
-    const mesh = new THREE.Mesh(geo, mat);
-    // [12/09/2026] `renderOrder` bem baixo — GARANTE que este oclusor
-    // desenha (e grava profundidade) ANTES de qualquer objeto normal da
-    // cena (`renderOrder` default = 0), não dependendo do heurístico de
-    // ordenação "de perto pra longe" que o Three.js usa por padrão na
-    // fila opaca (que é só uma otimização de performance, não uma garantia
-    // de ordem) — sem isso, um objeto do AMBIENTE desenhado ANTES deste
-    // plano já teria pintado sua PRÓPRIA cor opaca naquele pixel (não a
-    // cor-marcadora), e o depth-test do oclusor (mais perto) só
-    // conseguiria impedir pinturas SEGUINTES no mesmo pixel — o pixel
-    // ficaria com a cor ERRADA (do ambiente, não a marcadora), e a
-    // máscara em `Engine3D._presentToCanvas` nunca encontraria o marcador
-    // ali pra apagar — precisa ser SEMPRE o primeiro a desenhar.
-    mesh.renderOrder = -100000;
-    mesh.visible = false; // só fica visível quando 'Trás' estiver realmente ativo (ver _loop)
-    mesh.frustumCulled = false;
+    /* cor final = o que já estava × (1 − opacidade), na cor e no alfa: com 100 % o ponto fica vazio e a foto aparece inteira por ali */
+    const mat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: false, opacity: 1, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.ZeroFactor, blendDst: THREE.OneMinusSrcAlphaFactor, depthWrite: true, depthTest: true, side: THREE.DoubleSide, toneMapped: false, fog: false });
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(30), 3)); geo.setIndex([0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 5, 0, 5, 6, 0, 6, 7, 0, 7, 8, 0, 8, 9]); geo.setDrawRange(0, 0);
+    const mesh = new THREE.Mesh(geo, mat); mesh.name = 'fotoTras';
+    mesh.renderOrder = -2500;   /* depois do céu (−3000), que ele apaga na medida da opacidade, e antes do chão (−2000) e de todo o resto: quem vem depois e está mais perto pinta por cima */
+    mesh.visible = false; mesh.frustumCulled = false; mesh.raycast = () => {}; mesh.userData.skip2D = mesh.userData.semPick = true;   // não entra no mapa 2D nem na mira
     engine.scene.add(mesh);
     this._fotoCamBackdropMesh = mesh;
-    // [22/09/2026] NOVO — ver comentário grande em `Engine3D._renderBackdropEnvPass`:
-    // o motor precisa saber qual malha é este oclusor pra escondê-la SÓ
-    // durante o passe extra de ambiente (sem afetar o passe principal) —
-    // registrado 1x aqui, na criação (a malha nunca é recriada depois).
     engine.registerFotoCamBackdropOcclusor?.(mesh);
     return mesh;
   },
-
-  /** [12/09/2026 — RODADA "buffer de verdade"] REESCRITA (ver comentário
-   *  grande em `_ensureFotoCamBackdropPlane`, acima, pro pedido
-   *  verbatim/causa raiz/solução completa). Continua usando a MESMA
-   *  fórmula de tamanho/posição/billboard das rodadas anteriores
-   *  (`_activeCamPropsVFovRad`/`_activeCamFrameAspect`/`_fotoCamPhotoCanvasRectPx`
-   *  vs. `_activeCamFrameRectPx`, `camera3.projectionMatrix` de verdade,
-   *  sem nenhum deslocamento manual de pan) — só não mexe mais em textura
-   *  nenhuma (este plano não tem `material.map`/`opacity` — é só um
-   *  oclusor de profundidade, ver acima). */
-  /** [12/09/2026 — RODADA "piscada magenta"] MUDADO — agora devolve `true`/
-   *  `false` conforme conseguiu ou não montar uma máscara VÁLIDA (retângulo
-   *  com tamanho > 0) neste quadro — ver comentário grande no chamador
-   *  (dentro de `_loop`, onde `mesh.visible` passa a depender deste
-   *  retorno) pro pedido/causa raiz completa da "piscada". */
+  /** [380ª O24] o contorno da foto em px da tela, como polígono: o retângulo dela girado em volta do próprio centro e recortado no quadro (onde o <canvas> da foto
+   *  acaba). A folga encolhe o furo um pouco para dentro da foto: assim nunca aparece um fio preto na beirada, em nenhum zoom nem resolução. */
+  _fotoCamPoligono380(g, folga) {
+    const c = Math.cos(g.rot), s = Math.sin(g.rot), hw = g.dw / 2 - folga, hh = g.dh / 2 - folga; if (!(hw > 0 && hh > 0)) return null;
+    let P = [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]].map(([x, y]) => [g.cx + (x * c - y * s) * g.ex, g.cy + x * s + y * c]);
+    const r = g.recorte, lim = [[0, 1, r.left + folga * g.ex], [0, -1, r.left + r.width - folga * g.ex], [1, 1, r.top + folga], [1, -1, r.top + r.height - folga]];
+    for (const [e, sg, v] of lim) { const o = []; for (let i = 0; i < P.length; i++) { const A = P[i], B = P[(i + 1) % P.length], da = sg * (A[e] - v), db = sg * (B[e] - v); if (da >= 0) o.push(A); if ((da >= 0) !== (db >= 0)) { const t = da / (da - db); o.push([A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t]); } } P = o; if (P.length < 3) return null; }
+    return P;
+  },
+  /** põe o plano no lugar da foto deste quadro; devolve false quando não há foto para mostrar (o plano fica escondido) */
   _updateFotoCamBackdropPlane(renderCam) {
-    const mesh = this._fotoCamBackdropMesh;
-    const THREE = this._engine?.THREE;
-    const camera3 = this._engine?.camera3;
+    const mesh = this._fotoCamBackdropMesh, THREE = this._engine?.THREE, camera3 = this._engine?.camera3;
     if (!mesh || !THREE || !camera3) return false;
-
-    // Mesma distância/fórmula de referência de sempre (`_backdropOffsetFrac`,
-    // inalterada) — acha o tamanho (em metros) do quadro calibrado a
-    // `dist` metros de distância no eixo óptico da câmera.
-    const dist = Math.max(2, (camera3.far || 60) * 0.9);
-    const camPropsVFovRad = this._activeCamPropsVFovRad();
-    const halfH = dist * Math.tan(camPropsVFovRad / 2);
-    const halfW = halfH * this._activeCamFrameAspect();
-
-    // [12/09/2026] CORRIGIDO — pedido verbatim: "Marcando 'Trás' e 'Caber'
-    // nas laterais da imagem fica preto (deveria ser transparente para não
-    // tapar o fundo)." Antes, este `ratioW`/`ratioH` vinha de
-    // `_fotoCamPhotoCanvasRectPx` (o CANVAS inteiro — sempre do tamanho do
-    // quadro, exceto em 'Cortar') — em 'Caber', a foto DESENHADA dentro
-    // desse canvas é MENOR num dos eixos (letterbox/pillarbox, ver
-    // `_fotoCamDrawnSize`), mas o oclusor não sabia disso e cobria o
-    // quadro INTEIRO mesmo assim, marcando a faixa vazia (sem foto
-    // nenhuma) como "buraco" também — ver comentário grande em
-    // `_fotoCamDrawnSize`/no cálculo de `_fotoCamDrawnRectPx`
-    // (`_updateFotoCamOverlayZoomScale`) pra causa raiz completa. CORRIGIDO:
-    // `ratioW`/`ratioH` agora vêm de `_fotoCamDrawnRectPx` (a foto DE
-    // VERDADE, já considerando 'Caber'/'Cortar'/'Esticar' E rotação) — em
-    // 'Esticar'/'Cortar' este valor já bate com o quadro inteiro (sem
-    // mudança de comportamento); só 'Caber' fica menor de verdade agora.
-    const frame = this._activeCamFrameRectPx();
-    const drawnRect = this._fotoCamDrawnRectPx;
-    const ratioW = drawnRect && frame.width > 0 ? drawnRect.width / frame.width : 1;
-    const ratioH = drawnRect && frame.height > 0 ? drawnRect.height / frame.height : 1;
-    mesh.scale.set(halfW * 2 * ratioW, halfH * 2 * ratioH, 1);
-
-    // Posiciona a `dist` metros à frente da câmera, de frente pra ela
-    // (billboard) — SEM nenhum deslocamento manual de pan: o
-    // `setCamPanFrac`/lens-shift já aplicado em `camera3` (antes desta
-    // chamada, mesmo quadro) desloca a PROJEÇÃO inteira, e qualquer
-    // objeto 3D real nesta posição/orientação já aparece deslocado do
-    // jeito certo automaticamente — igual a qualquer peça real da cena.
-    const forward = new THREE.Vector3();
-    camera3.getWorldDirection(forward);
-    mesh.position.copy(camera3.position).addScaledVector(forward, dist);
-    mesh.quaternion.copy(camera3.quaternion);
-
-    // [12/09/2026] NOVO — liga a máscara de alfa que faz o "buraco" de
-    // verdade aparecer (ver comentário grande em `_ensureFotoCamBackdropPlane`
-    // e em `Engine3D._presentToCanvas`/`setFotoCamBackdropMask`, engine3d.js).
-    // [12/09/2026, CORRIGIDO — ver comentário grande acima em `ratioW`/
-    // `ratioH`] Retângulo agora é `drawnRect` (a foto DE VERDADE, não mais
-    // o quadro/canvas inteiro) — mesmo motivo: em 'Caber', procurar a
-    // cor-marcadora FORA da área onde a foto de fato foi desenhada
-    // "furava" a faixa vazia (letterbox) também, revelando o fundo de
-    // `.view3d-wrap` (preto) em vez do cenário 3D real que deveria
-    // aparecer ali (como em 'Frente'). Fonte única com o `scale()` do
-    // oclusor acima — os 2 usam exatamente o mesmo `drawnRect`.
-    // [22/09/2026] NOVO — 3º argumento (`opacidade`, 0-1) — ver comentário
-    // grande em `Engine3D._renderBackdropEnvPass`/`_initThree`
-    // (`_backdropEnvRenderTarget`) pro pedido/arquitetura completa: usado
-    // só pra decidir quanto misturar o ambiente real por cima do
-    // resultado de sempre — nunca muda a máscara/oclusão binária em si.
-    const maskValida = !!drawnRect && drawnRect.width > 0 && drawnRect.height > 0;
-    if (maskValida) this._engine.setFotoCamBackdropMask?.(drawnRect, this._FOTOCAM_BACKDROP_MASK_COLOR, this._getFotoCamOpacidade?.());
-    // [12/09/2026] NOVO — ver comentário grande em `Engine3D._buildGlassPane`/
-    // `setFotoCamBackdropMaskActive` (engine3d.js): mantém o "vidro
-    // rosa choque" desligado (`colorWrite:false`) enquanto a máscara
-    // 'Trás' estiver realmente ativa (chega aqui todo quadro em que
-    // `drawnRect` existe, junto com `setFotoCamBackdropMask` acima —
-    // mesma fonte de verdade, sem duplicar a condição).
-    // [12/09/2026 — RODADA "piscada magenta"] MUDADO — pedido verbatim:
-    // "Logo que clica em 'Ver através desta câmera', um retângulo magenta
-    // aparece repentinamente e depois desaparece. [...] use o mesmo
-    // cálculo para evitar as tiras nesse início." CAUSA RAIZ: bem no
-    // instante de entrar neste modo, o layout do container/canvas (`#v3d-
-    // canvas`, lido por `_activeCamFrameRectPx`) podia ainda não ter sido
-    // recalculado pelo navegador com o tamanho FINAL (troca de painéis/
-    // FOV acontece no mesmo instante) — por 1-2 quadros, `frame`/`drawnRect`
-    // saíam degenerados (tamanho zero ou não confiável), mas o código
-    // anterior ligava `mesh.visible = true` (no chamador, dentro de
-    // `_loop`) de qualquer jeito, incondicionalmente — o oclusor (plano
-    // 3D pintado da cor-marcadora sólida) aparecia então SEM nenhuma
-    // máscara/buraco recortado por cima dele (`maskValida` false ali
-    // também), sobrando magenta puro cobrindo a tela inteira por aquele(s)
-    // quadro(s) — a "piscada". CORRIGIDO: `setFotoCamBackdropMaskActive`
-    // só liga (`true`) quando `maskValida` — nos quadros em que NÃO dá
-    // pra montar uma máscara de verdade, esta função devolve `false` (ver
-    // assinatura acima) e o chamador agora mantém o oclusor ESCONDIDO
-    // (mesmo comportamento do "senão" de sempre, como se 'Trás' não
-    // estivesse ativo ainda) em vez de mostrá-lo cru — nenhum quadro chega
-    // a mostrar o marcador sem buraco.
-    this._engine.setFotoCamBackdropMaskActive?.(maskValida);
-    return maskValida;
+    const g = this._fotoCamDesenho380, frame = this._activeCamFrameRectPx(), escala = frame.caixa.height / Math.max(1, this._engine._rtPixelH || frame.caixa.height);   /* px da tela por ponto do desenho */
+    const folga = 0.5 + escala, P = g && this._fotoCamPoligono380(g, folga), ok = !!P;
+    if (ok) {
+      /* a mesma distância de referência do Offset (_backdropOffsetFrac) e o FOV calibrado do quadro amarelo: o plano cobre exatamente o quadro, e o arraste da vista
+         (Shift + botão do meio, que desloca a projeção inteira) já vale para ele como para qualquer objeto */
+      const dist = Math.max(2, (camera3.far || 60) * 0.995), halfH = dist * Math.tan(this._activeCamPropsVFovRad() / 2), halfW = halfH * this._activeCamFrameAspect(), a = mesh.geometry.attributes.position, n = Math.min(10, P.length);
+      for (let i = 0; i < n; i++) a.setXYZ(i, (P[i][0] - frame.exato.cx - g.panX) / (frame.exato.w / 2) * halfW, -(P[i][1] - frame.exato.cy - g.panY) / (frame.exato.h / 2) * halfH, 0);
+      a.needsUpdate = true; mesh.geometry.setDrawRange(0, (n - 2) * 3);
+      const fr = this._vFrente380 || (this._vFrente380 = new THREE.Vector3()); camera3.getWorldDirection(fr); mesh.position.copy(camera3.position).addScaledVector(fr, dist); mesh.quaternion.copy(camera3.quaternion);
+      this._engine.setFotoCamBackdropMask?.(this._fotoCamDrawnRectPx, g, this._getFotoCamOpacidade?.(), folga);
+    }
+    this._engine.setFotoCamBackdropMaskActive?.(ok); this._fundoDoCanvas380(ok);
+    return ok;
   },
 
   /** [19/09/2026] REVERTIDO — pedido verbatim: "Tenho uma imagem
@@ -5835,19 +5666,23 @@ const View3D = {
     // imagem"] Esta conta agora roda SEMPRE, nos 2 modos de profundidade
     // (antes só valia fora de 'Trás') — é o ÚNICO cálculo de tamanho que
     // existe agora, usado pelos 2 modos.
-    let canvasW = frame.width, canvasH = frame.height;
+    /* [380ª O24] "Esticar" (resolução personalizada) deforma a cena na horizontal: a foto é montada na proporção da CENA e esticada junto (ex), senão "Caber", "Cortar" e
+       a rotação saíam noutra proporção que a do cenário atrás dela. Nas outras opções ex = 1. */
+    const ex = frame.ex || 1, fw = frame.width / ex;
+    let canvasW = fw, canvasH = frame.height;
     if (bd.fit === 'cover' && imgEl && imgEl.naturalWidth) {
-      const box = this._fotoCamCoverBoxSize(frame.width, frame.height, imgEl.naturalWidth, imgEl.naturalHeight, bd.rotation || 0);
-      canvasW = Math.max(frame.width, box.w);
+      const box = this._fotoCamCoverBoxSize(fw, frame.height, imgEl.naturalWidth, imgEl.naturalHeight, bd.rotation || 0);
+      canvasW = Math.max(fw, box.w);
       canvasH = Math.max(frame.height, box.h);
     }
     const cw = Math.max(1, Math.round(canvasW));
     const ch = Math.max(1, Math.round(canvasH));
     const frameCenterX = frame.left + frame.width / 2 + panPxX;
     const frameCenterY = frame.top + frame.height / 2 + panPxY;
-    const left = frameCenterX - cw / 2, top = frameCenterY - ch / 2;
+    const cwT = Math.max(1, Math.round(cw * ex)), left = frameCenterX - cwT / 2, top = frameCenterY - ch / 2;   /* cwT: largura na tela */
     canvasEl.style.left = `${left}px`;
     canvasEl.style.top = `${top}px`;
+    this._recortaNaImagem380(canvasEl, left, top, cwT, ch, frame.caixa);
     // [12/09/2026] NOVO — pedido verbatim: "Percebi que, ao dar zoom in
     // (tanto estando 'Trás' quanto estando 'Frente' marcado), o fps cai
     // bastante. Otimize isso." Ver comentário grande em `_drawFotoCamPhoto`
@@ -5871,14 +5706,14 @@ const View3D = {
     const bitmapScale = bitmapMaxSide > BACKDROP_CANVAS_MAX_DIM_PX ? BACKDROP_CANVAS_MAX_DIM_PX / bitmapMaxSide : 1;
     const bw = Math.max(1, Math.round(cw * bitmapScale));
     const bh = Math.max(1, Math.round(ch * bitmapScale));
-    canvasEl.style.width = `${cw}px`;
+    canvasEl.style.width = `${cwT}px`;
     canvasEl.style.height = `${ch}px`;
-    if (canvasEl.width !== bw || canvasEl.height !== bh) { canvasEl.width = bw; canvasEl.height = bh; }
+    if (canvasEl.width !== bw || canvasEl.height !== bh) { canvasEl.width = bw; canvasEl.height = bh; canvasEl.__sig380 = ''; }
     // [12/09/2026 — RODADA "mesma imagem"] NOVO — guardado pra
     // `_updateFotoCamBackdropPlane` ler DIRETO (mesmos números usados aqui
     // pra posicionar o canvas de verdade — zero risco de recalcular
     // diferente do outro lado).
-    this._fotoCamPhotoCanvasRectPx = { left, top, width: cw, height: ch };
+    this._fotoCamPhotoCanvasRectPx = { left, top, width: cwT, height: ch };
     // [12/09/2026] NOVO — retângulo (AABB, em pixels de PÁGINA — mesma
     // convenção de `_fotoCamPhotoCanvasRectPx`/`frame`) que a foto REALMENTE
     // ocupa dentro do quadro/canvas — ver comentário grande em
@@ -5897,10 +5732,10 @@ const View3D = {
     // duplicar o cálculo do CENTRO, só o TAMANHO final (`dw`/`dh`, já
     // compartilhado via `_fotoCamDrawnSize`).
     if (imgEl && imgEl.naturalWidth) {
-      const { dw, dh } = this._fotoCamDrawnSize(frame.width, frame.height, imgEl.naturalWidth, imgEl.naturalHeight, bd);
+      const { dw, dh } = this._fotoCamDrawnSize(fw, frame.height, imgEl.naturalWidth, imgEl.naturalHeight, bd);
       const rotRad = ((bd.rotation || 0) * Math.PI) / 180;
       const cosA = Math.abs(Math.cos(rotRad)), sinA = Math.abs(Math.sin(rotRad));
-      const aabbW = dw * cosA + dh * sinA;
+      const aabbW = (dw * cosA + dh * sinA) * ex;
       const aabbH = dw * sinA + dh * cosA;
       // [12/09/2026] `offFrac` recalculado aqui (não está no escopo desta
       // função — `_drawFotoCamPhoto`, chamada mais abaixo, calcula o SEU
@@ -5910,6 +5745,7 @@ const View3D = {
       const offFracHere = this._backdropOffsetFrac(bd.offsetX, bd.offsetY);
       const offPxX = offFracHere.x * frame.width, offPxY = offFracHere.y * frame.height;
       const centerX = frameCenterX + offPxX, centerY = frameCenterY + offPxY;
+      this._fotoCamDesenho380 = { cx: centerX, cy: centerY, dw, dh, rot: rotRad, ex, recorte: this._fotoCamPhotoCanvasRectPx, panX: panPxX, panY: panPxY };   /* [380ª O24] */
       // [12/09/2026 — RODADA "tamanho exato da imagem"] MUDADO — pergunta/
       // pedido verbatim: "Para que serve o que é preto atrás da imagem
       // [...] Arredonde ou adicione/subtraia valores para que o retângulo
@@ -5950,7 +5786,7 @@ const View3D = {
         width: Math.max(0, clipRight - clipLeft), height: Math.max(0, clipBottom - clipTop),
       };
     } else {
-      this._fotoCamDrawnRectPx = null;
+      this._fotoCamDrawnRectPx = null; this._fotoCamDesenho380 = null;
     }
     // [17/09/2026] REMOVIDO — `escalaZoom` (compensação de zoom aplicada
     // "por cima" via `ctx.scale`) deixou de ser necessária: `frame`
@@ -5964,7 +5800,9 @@ const View3D = {
     // aqui, nos 2 modos (nada de clear/branch por `bd.depth`) — o
     // retângulo amarelo NÃO é mais desenhado neste canvas (movido pra
     // `_updateFotoCamFrameGuide`, chamada acima).
-    this._drawFotoCamPhoto(ctx, cw, ch, imgEl, bd, 1, frame.width, frame.height, bitmapScale);
+    /* [380ª] a foto só é redesenhada quando algo nela mudou (esta função roda em todo quadro): parada, ela custava um drawImage do tamanho da tela por quadro */
+    const sig380 = `${cw}|${ch}|${fw.toFixed(2)}|${frame.height}|${bitmapScale}|${bd.fit}|${bd.depth}|${bd.offsetX}|${bd.offsetY}|${bd.rotation}|${bd.flipH}|${bd.flipV}|${this._getFotoCamOpacidade?.()}|${imgEl ? imgEl.naturalWidth + 'x' + imgEl.naturalHeight + imgEl.src.length + imgEl.src.slice(-24) : ''}`;
+    if (canvasEl.__sig380 !== sig380) { canvasEl.__sig380 = sig380; this._drawFotoCamPhoto(ctx, cw, ch, imgEl, bd, 1, fw, frame.height, bitmapScale); }
     // [12/09/2026 — RODADA "buffer de verdade"] REESCRITO — pedido
     // verbatim: "Use a mesma coisa de 'Frente' em 'Trás'. [...] Se em
     // 'Frente' é CSS ou canvas, faça o mesmo em 'Trás'." Antes, este
@@ -6028,6 +5866,7 @@ const View3D = {
     const ch = Math.max(1, Math.round(frame.height));
     canvasEl.style.left = `${frame.left + panPxX}px`;
     canvasEl.style.top = `${frame.top + panPxY}px`;
+    this._recortaNaImagem380(canvasEl, frame.left + panPxX, frame.top + panPxY, cw, ch, frame.caixa);
     // [12/09/2026] NOVO — MESMO teto de resolução aplicado ao canvas da
     // foto (ver comentário grande em `_drawFotoCamPhoto`/
     // `_updateFotoCamOverlayZoomScale`, "otimize isso") — este canvas
@@ -6111,15 +5950,14 @@ const View3D = {
     const engineCanvas = this._container?.querySelector('#v3d-canvas');
     const engineRect = overlay.engineRect || engineCanvas?.getBoundingClientRect();
     if (!engineRect || engineRect.width < 1 || engineRect.height < 1) return;
-    const dpr = overlay.w / engineRect.width;
-    const frame = this._activeCamFrameRectPx();
+    const frame = this._activeCamFrameRectPx(), cx380 = frame.caixa, kx = overlay.w / cx380.width, ky = overlay.h / cx380.height;   /* [380ª O24] o desenho isolado cobre a imagem, não o canvas com as barras */
     const off = this._camViewPanOffset || { x: 0, y: 0 };
     const panPxX = off.x * frame.cw;
     const panPxY = off.y * frame.ch;
-    const sx = (frame.left + panPxX) * dpr;
-    const sy = (frame.top + panPxY) * dpr;
-    const sw = frame.width * dpr;
-    const sh = frame.height * dpr;
+    const sx = (frame.left + panPxX - cx380.left) * kx;
+    const sy = (frame.top + panPxY - cx380.top) * ky;
+    const sw = frame.width * kx;
+    const sh = frame.height * ky;
     if (sw < 0.5 || sh < 0.5) return;
     // [12/09/2026] CORRIGIDO — este canvas nasce SEMPRE do tamanho exato
     // do quadro (`_updateFotoCamFrameGuide`, cw=frame.width/ch=frame.height
@@ -6859,9 +6697,11 @@ const View3D = {
     // da aba lateral direita "Propriedades" pra esta câmera/foto (ver
     // `_renderPropriedadesPanel`, comentário grande lá).
     this._renderPropriedadesPanel({ rebuild: true, foto, temFrustum, hasImage: !!imgSrc });
+    this._lugares380(); requestAnimationFrame(() => this._lugares380());   /* [380ª O24] */
   },
 
   _removeFotoCamOverlay() {
+    const rel380 = this._container?.querySelector('.relogio-mundo-hud'); if (rel380 && rel380.__dir380 != null) { rel380.style.right = rel380.__dir380; rel380.__dir380 = null; }
     this._fotoCamOverlayEl?.remove();
     this._fotoCamOverlayEl = null;
     // [12/09/2026 — RODADA "buffer de verdade"] NOVO — `#v3d-fotocam-photo-canvas`
@@ -6912,7 +6752,7 @@ const View3D = {
              achando por wrap.querySelector, não precisou mudar. -->
         <div class="v3d-backdrop-row">
           <label class="v3d-fotocam-opacidade-label">Opacidade da foto
-            <input type="range" min="0" max="1" step="0.01" id="v3d-fotocam-opacidade" value="${this._getFotoCamOpacidade()}">
+            <input type="range" min="0" max="1" step="0.01" id="v3d-fotocam-opacidade" value="${this._getFotoCamOpacidade()}"><b id="v3d-fotocam-opacidade-v"></b>
           </label>
         </div>
         <div class="v3d-backdrop-row">
@@ -6930,8 +6770,8 @@ const View3D = {
             <button type="button" class="v3d-backdrop-seg-btn" data-value="cover" title="Cortar — mantém a proporção, preenche todo o enquadramento, partes da imagem podem ficar de fora">Cortar</button>
           </div>
         </div>
-        <div class="v3d-backdrop-row" id="v3d-backdrop-offsetx-wrap"></div>
-        <div class="v3d-backdrop-row" id="v3d-backdrop-offsety-wrap"></div>
+        <div class="v3d-backdrop-row" id="v3d-backdrop-offsetx-wrap" title="Desloca a foto para os lados, em metros medidos a 10 m da câmera (1 m é cerca de um décimo da largura do quadro)"></div>
+        <div class="v3d-backdrop-row" id="v3d-backdrop-offsety-wrap" title="Desloca a foto para cima ou para baixo, em metros medidos a 10 m da câmera"></div>
         <label class="v3d-backdrop-checkbox-row"><input type="checkbox" id="v3d-backdrop-fliph"> Virar Horizontalmente</label>
         <label class="v3d-backdrop-checkbox-row"><input type="checkbox" id="v3d-backdrop-flipv"> Virar Verticalmente</label>
         <div class="v3d-backdrop-row" id="v3d-backdrop-rotation-wrap"></div>
@@ -9785,7 +9625,7 @@ const View3D = {
         // logo antes de `this._engine.render(renderCam)`; a fórmula/o
         // porquê do sinal invertido internamente está documentada lá).
         if (e.shiftKey && (e.buttons & 4)) {
-          const rect = canvas.getBoundingClientRect();
+          const rect = this._caixaNoCanvas380();   /* [380ª O24] fração da IMAGEM (com barras em volta, a vista andava menos que o mouse) */
           const off = this._camViewPanOffset || (this._camViewPanOffset = { x: 0, y: 0 });
           off.x += (e.movementX || 0) / (rect.width || canvas.clientWidth || 1);
           off.y += (e.movementY || 0) / (rect.height || canvas.clientHeight || 1);
@@ -9843,6 +9683,7 @@ const View3D = {
         this._v3dLog?.(`mousemove DESCARTADO (_pointerLockExitBlocking) — dx=${Math.round(e.movementX || 0)} dy=${Math.round(e.movementY || 0)}`);
         return;
       }
+      if (this._pointerLockReentering && document.pointerLockElement === canvas) this._pointerLockReentering = false;   /* [380ª V18] o 1º movimento depois de prender também é da mão: quem separa o inventado é js/giro-mouse-380.js */
       if (this._pointerLockReentering) {
         this._pointerLockReentering = false;
         // [18/09/2026 UTC] NOVO (RODADA 147) — idem acima, guard
@@ -9982,20 +9823,11 @@ const View3D = {
          Chrome junta os movimentos de um quadro inteiro num evento só) é descartado como pico; (3) cada giro aplicado entra num histórico curto, que o pointerlockchange de
          saída usa para desfazer o que entrou nos últimos 150 ms (ver onPointerLockChange). */
       {
-        const agoraF = performance.now();
-        const F = this._aimFiltro || (this._aimFiltro = { tLock: 0, hist: [] });
-        const mxF = e.movementX || 0, myF = e.movementY || 0, magF = Math.max(Math.abs(mxF), Math.abs(myF));
-        const fpsF = Math.max(4, Math.min(240, this._fpsSmoothed || 60));
-        const limiteF = Math.min(600, Math.max(250, 6000 / fpsF));
-        F.nAposLock = (F.nAposLock || 0) + 1;
-        if (((agoraF - (F.tLock || 0)) < 160 || F.nAposLock <= 3) && magF > 40) { this._v3dLog?.(`mousemove DESCARTADO (logo após o lock) — dx=${Math.round(mxF)} dy=${Math.round(myF)}`); return; }
-        if (magF > limiteF) { this._v3dLog?.(`mousemove DESCARTADO (pico > ${Math.round(limiteF)} px) — dx=${Math.round(mxF)} dy=${Math.round(myF)}`); return; }
-        F.hist.push({ t: agoraF, yaw: this._camera.yaw, pitch: this._camera.pitch });
-        if (F.hist.length > 48) F.hist.shift();
+        /* [380ª V18] O filtro acima (limites fixos, descarte dos 3 primeiros e giro desfeito ao soltar) deu lugar a js/giro-mouse-380.js, que reconhece
+           o movimento inventado pelo navegador pela conta exata da posição do cursor e separa dele o movimento da mão. Causa e medidas no cabeçalho de lá. */
+        const F = this._giro380 || (this._giro380 = GiroMouse380.novo()), gira = (dx, dy) => { if (!this._camera || this._yawPitchFrozen || this._pointerLockExitBlocking) return; this._camera.yaw += dx * 0.0022; this._camera.pitch = Utils.clamp(this._camera.pitch + dy * 0.0022, -1.3, 1.3); };
+        const q = GiroMouse380.mover(F, e, gira); if (q.nota) this._v3dLog?.('mousemove em espera ou descartado (' + q.nota + ')'); if (!q.dx && !q.dy) return; gira(q.dx, q.dy);
       }
-      this._camLastMoveSnapshot = { yaw: this._camera.yaw, pitch: this._camera.pitch, t: performance.now() };
-      this._camera.yaw += (e.movementX || 0) * 0.0022;
-      this._camera.pitch = Utils.clamp(this._camera.pitch + (e.movementY || 0) * 0.0022, -1.3, 1.3);
       // [18/09/2026 UTC] NOVO (RODADA 147) — painel de debug de câmera, ver
       // comentário grande em `onKeyDown` (Escape). mousemove PROCESSADO
       // normalmente (girou a câmera) — loga o delta aplicado junto do
@@ -10180,38 +10012,20 @@ const View3D = {
         // só se perde uma fração de grau de rotação, imperceptível — a
         // tela já está mostrando o aviso "clique para interagir" de
         // qualquer forma.
-        if (!this._pointerLockExitBlocking && this._camera && this._camLastMoveSnapshot
-          && (performance.now() - this._camLastMoveSnapshot.t) <= 120) {
-          this._camera.yaw = this._camLastMoveSnapshot.yaw;
-          this._camera.pitch = this._camLastMoveSnapshot.pitch;
-          // Também corrige `_pointerLockSavedYaw/Pitch` — se ficassem
-          // `null` (keydown nunca rodou pra gravá-los), o clique de
-          // reengajamento (`onClick`, mais abaixo) não teria valor nenhum
-          // pra restaurar e o "salto" sobreviveria à reentrada; se por
-          // acaso já tivessem sido gravados por outro caminho, sobrescreve
-          // com o valor CORRIGIDO, nunca com o errado.
-          this._pointerLockSavedYaw = this._camera.yaw;
-          this._pointerLockSavedPitch = this._camera.pitch;
-          this._v3dLog?.('pointerlockchange → saiu SEM keydown ESC ter rodado — "salto" desfeito (fallback)');
-        }
+        /* [380ª V18] o giro desfeito aqui (o último movimento de até 120 ms) era metade do defeito: a câmera saltava com a volta do cursor e depois voltava.
+           Agora a volta do cursor nem chega a girar a câmera: fica em espera e é descartada aqui, quando o ponteiro é solto. */
+        { const n380 = GiroMouse380.encerrar(this._giro380); this._giro380 = null; if (n380) this._v3dLog?.('pointerlockchange → volta do cursor descartada (' + n380 + ')'); }
         /* [255ª] pose definitiva ao soltar: com o keydown do ESC entregue, a pose gravada nele (nenhum giro entrou depois, ver
            _pointerLockExitBlocking); sem ele, desfaz TODO giro aplicado nos últimos 150 ms (o fallback acima só desfazia o último
            evento — 2 picos seguidos sobreviviam). Depois disso a pose gravada é descartada: o clique de volta retoma a pose ATUAL
            (antes ele reaplicava a pose do ESC, desfazendo o voo da busca feito com o mouse solto — o "salto" ao pousar e clicar). */
         if (this._camera) {
-          const F = this._aimFiltro, agoraS = performance.now();
-          let poseS = null;
+          let poseS = null;   /* [380ª V18] sem o keydown do Esc, a pose certa é a atual: desfazer os últimos 150 ms a 1 s apagava giro de verdade */
           if (this._pointerLockExitBlocking && this._pointerLockSavedYaw != null) poseS = { yaw: this._pointerLockSavedYaw, pitch: this._pointerLockSavedPitch };
-          else if (F && F.hist.length) {
-            /* janela de 150 ms ou 2,5 quadros (cena pesada: o pointerlockchange chega um quadro inteiro depois do pico), até 1 s */
-            const janelaS = Math.min(1000, Math.max(150, 2500 / Math.max(1, this._fpsSmoothed || 60)));
-            poseS = F.hist.find((p) => agoraS - p.t <= janelaS) || null;
-          }
           if (poseS) {
             this._v3dLog?.(`pointerlockchange → pose ao soltar fixada (Δyaw=${((this._camera.yaw - poseS.yaw) * 180 / Math.PI).toFixed(2)}°)`);
             this._camera.yaw = poseS.yaw; this._camera.pitch = poseS.pitch;
           }
-          if (F) F.hist.length = 0;
           this._pointerLockSavedYaw = null; this._pointerLockSavedPitch = null;
         }
         // [18/09/2026 UTC] NOVO (RODADA 142) — a saída ACABOU de assentar de
@@ -10238,7 +10052,7 @@ const View3D = {
         // [18/09/2026 UTC] NOVO (RODADA 147) — painel de debug de câmera, ver
         // comentário grande em `onKeyDown` (Escape).
         this._v3dLog?.('pointerlockchange → entrou');
-        { const F = this._aimFiltro || (this._aimFiltro = { tLock: 0, hist: [] }); F.tLock = performance.now(); F.nAposLock = 0; F.hist.length = 0; }   /* [255ª] janela pós-lock do filtro (onMouseMove): 160 ms e os 3 primeiros eventos */
+        GiroMouse380.encerrar(this._giro380); this._giro380 = GiroMouse380.novo();   /* [380ª V18] conta nova a cada vez que o ponteiro é preso */
         // Pointer Lock CONCEDIDO de verdade neste canvas — religa a flag
         // (idempotente com o `onClick`) pra garantir que o `mousemove`
         // sintético do SO recentralizando o cursor seja descartado, não
@@ -10618,9 +10432,12 @@ const View3D = {
    *  função só REPLICA a matemática dele pra saber onde o mouse "realmente"
    *  cai dentro da imagem. */
   _computeContainRect(rect, intrinsicW, intrinsicH, contain) {
-    if (contain === 'original' && intrinsicW && intrinsicH) return { left: rect.left + (rect.width - intrinsicW) / 2, top: rect.top + (rect.height - intrinsicH) / 2, width: intrinsicW, height: intrinsicH };   /* [227ª] */
+    /* [380ª] a caixa devolvida também diz a direita e o pé: quem perguntava "o cursor está dentro dela?" (a tecla E com o mouse solto, interacao.js) lia
+       right/bottom, que não existiam, e caía sempre no centro da tela em vez do ponto sob o cursor */
+    const cx = (left, top, width, height) => ({ left, top, width, height, right: left + width, bottom: top + height, x: left, y: top });
+    if (contain === 'original' && intrinsicW && intrinsicH) return cx(rect.left + (rect.width - intrinsicW) / 2, rect.top + (rect.height - intrinsicH) / 2, intrinsicW, intrinsicH);   /* [227ª] */
     if (!contain || !intrinsicW || !intrinsicH || !rect.width || !rect.height) {
-      return { left: rect.left, top: rect.top, width: rect.width, height: rect.height };
+      return cx(rect.left, rect.top, rect.width, rect.height);
     }
     const boxRatio = rect.width / rect.height;
     const contentRatio = intrinsicW / intrinsicH;
@@ -10628,12 +10445,12 @@ const View3D = {
       // Caixa proporcionalmente mais larga que o conteúdo -> barras nos LADOS.
       const w = rect.height * contentRatio;
       const left = rect.left + (rect.width - w) / 2;
-      return { left, top: rect.top, width: w, height: rect.height };
+      return cx(left, rect.top, w, rect.height);
     }
     // Caixa proporcionalmente mais alta (ou igual) -> barras em CIMA/BAIXO.
     const h = rect.width / contentRatio;
     const top = rect.top + (rect.height - h) / 2;
-    return { left: rect.left, top, width: rect.width, height: h };
+    return cx(rect.left, top, rect.width, h);
   },
 
   /** [329ª] pedido verbatim: "Nas 'configurações 3D', ao mudar a resolução, no campo 'Resolução de renderização', a parte textual das
@@ -10647,6 +10464,13 @@ const View3D = {
     const rect = cv.getBoundingClientRect(), custom = cv === principal || (this._engine && this._engine.renderer && cv === this._engine.renderer.domElement) ? this._engine?._customRes : null;
     const contain = custom && custom.fit === 'original' ? 'original' : !!(custom && custom.fit === 'caber');
     return this._computeContainRect(rect, cv.width, cv.height, contain);
+  },
+  /** [380ª] onde o ponto (x, y) da janela cai DENTRO da imagem 3D, de −1 a 1, já descontadas as barras pretas de "Caber" e "Original" (`fora` = nas
+   *  barras). Várias ferramentas dividiam pela largura do canvas inteiro: com 500 × 300 em "Caber", um clique no lado da tela caía até 1,5 vez mais
+   *  longe do centro do que o cursor mostrava (gancho, pontos do trilho, companheiro, piano, xadrez, tubos enterrados). */
+  _ndcDoCursor380(x, y, canvas) {
+    const b = this._caixaImagem3D329(canvas); if (!b || !b.width || !b.height) return null;
+    const nx = ((x - b.left) / b.width) * 2 - 1, ny = 1 - ((y - b.top) / b.height) * 2; return { x: nx, y: ny, fora: Math.abs(nx) > 1 || Math.abs(ny) > 1 };
   },
   /** [329ª] ponto projetado (NDC de Vector3.project) → px; relativo a `relEl` (ou à janela, sem ele) */
   _ndcParaTela329(v, relEl) {
@@ -13102,8 +12926,21 @@ const View3D = {
     return h;
   },
 
+  /** [380ª O25] O laço do 3D. CAUSA do "cenário ficou congelado": o próximo quadro era pedido só na última linha do quadro; qualquer erro no meio (um módulo,
+   *  um objeto, uma peça da cópia da imagem) saía sem pedir o seguinte, e o 3D ficava parado até fechar e abrir de novo. Agora o quadro que falha é anotado
+   *  (com o nome do erro no arquivo de passos) e o laço segue. Se o mesmo erro se repete, js/destravar-3d-380.js desfaz o que o está causando. */
   _loop(t) {
     if (!this._running) return;
+    const pedido = this._loopHandle; this._quadros380 = (this._quadros380 || 0) + 1; this._ultQuadro380 = performance.now();
+    const c380 = this._camera, s380 = c380 ? c380.x + c380.y + c380.z + c380.yaw + c380.pitch : 0; if (s380 - s380 !== 0) window.Destravar380?.pose();   // NaN ou infinito: volta ao último lugar bom
+    try { this._loop0(t); this._falhas380 = 0; }
+    catch (e) {
+      this._falhas380 = (this._falhas380 || 0) + 1;
+      try { if (window.Destravar380) Destravar380.falha(e, this._falhas380); else if (this._falhas380 === 1) console.error('[Ver em 3D] erro num quadro (o laço segue):', e); } catch (er) { /* ignora */ }
+      if (this._running && this._loopHandle === pedido) this._loopHandle = requestAnimationFrame((tt) => this._loop(tt));
+    }
+  },
+  _loop0(t) {
     const delta = Math.min(0.05, (t - this._lastT) / 1000);
     /* [378ª] o tempo de verdade do quadro (até 0,25 s). O limite de 0,05 s acima fazia o personagem andar em câmera lenta abaixo de 20 quadros por
        segundo: a 10 fps ele andava na METADE da velocidade (e a 5 fps, a um quarto) — boa parte da sensação de "pesado". Andar, cair e dirigir
@@ -13410,9 +13247,10 @@ const View3D = {
           // `_buildGlassPane` (engine3d.js): volta o vidro a pintar
           // normalmente (`colorWrite:true`) fora do 'Trás', mesma lógica
           // do `clearFotoCamBackdropMask()` acima.
-          this._engine.setFotoCamBackdropMaskActive?.(false);
+          this._engine.setFotoCamBackdropMaskActive?.(false); this._fundoDoCanvas380(false);
         }
       } else {
+        if (this._fotoTras380) this._fundoDoCanvas380(false);   /* [380ª O24] */
         // Fora de "Ver através desta câmera" (navegação normal, Modelador
         // entrando por outro caminho, etc.) o plano nunca deveria aparecer.
         if (this._fotoCamBackdropMesh) this._fotoCamBackdropMesh.visible = false;

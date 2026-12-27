@@ -435,13 +435,12 @@
     if (R.noite === noite) return; R.noite = noite; R.mat.espelho.emissiveIntensity = noite ? 0.05 : 0.45;
     R.faces.forEach((f) => f.meshes.forEach((m) => { if (m.userData.parte === 'caixilho' && m.userData.opaca) m.material = noite ? R.mat.gradeNoite : R.mat.grade; }));
   }
-  /** Reflector plano (CustomMirrorSystem) para uma face — criado só quando preciso; durante o passe de reflexo os outros refletores somem. */
+  /** Reflector plano (CustomMirrorSystem) para uma face — criado só quando preciso. [379ª] A passada do reflexo é a dos espelhos (js/core/CustomMirrorSystem.js, antesDoQuadro): só o
+   *  pedaço da tela em que a fachada aparece, no ritmo que o computador aguenta, uma face por vez quando pesa. */
   function refletorFace(R, f) {
     if (f.refl || !window.CustomMirrorSystem || !CustomMirrorSystem.criarRefletor) return f.refl;
     const { T, p } = R, r = CustomMirrorSystem.criarRefletor(T, f.w, p.alturaTotal, { tam: 512, cor: VIDROS[p.vidro].tinta });
     r.mesh.position.set(0, p.alturaTotal / 2, 0.012); r.mesh.userData.parte = 'reflexo';
-    const orig = r.mesh.onBeforeRender;
-    r.mesh.onBeforeRender = function () { const esc = []; (R.engine._odPredios || new Set()).forEach((Q) => Q.faces.forEach((ff) => { if (ff.refl && ff.refl.mesh.visible) { ff.refl.mesh.visible = false; esc.push(ff.refl.mesh); } })); try { return orig.apply(this, arguments); } finally { esc.forEach((m) => { m.visible = true; }); } };
     f.grupo.add(r.mesh); f.refl = r; return r;
   }
   function espelhos(R, ligado, cp, dir) {
@@ -452,7 +451,7 @@
       const naFrente = cp.clone().sub(c).dot(n) > 0, olhando = dir.dot(n) < 0.2;
       if (naFrente && olhando) { const r = refletorFace(R, f); if (r) { r.mesh.visible = true; r.longe = false; ativas.push(r); } } else if (f.refl) { f.refl.mesh.visible = false; f.refl.congelado = true; }
     });
-    ativas.forEach((r, i) => { r.congelado = ativas.length > 1 && (_quadro % ativas.length) !== i; });   /* uma face por quadro */
+    ativas.forEach((r) => { r.congelado = false; });
   }
 
   // ─────────────────────────── INTERIOR de um andar ───────────────────────────
@@ -612,13 +611,23 @@
     const cx = (X(G.i0 + 4 + 2 * ci) + X(G.i0 + 5 + 2 * ci)) / 2, fz = sul ? -1 : 1, frente = sul ? Z(G.j0 + 6) - G.cz / 2 : Z(G.j0 + 2) + G.cz / 2;
     return { cx, fz, frente, cz: frente - fz * 0.95 };
   }
+  /* [379ª] CAUSA MEDIDA na cidade com metrô (189 prédios): as 8 cabines de cada prédio eram construídas junto com a casca, mesmo a 1 km dali — 38 mil dos 53 mil nós da
+     cena, percorridos várias vezes por quadro. E cada cabine tem um mostrador com textura própria: 270 das 288 vagas da pilha de texturas da malha única iam para
+     mostradores que ninguém vê, e 2.660 peças da cidade ficavam de fora, uma chamada de desenho cada. Agora a conta das cabines (andar, viagem, portas) anda sempre, e a
+     malha só existe com um andar à mostra ou com a câmera dentro do prédio. */
   function criarElevadores(R) {
-    const { T, engine, p } = R, K = OD.kit(engine, false, 0), est = ESTADO.get(R.obj.id) || {};
+    const { p } = R, est = ESTADO.get(R.obj.id) || {};
     R.elevs = [];
     for (let c = 0; c < NCAB; c++) {
-      const P = new OD.Pecas(T, K), pos = posCabine(R, c);
-      const ini = est.andares && est.andares[c] != null ? est.andares[c] : c === 0 && est.andar != null ? est.andar : 0, andar = andarAtendido(p, c, Math.round(cl(ini, -p.subsolos, p.andares - 1)));
-      const inox = K.metal(0xc9cdd2, 0.28), w = 2.1, d = 1.6, h = 2.5;
+      const pos = posCabine(R, c), ini = est.andares && est.andares[c] != null ? est.andares[c] : c === 0 && est.andar != null ? est.andar : 0, andar = andarAtendido(p, c, Math.round(cl(ini, -p.subsolos, p.andares - 1)));
+      R.elevs.push({ c, cab: null, folhas: null, disp: null, visto: 0, cx: pos.cx, cz: pos.cz, fz: pos.fz, w: 2.1, d: 1.6, y: nivel(p, andar), andar, alvo: andar, fase: 'parado', portas: 1, levando: false, t: 0, fila: null });
+    }
+    R.elev = R.elevs[0];   /* compatibilidade: R.elev = cabine 1 */
+  }
+  function montarCabine(R, E) {
+    const { T, engine } = R, K = OD.kit(engine, false, 0), c = E.c, P = new OD.Pecas(T, K);
+    {
+      const inox = K.metal(0xc9cdd2, 0.28), w = E.w, d = E.d, h = 2.5;
       P.caixa(w, 0.08, d, 0, 0.04, 0, K.pintado(0x3f3f46)); P.caixa(w, 0.06, d, 0, h, 0, K.pintado(0xe5e7eb)); P.caixa(w - 0.4, 0.02, d - 0.4, 0, h - 0.035, 0, K.emissor(0xfff7e6, 1.2));
       P.caixa(w, h, 0.04, 0, h / 2, -d / 2, inox); P.caixa(w - 0.4, 1.1, 0.01, 0, 1.45, -d / 2 + 0.03, K.cromo());
       [-1, 1].forEach((s) => { P.caixa(0.04, h, d, s * w / 2, h / 2, 0, inox); P.caixa(0.03, 0.04, d - 0.3, s * (w / 2 - 0.06), 0.9, 0, K.cromo()); });
@@ -629,14 +638,20 @@
       P.caixa(0.3, 0.9, 0.02, 0.85, 1.25, d / 2 - 0.03, K.metal(0x9ca3af, 0.25)); for (let b = 0; b < 6; b++) P.cil(0.018, 0.018, 0.01, 0.8 + (b % 2) * 0.1, 1.05 + Math.floor(b / 2) * 0.1, d / 2 - 0.042, K.emissor(0xfef3c7, 0.6), { rx: Math.PI / 2, seg: 10 });
       P.caixa(w + 0.2, 0.12, 0.12, 0, h + 0.4, 0, K.pintado(0x111827)); [-0.12, 0, 0.12].forEach((dx) => P.cil(0.008, 0.008, 8, dx, h + 4.4, 0, K.metal(0x6b7280), { seg: 4 }));   /* armação e cabos de tração */
       const folhas = [-1, 1].map((s) => P.sub(s * 0.275, 0, d / 2 + 0.04, { parte: 'porta_cabine' }, (Q) => Q.caixa(0.56, 2.15, 0.03, 0, 1.155, 0, Q.K.metal(0xc9cdd2, 0.25))));
-      const cab = new T.Group(); P.finalizar(cab); cab.add(disp); cab.position.set(pos.cx, nivel(p, andar), pos.cz); cab.rotation.y = pos.fz > 0 ? 0 : Math.PI;
-      cab.userData.parte = 'cabine_elevador'; cab.userData.cabine = c + 1; cab.traverse((m) => { if (m.isMesh) m.castShadow = false; }); R.g.add(cab);
-      const E = { c, cab, folhas, cx: pos.cx, cz: pos.cz, fz: pos.fz, w, d, y: nivel(p, andar), andar, alvo: andar, fase: 'parado', portas: 1, levando: false, t: 0, fila: null, disp: { cv, tex, txt: '' } };
-      R.elevs.push(E); mostrador(R, E);
+      const cab = new T.Group(); P.finalizar(cab); cab.add(disp); cab.position.set(E.cx, E.y, E.cz); cab.rotation.y = E.fz > 0 ? 0 : Math.PI;
+      cab.userData.parte = 'cabine_elevador'; cab.userData.cabine = c + 1; cab.traverse((m) => { m.userData.semAssar = true; if (m.isMesh) m.castShadow = false; }); R.g.add(cab);   /* anda: fora da malha única */
+      E.cab = cab; E.folhas = folhas; E.disp = { cv, tex, mat: disp.material, txt: '' }; posarCabine(E); mostrador(R, E);
     }
-    R.elev = R.elevs[0];   /* compatibilidade: R.elev = cabine 1 */
+  }
+  function posarCabine(E) { if (!E.cab) return; E.cab.position.y = E.y; E.folhas.forEach((f, i) => { f.position.x = (i ? 1 : -1) * (0.275 + E.portas * 0.5); }); }
+  function largarCabine(E) { if (!E.cab) return; if (E.cab.parent) E.cab.parent.remove(E.cab); E.cab.traverse((x) => { if (x.geometry) x.geometry.dispose(); }); if (E.disp) { E.disp.tex.dispose(); E.disp.mat.dispose(); } E.cab = E.folhas = E.disp = null; }
+  /** monta as cabines uma por quadro (a mais perto da câmera primeiro); 10 s sem andar à mostra, elas saem */
+  function cuidarCabines(R, quer) {
+    const ag = performance.now(); if (quer) { let m = null, md = Infinity; R.elevs.forEach((E) => { E.visto = ag; if (E.cab) return; const d = Math.hypot(R.loc.x - E.cx, R.loc.z - E.cz) + Math.abs(R.loc.y - E.y) * 0.5; if (d < md) { md = d; m = E; } }); if (m) montarCabine(R, m); return; }
+    R.elevs.forEach((E) => { if (E.cab && ag - E.visto > 10000) largarCabine(E); });
   }
   function mostrador(R, E) {
+    if (!E.disp) return;
     const a = E.fase === 'viajando' ? andarEm(R.p, E.y + 0.5) : E.andar, seta = E.fase === 'viajando' || E.fase === 'fechando' ? (E.alvo > E.andar ? '▲' : '▼') : '', txt = seta + ' ' + (a < 0 ? 'S' + -a : a === 0 ? 'T' : a);
     if (E.disp.txt === txt) return; E.disp.txt = txt; const g = E.disp.cv.getContext('2d'); g.fillStyle = '#0b0b0b'; g.fillRect(0, 0, 128, 64);
     g.fillStyle = '#64748b'; g.font = 'bold 14px monospace'; g.textAlign = 'left'; g.textBaseline = 'top'; g.fillText(String(E.c + 1), 4, 3);
@@ -650,7 +665,7 @@
   }
   /** Tempo de viagem (s) de uma distância d com o perfil trapezoidal. */
   function tempoViagem(d, v, a) { if (d <= 0) return 0; const ta = v / a; return d < v * ta ? 2 * Math.sqrt(d / a) : 2 * ta + (d - v * ta) / v; }
-  function camLocal(R) { const v = window.View3D, c = v && v._camera; if (!c) return null; R.g.updateMatrixWorld(true); return R.g.worldToLocal(new R.T.Vector3(c.x, c.y, c.z)); }
+  function camLocal(R) { const v = window.View3D, c = v && v._camera; if (!c) return null; return R.g.worldToLocal(new R.T.Vector3(c.x, c.y, c.z)); }
   function dentroDaCabine(R, E, l) { const eye = (window.View3D && View3D.EYE_HEIGHT) || 1.65; return Math.abs(l.x - E.cx) < E.w / 2 && Math.abs(l.z - E.cz) < E.d / 2 + 0.05 && Math.abs(l.y - eye - E.y) < 1.2; }
   /** Índice da cabine onde a câmera está (−1 = fora de todas). */
   function cabineDaCamera(R) { const l = camLocal(R); if (!l || !R.elevs) return -1; for (const E of R.elevs) if (dentroDaCabine(R, E, l)) return E.c; return -1; }
@@ -692,11 +707,11 @@
     if (v._vel) v._vel.y = 0; v._grounded = true; E.levando = true;
   }
   function atualizarElevador(R, E, dt) {
-    const p = R.p;
+    const p = R.p; if (E.fase === 'parado' && !E.levando) { if (E.cab) { posarCabine(E); mostrador(R, E); } return; }   /* [379ª] parada: nada a contar */
     if (E.fase === 'fechando') { E.portas = Math.max(0, E.portas - dt / 1.2); if (E.portas <= 0) { E.fase = 'viajando'; E.t = 0; E.levando = E.levando || cameraNaCabine(R, E.c); } }
     else if (E.fase === 'viajando') { E.t += dt; const s = perfil(E.t, E.dist, p.vElev, 1.0); E.y = E.y0 + Math.sign(E.y1 - E.y0) * s; if (s >= E.dist - 1e-4) { E.y = E.y1; E.andar = E.alvo; E.fase = 'abrindo'; } }
     else if (E.fase === 'abrindo') { E.portas = Math.min(1, E.portas + dt / 1.2); if (E.portas >= 1) { E.fase = 'parado'; if (E.fila != null && E.fila !== E.andar) { const f = E.fila; E.fila = null; irPara(R, f, { cab: E.c }); } else E.fila = null; } }
-    E.cab.position.y = E.y; E.folhas.forEach((f, i) => { f.position.x = (i ? 1 : -1) * (0.275 + E.portas * 0.5); });
+    posarCabine(E);
     const v = window.View3D;
     if (E.levando && v && v._camera) {
       const l = camLocal(R); const eye = v.EYE_HEIGHT || 1.65;
@@ -866,7 +881,7 @@
     [...R.andares.keys()].forEach((ch) => liberarAndar(R, ch));
     R.faces.forEach((f) => { f.meshes.forEach((m) => m.geometry.dispose()); if (f.refl) f.refl.dispose(); });
     Object.values(R.mat || {}).forEach((m) => m.dispose());
-    (R.elevs || []).forEach((E) => { E.cab.traverse((x) => { if (x.geometry) x.geometry.dispose(); }); if (E.disp) E.disp.tex.dispose(); });
+    (R.elevs || []).forEach(largarCabine);
     (R.luzes || []).forEach((l) => { if (l.parent) l.parent.remove(l); });
     if (R.mascara) { R.mascara.geometry.dispose(); R.mascara.material.dispose(); }
   }
@@ -876,18 +891,18 @@
     const F = PerformanceConfigManager.flags, cp = new T.Vector3(), dir = new T.Vector3(); cam.getWorldPosition(cp); cam.getWorldDirection(dir);
     const fr = new T.Frustum(); fr.setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
     const vivos = []; eng._odPredios.forEach((R) => { if (!naCena(R.g, eng.scene)) { descartar(R); eng._odPredios.delete(R); } else vivos.push(R); });
-    let perto = null, noite = noiteAgora(), dentroDe = null;
+    let perto = null, noite = noiteAgora(), dentroDe = null; const alcSub = Math.max(60, eng._renderDistance ? +eng._renderDistance() || 150 : 150);
     vivos.forEach((R) => {
-      R.g.updateMatrixWorld(true); const l = R.g.worldToLocal(cp.clone()); R.loc = l; const p = R.p;
+      const l = R.g.worldToLocal(cp.clone()); R.loc = l; const p = R.p;   /* [379ª] aqui eram refeitas as matrizes de TODAS as peças de todos os prédios, a cada quadro (15 ms na cidade com metrô); ver o fim do laço */
       const dx = Math.max(0, Math.abs(l.x) - R.W / 2), dz = Math.max(0, Math.abs(l.z) - R.D / 2), dy = l.y > p.alturaTotal ? l.y - p.alturaTotal : 0;
       R.dist = Math.hypot(dx, dz, dy); R.dentro = dx === 0 && dz === 0 && l.y > nivel(p, -p.subsolos) - 0.3 && l.y < p.topo + 0.2;
       if (!perto || R.dist < perto.dist) perto = R; if (R.dentro) dentroDe = R;
     });
     vivos.forEach((R) => {
-      if (R.obj._colapsando) { [...R.andares.keys()].forEach((ch) => liberarAndar(R, ch)); montarFaces(R, null); espelhos(R, false, cp, dir); return; }   /* [197ª] desabando: só a casca anima (DestructionEngine) */
+      if (R.obj._colapsando) { [...R.andares.keys()].forEach((ch) => liberarAndar(R, ch)); montarFaces(R, null); espelhos(R, false, cp, dir); R.g.updateMatrixWorld(true); return; }   /* [197ª] desabando: só a casca anima (DestructionEngine) */
       const p = R.p; R._montados = 0; R.elevs.forEach((E2) => atualizarElevador(R, E2, dt));
       const E = R.elevs.find((E2) => E2.levando) || null, viajandoComCamera = E && (E.fase === 'viajando' || E.fase === 'fechando' && E.portas < 0.2);
-      if (R.subsolo) R.subsolo.visible = R.loc.y < 0.3 || (R.dentro && R.loc.y < 2) || !!(E && E.y < 0);
+      if (R.subsolo) R.subsolo.visible = (R.loc.y < 0.3 && R.dist < alcSub) || (R.dentro && R.loc.y < 2) || !!(E && E.y < 0);   /* [379ª] debaixo do chão, só o dos prédios dentro da distância de desenho (no metrô eram os 189 da cidade) */
       const desejo = new Map(); let banda = null; R.ativo = null;
       if (F.interiorLODLevel >= 1 && !viajandoComCamera) {
         if (R.dentro) { const k = Math.round(cl(andarEm(p, R.loc.y - 1.0), -p.subsolos, p.andares - 1)); desejo.set(k, 'detalhe'); R.ativo = k; if (k >= 0) banda = [nivel(p, k), nivel(p, k + 1)]; }
@@ -897,7 +912,7 @@
           ks.forEach((k) => desejo.set(k, 'leve')); if (ks.length) banda = [nivel(p, Math.min(...ks)), nivel(p, Math.max(...ks) + 1)];
         }
       }
-      desejo.forEach((lod, k) => garantirAndar(R, k, lod));
+      desejo.forEach((lod, k) => garantirAndar(R, k, lod)); cuidarCabines(R, desejo.size > 0 || R.dentro || !!E);
       const agora = performance.now();
       R.andares.forEach((e, ch) => { const quer = desejo.get(e.k); if (quer === e.lod) return; if (quer && R.andares.has(e.k + '|' + quer)) { liberarAndar(R, ch); return; } if (!quer && (viajandoComCamera || agora - e.ultimo > 1500)) liberarAndar(R, ch); });
       const carregada = banda && [...desejo.entries()].every(([k, lod]) => R.andares.has(k + '|' + lod));
@@ -915,6 +930,9 @@
         if (!R.luzes) { R.luzes = [-1, 1].map(() => { const l = new T.PointLight(0xfff4e5, 0, 30, 1.2); l.userData.semPick = true; R.g.add(l); return l; }); }
         const y = nivel(p, R.ativo) + forroDe(p, R.ativo) - 0.3; R.luzes.forEach((l, i) => { l.position.set((i ? 1 : -1) * R.W / 4, y, 0); l.intensity = noite ? 2.2 : 1.4; });
       } else if (R.luzes) R.luzes.forEach((l) => { l.intensity = 0; });
+      /* [379ª] o corte por bloco congela o prédio que está longe ou fora da vista (o three.js não desce nele): só nesse caso, e só se algo entrou, saiu ou se mexe
+         nele, as matrizes são refeitas aqui (senão a peça nova apareceria na origem do mapa) */
+      if (!R.g.matrixWorldAutoUpdate && (R.g.__v372 !== R._v379 || R.andares.size || E)) R.g.updateMatrixWorld(true); R._v379 = R.g.__v372;
     });
     if (dentroDe && view && view._running !== false) {
       const R = dentroDe, k = R.ativo, ci = cabineDaCamera(R), E = ci >= 0 ? R.elevs[ci] : (R.chamada && performance.now() - R.chamada.t < 60000 ? R.elevs[R.chamada.c] : null);
@@ -989,7 +1007,10 @@
     eng._odPredios.forEach((Q) => { if (Q.obj.id === c.obj.id || Q.g === g) { descartar(Q); eng._odPredios.delete(Q); } });
     const p = params(c.obj), R = { obj: c.obj, g, T: c.T, engine: eng, p, G: grade(c.W, c.D), W: c.W, D: c.D, andares: new Map(), faces: [], ativo: null, noite: null };
     R.subsolo = g.children.find((x) => x.userData && x.userData.parte === 'subsolo') || null; if (R.subsolo) R.subsolo.visible = false;
-    R.cancelas = []; g.traverse((x) => { if (x.userData && x.userData.cancela) R.cancelas.push(x); });   /* [204ª] cancela da rua (articulada) */
+    /* [379ª] o subsolo aparece e some com a câmera e a cancela se mexe: fora da malha única (descer ao metrô e voltar tirava e punha o subsolo de 189 prédios nas
+       células, e elas passavam 3 minutos sendo refeitas) */
+    if (R.subsolo) R.subsolo.traverse((x) => { x.userData.semAssar = true; });
+    R.cancelas = []; g.traverse((x) => { if (x.userData && x.userData.cancela) R.cancelas.push(x); }); R.cancelas.forEach((h) => h.traverse((x) => { x.userData.semAssar = true; }));   /* [204ª] cancela da rua (articulada) */
     criarFachada(R); criarElevadores(R); mascaraRampa(R); eng._odPredios.add(R); indexar(R); ganchoPiso(); ganchoColisao();
     /* com prédio na cena a neblina e o plano de corte vão até a "distância da cidade" (skyline visível de longe) */
     instalarDistanciaCidade(eng);

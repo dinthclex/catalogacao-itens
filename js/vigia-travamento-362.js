@@ -46,6 +46,7 @@
   document.addEventListener('change', (e) => anotar('mudou', e), true);
   document.addEventListener('click', (e) => anotar('clique', e), true);
   setInterval(() => gravar(false), 500);
+  if (window.CaixaPreta380) CaixaPreta380.cabecalho = () => ({ tela: tela(), mapa: mapaInfo(), estado: (window.App374 && App374.batimento) ? App374.batimento() : null, versao: (window.Utils && Utils.APP_VERSION) || null });   /* [380ª] o que vai na ficha da caixa-preta */
   ['pagehide', 'beforeunload'].forEach((ev) => window.addEventListener(ev, () => gravar(true)));
   /* ao abrir: houve travamento na vez anterior? */
   (function conferir(n) {

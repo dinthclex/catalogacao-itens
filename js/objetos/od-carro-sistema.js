@@ -403,7 +403,8 @@
   function carroPerto(view) {
     const map = view._map, cam = view._camera; if (!map || !cam) return null; const pe = cam.y - (view.EYE_HEIGHT || 1.6);
     let melhor = null, bd = 1e9;
-    (map.objects || []).forEach((o) => { if ((o.tipo !== 'carro' && !(window.ODDirigir && ODDirigir.DIRIGIVEIS[o.tipo])) || o.oculto) return;   /* [258ª] + ônibus e máquinas */ const by = (o.piso || 0) * alturaPiso() + (o.elevacao || 0); if (pe < by - 0.8 || pe > by + 2.2) return; const d = distCaixa(o, cam.x, cam.z); if (d < 1.5 && d < bd) { bd = d; melhor = o; } });
+    const lista = window.Desempenho && Desempenho.daClasse ? Desempenho.daClasse(map, 'dirigiveis' + (window.ODDirigir ? 1 : 0), (t) => t === 'carro' || !!(window.ODDirigir && ODDirigir.DIRIGIVEIS[t])) : (map.objects || []);   /* [379ª] só o que se dirige (era o mapa inteiro) */
+    lista.forEach((o) => { if ((o.tipo !== 'carro' && !(window.ODDirigir && ODDirigir.DIRIGIVEIS[o.tipo])) || o.oculto) return;   /* [258ª] + ônibus e máquinas */ const by = (o.piso || 0) * alturaPiso() + (o.elevacao || 0); if (pe < by - 0.8 || pe > by + 2.2) return; const d = distCaixa(o, cam.x, cam.z); if (d < 1.5 && d < bd) { bd = d; melhor = o; } });
     return melhor;
   }
   function embarcar(view, o) {
@@ -652,5 +653,6 @@
   tipoGuincho();
 
   function pararTudo() { try { pararSom(); soltarHolofotes(); } catch (e) { /* ignora */ } S.anim = null; S.trans = null; S.buzina = false; S.hud = null; }   /* [259ª] ao sair do 3D/trocar de mapa */
+  window.addEventListener('od:motor-fechado', (e) => { if (!e.detail.eng._estudio3d) S.vPorId.clear(); });   /* [379ª] os carros da cena que fechou (48 MB na cidade de exemplo); a próxima visita registra os dela */
   window.CarroSistema = { farolDe, MODOS_FAROL, ROT_FAROL, neblina, pararTudo, S, CAMS, quadroVeiculo, dirigir, pisoEm, carroPerto, embarcar, desembarcar, trocarCamera, explodir, chamarGuincho, guinchar, combustivelDe, sujeiraDe, gravarVeic, distCaixa, atualizarHud };
 })();

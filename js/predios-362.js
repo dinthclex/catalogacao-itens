@@ -38,7 +38,7 @@
     B.adicionar(FACH.map(([id, rot]) => ['fach362_' + id, 'Fachada: ' + rot, 'fachada', '#ffffff', 0.8, 0, 'fach362_' + id, 3]), des);
   })(0);
   /* ── dois lados nas peças dos prédios por país ── */
-  const dupla = new Map();
+  const dupla = new WeakMap();   /* [379ª] era um Map: guardava para sempre o material de cada peça de cada visita ao 3D */
   function doisLados(T, m) { if (!m || m.side === T.DoubleSide || m.transparent) return m; let d = dupla.get(m); if (!d) { d = m.clone(); d.side = T.DoubleSide; dupla.set(m, d); } return d; }
   /* ── parede com fachada/material da biblioteca ── */
   const fachMat = new Map();
@@ -70,5 +70,6 @@
   }
   (function reg(n) { if (window.AoPainel332) AoPainel332(painel); else if (n < 80) setTimeout(() => reg(n + 1), 250); })(0);
   setInterval(painel, 600);
+  window.addEventListener('od:motor-fechado', (e) => { const E = e.detail.eng; fachMat.forEach((mt, id) => { if (mt._eng === E) fachMat.delete(id); }); if (!(window.View3D && View3D._engine && View3D._engine !== E)) aplicar._a = null; });   /* [379ª] a lista de malhas e os materiais eram da cena que fechou */
   window.Predios362 = { FACH, aplicar, doisLados };
 })();

@@ -34,7 +34,7 @@
 
   /* ───────── compactação sem perda (QOI: repetição, tabela de 64 cores, diferença pequena) ───────── */
   function qoiFaz(d, n) {
-    const P = new Uint32Array(d.buffer, d.byteOffset, n), T = new Uint32Array(64), s = new Uint8Array(n * 5 + 8); let o = 0, rep = 0, ant = 0xff000000;
+    const P = new Uint32Array(d.buffer, d.byteOffset, n), T = new Uint32Array(64), m = n * 5 + 8; let s = qoiFaz.s; if (!s || s.length < m) { s = new Uint8Array(m); if (m < 25000000) qoiFaz.s = s; } let o = 0, rep = 0, ant = 0xff000000;   /* o rascunho é sempre o mesmo: um vetor de 5 MB por placa virava lixo mais depressa do que o navegador recolhe */
     for (let i = 0; i < n; i++) {
       const p = P[i]; if (p === ant) { if (++rep === 62) { s[o++] = 253; rep = 0; } continue; } if (rep) { s[o++] = 191 + rep; rep = 0; }
       const r = p & 255, g = (p >>> 8) & 255, b = (p >>> 16) & 255, a = p >>> 24, h = (r * 3 + g * 5 + b * 7 + a * 11) & 63;
@@ -130,17 +130,20 @@
   if (window.THREE) acompanhar(window.THREE); if (typeof Engine3D !== 'undefined' && Engine3D._loadThreeViaScriptTag) { const c0 = Engine3D._loadThreeViaScriptTag; Engine3D._loadThreeViaScriptTag = function () { return c0.apply(this, arguments).then(acompanhar); }; }
 
   /* ───────── passou do limite? os mais antigos adormecem, em fatias curtas; andando no 3D, fatias bem mais espaçadas ───────── */
+  /* [379ª] SUBINDO A TORRE DEPRESSA, o 7º e o 8º andar criam 700 MB de desenhos em segundos, e a compactação, feita aos poucos para não atrapalhar, ficava para trás: a aba do navegador
+     de teste chegou a 4 GB e fechou. Passando do dobro do limite há pressa: fatias maiores, em seguida, e basta 4 s sem uso. */
+  let aperto = 1; const pressa = () => aperto > 2;
   let correndo = false; const mexendo = () => { const R = window.Repouso378; return !!R && agora() - R.ultimoGesto() < 1200; };
-  const correr = () => { if (correndo) return; correndo = true; const passo = () => { let mais = false; try { mais = est.trabalhando = volta(); } catch (e) { if (!est.erro) { est.erro = String(e && e.message || e); console.warn('[Texturas 379]', e); } } if (mais) setTimeout(passo, mexendo() ? 260 : 45); else correndo = false; }; passo(); };
+  const correr = () => { if (correndo) return; correndo = true; const passo = () => { let mais = false; try { mais = est.trabalhando = volta(); } catch (e) { if (!est.erro) { est.erro = String(e && e.message || e); console.warn('[Texturas 379]', e); } } if (mais) setTimeout(passo, pressa() ? 25 : mexendo() ? 260 : 45); else correndo = false; }; passo(); };
   /** devolve true enquanto houver o que adormecer */
   function volta() {
     let vivas = 0, guard = 0, poup = 0, dorm = 0; REG.forEach((r, id) => { const cv = r.r.deref(); if (!cv) { REG.delete(id); return; } if (r.q && cv.isConnected) acordar(r); /* foi posto na página (prévia, janela) */ if (r.q) { guard += r.q.length; poup += r.b - r.q.length; dorm++; } else vivas += r.b; });
     est.anotadas = REG.size; est.dormindo = dorm; est.mbVivas = Math.round(vivas / 1048576); est.mbGuardadas = +(guard / 1048576).toFixed(1); est.mbPoupadas = Math.round(poup / 1048576);
     const c = cfg(); if (c.ativo === false) { if (dorm) REG.forEach((r) => { if (r.q) acordar(r); }); return false; }
-    let passa = vivas - limite() * 1048576; if (passa <= 0) return false; if (PED.size) return true; const t = agora(), L = []; REG.forEach((r) => { if (r.q || r.indo || r.ruim || t - r.t < PARADO || t < r.din) return; L.push(r); }); if (!L.length) return false;
-    L.sort((a, b) => a.t - b.t); const tb = trabalhador(), fim = t + 6; let n = 0;
+    aperto = vivas / (limite() * 1048576); let passa = vivas - limite() * 1048576; if (passa <= 0) return false; const corre = pressa(); if (PED.size > (corre ? 10 : 0)) return true; const t = agora(), quieto = corre ? 4000 : PARADO, L = []; REG.forEach((r) => { if (r.q || r.indo || r.ruim || t - r.t < quieto || t < r.din) return; L.push(r); }); if (!L.length) return false;
+    L.sort((a, b) => a.t - b.t); const tb = trabalhador(), fim = t + (corre ? 14 : 6), max = corre ? 24 : 6; let n = 0;
     for (const r of L) {
-      if (passa <= 0 || n >= 6 || agora() > fim) break; const cv = r.r.deref(); if (!cv || cv.isConnected) continue; const g = gc0.call(cv, '2d'); if (!g || cv.width !== r.w || cv.height !== r.h) { if (g) anotar(cv); else r.ruim = true; continue; }
+      if (passa <= 0 || n >= max || agora() > fim) break; const cv = r.r.deref(); if (!cv || cv.isConnected) continue; const g = gc0.call(cv, '2d'); if (!g || cv.width !== r.w || cv.height !== r.h) { if (g) anotar(cv); else r.ruim = true; continue; }
       let I; try { I = g.getImageData(0, 0, r.w, r.h); } catch (e) { r.ruim = true; continue; }   /* imagem de outro endereço: o navegador não deixa ler */
       n++; passa -= r.b; r.vPed = r.v; r.indo = true; vigiar(r, cv, g);
       if (tb) { PED.set(r.id, r); tb.postMessage({ id: r.id, n: r.w * r.h, b: I.data.buffer }, [I.data.buffer]); } else { deitar(r, qoiFaz(new Uint8Array(I.data.buffer), r.w * r.h)); break; }
@@ -158,8 +161,8 @@
     if (Rp !== R) { Rp = R; TX.clear(); if (!PR._ts379) { const g0 = PR._ts379 = PR.get; PR.get = function (o) { if (o.isTexture === true) { if (o._u379 === undefined) { try { Object.defineProperty(o, '_u379', { value: rel, writable: true, configurable: true }); } catch (e) { /* congelada */ } if (!o.isRenderTargetTexture && !o.isDataTexture && !o.isDataArrayTexture && !o.isVideoTexture && !o.isCubeTexture) TX.set(++nT, new WeakRef(o)); } else o._u379 = rel; } return g0(o); }; const r0 = R.render; R.render = function (s) { if (s === E.scene) { const t = agora(); rel += Math.min(250, t - tQ); tQ = t; } return r0.apply(this, arguments); }; } }
     const L = []; let tot = 0; const g0 = PR._ts379; TX.forEach((w, id) => { const t = w.deref(); if (!t) { TX.delete(id); return; } const p = g0(t); if (!p.__webglTexture) return; const b = pesoTex(t); if (!b) return; tot += b; L.push([t, b]); });
     est.naPlaca = L.length; est.mbPlaca = Math.round(tot / 1048576); if (cfg().ativo === false) return;
-    let passa = tot - limitePlaca() * 1048576; if (passa <= 0) return; L.sort((a, b) => a[0]._u379 - b[0]._u379); let n = 0;
-    for (const [t, b] of L) { if (passa <= 0 || rel - t._u379 < 45000 || n >= 24) break; t.dispose(); passa -= b; n++; est.saiuDaPlaca = (est.saiuDaPlaca || 0) + 1; }
+    let passa = tot - limitePlaca() * 1048576; if (passa <= 0) return; L.sort((a, b) => a[0]._u379 - b[0]._u379); let n = 0; const muito = tot > limitePlaca() * 2097152, espera = muito ? 9000 : 45000, max = muito ? 90 : 24;   /* no dobro do limite, 9 s fora da tela já bastam */
+    for (const [t, b] of L) { if (passa <= 0 || rel - t._u379 < espera || n >= max) break; t.dispose(); passa -= b; n++; est.saiuDaPlaca = (est.saiuDaPlaca || 0) + 1; }
   }
   setInterval(() => { try { vigiarPlaca(); } catch (e) { if (!est.erroP) { est.erroP = String(e && e.message || e); console.warn('[Texturas 379] placa', e); } } }, 1500);
 
@@ -179,5 +182,8 @@
     const v = d.querySelector('[data-t379-v]'); if (d.open && v) { const t = est.anotadas + ' desenhos' + (est.trabalhando ? ' (compactando…)' : '') + ' · inteiros: ' + (est.anotadas - est.dormindo) + ' (' + est.mbVivas + ' MB) · compactados: ' + est.dormindo + ' (' + String(est.mbGuardadas).replace('.', ',') + ' MB no lugar de ' + Math.round(est.mbPoupadas + est.mbGuardadas) + ')' + (est.naPlaca ? ' · na placa: ' + est.naPlaca + ' (' + est.mbPlaca + ' MB' + (est.saiuDaPlaca ? '; ' + est.saiuDaPlaca + ' já saíram' : '') + ')' : ''); if (v.textContent !== t) v.textContent = t; }
   }
   setInterval(() => { try { secao(); } catch (e) { /* ignora */ } }, 900);
-  window.TexturasSoltas379 = { est, cfg, limite, anotar, volta, acordar: (cv) => { const r = cv && cv._ts379; if (r && r.q) acordar(r); }, _qoi: [qoiFaz, qoiLe], _reg: REG, /** adormece já, para os testes */ _dormir(cv) { const r = anotar(cv); if (!r || r.vig) return false; const g = gc0.call(cv, '2d'), I = g.getImageData(0, 0, r.w, r.h); r.vPed = r.v; vigiar(r, cv, g); deitar(r, qoiFaz(new Uint8Array(I.data.buffer), r.w * r.h)); return !!r.q; } };
+  /** [379ª] foto que só serve para ser desenhada num canvas. Com <img>, o navegador guarda a foto aberta num depósito dele (453 MB na torre, com 100 gravuras e 34 pinturas) mesmo
+      depois de desenhada. Aqui ela é aberta fora do depósito, e quem desenhou fecha (`foto.close()`). → promessa de ImageBitmap */
+  function foto(b64, tipo) { const s = atob(b64), n = s.length, u = new Uint8Array(n); for (let i = 0; i < n; i++) u[i] = s.charCodeAt(i); return createImageBitmap(new Blob([u], { type: tipo || 'image/jpeg' })); }
+  window.TexturasSoltas379 = { est, cfg, limite, foto, anotar, volta, acordar: (cv) => { const r = cv && cv._ts379; if (r && r.q) acordar(r); }, _qoi: [qoiFaz, qoiLe], _reg: REG, /** adormece já, para os testes */ _dormir(cv) { const r = anotar(cv); if (!r || r.vig) return false; const g = gc0.call(cv, '2d'), I = g.getImageData(0, 0, r.w, r.h); r.vPed = r.v; vigiar(r, cv, g); deitar(r, qoiFaz(new Uint8Array(I.data.buffer), r.w * r.h)); return !!r.q; } };
 })();

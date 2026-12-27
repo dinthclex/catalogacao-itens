@@ -114,7 +114,7 @@
       let alto = false;
       this._tSir = setInterval(() => {
         if (this.estado() !== 'TRIGGERED' || Date.now() - ini > 240000) { clearInterval(this._tSir); this._tSir = null; return; }   // sirene: até 4 min
-        const map = this.mapa(); if (!map || !(map.objects || []).some((o) => o.tipo === 'sirene' || o.tipo === 'alarme_central')) return;
+        const map = this.mapa(); if (!map || !(window.Desempenho && Desempenho.doTipo ? Desempenho.doTipo(map, 'sensor_ivp', 'sensor_magnetico', 'alarme_central', 'catraca', 'fechadura_eletroima') : (map.objects || [])).some((o) => o.tipo === 'sirene' || o.tipo === 'alarme_central')) return;
         if ((this.dados(map).alarme.mudo)) return;
         const ctx = A && A._ctx; if (!ctx || ctx.state !== 'running') return;
         alto = !alto; const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'square'; o.frequency.value = alto ? 1350 : 950;
@@ -148,7 +148,7 @@
       return best && best.el;
     },
     passo() {
-      const map = this.mapa(); if (!map || !(map.objects || []).some((o) => o.tipo === 'sensor_ivp' || o.tipo === 'sensor_magnetico' || o.tipo === 'alarme_central' || o.tipo === 'catraca' || o.tipo === 'fechadura_eletroima')) return;
+      const map = this.mapa(); if (!map || !(window.Desempenho && Desempenho.doTipo ? Desempenho.doTipo(map, 'sensor_ivp', 'sensor_magnetico', 'alarme_central', 'catraca', 'fechadura_eletroima') : (map.objects || [])).some((o) => o.tipo === 'sensor_ivp' || o.tipo === 'sensor_magnetico' || o.tipo === 'alarme_central' || o.tipo === 'catraca' || o.tipo === 'fechadura_eletroima')) return;
       const d = this.dados(map), al = d.alarme;
       if (al.estado === 'ARMING' && Date.now() - al.desde >= al.atrasoSaida * 1000) { al.estado = 'ARMED'; al.desde = Date.now(); this._log(d.eventos, { tipo: 'armado', texto: 'Sistema ARMADO' }); this._emitir({ tipo: 'estado', estado: 'ARMED' }); this.salvar(map); }
       this._fechaduras(map);

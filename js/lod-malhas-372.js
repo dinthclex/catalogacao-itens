@@ -59,6 +59,9 @@
       while ((w = tab[h]) >= 0) { const j = w * 3; if (Q[j] === a && Q[j + 1] === b && Q[j + 2] === d) break; h = (h + 1) & (cap - 1); }
       if (w < 0) { w = nw++; tab[h] = w; Q[w * 3] = a; Q[w * 3 + 1] = b; Q[w * 3 + 2] = d; pos.push(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); rep[w] = i; } solda[i] = w;
     }
+    /* [379ª] DEFEITO visto numa sala com 216 mesas: no nível de longe cada tampo saía com um degradê, claro de um lado e escuro do outro. CAUSA: num canto há um vértice por
+       face (tampo, frente, lateral), e o nível reduzido usava sempre o primeiro deles: o tampo pegava a luz da lateral. Agora cada canto usa o vértice da própria face. */
+    const N = g.attributes.normal, NA = N && N.array && !N.isInterleavedBufferAttribute && N.itemSize === 3 ? N.array : null, prox = NA ? new Int32Array(nv).fill(-1) : null, fim = NA ? new Int32Array(nw).fill(-1) : null; if (NA) for (let i = nv - 1; i >= 0; i--) { const w = solda[i]; prox[i] = fim[w]; fim[w] = i; }
     const posW = new Float32Array(pos), faixas = (g.groups && g.groups.length) ? g.groups : [{ start: 0, count: I0 ? I0.length : nv, materialIndex: 0 }];
     const saida = [], grupos = []; let st = 0;
     for (const gr of faixas) {
@@ -71,7 +74,11 @@
       let r = null; try { r = M.simplify(sub, posW, 3, alvo, sloppy ? 0.08 : 0.02, ['Prune']); } catch (e) { r = null; }
       if (sloppy && (!r || r[0].length > alvo * 2)) { try { const q = M.simplifySloppy(sub, posW, 3, null, alvo, 0.1); if (q && q[0].length >= 3 && (!r || q[0].length < r[0].length)) r = q; } catch (e) { est.falhas++; } }
       let ix = r ? r[0] : sub; if (!ix || ix.length < 3) ix = sub.slice(0, 3);
-      for (let t = 0; t < ix.length; t++) saida.push(rep[ix[t]]);
+      if (!NA) for (let t = 0; t < ix.length; t++) saida.push(rep[ix[t]]);
+      else for (let t = 0; t + 2 < ix.length; t += 3) {
+        const a = ix[t] * 3, b = ix[t + 1] * 3, c = ix[t + 2] * 3, ux = posW[b] - posW[a], uy = posW[b + 1] - posW[a + 1], uz = posW[b + 2] - posW[a + 2], vx = posW[c] - posW[a], vy = posW[c + 1] - posW[a + 1], vz = posW[c + 2] - posW[a + 2], nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+        for (let k = 0; k < 3; k++) { let m = rep[ix[t + k]], md = -Infinity; for (let i = fim[ix[t + k]]; i >= 0; i = prox[i]) { const d = nx * NA[i * 3] + ny * NA[i * 3 + 1] + nz * NA[i * 3 + 2]; if (d > md + 1e-9) { md = d; m = i; } } saida.push(m); }
+      }
       grupos.push([st, ix.length, gr.materialIndex]); st += ix.length;
     }
     const T = window.THREE, ng = new T.BufferGeometry();

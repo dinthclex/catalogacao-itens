@@ -27,6 +27,7 @@
 
   /* ═════════ 1) contorno pontilhado que segue inclinação, giros e escala ═════════ */
   const cacheMalhas = new WeakMap();   /* engine → { lista, n, id, malhas } */
+  window.addEventListener('od:motor-fechado', (e) => cacheMalhas.delete(e.detail.eng));   /* [379ª] a lista era a de todas as malhas clicáveis da cena que fechou */
   function malhasDe(eng, hit) {
     if (!hit || hit.type !== 'object' || hit.id == null) return null;
     const L = eng._pickMeshes || []; let c = cacheMalhas.get(eng);

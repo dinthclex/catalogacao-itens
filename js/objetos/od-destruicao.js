@@ -80,6 +80,7 @@
 
   // ─────────────────────────── colapso (Tween.js) + poeira ───────────────────────────
   const _grupos = new Map();   /* id do objeto → grupo 3D (registrado no "depois" de cada modelo) */
+  window.addEventListener('od:motor-fechado', (e) => { if (!e.detail.eng._estudio3d) _grupos.clear(); });   /* [379ª] os prédios da cena que fechou */
   const _poeiras = new Set();
   function texPoeira(T) { if (texPoeira._t) return texPoeira._t; const cv = document.createElement('canvas'); cv.width = cv.height = 64; const g = cv.getContext('2d'), gr = g.createRadialGradient(32, 32, 2, 32, 32, 31); gr.addColorStop(0, 'rgba(255,255,255,0.9)'); gr.addColorStop(0.5, 'rgba(255,255,255,0.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); texPoeira._t = new T.CanvasTexture(cv); return texPoeira._t; }
   function poeira(eng, x, y, z, W, D, H) {

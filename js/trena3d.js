@@ -2294,6 +2294,13 @@ class Trena3D {
     ctx.stroke();
   }
 
+  /** [379ª] põe a caixa de texto no lugar (pontos da janela). Com o texto desenhado na cena (js/rotulos3d.js) a caixa da página é transparente e nunca recebe
+   *  clique: fica só a conta, e quem desenha a lê daqui — mexer nela obrigava o navegador a refazer o leiaute em todos os quadros. */
+  _trena3DPorRotulo(el, x, y) {
+    const p = el.__pos379 || (el.__pos379 = { x: 0, y: 0, l: '', t: '' }); p.x = x; p.y = y; if (el.classList.contains('r289-oculto')) return;
+    const l = `${x}px`, t = `${y}px`; if (p.l !== l) { p.l = l; el.style.left = l; } if (p.t !== t) { p.t = t; el.style.top = t; }
+  }
+
   _trena3DUpdateLabels(camera) {
     const els = this._trena3DLabelEls;
     // [16/09/2026 UTC] NOVO — o rótulo de PRÉVIA ao vivo (`_trena3DUpdatePreview`)
@@ -2415,16 +2422,18 @@ class Trena3D {
     // desligado, o rótulo extra da esfera fica escondido e o texto da
     // medida volta ao normal (`dataset.baseTexto`, sem coordenadas).
     const debugCoordsAtivo = this._isDebugTrena3DCoordenadasAtivo();
+    /* [379ª] "Dedique-se as otimizações e correções do projeto": medido com um contador de mudanças da página, cada etiqueta tinha o texto trocado por ele mesmo e o lugar
+       reescrito a CADA quadro (20 a 25 escritas por quadro, e o navegador refazia o leiaute). Só se escreve o que mudou, e a caixa que é desenhada na cena só guarda a conta. */
+    const some = (el) => { if (el.style.display !== 'none') el.style.display = 'none'; }, aparece = (el) => { if (el.style.display) el.style.display = ''; };
     const aplicarDebugCoords = (elDebug, sx, sy) => {
       if (elDebug.dataset.debugEsfera === '1') {
-        elDebug.style.display = debugCoordsAtivo ? '' : 'none';
+        if (debugCoordsAtivo) aparece(elDebug); else some(elDebug);
         if (debugCoordsAtivo) elDebug.textContent = `🔴 x:${Math.round(sx)},y:${Math.round(sy)}`;
         return;
       }
       if (elDebug.dataset.baseTexto !== undefined) {
-        elDebug.textContent = debugCoordsAtivo
-          ? `${elDebug.dataset.baseTexto} [${Math.round(sx)},${Math.round(sy)}]`
-          : elDebug.dataset.baseTexto;
+        const tx = debugCoordsAtivo ? `${elDebug.dataset.baseTexto} [${Math.round(sx)},${Math.round(sy)}]` : elDebug.dataset.baseTexto;
+        if (elDebug.textContent !== tx) elDebug.textContent = tx;
       }
     };
     const pendentes = [];
@@ -2432,7 +2441,7 @@ class Trena3D {
       // [16/09/2026 UTC] NOVO — "Visibilidade": rótulo de uma medida marcada
       // como oculta por `_trena3DAtualizarOclusao` (algo bloqueando a visão
       // até ela) nem chega a ser projetado — some junto com a linha/pontas.
-      if (el.dataset.oculto === '1') { el.style.display = 'none'; return; }
+      if (el.dataset.oculto === '1') { some(el); return; }
       // [17/09/2026 UTC] NOVO (RODADA 127) — pedido verbatim: "Deve ser
       // possível controlar se a caixa de texto com a medida vai aparecer ou
       // não em [...]. Por padrão todas ativadas." A linha/pontas/esfera do
@@ -2440,9 +2449,9 @@ class Trena3D {
       // texto HTML (este `el`) é escondida quando o respectivo flag estiver
       // desligado (ver `dataset.tipoLabel`, aplicado na criação de cada
       // rótulo em `_trena3DRebuildLines`/`_trena3DUpdatePreview`).
-      if (el.dataset.tipoLabel === 'medida' && !cfg.labelVisivel) { el.style.display = 'none'; return; }
-      if (el.dataset.tipoLabel === 'guiaChao' && !cfg.guiaChaoLabelVisivel) { el.style.display = 'none'; return; }
-      if (el.dataset.tipoLabel === 'guiaGrade' && !cfg.guiaGradeLabelVisivel) { el.style.display = 'none'; return; }
+      if (el.dataset.tipoLabel === 'medida' && !cfg.labelVisivel) { some(el); return; }
+      if (el.dataset.tipoLabel === 'guiaChao' && !cfg.guiaChaoLabelVisivel) { some(el); return; }
+      if (el.dataset.tipoLabel === 'guiaGrade' && !cfg.guiaGradeLabelVisivel) { some(el); return; }
       // [17/09/2026 UTC] NOVO (RODADA 121) — raio de proximidade do
       // personagem. `dataset.mx/my/mz` existe em TODO rótulo (inclusive
       // 'sobreLinhaMeio', que também os grava — ver criação do rótulo,
@@ -2453,7 +2462,7 @@ class Trena3D {
         const dx = parseFloat(el.dataset.mx) - cam3.x;
         const dy = parseFloat(el.dataset.my) - cam3.y;
         const dz = parseFloat(el.dataset.mz) - cam3.z;
-        if ((dx * dx + dy * dy + dz * dz) > raioM * raioM) { el.style.display = 'none'; return; }
+        if ((dx * dx + dy * dy + dz * dz) > raioM * raioM) { some(el); return; }
       }
       // [16/09/2026 UTC] NOVO — branch pro estilo 'sobreLinhaMeio' ("Em cima
       // da linha e no meio"): projeta os 2 EXTREMOS da medida separadamente
@@ -2472,18 +2481,18 @@ class Trena3D {
         // frente" — QUALQUER um dos 2 extremos atrás da câmera já esconde
         // o rótulo inteiro (a média de um ponto válido com um ponto
         // "dobrado" pra trás não tem sentido geométrico nenhum).
-        if (atrasDaCamera(p1) || atrasDaCamera(p2)) { el.style.display = 'none'; return; }
+        if (atrasDaCamera(p1) || atrasDaCamera(p2)) { some(el); return; }
         const v1 = p1.clone().project(camera);
         const v2 = p2.clone().project(camera);
         const foraDoFrustumXY = (pv) => pv.x < -1 || pv.x > 1 || pv.y < -1 || pv.y > 1;
-        if ((v1.z > 1 || v1.z < -1) && (v2.z > 1 || v2.z < -1)) { el.style.display = 'none'; return; }
-        if (foraDoFrustumXY(v1) && foraDoFrustumXY(v2)) { el.style.display = 'none'; return; }
+        if ((v1.z > 1 || v1.z < -1) && (v2.z > 1 || v2.z < -1)) { some(el); return; }
+        if (foraDoFrustumXY(v1) && foraDoFrustumXY(v2)) { some(el); return; }
         // [17/09/2026 UTC] CORRIGIDO (RODADA 124) — mesmo bug/mesma
         // correção de `_trena3DProjetarLabelImediato` (ver comentário
         // grande lá) — soma `rect.left`/`rect.top`.
         const sx1 = (v1.x * 0.5 + 0.5) * rect.width + rect.left, sy1 = (-v1.y * 0.5 + 0.5) * rect.height + rect.top;
         const sx2 = (v2.x * 0.5 + 0.5) * rect.width + rect.left, sy2 = (-v2.y * 0.5 + 0.5) * rect.height + rect.top;
-        el.style.display = '';
+        aparece(el);
         const sxMedio = (sx1 + sx2) / 2, syMedio = (sy1 + sy2) / 2;
         aplicarDebugCoords(el, sxMedio, syMedio);
         pendentes.push({ el, x: sxMedio, y: syMedio });
@@ -2492,16 +2501,16 @@ class Trena3D {
       const pMeio = new THREE.Vector3(parseFloat(el.dataset.mx), parseFloat(el.dataset.my), parseFloat(el.dataset.mz));
       // [16/09/2026 UTC] NOVO (RODADA 93) — mesmo guard-clause do branch
       // acima, aplicado ao ponto médio único do estilo "Flutuante".
-      if (atrasDaCamera(pMeio)) { el.style.display = 'none'; return; }
+      if (atrasDaCamera(pMeio)) { some(el); return; }
       v.copy(pMeio).project(camera);
-      if (v.z > 1 || v.z < -1) { el.style.display = 'none'; return; }
-      if (v.x < -1 || v.x > 1 || v.y < -1 || v.y > 1) { el.style.display = 'none'; return; }
+      if (v.z > 1 || v.z < -1) { some(el); return; }
+      if (v.x < -1 || v.x > 1 || v.y < -1 || v.y > 1) { some(el); return; }
       // [17/09/2026 UTC] CORRIGIDO (RODADA 124) — mesmo bug/mesma correção
       // de `_trena3DProjetarLabelImediato` (ver comentário grande lá) —
       // soma `rect.left`/`rect.top`.
       const sx = (v.x * 0.5 + 0.5) * rect.width + rect.left;
       const sy = (-v.y * 0.5 + 0.5) * rect.height + rect.top;
-      el.style.display = '';
+      aparece(el);
       aplicarDebugCoords(el, sx, sy);
       pendentes.push({ el, x: sx, y: sy });
     });
@@ -2515,7 +2524,7 @@ class Trena3D {
     if (cfg.labelReorganizarSobreposicao) {
       this._trena3DAfastarRotulosSobrepostos(pendentes);
     } else {
-      pendentes.forEach((p) => { p.el.style.left = `${p.x}px`; p.el.style.top = `${p.y}px`; });
+      pendentes.forEach((p) => this._trena3DPorRotulo(p.el, p.x, p.y));
     }
   }
 
@@ -2569,8 +2578,7 @@ class Trena3D {
       }
     }
     for (const p of pendentes) {
-      p.el.style.left = `${p.x}px`;
-      p.el.style.top = `${p.y}px`;
+      this._trena3DPorRotulo(p.el, p.x, p.y);
     }
   }
 

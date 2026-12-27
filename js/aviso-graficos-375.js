@@ -25,8 +25,7 @@
   const fechar = () => { if (el) { el.remove(); el = null; } };
   const cartaoFps = () => { const q = document.querySelector('.otf-card'); return !!(q && q.offsetParent !== null || q && getComputedStyle(q).position === 'fixed' && getComputedStyle(q).display !== 'none'); };
   async function irConfig() {
-    fechar(); const V = window.View3D; try { if (!document.querySelector('.mapconfig-sheet')) await MapConfig.open(V && V._map, { context: '3d' }); } catch (e) { return; }
-    setTimeout(() => { const s = document.getElementById('mc-res-mode'); if (s) (s.closest('.mapconfig-section') || s).scrollIntoView({ block: 'start' }); }, 600);
+    fechar(); if (window.App369 && App369.abrirEm) await App369.abrirEm('#mc-res-mode');   /* [380ª, A9] */
   }
   function mostrar() {
     css(); fechar(); const c = cfg(); el = document.createElement('div'); el.id = 'aviso-graf375'; el.setAttribute('role', 'status');

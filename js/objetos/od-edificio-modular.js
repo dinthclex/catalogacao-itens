@@ -117,7 +117,7 @@
     walls: (map.walls || []).filter((w) => w.edificioId === id), portas: (map.portas || []).filter((d) => d.edificioId === id),
     janelas: (map.janelas || []).filter((j) => j.edificioId === id), objects: (map.objects || []).filter((o) => o.edificioId === id),
   });
-  const totens = (map) => ((map && map.objects) || []).filter((o) => o.tipo === 'edificio-modular');
+  const totens = (map) => (map ? (window.Desempenho && Desempenho.doTipo ? Desempenho.doTipo(map, 'edificio-modular') : (map.objects || [])) : []).filter((o) => o.tipo === 'edificio-modular');
 
   // ═════════════════════════════ GERADOR ═════════════════════════════
   /** Gera (ou regera) todas as peças do prédio do totem `mk`. Devolve o nº de entidades criadas. */
@@ -263,6 +263,9 @@
     [[-L / 2, D / 2, L / 2, D / 2], [L / 2, D / 2, L / 2, -D / 2], [L / 2, -D / 2, -L / 2, -D / 2], [-L / 2, -D / 2, -L / 2, D / 2]].forEach((s) => parede(N, 'platibanda', s[0], s[1], s[2], s[3], { height: 1.1 + E, colorRGB: [190, 192, 196] }));
     if (window.ObjDet && ObjDet.REG && ObjDet.REG['letreiro-corporativo']) obj(N, 'identidade', 'letreiro-corporativo', 0, D / 2 - 0.4, 0, { modelo: 'fachada_luminoso', largura: r3(Math.min(12, L * 0.6)), altura: 1.6, elevacao: E + 1.3, nome: 'Letreiro de coroamento (nome + slogan)' });   /* [214ª] identidade corporativa */
     obj(N, 'reservatorio', 'reservatorio-agua', 2.6, -0.6, 0, { modelo: 'concreto_superior', largura: 4, profundidade: 3, altura: 2, nome: 'Reservatório superior (2 células)' });
+    /* [379ª] "Sobre as coisas que você identificar nos testes, já use para aplicar correções". CAUSA: o quartel, a delegacia e o hospital do catálogo viram prédio de
+       peças ao serem colocados, e nessa troca sumiam a torre de treinamento, a torre de rádio e o heliponto, que só existiam no prédio inteiro. */
+    if (window.Emergencia379) Emergencia379.doPredio(mk.modular.origem, L, D, N).forEach(([papel, tipo, u, v, aL, ex, k]) => obj(k, papel, tipo, u, v, aL, Object.assign({ elevacao: k ? E : 0 }, ex)));
     // ── CABINES dos elevadores (sem casa de máquinas — MRL): ficam no térreo, sobem pelo poço ──
     POCOS.forEach(([a, c], i) => obj(0, 'cabine', 'elevador-cabine', (a + c) / 2, (NUCLEO.v0 + VFRENTE) / 2, 0, { modelo: 'passageiros_aberta', largura: 2.0, profundidade: 2.0, altura: 2.2, elevacao: E, nome: 'Elevador ' + (i + 1) + ' — ' + b.nome, elevador: { andar: 0, n: i } }));
     // ── recepção (térreo, uso corporativo): catracas ──

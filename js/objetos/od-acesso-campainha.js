@@ -85,7 +85,7 @@
   }
   const ant = new Map(); let tAviso = 0;
   function vigiar(engine) {
-    const m = engine && engine.mapData; if (!m || !(m.objects || []).some((o) => o && o.tipo === 'teclado-acesso')) return;
+    const m = engine && engine.mapData; if (!m || !(window.Desempenho && Desempenho.doTipo ? Desempenho.doTipo(m, 'teclado-acesso') : (m.objects || []).filter((o) => o && o.tipo === 'teclado-acesso')).length) return;   /* [379ª] do índice por tipo (era o mapa inteiro, a cada quadro) */
     (m.portas || []).forEach((d) => {
       const a = (d.anguloAbertura != null && d.anguloAbertura !== '') ? +d.anguloAbertura : (d.aberta ? 90 : 0), p0 = ant.has(d.id) ? ant.get(d.id) : a;
       if (a > 0.5 && p0 <= 0.5 && trancada(m, d)) { d.anguloAbertura = 0; d.aberta = false; if (performance.now() - tAviso > 1500) { tAviso = performance.now(); toast('🔒 Porta trancada — digite a senha no teclado de acesso.'); } }

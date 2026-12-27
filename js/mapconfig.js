@@ -763,6 +763,7 @@ const MapConfig = {
     quadriculadoChao3D: false,   // [342ª] "Por padrão, as linhas de referência na seção 'chão e sombras' deve vir desligada." (antes: true — [01/10/2026] 41ª rodada, quadriculado de 0,5 m por cima das tábuas, como o GridHelper do HTML enviado)
     sombras3D: 'media',
     espelho3D: 'reflexo',
+    ritmoEspelho379: 'auto',   // [379ª] atualização do reflexo: 'auto' (conforme o custo medido) | 'sempre' (a cada quadro)
     distanciaEspelho3D: 25,   // [182ª] até quantos metros o espelho reflete; depois vira vidro cinza     // [180ª] 'reflexo' (reflexo plano em tempo real) | 'painel' (painel com textura barata, sem reflexo)
     aluminio3D: 'realista',   // [180ª] 'realista' (PBR + IBL, escovado com anisotropia) | 'leve' (anodizado PBR + IBL em tudo) | 'basico' (materiais originais)
     modoLuminarias3D: 'dinamico', // 'dinamico' (luz de verdade, padrão) | 'leve' (cor, sem luz — melhor p/ várias lâmpadas)
@@ -1030,7 +1031,7 @@ const MapConfig = {
     minimapa3DAtivo: false, minimapa3DRaio: 40, minimapa3DTamanho: 200, minimapa3DPosicao: 'inf-esq', minimapa3DFormato: 'circulo', minimapa3DGirar: true,
     // [239ª] cotas de largura/profundidade sobre o objeto selecionado na grade do 2D (js/cotas-2d.js)
     cotasLP2D: false,   // [238ª] 🐞 setores/chunks como caixas no 3D (js/core/DebugSetores.js) — exige o interruptor mestre
-    camCtlPainelAtivo: true,
+    camCtlPainelAtivo: false,   // [380ª] "O padrão, ao recarregar a página, é só o botão 'Anéis' estar ativo. O botão 'Controle' fica desativado" (22/09/2026): aqui tinha ficado ligado. Quem já escolheu continua com a sua escolha
     camCtlAneisAtivo: true,
     // ---------- Seção "🌗 Hora do dia" (pedido do usuário, 03/09/2026):
     // "Coloque uma seção, nas 'configurações 3D', para fazer com que se
@@ -2654,6 +2655,7 @@ const MapConfig = {
     set('#mc-res2d', c.resolucao2D ? String(c.resolucao2D) : '');
     set('#mc-espelho3d', c.espelho3D || 'reflexo');
     { const painel = c.espelho3D === 'painel', w = q('#mc-dist-espelho3d-wrap'), sel = q('#mc-dist-espelho3d'); if (w) w.classList.toggle('mc-desabilitado', painel); if (sel) sel.disabled = painel; }
+    set('#mc-ritmo-espelho379', c.ritmoEspelho379 === 'sempre' ? 'sempre' : 'auto');
     set('#mc-aluminio3d', c.aluminio3D || 'realista');
   },
 
@@ -4992,7 +4994,7 @@ const MapConfig = {
              e js/core/MaterialLibrary.js. -->
         <div class="mapconfig-section">
           <h4>🪞 Espelhos e metais</h4>
-          <label class="field" title="Reflexo: cada espelho visível desenha a cena de novo numa textura (512 px no celular, 1024 no PC), desliga a mais de 10 m e congela de costas. Painel: sem reflexo — um painel com uma textura pintada uma vez (degradê com faixas de brilho), custo zero.">
+          <label class="field" title="Reflexo: cada espelho visível desenha a cena de novo numa textura (512 px no celular, 1024 no PC), só no pedaço da tela em que ele aparece, desliga além da distância abaixo e congela de costas. Painel: sem reflexo — um painel com uma textura pintada uma vez (degradê com faixas de brilho), custo zero.">
             <span class="lbl">Espelhos</span>
             <select id="mc-espelho3d">
               <option value="reflexo" ${(cfg.espelho3D || 'reflexo') === 'reflexo' ? 'selected' : ''}>Reflexo em tempo real (Reflector plano)</option>
@@ -5003,6 +5005,11 @@ const MapConfig = {
           <label class="field ${cfg.espelho3D === 'painel' ? 'mc-desabilitado' : ''}" id="mc-dist-espelho3d-wrap" style="margin-top:10px" title="Mais longe que isso o espelho para de refletir e mostra um vidro cinza (sem render extra). Sem efeito com 'Painel sem reflexo'.">
             <span class="lbl">Reflexo até</span>
             <select id="mc-dist-espelho3d" ${cfg.espelho3D === 'painel' ? 'disabled' : ''}>${[10, 25, 50, 100].map((v) => `<option value="${v}" ${(+cfg.distanciaEspelho3D || 25) === v ? 'selected' : ''}>${v} m${v === 25 ? ' (padrão)' : ''}</option>`).join('')}</select>
+          </label>
+          <label class="field" style="margin-top:10px" title="Cada atualização do reflexo desenha de novo o que aparece no espelho. Automática: a cada quadro quando é barato (com placa de vídeo); quando pesa, algumas vezes por segundo, para o resto da vista continuar fluido. A cada quadro: sempre, mesmo que a vista fique mais lenta. Vale para os espelhos de parede e para a fachada espelhada dos prédios.">
+            <span class="lbl">Atualização do reflexo</span>
+            <select id="mc-ritmo-espelho379"><option value="auto" ${cfg.ritmoEspelho379 !== 'sempre' ? 'selected' : ''}>Automática, conforme o custo (padrão)</option><option value="sempre" ${cfg.ritmoEspelho379 === 'sempre' ? 'selected' : ''}>A cada quadro</option></select>
+            <span class="d">Vale também para a fachada espelhada dos prédios.</span>
           </label>
           <label class="field" style="margin-top:10px" title="Realista: alumínio/inox PBR com mapa de ambiente gerado do céu e do clima (metalness 1, roughness 0,22–0,32, envMapIntensity 1,2); peças de toque (mictório, barras, bancada, gabinete) em alumínio escovado com anisotropia 0,7 e ranhuras (MeshPhysicalMaterial). Leve: tudo em anodizado (MeshStandardMaterial), sem o shader físico. Básico: os materiais originais de cada peça.">
             <span class="lbl">Alumínio e metais</span>
@@ -8201,6 +8208,7 @@ const MapConfig = {
       await this.set({ espelho3D: e.target.value });
     });   // [180ª]
     modal.querySelector('#mc-dist-espelho3d')?.addEventListener('change', async (e) => { await this.set({ distanciaEspelho3D: +e.target.value }); });   // [182ª]
+    modal.querySelector('#mc-ritmo-espelho379')?.addEventListener('change', async (e) => { await this.set({ ritmoEspelho379: e.target.value === 'sempre' ? 'sempre' : 'auto' }); });   // [379ª]
     modal.querySelector('#mc-aluminio3d')?.addEventListener('change', async (e) => { await this.set({ aluminio3D: e.target.value }); });   // [180ª]
     modal.querySelector('#mc-modo-cabos')?.addEventListener('change', async (e) => { await this.set({ modoLigacaoCabos: e.target.value }); });   // [155ª]
     modal.querySelector('#mc-semcabo352')?.addEventListener('change', async (e) => { await this.set({ energiaSemCabo352: !!e.target.checked }); try { if (window.PCSim) PCSim.atualizar(null, { forcar: true }); } catch (er) { /* ignora */ } });   // [352ª]

@@ -20,8 +20,10 @@
   };
   const somar = (k, ms) => { const b = P.baldes[P.i]; b.set(k, (b.get(k) || 0) + ms); };
   /* [363ª D] migalha síncrona: quem está rodando AGORA (se a página congelar, o vigia lê isto na próxima abertura) */
-  const migalha = (k) => { try { localStorage.setItem('rodando363', k + '|' + Date.now()); } catch (e) { /* ignora */ } };
-  const tirar = () => { try { localStorage.removeItem('rodando363'); } catch (e) { /* ignora */ } };
+  /* [380ª] a migalha vai para a caixa-preta (js/caixa-preta-380.js): antes eram duas gravações no localStorage por temporizador e por quadro */
+  const cx = () => window.CaixaPreta380 && CaixaPreta380.ligada();
+  const migalha = (k) => { if (cx()) { CaixaPreta380.marca('▶ ' + k); return; } try { localStorage.setItem('rodando363', k + '|' + Date.now()); } catch (e) { /* ignora */ } };
+  const tirar = () => { if (cx()) return; try { localStorage.removeItem('rodando363'); } catch (e) { /* ignora */ } };
   const embrulhar = (fn, k) => function () { const t0 = performance.now(); migalha(k); try { return fn.apply(this, arguments); } finally { tirar(); const d = performance.now() - t0; if (d > 0.5) somar(k, d); } };
   const sI = window.setInterval, sT = window.setTimeout, rA = window.requestAnimationFrame;
   window.setInterval = function (fn, ms) { if (typeof fn !== 'function') return sI.apply(window, arguments); const k = 'intervalo ' + origem(); const a = [].slice.call(arguments); a[0] = function () { if (!P.on) return fn.apply(this, arguments); return embrulhar(fn, k).apply(this, arguments); }; return sI.apply(window, a); };

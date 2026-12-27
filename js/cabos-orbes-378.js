@@ -231,7 +231,9 @@
       const a = paraPC(A), b = paraPC(B), c = { id: 'cabo_' + Math.random().toString(36).slice(2, 10), tipo: (PC().portas(A.o).find((q) => q.id === a.porta) || {}).tipo || 'rj45', a, b }; PC().cabos(m).push(c); sel = { f: 'pc', id: c.id }; return { ok: true };
     });
     if (r.ok && r.extra) { const v = V3(); try { if (v && v._afterObjectAddedIncremental) v._afterObjectAddedIncremental(r.extra); DB.saveMap(mapa()); } catch (e) { /* ignora */ } }
-    if (r.ok && r.fio && r.fio.tipo !== 'jumper') sel = { f: 'tel', id: chaveFio(mapa(), r.fio) };
+    /* [379ª] o traçado do fio de telefone é refeito no quadro seguinte. CAUSA de o cordão recém-ligado não sair selecionado: procurava-se o traçado na mesma hora, antes
+       de ele existir. Agora a seleção espera por ele (até 4 s). */
+    if (r.ok && r.fio && r.fio.tipo !== 'jumper') { const k = chaveFio(mapa(), r.fio); if (rotaTel(k)) sel = { f: 'tel', id: k }; else St.espera = { fio: r.fio, ate: performance.now() + 4000 }; }
     if (r.ok) { toast('🔌 Cabo ligado: ' + nomeObj(A.o) + ' ↔ ' + nomeObj(B.o) + (r.aviso ? '. ⚠ ' + r.aviso : '.'), r.aviso ? 'warn' : 'ok'); if (sel && sel.f !== 'lab') selecionar(sel.f, sel.id); } else toast(r.motivo || 'Não deu para ligar.', 'error'); return r;
   }
   function apagar() {
@@ -318,6 +320,7 @@
   /* ═════════ quadro a quadro ═════════ */
   let _avisou = false; const dizerUmaVez = () => { if (_avisou) return; _avisou = true; toast('🔌 Cabo selecionado: segure uma ponta branca e leve até outra porta, ou segure o cabo e mova para moldar.', 'info', 4200); };
   function quadro(V) {
+    if (St.espera) { const e = St.espera, k = chaveFio(mapa(), e.fio); if (rotaTel(k)) { St.espera = null; if (livre(V)) selecionar('tel', k); } else if (performance.now() > e.ate) St.espera = null; }
     const m = V._map; if (!livre(V) || !m) { if (St.sel || St.portasDe || St.mira || (Cn.g && Cn.g.visible)) limpar(); return; } const agora = performance.now(), R = raio(V); St.R = R;
     portasSelecionadas(V, m, agora); if (St.sel && !St.D && agora - St.lido > 200) { St.lido = agora; if (!ler(m)) soltar(); }
     if (!St.sel && !St.portasDe && !St.D) {   /* só procura o cabo embaixo da mira */

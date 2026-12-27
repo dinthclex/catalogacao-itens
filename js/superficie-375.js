@@ -164,7 +164,17 @@
   /** altura da célula: a do andar quando o mapa tem andares; senão 12 m (casa térrea, praça, estrada) */
   function alturaCelula(E) { const m = E.mapData || {}, h = +m.alturaPiso || 2.8, sobe = (o) => (+o.piso || 0) !== 0 || !!o.edificioId; return (m.walls || []).some(sobe) || (m.objects || []).some(sobe) ? Math.max(2.2, Math.min(12, h)) : 12; }
 
-  /* ───────── montar uma célula ───────── */
+  /* ───────── montar uma célula ─────────
+     [379ª] refazer uma célula criava 7 vetores do tamanho dela, e simplificá-la mais 9: 1,3 GB em 49 s andando na torre. Os vetores agora voltam para um depósito depois de escritos no
+     buffer, e os rascunhos da simplificação são sempre os mesmos. */
+  const DEP = new Map(); let mbDep = 0;
+  function pega(C, n, zera) {
+    const L = DEP.get(C); let k = -1; if (L) for (let i = 0; i < L.length; i++) if (L[i].length >= n && L[i].length <= n * 5 + 20000 && (k < 0 || L[i].length < L[k].length)) k = i;
+    let a; if (k >= 0) { a = L.splice(k, 1)[0]; mbDep -= a.byteLength; } else a = new C(Math.ceil(n * 1.2) + 600); const r = a.subarray(0, n); if (zera) r.fill(0); return r;
+  }
+  function devolve(r) { if (!r || r.byteOffset) return; const C = r.constructor, a = new C(r.buffer); if (mbDep + a.byteLength > 67108864) return; let L = DEP.get(C); if (!L) DEP.set(C, L = []); if (L.length < 90) { L.push(a); mbDep += a.byteLength; } }
+  const RAS = new Map();
+  function rasc(nome, C, n, v) { let a = RAS.get(nome); if (!a || a.length < n) RAS.set(nome, a = new C(Math.ceil(n * 1.4) + 1000)); const r = a.subarray(0, n); if (v !== undefined) r.fill(v); return r; }
   /* [378ª] "Sobre essas coisas que você está identificando nos testes, já use para aplicar correções no renderizador." PONTINHOS CLAROS nas paredes das
      salas da torre: vinham da eletrocalha do corredor de trás (45,6 m de comprimento, chapa de 1,5 mm). Um triângulo com uma ponta a 28 m e a outra ao lado
      da câmera tem, na tela, 143 mil pontos de comprimento por 0,01 de altura; a conta de profundidade dele não cabe na precisão da placa e alguns pontos
@@ -208,7 +218,7 @@
       ps.forEach((p) => { let a = Infinity, b = -1; const ix = gf.index && gf.index.array; if (ix) { for (let q = p[0]; q < p[0] + p[1]; q++) { const x = ix[q]; if (x < a) a = x; if (x > b) b = x; } } else { a = p[0]; b = p[0] + p[1] - 1; } p[3] = a; p[4] = b - a + 1; v += p[4]; i += p[1]; });
       mb.p.i0 = ni; mb.p.ni = i * cop; L.push([mb, ps, cop, gf]); nv += v * cop; ni += i * cop;
     }
-    const pos = new Float32Array(nv * 3), nor = new Int8Array(nv * 4), cor = new Uint8Array(nv * 4), uv = c.modo === 'cores' && !S.atlas ? null : new Float32Array(nv * 2), lad = S.atlas ? new Uint8Array(nv * 2) : null, ind = new Uint32Array(ni);
+    const pos = pega(Float32Array, nv * 3), nor = pega(Int8Array, nv * 4), cor = pega(Uint8Array, nv * 4), uv = c.modo === 'cores' && !S.atlas ? null : pega(Float32Array, nv * 2, true), lad = S.atlas ? pega(Uint8Array, nv * 2, true) : null, ind = pega(Uint32Array, ni);
     /* [375ª C] com "caixas/impostores longe" (longe-375.js) os índices da célula ficam em três blocos: objetos | estrutura | caixas dos objetos.
        Perto desenha objetos + estrutura; longe, estrutura + caixas — sempre uma faixa contínua, na mesma chamada. */
     const LG = window.Longe375 && Longe375.ativo() ? Longe375 : null, cls = LG ? [] : null, caixas = [];
@@ -262,35 +272,35 @@
       salas da torre, com o tampo da mesa parado no ar a 8 m. Cada corpo solto é medido (área ÷ duas vezes a diagonal ≈ largura): os finos e compridos
       têm a tolerância deles, de 6 mm. */
   function simplificar(I, P, nw) {
-    const pai = new Int32Array(nw), raiz = (v) => { while (pai[v] !== v) { pai[v] = pai[pai[v]]; v = pai[v]; } return v; }; for (let i = 0; i < nw; i++) pai[i] = i;
+    const pai = rasc('pai', Int32Array, nw), raiz = (v) => { while (pai[v] !== v) { pai[v] = pai[pai[v]]; v = pai[v]; } return v; }; for (let i = 0; i < nw; i++) pai[i] = i;
     for (let t = 0; t < I.length; t += 3) { const a = raiz(I[t]), b = raiz(I[t + 1]); if (a !== b) pai[a] = b; const c = raiz(I[t + 2]), d = raiz(I[t]); if (c !== d) pai[c] = d; }
-    const area = new Float32Array(nw), cx = new Float32Array(nw * 6); for (let i = 0; i < nw; i++) { cx[i * 6] = cx[i * 6 + 1] = cx[i * 6 + 2] = 1e9; cx[i * 6 + 3] = cx[i * 6 + 4] = cx[i * 6 + 5] = -1e9; }
+    const area = rasc('area', Float32Array, nw, 0), cx = rasc('cx', Float32Array, nw * 6); for (let i = 0; i < nw; i++) { cx[i * 6] = cx[i * 6 + 1] = cx[i * 6 + 2] = 1e9; cx[i * 6 + 3] = cx[i * 6 + 4] = cx[i * 6 + 5] = -1e9; }
     for (let i = 0; i < nw; i++) { const q = raiz(i) * 6; for (let k = 0; k < 3; k++) { const v = P[i * 3 + k]; if (v < cx[q + k]) cx[q + k] = v; if (v > cx[q + 3 + k]) cx[q + 3 + k] = v; } }
     for (let t = 0; t < I.length; t += 3) { const a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3, ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2]; area[raiz(I[t])] += Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 2; }
     const fina = (v) => { const r = raiz(v), q = r * 6, d = Math.hypot(cx[q + 3] - cx[q], cx[q + 4] - cx[q + 1], cx[q + 5] - cx[q + 2]); return d > 0.2 && area[r] / (2 * d) < 0.12; };
-    const G = new Uint32Array(I.length), F = new Uint32Array(I.length); let g = 0, f = 0; for (let t = 0; t < I.length; t += 3) { if (fina(I[t])) { F[f++] = I[t]; F[f++] = I[t + 1]; F[f++] = I[t + 2]; } else { G[g++] = I[t]; G[g++] = I[t + 1]; G[g++] = I[t + 2]; } }
+    const G = rasc('G', Uint32Array, I.length), F = rasc('F', Uint32Array, I.length); let g = 0, f = 0; for (let t = 0; t < I.length; t += 3) { if (fina(I[t])) { F[f++] = I[t]; F[f++] = I[t + 1]; F[f++] = I[t + 2]; } else { G[g++] = I[t]; G[g++] = I[t + 1]; G[g++] = I[t + 2]; } }
     const r1 = g ? MSI.simplify(G.subarray(0, g), P, 3, 0, TOL_MEIO, ['ErrorAbsolute', 'Prune'])[0] : G.subarray(0, 0), r2 = f ? MSI.simplify(F.subarray(0, f), P, 3, 0, 0.006, ['ErrorAbsolute', 'Prune'])[0] : F.subarray(0, 0);
     est.meioFinos = (est.meioFinos || 0) + r2.length / 3; const R = new Uint32Array(r1.length + r2.length); R.set(r1); R.set(r2, r1.length); return R;
   }
   function nivelDoMeio(D, n) {
-    if (!MSI || n < 3000) return; const P = D.pos, K = D.cor, N = D.nor, I = D.ind, Q = D.lad, im = Math.imul, id = new Int32Array(D.nv).fill(-1), sub = new Uint32Array(n); let cap = 1024; while (cap < n * 1.4) cap *= 2;
-    const tab = new Int32Array(cap).fill(-1), prox = new Int32Array(D.nv).fill(-1), prim = [], posW = []; let nw = 0;
+    if (!MSI || n < 3000) return; const P = D.pos, K = D.cor, N = D.nor, I = D.ind, Q = D.lad, im = Math.imul, id = rasc('id', Int32Array, D.nv, -1), sub = rasc('sub', Uint32Array, n); let cap = 1024; while (cap < n * 1.4) cap *= 2;
+    const tab = rasc('tab', Int32Array, cap, -1), prox = rasc('prox', Int32Array, D.nv, -1), prim = rasc('prim', Uint32Array, D.nv), posW = rasc('posW', Float32Array, D.nv * 3); let nw = 0;
     for (let t = 0; t < n; t++) {
       const v = I[t]; let w = id[v];
       if (w < 0) {
         const a = Math.round(P[v * 3] * 1000) | 0, b = Math.round(P[v * 3 + 1] * 1000) | 0, c = Math.round(P[v * 3 + 2] * 1000) | 0, k = (K[v * 4] >> 3) << 10 | (K[v * 4 + 1] >> 3) << 5 | (K[v * 4 + 2] >> 3) | (Q ? Q[v * 2] << 16 : 0); let h = im(a, 73856093) ^ im(b, 19349663) ^ im(c, 83492791) ^ im(k, 2654435761); h = (h ^ (h >>> 15)) & (cap - 1);
         while ((w = tab[h]) >= 0) { const u = prim[w]; if ((Math.round(P[u * 3] * 1000) | 0) === a && (Math.round(P[u * 3 + 1] * 1000) | 0) === b && (Math.round(P[u * 3 + 2] * 1000) | 0) === c && ((K[u * 4] >> 3) << 10 | (K[u * 4 + 1] >> 3) << 5 | (K[u * 4 + 2] >> 3) | (Q ? Q[u * 2] << 16 : 0)) === k) break; h = (h + 1) & (cap - 1); }
-        if (w < 0) { w = nw++; tab[h] = w; prim.push(v); posW.push(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]); } else { prox[v] = prox[prim[w]]; prox[prim[w]] = v; } id[v] = w;
+        if (w < 0) { w = nw++; tab[h] = w; prim[w] = v; posW[w * 3] = P[v * 3]; posW[w * 3 + 1] = P[v * 3 + 1]; posW[w * 3 + 2] = P[v * 3 + 2]; } else { prox[v] = prox[prim[w]]; prox[prim[w]] = v; } id[v] = w;
       } sub[t] = w;
     }
     let o = 0; for (let t = 0; t + 2 < n; t += 3) { const a = sub[t], b = sub[t + 1], c = sub[t + 2]; if (a === b || b === c || a === c) continue; sub[o++] = a; sub[o++] = b; sub[o++] = c; } if (o < 3) return;
-    const r = simplificar(sub.subarray(0, o), new Float32Array(posW), nw); if (!r || r.length < 3 || r.length > n * 0.75) return;   /* poupa pouco: não vale a memória */
-    const S1 = new Uint32Array(D.ind.length + r.length); S1.set(D.ind); let q = D.ind.length;
+    const r = simplificar(sub.subarray(0, o), posW.subarray(0, nw * 3), nw); if (!r || r.length < 3 || r.length > n * 0.75) return;   /* poupa pouco: não vale a memória */
+    const S1 = pega(Uint32Array, D.ind.length + r.length); S1.set(D.ind); let q = D.ind.length;
     for (let t = 0; t < r.length; t += 3) {
       const a = r[t] * 3, b = r[t + 1] * 3, c = r[t + 2] * 3, ux = posW[b] - posW[a], uy = posW[b + 1] - posW[a + 1], uz = posW[b + 2] - posW[a + 2], vx = posW[c] - posW[a], vy = posW[c + 1] - posW[a + 1], vz = posW[c + 2] - posW[a + 2], nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
       for (let j = 0; j < 3; j++) { let v = prim[r[t + j]], m = v, d = -1e30; for (let k = 0; v >= 0 && k < 24; k++) { const e = N[v * 4] * nx + N[v * 4 + 1] * ny + N[v * 4 + 2] * nz; if (e > d) { d = e; m = v; } v = prox[v]; } S1[q++] = m; }
     }
-    D.ind = S1; D.nM = r.length; D.ni = S1.length;
+    devolve(D.ind); D.ind = S1; D.nM = r.length; D.ni = S1.length;
   }
   const topoDe = new WeakMap();
   function topo(n) { let t = topoDe.get(n); if (t) return t; t = n; while (t.parent && t.parent !== S.eng._group) t = t.parent; if (t.parent) topoDe.set(n, t); return t; }
@@ -306,34 +316,74 @@
     add(topo(m), oi, ct);
   }
   function comCaixas(LG, d, cls, caixas, lista) {
-    const nb = caixas.length, nv = d.nv + nb * 24, ni = d.ni + nb * 36, cop = (A, n, k) => { if (!A) return A; const B = new A.constructor(n * k); B.set(A); return B; };
-    const D = { pos: cop(d.pos, nv, 3), nor: cop(d.nor, nv, 4), cor: cop(d.cor, nv, 4), uv: cop(d.uv, nv, 2), lad: cop(d.lad, nv, 2), ind: new Uint32Array(ni), nv, ni }; let o = 0; lista.forEach((mb) => { mb.p.segs = []; });
+    const nb = caixas.length, nv = d.nv + nb * 24, ni = d.ni + nb * 36, cop = (A, n, k) => { if (!A) return A; const B = pega(A.constructor, n * k); B.set(A); B.fill(0, A.length); devolve(A); return B; };
+    const D = { pos: cop(d.pos, nv, 3), nor: cop(d.nor, nv, 4), cor: cop(d.cor, nv, 4), uv: cop(d.uv, nv, 2), lad: cop(d.lad, nv, 2), ind: pega(Uint32Array, ni), nv, ni }; let o = 0; lista.forEach((mb) => { mb.p.segs = []; });
     [1, 0].forEach((q) => { cls.forEach((c) => { if (c[2] !== q) return; D.ind.set(d.ind.subarray(c[0], c[0] + c[1]), o); c[3].p.segs.push([o, c[1]]); o += c[1]; }); if (q) D.nO = o; }); D.nE = o - D.nO; D.nC = nb * 36;
-    caixas.forEach((it, i) => { LG.escreverCaixa(it, D.pos, D.nor, D.cor, null, D.ind, d.nv + i * 24, o, true, -1); const mb = lista.find((x) => x.m === it.topo || topo(x.m) === it.topo); if (mb) mb.p.segs.push([o, 36]); o += 36; }); return D;
+    devolve(d.ind); caixas.forEach((it, i) => { LG.escreverCaixa(it, D.pos, D.nor, D.cor, null, D.ind, d.nv + i * 24, o, true, -1); const mb = lista.find((x) => x.m === it.topo || topo(x.m) === it.topo); if (mb) mb.p.segs.push([o, 36]); o += 36; }); return D;
   }
   let ultQ = 0; const qv0 = (n) => { if (n - ultQ > 20000 || n < ultQ) { ultQ = n; return true; } return false; };
 
-  /* ───────── juntar as células num buffer só ───────── */
+  /* ───────── juntar as células num buffer só ─────────
+     [379ª] "Sobre as coisas que você identificar nos testes, já use para aplicar correções no renderizador." CAUSA MEDIDA (torre do mapa de exemplo, 49 s andando): cada célula que
+     mudava fazia o buffer INTEIRO ser alocado, copiado e enviado de novo; foram 1,6 GB de vetores jogados fora, e a página inchava até o navegador recolher. Agora cada célula tem um
+     lugar no buffer, com folga: a que mudou é escrita no lugar dela e só aquele trecho vai para a placa. O buffer só é refeito quando falta espaço. Depois de escrita, a célula não guarda
+     mais a cópia dela (era o tamanho do buffer outra vez, em memória). */
+  const comFolga = (n) => Math.ceil(n * 1.12 / 48) * 48, ATR = [['position', 'pos', 3], ['normal', 'nor', 4], ['color', 'cor', 4], ['uv', 'uv', 2], ['aLad', 'lad', 2]];
+  function escrever(g, d, l) { const at = g.attributes; ATR.forEach(([a, k, n]) => { if (at[a] && d[k]) at[a].array.set(d[k], l.v0 * n); }); const I = g.index.array, D = d.ind, v0 = l.v0, i0 = l.i0; for (let i = 0, f = d.ni; i < f; i++) I[i0 + i] = D[i] + v0; }
+  const esvaziar = (d) => { [d.pos, d.nor, d.cor, d.uv, d.lad, d.ind].forEach(devolve); d.pos = d.nor = d.cor = d.uv = d.lad = d.ind = null; };
+  /** acha lugar no buffer que já existe para as células que mudaram; null = não coube */
+  function lugares(cs) {
+    const B = S.buf, vivas = new Set(cs), muda = cs.filter((c) => c.prox), livres = B.livres.slice(), novo = new Map(), sem = []; let tv = B.topV, ti = B.topI;
+    S.cs.forEach((c) => { if (c.lug && !vivas.has(c)) { livres.push(c.lug); c.lug = null; } });
+    muda.forEach((c) => { const d = c.prox.D, l = c.lug; if (l && d.nv <= l.nv && d.ni <= l.ni) novo.set(c, l); else { if (l) livres.push(l); sem.push(c); } }); sem.sort((a, b) => b.prox.D.ni - a.prox.D.ni);
+    for (const c of sem) {
+      const d = c.prox.D; let k = -1; for (let i = 0; i < livres.length; i++) { const l = livres[i]; if (l.nv >= d.nv && l.ni >= d.ni && (k < 0 || l.ni < livres[k].ni)) k = i; } if (k >= 0) { novo.set(c, livres[k]); livres.splice(k, 1); continue; }
+      const cv = comFolga(d.nv), ci = comFolga(d.ni); if (tv + cv > B.capV || ti + ci > B.capI) return null; novo.set(c, { v0: tv, nv: cv, i0: ti, ni: ci }); tv += cv; ti += ci;
+    }
+    B.livres = livres; B.topV = tv; B.topI = ti; return novo;
+  }
+  /** o espaço existe, mas em pedaços: as células deslizam para o começo do mesmo buffer (nunca para a frente, então uma não escreve por cima da outra) */
+  function compactar(g, cs) {
+    const B = S.buf, at = g.attributes, I = g.index.array; let tv = 0, ti = 0; cs.forEach((c) => { if (c.prox) c.lug = null; });
+    cs.filter((c) => c.lug).sort((a, b) => a.lug.v0 - b.lug.v0).forEach((c) => {
+      const l = c.lug, d = c.dados, v0 = l.v0, i0 = l.i0; if (v0 !== tv) ATR.forEach(([a, , n]) => { if (at[a]) at[a].array.copyWithin(tv * n, v0 * n, (v0 + d.nv) * n); });
+      if (v0 !== tv || i0 !== ti) for (let i = 0; i < d.ni; i++) { const v = I[i0 + i]; I[ti + i] = v < v0 ? tv : v - v0 + tv; } c.lug = { v0: tv, nv: Math.min(comFolga(d.nv), l.nv), i0: ti, ni: Math.min(comFolga(d.ni), l.ni) }; tv += c.lug.nv; ti += c.lug.ni;
+    });
+    B.livres = []; B.topV = tv; B.topI = ti; est.compactados = (est.compactados || 0) + 1;
+  }
   function* juntar() {
-    let nv = 0, ni = 0; const cs = [], de = (c) => (c.prox ? c.prox.D : c.dados); for (const c of S.celulas.values()) { const d = de(c); if (!d || !d.ni) continue; cs.push(c); c.v0n = nv; c.i0n = ni; nv += d.nv; ni += d.ni; }
-    const c = S.c, pos = new Float32Array(nv * 3), nor = new Int8Array(nv * 4), cor = new Uint8Array(nv * 4), uv = c.modo === 'cores' && !S.atlas ? null : new Float32Array(nv * 2), lad = S.atlas ? new Uint8Array(nv * 2) : null, ind = new Uint32Array(ni);
-    yield; let k = 0;
-    for (const q of cs) { const d = de(q), v0 = q.v0n, i0 = q.i0n; pos.set(d.pos, v0 * 3); nor.set(d.nor, v0 * 4); cor.set(d.cor, v0 * 4); if (uv && d.uv) uv.set(d.uv, v0 * 2); if (lad && d.lad) lad.set(d.lad, v0 * 2); for (let i = 0; i < d.ni; i++) ind[i0 + i] = d.ind[i] + v0; if (++k % 6 === 0) yield; }
+    let nv = 0, ni = 0; const cs = [], de = (c) => (c.prox ? c.prox.D : c.dados); for (const c of S.celulas.values()) { const d = de(c); if (!d || !d.ni) continue; cs.push(c); nv += comFolga(d.nv); ni += comFolga(d.ni); }
+    est.triBuffer = cs.reduce((a, c) => a + de(c).ni, 0) / 3; est.celulas = cs.length; const g0 = S.malha && S.malha.geometry;
+    if (g0 && S.buf && (nv * 8 > S.buf.capV || S.buf.capV < 600000)) {
+      let novo = lugares(cs), tudo = false; if (!novo && nv < S.buf.capV * 0.95 && ni < S.buf.capI * 0.95) { compactar(g0, cs); tudo = true; novo = lugares(cs); }
+      if (novo) { novo.forEach((l, c) => { escrever(g0, c.prox.D, l); c.lug = l; }); est.noLugar = (est.noLugar || 0) + 1; trocarMalha(g0, cs, novo, tudo); return; }
+    }
+    let fv = 0, fi = 0; for (const x of S.celulas.values()) if (x.sujo) for (const mb of x.membros) if (!mb.ni && !mb.p) { const q = mb.m.geometry, p = q && q.attributes.position, k = mb.m.isInstancedMesh ? mb.m.count : 1; if (p) { fv += p.count * k; fi += (q.index ? q.index.count : p.count) * k; } }   /* o que já está na fila para montar também vai precisar de lugar */
+    const c = S.c, B0 = S.buf, cresce = (n, f, u) => Math.ceil(Math.max((n + Math.min(f, 3e6)) * 1.3, u ? Math.min(u * 2, n * 3) : 0)), capV = cresce(nv, fv, B0 ? B0.capV : 0) + 6000, capI = cresce(ni, fi * 1.2, B0 ? B0.capI : 0) + 18000,
+      pos = new Float32Array(capV * 3), nor = new Int8Array(capV * 4), cor = new Uint8Array(capV * 4), uv = c.modo === 'cores' && !S.atlas ? null : new Float32Array(capV * 2), lad = S.atlas ? new Uint8Array(capV * 2) : null, ind = new Uint32Array(capI);
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('normal', new T.BufferAttribute(nor, 4, true)); g.setAttribute('color', new T.BufferAttribute(cor, 4, true));
     if (uv) g.setAttribute('uv', new T.BufferAttribute(uv, 2)); if (lad) g.setAttribute('aLad', new T.BufferAttribute(lad, 2, false)); g.setIndex(new T.BufferAttribute(ind, 1)); g.boundingSphere = new T.Sphere(new T.Vector3(), 1e7);
-    est.mb = Math.round((pos.byteLength + nor.byteLength + cor.byteLength + (uv ? uv.byteLength : 0) + (lad ? lad.byteLength : 0) + ind.byteLength) / 1048576 * 10) / 10; est.triBuffer = ni / 3; est.celulas = cs.length;
-    trocarMalha(g, cs);
+    yield; let k = 0, tv = 0, ti = 0; const novo = new Map();
+    for (const q of cs) {
+      const d = de(q), l = { v0: tv, nv: comFolga(d.nv), i0: ti, ni: comFolga(d.ni) }, a = q.lug; tv += l.nv; ti += l.ni; novo.set(q, l);
+      if (q.prox || !a) escrever(g, d, l); else { ATR.forEach(([n, , e]) => { if (g.attributes[n]) g.attributes[n].array.set(g0.attributes[n].array.subarray(a.v0 * e, (a.v0 + d.nv) * e), l.v0 * e); }); const I = g0.index.array; for (let i = 0; i < d.ni; i++) { const v = I[a.i0 + i]; ind[l.i0 + i] = v < a.v0 ? l.v0 : v - a.v0 + l.v0; } }   /* triângulo apagado (0,0,0) continua sem área */
+      if (++k % 6 === 0) yield;
+    }
+    est.mb = Math.round((pos.byteLength + nor.byteLength + cor.byteLength + (uv ? uv.byteLength : 0) + (lad ? lad.byteLength : 0) + ind.byteLength) / 1048576 * 10) / 10; est.refeitos = (est.refeitos || 0) + 1;
+    novo.forEach((l, q) => { q.lug = l; }); S.buf = { capV, capI, topV: tv, topI: ti, livres: [] }; trocarMalha(g, cs, null);
   }
   const trechos = (mb) => (mb.segs && mb.segs.length ? mb.segs : [[mb.i0, mb.ni]]);
-  function trocarMalha(g, cs) {
+  function trocarMalha(g, cs, noLugar, tudo) {
     /* as células refeitas entram em vigor junto com o buffer delas */
     for (const c of S.celulas.values()) { const p = c.prox; if (!p) continue; c.prox = null; c.dados = p.D; c.caixa = p.caixa; c.esf = p.esf; c.deitadas = p.deitadas; c.semMeio = false; p.lista.forEach((mb) => { Object.assign(mb, mb.p); mb.d = p.D; mb.p = null; }); }
-    cs.forEach((c) => { c.v0 = c.v0n; c.i0 = c.i0n; });
-    S.tirados.forEach((mb) => { const c = mb.cel; if (!c || !c.dados || mb.d !== c.dados || !mb.ni || cs.indexOf(c) < 0) return;   /* mb.d: os dados a que os trechos dela se referem */ trechos(mb).forEach(([q, n]) => { g.index.array.fill(0, c.i0 + q, c.i0 + q + n); c.dados.ind.fill(0, q, q + n); }); c.sujo = c.semMeio = true; }); S.tirados.length = 0;
+    cs.forEach((c) => { c.v0 = c.lug.v0; c.i0 = c.lug.i0; if (c.dados.ind) esvaziar(c.dados); });
+    /* [379ª] só os trechos das células que mudaram vão para a placa (o que for apagado logo abaixo entra junto: o envio é no próximo quadro) */
+    if (noLugar && (tudo || noLugar.size)) { const at = g.attributes, faixa = (x, f) => { if (tudo) { x.clearUpdateRanges(); x.addUpdateRange(0, f === 0 ? S.buf.topI : S.buf.topV * f); } else noLugar.forEach((l, c) => x.addUpdateRange(f === 0 ? l.i0 : l.v0 * f, (f === 0 ? c.dados.ni : c.dados.nv * f))); x.needsUpdate = true; }; ATR.forEach(([a, , n]) => { if (at[a]) faixa(at[a], n); }); faixa(g.index, 0); }
+    S.tirados.forEach((mb) => { const c = mb.cel; if (!c || !c.dados || mb.d !== c.dados || !mb.ni || cs.indexOf(c) < 0) return;   /* mb.d: os dados a que os trechos dela se referem */ trechos(mb).forEach(([q, n]) => { g.index.array.fill(0, c.i0 + q, c.i0 + q + n); }); c.sujo = c.semMeio = true; }); S.tirados.length = 0;
     if (!S.malha) {
       const m = new T.Mesh(g, S.mat || (S.mat = material())); m.name = 'superficie375'; m.frustumCulled = false; m.matrixAutoUpdate = false; m.castShadow = false; m.receiveShadow = false; m.raycast = () => { /* o clique é nas peças originais */ };
       Object.assign(m.userData, { superficie375: true, semPick: true, orcamento373Fora: true, semLod372: true, semShader293: true, semOrcamento: true }); m.isBatchedMesh = true; m._multiDrawStarts = new Int32Array(0); m._multiDrawCounts = new Int32Array(0); m._multiDrawCount = 0; m.visible = false; S.malha = m; S.eng.scene.add(m);
-    } else { const a = S.malha.geometry; S.malha.geometry = g; a.dispose(); }
+    } else if (S.malha.geometry !== g) { const a = S.malha.geometry; S.malha.geometry = g; a.dispose(); }
     S.malha._multiDrawStarts = new Int32Array(Math.max(2, cs.length * 2)); S.malha._multiDrawCounts = new Int32Array(Math.max(2, cs.length * 2)); S.cs = cs;   /* [378ª] a célula no nível do meio usa duas faixas */
     if (S.atlas && S.atlas.sujo) { S.atlas.sujo = false; S.atlas.t.needsUpdate = true; }
     /* daqui em diante os membros montados deixam de ser desenhados sozinhos */
@@ -341,7 +391,7 @@
   }
   /** a peça mudou: sai do buffer agora (índices zerados) e volta a ser desenhada sozinha */
   function expulsar(mb, por) {
-    if (!S.dentro.delete(mb.m)) return; est.expulsos++; const c = mb.cel, g = S.malha && S.malha.geometry; if (g && c && mb.ni) { const a = g.index, tt = trechos(mb), um = tt.length > 8; let i0 = Infinity, i1 = -1; tt.forEach(([q, n]) => { const s = c.i0 + q; a.array.fill(0, s, s + n); if (um) { i0 = Math.min(i0, s); i1 = Math.max(i1, s + n); } else if (a.addUpdateRange) a.addUpdateRange(s, n); c.dados.ind.fill(0, q, q + n); /* e da célula: senão voltava como fantasma na próxima junção */ }); if (um && a.addUpdateRange) a.addUpdateRange(i0, i1 - i0);   /* [378ª] peça de muitos pedaços: um envio só, do primeiro ao último (medido: 41 mil envios de poucos bytes em 9 s depois de um salto) */ a.needsUpdate = true; } if (S.obra) S.tirados.push(mb);
+    if (!S.dentro.delete(mb.m)) return; est.expulsos++; const c = mb.cel, g = S.malha && S.malha.geometry; if (g && c && mb.ni) { const a = g.index, tt = trechos(mb), um = tt.length > 8; let i0 = Infinity, i1 = -1; tt.forEach(([q, n]) => { const s = c.i0 + q; a.array.fill(0, s, s + n); if (um) { i0 = Math.min(i0, s); i1 = Math.max(i1, s + n); } else if (a.addUpdateRange) a.addUpdateRange(s, n); }); if (um && a.addUpdateRange) a.addUpdateRange(i0, i1 - i0);   /* [378ª] peça de muitos pedaços: um envio só, do primeiro ao último (medido: 41 mil envios de poucos bytes em 9 s depois de um salto) */ a.needsUpdate = true; } if (S.obra) S.tirados.push(mb);
     if (c) { c.membros = c.membros.filter((x) => x !== mb); c.sujo = true; c.semMeio = true; /* [378ª] o nível do meio é da célula inteira: não vale até ela ser refeita */ } const h = S.hist.get(mb.m) || { n: 0, t: 0 }, ag = performance.now(); h.n += (por === 'desenho mudou' || por === 'cor mudou') && ag - (mb.te || ag) > 4000 ? 3 : 1;   /* [378ª] visor redesenhado depois de já estar no buffer: vai mudar de novo. Antes voltava ao buffer duas vezes, e cada volta remontava a célula inteira (no CPD, 111 mil triângulos por causa de um monitor) */ h.t = ag; S.hist.set(mb.m, h); if (h.n >= 3) S.vivos.add(mb.m);
   }
   /* [378ª] ponteiro do relógio, visor e tela são redesenhados na mesma textura: no atlas ficaria parado o primeiro desenho */
@@ -369,7 +419,7 @@
     /* [378ª] com células ainda por montar não há o que esperar: antes cada leva esperava 0,6 s, e a aba da cidade do projeto levava 16 s até assentar */
     const ag = performance.now(); if (S.obra || ag - S.tVar < (S.resta ? 60 : 600)) return; S.tVar = ag; let novos = 0; const vis = new Map();
     for (const [m] of coletar()) { if (S.dentro.has(m)) continue; const h = S.hist.get(m); if (h && ag - h.t < 2500) continue; const s = soma(m.matrixWorld.elements); if (S.pre.get(m) !== s) { vis.set(m, s); novos += 0.001; continue; } const k = chaveCel(m); let c = S.celulas.get(k); if (!c) { c = { k, membros: [], dados: null, sujo: true }; S.celulas.set(k, c); } if (!c.membros.some((x) => x.m === m)) { c.membros.push({ m }); c.sujo = true; novos++; } vis.set(m, s); }
-    S.pre = vis; const suj = [...S.celulas.values()].filter((c) => c.sujo); S.resta = 0; if (!suj.length) return;
+    S.pre = vis; const suj = [...S.celulas.values()].filter((c) => c.sujo); S.resta = 0; if (!suj.length) { if (mbDep && ag - S.tTroca > 25000) { DEP.clear(); RAS.clear(); mbDep = 0; } return; }   /* cenário assentado: o depósito e os rascunhos não ficam ocupando memória */
     /* [378ª] uma ou outra peça que mudou (a tela do computador, a roda que parou) fica desenhada à parte por alguns segundos: refazer na hora reenviava o
        buffer inteiro à placa por causa dela (no CPD do projeto, 50 MB a cada segundo) */
     if (S.malha && S.tTroca && ag - S.tTroca < 8000) { let n = 0; for (const c of suj) { for (const x of c.membros) if (!S.dentro.has(x.m) && ++n > 12) break; if (n > 12) break; } if (n <= 12) return; }
@@ -430,7 +480,7 @@
     T = E.THREE || window.THREE; if (!T) return false; const c = cfg(); if (c.modo === 'padrao') { if (S) soltar(); return false; }
     const mt = window.ShadersCenario && ShadersCenario.modo ? ShadersCenario.modo() : '', lg = !!(window.Longe375 && Longe375.ativo()), texto = c.modo !== 'atlas' && !!C0().semTexturasTexto378, sig = JSON.stringify([c.modo, c.chamada, c.ao, c.celula, mt, lg, texto]);
     if (S && (S.eng !== E || S.grupo !== E._group || S.sig !== sig)) soltar(); if (E.mode === 'wireframe' || (window.Compilador354 && Compilador354.ativo && Compilador354.ativo())) { if (S) soltar(); return false; }
-    if (!S) { FR = new T.Frustum(); PM = new T.Matrix4(); S = { eng: E, grupo: E._group, c, sig, texto, celulas: new Map(), dentro: new Map(), lista: [], hist: new WeakMap(), vivos: new WeakSet(), pre: new Map(), escond: new Set(), tVar: 0, tTroca: 0, resta: 0, k: 0, v: new T.Vector3(), cs: [], ceu: new T.Color(0x9ec7ee), parar: 0, hCel: alturaCelula(E), laj: null, tirados: [] }; if (c.modo === 'atlas' || texto && c.modo === 'cores') S.atlas = novoAtlas(); try { est.multiDraw = !!E.renderer.extensions.get('WEBGL_multi_draw'); } catch (e) { est.multiDraw = null; } }
+    if (!S) { FR = new T.Frustum(); PM = new T.Matrix4(); S = { eng: E, grupo: E._group, c, sig, texto, celulas: new Map(), dentro: new Map(), lista: [], hist: new WeakMap(), vivos: new WeakSet(), pre: new Map(), escond: new Set(), tVar: 0, tTroca: 0, resta: 0, k: 0, v: new T.Vector3(), cs: [], buf: null, ceu: new T.Color(0x9ec7ee), parar: 0, hCel: alturaCelula(E), laj: null, tirados: [] }; if (c.modo === 'atlas' || texto && c.modo === 'cores') S.atlas = novoAtlas(); try { est.multiDraw = !!E.renderer.extensions.get('WEBGL_multi_draw'); } catch (e) { est.multiDraw = null; } }
     return true;
   }
   function instalar() {

@@ -243,9 +243,11 @@
     /* [378ª] CAUSA da outra metade dos shaders repetidos: o vídeo das câmeras do CFTV (e do drone e do robô) desenha a mesma cena por fora do
        _presentFrame, com TODAS as luminárias acesas: outro número de luzes, e todos os materiais compilados de novo para ele. */
     function embrulharRender(eng) {
-      const r = eng.renderer; if (!r || r._pool378 === eng) return; r._pool378 = eng; const g = r.render;
+      /* [379ª] DEFEITO: o desenhista é um só para o app inteiro, e cada motor novo embrulhava de novo o render e o compile dele: a cada ida e volta 2D ↔ 3D (e a cada estúdio de prévia
+         aberto junto) havia mais uma camada, e cada camada segurava um motor antigo. Agora é um embrulho só, que pergunta quem é o motor da vez */
+      const r = eng.renderer; if (!r || r._pool378 === eng) return; r._pool378 = eng; if (r._poolEmb379) return; r._poolEmb379 = true; const g = r.render;
       r.render = function (cena, cam) {
-        if (cena !== eng.scene || eng._poolDentro || r._pool378 !== eng) return g.apply(this, arguments);
+        const eng = r._pool378; if (!eng || cena !== eng.scene || eng._poolDentro) return g.apply(this, arguments);
         let esc = null; try { esc = poolAplicar(eng, cam, true); } catch (e) { /* desenha com as luzes como estão */ }
         eng._poolDentro = true;
         try { return g.apply(this, arguments); } finally { eng._poolDentro = false; if (esc) for (let i = 0; i < esc.length; i++) esc[i].visible = true; }
@@ -254,7 +256,7 @@
          deixava pronto nunca servia, e o quadro seguinte compilava outro */
       const h = r.compile;
       if (h) r.compile = function (raiz2, cam, alvo) {
-        if ((alvo || raiz2) !== eng.scene || eng._poolDentro || r._pool378 !== eng) return h.apply(this, arguments);
+        const eng = r._pool378; if (!eng || (alvo || raiz2) !== eng.scene || eng._poolDentro) return h.apply(this, arguments);
         let esc = null; try { esc = poolAplicar(eng, cam || eng.camera3) || []; if (raiz2 !== eng.scene) raiz2.traverse((x) => { if ((x.isPointLight || (x.isSpotLight && eng._pool && eng._pool.nf && !x.castShadow && !x.map)) && x.visible && !x.userData.poolLuz) { x.visible = false; esc.push(x); } }); } catch (e) { /* compila com as luzes como estão */ }
         eng._poolDentro = true;
         try { return h.apply(this, arguments); } finally { eng._poolDentro = false; if (esc) for (let i = 0; i < esc.length; i++) esc[i].visible = true; }
@@ -264,5 +266,6 @@
   }
   if (!instalarPool()) { const t = setInterval(() => { if (instalarPool()) clearInterval(t); }, 400); setTimeout(() => clearInterval(t), 30000); }
   document.addEventListener('DOMContentLoaded', instalarPool);
+  window.addEventListener('od:motor-fechado', (e) => { const eng = e.detail.eng, r = eng.renderer || (window.Engine3D && Engine3D._sharedRenderer); if (r && r._pool378 === eng) r._pool378 = null; });
   window.Residencia = R;
 })();

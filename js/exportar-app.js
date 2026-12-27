@@ -38,7 +38,7 @@
   // servidor local já recebeu (server/storage/ — são dados de quem usa, não arquivos do app)
   const IGNORAR = [/^\.|\/\./, /^node_modules\//, /^[^/]+\.zip$/i, /^server\/storage\//, /^storage\//,   /* [322ª] a pasta de dados agora fica na raiz (storage/) */ /(^|\/)Thumbs\.db$/i, /(^|\/)desktop\.ini$/i];
   /* [313ª] "📦 App inteiro" (como compactar a pasta): vai TUDO, menos a pasta .git — pedido verbatim: "Ignore a pasta '.git'." */
-  const FORA_DO_INTEIRO = [/^\.git(\/|$)/];
+  const FORA_DO_INTEIRO = [/^\.git(\/|$)/, /^dist(\/|$)/, /^tools\/build\/node_modules(\/|$)/];   /* [380ª] nem o que a versão de produção gera (dist) e baixa para se montar: refaz-se com tools/build */
   /* [314ª] programas de escritório: no app ou "só eles", em qualquer agrupamento */
   const PROGRAMAS_ESCRITORIO = [['documento', '📝 Documento'], ['planilha', '📊 Planilha'], ['placa', '🪧 Placa'], ['imagem', '🖼️ Imagem'], ['anotador', '🗒️ Anotador']];
   const ARQ_ANOTADOR = ['js/os-simulators/os-css.js', 'js/os-simulators/os-comum.js', 'js/os-simulators/os-anotador.js', 'js/reproducao-3d.js'];
@@ -524,7 +524,7 @@
         /* [313ª] só a pasta .git fica de fora da leitura (o resto é filtrado depois, conforme o tipo de exportação) */
         const andar = async (h, pre, nivel) => {
           for await (const [nome, filho] of h.entries()) {
-            if (nome === '.git') continue;
+            if (nome === '.git' || (filho.kind === 'directory' && ((nome === 'dist' && nivel === 0) || (nome === 'node_modules' && /(^|\/)tools\/build\/$/.test(pre))))) continue;
             if (filho.kind === 'directory') { if (nivel < 16) await andar(filho, pre + nome + '/', nivel + 1); } else arquivos.set(pre + nome, filho);
           }
         };
@@ -537,7 +537,7 @@
           inp.click();
         }).then(dd)) || [];
         if (!files.length) return null;
-        files.forEach((f) => { const p = f.webkitRelativePath || f.name; if (!/(^|\/)\.git\//.test(p)) arquivos.set(p, f); });
+        files.forEach((f) => { const p = f.webkitRelativePath || f.name; if (!/(^|\/)\.git\/|(^|\/)tools\/build\/node_modules\/|^[^/]+\/dist\//.test(p)) arquivos.set(p, f); });
       }
       // raiz = a pasta (escolhida ou uma dentro dela) que tem o index.html e o js/modulos-app.js
       const raizes = [...arquivos.keys()].filter((k) => k.endsWith('/index.html')).map((k) => k.slice(0, -'index.html'.length))

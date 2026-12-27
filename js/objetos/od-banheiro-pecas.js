@@ -68,7 +68,7 @@
     /* SACO DE LIXO: forro fino dentro do corpo, dobrado por cima da borda e caindo 5 cm por fora */
     if (temSaco(o)) {
       const mS = K.wf ? K.escuro() : new T.MeshStandardMaterial({ color: 0x15171a, roughness: 0.42, metalness: 0.05, side: T.DoubleSide });
-      const s = add(lathe(T, [[0, 0.061], [Rb - esp - 0.004, 0.062], [R - 0.0075, Hc - 0.004], [R - 0.004, Hc + 0.0045], [R + 0.0035, Hc + 0.002], [R + 0.0045, Hc - 0.004], [R + 0.0034, Hc - 0.05], [R + 0.0026, Hc - 0.052]], 36), mS, 0, 0, 0, 'saco');
+      const s = add(lathe(T, [[0, 0.061], [Rb - esp - 0.026, 0.062], [R - 0.03, Hc - 0.07], [R - 0.0075, Hc - 0.004],   /* [379ª] pende solto, uns 2 cm para dentro do corpo: colado nele, atravessava a parede da lixeira quando vista de longe */ [R - 0.004, Hc + 0.0045], [R + 0.0035, Hc + 0.002], [R + 0.0045, Hc - 0.004], [R + 0.0034, Hc - 0.05], [R + 0.0026, Hc - 0.052]], 36), mS, 0, 0, 0, 'saco');
       s.castShadow = false;
     }
     /* TAMPA: abaulada, dobradiça atrás (pivô) — a frente sobe ao pisar no pedal */

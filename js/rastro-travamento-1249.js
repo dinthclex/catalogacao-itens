@@ -46,6 +46,7 @@
     const u = R.lista[R.lista.length - 1];
     if (u && u.n === nome) { u.x++; if (u.x % 200 === 0) escrever(false); return; }
     R.lista.push({ n: nome, x: 1, ms: Math.round(agora()) }); if (R.lista.length > 40) R.lista.shift();
+    if (window.CaixaPreta380) CaixaPreta380.marca(nome);   /* [380ª] vai na hora para a segunda linha de execução: a gravação de 50 em 50 ms perdia justo a função que travou */
     escrever(false); R.ultNome = nome;
   }
   function iniciar(motivo) { R.ate = agora() + JANELA_MS; ligar(); R.motivo = motivo; R.lista = []; embrulharMapa(); marca('início: ' + motivo); escrever(true); }
@@ -100,7 +101,7 @@
   } catch (e) { /* ignora */ }
 
   /* ── MapView e desenhista do 2D: cada método anota o nome quando chamado dentro da janela ── */
-  const QUENTES = /^(worldToScreen|screenToWorld|_layerVisible|_layerOpacity|_pisoVisible|_isHovered|_raio2D|_naTela2D|_topo2D|_lotePermite2D|_elLayerLocked|_layerInteractable|_tetoOculto2D)$/;
+  const QUENTES = /^(worldToScreen|screenToWorld|_layerVisible|_layerOpacity|_pisoVisible|_isHovered|_raio2D|_naTela2D|_topo2D|_lotePermite2D|_moverJuntoAtivo|_moverJuntoNo|_camadaDesativadaPelaAba|_camadasOpcaoDesativar|_elLayerLocked|_layerInteractable|_tetoOculto2D)$/;
   function embrulharObj(alvo, rot) {
     if (!alvo || alvo.__rastro1249) return; try { Object.defineProperty(alvo, '__rastro1249', { value: true }); } catch (e) { return; }
     Object.getOwnPropertyNames(alvo).forEach((k) => {
@@ -108,7 +109,8 @@
       if (QUENTES.test(k)) return;   /* [368ª] ajudantes chamados milhares de vezes por quadro: não entram no rastro */
       const fn = d.value; if (/^class\b/.test(Function.prototype.toString.call(fn).slice(0, 6))) return;
       const nome = rot + '.' + k;
-      const w = function () { if (R.ligado === true) marca(nome); return fn.apply(this, arguments); };
+      /* [380ª] a saída também é marcada quando a função demorou: sem isso, a última marca podia ser de uma função que já tinha terminado */
+      const w = function () { if (R.ligado !== true) return fn.apply(this, arguments); marca(nome); const t0 = agora(); try { return fn.apply(this, arguments); } finally { const d = agora() - t0; if (d > 120 && window.CaixaPreta380) CaixaPreta380.marca('saiu de ' + nome + ' (' + Math.round(d) + ' ms)'); } };
       try { Object.keys(fn).forEach((p) => { w[p] = fn[p]; }); } catch (e) { /* ignora */ }
       try { alvo[k] = w; } catch (e) { /* ignora */ }
     });

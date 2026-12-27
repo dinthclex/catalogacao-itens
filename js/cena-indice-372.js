@@ -21,15 +21,30 @@
  *   IndiceCena372.comMarca(raiz, marca)       → nós de `raiz` com userData[marca] verdadeiro (cacheado por versão).
  *   IndiceCena372.filtrar(raiz, chave, pred)  → nós de `raiz` em que pred(nó) é verdadeiro (cacheado por versão + chave).
  *   IndiceCena372.visivel3D()                 → o Ver em 3D está à vista? (sem forçar layout: ResizeObserver no contêiner).
- *   IndiceCena372.estat                       → quantas varreduras foram feitas × quantas foram evitadas.
+ *   IndiceCena372.estat                       → quantas varreduras foram feitas × quantas foram evitadas (e quantas só leram o que mudou).
+ *
+ * [379ª] "Dedique-se as otimizações e correções do projeto." — CAUSA MEDIDA (cidade com metrô: 1.439 objetos, 53 mil nós, depois de tudo montado): carros,
+ * andares e células entram e saem o tempo todo, cada mudança invalidava todas as listas e cada lista percorria os 53 mil nós de novo (4,7 varreduras inteiras
+ * por segundo de cada quadro lento, 5 ms por quadro). Agora cada cena tem um DIÁRIO do que entrou e do que saiu, e a lista só olha o que está nele: os nós que
+ * entraram são testados, os que saíram são tirados. A cena inteira só é percorrida na primeira pergunta (ou depois de 2.000 mudanças sem ninguém perguntar).
  * JavaScript global puro; funciona em file:///.
  * ===================================================================================================================== */
 (function () {
   'use strict';
   if (window.IndiceCena372) return;
-  const API = window.IndiceCena372 = { versao: 1, estat: { varreduras: 0, evitadas: 0, nos: 0 } };
+  const API = window.IndiceCena372 = { versao: 1, estat: { varreduras: 0, evitadas: 0, parciais: 0, nos: 0 } };
   const perguntas = new Map();          /* chave → versão vista */
   const cache = new Map();              /* raiz.uuid|chave → { v, lista } */
+
+  /* ── [379ª] diário de cada cena: { base: nº da primeira anotação guardada, L: [[+1 entrou | −1 saiu, nó, hora]] } ── */
+  const DIARIO = new WeakMap(), MAX = 2000;
+  function anotar(cena, sinal, nos) {
+    let D = DIARIO.get(cena); if (!D) { D = { base: 0, L: [] }; DIARIO.set(cena, D); } const ag = performance.now();
+    for (let i = 0; i < nos.length; i++) if (nos[i] && nos[i].isObject3D) D.L.push([sinal, nos[i], ag]);
+    if (D.L.length > MAX || (D.L.length > 64 && ag - D.L[0][2] > 30000)) { let k = Math.max(0, D.L.length - MAX / 2); while (k < D.L.length && ag - D.L[k][2] > 30000) k++; D.L.splice(0, k); D.base += k; }   /* não segura na memória o que já saiu da cena */
+  }
+  const cenaDe = (n) => { let p = n; while (p && p.parent) p = p.parent; return p && p.isScene ? p : null; };
+  const dentro = (n, raiz) => { let p = n; while (p) { if (p === raiz) return true; p = p.parent; } return false; };
 
   /* ── contador de versão: embrulha os métodos que mudam a árvore (uma vez, quando o THREE existir) ── */
   function instalar() {
@@ -38,7 +53,7 @@
       const f = P[nome]; if (typeof f !== 'function') return;
       /* a versão sobe no nó que mudou e em todos os ancestrais: quem cacheia por uma raiz (o grupo dos objetos, a cena) só refaz se algo
          mudou DENTRO dela — efeitos e rótulos que entram e saem direto na cena não invalidam as listas do grupo dos objetos */
-      P[nome] = function () { const v = ++API.versao; let p = this; while (p) { p.__v372 = v; p = p.parent; } return f.apply(this, arguments); };
+      P[nome] = function () { const v = ++API.versao; let p = this, topo = this; while (p) { p.__v372 = v; topo = p; p = p.parent; } if (topo.isScene && (nome === 'add' || nome === 'remove')) anotar(topo, nome === 'add' ? 1 : -1, arguments); return f.apply(this, arguments); };   /* attach, clear e removeFromParent chamam add/remove por dentro */
     });
     return true;
   }
@@ -55,16 +70,26 @@
     const k = (raiz.uuid || 'r') + '|' + chave; const c = cache.get(k);
     const vr = API.versaoDe(raiz);
     if (c && c.v === vr && c.raiz === raiz) { API.estat.evitadas++; return c.lista; }
-    /* [378ª] andando pelo mapa o carregamento por distância muda a estrutura a cada quadro, e cada uma das ~12 listas percorria a cena inteira de novo:
-       uma lista de menos de 0,5 s atrás serve (quem procura são animações de peças; a peça nova entra meio segundo depois) */
+    /* [379ª] só o que mudou desde a última pergunta */
+    const cena = cenaDe(raiz), D = cena && DIARIO.get(cena), fim = D ? D.base + D.L.length : 0;
+    if (c && c.raiz === raiz && c.cena === cena && D && c.d >= D.base) {
+      const S = c.S, vistos = new Set(); let mudou = false, saiu = false;
+      for (let i = c.d - D.base; i < D.L.length; i++) { const e = D.L[i]; if (e[0] < 0) { saiu = true; continue; } if (vistos.has(e[1])) continue; vistos.add(e[1]); if (!dentro(e[1], raiz)) continue; e[1].traverse((x) => { if (!S.has(x) && pred(x)) { S.add(x); mudou = true; } }); }
+      if (saiu) S.forEach((x) => { if (!dentro(x, raiz)) { S.delete(x); mudou = true; } });
+      if (mudou) c.lista = [...S]; c.v = vr; c.d = fim; API.estat.parciais++; return c.lista;
+    }
+    /* [378ª] sem diário (raiz fora de uma cena): uma lista de menos de 0,5 s atrás serve (quem procura são animações de peças; a peça nova entra meio segundo depois) */
     if (c && c.raiz === raiz && performance.now() - c.t < 500) { API.estat.evitadas++; return c.lista; }
     const lista = []; let n = 0;
     raiz.traverse((x) => { n++; if (pred(x)) lista.push(x); });
     API.estat.varreduras++; API.estat.nos = n;
-    cache.set(k, { v: vr, lista, raiz, t: performance.now() });
+    cache.set(k, { v: vr, lista, raiz, t: performance.now(), cena, d: fim, S: new Set(lista) });
     if (cache.size > 400) { for (const [kk, cc] of cache) if (!cc.raiz.parent && !cc.raiz.isScene) cache.delete(kk); }
     return lista;
   }
+  /* [379ª] ao fechar o 3D: as listas eram da cena que acabou, e cada uma guardava as malhas dela (só saíam depois de 400 listas) */
+  window.addEventListener('od:motor-fechado', () => { for (const [k, c] of cache) { let p = c.raiz; while (p && p.parent) p = p.parent; const E = window.View3D && View3D._engine; if (!E || p !== E.scene) cache.delete(k); } if (perguntas.size > 200) perguntas.clear(); });
+  window.addEventListener('od:motor-fechado', (e) => { const c = e.detail.eng.scene; if (c) DIARIO.delete(c); });   /* [379ª] o diário guardava os últimos nós que entraram e saíram, com as malhas (150 MB num mapa médio) */
   API.comMarca = (raiz, marca) => varrer(raiz, 'm:' + marca, (x) => !!(x.userData && x.userData[marca]));
   API.filtrar = (raiz, chave, pred) => varrer(raiz, 'f:' + chave, pred);
 

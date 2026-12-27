@@ -112,6 +112,7 @@
   }, true);
   function cancelarSeg() { if (!G || G.fase !== 'seg') return; clearTimeout(G.tA); clearTimeout(G.tS); if (G.anel) G.anel.parar(); G = null; }
   function iniciar(el, x0, y0) {
+    if (window.JanelaFirme380) JanelaFirme380.limparSelecao();   /* [380ª, A7] */
     if (G.anel) { G.anel.parar(); G.anel = null; }
     const r = el.getBoundingClientRect(), k = chave(el), solto = el.classList.contains('st365');
     G = Object.assign(G, { fase: 'arr', ox: x0 - r.left, oy: y0 - r.top, w: r.width, h: r.height, k, x0r: r.left, y0r: r.top, pos0: POS[k] ? Object.assign({}, POS[k]) : null, solto });

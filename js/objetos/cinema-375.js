@@ -292,6 +292,7 @@
   /** medidas da imagem agora (para a janela Propriedades) */
   function medida(id) { const e = window.View3D && View3D._engine, c = e && CTX.get(e), st = c && c.PJ.get(id); return st && st.dist ? { dist: st.dist, larg: st.larg, alt: st.alt, onde: st.onde, ms: st.ms } : null; }
   const encerrar = (eng) => { const c = CTX.get(eng); if (!c) return; [...c.PJ.keys()].forEach((id) => limpar(c, id)); [...c.FT.keys()].forEach((id) => tirarFita(c, id)); c.TR.clear(); c.MO.clear(); CTX.delete(eng); MOTORES.delete(eng); };
+  window.addEventListener('od:motor-fechado', (e) => { try { encerrar(e.detail.eng); } catch (x) { MOTORES.delete(e.detail.eng); } });   /* [379ª] sem isto, todo motor que passou por aqui ficava guardado para sempre, com a cena inteira */
   window.Cinema375 = { passo, fitas, limpar: (id) => MOTORES.forEach((e) => { const c = CTX.get(e); if (c) limpar(c, id); }), foto, encerrar, medida, estado: (id, eng) => { const c = CTX.get(eng || (window.View3D && View3D._engine)); return c && { pj: c.PJ.get(id), fita: c.FT.get(id), troca: c.TR.get(id), mov: c.MO.get(id) }; }, rebobinar, chaveRolo, qualidade, QUAL };
   /* [375ª E] ligado, o aparelho nunca é trocado por caixa (a imagem vai muito além dele); desligado, é montado de verdade a até 8 m */
   (window.SEM_CAIXA375 = window.SEM_CAIXA375 || {}).cinematografo = (o) => (o.ligado ? 1e6 : 8); window.SEM_CAIXA375['rolo-filme'] = 5;

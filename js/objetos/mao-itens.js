@@ -161,7 +161,7 @@
       const cam = view._camera;
       this._m = { view, tipo, dados: Object.assign({}, dados, { modelo: mid }), origem: origem || null, ext, piv, mk, yaw: cam ? -(cam.yaw || 0) : 0, alvo: null, chao: null };
       this._ligar(view);
-      { const nm = nomeItem(tipo, dados); this._hud('🖐 ' + nm.charAt(0).toUpperCase() + nm.slice(1) + ' na mão', tipo === 'chave' ? 'aproxime de um gancho vazio (caixa aberta) e aperte E · E longe de um gancho deixa a chave no cenário · Esc devolve' : tipo === 'tampa-passa-fios' ? 'aproxime de um furo de passa-fios sem tampa e aperte E · E longe de um furo deixa a tampa no cenário · Esc devolve' : 'E deixa na superfície mirada (mesa, prateleira, chão…) · E num encaixe verde usa/encaixa' + (window.Liquido && Liquido.ehRecipiente(tipo) ? ' · R esvazia' : '') + ' · Esc devolve'); }
+      { const nm = nomeItem(tipo, dados); this._hud('🖐 ' + nm.charAt(0).toUpperCase() + nm.slice(1) + ' na mão', tipo === 'chave' ? 'aproxime de um gancho vazio (caixa aberta) e aperte E · E longe de um gancho deixa a chave no cenário · Q devolve' : tipo === 'tampa-passa-fios' ? 'aproxime de um furo de passa-fios sem tampa e aperte E · E longe de um furo deixa a tampa no cenário · Q devolve' : 'E deixa na superfície mirada (mesa, prateleira, chão…) · E num encaixe verde usa/encaixa' + (window.Liquido && Liquido.ehRecipiente(tipo) ? ' · R esvazia' : '') + ' · Q devolve'); }
       const laco = () => { if (!this._m) return; try { this._atualizar(); } catch (e) { /* ignora */ } this._raf = requestAnimationFrame(laco); }; laco();
       return true;
     },
@@ -177,7 +177,7 @@
         else if (m.tipo === 'tampa-passa-fios') { m.piv.rotation.set(0, 0, 0); m.piv.position.set(0, -0.010, 0); }   /* disco sobre a aba */
         else { m.piv.rotation.set(melhor.inclina || 0, 0, 0); m.piv.position.set(0, melhor.dy || 0, 0); if (melhor.livre) m.ext.quaternion.identity(); }   /* [280ª] genérico (ex.: despejando: inclinado sobre o copo) */
         m.mk.visible = true; m.mk.position.copy(melhor.w); m.chao = null;
-        this._hudDica('🟢 ' + (melhor.acao || ((m.tipo === 'chave' ? 'Pendurar no ' : 'Encaixar no ') + melhor.rotulo)) + ' — aperte E (ou clique)');
+        m.guarda = null; this._hudDica('🟢 ' + (melhor.acao || ((m.tipo === 'chave' ? 'Pendurar no ' : 'Encaixar no ') + melhor.rotulo)) + ' — aperte E (ou clique)');
       } else {
         m.mk.visible = false; m.piv.rotation.set(0, 0, 0); m.piv.position.set(0, 0, 0);
         const rc = new T.Raycaster(O, D, 0, 4), hs = rc.intersectObjects(malhasDeApoio(eng, m), false), h1 = hs[0]; let hit = hs.find((h) => h1 && h.distance - h1.distance <= 0.35 && apoioPraCima(T, h)) || null;   /* [364ª D] a superfície de cima até 35 cm depois da 1ª batida (passa por uma torneira, uma alça); antes o raio atravessava a frente da pia e caía no chão de trás */
@@ -188,7 +188,8 @@
         m.chao = hit ? hit.point.clone() : null;
         m.ext.position.copy(hit ? hit.point : O.clone().addScaledVector(D, Math.max(0.6, 1.2 * Math.max(+m.dados.largura || 0, +m.dados.profundidade || 0, +m.dados.altura || 0)))); m.ext.rotation.set(0, window.objAnguloToRotY ? objAnguloToRotY(m.yaw) : -m.yaw, 0);
         if (!hit && window.Interacao && Interacao.limiteParede) { const d0 = O.distanceTo(m.ext.position), d9 = Interacao.limiteParede(eng, O, D, d0, Interacao.meiaDe(T, m.ext, m.yaw)); if (d9 < d0) m.ext.position.copy(O).addScaledVector(D, d9); }   /* [379ª] sem superfície na mira, o que está na mão ficava dentro da parede */
-        { const nm = nomeItem(m.tipo, m.dados), esp = m.tipo === 'chave' ? 'gancho vazio' : m.tipo === 'tampa-passa-fios' ? 'furo sem tampa' : null;
+        const gu = this._guardas && this._guardas[m.tipo]; m.guarda = gu ? gu(view, m) : null;   /* [380ª, O5] mirando no quadro: E guarda o giz ou o pincel na calha */
+        if (m.guarda) this._hudDica(m.guarda.dica); else { const nm = nomeItem(m.tipo, m.dados), esp = m.tipo === 'chave' ? 'gancho vazio' : m.tipo === 'tampa-passa-fios' ? 'furo sem tampa' : null;
           this._hudDica(m.lado ? 'mire na parte de CIMA (tampo, prateleira, chão) para deixar ' + nm : hit ? 'E deixa ' + nm + ' aqui' + (esp ? ' · aproxime de um ' + esp + ' para encaixar' : '') : 'mire numa superfície (mesa, prateleira, chão…)' + (esp ? ' ou num ' + esp : '')); }
       }
     },
@@ -197,7 +198,8 @@
       const m = this._m; if (!m) return;
       if (m.alvo && m.alvo.manter) { try { const nd = m.alvo.encaixar(m.dados, m); if (nd) { m.dados = nd; this.atualizarFantasma(); } } catch (e) { console.warn('[280ª] ação na mão', e); } return; }   /* [280ª] ação que mantém o item na mão (despejar, encher) */
       if (m.alvo) { const a = m.alvo, d = m.dados; m.origem = null; this.soltar(false); try { a.encaixar(d); } catch (e) { console.warn('[278ª] encaixar', e); } return; }
-      if (!m.chao) { toast('Mire numa superfície (mesa, chão…) para deixar o item, ou num encaixe.', 'error'); return; }
+      if (m.guarda) { const g = m.guarda; m.origem = null; this.soltar(false); toast(g.feito); return; }   /* [380ª, O5] */
+      if (!m.chao) { toast('Mire numa superfície (mesa, chão…) para deixar o item, ou num encaixe. Q (ou o botão direito) guarda sem precisar mirar.', 'error'); return; }
       const view = m.view, alt = (view._map && view._map.alturaPiso) || 2.8, p = m.chao, piso = Math.max(0, Math.floor((p.y + 0.01) / alt)), d = m.dados;
       const nome = m.tipo === 'chave' ? 'Chave' + (d.chave && d.chave.e ? ' — ' + d.chave.e : d.chave && d.chave.n ? ' ' + d.chave.n : '') : m.tipo === 'tampa-passa-fios' ? 'Tampa de passa-fios' : (d.nome || (() => { const n = nomeItem(m.tipo, d); return n.charAt(0).toUpperCase() + n.slice(1); })());
       const md = ((OD.REG[m.tipo] || {}).modelos || {})[d.modelo] || {}, md2 = (k, v) => (d[k] > 0 ? d[k] : v);   /* [375ª K] qualquer tipo pode ir para a mão; a medida própria do objeto fica (antes voltava para a do modelo) */
@@ -228,7 +230,9 @@
      *  [300ª] + pos (opcional): onde fica o fantasma quando é diferente do ponto de mira w (peças do case de HD) */
     registrarAlvos(fn) { PROVEDORES.push(fn); },
     /** [280ª] tecla R com o item na mão: fn(dados, mao) → novosDados? (tipo '*' = qualquer) */
-    registrarTeclaR(tipo, fn) { (this._teclaR = this._teclaR || {})[tipo] = fn; },
+    registrarTeclaR(tipo, fn) { (this._teclaR = this._teclaR || {})[tipo] = fn; if (this._m && this._m.tipo === tipo) this._hudBotoes(); },
+    /** [380ª, O5] guardar o item com E mirando num lugar dele: fn(view, mao) → { dica, feito } ou null. Quadro: o giz e o pincel voltam para a calha */
+    registrarGuarda(tipo, fn) { (this._guardas = this._guardas || {})[tipo] = fn; },
     ehItem, nomeItem,
     _ligar(view) {
       this._desligar();
@@ -249,9 +253,17 @@
       const V = window.View3D, c = V && V._container; let el = document.getElementById('mao278-hud');
       if (!tit) { if (el) el.remove(); return; }
       if (!el && c) { el = document.createElement('div'); el.id = 'mao278-hud'; el.style.cssText = 'position:absolute;left:50%;bottom:118px;transform:translateX(-50%);z-index:30;background:rgba(15,23,42,.88);color:#fff;border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:6px 12px;font-size:13px;pointer-events:none;text-align:center;max-width:80%'; (c.querySelector('.view3d-wrap') || c).appendChild(el); }
-      if (el) el.innerHTML = '<b>' + tit + '</b><div class="mao278-dica" style="font-size:11.5px;opacity:.85">' + (dica || '') + '</div>';
+      if (el) { el.innerHTML = '<b>' + tit + '</b><div class="mao278-dica" style="font-size:11.5px;opacity:.85">' + (dica || '') + '</div><div class="mao380-bts" style="display:flex;gap:6px;justify-content:center;margin-top:5px"></div>'; this._hudBotoes(); }
     },
-    _hudDica(t) { const d = document.querySelector('#mao278-hud .mao278-dica'); if (d && d.textContent !== t) d.textContent = t; },
+    /** [380ª, O5] "ao pegar o giz ou caneta, deve ser possível soltar depois. Para não ficar eternamente com o giz ou caneta, sem sair desse modo." CAUSA: com o mouse preso na tela, o
+     *  navegador fica com o primeiro Esc (só solta o mouse, e o app não fica sabendo), e o E mirando no quadro respondia com um erro. Agora E guarda na calha, Q e o botão direito guardam
+     *  de qualquer lugar, e os mesmos comandos ficam em botões (mouse solto, celular). */
+    _hudBotoes() {
+      const h = document.querySelector('#mao278-hud .mao380-bts'), m = this._m; if (!h) return; const R = m && this._teclaR && (this._teclaR[m.tipo] || this._teclaR['*']);
+      const L = [['E', 'Deixar aqui', () => this._acao()], ['Q', m && m.origem && m.origem.objeto ? 'Devolver ao lugar' : 'Guardar', () => this.cancelar()]]; if (R) L.push(['R', 'Trocar', () => { const k = this._m; if (!k) return; const nd = R(k.dados, k, {}); if (nd) { k.dados = nd; this.atualizarFantasma(); } }]);
+      h.innerHTML = ''; L.forEach(([k, r, f]) => { const b = document.createElement('button'); b.type = 'button'; b.style.cssText = 'pointer-events:auto;background:#1e293b;color:#fff;border:1px solid #475569;border-radius:7px;padding:3px 9px;font:12px system-ui;cursor:pointer'; b.innerHTML = '<b style="opacity:.75">' + k + '</b> <span>' + r + '</span>'; ['pointerdown', 'mousedown', 'mouseup'].forEach((t) => b.addEventListener(t, (e) => e.stopPropagation())); b.addEventListener('click', (e) => { e.stopPropagation(); try { f(); } catch (er) { console.warn('[380ª] mão', er); } }); h.appendChild(b); });
+    },
+    _hudDica(t) { const d = document.querySelector('#mao278-hud .mao278-dica'); if (d && d.textContent !== t) d.textContent = t; const m = this._m, r = m && m.guarda ? 'Guardar na calha' : m && m.alvo ? 'Encaixar' : 'Deixar aqui', b = document.querySelector('#mao278-hud .mao380-bts button span'); if (b && b.textContent !== r) b.textContent = r; },
   };
   window.MaoItens = MaoItens;
 

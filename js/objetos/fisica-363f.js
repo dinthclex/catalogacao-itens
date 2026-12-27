@@ -329,7 +329,7 @@
   const GI = { t: 0, lista: [], ang: {} };
   function quadro(dt, view) {
     const E = view && view._engine; if (!E || !E._group) return; GI.t += dt;
-    if (GI.t > 0.5) { GI.t = 0; GI.lista = []; const m = mapa(); const vivos = new Map(((m && m.objects) || []).filter((o) => o.tipo === 'minimotor-363').map((o) => [o.id, o])); if (vivos.size) E._group.children.forEach((r) => { const o = r.userData && vivos.get(r.userData.odObjId); if (!o) return; const gs = []; r.traverse((x) => { if (x.userData && x.userData.giro363) gs.push(x); }); if (gs.length) GI.lista.push({ o, gs }); }); }
+    if (GI.t > 0.5) { GI.t = 0; GI.lista = []; const m = mapa(); const vivos = new Map((m ? (window.Desempenho && Desempenho.doTipo ? Desempenho.doTipo(m, 'minimotor-363') : (m.objects || [])) : []).filter((o) => o.tipo === 'minimotor-363').map((o) => [o.id, o])); if (vivos.size) E._group.children.forEach((r) => { const o = r.userData && vivos.get(r.userData.odObjId); if (!o) return; const gs = []; r.traverse((x) => { if (x.userData && x.userData.giro363) gs.push(x); }); if (gs.length) GI.lista.push({ o, gs }); }); }
     GI.lista.forEach(({ o, gs }) => { const e = estadoMM(o); if (!e.rpm) return; let w = e.rpm / 60 * TAU * dt; const lim = 0.35 * Math.PI; if (Math.abs(w) > lim) w = Math.sign(w) * lim;   /* câmera lenta automática acima de ~0,17 volta por quadro (sem efeito roda de carroça) */
       gs.forEach((g) => { g.rotation.x -= w * g.userData.giro363.rel; }); });
   }

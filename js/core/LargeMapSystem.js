@@ -80,7 +80,7 @@
   const OrigemFlutuante = {
     O: { x: 0, z: 0 }, ativa: false,
     /** Escolhe a origem (passos de 1024 m) a partir da posição da câmera; perto do zero, origem = 0. */
-    atualizar(cx, cz, limite) { if (Math.hypot(cx, cz) < limite) { this.O.x = 0; this.O.z = 0; this.ativa = false; return; } const nx = Math.round(cx / 1024) * 1024, nz = Math.round(cz / 1024) * 1024; this.O.x = nx; this.O.z = nz; this.ativa = true; },
+    atualizar(cx, cz, limite) { if (!(Math.hypot(cx, cz) >= limite && Number.isFinite(cx + cz))) {   /* [380ª O26] câmera sem posição válida (NaN): a origem ficava NaN, passava para a câmera do desenho, voltava para cá, e o cenário nunca mais aparecia */ this.O.x = 0; this.O.z = 0; this.ativa = false; return; } const nx = Math.round(cx / 1024) * 1024, nz = Math.round(cz / 1024) * 1024; this.O.x = nx; this.O.z = nz; this.ativa = true; },
     mundoParaLocal(x, z) { return { x: x - this.O.x, z: z - this.O.z }; },
     localParaMundo(x, z) { return { x: x + this.O.x, z: z + this.O.z }; },
     matriz() { return new THREE.Matrix4().makeTranslation(-this.O.x, 0, -this.O.z); },

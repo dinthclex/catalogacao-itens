@@ -91,7 +91,7 @@
   function jogador() { const V = window.View3D, c = V && V._camera; if (!c || !V._engine) return null; return { x: c.x, z: c.z, y: c.y - (V.EYE_HEIGHT || 1.65), yaw: c.yaw }; }
   function obstaculosMoveis(ignorar) {
     const out = [], m = mapa(); if (!m) return out;
-    (m.objects || []).forEach((o) => { if (o.tipo === 'carro' || o.tipo === 'onibus') out.push({ x: o.x, z: o.y, r: o.tipo === 'onibus' ? 6 : 2.6, tipo: 'veiculo' }); });
+    (window.Desempenho && Desempenho.doTipo ? Desempenho.doTipo(m, 'carro', 'onibus') : (m.objects || [])).forEach((o) => { if (o.tipo === 'carro' || o.tipo === 'onibus') out.push({ x: o.x, z: o.y, r: o.tipo === 'onibus' ? 6 : 2.6, tipo: 'veiculo' }); });
     if (window.ODTransito && ODTransito.pedestres) ODTransito.pedestres.forEach((P) => out.push({ x: P.o.x, z: P.o.y, r: 0.5, tipo: 'pedestre' }));
     if (window.ODServicos && ODServicos.obstaculos) ODServicos.obstaculos().forEach((q) => out.push({ x: q.o.x, z: q.o.y, r: 0.6, tipo: 'robo' }));
     _hubs.forEach((H) => H.robotFleet.forEach((r) => { if (r !== ignorar) out.push({ x: r.x, z: r.z, r: 0.45, tipo: 'robo', robo: r }); }));

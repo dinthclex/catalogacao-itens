@@ -123,7 +123,7 @@
    *  o mais próximo da câmera em caso de empate); senão a face atravessada pelo raio. Só faces de setores (nunca objetos). */
   function apontar(cx, cy) {
     const E = eng(); if (!E || !E.camera3 || !SD.grupo) return null; const T = E.THREE, el = tela(); if (!el) return null;   /* o 3D é apresentado no #v3d-canvas (o canvas do renderer fica fora da tela) */
-    const r = el.getBoundingClientRect(); if (cx < r.left || cx > r.right || cy < r.top || cy > r.bottom) return null;
+    const r = ((window.View3D && View3D._caixaImagem3D329 && View3D._caixaImagem3D329(el)) || el.getBoundingClientRect());   /* [380ª] caixa real da imagem */ if (cx < r.left || cx > r.right || cy < r.top || cy > r.bottom) return null;
     const cam = E.camera3; cam.updateMatrixWorld(); let melhor = null, nota = Infinity; const v = new T.Vector3();
     (SD._pontos || []).forEach((q) => {
       v.copy(q.p).project(cam); if (v.z > 1 || v.z < -1) return;

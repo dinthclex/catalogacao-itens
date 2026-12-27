@@ -105,11 +105,21 @@
   }
 
   /** Monta a peça k. M: utilitários da hidráulica (de, esp, rb, lb, MOD…). Devolve true se cuidou da peça. */
+  /** [380ª V8] tampão ou plugue tirado do cano: fica preso pela cordinha a uma abraçadeira na ponta. Com o cano alto, pende com a boca para baixo; rente ao
+   *  chão, deita ao lado; em cano de pé, encosta na lateral. Nada fica solto no ar. */
+  function tampaoSolto(P, c, k, f, M, m) {
+    const { K, T, obj } = c, A = f.portas[0], L = f.W, r0 = M.de(A.dn) / 2, R = M.rb(A.dn) + (k === 'plug' ? 0.003 : 0.001), x0 = A.p[0], y = A.p[1], z = A.p[2], corda = K.plastico(0x2b2f36, 0.7), solo = -(+obj.elevacao || 0), xc = x0 - 0.022;
+    P.add(new T.TorusGeometry(r0 + 0.0009, 0.0017, 6, 22), corda, xc, y, z, { ry: Math.PI / 2 }); let fim, meio; const pend = y - r0 - 0.04 - L;
+    if (!c.emPe380 && pend > solo + 0.004) { P.sub(xc + y, pend + L / 2, z, { rz: Math.PI / 2 }, (Q) => reta(Q, T, M, f, k, m)); fim = [xc, pend + L - 0.0004, z]; meio = [xc + 0.004, (y - r0 + fim[1]) / 2, z + 0.003]; }
+    else { const yc = c.emPe380 ? y : Math.max(solo + R + 0.0008, y - r0 - R), dx = xc - 0.012 - L / 2; P.sub(dx, yc - y, r0 + R + 0.014, {}, (Q) => reta(Q, T, M, f, k, m)); fim = [dx + L / 2 - 0.0004, yc, z + r0 + R + 0.014]; meio = [xc + 0.012, Math.max(solo + 0.0016, yc - 0.004), z + r0 + 0.012]; }
+    const ini = c.emPe380 || pend <= solo + 0.004 ? [xc, y - 0.0005, z + r0 + 0.0009] : [xc, y - r0 - 0.0009, z], g = new T.TubeGeometry(new T.CatmullRomCurve3([ini, meio, fim].map((p) => new T.Vector3(p[0], p[1], p[2]))), 12, 0.0012, 6, false); P.add(g, corda, 0, 0, 0);
+  }
   function montar(P, c, k, f, M) {
     const { K, T, obj } = c, kit = KIT(), A = f.portas[0], B = f.portas[1], lin = M.linha(obj);
     const cor = (kk) => (M.DN[kk] && M.DN[kk].rosca && lin !== 'quente') ? K.plastico(0xf2f2ee, 0.45) : K.plastico(M.LINHAS[lin].cor, lin === 'esgoto' ? 0.4 : 0.5);
     M.lbDe = (pt) => M.lb(pt.dn) * (pt.curta || 1);
     if (/^(luva|bucha|niple|tampao|plug)/.test(k)) {
+      if (/^(tampao|plug)$/.test(k) && obj.abertos && obj.abertos.tampao380) { tampaoSolto(P, c, k, f, M, cor(A.dn)); return true; }   /* [380ª V8] tirado com o E */
       /* a luva LR (soldável × rosca) é uma peça só de PVC: uma cor só */
       return reta(P, T, M, f, k, cor(A.dn));
     }

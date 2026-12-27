@@ -78,7 +78,7 @@
     J.querySelector('[data-tp]').onchange = (e) => { tipoF = e.target.value; atualizarJanela(); };
     J.addEventListener('click', (e) => { const bn = e.target.closest('button[data-n370]'); if (bn) { e.stopPropagation(); e.preventDefault(); clicarCopia370(bn); return; } const a = e.target.closest('[data-a]'); if (!a) return; const k = a.dataset.a;
       if (k === 'x') { J.remove(); J = null; } else if (k === 'limpar') { L.length = 0; atualizarJanela(); botaoContador(); }
-      else if (k === 'copiar') { const t = visiveis().map((r) => hora(r.t) + '  [' + r.tipo + ']  ' + r.txt).join('\n'); try { navigator.clipboard.writeText(t); } catch (er) { /* ignora */ } } });
+      else if (k === 'copiar') { const t = visiveis().map((r) => hora(r.t) + '  [' + r.tipo + ']  ' + r.txt).join('\n'); if (window.Remendo380) Remendo380.copiar(t, a); } });
     /* arrastar pelo cabeçalho */
     const cab = J.querySelector('[data-cab]'); cab.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; const r = J.getBoundingClientRect(), x0 = e.clientX, y0 = e.clientY; const mv = (ev) => { J.style.left = Math.max(0, r.left + ev.clientX - x0) + 'px'; J.style.top = Math.max(0, r.top + ev.clientY - y0) + 'px'; J.style.right = 'auto'; }; const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); }; addEventListener('pointermove', mv); addEventListener('pointerup', up); });
     atualizarJanela();
@@ -87,6 +87,7 @@
   function atualizarJanela() {
     if (!J || !J.isConnected) return; const lista = J.querySelector('[data-lista]'), V = visiveis().slice().reverse();
     J.querySelector('[data-n]').textContent = V.length + (V.length !== L.length ? ' de ' + L.length : '');
+    const y0 = lista.scrollTop, h0 = lista.scrollHeight;   /* [380ª, A8] quem está lendo o histórico não volta ao começo quando chega um aviso novo */
     lista.innerHTML = ''; if (!V.length) { lista.innerHTML = '<div style="opacity:.6;padding:20px;text-align:center">Nenhuma notificação' + (L.length ? ' com esse filtro' : ' ainda') + '.</div>'; return; }
     V.slice(0, 400).forEach((r) => {
       const linha = document.createElement('div'); linha.style.cssText = 'display:flex;gap:8px;align-items:flex-start';
@@ -96,6 +97,7 @@
       c.style.position = 'relative'; c.style.opacity = '1'; c.style.transform = 'none'; c.style.pointerEvents = 'auto'; c.style.margin = '0'; c.style.maxWidth = 'none'; c.style.left = c.style.right = c.style.top = c.style.bottom = 'auto'; c.style.animation = 'none'; c.style.transition = 'none'; c.style.flex = '1';
       linha.appendChild(h); linha.appendChild(c); lista.appendChild(linha);
     });
+    if (y0 > 4) lista.scrollTop = y0 + Math.max(0, lista.scrollHeight - h0);
   }
   /* ── botão 🔔 no cabeçalho (ao lado de ⚙️) ── */
   function botaoContador() { const b = document.getElementById('btn-notif361'); if (b) b.title = 'Notificações desde que a página abriu (' + L.length + ')'; }

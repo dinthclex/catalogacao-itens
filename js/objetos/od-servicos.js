@@ -43,6 +43,10 @@
         else if (fi.eixo === fj.eixo && fi.lado === -fj.lado) { const lat = (n) => ((n.x - C.c.x) * (fi.eixo === 'x' ? C.ez.x : C.ex.x) + (n.z - C.c.z) * (fi.eixo === 'x' ? C.ez.z : C.ex.z)); if (Math.sign(lat(ni)) === Math.sign(lat(nj))) liga(i, j, { travessia: { C, eixoCarros: fi.eixo === 'x' ? 'z' : 'x' } }); }
       }
     });
+    (Gr.emendas || []).forEach((C) => {   /* [379ª] ruas em sequência: a calçada de cada lado continua na rua seguinte */
+      const [a, b] = C.segs, P = (q) => nos.map((n, i) => i).filter((i) => nos[i].s === q.s && nos[i].ponta === q.ponta); if (!b) return;
+      P(a).forEach((i) => { const L = P(b).sort((x, y) => Math.hypot(nos[x].x - nos[i].x, nos[x].z - nos[i].z) - Math.hypot(nos[y].x - nos[i].x, nos[y].z - nos[i].z)); if (L.length) liga(i, L[0], { esquina: true }); });
+    });
     GC = { base: Gr, nos, arestas, viz }; return GC;
   }
   /** Ponto mais próximo numa calçada: { e (aresta), t (0–1), x, z, d }. */
@@ -79,7 +83,7 @@
   const PRIOR = { ticket: 4, poste: 3, ralo: 2, lixo: 1 }, ROT = { ticket: '🎫 atender chamado', poste: '💡 consertar poste', ralo: '🕳️ desentupir ralo', lixo: '🗑️ recolher lixo' }, TXT = { ticket: 'atender chamado', poste: 'consertar poste', ralo: 'desentupir ralo', lixo: 'recolher lixo' };
   function chamados(H, m) {
     const out = [];
-    (m.objects || []).forEach((o) => {
+    (window.Desempenho && Desempenho.doTipo ? Desempenho.doTipo(m, 'lixeira', 'poste') : (m.objects || [])).forEach((o) => {
       if (o.tipo === 'lixeira' && (+o.lixo || 0) >= 80) out.push({ tipo: 'lixo', id: o.id, x: o.x, z: o.y, o });
       if (o.tipo === 'poste' && (o.vidros === 'quebrado' || o.vidros === 'sem' || o.ligado === false || o.tombado)) out.push({ tipo: 'poste', id: o.id, x: o.x, z: o.y, o });
     });

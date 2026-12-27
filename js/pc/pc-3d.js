@@ -1273,7 +1273,7 @@
     /** [155ª] Pendrive plugado: se o PC foi movido (> 1 cm), o pendrive vai junto para a porta (só grava quando mudou, sem laço de reconstrução). */
     _pendrivesSeguem(view, map, t) {
       if (t - (this._tPd || 0) < 500) return; this._tPd = t;
-      (map.objects || []).forEach((pd) => {
+      (window.Desempenho && Desempenho.doTipo ? Desempenho.doTipo(map, 'pc_pendrive') : (map.objects || [])).forEach((pd) => {
         const pl = pd.tipo === 'pc_pendrive' && pd.pc && pd.pc.plugadoEm; if (!pl) return;
         const host = S().obj(pl.obj, map);
         if (!host) { S().paraTodos(pd.id, (o) => { o.pc = Object.assign({}, o.pc, { plugadoEm: null }); }); return; }

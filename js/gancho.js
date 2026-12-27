@@ -50,7 +50,10 @@
     /** O alvo do raio é uma superfície válida para o gancho? */
     _valida(o) {
       if (!o || !(o.isMesh || o.isInstancedMesh) || o.isPoints || o.isLine || o.isSprite) return false;
-      for (let p = o; p; p = p.parent) { if (p.visible === false) return false; if (p.userData && (p.userData.gancho === false || p.userData.cascaPredio === false)) return false; }
+      /* [380ª V7] CAUSA do gancho que não ia até a caixa d'água: poucos segundos depois de abrir, o renderizador funde as peças paradas numa malha só ("assadas"),
+         apaga as originais e deixa o clique com elas. O gancho recusava toda peça apagada e as malhas fundidas não respondem ao raio: o objeto virava um
+         fantasma e o raio seguia até o chão ou o céu. Peça assada conta como a que está na tela, como já era para a tecla E (interacao.js) e a colisão. */
+      for (let p = o; p; p = p.parent) { if (p.visible === false && !(p.userData && (p.userData.assadorUiFolha || p.userData.assadorUiFora))) return false; if (p.userData && (p.userData.gancho === false || p.userData.cascaPredio === false)) return false; }
       const m = Array.isArray(o.material) ? o.material[0] : o.material; if (!m || m.visible === false || m.colorWrite === false) return false;
       if (m.side === 1 /* BackSide: céu */) return false; if (m.transparent && m.opacity < 0.15) return false;
       if (o.userData && (o.userData.semPick || o.userData.ganchoGuindaste)) return false;
@@ -62,12 +65,52 @@
       /* mesma pose que o Engine3D.render usa (o quadro ainda pode não ter sido desenhado com a câmera atual) */
       cam.position.set(c.x, c.y, c.z); cam.lookAt(c.x - Math.sin(c.yaw) * Math.cos(c.pitch), c.y - Math.sin(c.pitch), c.z + Math.cos(c.yaw) * Math.cos(c.pitch)); cam.updateMatrixWorld(true);
       const cv = canvas3D(view);
-      if (ev && cv && document.pointerLockElement !== cv && ev.clientX != null) { const r = cv.getBoundingClientRect(); ndc = new T.Vector2(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1); }
+      /* [380ª V7] o ponto do cursor DENTRO da imagem: com a resolução personalizada em "Caber" há barras pretas dos lados, e dividir pela largura do
+         canvas inteiro jogava a mira para longe do que o cursor mostrava */
+      if (ev && cv && document.pointerLockElement !== cv && ev.clientX != null) { const q = view._ndcDoCursor380 && view._ndcDoCursor380(ev.clientX, ev.clientY); if (q) ndc = new T.Vector2(q.x, q.y); else { const r = cv.getBoundingClientRect(); ndc = new T.Vector2(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1); } }
       rc.setFromCamera(ndc, cam); rc.far = this.maxDist; rc.near = 0.05; return rc;
     }
-    /** Primeira superfície atingida (ou o plano y = 0). → { p: Vector3, n: Vector3, obj, viaPlano } | null */
-    _alvo(view, ev) {
-      const eng = view._engine, T = eng.THREE, rc = this._raio(view, ev); let hit = null;
+    /** [380ª V7] "apontei para uma caixa d'água, segurei o CTRL e dei dois cliques, porém não foi até o objeto com o gancho. O objeto era o 'Reservatório em
+     *  taça de 18.000 L'". O contorno e o nome do objeto aparecem quando a mira entra na CAIXA dele, e a taça é uma coluna de 1,3 m numa caixa de 5,9 m: a tela
+     *  dizia "Reservatório em taça" e o raio passava ao lado da coluna, até o chão de trás ou o céu. Agora o gancho vai para o objeto que a tela mostra como
+     *  mirado: procura a parte dele mais perto da mira. Se há outra coisa de verdade no centro (o chão visto por dentro de um portal), só desvia até 3°;
+     *  se não há nada (céu), vale o objeto inteiro. Sem objeto na mira e sem nada atrás, ainda tenta 2,4° em volta. */
+    _alvoComFolga(view, ev, rc0, mira0) {
+      const eng = view._engine, T = eng.THREE, rc = rc0 || this._raio(view, ev), a = this._alvo(view, ev, rc), o = rc.ray.origin, d = rc.ray.direction;
+      let pk = null; try { const m = mira0 !== undefined ? mira0 : (!ev || document.pointerLockElement ? eng._miraAtual : null); pk = m && m.type === 'object' && m.pos && eng._rayPickableT && eng._rayPickableT(m, o, d) != null ? m : eng.pickFromRay ? eng.pickFromRay(o, d) : null; } catch (e) { pk = null; }   /* o contorno e o nome que estão na tela */
+      if (!(pk && pk.type === 'object') && (!a || a.viaPlano)) { const cx = this._alvoDados(view, rc.ray, true), q = cx && cx.ob; if (q) pk = { type: 'object', id: q.id, ref: q, pos: cx.centro, radius: cx.raio }; }   /* nada atrás: a caixa em que a mira entrou */
+      if (pk && pk.type === 'object' && pk.pos && !(pk.ref && pk.ref.tipo === 'piso-chao')) {
+        const h = pk.obb && pk.obb.half, rr = h ? Math.hypot(h.x, h.y, h.z) : pk.radius || 1, longe = Math.hypot(pk.pos.x - o.x, pk.pos.y - o.y, pk.pos.z - o.z);
+        if (a && !a.viaPlano && a.d <= longe + rr + 0.3) return a;   /* acertou o próprio objeto, ou algo na frente dele */
+        const b = this._parteMaisPerto(view, rc, pk, a ? 3 : Math.min(30, Math.atan2(rr, Math.max(0.5, longe)) * 57.3 * 1.5)); if (b) return b;
+      }
+      if (a && !a.viaPlano) return a;
+      const anel = (g, i) => this._desviado(rc.ray, g, i / 8), t0 = performance.now(); let melhor = null;
+      for (const g of [0.8, 1.6, 2.4]) {
+        for (let i = 0; i < 8 && performance.now() - t0 < 160; i++) {
+          const ray = anel(g, i), cx = this._alvoDados(view, ray.ray, true); if (!cx || (melhor && cx.distance > melhor.d)) continue; const b = this._alvo(view, null, ray); if (b && !b.viaPlano && b.d < cx.distance + 60 && (!melhor || b.d < melhor.d)) melhor = b;
+        }
+        if (melhor) { melhor.folga = g; return melhor; }
+      }
+      return a;
+    }
+    /** raio igual a `ray` desviado de `g` graus, no rumo k (0 a 1 = volta inteira) */
+    _desviado(ray, g, k) {
+      const T = window.THREE, d = ray.direction, u = new T.Vector3(0, 1, 0).cross(d); if (u.lengthSq() < 1e-6) u.set(1, 0, 0); u.normalize(); const w = new T.Vector3().crossVectors(d, u), r = Math.tan(g * Math.PI / 180), f = k * Math.PI * 2;
+      return new T.Raycaster(ray.origin.clone(), d.clone().addScaledVector(u, Math.cos(f) * r).addScaledVector(w, Math.sin(f) * r).normalize(), 0.05, this.maxDist);
+    }
+    /** a parte do objeto mirado (pick) mais perto da mira, até `max` graus dela: anéis de raios só contra as malhas dele, do centro para fora */
+    _parteMaisPerto(view, rc, pk, max) {
+      const eng = view._engine, T = eng.THREE, id = pk.id, ms = (eng._pickMeshes || []).filter((m) => { const p = m && m.userData && m.userData.pick; return p && (p === pk || (p.id === id && p.type === 'object')) && this._valida(m); }); if (!ms.length) return null; const t0 = performance.now();
+      for (let g = 0.5, n = 0; g <= max && performance.now() - t0 < 200; g = g < 3 ? g + 0.5 : g * 1.25, n++) {
+        let q = null; for (let i = 0; i < 12; i++) { const h = this._desviado(rc.ray, g, (i + (n % 2) / 2) / 12).intersectObjects(ms, false)[0]; if (h && h.face && (!q || h.distance < q.distance)) q = h; }
+        if (!q) continue; const n1 = q.face.normal.clone().transformDirection(q.object.matrixWorld); if (n1.dot(rc.ray.direction) > 0) n1.negate(); return { p: q.point.clone(), n: n1.normalize(), obj: q.object, viaPlano: false, d: q.distance, folga: g, doObjeto: true };
+      }
+      return null;
+    }
+    /** Primeira superfície atingida (ou o plano y = 0). → { p: Vector3, n: Vector3, obj, viaPlano } | null. rc0: raio já pronto (o do primeiro clique) */
+    _alvo(view, ev, rc0) {
+      const eng = view._engine, T = eng.THREE, rc = rc0 || this._raio(view, ev); let hit = null;
       try {
         const lista = rc.intersectObjects(eng.scene.children, true);
         for (const h of lista) { if (!this._valida(h.object)) continue; hit = h; break; }
@@ -94,10 +137,10 @@
       return { p: o.clone().addScaledVector(d, t), n: new T.Vector3(0, 1, 0), obj: null, viaPlano: true, d: t };
     }
     /** [285ª] Raio × caixas (OBB) de todos os objetos e paredes do MAPA (montados ou não na cena). → { point, face: { normal }, distance, object: null } */
-    _alvoDados(view, ray) {
+    _alvoDados(view, ray, todos) {
       const T = view._engine.THREE, m = view._map || (window.MapView && MapView._map); if (!m) return null;
       const aP = m.alturaPiso || 2.8, o = ray.origin, d = ray.direction; let best = null;
-      const testar = (cx, cy, cz, hx, hy, hz, rotY) => {
+      const testar = (cx, cy, cz, hx, hy, hz, rotY, ob) => {
         if (!(hx > 0.005 && hy > 0.005 && hz > 0.005)) return;
         const c = Math.cos(rotY), sn = Math.sin(rotY), px = o.x - cx, pz = o.z - cz;
         /* para o espaço local da caixa (rotação em torno de y por −rotY) */
@@ -110,16 +153,17 @@
         }
         if (t1 < 0.05) return; const t = t0 > 0.05 ? t0 : null; if (t == null || (best && t >= best.distance)) return;   /* dentro da caixa: ignora */
         const nl = [0, 0, 0]; nl[eixo] = sinal; const nx = nl[0] * c + nl[2] * sn, nz = -nl[0] * sn + nl[2] * c;
-        best = { point: new T.Vector3(o.x + d.x * t, o.y + d.y * t, o.z + d.z * t), face: { normal: new T.Vector3(nx, nl[1], nz) }, distance: t, object: null };
+        best = { point: new T.Vector3(o.x + d.x * t, o.y + d.y * t, o.z + d.z * t), face: { normal: new T.Vector3(nx, nl[1], nz) }, distance: t, object: null, ob: ob || null, centro: { x: cx, y: cy, z: cz }, raio: Math.hypot(hx, hy, hz) };
       };
       const rotDe = (a) => (window.objAnguloToRotY ? objAnguloToRotY(a || 0) : -(a || 0));
       const montados = (window.ColisaoGlobal && view._engine) ? ColisaoGlobal._indice(view._engine) : null;   /* [318ª] objeto montado: vale a malha, não a caixa */
       (m.objects || []).forEach((ob) => {
         if (!ob || ob.visibility === false || ob.tipo === 'piso-chao') return;
-        if (montados && montados.has(ob.id)) return;
+        /* [380ª] o índice vale 2 s: um objeto que acabou de sair da cena (longe) ainda constava nele e o raio passava pelos dois testes */
+        if (!todos && montados) { const g = montados.get(ob.id); if (g && g.parent) return; }
         const w = +ob.largura || 0, dd = +ob.profundidade || 0, hh = +ob.altura || 0; if (!(w && dd && hh)) return;
         const y0 = (ob.piso || 0) * aP + (+ob.elevacao || 0);
-        testar(ob.x, y0 + hh / 2, ob.y, w / 2, hh / 2, dd / 2, rotDe(ob.angulo));
+        testar(ob.x, y0 + hh / 2, ob.y, w / 2, hh / 2, dd / 2, rotDe(ob.angulo), ob);
       });
       (m.walls || []).forEach((w) => {
         if (!w || w.visibility === false) return; const dx = w.x2 - w.x1, dz = w.y2 - w.y1, L = Math.hypot(dx, dz); if (L < 0.01) return;
@@ -139,7 +183,7 @@
     }
 
     /** prompt-IA: dispara o gancho a partir das coordenadas do mouse (evento) — 3D. */
-    launchGrapplingHook(mouseCoords) {
+    launchGrapplingHook(mouseCoords, op = {}) {
       const V = window.View3D; if (!V || !V._engine || !V._camera) return this._motivo354('3D não está pronto');
       /* [354ª] "Sobre o gancho (CTRL + dois cliques), algumas vezes, acaba por não funcionar essa sistemática no 'Ver em 3D' [...] Não sei se é
          variável travada em algum estado" — era: uma viagem que não terminou (o 3D fechado ou a aba escondida no meio dela: o passo só roda
@@ -150,15 +194,15 @@
         if (idade > ((v.d1 || 0) + (v.d2 || 0)) * 1000 + 2500 || v.view !== V || v.eng !== V._engine || !V._running) { try { this._fim(v, true); } catch (e) { this.viagem = null; } }
         else return this._motivo354('uma viagem do gancho ainda está em curso');
       }
-      const a = this._alvo(V, mouseCoords); if (!a) { toast('🪝 Gancho: mire no chão ou numa superfície.'); return this._motivo354('nenhuma superfície na mira'); }
+      const a = this._alvoComFolga(V, mouseCoords, op.raio, op.mira); if (!a) { toast('🪝 O gancho não achou onde prender: mire no chão ou num objeto.'); return this._motivo354('nenhuma superfície na mira'); }
       const T = V._engine.THREE, c = V._camera, eye = V.EYE_HEIGHT || 1.65;
       /* [318ª] "Se a gravidade estiver desligada e o gancho for usado, então, ao chegar no destino, a altura (Y) deve se manter": sem gravidade não há
          "pouso" no piso de baixo — fica no ponto mirado (em pé sobre ele, se for uma superfície deitada; senão, 0,6 m afastado dela, na mesma altura) */
       let pes; if (V._gravityEnabled === false) { pes = a.n.y > 0.5 ? a.p.clone() : a.p.clone().addScaledVector(a.n, 0.6).add(new T.Vector3(0, -eye, 0)); } else pes = this._pouso(V, a);
       const de = new T.Vector3(c.x, c.y, c.z), para = new T.Vector3(pes.x, pes.y + eye, pes.z), dist = de.distanceTo(para);
-      if (dist < 0.8) return this._motivo354('ponto a menos de 0,8 m');
+      if (dist < 0.8) { toast('🪝 Você já está nesse ponto.'); return this._motivo354('ponto a menos de 0,8 m'); }
       const vis = this._visuais(V._engine, a);
-      try { if (window.StepRecorder) StepRecorder.diag('gancho', { lancado: true, dist: +dist.toFixed(1), via: a.viaPlano ? 'plano do chão' : 'superfície' }); } catch (e) { /* ignora */ }
+      try { if (window.StepRecorder) StepRecorder.diag('gancho', { lancado: true, dist: +dist.toFixed(1), via: a.viaPlano ? 'plano do chão' : 'superfície', cursor: op.livre ? 'solto' : 'preso', folga: a.folga ? +a.folga.toFixed(1) : undefined }); } catch (e) { /* ignora */ }
       this.viagem = { view: V, eng: V._engine, a, de, para, dist, fase: 1, t0: performance.now(), d1: durDisparo(a.d || dist) * this.escalaTempo, d2: duracao(dist) * this.escalaTempo, vis, yaw0: c.yaw, pitch0: c.pitch, fov0: V._engine.camera3.fov, arrancou: false };
       this.estat.disparos3D++;
       return true;
@@ -329,8 +373,9 @@
     /* [354ª] o ponteiro pode estar travado em outro elemento do 3D (a moldura do zoom da câmera, por exemplo): vale qualquer um dentro dele */
     const pl = document.pointerLockElement, travado3D = !!(pl && V && V._container && (pl === cv3 || V._container.contains(pl)));
     if (V && V._running && cv3 && cv3.isConnected && (e.target === cv3 || travado3D || (V._container && V._container.contains(e.target) && e.target.tagName === 'CANVAS'))) {
-      if (V._buildTool) { GHE._motivo354('ferramenta "' + (V._buildTool.tipo || V._buildTool.id || V._buildTool) + '" ativa no rodapé (o gancho só vale com o 🎯 Mirar)'); return; }   /* só com o "🎯 Mirar" */
-      e.preventDefault(); e.stopImmediatePropagation(); GHE.launchGrapplingHook(e); return;
+      if (V._buildTool) { recusaFerramenta(V); return; }   /* só com o "🎯 Mirar" */
+      e.preventDefault(); e.stopImmediatePropagation(); if (performance.now() - (GHE._viaMouse || -1e4) < 900) return;   /* [380ª] o segundo clique já lançou: este aviso do navegador chega depois e era contado como recusa */
+      const p = _pr; _pr = null; GHE.launchGrapplingHook(e, p && performance.now() - p.t < 900 ? { raio: p.raio, livre: p.livre, mira: p.mira } : {}); return;
     }
     const MV = window.MapView, R = MV && MV._renderer;
     if (R && R.canvas && e.target === R.canvas && R.canvas.isConnected) {
@@ -340,12 +385,18 @@
     }
   }
   window.addEventListener('dblclick', aoDuploClique, true);
-  /* Ctrl+clique no 3D com o mouse travado: o navegador às vezes não gera 'dblclick' (pointer lock) — dois mousedown com Ctrl em ≤ 350 ms valem */
-  let _ultimoCtrl = 0;
+  /* Ctrl+clique no 3D: o navegador às vezes não gera 'dblclick' (pointer lock) — dois mousedown com Ctrl em ≤ 500 ms (o tempo do Windows) valem.
+     [380ª V7] Com o mouse SOLTO, o primeiro clique prende o mouse no 3D, e o segundo já não tem cursor: a mira virava o centro da tela, e não o ponto
+     clicado (o gancho ia para outro lugar, ou para lugar nenhum). Agora vale a mira do PRIMEIRO clique, que é o que a pessoa apontou. Com o mouse
+     preso também: o tranco da mão entre os dois cliques não tira a mira do objeto. */
+  const recusaFerramenta = (V) => { toast('🪝 O gancho só funciona com o 🎯 Mirar escolhido no rodapé.'); return GHE._motivo354('ferramenta "' + (V._buildTool.tipo || V._buildTool.id || V._buildTool) + '" ativa no rodapé (o gancho só vale com o 🎯 Mirar)'); };
+  let _pr = null;   /* primeiro clique: { t, livre, raio } */
   window.addEventListener('mousedown', (e) => {
     if (!e.ctrlKey || e.button !== 0) return; const V = window.View3D, cv3 = V && V._engine ? canvas3D(V) : null;
-    const pl = document.pointerLockElement; if (!cv3 || !pl || !(pl === cv3 || (V._container && V._container.contains(pl))) || V._buildTool) return; const t = performance.now();   /* [354ª] trava em qualquer elemento do 3D */
-    if (t - _ultimoCtrl < 350) { _ultimoCtrl = 0; GHE._viaMouse = t; GHE.launchGrapplingHook(e); } else _ultimoCtrl = t;
+    const pl = document.pointerLockElement, preso = !!(pl && cv3 && (pl === cv3 || (V._container && V._container.contains(pl))));   /* [354ª] trava em qualquer elemento do 3D */
+    if (!cv3 || !(preso || e.target === cv3) || V._buildTool) return; const t = performance.now();
+    if (_pr && t - _pr.t < 500) { const p = _pr; _pr = null; GHE._viaMouse = t; GHE.launchGrapplingHook(e, { raio: p.raio, livre: p.livre, mira: p.mira }); return; }
+    let raio = null; try { raio = GHE._raio(V, e); } catch (x) { raio = null; } _pr = { t, livre: !preso, raio, mira: preso ? V._engine._miraAtual || null : null };
   }, true);
   /* desenho 2D */
   (window.Desenho2DExtra = window.Desenho2DExtra || []).push((ctx, R) => GHE.desenhar2D(ctx, R));

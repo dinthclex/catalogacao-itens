@@ -119,7 +119,9 @@
 
   /* ═════════════ o gerenciador ═════════════ */
   class GerenciadorColisaoGlobal {
-    constructor(opc) { const o = opc || {}; this.raio = o.raio || 0.32; this.olhos = o.olhos || 1.65; this.degrau = o.degrau || 0.6; this.cache = new Map(); this.pausado = false; this._idx = null; this._tIdx = 0; this.estat = { bvhs: 0, triangulos: 0, consultasChao: 0, empurroes: 0 }; }
+    /* [380ª V7] o raio da cápsula chamava-se `raio`, o mesmo nome do MÉTODO raio() logo abaixo, e o escondia: desde a 318ª o gancho pedia a malha dos
+       objetos grandes e recebia "C.raio is not a function", calado por um try/catch */
+    constructor(opc) { const o = opc || {}; this.raioCapsula = o.raio || 0.32; this.olhos = o.olhos || 1.65; this.degrau = o.degrau || 0.6; this.cache = new Map(); this.pausado = false; this._idx = null; this._tIdx = 0; this.estat = { bvhs: 0, triangulos: 0, consultasChao: 0, empurroes: 0 }; }
     /** prompt: "definirObjetoAlvo(mesh)" — registra uma malha avulsa como alvo (além dos objetos do mapa) */
     definirObjetoAlvo(mesh) { if (!mesh || !mesh.isMesh) return; mesh.updateMatrixWorld(true); const tri = trisDe([mesh]); this.cache.set('alvo:' + mesh.uuid, { lista: [{ bvh: new TriBVH(tri), min: null }], fixo: true }); }
     pausar() { this.pausado = true; } retomar() { this.pausado = false; }
@@ -186,7 +188,7 @@
     lateral(view, x, z, pes) {
       const modo = opt('colisaoLateral318'); if (modo === 'desligada' || this.pausado) return { x, z };
       const eng = view._engine; if (!eng) return { x, z };
-      const R = view.PLAYER_RADIUS || this.raio, olhos = view.EYE_HEIGHT || this.olhos, degrau = view.STEP_MAX || this.degrau;
+      const R = view.PLAYER_RADIUS || this.raioCapsula, olhos = view.EYE_HEIGHT || this.olhos, degrau = view.STEP_MAX || this.degrau;
       const objs = this._perto(view, x, z, R + 1); if (!objs.length) return { x, z };
       const listas = []; objs.forEach((o) => { const L = this._bvhs(eng, o, (p, I) => this._pedacoPerto(p, I, x, pes + olhos / 2, z, R + 2)); if (L && L.length) listas.push(L); });
       if (!listas.length) return { x, z };

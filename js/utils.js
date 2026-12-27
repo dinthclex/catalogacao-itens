@@ -12,8 +12,8 @@ const Utils = {
   // lá): sempre que `CACHE_VERSION` for incrementado numa rodada, atualizar
   // os dois valores abaixo junto, no mesmo commit/rodada.
   // [312ª] pedido verbatim: "no topo, há uma mensagem de quando foi atualizado. Atualize esse texto." — estava parado em v564 de 18/09/2026.
-  APP_VERSION: 'v1332',
-  APP_LAST_UPDATE: '26/12/2026 (379ª rodada, lote 3)',
+  APP_VERSION: 'v1336',
+  APP_LAST_UPDATE: '27/12/2026 (380ª rodada, lote 1, 2ª parte)',
 
   formatDateTime(iso) {
     if (!iso) return '—';

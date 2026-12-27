@@ -556,7 +556,7 @@
   function desenharErros() { return comRolagem(desenharErros0); }
   function desenharErros0() {
     const c = janelaEl && janelaEl.querySelector('#dbmw-erros'); if (!c) return; errosNaoVistos = 0; atualizarContadorErros();
-    c.innerHTML = errosReg.length ? errosReg.map((e) => `<div class="dbm-erro${e.recuperavel ? ' rec' : ''}"><div class="dbm-erro-cab">${e.recuperavel ? '🛡️' : '❌'} <b>${esc(e.amigavel)}.</b>${e.vezes > 1 ? ' <span class="dbm-badge">×' + e.vezes + '</span>' : ''}<span class="dbm-erro-h">${esc(hora(e.em))}</span></div>${e.recuperavel ? '<div class="dbm-erro-sub">Tratado pelo cão de guarda (sem perda de dados).</div>' : ''}<pre class="dbm-erro-con">${esc(e.console)}${e.rotulo ? '\nFunção: ' + esc(e.rotulo) : ''}${e.pilha ? '\n' + esc(String(e.pilha).split('\n').slice(0, 6).join('\n')) : ''}</pre></div>`).join('') : '<div class="dbm-resumo">Nenhum erro do IndexedDB desde que a página abriu. 👍</div>';
+    remendar(c, errosReg.length ? errosReg.map((e) => `<div class="dbm-erro${e.recuperavel ? ' rec' : ''}" data-k="${esc(e.em + e.amigavel)}"><div class="dbm-erro-cab">${e.recuperavel ? '🛡️' : '❌'} <b>${esc(e.amigavel)}.</b>${e.vezes > 1 ? ' <span class="dbm-badge">×' + e.vezes + '</span>' : ''}<span class="dbm-erro-h">${esc(hora(e.em))}</span></div>${e.recuperavel ? '<div class="dbm-erro-sub">Tratado pelo cão de guarda (sem perda de dados).</div>' : ''}<pre class="dbm-erro-con">${esc(e.console)}${e.rotulo ? '\nFunção: ' + esc(e.rotulo) : ''}${e.pilha ? '\n' + esc(String(e.pilha).split('\n').slice(0, 6).join('\n')) : ''}</pre></div>`).join('') : '<div class="dbm-resumo">Nenhum erro do IndexedDB desde que a página abriu. 👍</div>');
   }
   /* [235ª] ABA "INDEXEDDB" — total que o navegador pode guardar (barra e %), informações do banco e os cães de guarda */
   const fmtB = (b) => { if (b == null) return '—'; const u = ['B', 'KB', 'MB', 'GB', 'TB']; let i = 0, v = b; while (v >= 1024 && i < u.length - 1) { v /= 1024; i++; } return v.toFixed(v < 10 && i ? 2 : 1).replace('.', ',') + ' ' + u[i]; };
@@ -578,6 +578,13 @@
     if (corpo) corpo.scrollTop = y0;
     return r;
   }
+  /* [380ª, A8] cada aba troca só o que mudou (js/remendo-380.js); a lista de pontos lida por último fica guardada, e a tabela não volta mais a "Carregando…" */
+  const remendar = (el, h) => { if (window.Remendo380) Remendo380.aplicar(el, h); else el.innerHTML = h; };
+  let pontos = null, pontosT = 0;
+  const htmlPontos = () => { const l = pontos; if (!l) return `<table class="dbm-tab"><tbody><tr><td>${window.PontosRestauracao ? 'Carregando…' : 'Indisponível'}</td></tr></tbody></table>`; return '<table class="dbm-tab"><thead><tr><th>Mapa</th><th>Quando</th><th>Peças</th><th>Motivo</th><th></th></tr></thead><tbody>' + (l.length ? l.map((p) => '<tr><td>' + esc(p.nome) + '</td><td>' + new Date(p.t).toLocaleString('pt-BR') + '</td><td>' + p.n + '</td><td>' + esc(p.motivo) + '</td><td><button type="button" class="btn secondary sm" data-restauro-ponto="' + esc(p.id) + '" title="Volta o mapa para este ponto (o estado atual vira um ponto também)">↩ Restaurar</button></td></tr>').join('') : '<tr><td colspan="5">Nenhum ponto ainda.</td></tr>') + '</tbody></table>'; };
+  const ligarPontos = (box) => {
+      box.querySelectorAll('[data-restauro-ponto]').forEach((b) => { b.onclick = async () => { if (!confirm('Restaurar o mapa para este ponto?\n\nO estado atual também vira um ponto de restauração.')) return; try { await PontosRestauracao.restaurar(b.dataset.restauroPonto); pontosT = 0; window.Utils && Utils.toast('↩ Mapa restaurado.', { type: 'ok' }); } catch (e) { window.Utils && Utils.toast('Falha ao restaurar: ' + e.message, { type: 'danger' }); } }; });
+  };
   function desenharIdb() { return comRolagem(desenharIdb0); }
   function desenharIdb0() {
     const c = janelaEl && janelaEl.querySelector('#dbmw-idb'); if (!c) return; const W = window.DBWatchdog, st = W ? W.estado() : null, cota = st && st.cota;
@@ -585,7 +592,7 @@
     const det = cota && cota.detalhes ? Object.keys(cota.detalhes).map((k) => k + ': ' + fmtB(cota.detalhes[k])).join(' · ') : '';
     const caes = st ? Object.keys(st.caes).map((k) => { const q = st.caes[k], extra = Object.keys(q).filter((x) => typeof q[x] === 'number' && x !== 'n').map((x) => x + ' ' + q[x]).join(' · '); return `<tr><td><b>${esc(q.nome)}</b><div class="dbm-erro-sub">${esc(q.desc)}</div></td><td>${esc(q.estado)}</td><td>${q.n}${extra ? '<div class="dbm-erro-sub">' + esc(extra) + '</div>' : ''}</td><td style="white-space:normal;text-align:left">${q.ultimo ? esc(new Date(q.ultimo.em).toLocaleTimeString('pt-BR') + ' — ' + q.ultimo.texto) : '—'}</td></tr>`; }).join('') : '';
     const lojas = contagemStores && contagemStores.out ? Object.keys(contagemStores.out).map((n) => `<tr><td>${esc(n)}</td><td>${contagemStores.out[n]}</td></tr>`).join('') : '';
-    c.innerHTML = `
+    remendar(c, `
       <div class="dbm-cota-tit">Espaço que este navegador pode guardar para o app</div>
       <div class="dbm-cota-barra" title="${pct == null ? 'Estimativa indisponível' : (pct * 100).toFixed(2) + ' % usado'}"><div style="width:${pct == null ? 0 : Math.max(0.5, pct * 100).toFixed(2)}%;background:${cor}"></div><span>${pct == null ? '—' : (pct * 100).toFixed(pct < 0.01 ? 3 : 1).replace('.', ',') + ' %'}</span></div>
       <div class="dbm-resumo">${cota ? 'Usado ' + fmtB(cota.usage) + ' de ' + fmtB(cota.quota) + ' (livre ' + fmtB(cota.quota - cota.usage) + ')' + (det ? ' · ' + esc(det) : '') + ' · armazenamento persistente: ' + (cota.persistido == null ? 'desconhecido' : cota.persistido ? 'sim (o navegador não apaga sob pressão de espaço)' : 'não (o navegador pode apagar sob pressão de espaço)') : 'Calculando… (navigator.storage.estimate)'}${st && st.cotaCritica ? ' · <b style="color:#ef4444">acima de 90 %: blocos comprimidos e gravações não essenciais retidas (' + st.retidas + ')</b>' : ''}</div>
@@ -600,19 +607,16 @@
       <div class="dbm-cota-tit">Registros por store ${contagemStores && contagemStores.em ? '<span class="dbm-erro-sub">(' + new Date(contagemStores.em).toLocaleTimeString('pt-BR') + ')</span>' : ''}</div>
       <div class="dbm-tab-wrap" style="max-height:150px"><table class="dbm-tab"><thead><tr><th>Store</th><th>Registros</th></tr></thead><tbody>${lojas || '<tr><td colspan="2">' + (contagemStores && contagemStores.erro ? esc(contagemStores.erro) : 'Contando…') + '</td></tr>'}</tbody></table></div>
       <div class="dbm-cota-tit">Pontos de restauração dos mapas <span class="dbm-erro-sub">(banco separado, até 8 por mapa — ao abrir, ao entrar no 3D e a cada 10 min de gravação)</span></div>
-      <div class="dbm-tab-wrap" id="dbmw-pontos" style="max-height:180px"><table class="dbm-tab"><tbody><tr><td>${window.PontosRestauracao ? 'Carregando…' : 'Indisponível'}</td></tr></tbody></table></div>
+      <div class="dbm-tab-wrap" id="dbmw-pontos" style="max-height:180px">${htmlPontos()}</div>
       <div class="dbm-cota-tit">Cães de guarda</div>
       <div class="dbm-tab-wrap" style="max-height:260px"><table class="dbm-tab dbm-caes"><thead><tr><th>Cão de guarda</th><th>Estado</th><th>Eventos</th><th>Último evento</th></tr></thead><tbody>${caes || '<tr><td colspan="4">Cão de guarda não carregado.</td></tr>'}</tbody></table></div>
-      <div class="dbm-resumo">O que é o IndexedDB: o banco de dados que o navegador mantém para cada site, no próprio computador. O app guarda nele os mapas (em blocos regionais — só os alterados são regravados), itens, fotos, modelos 3D e configurações. Ele é por navegador e por perfil: outro navegador não vê estes dados (use o backup para levar de um para outro).</div>`;
+      <div class="dbm-resumo">O que é o IndexedDB: o banco de dados que o navegador mantém para cada site, no próprio computador. O app guarda nele os mapas (em blocos regionais — só os alterados são regravados), itens, fotos, modelos 3D e configurações. Ele é por navegador e por perfil: outro navegador não vê estes dados (use o backup para levar de um para outro).</div>`);
     /* [236ª] lista dos pontos de restauração (lida 1× a cada redesenho, sem bloquear) */
-    if (window.PontosRestauracao) PontosRestauracao.listar().then((l) => {
-      const box = janelaEl && janelaEl.querySelector('#dbmw-pontos'); if (!box) return; const y = box.scrollTop;
-      box.innerHTML = '<table class="dbm-tab"><thead><tr><th>Mapa</th><th>Quando</th><th>Peças</th><th>Motivo</th><th></th></tr></thead><tbody>' + (l.length ? l.map((p) => '<tr><td>' + esc(p.nome) + '</td><td>' + new Date(p.t).toLocaleString('pt-BR') + '</td><td>' + p.n + '</td><td>' + esc(p.motivo) + '</td><td><button type="button" class="btn secondary sm" data-restauro-ponto="' + esc(p.id) + '" title="Volta o mapa para este ponto (o estado atual vira um ponto também)">↩ Restaurar</button></td></tr>').join('') : '<tr><td colspan="5">Nenhum ponto ainda.</td></tr>') + '</tbody></table>';
-      box.scrollTop = y;
-      box.querySelectorAll('[data-restauro-ponto]').forEach((b) => { b.onclick = async () => { if (!confirm('Restaurar o mapa para este ponto?\n\nO estado atual também vira um ponto de restauração.')) return; try { await PontosRestauracao.restaurar(b.dataset.restauroPonto); window.Utils && Utils.toast('↩ Mapa restaurado.', { type: 'ok' }); } catch (e) { window.Utils && Utils.toast('Falha ao restaurar: ' + e.message, { type: 'danger' }); } }; });
-    }).catch(() => {});
+    if (window.PontosRestauracao && Date.now() - pontosT > 4000) { pontosT = Date.now(); PontosRestauracao.listar().then((l) => { pontos = l; const box = janelaEl && janelaEl.querySelector('#dbmw-pontos'); if (box) { remendar(box, htmlPontos()); ligarPontos(box); }
+    }).catch(() => {}); }
+    ligarPontos(c);
     c.querySelectorAll('[data-idb]').forEach((b) => { b.onclick = async () => {
-      const a = b.dataset.idb;
+      const a = b.dataset.idb; pontosT = 0;
       if (a === 'cota' && W) { await W.verificarCota().catch(() => {}); contarStores(); }
       if (a === 'reconectar' && W) { W.descartarConexao('pedido na tela'); await W.conexao().catch(() => {}); }
       if (a === 'persistir' && W) await W.pedirPersistencia();
@@ -634,7 +638,7 @@
     const lista = [...funcs.values()].filter((f) => tipo === 'todas' || f.tipo === tipo);
     lista.sort((a, b) => (ord === 'nome' ? a.nome.localeCompare(b.nome) : ((b[ord] || 0) - (a[ord] || 0)) || a.nome.localeCompare(b.nome)));
     const t = (v) => (v == null ? '—' : fmtDur(v));
-    corpo.innerHTML = lista.map((f) => `<tr class="${f.n ? '' : 'zero'}"><td>${esc(f.nome)}</td><td>${f.tipo === 'espera' ? 'espera do mapa' : 'gravação DB'}</td><td>${f.n}</td><td>${t(f.ultimo)}</td><td>${t(f.min)}</td><td>${t(f.max)}</td></tr>`).join('') || '<tr><td colspan="6">Nenhuma função registrada ainda.</td></tr>';
+    remendar(corpo, lista.map((f) => `<tr data-k="${esc(f.nome)}|${f.tipo}" class="${f.n ? '' : 'zero'}"><td>${esc(f.nome)}</td><td>${f.tipo === 'espera' ? 'espera do mapa' : 'gravação DB'}</td><td>${f.n}</td><td>${t(f.ultimo)}</td><td>${t(f.min)}</td><td>${t(f.max)}</td></tr>`).join('') || '<tr><td colspan="6">Nenhuma função registrada ainda.</td></tr>');
   }
 
   function redesenharTudo() {
@@ -647,7 +651,8 @@
       const l = janelaEl.querySelector('.dbm-lentas');
       if (l) {
         const lista = maisLentas(5);
-        l.textContent = lista.length ? ('Transações mais lentas na janela de tempo:\n' + lista.map((e) => `${fmtDur(e.fim - e.ini).padStart(8)}  ${e.modo === 'escrita' ? 'escrita' : 'leitura'}  ${e.stores}${e.rotulo ? '  · ' + e.rotulo : ''}  · ${fmtBytes(e.bytes)}`).join('\n')) : 'Nenhuma transação registrada ainda.';
+        const tx = lista.length ? ('Transações mais lentas na janela de tempo:\n' + lista.map((e) => `${fmtDur(e.fim - e.ini).padStart(8)}  ${e.modo === 'escrita' ? 'escrita' : 'leitura'}  ${e.stores}${e.rotulo ? '  · ' + e.rotulo : ''}  · ${fmtBytes(e.bytes)}`).join('\n')) : 'Nenhuma transação registrada ainda.';
+        if (l.textContent !== tx) l.textContent = tx;
       }
     }
     if (miniEl) desenhar(miniEl.querySelector('canvas'), { mini: true });
@@ -737,7 +742,7 @@
     ligarZoom(janelaEl);
     janelaEl.querySelectorAll('.dbm-aba').forEach((b) => { b.onclick = () => { abaAtiva = b.dataset.aba; mostrarAba(); if (abaAtiva === 'erros') desenharErros(); if (abaAtiva === 'idb') { desenharIdb(); contarStores(); if (window.DBWatchdog) DBWatchdog.verificarCota().then(desenharIdb, () => {}); } redesenharTudo(); }; });
     janelaEl.querySelector('#dbmw-e-limpar').onclick = () => { errosReg.length = 0; errosNaoVistos = 0; desenharErros(); };
-    janelaEl.querySelector('#dbmw-e-copiar').onclick = () => { const t = errosReg.map((e) => hora(e.em) + ' — ' + e.amigavel + '.\n' + e.console + (e.vezes > 1 ? ' (×' + e.vezes + ')' : '')).join('\n\n'); try { navigator.clipboard.writeText(t); } catch (e) { /* ignora */ } };
+    janelaEl.querySelector('#dbmw-e-copiar').onclick = (ev) => { const t = errosReg.map((e) => hora(e.em) + ' — ' + e.amigavel + '.\n' + e.console + (e.vezes > 1 ? ' (×' + e.vezes + ')' : '')).join('\n\n'); Remendo380.copiar(t || 'Nenhum erro do IndexedDB desde que a página abriu.', ev.currentTarget); };
     atualizarContadorErros();
     ['dbmw-f-tipo', 'dbmw-f-ord'].forEach((id) => { const el = janelaEl.querySelector('#' + id); if (el) el.onchange = redesenharTudo; });
     janelaEl.querySelector('#dbmw-f-zerar').onclick = () => { zerarFuncs(); redesenharTudo(); };

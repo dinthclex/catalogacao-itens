@@ -179,6 +179,25 @@
     }
 
     /* ═════════════ 2. TRANSAÇÕES COM PRAZO E REPETIÇÃO ═════════════ */
+    /** [380ª] prazo contado só enquanto a página RESPONDE. "Transação passou de 60 s sem concluir e foi abortada pelo cão de guarda [...] informe-me o que houve":
+     *  a página ficou 87 s parada por outro motivo (js/preservar-2d.js). Ao voltar, o temporizador de 60 s já estava vencido e rodava antes da resposta do banco, que
+     *  esperava na fila: a gravação boa era abortada e o banco levava a culpa. Agora um relógio só, de 1 em 1 s, soma no máximo 1,5 s por batida (5 s com a aba escondida,
+     *  em que o navegador espaça os temporizadores): tempo parado não conta. */
+    _aguardar(ms, fn) {
+      if (!this._prazos) { this._prazos = new Set(); this._vivo = 0; }
+      const r = { ate: this._vivo + ms, fn }; this._prazos.add(r);
+      if (!this._tVivo) {
+        let ult = agora(), vazio = 0;
+        this._tVivo = setInterval(() => {
+          const n = agora(), d = n - ult; ult = n; this._vivo += Math.min(d, typeof document !== 'undefined' && document.hidden ? 5000 : 1500);
+          if (d > 4000 && this._prazos.size && !(typeof document !== 'undefined' && document.hidden)) { this.caes.transacoes.paradas = (this.caes.transacoes.paradas || 0) + 1; this.log('transacoes', 'a página ficou ' + (d / 1000).toFixed(1) + ' s sem responder com ' + this._prazos.size + ' transação(ões) em curso — esse tempo não conta no prazo delas'); }
+          if (!this._prazos.size) { if (++vazio > 15) { clearInterval(this._tVivo); this._tVivo = null; } return; } vazio = 0;
+          this._prazos.forEach((x) => { if (this._vivo >= x.ate) { this._prazos.delete(x); try { x.fn(); } catch (e) { /* ignora */ } } });
+        }, 1000);
+      }
+      return r;
+    }
+    _soltar(r) { if (r && this._prazos) this._prazos.delete(r); }
     /** Executa fn(transação) com prazo, repetição em "connection is closing" e contingência. Resolve com o retorno de fn no oncomplete.
      *  opc: { durabilidade, timeout (ms), lote (prazo de 5 s), silencioso, rotulo } */
     executeSafeTransaction(stores, modo, fn, opc) {
@@ -202,17 +221,17 @@
           reject(Object.assign(new Error('Transação passou de ' + (prazoFinal / 1000) + ' s sem concluir e foi abortada pelo cão de guarda'), { name: 'TimeoutError' }));
         };
         const prazoFinal = (opc.lote && !opc.timeout) ? Math.max(prazo, self.TIMEOUT_PADRAO_MS) : prazo;
-        timer = setTimeout(() => {
+        timer = self._aguardar(prazo, () => {
           if (acabou) return;
-          if (prazoFinal > prazo) { ct.lentas = (ct.lentas || 0) + 1; ct.estado = 'lenta'; self.log('transacoes', 'transação em ' + [].concat(stores).join('+') + ' (' + modo + (opc.rotulo ? ', ' + opc.rotulo : '') + ') passou de ' + (prazo / 1000) + ' s — continua esperando (máx. ' + (prazoFinal / 1000) + ' s)', 'aviso'); timer = setTimeout(abortar, prazoFinal - prazo); return; }
+          if (prazoFinal > prazo) { ct.lentas = (ct.lentas || 0) + 1; ct.estado = 'lenta'; self.log('transacoes', 'transação em ' + [].concat(stores).join('+') + ' (' + modo + (opc.rotulo ? ', ' + opc.rotulo : '') + ') passou de ' + (prazo / 1000) + ' s — continua esperando (máx. ' + (prazoFinal / 1000) + ' s)', 'aviso'); timer = self._aguardar(prazoFinal - prazo, abortar); return; }
           abortar();
-        }, prazo);
+        });
         if (opc.instrumentar) { try { opc.instrumentar(t); } catch (e) { /* só métrica */ } }
-        try { Promise.resolve(fn(t)).then((r) => { resultado = r; }, (e) => { if (!acabou) { acabou = true; clearTimeout(timer); try { t.abort(); } catch (e2) { /* ignora */ } reject(e); } }); }
-        catch (e) { acabou = true; clearTimeout(timer); try { t.abort(); } catch (e2) { /* ignora */ } if (repetivel(e)) { self.descartarConexao('"' + e.message + '"'); e.__repetir = true; } reject(e); return; }
-        t.oncomplete = () => { if (acabou) return; acabou = true; clearTimeout(timer); if (ct.estado !== 'ok') ct.estado = 'ok'; self.suspeitasCorrupcao = 0; resolve(resultado); };
-        t.onerror = (ev) => { if (acabou) return; acabou = true; clearTimeout(timer); const err = t.error || (ev && ev.target && ev.target.error); try { ev && ev.preventDefault && ev.preventDefault(); } catch (e) { /* ignora */ } reject(err || new Error('Erro na transação')); };
-        t.onabort = () => { if (acabou) return; acabou = true; clearTimeout(timer); reject(t.error || new Error('Transação abortada')); };
+        try { Promise.resolve(fn(t)).then((r) => { resultado = r; }, (e) => { if (!acabou) { acabou = true; self._soltar(timer); try { t.abort(); } catch (e2) { /* ignora */ } reject(e); } }); }
+        catch (e) { acabou = true; self._soltar(timer); try { t.abort(); } catch (e2) { /* ignora */ } if (repetivel(e)) { self.descartarConexao('"' + e.message + '"'); e.__repetir = true; } reject(e); return; }
+        t.oncomplete = () => { if (acabou) return; acabou = true; self._soltar(timer); if (ct.estado !== 'ok') ct.estado = 'ok'; self.suspeitasCorrupcao = 0; resolve(resultado); };
+        t.onerror = (ev) => { if (acabou) return; acabou = true; self._soltar(timer); const err = t.error || (ev && ev.target && ev.target.error); try { ev && ev.preventDefault && ev.preventDefault(); } catch (e) { /* ignora */ } reject(err || new Error('Erro na transação')); };
+        t.onabort = () => { if (acabou) return; acabou = true; self._soltar(timer); reject(t.error || new Error('Transação abortada')); };
       })).catch((err) => {
         if (!this.isDatabaseOperational && !this.db) return this._executarContingencia(stores, modo, fn);
         if (repetivel(err) && n < 3) { ct.repeticoes++; this.log('transacoes', 'repetindo transação em ' + [].concat(stores).join('+') + ' após "' + (err.message || err.name) + '" (tentativa ' + (n + 2) + ')', 'aviso'); return espera([80, 300, 900][n]).then(() => tentar(n + 1)); }

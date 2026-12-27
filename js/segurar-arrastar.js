@@ -48,7 +48,7 @@
   /* estilos */
   const st = document.createElement('style');
   st.textContent = `
-    .sa347-segurando{position:relative;touch-action:none}
+    .sa347-segurando{position:relative;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
     .sa350-contorno{animation:sa347-resp .9s ease-in-out infinite}
     .sa350-barra{position:fixed;pointer-events:none;z-index:2147483600;overflow:hidden;border-radius:8px}
     .sa350-barra>i{position:absolute;left:0;top:0;bottom:0;width:calc(var(--p)*100%);background:linear-gradient(90deg,rgba(106,169,255,.28),rgba(106,169,255,.5));box-shadow:inset -2px 0 0 rgba(160,200,255,.9)}
@@ -222,6 +222,7 @@
   function destacar() {
     if (!G) return; limparContagem(); const b = G.b, rv = b.getBoundingClientRect(), W = b.offsetWidth || rv.width, H = b.offsetHeight || rv.height;
     const rr = { left: rv.left + (rv.width - W) / 2, top: rv.top + (rv.height - H) / 2, width: W, height: H };   /* tamanho de layout (o :active encolhe o botão enquanto está pressionado) */
+    if (window.JanelaFirme380) JanelaFirme380.limparSelecao();   /* [380ª, A7] */
     G.fase = 'arrastando'; G.ox = G.x0 - rr.left; G.oy = G.y0 - rr.top; G.origem = rr;
     /* a vaga: mesmo tamanho, no lugar do botão */
     const vaga = document.createElement('div'); vaga.className = 'sa347-vaga'; vaga.style.cssText = 'width:' + rr.width + 'px;min-width:' + rr.width + 'px;height:' + rr.height + 'px;flex:0 0 auto';   /* exatamente do tamanho do botão (a barra não encolhe) */

@@ -36,10 +36,12 @@
     renderDistance: 24, cameraZFar: 26, neblina3DAtiva: true, neblinaNoLimite292: true, neblinaInicio378: 75, neblinaHorizonte: 'cobrir', distanciaManda299: true,
     cargaPorDistancia: true, descarregarLonge: true, descarregarEstruturas372: true, cargaPerto375: { ativo: true, m: 26 }, montagemFolga353: 2, montagemEstruturasNaHora3D: false, montagemAoEntrar3D: 'lotes', montagemMapaMuda3D: 'lotes',
     objetoRenderModo: 'chunk', chunksAtivos: true, raioChunksAtivos: 26, chunk3D: true, hlodPortasJanelas: true, hlodDentroDistancia341: true,
-    /* menos chamadas de desenho */
-    limiteObjeto378: { ativo: true, tri: 12000 }, superficie375: { modo: 'cores', chamada: 'juntas', ao: true, celula: 16 }, assarAuto341: true, assarInstancias: true, otimizadorFps: true, prototipos353: true, nanite318: true, atualizacaoIncremental3D: true, aquecerGPU292: true,
+    /* menos chamadas de desenho. [379ª] a célula única (js/celula-unica-378.js) no lugar de "Somente cores": junta do mesmo jeito, mas com níveis de detalhe, sem desenhar o que está escondido e com as
+       texturas. Medido nas 8 abas do projeto do catálogo (quadros por segundo, parada): torre 18 → 28, pátio 29 → 51, estação das águas 50 → 60, cidade 21 → 33, grandes obras 27 → 40,
+       energia 44 → 46, transportes 39 → 52, prédios de peças 27 → 40 */
+    limiteObjeto378: { ativo: true, tri: 12000 }, superficie375: { modo: 'padrao' }, celula378: { modo: 'ligada' }, assarAuto341: true, assarInstancias: true, otimizadorFps: true, prototipos353: true, nanite318: true, atualizacaoIncremental3D: true, aquecerGPU292: true,
     oclusaoParedes: true, oclusaoGPU: false, objetoLimitePorFrameAtivo: true, objetoLimitePorFrame: 600, limiteChamadasAtivo: true, limiteChamadas: 400, orcamento373: { triAtivo: true, triMax: 200000 },
-    longe375: { modo: 'caixas', dist: 14 }, lodObjetosPequenos3D: 15, prioridade375: 'fluidez',
+    longe375: { modo: 'auto', dist: 14 }, lodObjetosPequenos3D: 15, prioridade375: 'fluidez',
     /* materiais, luz e sombra */
     shadersCenario: 'simples', materiaisSimples353: true, semTexturas3D: true, semTexturasTexto378: true, anisotropia3D: 1, lowPoly3D: true, sombras3D: 'desligadas', sombra377: { modo: 'sem', filtro: 'simples' }, modoLuminarias3D: 'leve',
     espelho3D: 'painel', aluminio3D: 'basico', vidroJanela3D: 'atual', refracaoVidros3D: false, tipoChao3D: 'xadrez', quadriculadoChao3D: false, semCantosArredondados: true, guardaCorpoSuavizarCantos: false,
@@ -51,6 +53,11 @@
     raycastHighlightStyle: 'outline2d',
   };
 
+  /** [379ª] mapa que levou a lista de opções de antes e não mexeu nela: passa para a célula única uma vez (c.receita = 2). Quem escolher "Somente cores" de novo fica com ela. */
+  function receitaNova(c) {
+    const v = c.valores, s = v.superficie375, l = v.longe375; if (c.receita === 2 || !s || s.modo !== 'cores' || s.chamada !== 'juntas' || v.celula378 !== undefined || !l || l.modo !== 'caixas') return false;
+    v.superficie375 = { modo: 'padrao' }; v.celula378 = { modo: 'ligada' }; v.longe375 = Object.assign({}, l, { modo: 'auto' }); c.receita = 2; return true;
+  }
   let at = null;   /* projeto em uso: { id, mapa, vals, pess, chaves:Set } */
   const minima = (c) => ({ w: Math.max(64, Math.round(+c.resMinW363) || 500), h: Math.max(64, Math.round(+c.resMinH363) || 300) });
   const resolver = (k, v, c) => (k === 'resolucaoCustom3D' && v && v.min ? Object.assign(minima(c), { fit: v.fit || 'caber' }) : copia(v));
@@ -65,7 +72,7 @@
 
   /** entra com as opções do mapa (chamado pelo Ver em 3D logo depois de carregar o mapa e antes de montar a cena) */
   function entrar(map) {
-    if (at) sair(); const c = de(map), M = MC(); if (!c || c.ativo === false || !M || !M._cache) return false;
+    if (at) sair(); const c = de(map), M = MC(); if (!c || c.ativo === false || !M || !M._cache) return false; receitaNova(c);
     const cur = M._cache, vals = {}, pess = {}; Object.keys(c.valores).forEach((k) => { if (FORA.test(k)) return; vals[k] = resolver(k, c.valores[k], cur); if (k in cur) pess[k] = cur[k]; });
     at = { id: map.id, mapa: map, vals, pess, chaves: new Set(Object.keys(vals)) }; M._cache = Object.assign({}, cur, vals); avisar(); return true;
   }
@@ -106,7 +113,7 @@
       ['⚙️ Ver quais são', () => abrirSecao(), 'Abre as Configurações 3D na parte do projeto'],
     ], 14000);
   }
-  async function abrirSecao() { const V = V3(), M = MV(); try { if (!document.querySelector('.mapconfig-sheet')) { if (V && V._engine && V._openMapConfig) await V._openMapConfig(); else await MC().open(atual(), { context: '3d' }); } } catch (e) { return; } void M; setTimeout(() => { const s = document.getElementById('mc-projeto378'); if (s) s.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 200); }
+  async function abrirSecao() { if (window.App369 && App369.abrirEm) return App369.abrirEm('#mc-projeto378'); }   /* [380ª, A9] funciona sempre: na notificação, no histórico do sininho, com a janela aberta ou fechada */
 
   // ─────────────── Configurações 3D › 🏢 Configurações deste projeto ───────────────
   function resumo(c, base) {

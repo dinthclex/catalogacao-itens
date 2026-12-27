@@ -169,7 +169,7 @@
   function build(P, c, k) {
     const { K, T, obj } = c, kit = KIT(); if (!kit || !T) { P.caixa(c.W, c.H, c.D, 0, c.H / 2, 0, K.plastico(0x7a4a2a), { tinta: true }); return; }
     const f0 = forma(obj, c.W, c.H), a = dnA(obj), lin = linha(obj), corL = LINHAS[lin].cor;
-    if (f0.giro) { P.sub(f0.giro.t[0], f0.giro.t[1], f0.giro.t[2], { rx: f0.giro.rx, rz: f0.giro.rz }, (Q) => build(Q, Object.assign({}, c, { W: f0.base.W, H: f0.base.H, D: f0.base.D, obj: Object.assign({}, obj, { pos364: '' }) }), k)); return; }   /* [376ª] em pé / ramal para baixo */
+    if (f0.giro) { P.sub(f0.giro.t[0], f0.giro.t[1], f0.giro.t[2], { rx: f0.giro.rx, rz: f0.giro.rz }, (Q) => build(Q, Object.assign({}, c, { W: f0.base.W, H: f0.base.H, D: f0.base.D, emPe380: true, obj: Object.assign({}, obj, { pos364: '' }) }), k)); return; }   /* [376ª] em pé / ramal para baixo */
     const f = f0;
     /* [375ª F] luvas, buchas, niple, tampão, plugue, registro, ponto de água, ponto de esgoto e sifão: peças torneadas (js/hidraulica-pecas-375.js) */
     if (window.HidPecas376 && HidPecas376.montar(P, c, k, f, UTIL)) return;
@@ -454,7 +454,7 @@
         if (m === 'retencao' && ent && ent.pt.id === 'b') continue;
         if (m === 'hidrometro') medidos.add(pc);
         if (!passa(pc)) continue;
-        if (m === 'tampao' || m === 'plug') { tampadas.push(pc); continue; }
+        if (m === 'tampao' || m === 'plug') { if (ent && abertoEm(pc.o, 'tampao380')) derrames.push({ porta: Object.assign({}, ent, { n: ent.n.map((v) => -v), lig: null }), pressao: F.pressao, inc: false }); else tampadas.push(pc); continue; }   /* [380ª V8] sem o tampão, a água sai pela boca do cano */
         if (m === 'saida_esgoto' && ent) { chegou.push(pc); continue; }
         if (m === 'torneira') { if (abertoEm(pc.o, 'torneira') && F.pressao) jatos.push(pc); continue; }
         if (pc.pia) { chegou.push(pc); continue; }

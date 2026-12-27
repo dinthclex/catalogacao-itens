@@ -85,7 +85,7 @@
 
   // ─────────────────────────── 3. modo passageiro (câmera presa ao banco do veículo) ───────────────────────────
   /* view._passageiro = { o, tipo: 'onibus'|'taxi', seat: { x, y, z } (local), ang } */
-  function embarcar(view, o, tipo, seat) {
+  function embarcar(view, o, tipo, seat) { EST.tEmbarque = performance.now();
     const cam = view._camera; if (!cam) return;
     if (document.pointerLockElement == null && view._container) { /* sem trava: tudo bem, o mouse continua livre */ }
     view._passageiro = { o, tipo, seat, ang: o.angulo || 0 };
@@ -165,7 +165,7 @@
     const reto = ops.find((x) => x.eixo === fim.eixo && x.lado === -fim.lado); if (reto) out.push({ mv: 'reto', s: reto.s, dir: reto.ponta === 'A' ? 1 : -1, custo: 4 });
     const dir_ = ops.find((x) => { if (x.eixo === fim.eixo) return false; const ho = { x: x.s.u.x * (x.ponta === 'A' ? 1 : -1), z: x.s.u.z * (x.ponta === 'A' ? 1 : -1) }; return hin.x * ho.z - hin.z * ho.x > 0; });
     if (dir_) out.push({ mv: 'direita', s: dir_.s, dir: dir_.ponta === 'A' ? 1 : -1, custo: 8 });
-    out.push({ mv: 'retorno', s, dir: -dir, custo: 30 });
+    if (!C.emenda) out.push({ mv: 'retorno', s, dir: -dir, custo: 30 });   /* [379ª] emenda de duas ruas: só se segue em frente */
     return out;
   }
   /** Dijkstra sobre estados (segmento, sentido): do estado atual até um ponto { s, t } da rede. Devolve { mapa chave → manobra, dist }. */
@@ -437,6 +437,9 @@
       if (/^Key[WASD]$|^Space$|^Arrow/.test(e.code)) { para(); return; }   /* sentado no veículo: não anda */
       if (e.code === 'KeyC' && !e.repeat) { para(); P.cam = P.cam === 1 ? 0 : 1; P.cA = null; if (!P.cam) { view._camera.yaw = (P.o.angulo || 0) - Math.PI / 2; view._camera.pitch = -0.05; } toast(P.cam ? '📷 Câmera de fora' : '📷 Câmera no banco', 1000); return; }
       if (e.code !== 'KeyE' || e.repeat) return; para();
+      /* [379ª] CAUSA de a corrida acabar na hora em que começava: o mesmo aperto do E que embarca (js/objetos/od-carro-sistema.js, também na janela) chegava aqui
+         já com o passageiro sentado e valia como "pode parar aqui" no táxi, ou como descer, no ônibus com a porta aberta. */
+      if (performance.now() - (EST.tEmbarque || 0) < 350) return;
       if (P.tipo === 'onibus') {
         const B = ODOnibus.onibus.get(P.o.id);
         if (B && (B.fase === 'parado' || B.fase === 'abrindo') && B.abert > 0.5) descerOnibus(view);

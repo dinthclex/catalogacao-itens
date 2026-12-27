@@ -493,7 +493,7 @@
     const out = [], j = jogador(); if (j) out.push({ x: j.x, z: j.z, r: 0.3, tipo: 'jogador' });
     ENT.forEach((e) => { if (e !== eu && e.tipo === 'robo' && Math.abs(e.x - eu.x) < 4 && Math.abs(e.z - eu.z) < 4) out.push({ x: e.x, z: e.z, r: 0.35, tipo: 'robo' }); });
     const P = window.ODTransito && ODTransito.pedestres; if (P) P.forEach((pp) => { const o = pp.o; if (Math.abs(o.x - eu.x) < 4 && Math.abs(o.y - eu.z) < 4) out.push({ x: o.x, z: o.y, r: 0.3, tipo: 'pedestre' }); });
-    const m = mapa(); ((m && m.objects) || []).forEach((o) => { if ((o.tipo === 'carro' || o.tipo === 'onibus') && Math.abs(o.x - eu.x) < 6 && Math.abs(o.y - eu.z) < 6) out.push({ x: +o.x, z: +o.y, r: 1.2, tipo: 'veiculo' }); });
+    const m = mapa(); (m ? (window.Desempenho && Desempenho.doTipo ? Desempenho.doTipo(m, 'carro', 'onibus') : (m.objects || [])) : []).forEach((o) => { if ((o.tipo === 'carro' || o.tipo === 'onibus') && Math.abs(o.x - eu.x) < 6 && Math.abs(o.y - eu.z) < 6) out.push({ x: +o.x, z: +o.y, r: 1.2, tipo: 'veiculo' }); });
     return out;
   }
   let _apitoCtx = null;

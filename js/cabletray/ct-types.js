@@ -82,11 +82,16 @@
       });
     }));
   }
+  /** [380ª V8] tampão tirado com o E: vai para o lado do cano, preso pela cordinha (as bocas da peça continuam onde estavam) */
+  function tirarTampao380(mb) {
+    const Q = mb.portas378, q = Q && Q[0]; if (!q) return; const n = q.n, pe = Math.abs(n[1]) > 0.7, l = pe ? [1, 0, 0] : [-n[2], 0, n[0]], mat = Object.keys(mb.baldes)[0], r = Math.max(0.012, (+q.de || 25) / 2000), k = 2 * r + 0.016, d = [n[0] * 0.03 + l[0] * k, n[1] * 0.03, n[2] * 0.03 + l[2] * k];
+    mb.transformar([1, 0, 0], [0, 1, 0], [0, 0, 1], d); mb.portas378 = Q; const a = [q.p[0] + n[0] * 0.03, q.p[1] + n[1] * 0.03, q.p[2] + n[2] * 0.03], p0 = [a[0] + l[0] * r * 0.9, a[1], a[2] + l[2] * r * 0.9], p1 = [a[0] + l[0] * (k - r * 0.9), a[1], a[2] + l[2] * (k - r * 0.9)]; if (mat) mb.cilindro(mat, p0, p1, 0.0014, 6, false);
+  }
   function mbPeca(obj) {
     if (ehPecaFixa(obj.tipo)) return mbPecaFixa(obj);   // [150ª] peça de rota "solta" (roteamento desligado)
     const e = CAT.porChave(obj.tipo); if (!e) return null;
-    const ab378 = obj.abertos || {}, vivo378 = {}; if (ab378.tampa378) vivo378.tampaAberta = true; if (ab378.registro364 === false) vivo378.fechado = true;   // [378ª] tampa da caixa d'água e alavanca/volante do registro mudam com o E
-    const calha = cfgDe(obj), sig = obj.tipo + '|' + JSON.stringify(calha) + (vivo378.tampaAberta ? '|t' : '') + (vivo378.fechado ? '|f' : '');
+    const ab378 = obj.abertos || {}, vivo378 = {}; if (ab378.tampa378) vivo378.tampaAberta = true; if (ab378.registro364 === false) vivo378.fechado = true; const solto380 = !!ab378.tampao380 && /cap$/.test(obj.tipo);   // [378ª] tampa da caixa d'água e alavanca/volante do registro mudam com o E
+    const calha = cfgDe(obj), sig = obj.tipo + '|' + JSON.stringify(calha) + (vivo378.tampaAberta ? '|t' : '') + (vivo378.fechado ? '|f' : '') + (solto380 ? '|s' : '');
     let mb = _cacheMB.get(sig);
     if (!mb) {
       mb = P.construirAvulsa(e.peca.kind, CAT.resolver(calha), Object.assign({}, e.peca.p || {}, (obj.calha && obj.calha.p) || {}, vivo378));
@@ -94,6 +99,7 @@
         mb.transformar([0, 1, 0], [-1, 0, 0], [0, 0, 1], [0, 0, 0]);
         const cx = (mb.min[0] + mb.max[0]) / 2, cz = (mb.min[2] + mb.max[2]) / 2; mb.transformar([1, 0, 0], [0, 1, 0], [0, 0, 1], [-cx, -mb.min[1], -cz]);
       }
+      if (solto380) tirarTampao380(mb);
       if (_cacheMB.size > 300) _cacheMB.clear();
       _cacheMB.set(sig, mb);
     }

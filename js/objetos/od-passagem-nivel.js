@@ -138,7 +138,7 @@
   }
   /** Carros (objetos 'carro' do mapa) sobre os trilhos de cada via — recalculado 4×/s. */
   function candidatos() {
-    const m = mapa(); CAND.clear(); if (!m || !window.ODFerrovia) return; const carros = (m.objects || []).filter((o) => o.tipo === 'carro');
+    const m = mapa(); CAND.clear(); if (!m || !window.ODFerrovia) return; const carros = (window.Desempenho && Desempenho.doTipo ? Desempenho.doTipo(m, 'carro') : (m.objects || [])).filter((o) => o.tipo === 'carro');
     ODFerrovia.vias.forEach((R) => {
       const am = amostrasMundo(R), lst = [];
       carros.forEach((o) => { let bd = 1e9, bs = 0; for (let i = 0; i < am.length; i += 1) { const d = Math.hypot(am[i].x - o.x, am[i].z - o.y); if (d < bd) { bd = d; bs = am[i].s; } } if (bd < R.tt.W / 2 + dimsCarro(o).L / 2 + 1) lst.push({ o, s: bs, d: bd }); });
@@ -174,7 +174,7 @@
   /** Rampa da passagem para os carros: elevação e arfagem (flag _naPN; o que o prédio põe (_noPredio) tem prioridade). */
   function alturaCarros() {
     const m = mapa(); if (!m) return;
-    (m.objects || []).forEach((o) => {
+    (window.Desempenho && Desempenho.doTipo ? Desempenho.doTipo(m, 'carro') : (m.objects || [])).forEach((o) => {
       if (o.tipo !== 'carro' || o._noPredio) return; const r = pisoPN(o.x, o.y, o.angulo || 0, dimsCarro(o).L);
       if (r) { if (Math.abs((o.elevacao || 0) - r.y) > 1e-3 || o._arfagem !== r.pitch) { o.elevacao = +r.y.toFixed(3); o._arfagem = r.pitch; } o._naPN = true; }
       else if (o._naPN) { o.elevacao = 0; o._arfagem = 0; o._naPN = false; }

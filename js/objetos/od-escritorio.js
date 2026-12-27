@@ -128,10 +128,13 @@
     if (s.curvo) {   /* painel côncavo para quem olha (bordas avançam para +z): geometrias "dobradas" num arco de raio R */
       const R = s.curvo * k, T2 = c.T;
       const dobrar = (geo) => { const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), a = x / R; p.setXYZ(i, (R - z) * Math.sin(a), p.getY(i), R - (R - z) * Math.cos(a)); } p.needsUpdate = true; geo.computeVertexNormals(); return geo; };
-      const fr = new T2.BoxGeometry(W, hp, esp * 0.45, 48, 1, 1); fr.translate(0, 0, -esp * 0.225); dobrar(fr); P.add(fr, carc, 0, yP + hp / 2, zP + esp, { tinta: true });
+      /* [379ª] a moldura era uma caixa inteira 0,6 mm atrás da tela: a mais de 5 m, com menos dobras em cada uma, a caixa preta passava à frente e a tela sumia. Agora são quatro barras em volta
+         da tela e um fundo 2,5 cm atrás dela */
+      const barra = (w, h, x, y, f, z, n) => { const b = new T2.BoxGeometry(w, h, f, n, 1, 1); b.translate(x, 0, z); dobrar(b); P.add(b, carc, 0, yP + y, zP + esp, { tinta: true }); }, ef = esp * 0.45, hm = hp - bz - bb;
+      barra(W, bb, 0, bb / 2, ef, -ef / 2, 24); barra(W, bz, 0, hp - bz / 2, ef, -ef / 2, 24); [-1, 1].forEach((sg) => barra(bz, hm, sg * (W - bz) / 2, bb + hm / 2, ef, -ef / 2, 1)); barra(W - bz * 2, hm, 0, bb + hm / 2, 0.003 * k, -ef + 0.0015 * k, 24);
       const tr = new T2.BoxGeometry(W * 0.86, hp * 0.8, esp * 0.5, 40, 1, 1); tr.translate(0, 0, -esp * 0.7); dobrar(tr); P.add(tr, carc, 0, yP + hp * 0.48, zP + esp, { tinta: true });
-      const tl = new T2.PlaneGeometry(W - bz * 2, hp - bz - bb, 48, 1); tl.translate(0, 0, 0.0006); dobrar(tl); P.add(tl, tela, 0, yP + bb + (hp - bz - bb) / 2, zP + esp, { parte: 'tela' });
-      const ta = new T2.PlaneGeometry(W - bz * 2, hp - bz - bb, 48, 1); ta.translate(0, 0, 0.0011); dobrar(ta); P.sub(0, yP + bb + (hp - bz - bb) / 2, zP + esp, { parte: 'f378:acesa' }, (Q) => Q.add(ta, K.plastico(0x0f3d6e, 0.3), 0, 0, 0)).visible = false;   /* [379ª] tela ligada (E) */
+      const tl = new T2.PlaneGeometry(W - bz * 2, hp - bz - bb, 24, 1); tl.translate(0, 0, 0.0006); dobrar(tl); P.add(tl, tela, 0, yP + bb + (hp - bz - bb) / 2, zP + esp, { parte: 'tela' });
+      const ta = new T2.PlaneGeometry(W - bz * 2, hp - bz - bb, 24, 1); ta.translate(0, 0, 0.0011); dobrar(ta); P.sub(0, yP + bb + (hp - bz - bb) / 2, zP + esp, { parte: 'f378:acesa' }, (Q) => Q.add(ta, K.plastico(0x0f3d6e, 0.3), 0, 0, 0)).visible = false;   /* [379ª] tela ligada (E) */
     } else {
       P.caixa(W, hp, esp * 0.45, 0, yP + hp / 2, zP + esp * 0.775, carc, { r: 0.004, tinta: true });                                    /* moldura fina */
       P.caixa(W * 0.86, hp * 0.82, esp * 0.6, 0, yP + hp * 0.48, zP + esp * 0.25, carc, { r: 0.02 * k, tinta: true });                  /* tampa traseira */

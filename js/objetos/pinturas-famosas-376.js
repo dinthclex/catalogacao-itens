@@ -69,10 +69,13 @@
 
   /* ─────────────── imagens ─────────────── */
   const packs = new Map(), imgs = new Map(), arq = (k) => (k.indexOf('bosch') === 0 ? 'bosch' : k);
+  function pacote(k) {
+    const p = arq(k);
+    if (!packs.has(p)) packs.set(p, new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'assets/pinturas/' + p + '.js'; s.onload = () => ok(); s.onerror = () => { packs.delete(p); no(new Error('imagem da pintura não encontrada')); }; document.head.appendChild(s); })); return packs.get(p);
+  }
   function imagem(k) {
-    if (imgs.has(k)) return imgs.get(k); const p = arq(k);
-    if (!packs.has(p)) packs.set(p, new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'assets/pinturas/' + p + '.js'; s.onload = () => ok(); s.onerror = () => { packs.delete(p); no(new Error('imagem da pintura não encontrada')); }; document.head.appendChild(s); }));
-    const r = packs.get(p).then(() => { const im = new Image(); im.src = 'data:image/jpeg;base64,' + window.PinturasDados376[k]; return im.decode().then(() => im); }); r.catch(() => imgs.delete(k)); imgs.set(k, r); return r;
+    if (imgs.has(k)) return imgs.get(k);
+    const r = pacote(k).then(() => { const im = new Image(); im.src = 'data:image/jpeg;base64,' + window.PinturasDados376[k]; return im.decode().then(() => im); }); r.catch(() => imgs.delete(k)); imgs.set(k, r); return r;
   }
   const quadroNovo = () => { const V = window.View3D; try { if (V && V._engine && V._engine.pedirQuadro) V._engine.pedirQuadro(); } catch (e) { /* ignora */ } };
   const srgb = (T, t) => { if (T.SRGBColorSpace) t.colorSpace = T.SRGBColorSpace; return t; };
@@ -100,7 +103,8 @@
       const pr = w / h, W = pr >= 1 ? 1024 : Math.round(1024 * pr), H = pr >= 1 ? Math.round(1024 / pr) : 1024, cv = lona(W, H, (g) => { g.fillStyle = '#6d604c'; g.fillRect(0, 0, W, H); }), tx = srgb(T, new T.CanvasTexture(cv)); tx.anisotropy = 8;
       const bp = relevo(T, a.sup).clone(); bp.repeat.set(w / TIL, h / TIL); bp.needsUpdate = true;
       const m = marcar(new T.MeshStandardMaterial({ map: tx, bumpMap: bp, bumpScale: FORCA[a.sup] || 1, roughness: RUG[a.sup] || 0.5, metalness: 0 }), 'pintura376');
-      m.userData.pronto376 = imagem(k).then((im) => { const z = zoom || 1, iw = im.naturalWidth, ih = im.naturalHeight, e = Math.max(W / iw, H / ih) * z; cv.getContext('2d').drawImage(im, (W - iw * e) / 2, (H - ih * e) / 2, iw * e, ih * e); tx.needsUpdate = true; quadroNovo(); }).catch(() => {}); return m; });
+      const TS = window.TexturasSoltas379;   /* [379ª] só para desenhar aqui: aberta fora do depósito do navegador e fechada em seguida */
+      m.userData.pronto376 = (TS && TS.foto && !imgs.has(k) ? pacote(k).then(() => TS.foto(window.PinturasDados376[k])) : imagem(k)).then((im) => { const z = zoom || 1, iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height, e = Math.max(W / iw, H / ih) * z; cv.getContext('2d').drawImage(im, (W - iw * e) / 2, (H - ih * e) / 2, iw * e, ih * e); if (im.close) im.close(); tx.needsUpdate = true; quadroNovo(); }).catch(() => {}); return m; });
   }
 
   /* ─────────────── materiais da moldura ─────────────── */

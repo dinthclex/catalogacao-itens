@@ -119,10 +119,13 @@
   const LISTA = L.map((x, i) => { const [t, r] = x.split('|'); return { n: i + 1, t, r, prop: DIM[i] }; });
   const packs = new Map(), imgs = new Map();
   /** promessa: a imagem da gravura n (1 a 100) já decodificada */
+  function pacote(n) {
+    const p = Math.ceil(n / 10);
+    if (!packs.has(p)) packs.set(p, new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'assets/artes-biblicas/dore-' + p + '.js'; s.onload = () => ok(); s.onerror = () => { packs.delete(p); no(new Error('gravura não encontrada')); }; document.head.appendChild(s); })); return packs.get(p);
+  }
   function imagem(n) {
-    if (imgs.has(n)) return imgs.get(n); const p = Math.ceil(n / 10);
-    if (!packs.has(p)) packs.set(p, new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'assets/artes-biblicas/dore-' + p + '.js'; s.onload = () => ok(); s.onerror = () => { packs.delete(p); no(new Error('gravura não encontrada')); }; document.head.appendChild(s); }));
-    const r = packs.get(p).then(() => { const im = new Image(); im.src = 'data:image/jpeg;base64,' + window.ArteBibDados376[n]; return im.decode().then(() => im); }); r.catch(() => imgs.delete(n)); imgs.set(n, r); return r;
+    if (imgs.has(n)) return imgs.get(n);
+    const r = pacote(n).then(() => { const im = new Image(); im.src = 'data:image/jpeg;base64,' + window.ArteBibDados376[n]; return im.decode().then(() => im); }); r.catch(() => imgs.delete(n)); imgs.set(n, r); return r;
   }
   /** gravuras do versículo gi (índice global da Bíblia) */
   let porGi = null;
@@ -136,7 +139,8 @@
     const base = () => { g.fillStyle = passe ? '#efe8d8' : '#e9dfc8'; g.fillRect(0, 0, W, ph); if (passe) { g.strokeStyle = '#b9ab8c'; g.lineWidth = 3; g.strokeRect(m * ph - 7, m * ph - 7, iw + 14, ih + 14); } g.fillStyle = '#4a3f30'; g.textAlign = 'center'; g.font = 'italic 25px Georgia, serif'; g.fillText(a.t, W / 2, ph - m * ph - 12, W - 40); g.font = '16px Georgia, serif'; g.fillText('Gustave Doré  ·  ' + a.r, W / 2, ph - m * ph + 14, W - 40); };
     base(); g.fillStyle = '#8b8170'; g.fillRect(m * ph, m * ph, iw, ih); const tx = new T.CanvasTexture(cv); if (T.SRGBColorSpace) tx.colorSpace = T.SRGBColorSpace; tx.anisotropy = 8;
     const mt = new T.MeshStandardMaterial({ map: tx, roughness: 0.8, metalness: 0 }); mt.userData.odCompartilhado = true; mt.userData.manterTextura = true; mt.name = 'gravura376'; mats.set(k, mt); mt.userData.prop376 = W / ph;
-    mt.userData.pronto376 = imagem(a.n).then((im) => { base(); g.drawImage(im, m * ph, m * ph, iw, ih); g.globalCompositeOperation = 'multiply'; g.fillStyle = '#f3e6cb'; g.fillRect(m * ph, m * ph, iw, ih); g.globalCompositeOperation = 'source-over'; tx.needsUpdate = true; const V = window.View3D; try { if (V && V._engine && V._engine.pedirQuadro) V._engine.pedirQuadro(); } catch (e) { /* ignora */ } }).catch(() => {});
+    const TS = window.TexturasSoltas379;   /* [379ª] só para desenhar aqui: aberta fora do depósito do navegador e fechada em seguida */
+    mt.userData.pronto376 = (TS && TS.foto && !imgs.has(a.n) ? pacote(a.n).then(() => TS.foto(window.ArteBibDados376[a.n])) : imagem(a.n)).then((im) => { base(); g.drawImage(im, m * ph, m * ph, iw, ih); if (im.close) im.close(); g.globalCompositeOperation = 'multiply'; g.fillStyle = '#f3e6cb'; g.fillRect(m * ph, m * ph, iw, ih); g.globalCompositeOperation = 'source-over'; tx.needsUpdate = true; const V = window.View3D; try { if (V && V._engine && V._engine.pedirQuadro) V._engine.pedirQuadro(); } catch (e) { /* ignora */ } }).catch(() => {});
     return mt;
   }
   function quadro(P, c, a) {

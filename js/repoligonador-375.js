@@ -63,6 +63,7 @@
 
   /* 100 %: as seis vistas do objeto numa textura (a mesma caixa da lista do LOD), no lugar das malhas */
   const CAIXAS = new WeakMap(), CXS = new WeakMap();
+  window.addEventListener('od:motor-fechado', (e) => CAIXAS.delete(e.detail.eng));   /* [379ª] */
   function tirarCaixa(eng, topos) { topos.forEach((t) => { const c = CXS.get(t); if (c) { if (c.parent) c.parent.remove(c); CXS.delete(t); } }); }
   function caixaUnica(eng, topos, O, op) {
     const L = L351(), T = eng.THREE; if (!L || !L.caixa || !L.triangulos || !L.blocos) return false; const o = op.obj || {}, ry = window.objAnguloToRotY ? objAnguloToRotY(o.angulo || 0) : -(o.angulo || 0), m = new T.Matrix4().makeRotationY(op.kind ? 0 : ry), b0 = new T.Box3(); topos.forEach((t) => b0.expandByObject(t)); if (b0.isEmpty()) return false; m.setPosition(op.kind ? (b0.min.x + b0.max.x) / 2 : (o.x || 0), b0.min.y, op.kind ? (b0.min.z + b0.max.z) / 2 : (o.y || 0));

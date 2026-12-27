@@ -13,6 +13,7 @@ const APP_SHELL = [
   './lib/codemirror/lib/codemirror.js',
   './lib/codemirror/lib/codemirror.css',
   './lib/codemirror/mode/javascript/javascript.js',
+  './js/remendo-380.js',   // [380ª, A8] atualizar só o que mudou numa janela
   './js/dbmonitor.js',   // [01/10/2026] NOVO -- monitor do IndexedDB
   './js/persistence-state.js',   // [217ª]
   './js/core/ResilientIndexedDBWatchdog.js', './js/core/ArchiveCodec.js', './js/db.js',
@@ -81,6 +82,7 @@ const APP_SHELL = [
   './js/objetos/profetas-375.js',   // [375ª L] Daniel, Ezequiel, Isaías, Jeremias, Zacarias, Amós, Jonas, Miqueias
   './js/objetos/genesis-exodo-375.js',   // [375ª L] arca de Noé, Babel, Éden, dez pragas, cruz, Sodoma, estela de versículo
   './js/objetos/ceia-375.js',   // [375ª L] mesa da Santa Ceia, triclínio, mesa baixa, ceia sem mesa
+  './js/objetos/conteiner-carga-380.js',   // [380ª] contêiner de carga ISO
   './js/objetos/od-grua-torre.js',   // [314ª] grua de torre (martelo, flat-top, luffing, automontante) com escada interna escalável
   './js/objetos/od-xadrez.js',   // [314ª] xadrez funcional: peças Staunton, regras da FIDE, partida contra pessoa ou computador
   './js/objetos/radio-estudo-3em1.js',   // [314ª] rádio de mesa AM/FM, micro system 3 em 1 (fita + CD), boombox e o modo estudo do rádio
@@ -279,6 +281,7 @@ const APP_SHELL = [
   './js/estrutura-telhado-361.js',   // [361ª lote E] madeiras do telhado, estrutura da cobertura, Telha, Telhado, orbs da cumeeira, tijolos como textura
   './js/telhas-362.js',   // [362ª D] telhas sólidas, onduladas que encaixam, telhado de fibrocimento
   './js/predios-362.js',   // [362ª D] prédios por país com dois lados e fachadas na biblioteca e nas paredes
+  './js/ar-condicionado-380.js',   // [380ª] ar-condicionado: versão simplificada de todos, aletas, fluxo de ar
   './js/ar-condicionado-362.js',   // 362ª lote E: ar-condicionado por dentro
   './js/interacoes-362.js',   // 362ª lote E: porta do rack no E e folha de papel
   './js/objetos/esqueleto-362.js',   // 362ª lote F: esqueleto de animais, aves e árvores; colisão
@@ -290,7 +293,9 @@ const APP_SHELL = [
   './js/agua-378.js',   // [378ª, lote 8] água e esgoto com volume
   './js/agua-378-tipos.js',   // [378ª, lote 8] objetos que têm água
   './js/objetos/bombas-378.js',   // [378ª, lote 8] bomba, boia e cisterna
+  './js/objetos/emergencia-379.js',   // [379ª] torre de treinamento, torre de rádio e heliponto
   './js/agua-378-cena.js',   // [378ª, lote 8] a água visível no 3D e no 2D
+  './js/agua-porque-380.js',   // [380ª, V8] por que não sai água
   './js/agua-378-janela.js',   // [378ª, lote 8] janela 💧 Água e esgoto
   './js/roteiro-projeto-378.js',   // [378ª, lote 8] janela 🧭 Itens do projeto
   './js/objetos/tanques-agua-375.js',   // [375ª F] tanques com água, ralo e esfregador; taça com escada e tubulação
@@ -343,8 +348,11 @@ const APP_SHELL = [
   './js/objetos/od-copa-clima.js', './js/objetos/tambor-frontal.js', './js/objetos/od-eletrodomesticos.js', './js/objetos/od-eletro-casa.js', './js/objetos/od-iluminacao.js', './js/objetos/od-infra-diversos.js', './js/objetos/od-reentrancias.js', './js/objetos/od-postes.js', './js/objetos/od-veiculos.js', './js/objetos/od-carro-sistema.js', './js/objetos/od-oficina.js', './js/objetos/od-elementos-cena.js', './js/objetos/od-cidade.js', './js/objetos/od-predio.js', './js/objetos/od-vias.js', './js/objetos/od-destruicao.js', './js/objetos/od-tracado.js', './js/objetos/od-ferrovia.js', './js/objetos/od-transito.js', './js/objetos/od-estradas.js', './js/objetos/od-esgoto-urbano.js', './js/objetos/od-servicos.js', './js/objetos/od-terreno.js', './js/objetos/od-garagem.js', './js/objetos/od-passagem-nivel.js', './js/objetos/od-cidade-ascii.js', './js/objetos/od-fisica.js', './js/objetos/od-transporte.js', './js/objetos/od-onibus.js', './js/objetos/od-instalacoes.js', './js/objetos/od-edificio-modular.js', './js/core/SpyGlassesDebug.js', './js/objetos/od-predial-equip.js', './js/objetos/od-identidade.js', './js/objetos/od-arranha-ceu.js', './js/objetos/od-predio-runtime.js', './js/objetos/od-humanoide.js', './js/objetos/od-departamentos.js', './js/objetos/od-operadora.js', './js/objetos/asfalto-hifi.js', './js/objetos/od-tuneladora.js', './js/objetos/od-construtora-viaria.js', './js/objetos/od-passageiro-taxi.js', './js/objetos/od-mundo-procedural.js', './js/objetos/od-predios-estilo.js', './js/objetos/od-jornalismo.js', './js/objetos/od-robos-programas.js', './js/objetos/od-marginais-viarias.js', './js/objetos/od-estacionamento.js', './js/objetos/od-residencial.js', './js/objetos/kit-rede-real.js', './js/objetos/od-lavanderia.js', './js/objetos/od-lan-house.js', './js/tracado-cabecalho.js', './js/objetos/od-estruturas.js', './js/core/SearchEngineInterpreter.js', './js/core/TelecomManager.js', './js/core/Foco3D.js', './js/core/ChunkCulling.js', './js/core/InteriorCulling.js', './js/objetos/od-telecom.js', './js/os-simulators/system-phone/phone-os.js', './js/os-simulators/system-phone/celular-corpo-376.js', './js/os-simulators/system-phone/celular-apps-376.js', './js/os-simulators/system-telephony/central-ui.js', './js/objetos/od-piano.js', './js/objetos/od-teatro.js', './js/objetos/od-paixao-cristo.js', './js/core/RelayComputerEngine.js', './js/objetos/od-computador-rele.js', './js/os-simulators/system-relay-pc/relay-pc-ui.js', './js/core/LibraryCatalog.js', './js/core/MuseumGuideAI.js', './js/objetos/od-museu.js', './js/objetos/od-biblioteca.js', './js/objetos/od-vidros.js', './js/objetos/od-civico.js', './js/objetos/od-torres-relogio.js', './js/objetos/od-escolas.js', './js/objetos/od-igrejas.js', './js/objetos/od-cemiterios.js', './js/objetos/od-arranha-ceu-compacto.js', './js/core/DebugSetores.js', './js/cotas-2d.js', './js/minimapa-3d.js', './js/voltar-celular.js', './js/objetos/od-pilar-projecoes.js', './js/objetos/od-viga-extras.js', './js/objetos/od-revestimento.js', './js/objetos/od-predio-configuravel.js', './js/objetos/od-perseguicao.js', './js/assador.js', './js/origem-objetos.js', './js/desempenho-setores.js', './js/residencia-chunks.js', './js/painel-quadro.js', './js/janelas-livres.js', './js/importar-arrastando.js', './js/doc-otimizacao.js', './js/lil-gui-compat.js', './js/outliner.js', './js/setores-debug.js', './js/debug-visao-corte.js', './js/debug-barra.js', './js/debug-visao-corte-2d.js', './js/reproducao-3d.js', './js/filme-construcao.js', './js/construcao-mapa-pronto.js', './js/demonstracoes.js', './js/cinema-tour.js', './js/cinema-diretor-timeline.js', './js/cinema-render-video.js', './js/animacao-filme.js', './js/trilho-editor.js', './js/objetos/od-campus-if.js', './js/objetos/od-usinas.js', './js/objetos/od-transmissao.js', './js/objetos/od-rede-eletrica.js', './js/objetos/od-transformador-poste.js', './js/objetos/od-setores.js', './js/objetos/od-megatorre.js', './js/objetos/od-usinas-interior.js', './js/gancho.js',       // [188ª] NOVO -- copa, eletrodomésticos e clima
   './js/objetos/torres-maquina-378.js',   // [378ª] máquina dos relógios de torre com trens de engrenagens de verdade
   './js/objetos/funcionar-378.js',   // [378ª] funcionamento de objetos que só tinham o modelo (jatos, som, visor, peças móveis)
+  './js/objetos/cancelas-380.js',   // [380ª] cancelas sem peça solta
   './js/objetos/funcoes-378.js',   // [378ª] fichas: extintor, hidrante, bomba, cancela, estabilizador, calculadora, máquinas de placas…
   './js/celula-unica-378.js',   // [378ª] célula única: cada célula do assado numa malha só, textura em camadas, luz no vértice e níveis por erro em pixels
+  './js/celulas-juntas-379.js',   // [379ª] as células de um mesmo material numa chamada de desenho só, em ordem de distância
+  './js/fundo-379.js',   // [379ª] o céu e o chão por último: só preenchem o que a cena deixou vazio
   './js/oclusao-software-378.js',   // [378ª] o que está atrás de parede, piso ou prédio não é desenhado (oclusão por software)
   './js/medidas-fundidas-378.js',   // [378ª] medidas (trena) do 3D numa malha só
   './js/animacoes-pagina-378.js',   // [378ª] animações de CSS sem fim param por cima do 3D desenhado por software
@@ -457,6 +465,7 @@ const APP_SHELL = [
   './js/teclas-destaque-375.js',   // [375ª B] teclas em destaque nos textos, títulos e dicas
   './js/fabrica-375.js',   // [375ª B] botões "↺ de fábrica" esmaecidos quando já se está na fábrica
   './js/janelas-esc-374.js',   // [374ª D] Esc fecha a janela temporária de cima; painéis persistentes (Ferramentas, Camadas…) ficam
+  './js/janela-firme-380.js',   // [380ª, O33] janelas não saltam ao começar o arraste
   './js/aparelho-374.js',   // [374ª D] PC × celular ao vivo (F12/emulação): controles do 3D, botões só de celular
   './js/central-estudos-374.js',   // [374ª D] 🔬 central dos modos estudo (Ajuda, menu ⇕, Ferramentas do 3D)
   './js/estudo-dependencias-374.js',   // [374ª D] quais scripts um modo estudo exportado precisa (núcleo medido + tipo + nomes usados)
@@ -484,9 +493,11 @@ const APP_SHELL = [
   './js/blindagem-378.js',   // [378ª] blindagens de estabilidade
   './js/qa-378.js',   // [378ª] 🩺 Diagnóstico & Testes (QA)
   './js/modos-378.js',   // [378ª] 🎛️ modos especiais: barra com todos os controles e a saída
+  './js/destravar-3d-380.js',   // [380ª] laço do 3D protegido e botão de destravar
   './js/segundo-plano.js',   // [349ª] sistemas em segundo plano: lista e desligar (1º script do index.html)
   './js/navegador-375.js',   // [375ª B] memória estimada fora do Chrome, relógio do HUD, programas 3D recusados pela placa
   './js/idb-liberar-1249.js',   // [v1249] conexões do IndexedDB fecham sozinhas ao excluir um banco
+  './js/caixa-preta-380.js',   // [380ª] caixa-preta dos travamentos
   './js/rastro-travamento-1249.js',   // [v1249] rastro de travamento + disjuntor de laços
   './js/perfil-tarefas-363.js',   // [363ª] gravador de passos: quem estava rodando na hora de cada travada (origens dos intervalos/quadros)
   './js/audio-compartilhado-354.js',   // [354ª] um AudioContext para o app inteiro (o 1º clique abria até 21 contextos de som — travada no Windows)
@@ -883,6 +894,7 @@ const APP_SHELL = [
   './js/lowpoly.js',   // [228ª] low poly
   './js/texturas/tijolo-laminado-tex.js',   // [227ª] textura tijolo laminado
   './js/photogrid.js',
+  './js/giro-mouse-380.js',   // [380ª, V18] giro pelo mouse sem salto no Esc
   './js/view3d.js', './js/building-baking.js',
   './js/view3d-rede.js',
   './js/interacao.js', './js/usar-aparelho-379.js',
@@ -1123,7 +1135,7 @@ self.addEventListener('fetch', (event) => {
     })),
   );
 });
-const CACHE_VERSION = 'catalogo-v1332';   // [378ª rodada, lote 9] (anterior: catalogo-v1328)
+const CACHE_VERSION = 'catalogo-v1336';   // [378ª rodada, lote 9] (anterior: catalogo-v1328)
 // (anterior) const CACHE_VERSION = 'catalogo-v1281';   // 374ª lote H: interações configuráveis por modelo e por objeto (painel de propriedades › 🎛️ Interações; janela em tela cheia com exemplos)
 // (anterior) const CACHE_VERSION = 'catalogo-v1280';   // 374ª lote G: objetos: bebedouros com água/copo/ligações/som, desvio de viga com rampas, portões (motor, basculante sobe, braço articulado, velocidade), controles pareados (portão, TV), mesas 25/26 (plugue, gancho, tomadas), casa de madeira
 // (anterior) const CACHE_VERSION = 'catalogo-v1279';   // 374ª lote F: Bíblia: desfoque suave, folha presa, fita que sai e volta, leitura rente; Texto plano/textura (padrão: textura); contorno da parede segue a forma

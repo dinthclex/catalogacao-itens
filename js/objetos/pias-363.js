@@ -220,7 +220,8 @@
     }
   }
   /** Liga as torneiras de g (partes móveis com chave 'torneira…') à água e anima. Chamada no `depois` do modelo (ou no fim do construtor). */
-  const PIAS = new Set();
+  const PIAS = new Set(), foraDaCena379 = (n) => { let p = n; while (p && p.parent) p = p.parent; return !p || !p.isScene; };
+  window.addEventListener('od:motor-fechado', () => PIAS.forEach((S) => { if (foraDaCena379(S.g)) PIAS.delete(S); }));   /* [379ª] as pias da cena que fechou */
   /** [378ª] o que a simulação (js/agua-378.js) diz desta torneira: f = fração de água na cuba, tem = chegou água, auto = acionada por sensor ou por alguém, plug = tampão no ralo */
   function sim(S) {
     const A = window.Agua378; if (!A || !A.ap || A.cfg().ativo === false) return null; const mv = S.alav.userData.odMovel, a = mv.obj && A.ap(mv.obj.id); if (!a) return null;

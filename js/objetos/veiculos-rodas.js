@@ -137,7 +137,7 @@
   function ofuscamento(view, eng, dt) {
     const cam = view && view._camera, map = view && view._map; if (!cam || !map || !eng) return;
     const ctrl = view._carroControlado; let forca = 0, ponto = null;
-    const objs = map.objects || [];
+    const objs = window.Desempenho && Desempenho.daClasse ? Desempenho.daClasse(map, 'com-farol' + (window.ODDirigir ? 1 : 0), (t) => !!TIPOS[t] || /^(carro|onibus|maquina-obra|motocicleta|trator|barco|canoa|navio|empilhadeira)$/.test(t) || !!(window.ODDirigir && ODDirigir.DIRIGIVEIS[t])) : (map.objects || []);   /* [379ª] só os veículos (era o mapa inteiro, a cada quadro) */
     for (let i = 0; i < objs.length; i++) {
       const o = objs[i]; if (!o || !o._farolAltoAceso || o === ctrl) continue;
       const a = o.angulo || 0, fx = Math.cos(a), fz = Math.sin(a), L = Math.max(+o.largura || 4, +o.profundidade || 1.8);
@@ -155,7 +155,7 @@
       if (vem) { tAviso = performance.now(); try { Utils.toast('🔆 Farol alto com carro na contramão: ele fica ofuscado — L muda para o baixo.', { type: 'warn', duration: 3200 }); } catch (e) { /* ignora */ } }
     }
     const box = view._container && (view._container.querySelector('.view3d-wrap') || view._container); if (!box) return;
-    if (!ofusc || !ofusc.isConnected) { ofusc = document.createElement('div'); ofusc.className = 'v3d-ofuscamento316'; ofusc.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:40;opacity:0;mix-blend-mode:screen;transition:opacity .12s'; box.appendChild(ofusc); }
+    if (!ofusc || !ofusc.isConnected) { ofusc = document.createElement('div'); ofusc.className = 'v3d-ofuscamento316'; ofusc.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:40;opacity:0;mix-blend-mode:screen;transition:opacity .12s;display:none'; box.appendChild(ofusc); }   /* [379ª] sem farol contra a câmera, fora da página: a mistura "screen" obrigava o navegador a compor a tela inteira do 3D à parte, em todos os quadros, mesmo com opacidade 0 (1 a 2 ms por quadro sem placa de vídeo) */
     let px = 50, py = 50;
     if (ponto && eng.camera3 && eng.THREE) { const p = new eng.THREE.Vector3(ponto.x, ponto.y, ponto.z).project(eng.camera3); px = cl((p.x + 1) * 50, -20, 120); py = cl((1 - p.y) * 50, -20, 120); }
     /* [374ª A] escrevia data-v e a opacidade a CADA quadro mesmo sem farol nenhum (0.000 → 0.000): cada escrita acordava os ~10 vigias de
@@ -164,7 +164,7 @@
     const atual = ofusc._v374 || 0, alvo = cl(forca * 1.15, 0, 0.95);
     let nv = atual + (alvo - atual) * Math.min(1, dt * 8); if (nv < 0.005 && alvo === 0) nv = 0;
     if (nv === atual && nv === 0) return;
-    ofusc._v374 = nv; const op = nv < 0.01 ? '0' : nv.toFixed(3); if (ofusc._op374 !== op) { ofusc._op374 = op; ofusc.style.opacity = op; }
+    ofusc._v374 = nv; const op = nv < 0.01 ? '0' : nv.toFixed(3); if (ofusc._op374 !== op) { ofusc._op374 = op; ofusc.style.opacity = op; const dp = op === '0' ? 'none' : ''; if (ofusc.style.display !== dp) ofusc.style.display = dp; }
     if (nv >= 0.01) ofusc.style.background = 'radial-gradient(circle at ' + px.toFixed(1) + '% ' + py.toFixed(1) + '%, rgba(255,255,245,1) 0%, rgba(255,250,225,.85) ' + (6 + nv * 10).toFixed(1) + '%, rgba(255,245,210,.35) ' + (18 + nv * 22).toFixed(1) + '%, rgba(255,240,200,0) ' + (45 + nv * 30).toFixed(1) + '%)';
   }
 

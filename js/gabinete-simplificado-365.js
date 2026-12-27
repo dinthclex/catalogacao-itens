@@ -239,6 +239,7 @@
     return { quadros, some, apara };
   }
   const POR_RENDER_M = new WeakMap();
+  const brilho367 = (sh) => { sh.vertexShader = 'attribute vec3 emi367;\nvarying vec3 vEmi367;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvEmi367 = emi367;'); sh.fragmentShader = 'varying vec3 vEmi367;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance = vEmi367;\n#include <emissivemap_fragment>'); }, chave367 = () => 'emi367';
   function gerarMedio(eng, def, obj, perfil, baseY) {
     const T = eng.THREE, R = eng.renderer; if (!T || !R || !window.LOD351 || !LOD351.montarFonte) return null;
     let C = POR_RENDER_M.get(R); if (!C) { C = new Map(); POR_RENDER_M.set(R, C); }
@@ -280,8 +281,8 @@
       const m2 = mat.clone(); m2.userData = Object.assign({}, mat.userData, { compartilhado: true }); if (VC) { m2.color.setRGB(1, 1, 1); m2.vertexColors = true; m2.needsUpdate = true; }
       if (EM) {   /* a cor de emissão de cada peça também vai nos vértices (a peça mantém o mesmo brilho próprio de antes) */
         geo.setAttribute('emi367', new T.BufferAttribute(EM, 3)); m2.emissive.setRGB(0, 0, 0);
-        m2.onBeforeCompile = (sh) => { sh.vertexShader = 'attribute vec3 emi367;\nvarying vec3 vEmi367;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvEmi367 = emi367;'); sh.fragmentShader = 'varying vec3 vEmi367;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance = vEmi367;\n#include <emissivemap_fragment>'); };
-        m2.customProgramCacheKey = () => 'emi367';
+        m2.onBeforeCompile = brilho367;   /* [379ª] função do módulo: criada aqui dentro, ela guardava junto o gabinete completo de onde este saiu (milhares de malhas por modelo, para sempre) */
+        m2.customProgramCacheKey = chave367;
       } malhas.push({ geo, mat: m2 }); leve += n / 3;
     });
     if (!malhas.length) return null;

@@ -87,6 +87,9 @@
     if (_mipsAlfa.has(img)) return _mipsAlfa.get(img);
     const W0 = img.width, H0 = img.height; if (!pot2(W0) || !pot2(H0) || W0 < 4 || H0 < 4) return null;
     const lim = Math.round((corte || 0.5) * 255), c0 = document.createElement('canvas'); c0.width = W0; c0.height = H0; c0.getContext('2d').drawImage(img, 0, 0);
+    /* [379ª] desenho miúdo e uniforme (tela, grade): ao longe a opacidade fica igual em toda a imagem, e aqui ela virava chapa cheia; quem cuida dela é a trama
+       do corte (recorteLonge, js/celula-unica-378.js) */
+    if (window.CelulaUnica378 && CelulaUnica378.uniforme && CelulaUnica378.uniforme(c0.getContext('2d').getImageData(0, 0, W0, H0).data, W0, H0, 4)) { _mipsAlfa.set(img, null); return null; }
     const frac = (dd) => { let n = 0; for (let i = 3; i < dd.length; i += 4) if (dd[i] > lim) n++; return n / (dd.length / 4); };
     const alvo = frac(c0.getContext('2d').getImageData(0, 0, W0, H0).data), mips = [c0]; let ant = c0, w = W0, h = H0;
     while (w > 1 || h > 1) {
@@ -97,6 +100,7 @@
       for (let y = 0; y < h2; y++) for (let x = 0; x < w2; x++) { const i = (y * w2 + x) * 4 + 3, x1 = Math.min(w - 1, x * 2), y1 = Math.min(h - 1, y * 2), x2 = Math.min(w - 1, x1 + 1), y2 = Math.min(h - 1, y1 + 1); const mx = Math.max(pa[(y1 * w + x1) * 4 + 3], pa[(y1 * w + x2) * 4 + 3], pa[(y2 * w + x1) * 4 + 3], pa[(y2 * w + x2) * 4 + 3]); dd[i] = Math.min(255, Math.max(dd[i] * f, mx * 0.75)); }
       g.putImageData(id, 0, 0); mips.push(cv); ant = cv; w = w2; h = h2;
     }
+    { const u = mips[mips.length - 1], g = u.getContext('2d'), id = g.getImageData(0, 0, 1, 1); id.data[3] = 255; g.putImageData(id, 0, 0); }   /* [379ª] o último nível, de um ponto só, cheio: é como o corte de longe sabe que estes níveis já vêm acertados */
     _mipsAlfa.set(img, mips); return mips;
   }
   const RELEVO_OK = /^(ma|tc)|^metro:|(madeira|tabua|t[áa]bua|concreto|tijol|pedra|telha|piso|reboco|grama|terra|asfalto|chapa|m[áa]rmore|granito|cer[âa]mica|azulejo|parede|muro|cal[çc]ada|couro|corti[çc]a|bloco|laje|cimento|areia|brita|palha|vime|ripa|deck|assoalho)/i;

@@ -183,7 +183,7 @@
     BarrierGate, placaPadrao, placaDoCarro, lacos, sobrepoe,
     _inst: new Map(),
     get(id) { let g = this._inst.get(id); if (!g) { g = new BarrierGate(id); this._inst.set(id, g); } return g; },
-    todas(map) { map = map || IT().mapaAtivo(); return (map && map.objects || []).filter((o) => o.tipo === 'cancela_auto').map((o) => this.get(o.id)); },
+    todas(map) { map = map || IT().mapaAtivo(); return (map ? (window.Desempenho && Desempenho.doTipo ? Desempenho.doTipo(map, 'cancela_auto') : (map.objects || [])) : []).filter((o) => o.tipo === 'cancela_auto').map((o) => this.get(o.id)); },
     passo() { this.todas().forEach((g) => { try { g.passo(); } catch (e) { console.warn('[Cancela]', e); } }); },
     quadro(view, eng) { if (!eng._gateRT) return; eng._gateRT.forEach((rt, id) => { if (!rt.grupo.parent) { if (rt.tex) rt.tex.dispose(); eng._gateRT.delete(id); return; } this.get(id).quadro(eng); }); },
   };

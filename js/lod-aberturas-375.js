@@ -116,6 +116,7 @@
     for (let i = varrer.i || 0; i < fs.length; i++) {
       const g = fs[i], u = g.userData; if (performance.now() > fim) { varrer.i = i; if (!varrer.t) varrer.t = setTimeout(() => { varrer.t = 0; try { varrer(); } catch (e) { /* ignora */ } }, 90); return; }   /* [378ª] ainda há o que simplificar: continua logo (era 4 ms a cada 0,7 s — num prédio com 80 computadores a troca durava 1 minuto, e cada troca refazia a célula assada) */
       if (!u || u.lod375 || u.lod351 || u.assadorRaiz || u.lod375v !== undefined) continue;
+      if (u.fusaoGrupo) { u.lod375v = 0; continue; }   /* [379ª] objetos fundidos (js/fusao-objetos.js): o grupo responde pelo 1º membro, e simplificar "o objeto" deixava só as maiores caixas do conjunto — dos 16 computadores de uma sala sobravam 1 ou 4 depois de a cena ser refeita */
       const pk = u.pick || (g.children[0] && g.children[0].userData && g.children[0].userData.pick), o = pk && pk.type === 'object' ? pk.ref : null; if (!o) continue;
       if (L.gabineteEmUso375 && L.gabineteEmUso375(o)) continue;   /* [375ª J] gabinete aberto ou em uso: precisa das peças de verdade */
       const v = L.nivelDe(o); u.lod375v = v; if (u.gs365 && !(L.explicito378 && L.explicito378(o))) continue;   /* [378ª] o gabinete já é leve (poucas centenas de triângulos, com a foto de cada face): só vira caixa se a pessoa pedir na lista */
@@ -130,7 +131,7 @@
   const minimo = (eng) => (window.CelulaUnica378 && CelulaUnica378.ativa(eng) ? 0.6 : 0.12);
   /** [378ª] este objeto ainda vai ser simplificado no lugar? (a célula única espera para fundi-lo já simplificado) */
   function falta(g) {
-    const L = L351(), u = g.userData; if (!L || !L.ativo() || !u || u.lod375 || u.lod351 || u.lod375v !== undefined) return false; const pk = u.pick || (g.children[0] && g.children[0].userData && g.children[0].userData.pick), o = pk && pk.type === 'object' ? pk.ref : null; if (!o || (L.gabineteEmUso375 && L.gabineteEmUso375(o)) || (u.gs365 && !(L.explicito378 && L.explicito378(o)))) return false;
+    const L = L351(), u = g.userData; if (!L || !L.ativo() || !u || u.lod375 || u.lod351 || u.fusaoGrupo || u.lod375v !== undefined) return false; const pk = u.pick || (g.children[0] && g.children[0].userData && g.children[0].userData.pick), o = pk && pk.type === 'object' ? pk.ref : null; if (!o || (L.gabineteEmUso375 && L.gabineteEmUso375(o)) || (u.gs365 && !(L.explicito378 && L.explicito378(o)))) return false;
     return L.nivelDe(o) >= minimo(window.View3D && View3D._engine) && !L.LEVES.has(o.id) && !L.DET.has(o.id);
   }
   function refazer() {

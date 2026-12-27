@@ -95,7 +95,7 @@
     document.head.appendChild(s);
   }
   let campos = [], ligado = false;
-  const ABERTAS = 'desemp375.abertas', lerAb = () => { try { return JSON.parse(localStorage.getItem(ABERTAS)) || ['res', 'lim']; } catch (e) { return ['res', 'lim']; } };
+  const ABERTAS = 'desemp375.abertas', lerAb = () => { try { const L = JSON.parse(localStorage.getItem(ABERTAS)) || ['des', 'res', 'lim']; if (!localStorage.getItem('desemp380.des')) { localStorage.setItem('desemp380.des', '1'); if (L.indexOf('des') < 0) L.push('des'); localStorage.setItem(ABERTAS, JSON.stringify(L)); } return L; } catch (e) { return ['des', 'res', 'lim']; } };
   function campo(k, tipo, rot, a, b) {
     const o = (tipo === 's' ? b : a) || {}; let el, ler;
     if (tipo === 'c') { el = document.createElement('label'); el.className = 'c375'; el.innerHTML = '<input type="checkbox" data-k="' + k + '"> <span>' + esc(rot) + '</span>'; const i = el.firstChild; ler = () => { const v = !!valor(k, o); if (i.checked !== v) i.checked = v; }; i.addEventListener('change', () => gravar(k, i.checked)); }
@@ -125,6 +125,8 @@
     jan = document.createElement('div'); jan.className = 'desemp354 desemp375';
     jan.innerHTML = '<div data-cab><b style="flex:1">⚡ Desempenho</b><button type="button" class="btn sm secondary" data-config title="Abrir as Configurações 3D na seção Desempenho 3D (esta janela mostra os mesmos dados)">⚙️</button><button type="button" data-x style="background:#dc2626;color:#fff;border:0;border-radius:5px;padding:2px 8px;cursor:pointer" title="Fechar">✕</button></div><div class="corpo375"></div>';
     const corpo = jan.querySelector('.corpo375');
+    /* [380ª O28] "Nessa janela, deve ter um botão para destravar o 3D. Ou seja, deve ter um controle global." — o estado ao vivo, o que está segurando o cenário e os botões (js/destravar-3d-380.js) */
+    if (window.Destravar380) { const d = secao('des', '🔓 Destravar o 3D'); corpo.appendChild(d); Destravar380.secao(d.lastChild); }
     const p = secao('pro', '🧩 Cartões prontos'); p.lastChild.innerHTML = '<div class="bts375" data-cartoes></div><div class="bts375"><button type="button" class="btn sm secondary" data-editar title="Abre as Configurações 3D na seção 🧩 Customizado">⚙️ Editar os cartões</button><button type="button" class="btn sm secondary" data-melhor title="Texturas, detalhe completo, resolução nítida e materiais completos, aplicado na hora (a cena é refeita)">✨ Melhor qualidade</button></div>'; corpo.appendChild(p);
     if (window.Leve353) { const l = secao('lev', '⚡ Modo leve', '<small data-leveest></small>'); l.lastChild.innerHTML = '<div class="bts375"><button type="button" class="btn sm" data-leve="ligar">⚡ Ligar</button><button type="button" class="btn sm secondary" data-leve="parar">⏹ Desligar</button><button type="button" class="btn sm secondary" data-leve="voltar">↩️ Voltar ao que era</button><button type="button" class="btn sm secondary" data-leve="medir">🎥 Medir</button></div>'; corpo.appendChild(l); }
     SEC.forEach(([id, t, L]) => {
@@ -138,7 +140,7 @@
     ['pointerdown', 'mousedown', 'keydown', 'wheel', 'dblclick'].forEach((t) => jan.addEventListener(t, (e) => e.stopPropagation()));
     if (window.JanelaArrastavel) try { JanelaArrastavel.ligar(jan, jan.querySelector('[data-cab]')); } catch (e) { /* ignora */ }
     const alternar = (h) => { const s = h.parentNode, f = s.classList.toggle('collapsed'); h.querySelector('i').textContent = f ? '▸' : '▾'; h.setAttribute('aria-expanded', !f); const L = lerAb().filter((x) => x !== s.dataset.sec); if (!f) L.push(s.dataset.sec); try { localStorage.setItem(ABERTAS, JSON.stringify(L)); } catch (e) { /* ignora */ } };
-    const config = async (sel) => { try { const V = V3(); if (!document.querySelector('.mapconfig-sheet')) await MC().open(V && V._map, { context: '3d' }); setTimeout(() => { const s = document.querySelector(sel); if (s && s.scrollIntoView) s.scrollIntoView({ block: 'start' }); }, 700); } catch (er) { /* ignora */ } };
+    const config = (sel) => { if (window.App369 && App369.abrirEm) return App369.abrirEm(sel); };   /* [380ª, A9] */
     jan.addEventListener('keydown', (e) => { const h = e.target.closest && e.target.closest('.v3d-proppanel-head'); if (h && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); alternar(h); } });
     jan.addEventListener('click', async (e) => {
       e.stopPropagation(); const h = e.target.closest('.v3d-proppanel-head'); if (h) { alternar(h); return; }

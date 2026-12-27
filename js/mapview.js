@@ -11192,6 +11192,9 @@ const MapView = {
    *  ainda resolve quando a gravação de fato acontece — só não é mais 1
    *  gravação por chamada. */
   _saveMap(origem, opc) {   // [184ª] opc.silencioso: gravação da simulação, sem acender o indicador de salvamento
+    /* [379ª] CAUSA de "Falha ao salvar o mapa: Cannot read properties of null": módulos que servem ao 2D e ao 3D (rodapé que vira objeto, luminárias, scripts…) pedem a
+       gravação por aqui mesmo com só o 3D aberto; o 2D não tem mapa, a gravação falhava e a mudança se perdia. Agora grava o mapa que está no 3D. */
+    if (!this._map) { const m3 = window.View3D && window.View3D._map; return m3 && window.DB && DB.saveMap ? DB.saveMap(m3, opc && opc.silencioso ? { silencioso: true } : undefined).catch((e) => { console.error('Falha ao salvar o mapa:', e); }) : Promise.resolve(null); }
     // [314ª] "Apoio na laje" ligado (Configurações 2D): a puxada para o topo da laje é gravada na elevação antes de salvar (campos coerentes)
     try { if (this._map && window.Mapping && Mapping.aplicarApoioLaje && !(Mapping.apoio3DAtivo && Mapping.apoio3DAtivo()) && Mapping.aplicarApoioLaje(this._map)) this._redrawDirty = true; }   /* [314ª] com o 3D aberto quem grava a puxada é o ApoioLaje3D */ catch (e) { /* ignora */ }
     // [01/10/2026] NOVO (38ª rodada) — ver _sync3DLive: toda gravação do mapa 2D também empurra o que mudou pro "Ver em 3D" aberto ao lado (Workspace).

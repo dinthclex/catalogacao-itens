@@ -381,6 +381,7 @@
   }
 
   // ─────────────────────────── [270ª] BANDEIRA MAXIM-AR MÓVEL + ALAVANCA DE COMANDO ───────────────────────────
+  window.addEventListener('od:motor-fechado', () => BAND.forEach((it) => { let p = it.g; while (p && p.parent) p = p.parent; if (!p || !p.isScene) BAND.delete(it); }));   /* [379ª] a folha continuava presa ao caixilho dela, e o teste "sem pai" nunca a soltava: toda bandeira de toda visita ficava na lista, percorrida a cada quadro */
   const BAND = new Set();   /* { g (folha da bandeira), bracos[], lev, el, chave, max, k } */
   /** Folha maxim-ar (articulada em cima, no y = yTopo) + 2 braços de articulação; devolve [folha, braço, braço]. */
   function bandeiraMaximAr(T, engine, M, el, chave, wB, hB, dB, mb, mi, br, yTopo, z0, wVao, maxGraus) {

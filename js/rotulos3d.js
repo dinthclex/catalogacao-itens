@@ -39,36 +39,36 @@
     linhas.forEach((t, i) => { const tw = g.measureText(t).width, x = e.alinh === 'left' || e.alinh === 'start' ? e.pad[1] + e.bw : (w - tw) / 2; g.fillText(t, x, y0 + i * lh); });
     if (st.tex) st.tex.needsUpdate = true;
   }
-  function limpar(eng, el) { const st = ESTADO.get(el); if (!st) return; try { if (st.sprite.parent) st.sprite.parent.remove(st.sprite); st.tex.dispose(); st.sprite.material.dispose(); } catch (e) { /* ignora */ } ESTADO.delete(el); el.classList.remove(OCULTO); }
+  function limpar(eng, el) { const st = ESTADO.get(el); if (!st) return; try { if (st.sprite.parent) st.sprite.parent.remove(st.sprite); st.tex.dispose(); st.sprite.material.dispose(); } catch (e) { /* ignora */ } ESTADO.delete(el); el.classList.remove(OCULTO); const p = el.__pos379; if (p) { p.l = p.x + 'px'; p.t = p.y + 'px'; el.style.left = p.l; el.style.top = p.t; } }
+  /* [379ª] a caixa era medida na página (getBoundingClientRect, innerText, className, style) para cada etiqueta, a cada quadro. O tamanho só muda com o texto ou o estilo:
+     é medido uma vez, e o lugar vem da conta que a Trena 3D guarda em __pos379. Estilo conferido 5 vezes por segundo. */
+  const EL = document.getElementsByClassName('v3d-trena3d-label');
   function atualizar(eng) {
     const T = eng.THREE, cam = eng.camera3, R = eng.renderer; if (!T || !cam || !R || !eng.scene) return;
-    const els = document.querySelectorAll(SEL), vivos = new Set();
-    if (!ligado() || !(window.View3D && View3D._engine === eng)) { ESTADO.forEach((st, el) => limpar(eng, el)); return; }
-    const rc = (eng.canvas && eng.canvas.getBoundingClientRect && eng.canvas.getBoundingClientRect().width > 0 ? eng.canvas : R.domElement).getBoundingClientRect(); if (!(rc.width > 0 && rc.height > 0)) return;   /* o canvas visível (no modo 'eye' o renderer desenha fora da tela) */
-    const dpr = Math.min(2, window.devicePixelRatio || 1), dist = Math.max((cam.near || 0.05) * 2, 0.12), tanF = Math.tan((cam.fov || 60) * Math.PI / 360), alturaV = 2 * dist * tanF;
-    cam.updateMatrixWorld();
-    els.forEach((el) => {
-      if (!el.isConnected || el.style.display === 'none' || el.style.visibility === 'hidden') return;
-      const r = el.getBoundingClientRect(); if (!(r.width > 0 && r.height > 0)) return;
-      if (r.right < rc.left || r.left > rc.right || r.bottom < rc.top || r.top > rc.bottom) return;
-      const op = parseFloat(el.style.opacity); if (op === 0) return;
+    if (!ligado() || !(window.View3D && View3D._engine === eng)) { ESTADO.forEach((st, el) => limpar(eng, el)); return; } if (!EL.length && !ESTADO.size) return;
+    const vivos = new Set(), ag = performance.now(); let rc = null, dpr = 1, dist = 0, tanF = 0, alturaV = 0;
+    for (let i = 0; i < EL.length; i++) {
+      const el = EL[i], pos = el.__pos379; if (el.style.display === 'none' || el.style.visibility === 'hidden' || el.style.opacity === '0') continue;
+      if (!rc) { rc = (eng.canvas && eng.canvas.getBoundingClientRect && eng.canvas.getBoundingClientRect().width > 0 ? eng.canvas : R.domElement).getBoundingClientRect(); if (!(rc.width > 0 && rc.height > 0)) return;   /* o canvas visível (no modo 'eye' o renderer desenha fora da tela) */
+        dpr = Math.min(2, window.devicePixelRatio || 1); dist = Math.max((cam.near || 0.05) * 2, 0.12); tanF = Math.tan((cam.fov || 60) * Math.PI / 360); alturaV = 2 * dist * tanF; cam.updateMatrixWorld(); }
+      let st = ESTADO.get(el); if (!st) st = { sig: null, tS: -1e9, tc: null, txt: null, w: 0, h: 0, ox: 0, oy: 0, sprite: null };
+      if (ag - st.tS > 200) { st.tS = ag; const sig = el.className.replace(OCULTO, '') + '|' + (el.getAttribute('style') || '').replace(/(left|top|transform)\s*:[^;]*;?/g, ''); if (st.sig !== sig) { st.estilo = estiloDe(el); st.sig = sig; st.txt = null; st.tc = null; } }
+      const tc = el.textContent; let r = null;
+      if (!pos || st.tc !== tc || !(st.w > 0)) { r = el.getBoundingClientRect(); if (!(r.width > 0 && r.height > 0)) continue; st.w = r.width; st.h = r.height; st.ox = r.left + r.width / 2 - (parseFloat(el.style.left) || 0); st.oy = r.top + r.height / 2 - (parseFloat(el.style.top) || 0); }
+      const cx = pos ? pos.x + st.ox : r.left + r.width / 2, cy = pos ? pos.y + st.oy : r.top + r.height / 2; if (cx + st.w / 2 < rc.left || cx - st.w / 2 > rc.right || cy + st.h / 2 < rc.top || cy - st.h / 2 > rc.bottom) { st.tc = tc; if (st.sprite) ESTADO.set(el, st); continue; }
       vivos.add(el);
-      let st = ESTADO.get(el);
-      const sig = el.className.replace(OCULTO, '') + '|' + (el.getAttribute('style') || '').replace(/(left|top|transform)\s*:[^;]*;?/g, '');
-      if (!st) { st = { sig: null }; const mat = new T.SpriteMaterial({ transparent: true, depthTest: false, depthWrite: false, sizeAttenuation: true, fog: false, toneMapped: false }); st.sprite = new T.Sprite(mat); st.sprite.renderOrder = 10000; st.sprite.frustumCulled = false; st.sprite.userData.semPick = true; st.sprite.name = 'rotulo289'; ESTADO.set(el, st); }
-      if (st.sig !== sig) { st.estilo = estiloDe(el); st.sig = sig; st.txt = null; }
-      el.classList.add(OCULTO);
-      const txt = el.innerText || el.textContent || '', chave = txt + '|' + Math.round(r.width) + 'x' + Math.round(r.height);
-      if (st.txt !== chave) { desenhar(st, r.width, r.height, dpr, txt); st.txt = chave; if (!st.tex) { st.tex = new T.CanvasTexture(st.cv); if (T.SRGBColorSpace) st.tex.colorSpace = T.SRGBColorSpace; st.tex.minFilter = T.LinearFilter; st.tex.generateMipmaps = false; st.sprite.material.map = st.tex; st.sprite.material.needsUpdate = true; } else { st.tex.image = st.cv; st.tex.needsUpdate = true; } }
+      if (!st.sprite) { const mat = new T.SpriteMaterial({ transparent: true, depthTest: false, depthWrite: false, sizeAttenuation: true, fog: false, toneMapped: false }); st.sprite = new T.Sprite(mat); st.sprite.renderOrder = 10000; st.sprite.frustumCulled = false; st.sprite.userData.semPick = true; st.sprite.name = 'rotulo289'; ESTADO.set(el, st); }
+      if (!el.classList.contains(OCULTO)) el.classList.add(OCULTO);
+      if (st.tc !== tc || st.txt === null) { st.tc = tc; const txt = el.innerText || tc || '', chave = txt + '|' + Math.round(st.w) + 'x' + Math.round(st.h);
+        if (st.txt !== chave) { desenhar(st, st.w, st.h, dpr, txt); st.txt = chave; if (!st.tex) { st.tex = new T.CanvasTexture(st.cv); if (T.SRGBColorSpace) st.tex.colorSpace = T.SRGBColorSpace; st.tex.minFilter = T.LinearFilter; st.tex.generateMipmaps = false; st.sprite.material.map = st.tex; st.sprite.material.needsUpdate = true; } else { st.tex.image = st.cv; st.tex.needsUpdate = true; } } }
       /* centro do rótulo → ponto na frente da câmera (a "dist" metros), tamanho em pixels convertido para metros nessa distância */
-      const nx = ((r.left + r.width / 2 - rc.left) / rc.width) * 2 - 1, ny = -(((r.top + r.height / 2 - rc.top) / rc.height) * 2 - 1);
-      const k = alturaV / rc.height, asp = rc.width / rc.height;
+      const nx = ((cx - rc.left) / rc.width) * 2 - 1, ny = -(((cy - rc.top) / rc.height) * 2 - 1), k = alturaV / rc.height, asp = rc.width / rc.height;
       st.sprite.position.set(nx * dist * tanF * asp, ny * dist * tanF, -dist).applyMatrix4(cam.matrixWorld);
-      st.sprite.scale.set(r.width * k, r.height * k, 1); st.sprite.quaternion.copy(cam.quaternion);
+      st.sprite.scale.set(st.w * k, st.h * k, 1); st.sprite.quaternion.copy(cam.quaternion);
       if (st.sprite.parent !== eng.scene) eng.scene.add(st.sprite);
       st.sprite.visible = true;
-    });
-    ESTADO.forEach((st, el) => { if (!vivos.has(el)) { if (!el.isConnected) limpar(eng, el); else st.sprite.visible = false; } });
+    }
+    ESTADO.forEach((st, el) => { if (!vivos.has(el)) { if (!el.isConnected) limpar(eng, el); else if (st.sprite.visible) st.sprite.visible = false; } });
   }
   const p0 = E.prototype._presentFrame0;
   E.prototype._presentFrame0 = function () { try { atualizar(this); } catch (e) { /* ignora */ } return p0.apply(this, arguments); };

@@ -93,13 +93,29 @@
   const CEL_M = 8, NA_HORA_M = 4;
   /** raio (m) dos móveis dentro do prédio: o mesmo raio de carga do resto do mapa (Infinity = o andar inteiro). */
   const raioMoveis = (eng) => { try { const r = window.SceneStreamer && SceneStreamer.raioCarga ? SceneStreamer.raioCarga(eng) : Infinity; return r > 0 ? r : Infinity; } catch (e) { return Infinity; } };
+  /**
+   * [379ª] o teclado de destino do hall nascia dentro da parede (3 cm do eixo de uma parede de 15 cm): não aparecia nem respondia. A torre nova já nasce certa; aqui,
+   * uma vez por mapa, o das torres que já existiam vai para a face da parede, de costas para ela.
+   */
+  const JA_TECL = new WeakSet();
+  function desenterrarTeclados(m) {
+    if (!m || JA_TECL.has(m) || !m.objects) return 0; JA_TECL.add(m); const T = m.objects.filter((o) => o.tipo === 'elevador-teclado' && o.edificioId && (o.modelo || 'parede') === 'parede'); if (!T.length) return 0; const P = new Map(); let n = 0;
+    (m.walls || []).forEach((w) => { if (!w.edificioId) return; const k = w.edificioId + '|' + ((w.edificio && w.edificio.andar) || 0); let l = P.get(k); if (!l) { l = []; P.set(k, l); } l.push(w); });
+    T.forEach((o) => {
+      const L = P.get(o.edificioId + '|' + ((o.edificio && o.edificio.andar) || 0)); if (!L) return; const a = +o.angulo || 0, fx = -Math.sin(a), fy = Math.cos(a); let falta = 0;
+      for (const w of L) { const dx = w.x2 - w.x1, dy = w.y2 - w.y1, c = Math.hypot(dx, dy); if (c < 0.05 || Math.abs(dx * fx + dy * fy) > 0.05 * c) continue; const t = ((o.x - w.x1) * dx + (o.y - w.y1) * dy) / (c * c); if (t < -0.01 || t > 1.01) continue; const meia = (+w.espessura || 0.15) / 2, s = (o.x - w.x1) * fx + (o.y - w.y1) * fy; if (s > -meia && s < meia + 0.012) falta = Math.max(falta, meia + 0.021 - s); }
+      if (falta > 0.005 && falta < 0.3) { o.x += fx * falta; o.y += fy * falta; n++; }
+    }); return n;
+  }
+  const MEXEM_379 = new Set(['cabine', 'camera', 'cftv', 'maquina', 'comando', 'limitador', 'catraca', 'carro', 'recepcao', 'botoeira']);   /* as mesmas que a fusão por andar nunca juntou (building-baking.js) */
+  const FICA_CFTV = 45000;
   const PREF = 'od.predio.stream';
   const prefStream = () => { try { return localStorage.getItem(PREF) !== '0'; } catch (e) { return true; } };
   const CullingPredial = {
     ativo: true, stream: prefStream(), orcamentoMs: 6,
     setStream(v) { this.stream = !!v; try { localStorage.setItem(PREF, v ? '1' : '0'); } catch (e) { /* ignora */ } },
     /** Chamado no início de cada setScene (antes dos objetos). */
-    reset(eng) { eng._cp = { adiados: new Map(), montados: new Map(), tFora: new Map(), nIdx: -1, idx: null, predios: null, ultimo: null, camInicial: null, sujo: true }; },
+    reset(eng, map) { try { desenterrarTeclados(map); } catch (e) { console.warn('[prédio] teclados', e); } if (eng._fundos379) { eng._fundos379.forEach((f) => { if (f.parent) f.parent.remove(f); f.children.forEach((m) => { m.geometry.dispose(); m.material.dispose(); }); }); eng._fundos379 = null; } eng._cp = { adiados: new Map(), montados: new Map(), tFora: new Map(), nIdx: -1, idx: null, predios: null, ultimo: null, camInicial: null, sujo: true }; },
     EXT_SEMPRE,
     /** [232ª] Peça EXTERNA (montada mesmo com a câmera fora)? */
     externa(P, e, kind) {
@@ -157,7 +173,13 @@
       else if (R.entrando) { s.set(0, 'tudo'); if (P.N > 0) s.set(1, 'estrutura'); }   /* o térreo e a laje que é o teto dele */
         /* [232ª] fora: nenhum andar (antes montava os andares perto da câmera para ver pela fachada) */
       const CE = window.CameraEngine, map = eng.mapData;
-      if (CE && CE._cams && CE._cams.size && map) CE._cams.forEach((c, id) => { if (performance.now() - c.pedido > 3000) return; const o = (map.objects || []).find((x) => x.id === id); if (o && o.edificioId === P.id && o.edificio && s.get(o.edificio.andar) !== 'tudo') s.set(o.edificio.andar, 'cftv'); });
+      if (CE && CE._cams && CE._cams.size && map) { P._camCftv = null; CE._cams.forEach((c, id) => {
+        /* [379ª] DEFEITO: perto de um monitor de segurança, virar um pouco a cabeça custava 150 ms por quadro. CAUSA: 3 s depois de o monitor sair da vista, o andar da câmera era desmontado
+           inteiro (na garagem do arranha-céu, 17 a 25 carros por andar, 55 ms cada um) e montado de novo quando ele voltava. Agora o que foi montado para a câmera fica por 45 s sem ser
+           visto (sem montar mais nada), e entra do mais perto dela ao mais longe, com folga entre as peças pesadas (_construir). */
+        const ha = performance.now() - c.pedido; if (ha > FICA_CFTV) return; const o = c._obj379 && c._obj379.id === id && c._mapa379 === map ? c._obj379 : (c._mapa379 = map, c._obj379 = (map.objects || []).find((x) => x.id === id)); if (!o || o.edificioId !== P.id || !o.edificio) return;
+        const k = o.edificio.andar, n = s.get(k); if (n === 'tudo') return; if (ha <= 3000) { s.set(k, 'cftv'); const M = P._camCftv || (P._camCftv = new Map()); let L = M.get(k); if (!L) M.set(k, L = []); L.push(MB().paraLocal(P.b, +o.x || 0, +o.y || 0)); } else if (n !== 'cftv') s.set(k, n === 'estrutura' ? 'estrutura-fica' : n || 'fica');
+      }); }
       return s;
     },
     /** Setscene: este objeto fica para depois? */
@@ -244,8 +266,8 @@
       const ordem = [...des.keys()].filter((k) => porAndar.has(k)).sort((a, b) => Math.abs(a - P._kc) - Math.abs(b - P._kc)), dtQ = cp.tQ ? Math.min(400, t0 - cp.tQ) : 16; cp.tQ = t0;
       const orc = Math.max(this.orcamentoMs, Math.min(40, dtQ * 0.3));
       const prioridade = (x, nivel) => {
-        const est = ehEstrutura(x.e, x.kind); if (nivel === 'estrutura' && !(est && (VIZINHO.has(x.e.edificio.papel)))) return LONGE * 2;
-        if (est) return nivel === 'estrutura' && x.e.edificio.papel !== 'laje' ? -10 : -1000; if (nivel === 'cftv') return 0; if (x._c == null) x._c = this.celula(P, x.e);
+        const est = ehEstrutura(x.e, x.kind), viz = nivel === 'estrutura' || nivel === 'estrutura-fica'; if (nivel === 'fica' || (viz && !(est && (VIZINHO.has(x.e.edificio.papel))))) return LONGE * 2;
+        if (est) return viz && x.e.edificio.papel !== 'laje' ? -10 : -1000; if (nivel === 'cftv') { const L = P._camCftv && P._camCftv.get(x.e.edificio.andar); if (!L) return 0; const l = MB().paraLocal(P.b, +x.e.x || 0, +x.e.y || 0); let d = 1e4; L.forEach((c) => { d = Math.min(d, Math.hypot(l.u - c.u, l.v - c.v)); }); return d; } if (x._c == null) x._c = this.celula(P, x.e);
         const l = MB().paraLocal(P.b, +x.e.x || 0, +x.e.y || 0), d = Math.hypot(l.u - loc.u, l.v - loc.v); return isFinite(raio) && this._distCel(x._c, loc) > raio ? LONGE + d : d;
       };
       /* [378ª] em duas voltas: primeiro a estrutura do andar da pessoa e as lajes dos vizinhos (a de cima é o teto daqui), depois os móveis e o resto. Antes o
@@ -254,10 +276,12 @@
         const lista = porAndar.get(k), nivel = des.get(k); if (!lista || performance.now() - t0 >= orc && n > 0) continue;
         if (andou && volta < 0 || lista._suja) { lista.forEach((x) => { x._p = prioridade(x, nivel); }); lista.sort((a, b) => b._p - a._p); lista._suja = false; }
         const pede = (ate) => lista.length && lista[lista.length - 1]._p < (ate || LONGE); if (pede()) P._pend.add(k);
+        if (nivel === 'cftv' && t0 < (P._tCftv || 0)) continue;   /* [379ª] a peça pesada anterior deste andar ainda está sendo compensada */
         while (pede(volta) && (n === 0 || performance.now() - t0 < orc)) {
           const o = lista.pop(); if (cp.adiadosIds && !cp.adiadosIds.has(o.e.id)) continue; if (cp.adiadosIds) cp.adiadosIds.delete(o.e.id); const M = eng.mapData, nTot = (M.objects || []).length + (M.walls || []).length + (M.portas || []).length + (M.janelas || []).length; if (cp.vivosN !== nTot || !cp.vivos) { cp.vivos = new Set([].concat(M.objects || [], M.walls || [], M.portas || [], M.janelas || [])); cp.vivosN = nTot; } if (!cp.vivos.has(o.e) || (o.kind === 'obj' && o.e.visibility === false)) continue;   /* [214ª] Set em vez de includes (O(1)); fora do mapa ou oculto: não monta */
-          try { this._montarEnt(eng, o.e, o.kind); } catch (e) { console.warn('[Prédio] montar ' + (o.e.tipo || o.kind), e); }
+          const tp = performance.now(); try { this._montarEnt(eng, o.e, o.kind); } catch (e) { console.warn('[Prédio] montar ' + (o.e.tipo || o.kind), e); }
           this._vivo(cp, P.id, k, o.e, o.kind); n++;
+          if (nivel === 'cftv') { const c = performance.now() - tp; if (c > 8) { P._tCftv = performance.now() + Math.min(600, c * 5); break; } }
         }
         if (!lista.length) porAndar.delete(k);
         if (!pede() && P._pend.has(k)) { P._pend.delete(k); this._andarPronto = true; this._cabosPendentes = true; }   /* tudo o que foi pedido deste andar está montado: os patch cords dele entram de uma vez */
@@ -277,7 +301,7 @@
       const cp = eng._cp, vv = cp.montados && cp.montados.get(P.id); if (!vv || agora - (P._tAliv || 0) < 250) return; P._tAliv = agora;
       const loc = P._R.loc, raio = raioMoveis(eng), lim = raio + 6, tf = cp.tFora;
       [...vv.keys()].forEach((k) => {
-        const nivel = des.get(k); if (!nivel || nivel === 'cftv') return; const lista = vv.get(k), ch = P.id + ':' + k + ':m';
+        const nivel = des.get(k); if (!nivel || nivel === 'cftv' || nivel === 'fica' || nivel === 'estrutura-fica') return; const lista = vv.get(k), ch = P.id + ':' + k + ':m';
         if (nivel === 'estrutura') {
           const movel = (x) => !(ehEstrutura(x.e, x.kind) && VIZINHO.has(x.e.edificio.papel)); if (lista._n === lista.length && lista._semMovel) return; if (!lista.some(movel)) { lista._n = lista.length; lista._semMovel = true; return; } lista._semMovel = false;
           const t = tf.get(ch); if (t == null) { tf.set(ch, agora); return; } if (agora - t > 1000) { tf.delete(ch); this._desmontarAndar(eng, P, k, movel); }
@@ -297,10 +321,24 @@
       for (let i = 0; i < ch.length; i++) {
         const n = ch[i]; let ref = n.userData && n.userData._cpRef; if (ref === undefined) { ref = refDe(n) || null; n.userData._cpRef = ref; }
         if (!ref || !ref.edificioId || !ref.edificio) continue;
-        idx.push({ n, ref, id: ref.edificioId, k: ref.edificio.andar, papel: ref.edificio.papel, fora: this._deFora(eng, ref), entrada: !!ref.parentWallId && this.ehEntrada(cp.predios && cp.predios.find((p) => p.id === ref.edificioId), ref), casca: CASCA.has(ref.edificio.papel), viz: VIZINHO.has(ref.edificio.papel), peq: n.userData._cpPeq != null ? n.userData._cpPeq : (n.userData._cpPeq = pequeno(ref) || raioPequeno(n)), cull: cull.has(n) });
+        idx.push({ n, ref, id: ref.edificioId, k: ref.edificio.andar, papel: ref.edificio.papel, fora: this._deFora(eng, ref), entrada: !!ref.parentWallId && this.ehEntrada(cp.predios && cp.predios.find((p) => p.id === ref.edificioId), ref), casca: CASCA.has(ref.edificio.papel), viz: VIZINHO.has(ref.edificio.papel), peq: n.userData._cpPeq != null ? n.userData._cpPeq : (n.userData._cpPeq = pequeno(ref) || raioPequeno(n)), cull: cull.has(n), cv: this.visao(eng, this.chaveCelula(ref)) });
       }
       cp.idx = idx; cp.nIdx = ch.length; cp.sujo = false; return idx;
     },
+    /** [379ª] "Sobre essas coisas que você está identificando nos testes, já use para aplicar correções no renderizador." DEFEITO: com a célula única (js/celula-unica-378.js) ligada, o prédio
+     *  de peças continuava com a fusão antiga, por andar: material pesado, todos os detalhes e nada escondido atrás de parede. No saguão do arranha-céu de exemplo eram 97 desenhos e 98 mil
+     *  triângulos por quadro (63 ms); nas células, 22 e 10 mil (30 ms). As peças do prédio agora também vão para as células, e cada célula é de um andar (a estrutura vista de fora: de 4 em 4)
+     *  e de uma classe só, a mesma que decide o corte por andar. Assim a célula inteira aparece ou some junto. O que se mexe (cabine, câmera, máquina, catraca, robô) fica fora. */
+    naCelula(ref) { return !!(ref && ref.edificio && !MEXEM_379.has(ref.edificio.papel) && !/^(cftv|camera|limitador|maquina-tracao|monitor_cftv|catraca|porta-automatica|cancela)/.test(String(ref.tipo || ''))); },
+    /** prédio, andar e classe da peça, para a chave da célula ('' = não é peça de prédio) */
+    chaveCelula(ref) {
+      const eng = window.View3D && View3D._engine, cp = eng && eng._cp; if (!cp || !ref || !ref.edificioId || !ref.edificio) return ''; const P = this._predios(eng).find((p) => p.id === ref.edificioId); if (!P) return '';
+      const pp = ref.edificio.papel, k = ref.edificio.andar || 0, fora = this.foraDoContorno(P, ref), casca = CASCA.has(pp), est = ESTRUTURA_304.has(pp), c = (fora ? 'f' : '') + (!!ref.parentWallId && this.ehEntrada(P, ref) ? 'e' : '') + (casca ? 'c' : '') + (VIZINHO.has(pp) ? 'v' : '') + (pp === 'rampa' ? 'r' : '') + (est ? 's' : '') || 'i';
+      return ref.edificioId + '~' + (casca || est ? 'b' + Math.floor(k / 4) : k) + '~' + c;
+    },
+    /** o mesmo registro para a célula e para as peças dela: q = último quadro em que alguma peça da classe devia aparecer */
+    visao(eng, ch) { const cp = eng && eng._cp; if (!cp || !ch) return null; const M = cp.celVis || (cp.celVis = new Map()); let v = M.get(ch); if (!v) M.set(ch, v = { q: cp.qv || 0, cp }); return v; },
+    vendo(v) { return !v || !this.ativo || v.q === (v.cp.qv || 0); },
     _deFora(eng, ref) { const P = eng._cp.predios && eng._cp.predios.find((p) => p.id === ref.edificioId); return !!P && this.foraDoContorno(P, ref); },
     _mostrar(eng, e, deve) {
       const n = e.n; if (e.ref.visibility === false) return;
@@ -309,6 +347,20 @@
       if (n.userData && n.userData._inst) { if (deve === !n.userData._cpOculto) return; n.visible = deve; n.userData._cpOculto = !deve; eng._syncInstanceVisibility(n); return; }
       if (!deve) { if (n.visible) { n.visible = false; n.userData._cpOculto = true; } else if (!n.userData._cpOculto) n.userData._cpOculto = true; }
       else if (n.userData._cpOculto) { n.visible = true; n.userData._cpOculto = false; }
+    },
+    /** [379ª] DEFEITO: pelo poço do elevador e pelos vãos (escada, shaft) aparecia a grama do terreno ou a cor do céu, também na vista Planta. CAUSA: os andares que não estão montados não têm
+     *  laje, e o chão do mapa passa por dentro do poço, no nível do térreo. Dois planos escuros do tamanho do prédio fecham isso: um logo abaixo da laje mais baixa que está montada (visto só
+     *  de cima, pelos vãos dela) e outro no lugar da primeira laje que falta em cima (visto só de baixo). */
+    _fundo(eng, P, R, des) {
+      const T = eng.THREE; let f = P._fundo379; if (f && f.parent !== eng.scene) f = P._fundo379 = null;
+      const ks = R.dentro && this.stream && eng.mode !== 'wireframe' ? [...des.keys()].filter((k) => k >= -P.S && k <= P.N && des.get(k) !== 'cftv' && des.get(k) !== 'fica') : []; if (!ks.length) { if (f) f.visible = false; return; }
+      if (!f) {
+        f = P._fundo379 = new T.Group(); f.name = 'predio:fundo379'; f.userData.semPick = true; const g = new T.PlaneGeometry(P.L - 0.3, P.D - 0.3);
+        const pl = (cor, rx) => { const m = new T.Mesh(g, new T.MeshBasicMaterial({ color: cor, fog: false })); m.rotation.x = rx; m.renderOrder = 4; m.raycast = () => { /* não é clicável */ }; Object.assign(m.userData, { semPick: true, semShader293: true, semOrcamento: true }); f.add(m); return m; };
+        f.userData.baixo = pl(0x15171b, -Math.PI / 2); f.userData.cima = pl(0x24272c, Math.PI / 2); f.position.set(P.b.cx, 0, P.b.cy); f.rotation.y = -P.b.ang; eng.scene.add(f); (eng._fundos379 || (eng._fundos379 = [])).push(f);
+      }
+      const a = Math.min(...ks), c = Math.max(...ks), y = a > 0 || a < 0 ? a * P.H - 0.03 : 0.05; f.visible = true; f.userData.baixo.position.y = y;   /* no térreo, dentro da espessura da laje: acima do terreno, abaixo do piso */
+      const u = f.userData.cima; u.visible = !R.planta && c < P.N; if (u.visible) u.position.y = (c + 1) * P.H + 0.02;
     },
     /** Por quadro (Engine3D.render). */
     aplicar(eng, camera) {
@@ -320,7 +372,7 @@
       const agora = performance.now();
       predios.forEach((P) => {
         const R = this._rel(P, camera, eye); P._kc = R.k; P._R = R; const des = this._desejados(eng, P, R);
-        if (this.stream) montou += this._construir(eng, P, des);
+        if (this.stream) montou += this._construir(eng, P, des); this._fundo(eng, P, R, des);
         /* [232ª] andares que deixaram de ser necessários (saiu do prédio / mudou de andar) saem da cena após 1 s (histerese) */
         const vv = this.stream && cp.montados && cp.montados.get(P.id);
         if (vv) vv.forEach((lista, k) => { const ch = P.id + ':' + k; if (des.has(k)) { cp.tFora.delete(ch); return; } const t = cp.tFora.get(ch); if (t == null) { cp.tFora.set(ch, agora); return; } if (agora - t > 1000) { cp.tFora.delete(ch); this._desmontarAndar(eng, P, k); } });
@@ -328,7 +380,7 @@
       });
       if (this._mudou) { this._mudou = false; try { eng._setupCullMeshes(); if (eng._setupWallOcclusionMeshes) eng._setupWallOcclusionMeshes(); } catch (e) { /* ignora */ } }
       void montou;
-      const idx = this._indexar(eng), porId = new Map(predios.map((P) => [P.id, P])), H = predios[0].H;
+      const idx = this._indexar(eng), porId = new Map(predios.map((P) => [P.id, P])), H = predios[0].H, qv = cp.qv = (cp.qv || 0) + 1;   /* [379ª] qv: o quadro, para as células do prédio */
       for (let i = 0; i < idx.length; i++) {
         const e = idx[i], P = porId.get(e.id); if (!P) continue; const R = P._R; let deve;
         if (e.papel === 'cabine') { const y = (+e.ref.elevacao || 0); deve = R.dentro ? Math.abs(y / H - R.k) <= 2 : (y >= -0.5 && R.dist < 35); }
@@ -339,6 +391,7 @@
         else deve = e.k >= 0 && (e.casca || (R.dist < 20 && Math.abs(e.k - cl(R.k, 0, P.N)) <= 1) || (e.papel === 'rampa' && R.dist < 45) || (R.telhado && e.k === P.N));
         if (e.k < 0 && !R.dentro && R.pes >= -0.5) deve = e.papel === 'rampa' && R.dist < 45;
         if (!deve && !R.dentro && R.pes >= -0.5 && e.k >= 0 && !P.casca && ESTRUTURA_304.has(e.papel)) { const dm = distManda304(); if (dm > 0 && R.dist <= dm) deve = true; }   /* [304ª] */
+        if (deve && e.cv) e.cv.q = qv;
         if (deve && e.peq && Math.hypot(e.ref.x - camera.x, e.ref.y - camera.z) > 16) deve = false;
         e.externo378 = e.fora || e.entrada || (R.telhado && e.k === P.N); this._mostrar(eng, e, deve);
       }
@@ -381,10 +434,10 @@
     /** Antes de renderizar a câmera de CFTV `id`: mostra o andar dela (devolve a lista para desfazer). */
     antesRT(eng, id) {
       const map = eng && eng.mapData, o = map && (map.objects || []).find((x) => x.id === id); if (!o || !o.edificioId || !o.edificio || !eng._cp || !eng._cp.idx) return null;
-      const lista = []; eng._cp.idx.forEach((e) => { if (e.id === o.edificioId && Math.abs(e.k - o.edificio.andar) <= 0 && e.n.userData._cpOculto && !e.n.userData._inst) { e.n.visible = true; lista.push(e.n); } });
+      const lista = [], cp = eng._cp, cv = lista.cv = []; cp.idx.forEach((e) => { if (e.id === o.edificioId && Math.abs(e.k - o.edificio.andar) <= 0) { if (e.cv && e.cv.q !== cp.qv) { cv.push(e.cv, e.cv.q); e.cv.q = cp.qv; } if (e.n.userData._cpOculto && !e.n.userData._inst) { e.n.visible = true; lista.push(e.n); } } });
       return lista;
     },
-    depoisRT(lista) { if (lista) lista.forEach((n) => { n.visible = false; }); },
+    depoisRT(lista) { if (!lista) return; lista.forEach((n) => { n.visible = false; }); const c = lista.cv || []; for (let i = 0; i < c.length; i += 2) c[i].q = c[i + 1]; },
     /** Remove só as malhas de uma entidade (Apagar no 3D sem reconstruir a cena). */
     removerMalhas(eng, ref) {
       if (!eng || !eng._group || !ref) return 0; const id = ref.id, de = (n) => n && n.userData && n.userData.pick && n.userData.pick.ref && n.userData.pick.ref.id === id;
@@ -398,6 +451,7 @@
         });
       });
       eng._pickMeshes = (eng._pickMeshes || []).filter((m) => !de(m)); eng.pickables = (eng.pickables || []).filter((p) => !(p && p.ref && p.ref.id === id));
+      if (eng._dynamicLights) eng._dynamicLights = eng._dynamicLights.filter((L) => { const fora = L.userData && L.userData.ownerObjId === id; if (fora && L.parent) L.parent.remove(L); return !fora; });   /* [379ª] a lâmpada continuava iluminando o teto depois de a luminária ser apagada */
       if (eng._cp) eng._cp.sujo = true; try { eng._setupCullMeshes(); } catch (e) { /* ignora */ }
       return topo.length;
     },
@@ -521,7 +575,7 @@
   function quadroRecepcao(dt, view, eng) {
     _tRec += dt; if (_tRec < 0.5 || !view || !view._map || !view._camera) return; _tRec = 0;
     const cam = view._camera, eye = view.EYE_HEIGHT || 1.65, H = altPiso(view._map);
-    (view._map.objects || []).forEach((o) => {
+    (window.Desempenho && Desempenho.doTipo ? Desempenho.doTipo(view._map, 'robo-recepcionista') : (view._map.objects || [])).forEach((o) => {
       if (o.tipo !== 'robo-recepcionista' || !o.recepcao || o.recepcao.ativa === false) return; const y = (o.piso || 0) * H + (+o.elevacao || 0);
       const d = Math.hypot(cam.x - o.x, cam.z - o.y); if (d > (o.recepcao.raio || 3.5) || Math.abs(cam.y - eye - y) > 1.2) { if (d > 8) o.recepcao._perto = false; return; }
       if (!o.recepcao._perto || performance.now() - (o.recepcao.ultima || 0) > 25000) { o.recepcao._perto = true; proximaFrase(o, eng); }
@@ -539,6 +593,7 @@
       try { this._engine.spawnDemolishEffect(pos, { x: half.x * 2, y: half.y * 2, z: half.z * 2 }, cor); } catch (e) { /* ignora */ }
       if (hit.type === 'object') Mapping.removeObject(this._map, ref.id); else if (hit.type === 'wall') Mapping.removeWall(this._map, ref.id); else if (hit.type === 'porta') Mapping.removeDoor(this._map, ref.id); else Mapping.removeWindow(this._map, ref.id);
       CullingPredial.removerMalhas(this._engine, ref);
+      if (window.Eletrica && Eletrica.agendar3D) Eletrica.agendar3D();   /* [379ª] a luz da luminária apagada (a placa acesa e o halo) continuava no teto por alguns segundos, até a conta da elétrica ser refeita */
       if (MB() && MB().limparEletrica) MB().limparEletrica(this._map);
       Mapping.recalcBounds(this._map); DB.saveMap(this._map); if (MB()) MB().agendar(this._map);
       Utils.toast('Removido 🗑️ — ' + (ref.nome || ref.tipo || 'peça'), { type: 'ok', duration: 1400 });

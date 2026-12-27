@@ -101,6 +101,20 @@
     caixa.style.outline = '3px solid #facc15'; caixa.style.outlineOffset = '2px';
     setTimeout(() => { caixa.style.outline = o0; caixa.style.outlineOffset = f0; }, 2200);
   }
+  /* [380ª, A9] Pedido (verbatim): "Cliquei e as 'configurações 3D' abriram. Porém, quando cliquei novamente no botão, não funcionou mais. O botão deve permanecer funcional, enquanto a
+     notificação está aparecendo e quando ela fica no histórico do sininho." CAUSA: ao fechar, a janela das Configurações continua guardada na página, escondida. O botão "Ver quais são"
+     e outros três perguntavam só se ela existia, e por isso não a abriam de novo. E, com ela aberta, a rolagem até a parte pedida parava no meio (as alturas mudam no caminho). */
+  const folhaVista = () => { const s = document.querySelector('.mapconfig-sheet'); return s && s.getClientRects().length && s.getBoundingClientRect().width > 50 && getComputedStyle(s).visibility !== 'hidden' ? s : null; };
+  /** abre as Configurações 3D, se não estiverem à vista, e chega até o elemento do seletor (com destaque) */
+  async function abrirEm(sel, semDestaque) {
+    if (!folhaVista()) await abrirJanela('3d'); let e = null; for (let i = 0; i < 40; i++) { e = sel && document.querySelector(sel); if (e || !sel) break; await espera(150); } if (!e) return false;
+    for (let d = e.closest('details'); d; d = d.parentElement && d.parentElement.closest('details')) d.open = true; const c = e.closest('.mapconfig-section, .settings-section, section, label') || e;
+    const rolar = () => { try { if (window.Blindagem378) Blindagem378.rolarAte(c); else c.scrollIntoView({ block: 'start' }); } catch (er) { c.scrollIntoView(); } }; rolar();
+    /* na primeira abertura a janela ainda recebe partes por uns segundos, e a que foi pedida desce: confere e volta a ela, a não ser que a pessoa já tenha rolado */
+    let mexeu = false; const f = folhaVista(), mx = () => { mexeu = true; }; if (f) ['wheel', 'pointerdown', 'touchstart'].forEach((t) => f.addEventListener(t, mx, { once: true, passive: true, capture: true })); addEventListener('keydown', mx, { once: true, capture: true });
+    [350, 900, 1700, 2800, 4200].forEach((t) => setTimeout(() => { if (mexeu || !c.isConnected || !folhaVista()) return; const r = c.getBoundingClientRect(); if (r.top < 30 || r.top > innerHeight - 90) rolar(); }, t));
+    if (!semDestaque) { c.style.outline = '3px solid #facc15'; c.style.outlineOffset = '2px'; setTimeout(() => { c.style.outline = ''; c.style.outlineOffset = ''; }, 2200); } return true;
+  }
   /* ═════════ botão nas notificações ═════════ */
   function decorar(en, msg) {
     if (!en || !en.el || en.el.__ir369) return; en.el.__ir369 = true;
@@ -178,5 +192,5 @@
   setInterval(() => { try { if (document.getElementById('settings-fullscreen-overlay')) decorarConfig(); } catch (e) { /* ignora */ } }, 700);
   (async function lerDoBanco() { for (let i = 0; i < 40 && !window.DB; i++) await espera(250); try { const v = window.DB && await DB.getSetting(LS_IMP, null); if (v === 'abrir' || v === 'nao') localStorage.setItem(LS_IMP, v); } catch (e) { /* ignora */ } })();
 
-  window.App369 = { lerCaminho, ir, toastBotoes, abrirMapa, lerImp };
+  window.App369 = { lerCaminho, ir, abrirEm, folhaVista, toastBotoes, abrirMapa, lerImp };
 })();

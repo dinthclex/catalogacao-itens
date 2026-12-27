@@ -22,6 +22,7 @@
   const CFG = { max: 3, intervalo: 20, permanencia: [35, 80], alcance: 300, hiberna: 450 };
   const MODELOS = ['hatch', 'popular', 'sedan', 'suv', 'picape', 'esportivo'], CORES = [0xe5e7eb, 0x111827, 0x9ca3af, 0x7f1d1d, 0x1e3a8a, 0xd1d5db, 0x14532d, 0xb45309];
   const RT = new Map();   /* id do prédio → { R, carros, prox, ocup:Set, n } */
+  window.addEventListener('od:motor-fechado', (e) => { if (e.detail.eng._estudio3d) return; RT.forEach((G) => G.carros.forEach((c) => { try { liberarCarro(c); } catch (x) { /* ignora */ } })); RT.clear(); });   /* [379ª] os carros da cena que fechou */
   let _seq = 0;
   const rnd = () => Math.random();
 
@@ -74,6 +75,29 @@
   }
 
   // ─────────────────────────── carro visitante ───────────────────────────
+  /* [379ª] "Dedique-se as otimizações e correções do projeto": cada visitante que chegava era construído do zero (pintura, faróis, rodas, bancos…:
+     100 a 300 ms de uma vez, um tranco a cada poucos segundos na cidade). Agora cada modelo/cor é construído uma vez (molde) e os seguintes são
+     cópias que usam a mesma geometria; com 8 moldes prontos, os próximos visitantes saem deles. Molde novo só com a câmera parada. */
+  const MOLDES = new Map(), MAX_MOLDES = 8;
+  const andando = (eng) => !!(eng && eng._mv378 && performance.now() - eng._mv378.t < 400);
+  function moldesDe(eng) { MOLDES.forEach((M, k) => { if (M.eng !== eng) { M.car.g.traverse((x) => { if (x.geometry) x.geometry.dispose(); if (x.material && x.material.userData && x.material.userData.odCarro) x.material.dispose(); }); MOLDES.delete(k); } }); return [...MOLDES.values()]; }
+  function copiar(T, x, rodas) {
+    const n = x.isMesh ? new T.Mesh(x.geometry, x.material) : x.isPoints ? new T.Points(x.geometry, x.material) : x.isLine ? new T[x.isLineSegments ? 'LineSegments' : 'Line'](x.geometry, x.material) : x.isLight || x.isSprite ? x.clone(false) : new T.Group();
+    n.name = x.name; n.visible = x.visible; n.renderOrder = x.renderOrder; n.castShadow = false; n.receiveShadow = x.receiveShadow; n.position.copy(x.position); n.quaternion.copy(x.quaternion); n.scale.copy(x.scale); n.userData = Object.assign({}, x.userData);
+    n.userData.semAssar = true;   /* anda pelo mapa: fora da malha única do prédio (era posto nela, saía e a célula era refeita) */
+    if (n.isMesh) n.raycast = () => {}; if (n.userData.parte === 'roda') rodas.push(n);
+    x.children.forEach((f) => n.add(copiar(T, f, rodas))); return n;
+  }
+  /** Um visitante pronto para entrar na cena, ou null (nenhum molde ainda e a câmera andando: tenta de novo daqui a pouco). */
+  function visitante(R) {
+    const eng = R.engine, prontos = moldesDe(eng); let M = null;
+    if (prontos.length < MAX_MOLDES && !(andando(eng))) {
+      for (let k = 0; k < 6 && !M; k++) { const mod = MODELOS[Math.floor(rnd() * MODELOS.length)], cor = CORES[Math.floor(rnd() * CORES.length)], ch = mod + '|' + cor; if (MOLDES.has(ch)) continue; const car = montarCarro(R, mod, cor); if (car) { M = { eng, mod, car }; MOLDES.set(ch, M); } }
+    }
+    if (!M && prontos.length) M = prontos[Math.floor(rnd() * prontos.length)];
+    if (!M) return null; const rodas = [], g = copiar(R.T, M.car.g, rodas);
+    return { mod: M.mod, car: { g, rodas, L: M.car.L, rr: M.car.rr, m: M.car.m } };
+  }
   function montarCarro(R, mod, cor) {
     const eng = R.engine, T = R.T, d = OD.REG.carro, m = d && d.modelos[mod]; if (!m) return null;
     const K = OD.kit(eng, false, 0), P = new OD.Pecas(T, K), id = 'gar_' + (++_seq);
@@ -82,7 +106,7 @@
     g.traverse((x) => { if (x.isMesh) { x.castShadow = false; x.raycast = () => {}; } if (x.userData && x.userData.parte === 'roda') rodas.push(x); });
     return { g, rodas, L: m.L || m.w, rr: 0.31, m };
   }
-  function liberarCarro(c) { if (c.g.parent) c.g.parent.remove(c.g); c.g.traverse((x) => { if (x.geometry) x.geometry.dispose(); if (x.material && ((x.material.userData && x.material.userData.odCarro) || x.isPoints)) x.material.dispose(); }); }
+  function liberarCarro(c) { if (c.g.parent) c.g.parent.remove(c.g); if (c._fumo) { c._fumo.geometry.dispose(); c._fumo.material.dispose(); } }   /* [379ª] geometria e materiais são do molde; só a fumaça é do carro */
   /** Cria um visitante com todo o roteiro (pernas) até a vaga; devolve o carro ou null se não houver vaga alcançável. */
   function chegar(G) {
     const R = G.R, p = R.p, r = ODPredio.geoRampa(R), cg = ODPredio.colisDe(R, -1); if (!cg) return null;
@@ -93,7 +117,7 @@
     const pool = vagas.slice(0, 14); let vg = null, cam = null;
     for (let k = 0; k < 6 && pool.length; k++) { const v = pool.splice(Math.floor(rnd() * pool.length), 1)[0]; const c = caminhoGaragem(R, ent, { x: v.x, z: v.za }); if (c) { vg = v; cam = c; break; } }
     if (!vg) return null;
-    const mod = MODELOS[Math.floor(rnd() * MODELOS.length)], cor = CORES[Math.floor(rnd() * CORES.length)], car = montarCarro(R, mod, cor); if (!car) return null;
+    const vis = visitante(R); if (!vis) return null; const mod = vis.mod, car = vis.car;
     const L = car.L, zc = r.z0 + 1.6, E = { x: r.xr, z: r.z0 + 9 }, ruas = faixaRua(R, E);
     const garagem = [{ x: r.xr, z: r.z0 }, { x: r.xr, z: r.zl }, { x: r.xr, z: r.zr + 0.4 }, { x: r.xr - 2.4, z: r.zr }, { x: R.W / 2 + 0.2, z: r.zr }].concat(cam).concat([{ x: vg.x, z: vg.za }]);
     const percurso = chaikin(garagem, 2), FX = 1.0;
@@ -111,7 +135,7 @@
       { nome: 'sai', pts: aDireita([{ x: r.xr, z: zs }, E], FX, false, true).concat(ruas ? ruas.saida.slice(1) : [{ x: r.xr, z: r.z0 + 30 }]), v: 6, fim: 'some' },
     ];
     const c = Object.assign(car, { id: _seq, mod, vaga: vg, pernas, saida, perna: 0, C: null, s: 0, v: 0, espera: 0, ang: 0, y: 0, pitch: 0, fase: 'chegando', ate: 0 });
-    G.ocup.add(vg.idx); iniciarPerna(c); const p0 = ponto(c.C, 0); c.ang = Math.atan2(p0.hz, p0.hx); colocar(G, c, p0); R.g.add(c.g); G.carros.push(c);
+    G.ocup.add(vg.idx); iniciarPerna(c); const p0 = ponto(c.C, 0); c.ang = Math.atan2(p0.hz, p0.hx); colocar(G, c, p0); G.carros.push(c);   /* entra na cena quando aparece (mostrarCarros) */
     return c;
   }
   function iniciarPerna(c) { const P = c.pernas[c.perna]; const pts = P.pts.filter((q, i, a) => i === 0 || Math.hypot(q.x - a[i - 1].x, q.z - a[i - 1].z) > 0.05); c.C = linha(pts); c.s = 0; c.P = P; }
@@ -127,7 +151,7 @@
     const R = G.R, perto = (x, z, y) => { const dx = x - c.x, dz = z - c.z, fr = dx * dirx + dz * dirz, lat = Math.abs(-dx * dirz + dz * dirx); return fr > 0.5 && fr < c.L / 2 + 4.5 && lat < 1.75 && Math.abs(y - c.y) < 1.6; };
     for (const o of G.carros) if (o !== c && perto(o.x, o.z, o.y)) return true;
     const V = window.View3D, eu = V && V._carroControlado; if (eu) { const l = ODPredio.paraLocal(R, eu.x, eu.y); if (perto(l.x, l.z, (eu.elevacao || 0) - R.g.position.y)) return true; }
-    if (c.P && (c.P.nome === 'rua' || c.P.nome === 'sai')) { const m = V && V._map; for (const o of (m && m.objects) || []) { if (o.tipo !== 'carro' || o === eu) continue; const l = ODPredio.paraLocal(R, o.x, o.y); if (perto(l.x, l.z, 0)) return true; } }
+    if (c.P && (c.P.nome === 'rua' || c.P.nome === 'sai')) { const m = V && V._map; for (const o of m ? (window.Desempenho && Desempenho.doTipo ? Desempenho.doTipo(m, 'carro') : (m.objects || [])) : []) { if (o.tipo !== 'carro' || o === eu) continue; const l = ODPredio.paraLocal(R, o.x, o.y); if (perto(l.x, l.z, 0)) return true; } }
     return false;
   }
   function atualizarCarro(G, c, dt) {
@@ -182,6 +206,20 @@
       u.ab = cl((u.ab || 0) + (perto ? 1 : -1) * dt / 1.4, 0, 1); h.rotation[u.eixo] = u.s * u.ab * 1.45;
     });
   }
+  /** [379ª] o visitante segue a regra dos outros veículos (dentro da distância de desenho e do campo de visão): o corte por bloco não conhece o que entra no prédio depois
+   *  de montado, e os carros de 30 prédios atrás da câmera eram desenhados */
+  let Q = null;
+  function mostrarCarros(G, eng) {
+    const R = G.R, T = R.T, cam = eng.camera3; if (!cam || !G.carros.length) return; if (!Q) Q = { fr: new T.Frustum(), m: new T.Matrix4(), s: new T.Sphere(new T.Vector3(), 3.4), c: new T.Vector3(), q: -1 };
+    const ag = performance.now(); if (Q.q !== ag) { Q.q = ag; cam.updateMatrixWorld(); cam.getWorldPosition(Q.c); Q.fr.setFromProjectionMatrix(Q.m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); Q.rd = eng._renderDistance ? +eng._renderDistance() || 150 : 150; }
+    const vs = !R.subsolo || R.subsolo.visible || (R.dentro && R.loc && R.loc.y < 2), y0 = R.g.position.y;
+    G.carros.forEach((c) => {
+      let v = vs || !(c.y < -R.p.peSub + 0.4 && Math.abs(c.x) < R.W / 2 && Math.abs(c.z) < R.D / 2);
+      if (v) { const w = ODPredio.paraMundo(R, c.x, c.z); Q.s.center.set(w.x, y0 + c.y + 0.8, w.z); v = Math.hypot(w.x - Q.c.x, w.z - Q.c.z) - 3 <= Q.rd && Q.fr.intersectsSphere(Q.s); }
+      /* fora da vista ele sai da cena (são 74 malhas por carro, e a cidade tem mais de 200 visitantes); a conta do trajeto segue */
+      if (v !== (c.g.parent === R.g)) { if (v) R.g.add(c.g); else R.g.remove(c.g); } if (v && !R.g.matrixWorldAutoUpdate) c.g.updateMatrixWorld(true);
+    });
+  }
   function quadroGaragem(dt, view, eng) {
     if (!eng || !eng._odPredios || !window.ODPredio || !ODPredio.colisDe) return;
     dt = Math.min(dt || 0.016, 0.1); const vivos = new Set();
@@ -190,8 +228,11 @@
       let G = RT.get(R.obj.id); if (!G || G.R !== R) { if (G) G.carros.forEach(liberarCarro); G = { R, carros: [], t: 0, prox: 3, ocup: new Set() }; RT.set(R.obj.id, G); }
       if (R.dist != null && R.dist > CFG.hiberna) return;
       animarCancelas(G, dt); G.t += dt; const agora = G.t;   /* relógio da garagem (só anda enquanto a garagem está ativa) */
-      if (CFG.max > 0 && G.carros.length < CFG.max && agora > G.prox && (R.dist == null || R.dist < CFG.alcance)) { G.prox = agora + CFG.intervalo * (0.6 + rnd() * 0.8); try { chegar(G); } catch (e) { G.prox = agora + 60; } }
+      if (CFG.max > 0 && G.carros.length < CFG.max && agora > G.prox && (R.dist == null || R.dist < CFG.alcance)) { G.prox = agora + CFG.intervalo * (0.6 + rnd() * 0.8); try { if (!chegar(G) && !MOLDES.size) G.prox = agora + 3; } catch (e) { G.prox = agora + 60; } }
       G.carros.forEach((c) => atualizarCarro(G, c, dt));
+      /* [379ª] carro já dentro da garagem só é desenhado quando o subsolo está à mostra (como as paredes dele): na rua, 15 carros enterrados embaixo dos prédios
+         eram 1.100 das 1.400 chamadas de desenho do quadro */
+      mostrarCarros(G, eng);
       G.carros = G.carros.filter((c) => { if (!c.fim) return true; G.ocup.delete(c.vaga.idx); liberarCarro(c); return false; });
     });
     RT.forEach((G, id) => { if (!vivos.has(id)) { G.carros.forEach(liberarCarro); RT.delete(id); } });

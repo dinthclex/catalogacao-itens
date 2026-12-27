@@ -57,12 +57,30 @@
 
   /** Objetos do mapa por tipo (índice refeito quando o nº de objetos muda ou a cada 1 s) — para os laços por quadro que faziam
    *  filter/some nos 23 mil objetos só para achar meia dúzia de estradas, carros ou ETEs. */
+  const PT = new WeakMap(), VAZIA = [];
   function porTipo(m, tipo) {
-    if (!m) return []; const objs = m.objects || [], ag = performance.now(); let I = D._pt;
-    if (!I || I.objs !== objs || I.n !== objs.length || I.u !== objs[objs.length - 1] || ag - I.t > 5000) {   /* [378ª] u: apagar um e pôr outro deixa o mesmo tamanho; o último objeto denuncia a troca na hora */   /* [242ª] 5 s (era 1 s) */ const mp = new Map(); for (let i = 0; i < objs.length; i++) { const o = objs[i], t = o && o.tipo; if (!t) continue; let L = mp.get(t); if (!L) { L = []; mp.set(t, L); } L.push(o); } I = D._pt = { objs, n: objs.length, u: objs[objs.length - 1], t: ag, mp }; }
+    if (!m) return []; const objs = m.objects || VAZIA, ag = performance.now(); let I = PT.get(objs); D._pt = I;   /* [379ª] um índice por lista: o 2D e o 3D têm cópias diferentes do mesmo mapa, e perguntas alternadas refaziam o índice a cada vez */
+    if (!I || I.objs !== objs || I.n !== objs.length || I.u !== objs[objs.length - 1] || ag - I.t > 5000) {   /* [378ª] u: apagar um e pôr outro deixa o mesmo tamanho; o último objeto denuncia a troca na hora */   /* [242ª] 5 s (era 1 s) */ const mp = new Map(); for (let i = 0; i < objs.length; i++) { const o = objs[i], t = o && o.tipo; if (!t) continue; let L = mp.get(t); if (!L) { L = []; mp.set(t, L); } L.push(o); } I = D._pt = { objs, n: objs.length, u: objs[objs.length - 1], t: ag, mp }; PT.set(objs, I); }
     return I.mp.get(tipo) || [];
   }
   D.porTipo = porTipo;
+  /** [379ª] "Dedique-se as otimizações e correções do projeto": medido com um contador de voltas (t/varre.js), só para achar meia dúzia de alarmes,
+   *  carros, guindastes ou cancelas o app passava por ~14 mil objetos a CADA quadro num mapa de 7.436. Listas prontas, do mesmo índice de porTipo
+   *  (é a mesma lista para todos que perguntam: não alterar).
+   *    doTipo(mapa, 'a', 'b'…)      objetos de um ou mais tipos
+   *    daClasse(mapa, chave, teste) objetos cujo TIPO passa no teste (o teste roda uma vez por tipo, não por objeto)
+   *    obj(mapa, id)                 o objeto com esse id */
+  D.daClasse = function (m, chave, teste) {
+    if (!m) return []; porTipo(m, ''); const I = D._pt, K = I.classes || (I.classes = new Map()); let L = K.get(chave); if (L) return L;
+    L = []; I.mp.forEach((l, t) => { if (teste(t)) for (let i = 0; i < l.length; i++) L.push(l[i]); }); K.set(chave, L); return L;
+  };
+  /** objeto do mapa pelo id (o índice é montado na primeira pergunta e refeito junto com o dos tipos) */
+  D.obj = function (m, id) {
+    if (!m || id == null) return null; porTipo(m, ''); const I = D._pt; let K = I.ids;
+    if (!K) { K = I.ids = new Map(); for (let i = 0; i < I.objs.length; i++) { const o = I.objs[i]; if (o && o.id != null) K.set(o.id, o); } }
+    return K.get(id) || null;
+  };
+  D.doTipo = (m, ...tipos) => (tipos.length === 1 ? porTipo(m, tipos[0]) : D.daClasse(m, tipos.join('|'), (t) => tipos.includes(t)));
   /** [378ª] "sem tipo": nenhum objeto do mapa tem um tipo que casa com `re` (texto = tipo exato). 160 ganchos rodam a cada quadro e quase todos
    *  percorriam os 7 mil objetos (ou os nós da cena) só para descobrir que não há nada deles no mapa — 28 ms somados, medido. Só responde "sim"
    *  depois de 2 s sem o tipo, para o gancho ainda ter tempo de limpar o que deixou (som, malha solta). */

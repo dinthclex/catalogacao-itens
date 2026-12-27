@@ -63,13 +63,13 @@
 
   // ─────────────────────────── oclusor (chão com furos) ───────────────────────────
   function montarOclusor(M, G) {
-    const eng = RT.eng, T = eng.THREE; if (RT.oclusor) { if (RT.oclusor.parent) RT.oclusor.parent.remove(RT.oclusor); RT.oclusor.geometry.dispose(); RT.oclusor = null; }
+    const eng = RT.eng, T = eng.THREE; if (RT.oclusor) { if (RT.oclusor.parent) RT.oclusor.parent.remove(RT.oclusor); RT.oclusor.geometry.dispose(); RT.oclusor = null; } RT.furos = [];
     if (M.empresa.raioX) { if (eng._floorMesh) eng._floorMesh.material.depthWrite = false; return; }
     const furos = [];
-    G.niveis.forEach((EL) => { const ob = obraDeEst(M, EL.e.id); if (ob && ['tapume', 'decking', 'estrutura'].indexOf(ob) >= 0) return; EL.buracos.forEach((b) => furos.push([[b.a0, b.u0], [b.a1, b.u0], [b.a1, b.u1], [b.a0, b.u1]].map(([a, u]) => R.paraMundo(EL.frame, a, u)))); });
+    G.niveis.forEach((EL) => { const ob = obraDeEst(M, EL.e.id); if (ob && ['tapume', 'decking', 'estrutura'].indexOf(ob) >= 0) return; EL.buracos.forEach((b) => { furos.push([[b.a0, b.u0], [b.a1, b.u0], [b.a1, b.u1], [b.a0, b.u1]].map(([a, u]) => R.paraMundo(EL.frame, a, u))); const c = R.paraMundo(EL.frame, (b.a0 + b.a1) / 2, (b.u0 + b.u1) / 2); RT.furos.push({ x: c[0], z: c[1], r: Math.hypot(b.a1 - b.a0, b.u1 - b.u0) / 2, EL }); }); });
     G.corredores.forEach((ax) => { let ini = -1; for (let k = 0; k <= ax.N; k++) { const t = k < ax.N ? ax.EST[k] : -1, trinch = t === 3 || t === 4; if (trinch && ini < 0) ini = k; if (!trinch && ini >= 0) { const esq = [], dir = []; for (let j = ini; j <= Math.min(k, ax.N - 1); j += 2) { const q = R.noEixo(ax, j), W = q.meia + 2.8; esq.push([q.x - q.nx * W, q.z - q.nz * W]); dir.push([q.x + q.nx * W, q.z + q.nz * W]); } if (esq.length > 1) furos.push(esq.concat(dir.reverse())); ini = -1; } } });
     /* furos do subsolo escavado (células abertas no nível do chão) — o oclusor do Subsolo é escondido para não tampar os do metrô */
-    const sub = RT.map && RT.map.subsolo; if (sub && Array.isArray(sub.celulas)) { const t = +sub.tam || 1; sub.celulas.forEach((k) => { const p = String(k).split(','); if (p[1] !== '-1') return; const i = +p[0], kk = +p[2]; furos.push([[i * t, kk * t], [(i + 1) * t, kk * t], [(i + 1) * t, (kk + 1) * t], [i * t, (kk + 1) * t]]); }); if (eng._subsoloRT && eng._subsoloRT.oclusor) eng._subsoloRT.oclusor.visible = false; }
+    const sub = RT.map && RT.map.subsolo; if (sub && Array.isArray(sub.celulas)) { const t = +sub.tam || 1; sub.celulas.forEach((k) => { const p = String(k).split(','); if (p[1] !== '-1') return; const i = +p[0], kk = +p[2]; furos.push([[i * t, kk * t], [(i + 1) * t, kk * t], [(i + 1) * t, (kk + 1) * t], [i * t, (kk + 1) * t]]); RT.furos.push({ x: (i + 0.5) * t, z: (kk + 0.5) * t, r: t, EL: null }); }); if (eng._subsoloRT && eng._subsoloRT.oclusor) eng._subsoloRT.oclusor.visible = false; }
     let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; G.corredores.forEach((ax) => { for (let k = 0; k < ax.N; k += 50) { x0 = Math.min(x0, ax.X[k]); x1 = Math.max(x1, ax.X[k]); z0 = Math.min(z0, ax.Z[k]); z1 = Math.max(z1, ax.Z[k]); } });
     const F = 6000; const sh = new T.Shape(); sh.moveTo(x0 - F, -(z0 - F)); sh.lineTo(x1 + F, -(z0 - F)); sh.lineTo(x1 + F, -(z1 + F)); sh.lineTo(x0 - F, -(z1 + F)); sh.closePath();
     furos.forEach((pol) => { const area = pol.reduce((a, p, i) => { const q = pol[(i + 1) % pol.length]; return a + p[0] * (-q[1]) - q[0] * (-p[1]); }, 0); const pts = area > 0 ? pol.slice().reverse() : pol; const h = new T.Path(); pts.forEach((p, i) => (i ? h.lineTo(p[0], -p[1]) : h.moveTo(p[0], -p[1]))); h.closePath(); sh.holes.push(h); });
@@ -106,7 +106,7 @@
   function pisosEm(x, z) {
     const out = []; if (!RT.hash) return out; const L = RT.hash.get(Math.floor(x / CEL) * 100003 + Math.floor(z / CEL));
     if (L) for (let i = 0; i < L.length; i++) { const r = L[i]; if (x < r.bb[0] || x > r.bb[2] || z < r.bb[1] || z > r.bb[3]) continue; const [a, u] = R.paraLocal(r.fr, x, z); if (a < r.a0 - 1e-3 || a > r.a1 + 1e-3 || u < r.u0 - 1e-3 || u > r.u1 + 1e-3) continue; out.push({ y: yReg(r, a), r, a, u }); }
-    RT.trens.forEach((V) => { if (!V.g || !V.g.visible) return; const c0 = V.carros[0]; if (!c0 || Math.abs(c0.position.x - x) > V.Ltr + 30 || Math.abs(c0.position.z - z) > V.Ltr + 30) return;
+    RT.trens.forEach((V) => { if (!V.g || (!V.g.visible && !V.enterrado379)) return; const c0 = V.carros[0]; if (!c0 || Math.abs(c0.position.x - x) > V.Ltr + 30 || Math.abs(c0.position.z - z) > V.Ltr + 30) return;
       V.carros.forEach((car, i) => { const h = -car.rotation.y, c = Math.cos(h), s = Math.sin(h), dx = x - car.position.x, dz = z - car.position.z, lx = dx * c + dz * s, lz = -dx * s + dz * c; if (Math.abs(lx) > V.E.Lc / 2 - 0.08 || Math.abs(lz) > V.E.W / 2 - 0.1) return;
         out.push({ y: car.position.y + V.E.piso + lx * Math.sin(car.rotation.z), r: { zona: 'trem', trem: V, car, i }, a: lx, u: lz }); }); });
     return out;
@@ -223,7 +223,20 @@
       const r = at.r, w = r.u1 - r.u0, nR = r.nRol || 1, wF = Math.max(0.9, w - nR * 1.3), du = at.u - r.u0 - wF - 0.15;
       if (du > 0) { const k = Math.min(nR - 1, Math.floor(du / 1.3)), sobe = k % 2 ? 1 : -1, dirA = (r.yb > r.ya ? 1 : -1) * sobe, v = 0.5 * dt * dirA; cam.x += r.fr.tx * v; cam.z += r.fr.tz * v; }
     }
-    streaming(V, dt); animar(V, dt); hud(V); ambiente(V);
+    streaming(V, dt); esconderEnterrado(V); animar(V, dt); hud(V); ambiente(V);
+  }
+  /** [379ª] "Dedique-se as otimizações e correções do projeto" — MEDIDO na cidade com metrô: da rua, 200 a 350 desenhos por quadro eram de túneis, estações e trens debaixo do chão, que o
+   *  recorte do chão cobre por inteiro. Com a câmera na rua, só fica à mostra o que dá para ver: trincheiras e elevados, sempre; a estação (e o trem parado nela), quando há uma abertura de
+   *  escada perto o bastante para se enxergar lá embaixo — quanto mais alta a câmera, mais longe. Descendo, ou com o "Raio X", aparece tudo, como sempre. */
+  function esconderEnterrado(V) {
+    const cam = V._camera, lim = 30 + 4 * Math.max(0, cam.y), per = new Set(); let abre = !RT.oclusor || !!RT.M.empresa.raioX || cam.y < 0.3;
+    if (!abre) (RT.furos || []).forEach((f) => { if (dist2(cam.x, cam.z, f.x, f.z) < lim + f.r) { if (f.EL) per.add(f.EL); else abre = true; } });   /* buraco escavado no chão: dá para ver qualquer coisa por ele */
+    const por = (g, v) => { if (g && g.visible !== v) g.visible = v; };
+    RT.trechos.forEach((t) => por(t.g, abre || t.sup)); RT.niveis.forEach((N) => por(N.g, abre || N.elev || per.has(N.EL))); (RT.passagens || []).forEach((Pp) => por(Pp.g, abre || per.size > 0));
+    RT.trens.forEach((Vt) => {
+      if (!Vt.g || (!Vt.g.visible && !Vt.enterrado379)) return; let v = abre || Vt.carros.some((c) => c.position.y > -4); if (!v && per.size) { const c0 = Vt.carros[0].position; per.forEach((EL) => { if (dist2(c0.x, c0.z, EL.frame.cx, EL.frame.cz) < EL.Lp / 2 + Vt.Ltr + 20) v = true; }); }
+      Vt.enterrado379 = !v; por(Vt.g, v);
+    });
   }
   /** Debaixo da terra, dentro do metrô: fundo e neblina escuros (sem céu azul nas pontas dos túneis); volta ao subir. */
   /* [269ª] SÓ O INTERIOR: debaixo da terra, dentro do metrô, a câmera passa a desenhar só a camada do metrô (estações, túneis, trens,

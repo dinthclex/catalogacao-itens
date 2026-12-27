@@ -33,6 +33,7 @@ const LibLoader = {
       const script = document.createElement('script');
       script.src = url;
       script.async = true; // não bloqueia nada — nem parsing, nem DOMContentLoaded
+      script.dataset.lazy = '1'; // [379ª] carregado depois, de propósito: a conferência de qualidade acusava "script fora da ordem" por causa dele
       script.onload = () => resolve();
       script.onerror = () => reject(new Error('Falha ao baixar: ' + url));
       document.head.appendChild(script);

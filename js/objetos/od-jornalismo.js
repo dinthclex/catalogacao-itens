@@ -89,7 +89,7 @@
     c.equipes = cl(Math.round(+c.equipes || 1), 1, 4); c.raio = cl(+c.raio || 5000, 200, 100000); c.minimo = cl(Math.round(+c.minimo || 1), 1, 5);
     return c;
   }
-  const empresas = (m) => ((m && m.objects) || []).filter((o) => TIPOS_EMISSORA.has(o.tipo));
+  const empresas = (m) => (m ? (window.Desempenho && Desempenho.doTipo ? Desempenho.doTipo(m, 'emissora-jornalismo', 'emissora-tv', 'emissora-radio') : (m.objects || [])) : []).filter((o) => TIPOS_EMISSORA.has(o.tipo));
 
   // ─────────────────────────── acontecimentos ───────────────────────────
   const J = { acont: new Map(), equipes: [], LOG: [], manuais: [], _seq: 1, _t: 0, ativo: true };
@@ -106,7 +106,7 @@
     const add = (id, titulo, x, z, grav, fonte, alvoObj) => { if (!Number.isFinite(x) || !Number.isFinite(z)) return; const ant = J.acont.get(id); vivos.set(id, ant ? Object.assign(ant, { titulo, x, z, grav, visto: agora }) : { id, titulo, x, z, grav, fonte, t0: agora, visto: agora, alvoObj }); };
     const RP = window.RobosPatrulha;
     if (RP && RP.CENTRAL) RP.CENTRAL.chamados.forEach((c) => { if (c.fechado) return; const r = ROT_POL[c.tipo] || ['Ocorrência policial', 2]; add('pol:' + c.id, r[0], c.x, c.z, r[1], 'policia'); });
-    ((m && m.objects) || []).forEach((o) => {
+    (m ? (window.Desempenho && Desempenho.doTipo ? Desempenho.doTipo(m, 'carro', 'onibus') : (m.objects || [])) : []).forEach((o) => {
       if ((o.tipo !== 'carro' && o.tipo !== 'onibus') || !o.veiculo || o.temporarioImprensa) return; const v = o.veiculo;
       if (v.fogoDesde && !v.queimado) add('fogo:' + o.id, (o.tipo === 'onibus' ? 'Ônibus' : 'Carro') + ' pega fogo' + (o.nome ? ' (' + o.nome + ')' : ''), o.x, o.y, 4, 'incendio', o);
       else if (v.queimado) add('expl:' + o.id, 'Veículo destruído pelo fogo' + (o.nome ? ' (' + o.nome + ')' : ''), o.x, o.y, 4, 'incendio', o);

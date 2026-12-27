@@ -73,7 +73,7 @@
   function quadro(dt, view, E) {
     if (!E || !E.scene || !view || !view._map) return;
     const map = view._map, agora = performance.now(), cam = view._camera;
-    if (agora - Q.t > 500) { Q.t = agora; Q.lista = (map.objects || []).filter((o) => (o.tipo === 'botijao-gas' && o.gas && o.gas.fogo) || (o.tipo === 'fosforo' && o.aceso)); }
+    if (agora - Q.t > 500) { Q.t = agora; Q.lista = (window.Desempenho && Desempenho.doTipo ? Desempenho.doTipo(map, 'botijao-gas', 'fosforo') : (map.objects || [])).filter((o) => (o.tipo === 'botijao-gas' && o.gas && o.gas.fogo) || (o.tipo === 'fosforo' && o.aceso)); }
     const M = window.MaoItens, mao = M && M._m && M._m.tipo === 'fosforo' && M._m.dados && M._m.dados.aceso ? M._m : null;
     if (!Q.lista.length && !mao) { const F0 = E._fogoFosforo; if (F0 && (F0.chama.vivos || F0.fumaca.vivos)) { F0.chama.update(dt); F0.fumaca.update(dt); } return; }
     const F = fx(E); if (!F) return;

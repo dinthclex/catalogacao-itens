@@ -404,7 +404,7 @@
          o raio saía deslocado; e a câmera do motor só era atualizada no quadro seguinte. Agora: retângulo do canvas e a pose da câmera na hora. */
       /* o canvas do motor fica FORA da página (o quadro é copiado para o #v3d-canvas visível): o retângulo certo é o do canvas que aparece */
       const vis = (c) => { if (!c) return null; const r = c.getBoundingClientRect(); return r.width > 1 && r.height > 1 ? r : null; };
-      const rc = vis(V._container && V._container.querySelector('#v3d-canvas')) || vis(eng.renderer && eng.renderer.domElement) || (V._container && V._container.getBoundingClientRect()); if (!rc || !(rc.width > 1)) return -1;
+      const rc = (V._caixaImagem3D329 && vis(V._container && V._container.querySelector('#v3d-canvas')) && V._caixaImagem3D329())   /* [380ª] sem as barras pretas de "Caber" */ || vis(V._container && V._container.querySelector('#v3d-canvas')) || vis(eng.renderer && eng.renderer.domElement) || (V._container && V._container.getBoundingClientRect()); if (!rc || !(rc.width > 1)) return -1;
       const cam = eng.camera3 || eng.camera; if (!cam) return -1;
       { const c = V._camera; cam.position.set(c.x, c.y, c.z); cam.lookAt(c.x - Math.sin(c.yaw) * Math.cos(c.pitch), c.y - Math.sin(c.pitch), c.z + Math.cos(c.yaw) * Math.cos(c.pitch)); cam.updateMatrixWorld(true); }
       const ray = new T.Raycaster(); ray.setFromCamera(new T.Vector2(((ev.clientX - rc.left) / rc.width) * 2 - 1, -((ev.clientY - rc.top) / rc.height) * 2 + 1), cam);

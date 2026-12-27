@@ -47,6 +47,7 @@
 <script src="js/blindagem-378.js"></script>   <!-- [378ª] blindagens: tecla presa, número inválido, armazenamento cheio, som com a aba oculta, registro da abertura -->
 <script src="js/navegador-375.js"></script>   <!-- [375ª B] memória estimada fora do Chrome, relógio do HUD, programas 3D recusados pela placa -->
 <script src="js/idb-liberar-1249.js"></script>   <!-- [v1249] conexões do IndexedDB do app fecham sozinhas quando um banco é excluído (antes: "⏳ sem resposta em 4 s") -->
+<script src="js/caixa-preta-380.js"></script>   <!-- [380ª] caixa-preta: segunda linha de execução que guarda o que rodava quando a página parou, e os passos do gravador na hora -->
 <script src="js/rastro-travamento-1249.js"></script>   <!-- [v1249] rastro do que rodava quando a página congelou (vai no arquivo de passos) + disjuntor de laços de MutationObserver -->
 <script src="js/perfil-tarefas-363.js"></script>   <!-- [363ª] gravador de passos: quem estava rodando na hora de cada travada (origens dos intervalos/quadros) -->
 <script src="js/teclas-interacao-364d.js"></script>   <!-- [364ª] lote D: Configurações 3D › ⌨️ Teclas de interação (todas as teclas de ação + tecla própria para cada ação do E) -->
@@ -361,6 +362,7 @@
      carregar antes (usa window.DB/window.SceneEventBus com `?.`). -->
 <script src="js/relogio-mundo.js"></script>
 <!-- [01/10/2026] js/dbmonitor.js -- monitor de leituras/escritas do IndexedDB (gráfico/janela/miniatura). Carregado ANTES de js/db.js (db.js chama `window.DBMonitor?.` a cada transação); não depende de nenhum outro arquivo. -->
+<script src="js/remendo-380.js"></script>   <!-- [380ª, A8] atualizar só o que mudou numa janela (rolagem, foco e seleção ficam) -->
 <script src="js/dbmonitor.js"></script>
 <!-- [217ª] js/persistence-state.js -- PersistenceStateManager (estado em RAM, debounce, blocos regionais sujos, gravação de segurança). ANTES de js/db.js, que cria a instância. -->
 <script src="js/persistence-state.js"></script>
@@ -1091,6 +1093,7 @@
 <script src="js/objetos/genesis-exodo-375.js"></script>   <!-- [375ª L] arca de Noé, Babel, Éden, dez pragas, cruz, Sodoma, estela de versículo -->
 <script src="js/objetos/ceia-375.js"></script>   <!-- [375ª L] mesa da Santa Ceia, triclínio, mesa baixa, ceia sem mesa -->
 <script src="js/objetos/od-grua-torre.js"></script>   <!-- [314ª] grua de torre (martelo, flat-top, luffing, automontante) com escada interna escalável -->
+<script src="js/objetos/conteiner-carga-380.js"></script>   <!-- [380ª] contêiner de carga ISO, que abre, empilha e a grua carrega -->
 <script src="js/objetos/od-xadrez.js"></script>   <!-- [314ª] xadrez funcional: peças Staunton, regras da FIDE, partida contra pessoa ou computador -->
 <script src="js/objetos/radio-estudo-3em1.js"></script>   <!-- [314ª] rádio de mesa AM/FM, micro system 3 em 1 (fita + CD), boombox e o modo estudo do rádio -->
 <script src="js/objetos/radio-midias-cd-fita.js"></script>   <!-- [323ª] estudo do rádio: CD/DVD/BD e fita em 2D e 3D -->
@@ -1299,6 +1302,7 @@
 <script src="js/objetos/torres-maquina-378.js"></script>   <!-- [378ª] máquina dos relógios de torre com trens de engrenagens de verdade -->
 <script src="js/objetos/funcionar-378.js"></script>   <!-- [378ª] funcionamento de objetos que só tinham o modelo (jatos, som, visor, peças móveis) -->
 <script src="js/objetos/funcoes-378.js"></script>   <!-- [378ª] fichas: extintor, hidrante, bomba, cancela, estabilizador, calculadora, máquinas de placas… -->
+<script src="js/objetos/cancelas-380.js"></script>   <!-- [380ª] cancelas sem peça solta: eixo, contrapeso, pedestal, sinal e saia de grade -->
 <script src="js/objetos/od-escolas.js"></script>   <!-- [237ª] escolas (5 tipos) -->
 <script src="js/objetos/od-igrejas.js"></script>   <!-- [237ª] igrejas (7 tipos) -->
 <script src="js/objetos/od-cemiterios.js"></script>   <!-- [237ª] cemitérios (5 tipos) -->
@@ -1314,6 +1318,8 @@
 <script src="js/objetos/od-perseguicao.js"></script>   <!-- [239ª] perseguição policial -->
 <script src="js/assador.js"></script>   <!-- [240ª] assar/desassar peças (bake/unbake) -->
 <script src="js/celula-unica-378.js"></script>   <!-- [378ª] célula única: cada célula do assado numa malha só, textura em camadas, luz no vértice e níveis por erro em pixels -->
+<script src="js/celulas-juntas-379.js"></script>   <!-- [379ª] as células de um mesmo material numa chamada de desenho só, em ordem de distância -->
+<script src="js/fundo-379.js"></script>   <!-- [379ª] o céu e o chão por último: só preenchem o que a cena deixou vazio -->
 <script src="js/oclusao-software-378.js"></script>   <!-- [378ª] o que está atrás de parede, piso ou prédio não é desenhado (oclusão por software) -->
 <script src="js/medidas-fundidas-378.js"></script>   <!-- [378ª] medidas (trena) do 3D numa malha só -->
 <script src="js/animacoes-pagina-378.js"></script>   <!-- [378ª] animações de CSS sem fim param por cima do 3D desenhado por software -->
@@ -1455,6 +1461,7 @@
 <script src="js/teclas-destaque-375.js"></script>   <!-- [375ª B] teclas em destaque nos textos, títulos e dicas -->
 <script src="js/fabrica-375.js"></script>   <!-- [375ª B] botões "↺ de fábrica" esmaecidos quando já se está na fábrica -->
 <script src="js/janelas-esc-374.js"></script>   <!-- [374ª D] Esc fecha a janela temporária de cima; painéis persistentes (Ferramentas, Camadas…) ficam -->
+<script src="js/janela-firme-380.js"></script>   <!-- [380ª, O33] ao arrastar pelo título, a janela parte do lugar em que está -->
 <script src="js/aparelho-374.js"></script>   <!-- [374ª D] PC × celular ao vivo (F12/emulação): controles do 3D, botões só de celular -->
 <script src="js/central-estudos-374.js"></script>   <!-- [374ª D] 🔬 central dos modos estudo (Ajuda, menu ⇕, Ferramentas do 3D) -->
 <script src="js/estudo-dependencias-374.js"></script>   <!-- [374ª D] quais scripts um modo estudo exportado precisa (núcleo medido + tipo + nomes usados) -->
@@ -1585,6 +1592,7 @@
      js/trena3d-icons.js) -- precisa carregar ANTES de trena3d.js. -->
 <script src="js/trena3d-icons.js"></script>
 <script src="js/trena3d.js"></script>
+<script src="js/giro-mouse-380.js"></script>   <!-- [380ª, V18] giro da câmera pelo mouse sem salto ao apertar Esc -->
 <script src="js/view3d.js"></script>
 <script src="js/building-baking.js"></script>   <!-- [215ª] BuildingBakingManager: fusão de geometria (MergedMesh + InstancedMesh) dos prédios de peças, BVH, desmembramento no Modo Edição -->
 <script src="js/subsolo.js"></script>   <!-- [220ª] construção subterrânea: escavar/aterrar células de terra abaixo do chão -->
@@ -1746,6 +1754,7 @@
 <script src="js/telhas-369.js"></script>   <!-- [369ª lote 8] telhas: medidas do objeto + tamanho das ondulações -->
 <script src="js/telhas-fiadas-375.js"></script>   <!-- [375ª F] ondas, fiadas nos dois sentidos e encaixe -->
 <script src="js/predios-362.js"></script>   <!-- [362ª D] prédios por país com dois lados e fachadas na biblioteca e nas paredes -->
+<script src="js/ar-condicionado-380.js"></script>   <!-- [380ª] ar-condicionado: versão simplificada de todos, aletas com motor de passo, fluxo de ar -->
 <script src="js/ar-condicionado-362.js"></script>   <!-- 362ª lote E: ar-condicionado por dentro -->
 <script src="js/interacoes-362.js"></script>   <!-- 362ª lote E: porta do rack no E e folha de papel -->
 <script src="js/objetos/esqueleto-362.js"></script>   <!-- 362ª lote F: esqueleto de animais, aves e árvores; colisão -->
@@ -1758,7 +1767,9 @@
 <script src="js/agua-378.js"></script>   <!-- [378ª, lote 8] 💧 água e esgoto com volume: balanço de litros por compartimento -->
 <script src="js/agua-378-tipos.js"></script>   <!-- [378ª, lote 8] todos os objetos que têm água: volume, entrada, saída e controles -->
 <script src="js/objetos/bombas-378.js"></script>   <!-- [378ª, lote 8] bomba d'água, boia e cisterna -->
+<script src="js/objetos/emergencia-379.js"></script>   <!-- [379ª] torre de treinamento, torre de rádio e heliponto -->
 <script src="js/agua-378-cena.js"></script>   <!-- [378ª, lote 8] a água visível no 3D e no 2D -->
+<script src="js/agua-porque-380.js"></script>   <!-- [380ª, V8] por que não sai água: motivo na mira, aviso ao abrir e E no tampão -->
 <script src="js/agua-378-janela.js"></script>   <!-- [378ª, lote 8] janela 💧 Água e esgoto: caminho, níveis, registros, bombas, teste das peças -->
 <script src="js/roteiro-projeto-378.js"></script>   <!-- [378ª, lote 8] janela 🧭 Itens do projeto: todas as peças por andar e sala, ir até cada uma, usar, testar, percorrer -->
 <script src="js/objetos/tanques-agua-375.js"></script>   <!-- [375ª F] tanques de lavar roupa e de água que funcionam; reservatório tipo taça com escada, porta e tubulação -->
@@ -1922,6 +1933,7 @@
 <script src="js/imprimir-367.js"></script>   <!-- [367ª lote 8] 🖨️ imprimir/exportar o mapa 2D (PNG/JPG/PDF, com/sem fundo, tudo/seleção/tela) -->
 <script src="js/qa-378.js"></script>   <!-- [378ª] 🩺 Diagnóstico & Testes (QA): painel, Ctrl+Shift+D -->
 <script src="js/modos-378.js"></script>   <!-- [378ª] 🎛️ modos especiais: barra sempre visível com todos os controles e a saída -->
+<script src="js/destravar-3d-380.js"></script>   <!-- [380ª, O25/O28] laço do 3D que não morre com erro, lista de quem segura o 3D e o botão "🔓 Destravar o 3D" -->
 <script src="js/cabos-orbes-378.js"></script>   <!-- [378ª, lote 5] orbs do cabo selecionado no Modo Edição: trocar de porta, moldar, criar pela porta do aparelho -->
 <script src="js/app.js"></script>
 </body>

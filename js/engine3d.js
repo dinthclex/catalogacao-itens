@@ -1003,10 +1003,29 @@ class Engine3D {
       try { if (Engine3D._sharedRenderer.debug && !/[?&]shaderdebug=1/.test(location.search)) Engine3D._sharedRenderer.debug.checkShaderErrors = false; } catch (e) { /* ignora */ }
       Engine3D._sharedRenderer.setClearColor(0x000000, 0);
       Engine3D._sharedRenderer.outputColorSpace = THREE.SRGBColorSpace;
-      Engine3D._contagemGeometria(Engine3D._sharedRenderer);   /* [239ª] faces, vértices e arestas desenhados por quadro (rodapé do 3D) */
+      Engine3D._descarteSeguro(Engine3D._sharedRenderer, THREE); Engine3D._contagemGeometria(Engine3D._sharedRenderer);   /* [239ª] faces, vértices e arestas desenhados por quadro (rodapé do 3D) */
       Engine3D._sharedRenderer.setPixelRatio(1); // sempre 1 aqui — o "dpr" de verdade de cada "olho" é aplicado no TAMANHO do seu próprio render target (ver _resize), nunca neste renderer
     }
     return Engine3D._sharedRenderer;
+  }
+
+  /** [379ª] "Dedique-se as otimizações e correções do projeto": o quadro transparente do contorno da mira tem o tamanho da vista e era composto
+   *  pelo navegador em TODOS os quadros, mesmo sem contorno nenhum (medido sem placa de vídeo, a 1366×700: 2 a 3 ms por quadro). Vazio, ele sai
+   *  da composição; o primeiro traço (de qualquer módulo que use este mesmo contexto) o traz de volta no mesmo quadro. */
+  static _contornoSobDemanda(cv, cx) {
+    if (!cv || !cx || cx.__sob379) return; cx.__sob379 = true;
+    let vazio = true, marcado = false;
+    const some = () => { marcado = false; if (vazio && cv.style.display !== 'none') cv.style.display = 'none'; };
+    ['stroke', 'fill', 'fillRect', 'strokeRect', 'fillText', 'strokeText', 'drawImage', 'putImageData'].forEach((k) => {
+      const f = cx[k]; if (typeof f !== 'function') return;
+      cx[k] = function () { vazio = false; if (cv.style.display === 'none') cv.style.display = ''; return f.apply(cx, arguments); };
+    });
+    const limpa = cx.clearRect;
+    cx.clearRect = function (x, y, w, h) {
+      if (x <= 0 && y <= 0 && w >= cv.width && h >= cv.height) { vazio = true; if (!marcado) { marcado = true; queueMicrotask(some); } }   /* limpar e desenhar de novo no mesmo quadro não esconde nada */
+      return limpa.apply(cx, arguments);
+    };
+    cv.style.display = 'none';
   }
 
   _initThree(THREE) {
@@ -1051,7 +1070,7 @@ class Engine3D {
       renderer.setPixelRatio(this._pixelRatioCap());
       renderer.outputColorSpace = THREE.SRGBColorSpace;
     }
-    this.renderer = renderer;
+    this.renderer = renderer; Engine3D._descarteSeguro(renderer, THREE);
     if (this._eye) {
       // `depthBuffer:true`/`stencilBuffer:false` — mesmas opções que o
       // WebGLRenderer padrão usa por baixo dos panos; `RGBAFormat`+
@@ -1344,6 +1363,8 @@ class Engine3D {
         if (Tr && Tr.ehTracado && Tr.ehTracado(o)) { const P = Tr.amostrar(o, 2).pts, m = Math.max(0.2, (window.Estradas && Estradas.larguraDe ? Estradas.larguraDe(o) : +o.profundidade || 5) / 2); for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i]; if (Math.min(a.y || 0, b.y || 0) > 0.6) continue; const A = Tr.paraMundo(o, a.x, a.z), B = Tr.paraMundo(o, b.x, b.z), dx = B.x - A.x, dz = B.z - A.z; add((A.x + B.x) / 2, (A.z + B.z) / 2, Math.hypot(dx, dz) / 2, m, -Math.atan2(dz, dx)); } return; }
         const w = +o.largura || 0, d = +o.profundidade || 0; if (w * d >= 0.3) add(+o.x || 0, +o.y || 0, w / 2, d / 2, -(+o.angulo || 0));
       });
+      /* [379ª] a planta inteira do prédio de peças: a laje do térreo já tirava a grama, menos nos vãos dela (poço do elevador, escada) */
+      const EM = window.ModularBuildingEngine; if (EM && EM.totens && EM.norm) EM.totens(md).forEach((mk) => { if (mk.modular && mk.modular.gerado) { const b = EM.norm(mk.modular); add(b.cx, b.cy, b.largura / 2, b.profundidade / 2, -b.ang); } });
     } catch (e) { /* objeto sem medida não tira grama */ }
     try { const md = this.mapData; (md && (md.rooms || md.salas || md.floors) || []).forEach((r) => { if (!r || (r.piso || 0) !== 0) return; const pts = r.pontos || r.points || r.polygon; if (Array.isArray(pts) && pts.length >= 3) { let a = Infinity, b = -Infinity, c = Infinity, d = -Infinity; pts.forEach((q) => { const x = q.x != null ? q.x : q[0], z = q.y != null ? q.y : q[1]; a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, z); d = Math.max(d, z); }); if (b - a > 0.5 && d - c > 0.5) add((a + b) / 2, (c + d) / 2, (b - a) / 2, (d - c) / 2, 0); } }); } catch (e) { /* ignora */ }
     return out;
@@ -1525,56 +1546,20 @@ class Engine3D {
     return mesh;
   }
 
-  /** [12/09/2026] NOVO, [13/09/2026] AJUSTADO 2x — pedido verbatim
-   *  (13/09/2026, 1ª correção): "Confirmado, não precisa aparecer mais o
-   *  chão quando está marcado 'Trás'." — 1ª tentativa desligava
-   *  `colorWrite` do chão INTEIRO (toda a tela) enquanto 'Trás' ativo.
-   *  Pedido verbatim de correção (13/09/2026, 2ª rodada): "O 'desligar' do
-   *  chão, quando está marcado 'Trás' é só na região de impressão da
-   *  imagem para não ter aquele problema de ser impresso só a parte de
-   *  cima dela. Desligar a impressão do chão fez com que resolvesse o
-   *  problema, porém o chão deve ser 'desligado', só na região de
-   *  impressão da imagem para não bloqueá-la." — desligar a tela INTEIRA
-   *  escondia o chão até em partes da tela fora do quadro da foto, onde
-   *  ele deveria continuar aparecendo normalmente. CORRIGIDO DE VERDADE:
-   *  o chão não usa mais `colorWrite` global nenhum — ver
-   *  `_updateFloorMaskUniform` (chamado todo quadro, ANTES do render, por
-   *  `_presentFrame`) e o `onBeforeCompile` do material do chão (criado
-   *  junto com ele, em `setScene`): um pedaço de shader a mais, no
-   *  FRAGMENT shader, compara `gl_FragCoord.xy` (posição do pixel na
-   *  tela) contra o MESMO retângulo usado por `_presentToCanvas`
-   *  (`_computeFotoCamMaskRawRect`, fonte única) — só DENTRO desse
-   *  retângulo o chão pinta a cor-marcadora (pra máscara poder "furar" e
-   *  revelar a foto ali) em vez da sua textura quadriculada normal; FORA
-   *  dele, pinta normalmente, sem nenhuma mudança. Esta função só guarda
-   *  a flag (`this._fotoCamBackdropMaskAtiva`) que `_updateFloorMaskUniform`
-   *  usa; NÃO mexe mais no vidro (ver `_buildGlassPane`, acima — o vidro é
-   *  resolvido pela tolerância de cor em `_presentToCanvas`, técnica
-   *  diferente — ver item 19 do progresso do projeto pro motivo de usar 2
-   *  técnicas diferentes pra 2 problemas parecidos).*/
+  /** Foto da câmera em "Trás" ligada neste quadro. O chão é a única peça que não pode simplesmente ficar na frente da foto: "não precisa aparecer mais o chão quando está
+   *  marcado 'Trás'", e "só na região de impressão da imagem para não bloqueá-la" (os dois pedidos de 13/09/2026). Quem o tira de lá é o próprio shader dele. */
   setFotoCamBackdropMaskActive(active) {
     this._fotoCamBackdropMaskAtiva = !!active;
   }
-
-  /** [13/09/2026] NOVO — ver comentário grande em
-   *  `setFotoCamBackdropMaskActive`, acima. Chamado por `_presentFrame`
-   *  (mesmo lugar de sempre, ANTES de `renderer.render()` — o shader
-   *  precisa dos uniforms JÁ atualizados pro quadro que está prestes a
-   *  desenhar; atualizar DEPOIS não adiantaria nada). Sem custo
-   *  perceptível (só matemática, nenhum acesso à GPU além de já ir
-   *  atualizar os uniforms de qualquer jeito). */
+  /** [380ª O24] diz ao chão (e ao plano que fura o céu, view3d.js _ensureFotoCamBackdropPlane) qual é o contorno da foto neste quadro. Roda antes do render.
+   *  Desenhando direto na tela, o furo já sai com a transparência da foto (o que falta da opacidade fica com o céu e o chão); no caminho antigo, que lê o quadro de volta,
+   *  o furo é inteiro e o ambiente é somado depois (_renderBackdropEnvPass). */
   _updateFloorMaskUniform() {
-    const shader = this._floorMesh?.material?.userData?.fotoCamMaskShader;
-    if (!shader) return;
-    const rawRect = this._fotoCamBackdropMaskAtiva ? this._computeFotoCamMaskRawRect() : null;
-    if (rawRect && this._fotoCamMask?.color) {
-      shader.uniforms.uFotoCamMaskAtiva.value = 1;
-      shader.uniforms.uFotoCamMaskRect.value.set(rawRect.maskLeftPx, rawRect.maskRawTopPx, rawRect.maskWPx, rawRect.maskHPx);
-      const [mr, mg, mb] = this._fotoCamMask.color;
-      shader.uniforms.uFotoCamMaskCor.value.set(mr / 255, mg / 255, mb / 255);
-    } else {
-      shader.uniforms.uFotoCamMaskAtiva.value = 0;
-    }
+    const r = this._fotoCamBackdropMaskAtiva ? this._computeFotoCamMaskRawRect() : null, m = this._fotoCamMask, op = !m || m.opacity == null || !Engine3D.apresentacaoRapida || !this._displayCtx ? 1 : Math.max(0, Math.min(1, m.opacity));
+    const oc = this._fotoCamBackdropOcclusorMesh; if (oc && r) oc.material.opacity = op;
+    const U = this._floorMesh?.material?.userData?.fotoCamMask380; if (!U || !U.uFotoCamMaskAtiva) return;
+    if (!r) { U.uFotoCamMaskAtiva.value = 0; return; }
+    U.uFotoCamMaskAtiva.value = 1; U.uFotoCamMaskOp.value = op; U.uFotoCamMaskRect.value.set(r.x0, r.y0, r.x1, r.y1); U.uFotoCamMaskGiro.value.set(r.cx, r.cy, r.cos, r.sin); U.uFotoCamMaskMeia.value.set(r.hw, r.hh);
   }
 
   /** Malhas reaproveitadas (criadas UMA vez aqui, nunca recriadas por
@@ -1625,6 +1610,7 @@ class Engine3D {
       this._outlineCanvas.className = 'v3d-hover-outline-canvas';
       this.canvas.parentElement.appendChild(this._outlineCanvas);
       this._outlineCtx = this._outlineCanvas.getContext('2d');
+      Engine3D._contornoSobDemanda(this._outlineCanvas, this._outlineCtx);
     }
 
     this._initBuildGhosts(THREE, scene);
@@ -3523,43 +3509,21 @@ class Engine3D {
       );
       floorMat = new THREE.MeshLambertMaterial({ map: tex });
       this._floorSegue = { L: floorLargura, P: floorProfundidade, tile: _tileM };   /* [223ª] ver _segueChao */
-      // [13/09/2026] NOVO — ver comentário grande em
-      // `setFotoCamBackdropMaskActive`/`_updateFloorMaskUniform` (mais
-      // abaixo nesta classe) pro motivo completo: o chão precisa "sumir"
-      // (virar cor-marcadora, pra máscara poder furar) só DENTRO do
-      // retângulo da foto, nunca na tela inteira. `onBeforeCompile` injeta
-      // um pedaço a mais no FRAGMENT shader padrão do Lambert: compara
-      // `gl_FragCoord.xy` (posição do pixel NA TELA, origem embaixo-à-
-      // esquerda — mesma convenção "crua" de `_computeFotoCamMaskRawRect`/
-      // `_rtPixelBuffer`, sem precisar inverter nada aqui) contra o
-      // retângulo (`uFotoCamMaskRect`, atualizado todo quadro por
-      // `_updateFloorMaskUniform` — ANTES do render, senão o shader
-      // desenharia com o retângulo do quadro ANTERIOR); só dentro dele,
-      // com a máscara ativa (`uFotoCamMaskAtiva`), substitui a cor final
-      // pela cor-marcadora EXATA (`uFotoCamMaskCor`) — fora do retângulo,
-      // ou com a máscara desligada, o chão pinta normalmente, sem nenhuma
-      // mudança. Guardado em `material.userData.fotoCamMaskShader` (Three.js
-      // pode recompilar o shader — troca de nº de luzes, p.ex — cada
-      // recompilação chama este callback de novo com um objeto NOVO;
-      // guardar aqui garante que `_updateFloorMaskUniform` sempre acha a
-      // referência mais recente).
-      floorMat.onBeforeCompile = (shader) => {
-        shader.uniforms.uFotoCamMaskAtiva = { value: 0 };
-        shader.uniforms.uFotoCamMaskRect = { value: new THREE.Vector4(0, 0, 0, 0) };
-        shader.uniforms.uFotoCamMaskCor = { value: new THREE.Vector3(1, 0, 1) };
-        shader.fragmentShader = `uniform float uFotoCamMaskAtiva;\nuniform vec4 uFotoCamMaskRect;\nuniform vec3 uFotoCamMaskCor;\n${shader.fragmentShader}`;
+      /* o shader do chão conhece o contorno da foto da câmera em "Trás" (ver _updateFloorMaskUniform). Os uniformes são UM conjunto só, criado aqui e entregue a toda compilação
+         (o three.js recompila o material quando muda o número de luzes, e a compilação antecipada usa uma cópia dele): guardando "o último compilado", como era, o ajuste às
+         vezes ia para a cópia e o chão continuava por cima da foto. */
+      const UF380 = floorMat.userData.fotoCamMask380 = { uFotoCamMaskAtiva: { value: 0 }, uFotoCamMaskOp: { value: 1 }, uFotoCamMaskRect: { value: new THREE.Vector4() }, uFotoCamMaskGiro: { value: new THREE.Vector4(0, 0, 1, 0) }, uFotoCamMaskMeia: { value: new THREE.Vector2() } };
+      floorMat.onBeforeCompile = (shader) => {   /* [380ª O24] dentro do contorno da foto (girado e recortado no quadro) o chão fica com o que falta da opacidade dela */
+        Object.assign(shader.uniforms, UF380);
+        shader.fragmentShader = `uniform float uFotoCamMaskAtiva, uFotoCamMaskOp;\nuniform vec4 uFotoCamMaskRect, uFotoCamMaskGiro;\nuniform vec2 uFotoCamMaskMeia;\n${shader.fragmentShader}`;
         shader.fragmentShader = shader.fragmentShader.replace(
           '#include <dithering_fragment>',
           `#include <dithering_fragment>
           if (uFotoCamMaskAtiva > 0.5) {
-            vec2 fc = gl_FragCoord.xy;
-            if (fc.x >= uFotoCamMaskRect.x && fc.x < (uFotoCamMaskRect.x + uFotoCamMaskRect.z)
-                && fc.y >= uFotoCamMaskRect.y && fc.y < (uFotoCamMaskRect.y + uFotoCamMaskRect.w)) {
-              gl_FragColor = vec4(uFotoCamMaskCor, 1.0);
-            }
+            vec2 fc = gl_FragCoord.xy, d = fc - uFotoCamMaskGiro.xy, q = abs(vec2(d.x * uFotoCamMaskGiro.z - d.y * uFotoCamMaskGiro.w, d.x * uFotoCamMaskGiro.w + d.y * uFotoCamMaskGiro.z));
+            if (q.x < uFotoCamMaskMeia.x && q.y < uFotoCamMaskMeia.y && fc.x > uFotoCamMaskRect.x && fc.y > uFotoCamMaskRect.y && fc.x < uFotoCamMaskRect.z && fc.y < uFotoCamMaskRect.w) gl_FragColor = vec4(gl_FragColor.rgb * (1.0 - uFotoCamMaskOp), 1.0 - uFotoCamMaskOp);
           }`,
         );
-        floorMat.userData.fotoCamMaskShader = shader;
       };
       // Força o material a "precisar" recompilar (garante que
       // `onBeforeCompile` acima roda pelo menos 1x, mesmo que o Three.js
@@ -3958,7 +3922,7 @@ class Engine3D {
       });
       if (cursorT < len) addWallBox(w, cursorT, len, 0, h, dx, dz, len); // trecho sólido DEPOIS do último vão
     };   /* [216ª] uma parede (com os vãos de porta/janela) — reaproveitado por rebuildParedeIncremental */
-    if (window.CullingPredial) try { window.CullingPredial.reset(this); this._cpReset = true; } catch (e) { /* ignora */ }   /* [232ª] antes das paredes: peças internas de prédio de peças ficam fora da cena com a câmera fora */
+    if (window.CullingPredial) try { window.CullingPredial.reset(this, mapData); this._cpReset = true; } catch (e) { /* ignora */ }   /* [232ª] antes das paredes: peças internas de prédio de peças ficam fora da cena com a câmera fora */
     this._pc287 = this._pontasConectadas287(mapData.walls);   /* [287ª] quais pontas encostam em outra parede (mesma regra do 2D) */
     (mapData.walls || []).forEach((w) => { if (window.CullingPredial && window.CullingPredial.adiarEntidade && window.CullingPredial.adiarEntidade(this, w, 'wall')) return; construirParede(w); });
     this._construirParede = construirParede;
@@ -7974,7 +7938,7 @@ class Engine3D {
         // ramo 'chunk' acima ("Ocultar()... não está funcionando no 3D o
         // piso"): `visibility===false` tem prioridade absoluta, igual `forcado`.
         const escondidoPorVisibility = c.mesh.userData?.pick?.ref?.visibility === false;
-        if (c.mesh.userData && (c.mesh.userData.assadorUiFora || c.mesh.userData.lod375Fora)) { c.mesh.visible = false; return; }   /* [241ª] peça assada: quem desenha é a malha fundida */
+        if (c.mesh.userData && (c.mesh.userData.assadorUiFora || c.mesh.userData.assadorUiFolha || c.mesh.userData.lod375Fora)) { c.mesh.visible = false; return; }   /* [241ª] peça assada: quem desenha é a malha fundida. [379ª] também quando a peça é uma malha só (assadorUiFolha): os marcos das portas eram religados aqui e desenhados duas vezes, na malha fundida e sozinhos — 123 das 393 chamadas de um quadro do mapa grande */
         c.mesh.visible = (escondidoPorVisibility || (forcado && forcado.has(c.mesh))) ? false : visivel;
         this._syncInstanceVisibility(c.mesh);
       });
@@ -8170,10 +8134,11 @@ class Engine3D {
       const ce = G.cels[i], bx = ce.box, nx = Math.max(bx.min.x, Math.min(camera.x, bx.max.x)), nz = Math.max(bx.min.z, Math.min(camera.z, bx.max.z));
       ce.perto = !RC.ativo || Math.hypot(camera.x - nx, camera.z - nz) <= RC.raio + (ce.perto ? 2 : 0); if (ce.perto) celsPerto++;
     }
+    const ESP = window.CustomMirrorSystem ? CustomMirrorSystem.vistas(this) : null;   /* [379ª] o que está atrás da câmera e aparece num espelho perto dela também está à vista */
     const vis = this._visiveisLista || (this._visiveisLista = []); vis.length = 0; let blocosDentro = 0, blocosAtivos = 0;
     for (let i = 0; i < G.blocos.length; i++) {
       const b = G.blocos[i], nx = Math.max(b.box.min.x, Math.min(camera.x, b.box.max.x)), nz = Math.max(b.box.min.z, Math.min(camera.z, b.box.max.z));
-      const dB = Math.hypot(camera.x - nx, camera.z - nz), dentroTela = dB <= rd && G.fr.intersectsBox(b.box);
+      const dB = Math.hypot(camera.x - nx, camera.z - nz), dentroTela = dB <= rd && (G.fr.intersectsBox(b.box) || (ESP !== null && ESP.some((f) => f.intersectsBox(b.box))));
       let dentro = dentroTela;
       if (P290 && P290.ativo && !dentro && dB <= rd) {   /* [290ª] pré-carga: raio em volta, frustum mais largo e atraso para descarregar */
         if (dB <= P290.raio || G.frP.intersectsBox(b.box)) { dentro = true; b.tFora290 = 0; }
@@ -8220,7 +8185,7 @@ class Engine3D {
       const mw = m.matrixWorld.elements, px = mw[12], pz = mw[14], r = Math.max(c.radius || 0, 0.5, (m.userData && m.userData.raioMovel377) || 0); G.sf.center.set(px, mw[13], pz);   /* [377ª] raioMovel377: grupo de insetos espalhado em volta do ponto */   /* [251ª] posição no MUNDO (as malhas do carro são filhas do grupo dele: a posição local é ~0 e o carro sumia longe da origem) */ G.sf.radius = r + 1;
       const dd = Math.max(0, Math.hypot(px - camera.x, pz - camera.z) - r);
       const missao = !!(m.userData && m.userData.pick && m.userData.pick.ref && m.userData.pick.ref.temporarioPerseguicao);   /* [252ª] carros da perseguição: vistos até o fim da câmera (não somem na distância de renderização nem fora dos chunks ativos) */
-      const ok = (missao ? dd <= Math.max(rd, (this.camera3 && this.camera3.far) || rd) : (dd <= rd && (!RC.ativo || r >= RC.grande || dd <= RC.raio))) && G.fr.intersectsSphere(G.sf) && !(m.userData?.pick?.ref?.visibility === false || (forcado && forcado.has(m)));
+      const ok = (missao ? dd <= Math.max(rd, (this.camera3 && this.camera3.far) || rd) : (dd <= rd && (!RC.ativo || r >= RC.grande || dd <= RC.raio))) && (G.fr.intersectsSphere(G.sf) || (ESP !== null && ESP.some((f) => f.intersectsSphere(G.sf)))) && !(m.userData?.pick?.ref?.visibility === false || (forcado && forcado.has(m)));
       if (!m.matrixWorldAutoUpdate) { m.matrixWorldAutoUpdate = true; m.matrixWorldNeedsUpdate = true; }
       m.visible = ok; this._syncInstanceVisibility(m); if (ok) vis.push(c);
     }
@@ -10159,271 +10124,29 @@ class Engine3D {
    *  pra espelhar verticalmente num `<canvas>` 2D) — `drawImage`, ao
    *  contrário de `putImageData`, RESPEITA a matriz de transformação atual
    *  do contexto. */
-  /** [12/09/2026] NOVO — pedido verbatim: "Agora, o 'Trás' não está
-   *  aparecendo a imagem." CAUSA RAIZ: a rodada anterior (ver comentário
-   *  grande em `View3D._ensureFotoCamBackdropPlane`) trocou o plano do
-   *  backdrop 'Trás' por um "oclusor invisível" (`colorWrite:false`) — a
-   *  ideia era que, onde ele vencesse o depth-test contra o ambiente real
-   *  (mais distante), o pixel ficasse TRANSPARENTE (alfa=0, a cor de
-   *  limpeza do frame) e deixasse o `<canvas>` da foto (empilhado por
-   *  BAIXO via CSS) aparecer. MAS a cena SEMPRE tem `scene.background`
-   *  definido como uma `THREE.Color` sólida (o céu — ver `_updateSky`,
-   *  linha ~2472) — o Three.js pinta esse fundo OPACO em TODO pixel não
-   *  coberto por outro objeto, ANTES de desenhar qualquer objeto da cena
-   *  (não é afetado por depth-test nenhum, nem pelo `colorWrite:false` do
-   *  oclusor) — ou seja, o pixel "reservado" pelo oclusor nunca ficava
-   *  transparente de verdade: ficava com a cor do céu, sempre opaca,
-   *  escondendo o `<canvas>` da foto por baixo (dava a impressão de "a
-   *  imagem não aparece", só o céu/cenário normal).
-   *  CORRIGIDO: o oclusor (`_ensureFotoCamBackdropPlane`) voltou a ter
-   *  `colorWrite:true`, mas pintando uma cor-MARCADORA sólida e reservada
-   *  (magenta puro, `0xff00ff` — ver lá) em vez de textura nenhuma. Este
-   *  método agora recebe essa máscara (`this._fotoCamMask`, setada por
-   *  `setFotoCamBackdropMask`/limpa por `clearFotoCamBackdropMask`, ambos
-   *  chamados por `View3D`/`Modeler3D` só quando 'Trás' está ativo) e,
-   *  ANTES de desenhar no canvas visível, zera o ALFA de todo pixel que
-   *  bater com essa cor-marcadora — só dentro do retângulo do quadro
-   *  calibrado (`mask.rectPx`, barato, delimitado, nunca a tela inteira).
-   *  Como esses pixels de marcador só existem onde o AMBIENTE de verdade
-   *  era mais distante que a "foto" (o oclusor só vence o depth-test
-   *  ali — onde há um objeto real mais perto, ele desenha por cima do
-   *  marcador normalmente, sem ser afetado), zerar o alfa exatamente
-   *  onde a cor bate reproduz o "buraco" que o `colorWrite:false` deveria
-   *  ter feito sozinho, agora contornando o preenchimento opaco do céu.
-   *  `clearRect` no retângulo da máscara (convertido pra pixels do
-   *  RENDER TARGET, incluindo a inversão de linha OpenGL — ver comentário
-   *  grande logo abaixo) evita "fantasma" do quadro anterior nesses
-   *  pixels agora transparentes (sem isso, `drawImage` com alfa=0 nesses
-   *  pontos preservaria o conteúdo OPACO do quadro anterior ali, por
-   *  composição `source-over` padrão — o comentário antigo, preservado
-   *  antes desta correção, dizia não precisar de `clearRect` porque a
-   *  imagem SEMPRE cobria o canvas inteiro com alfa=1; deixou de ser
-   *  verdade só nesta região da máscara). */
-  /** [13/09/2026] NOVO — extraído de dentro de `_presentToCanvas` (fonte
-   *  única, ver armadilha #4 do projeto) pra também ser usado por
-   *  `_updateFloorMaskUniform` (abaixo): converte `mask.rectPx` (pixels de
-   *  CSS, origem topo-esquerda) pro espaço de pixel do RENDER TARGET, já
-   *  na convenção "crua" (origem embaixo-à-esquerda, linha crescendo pra
-   *  CIMA) — mesma convenção de `this._rtPixelBuffer` E de `gl_FragCoord.xy`
-   *  no shader (as 2 são "window coordinates" do WebGL, origem
-   *  embaixo-à-esquerda — por isso o MESMO retângulo cru serve pros 2 sem
-   *  nenhuma conta extra). Devolve `null` se não há máscara ativa. */
-  // [12/09/2026] CORRIGIDO — pedido verbatim: "Independente do nível de
-  // zoom, ao segurar shift e clicar com o botão do meio do mouse e
-  // arrastar, de modo que tudo todo o cenário vá em direção a parte de
-  // cima da tela, acaba se revelando um retângulo preto ao fundo com
-  // largura igual ao da imagem e quando se está marcado 'Trás'. Este preto
-  // deve ser removido ou tornar-se transparente." CAUSA RAIZ: a versão
-  // antiga fazia `topPx = Math.max(0, Math.min(h, Math.round(mask.rectPx.top
-  // * dpr)))` ANTES de calcular a altura — quando o pan (lens-shift, ver
-  // `Engine3D.setCamPanFrac`/`View3D._camViewPanOffset`) empurra o quadro
-  // calibrado pra FORA da tela por cima (`mask.rectPx.top` fica NEGATIVO,
-  // ex.: -435px), esse clamp "grudava" o topo em 0 — e a altura calculada
-  // a partir daí (`Math.min(h - 0, height*dpr)`) dava sempre o MESMO
-  // resultado errado, não importa o quanto o quadro continuasse subindo
-  // (`top` cada vez mais negativo). O retângulo da MÁSCARA (onde o alfa é
-  // zerado, revelando o "buraco" transparente) ficava assim CONGELADO numa
-  // posição/altura fixa, enquanto o marcador magenta de verdade (pintado
-  // por um plano 3D real, projetado pela `camera3.projectionMatrix" já com
-  // o lens-shift aplicado — acompanha o pan livremente, sem nenhum teto)
-  // continuava se movendo pra cima normalmente — o resultado era o
-  // retângulo da foto e a área onde o alfa é zerado DESALINHADOS: pixels
-  // do marcador ficavam sem máscara nenhuma em cima deles, revelando a
-  // cor-marcadora sólida (o "retângulo preto"/escuro reportado) em vez do
-  // "buraco" esperado. CORRIGIDO: em vez de fixar só o canto
-  // esquerdo/superior e assumir que o TAMANHO original continua válido,
-  // agora recorta (clip) as 2 BORDAS de cada eixo (esquerda E direita,
-  // topo E fundo) contra os limites do render target — preservando a
-  // INTERSEÇÃO de verdade entre o retângulo (que pode estar parcialmente
-  // ou totalmente fora da tela) e a área visível, do mesmo jeito que
-  // qualquer recorte 2D padrão (min/max nos 2 cantos, não só num). */
+  /** [380ª O24] O contorno da foto em "Trás" em pontos do desenho (origem embaixo, à esquerda, como gl_FragCoord). Chega em px do canvas na tela (View3D._fotoCamDesenho380) e
+   *  passa pela caixa da imagem: com resolução personalizada ("Caber", "Original", "Esticar") a imagem não ocupa o canvas inteiro nem tem a medida dele. DEFEITO anterior: a
+   *  conta era só "vezes o pixel ratio"; com essas opções o recorte caía fora do desenho e a foto não aparecia. Devolve o recorte (x0…y1), o centro, o giro e as metades. */
   _computeFotoCamMaskRawRect() {
-    const w = this._rtPixelW, h = this._rtPixelH;
-    const mask = this._fotoCamMask;
-    if (w < 1 || h < 1 || !mask || !mask.rectPx || !mask.color) return null;
-    const dpr = this._lastDpr || 1;
-    const left0 = mask.rectPx.left * dpr;
-    const top0 = mask.rectPx.top * dpr;
-    const right0 = left0 + mask.rectPx.width * dpr;
-    const bottom0 = top0 + mask.rectPx.height * dpr;
-    // [12/09/2026 — RODADA "linha preta persiste"] MUDADO — pedido verbatim:
-    // "Continua a linha preta do lado de cima e do lado esquerdo da imagem
-    // (às vezes), quando está marcado 'Trás'. Verifique a medida em pixels
-    // considerando a imagem já impressa ou faça o preto ficar transparente
-    // para não aparecer." CAUSA RAIZ: mesmo já vindo de uma fonte única
-    // (`_activeCamFrameRectPx`, corrigida na rodada anterior), `mask.rectPx`
-    // ainda chega aqui em pixels de CSS fracionários (o `dpr` multiplica de
-    // novo, reintroduzindo casas decimais) — antes, `Math.round()` em CADA
-    // borda (esquerda/direita/topo/fundo) podia arredondar o lado
-    // esquerdo/topo pra CIMA (ex.: 120.5 -> 121) e o direito/fundo pra BAIXO,
-    // encolhendo o "buraco" em até ~1px do render target em relação à foto
-    // JÁ IMPRESSA no canvas 2D por baixo (que ocupa o pixel de CSS inteiro,
-    // sem arredondar) — sobrava uma faixa fina, sem foto por baixo
-    // alinhada, mostrando a cor-marcadora crua (o "preto"/magenta
-    // reportado) em vez do buraco. CORRIGIDO: arredonda pra FORA em vez de
-    // pro mais próximo — esquerda/topo com `Math.floor`, direita/fundo com
-    // `Math.ceil` — garantindo que o buraco SEMPRE cubra ao menos a área
-    // exata da foto (nunca menos), no máximo crescendo ~1px pra dentro da
-    // própria foto (imperceptível, mesma técnica de "sempre estourar um
-    // pouco em vez de faltar" já aceita no projeto — ver tolerância de cor
-    // logo abaixo).
-    // [12/09/2026 — RODADA "ainda aparece em cima/esquerda"] NOVO — pedido
-    // verbatim (com capturas de tela comparando 'Frente' x 'Trás' no zoom
-    // out máximo): "Alinha preta aparece em cima e à esquerda, quando está
-    // marcado 'Trás'." O `floor`/`ceil` acima já garante que o retângulo
-    // (em pixels INTEIROS) cobre no mínimo a área exata da foto — mas o
-    // plano 3D real do oclusor (`_ensureFotoCamBackdropPlane`) é rasterizado
-    // pela GPU com antialiasing (MSAA): a borda GEOMÉTRICA dele cai numa
-    // posição de sub-pixel (dada pela projeção 3D de verdade, não pelos
-    // mesmos números arredondados usados aqui), deixando uma faixa de ~1px
-    // de pixels MISTURADOS (cor-marcadora borrada com o céu/chão ao fundo)
-    // ao redor da borda — pixels que não batem nem com o magenta puro nem
-    // com a tolerância de cor (ver `MASK_COLOR_TOLERANCIA`, abaixo), então
-    // nem o `floor`/`ceil` (que só arredonda o retângulo do LADO DE FORA)
-    // nem a tolerância cobrem esse anel de mistura, sobrando a linha
-    // escura/magenta reportada. CORRIGIDO: soma uma MARGEM extra de 1px
-    // (raw, já em pixels do render target) pra DENTRO em todos os lados —
-    // erra sempre pra mais (o buraco fica ligeiramente maior que a foto, o
-    // suficiente pra engolir o anel de antialiasing), nunca pra menos,
-    // seguindo o pedido explícito de preferir "tornar transparente" a
-    // deixar a linha aparecer.
-    // [12/09/2026 — RODADA "agora embaixo/laterais"] MUDADO — pedido
-    // verbatim: "Resolveu em cima, porém, agora, é em baixo e, nas duas
-    // laterais, do meio para baixo (as tiras pretas). Se for questão de
-    // tamanho do buffer, verifique a largura e a altura da imagem
-    // considerando ela já impressa no canvas após o redimensionar de
-    // acordo com o nível de zoom, depois, define o buffer para não ter
-    // problema com arredondamentos." CAUSA: a margem fixa de 1 pixel BRUTO
-    // (`MARGEM_ANTIALIASING_PX`, rodada anterior) resolveu o topo por
-    // coincidência, mas é medida em pixels do RENDER TARGET (já
-    // multiplicados por `dpr`) — em telas com `dpr` fracionário/alto (ex.:
-    // 1.25/1.5/2, comum no Windows, "já impressa" no canvas depois do
-    // `_resize` — ver `_rtPixelW`/`_rtPixelH`), 1px BRUTO cobre MENOS que 1
-    // pixel de CSS de verdade (`1/dpr` px de CSS), então o anel de
-    // antialiasing (que se forma na resolução NATIVA da tela, ~1px de CSS
-    // de largura) continuava maior que a margem em qualquer `dpr > 1` —
-    // sobrando a tira, agora visível embaixo/nas laterais (a mesma conta
-    // de antes, só que insuficiente nessas bordas também, mascarada antes
-    // só porque o teste ocorreu por acaso num nível de zoom/posição onde a
-    // folga sobrando ali era um pouco maior). CORRIGIDO: a margem agora
-    // acompanha o `dpr` (`Math.ceil(dpr)` pixels BRUTOS — sempre o
-    // suficiente pra cobrir pelo menos 1 pixel INTEIRO de CSS de largura,
-    // não importa a densidade da tela/o zoom atual), garantindo a mesma
-    // folga de segurança nos 4 lados em qualquer resolução.
-    // [12/09/2026 — RODADA "diminua o retângulo preto"] MUDADO — pedido
-    // verbatim: "Agora está sempre com 1 pixels de contorno: no lado
-    // direito, no lado esquerdo e em baixo. [...] considere isso no
-    // cálculo para diminuir esse retângulo preto." CAUSA: a rodada
-    // anterior (`view3d.js`, `_fotoCamDrawnRectPx`) já corrigiu a causa
-    // RAIZ do desalinhamento — `mask.rectPx` agora vem SEMPRE recortado
-    // (clip) contra a área real do `<canvas>` da foto, então já não pode
-    // mais ser MAIOR que a foto de verdade. A margem extra somada AQUI
-    // (`MARGEM_ANTIALIASING_PX`, pensada pra engolir antialiasing da GPU
-    // antes daquela correção existir) agora só faz o buraco crescer pra
-    // ALÉM da área real da foto de propósito — sobrando exatamente 1px de
-    // contorno (`Math.ceil(dpr)` com `dpr=1` dá 1) nos lados onde a foto
-    // já termina, revelando o fundo escuro do visualizador atrás dela.
-    // CORRIGIDO: removida — o `floor`/`ceil` abaixo (arredondar as 2
-    // BORDAS de cada eixo pra FORA) já é o suficiente e MATEMATICAMENTE
-    // comprovado (testado ao vivo/Playwright, rodada anterior) pra nunca
-    // deixar o buraco menor que a foto, sem mais precisar estourar pra
-    // fora dela.
-    const left = Math.max(0, Math.min(w, Math.floor(left0)));
-    const right = Math.max(0, Math.min(w, Math.ceil(right0)));
-    const top = Math.max(0, Math.min(h, Math.floor(top0)));
-    const bottom = Math.max(0, Math.min(h, Math.ceil(bottom0)));
-    const maskWPx = Math.max(0, right - left);
-    const maskHPx = Math.max(0, bottom - top);
-    if (maskWPx <= 0 || maskHPx <= 0) return null;
-    const maskRawTopPx = h - bottom;
-    return { maskLeftPx: left, maskRawTopPx, maskWPx, maskHPx, w, h };
+    const w = this._rtPixelW, h = this._rtPixelH, m = this._fotoCamMask, g = m && m.giro; if (w < 1 || h < 1 || !g) return null;
+    const cw = this._lastCw || this.canvas.clientWidth || 1, ch = this._lastCh || this.canvas.clientHeight || 1, fit = this._customRes ? this._customRes.fit : '', k = Math.min(cw / w, ch / h);
+    const bw = fit === 'caber' ? w * k : fit === 'original' ? w : cw, bh = fit === 'caber' ? h * k : fit === 'original' ? h : ch, bx = (cw - bw) / 2, by = (ch - bh) / 2, ex = w / bw, ey = h / bh, f = m.folga || 0, r = g.recorte;
+    const X = (x) => (x - bx) * ex, Y = (y) => h - (y - by) * ey, x0 = X(r.left + f * g.ex), x1 = X(r.left + r.width - f * g.ex), y1 = Y(r.top + f), y0 = Y(r.top + r.height - f), hw = (g.dw / 2 - f) * ey, hh = (g.dh / 2 - f) * ey;
+    if (!(x1 > x0 && y1 > y0 && hw > 0 && hh > 0)) return null;
+    /* em volta de tudo, em pontos inteiros dentro da tela: é o pedaço que o caminho com leitura precisa limpar e completar */
+    const c = Math.cos(g.rot), s = Math.sin(g.rot), cx = X(g.cx), cy = Y(g.cy), ax = Math.abs(hw * c) + Math.abs(hh * s), ay = Math.abs(hw * s) + Math.abs(hh * c), L = (n, t) => Math.max(0, Math.min(t, n));
+    const e = L(Math.floor(Math.max(x0, cx - ax)), w), d = L(Math.ceil(Math.min(x1, cx + ax)), w), p = L(Math.floor(Math.max(y0, cy - ay)), h), t = L(Math.ceil(Math.min(y1, cy + ay)), h); if (d <= e || t <= p) return null;
+    return { x0, y0, x1, y1, cx, cy, cos: c, sin: s, hw, hh, maskLeftPx: e, maskRawTopPx: p, maskWPx: d - e, maskHPx: t - p, w, h };
   }
 
+  /** Caminho com leitura (só quando o desenho direto não pode ser usado): lê o render target desta vista e desenha no canvas 2D dela. O WebGL guarda a linha 0 embaixo e o
+   *  ImageData espera em cima; putImageData não aceita transformação, então a imagem passa por um canvas auxiliar e é virada no drawImage. */
   _presentToCanvas() {
     const w = this._rtPixelW, h = this._rtPixelH;
     if (w < 1 || h < 1) return;
     Engine3D._sharedRenderer.readRenderTargetPixels(this.renderTarget, 0, 0, w, h, this._rtPixelBuffer);
-    const mask = this._fotoCamMask;
-    let maskLeftPx = 0, maskRawTopPx = 0, maskWPx = 0, maskHPx = 0, hasMask = false;
-    if (mask && mask.rectPx && mask.color) {
-      const buf = this._rtPixelBuffer;
-      const [mr, mg, mb] = mask.color;
-      // [12/09/2026] Converte o retângulo (em pixels de CSS, mesma
-      // convenção de `_activeCamFrameRectPx`/`_fotoCamPhotoCanvasRectPx` —
-      // origem no topo-esquerda, Y crescendo pra baixo) pra pixels do
-      // RENDER TARGET (`w×h` = tamanho CSS × `dpr`, ver `_resize`) — E pra
-      // convenção de LINHA do próprio `this._rtPixelBuffer` (origem
-      // embaixo-à-esquerda, OpenGL — mesma inversão feita mais abaixo pro
-      // `drawImage`, ver comentário grande da função): a linha visual
-      // `vy` (0=topo) corresponde à linha CRUA `ry = h-1-vy` — um
-      // retângulo visual `[top, top+height)` vira `[h-top-height, h-top)`
-      // na numeração crua. [13/09/2026] Conta agora vem de
-      // `_computeFotoCamMaskRawRect` (fonte única, ver comentário lá).
-      const rawRect = this._computeFotoCamMaskRawRect();
-      if (rawRect) { ({ maskLeftPx, maskRawTopPx, maskWPx, maskHPx } = rawRect); }
-      else { maskWPx = 0; maskHPx = 0; }
-      // [13/09/2026] NOVO — pedido verbatim: "Dê um jeito de os vidros das
-      // janelas continuarem a ser impressos [...] Faça de um jeito que não
-      // volte a ficar aquele rosa choque". O vidro (`_buildGlassPane`)
-      // voltou a pintar sempre (ver comentário lá) — mas ele é
-      // `transparent:true`, desenhado DEPOIS da fila opaca, e faz
-      // alpha-blend da sua textura (quase toda transparente, só uma borda/
-      // listra de brilho com alfa baixo) com a cor-marcadora já presente.
-      // Isso desloca o pixel resultante um pouco pra longe do magenta puro
-      // — a igualdade EXATA de antes nunca mais bate ali, deixando o pixel
-      // "preso" opaco (rosa). CORRIGIDO: em vez de exigir igualdade exata,
-      // aceita uma TOLERÂNCIA (distância Manhattan nos 3 canais) — cobre o
-      // caso comum de um blend de baixo alfa (a maior parte do vidro,
-      // quase 100% transparente, continua batendo EXATO — alfa~0 no
-      // `source-over` não muda nada; só a borda/listra com alfa perceptível
-      // se desvia o suficiente pra precisar da tolerância). Só usada DENTRO
-      // do retângulo do quadro (nunca a tela toda), e a cor-marcadora
-      // (magenta puro) já é deliberadamente reservada/improvável na cena
-      // real (ver `_FOTOCAM_BACKDROP_MASK_COLOR`) — a tolerância aumenta
-      // um pouco esse risco de colisão (armadilha #7 do progresso do
-      // projeto), aceito como troca consciente pra resolver o rosa sem
-      // apagar o vidro.
-      const MASK_COLOR_TOLERANCIA = 90;
-      // [12/09/2026 — RODADA "torne o preto transparente"] NOVO — pedido
-      // verbatim: "Você pode tornar o preto transparente, se isso não
-      // impedir que o 'Trás' funcione. Deste modo o problema é resolvido
-      // de algum jeito." Mesmo com o retângulo já matematicamente correto
-      // (ver teste ao vivo/Playwright da rodada anterior — o "buraco"
-      // sempre cobre a foto inteira, em qualquer zoom/DPR testado), pode
-      // sobrar uma linha fina ESCURA bem na borda por causa de
-      // antialiasing da GPU do usuário (variável por placa/driver, fora do
-      // alcance de qualquer conta de retângulo) — a tolerância de cor
-      // acima só cobre proximidade do MAGENTA (`mask.color`), não do
-      // preto. CORRIGIDO: dentro de uma FAIXA fina (`BORDA_PRETO_PX`) bem
-      // na borda externa do retângulo da máscara (onde a foto acaba e o
-      // "resto do cenário" começa — exatamente onde esse tipo de artefato
-      // de antialiasing se forma), qualquer pixel quase-preto TAMBÉM tem o
-      // alfa zerado (fica transparente, revelando a foto/o ambiente real
-      // por baixo, nunca pintando preto). Deliberadamente restrito a essa
-      // faixa estreita (não ao retângulo INTEIRO): objetos 3D reais e
-      // ESCUROS que devem continuar ocluindo a foto (o propósito central
-      // de 'Trás') ficam no MEIO do retângulo, longe da borda, então
-      // continuam opacos/ocluindo normalmente — só a fina moldura externa
-      // ganha essa rede de segurança extra.
-      const BORDA_PRETO_PX = Math.max(2, Math.ceil((this._lastDpr || 1) * 2));
-      const LIMIAR_PRETO = 40;
-      if (maskWPx > 0 && maskHPx > 0) {
-        hasMask = true;
-        for (let ry = maskRawTopPx; ry < maskRawTopPx + maskHPx; ry++) {
-          const localRy = ry - maskRawTopPx;
-          const pertoBordaV = localRy < BORDA_PRETO_PX || localRy >= maskHPx - BORDA_PRETO_PX;
-          let idx = (ry * w + maskLeftPx) * 4;
-          for (let rx = 0; rx < maskWPx; rx++, idx += 4) {
-            const dr = Math.abs(buf[idx] - mr), dg = Math.abs(buf[idx + 1] - mg), db = Math.abs(buf[idx + 2] - mb);
-            if (dr + dg + db <= MASK_COLOR_TOLERANCIA) { buf[idx + 3] = 0; continue; }
-            const pertoBorda = pertoBordaV || rx < BORDA_PRETO_PX || rx >= maskWPx - BORDA_PRETO_PX;
-            if (pertoBorda && buf[idx] <= LIMIAR_PRETO && buf[idx + 1] <= LIMIAR_PRETO && buf[idx + 2] <= LIMIAR_PRETO) {
-              buf[idx + 3] = 0;
-            }
-          }
-        }
-      }
-    }
+    /* [380ª O24] o furo da foto em "Trás" já vem pronto no alfa do quadro (antes: cor-marcadora magenta procurada ponto a ponto aqui) */
+    const rq = this._fotoCamBackdropMaskAtiva ? this._computeFotoCamMaskRawRect() : null, hasMask = !!rq, { maskLeftPx = 0, maskRawTopPx = 0, maskWPx = 0, maskHPx = 0 } = rq || {};
     const imgData = new ImageData(new Uint8ClampedArray(this._rtPixelBuffer.buffer, this._rtPixelBuffer.byteOffset, this._rtPixelBuffer.length), w, h);
     this._rtOffCtx.putImageData(imgData, 0, 0);
     // Sem `clearRect` antes do `drawImage`, EXCETO no retângulo da máscara
@@ -10482,30 +10205,16 @@ class Engine3D {
     ctx.restore();
   }
 
-  /** [12/09/2026] NOVO — ver comentário grande em `_presentToCanvas`, acima,
-   *  pro motivo completo. `rectPx` — `{left,top,width,height}` em pixels de
-   *  CSS (mesma convenção de `View3D._activeCamFrameRectPx`/
-   *  `_fotoCamPhotoCanvasRectPx`). `color` — `[r,g,b]` (0-255) da cor-
-   *  marcadora sólida usada pelo material do oclusor
-   *  (`View3D._ensureFotoCamBackdropPlane`) — precisa bater EXATAMENTE
-   *  (mesmos números) com a cor do material, senão a máscara nunca
-   *  encontra pixel nenhum pra apagar. Chamado todo quadro, só quando
-   *  'Trás' está realmente ativo (ver `View3D._loop`/`Modeler3D._renderFrame`) —
-   *  `clearFotoCamBackdropMask()` desliga (nenhum pixel é tocado). */
-  // [22/09/2026] NOVO — `opacity` (0-1, `View3D._getFotoCamOpacidade()`)
-  // ganhou um 3º parâmetro opcional aqui — ver comentário grande em
-  // `_initThree` (`_backdropEnvRenderTarget`) pro motivo completo: usado
-  // por `_renderBackdropEnvPass`/`_presentToCanvas` pra saber o quanto
-  // misturar o ambiente real (chão/neblina) por cima do resultado de
-  // sempre, sem tocar em NADA da máscara/oclusão binária já existente
-  // (que continua sempre ativa, em qualquer opacidade — ver
-  // `View3D._loop`). Default 1 (comportamento de sempre — sem mistura
-  // nenhuma) quando quem chama não passa nada.
-  setFotoCamBackdropMask(rectPx, color, opacity) {
-    this._fotoCamMask = rectPx && color ? { rectPx, color, opacity: opacity != null ? opacity : 1 } : null;
+  /** Chamado em todo quadro com a foto da câmera em "Trás": o retângulo em volta dela e o contorno exato (px do canvas na tela, ver View3D._fotoCamDesenho380), a opacidade
+   *  escolhida e a folga (o quanto o furo é menor que a foto, para nunca sobrar um fio na beirada). clearFotoCamBackdropMask() desliga. */
+  setFotoCamBackdropMask(rectPx, giro, opacity, folga) {
+    this._fotoCamMask = rectPx && giro ? { rectPx, giro, opacity: opacity != null ? opacity : 1, folga: folga || 0 } : null;
   }
 
   clearFotoCamBackdropMask() {
+    /* [380ª O25] a marca do "Trás" também: ficava ligada depois de "Sair da câmera", e num cenário com janelas todo quadro seguia em três passadas (cena,
+       vidro à parte e cópia pela memória) até fechar o 3D */
+    this._fotoCamBackdropMaskAtiva = false;
     this._fotoCamMask = null;
   }
 
@@ -10545,13 +10254,16 @@ class Engine3D {
     const savedMaskAtiva = this._fotoCamBackdropMaskAtiva;
     this._fotoCamBackdropMaskAtiva = false;
     this._updateFloorMaskUniform();
-    this.renderer.setRenderTarget(this._backdropEnvRenderTarget);
-    this.renderer.setViewport(0, 0, this._rtPixelW, this._rtPixelH);
-    this.renderer.render(this.scene, this.camera3);
-    Engine3D._sharedRenderer.readRenderTargetPixels(this._backdropEnvRenderTarget, 0, 0, this._rtPixelW, this._rtPixelH, this._backdropEnvPixelBuffer);
-    if (occlusor) occlusor.visible = savedOcclusorVisible;
-    this._fotoCamBackdropMaskAtiva = savedMaskAtiva;
-    this._updateFloorMaskUniform();
+    try {   /* [380ª] com try/finally: o que foi trocado para este passe sempre volta */
+      this.renderer.setRenderTarget(this._backdropEnvRenderTarget);
+      this.renderer.setViewport(0, 0, this._rtPixelW, this._rtPixelH);
+      this.renderer.render(this.scene, this.camera3);
+      Engine3D._sharedRenderer.readRenderTargetPixels(this._backdropEnvRenderTarget, 0, 0, this._rtPixelW, this._rtPixelH, this._backdropEnvPixelBuffer);
+    } finally {
+      if (occlusor) occlusor.visible = savedOcclusorVisible;
+      this._fotoCamBackdropMaskAtiva = savedMaskAtiva;
+      this._updateFloorMaskUniform();
+    }
     this._backdropEnvPassActive = true;
   }
 
@@ -10668,10 +10380,15 @@ class Engine3D {
     /* [252ª] "Para que não fique duas janelas renderizando a mesma cena": com a janela "Corte visto de fora" em foco (modo "só a que estiver
        em foco"), a vista principal pula só o DESENHO — o corte, a mira e a lógica do quadro continuam rodando (js/debug-visao-corte.js). */
     if (this._pularDesenho && this._pularDesenho()) return;
+    if (window.CustomMirrorSystem) CustomMirrorSystem.antesDoQuadro(this);   /* [379ª] o reflexo dos espelhos vem antes, como uma passada à parte: no meio da vista, a célula única já tinha tirado do desenho o que está atrás da câmera */
     const mexeu = this._decidirSombra();
     try { return this._presentFrame0(); }
     finally { if (mexeu) { this.renderer.shadowMap.autoUpdate = true; this.renderer.shadowMap.needsUpdate = false; } }
   }
+
+  /** [380ª O25] este quadro precisa ser montado em camadas pela memória (foto da câmera em "Trás" sem o desenho rápido)? Quem desenha direto na tela pergunta antes
+   *  (js/fluidez-369.js), em vez de descobrir no meio do quadro. Desde o O24 o furo da foto sai pronto do próprio desenho, com vidro e opacidade certos. */
+  precisaCopia380() { return !!(this._fotoCamBackdropMaskAtiva && this._fotoCamMask && !Engine3D.apresentacaoRapida); }
 
   _presentFrame0() {
     if (!this._ready) return;
@@ -10691,7 +10408,7 @@ class Engine3D {
       // no caso comum — 'Frente'/sem câmera/sem janela nenhuma — que
       // continua exatamente como antes, um render só).
       const meshesVidro = this._glassMeshesAtivos;
-      const usarPasseVidro = this._fotoCamBackdropMaskAtiva && !!(meshesVidro && meshesVidro.length);
+      const usarPasseVidro = this.precisaCopia380() && !!(meshesVidro && meshesVidro.length);   /* [380ª O24] no desenho rápido o vidro se mistura com o furo na mesma passada */
       let visibilidadeOriginalVidro = null;
       if (usarPasseVidro) {
         // esconde o vidro do passe PRINCIPAL — ele nunca mais participa
@@ -10706,9 +10423,7 @@ class Engine3D {
          readRenderTargetPixels, que parava a CPU esperando a GPU terminar e copiava w×h×4 bytes por quadro (86% do tempo medido no Teatro
          Colón). O canvas compartilhado só cresce; a região usada fica no canto inferior esquerdo (convenção do GL). A saída fica no mesmo espaço
          de cor que o render target produzia (sRGB, ou linear com o efeito "tela escurecida"). ?readpixels=1 volta ao antigo. */
-      const opacidadeMask0 = this._fotoCamMask?.opacity;
-      const precisaPasseAmb = this._fotoCamBackdropMaskAtiva && opacidadeMask0 != null && opacidadeMask0 < 1;
-      if (Engine3D.apresentacaoRapida && !usarPasseVidro && !precisaPasseAmb && !(this._fotoCamMask && this._fotoCamMask.rectPx && this._fotoCamMask.color) && this._displayCtx) {
+      if (Engine3D.apresentacaoRapida && !this.precisaCopia380() && this._displayCtx) {
         const R = this.renderer, cv = R.domElement, pw = this._rtPixelW, ph = this._rtPixelH;
         if (pw >= 1 && ph >= 1) {
           try {
@@ -10731,13 +10446,14 @@ class Engine3D {
             return;
           } catch (e) {
             console.warn('[Engine3D] apresentação rápida falhou; voltando ao caminho com readPixels:', e);
-            Engine3D.apresentacaoRapida = false;
+            Engine3D.apresentacaoRapida = false; Engine3D._rapidaFalhou380 = performance.now();   /* [380ª O26] uma falha só não condena a sessão ao caminho lento: js/destravar-3d-380.js tenta de novo em 4 s */
           }
         }
       }
       this.renderer.setRenderTarget(this.renderTarget);
       this.renderer.setViewport(0, 0, this._rtPixelW, this._rtPixelH);
-      this.renderer.render(this.scene, this.camera3);
+      try { this.renderer.render(this.scene, this.camera3); }
+      catch (e380) { if (usarPasseVidro) meshesVidro.forEach((m, i) => { m.visible = visibilidadeOriginalVidro[i]; }); throw e380; }   /* [380ª] erro no meio: os vidros não ficam escondidos para sempre */
       if (this._posRender285) try { this._posRender285(this.renderTarget, this._rtPixelW, this._rtPixelH); } catch (e285) { /* ignora */ }   /* [285ª] */
       if (usarPasseVidro) {
         // devolve a visibilidade REAL de cada vidro antes do passe
@@ -10826,14 +10542,18 @@ class Engine3D {
     // preserva a profundidade já escrita pelo passe principal (SEM o
     // vidro) — é contra ELA que o vidro precisa ser testado, pra
     // continuar corretamente ocluído atrás de paredes/objetos reais.
-    this.renderer.autoClearDepth = false;
-    this.renderer.clear(true, false, false);
-    this.renderer.render(this.scene, this.camera3);
-    this.renderer.autoClearDepth = prevAutoClearDepth;
-    this.renderer.setClearColor(prevClearColor, prevClearAlpha);
-    Engine3D._sharedRenderer.readRenderTargetPixels(this._glassRenderTarget, 0, 0, this._rtPixelW, this._rtPixelH, this._glassPixelBuffer);
-    this.scene.background = savedBackground;
-    savedVisibility.forEach(([obj, v]) => { obj.visible = v; });
+    /* [380ª] com try/finally: um erro aqui deixava a cena inteira escondida (tudo com visible = false) e o céu apagado */
+    try {
+      this.renderer.autoClearDepth = false;
+      this.renderer.clear(true, false, false);
+      this.renderer.render(this.scene, this.camera3);
+      Engine3D._sharedRenderer.readRenderTargetPixels(this._glassRenderTarget, 0, 0, this._rtPixelW, this._rtPixelH, this._glassPixelBuffer);
+    } finally {
+      this.renderer.autoClearDepth = prevAutoClearDepth;
+      this.renderer.setClearColor(prevClearColor, prevClearAlpha);
+      this.scene.background = savedBackground;
+      savedVisibility.forEach(([obj, v]) => { obj.visible = v; });
+    }
     // [12/09/2026] NOVO — pedido verbatim: "Você aplicou um outro jeito de
     // renderizar o vidro, acaba ficando acinzentado, tente fazer com que
     // fique esbranquiçado para que se assemelhe mais ao modo 'normal'."
@@ -12577,7 +12297,7 @@ class Engine3D {
    *  permite um número limitado de contextos abertos ao mesmo tempo — depois
    *  disso, os mais antigos são derrubados à força). */
   dispose() {
-    this._ready = false;
+    this._ready = false; const nos379 = []; try { if (this._group) this._group.traverse((o) => { if (o !== this._group) nos379.push(o); }); } catch (e) { /* ignora */ }
     /* [350ª] pedido: "a RAM do Chrome vai enchendo depois de várias idas e voltas 2D ↔ 3D". MEDIDO (6 idas e voltas, mapa do laboratório):
        a memória JS estabiliza, mas as TEXTURAS na GPU cresciam +13 por visita (31 → 97) — material.dispose() não libera as texturas dele
        (telas dos monitores, espelho recortado de cada gabinete, brilho do vidro, tábuas do piso, monumentos…), e o renderizador é
@@ -12685,6 +12405,26 @@ class Engine3D {
       this.renderer?.forceContextLoss?.();
       this.renderer = null;
     }
+    this._esvaziar379(nos379);
+  }
+  /** [379ª] "Sobre essas coisas que você está identificando nos testes, já use para aplicar correções no renderizador." DEFEITO: cada ida e volta 2D ↔ 3D deixava a cena inteira
+   *  presa na memória (no mapa de trabalho grande, 15 mil objetos do three.js e de 130 a 210 MB por visita, sem voltar nunca). CAUSA: o cinema (js/objetos/cinema-375.js) guardava
+   *  todos os motores que já existiram, e outros módulos guardam o último (para saber que o mapa mudou); com o motor vinham a cena, as listas e as malhas. Agora, ao fechar, quem
+   *  tem lista própria é avisado (evento 'od:motor-fechado') e o motor fica só a casca: listas e mapas vazios do mesmo tipo, para um aviso atrasado não achar um campo faltando. */
+  _esvaziar379(nos) {
+    try { window.dispatchEvent(new CustomEvent('od:motor-fechado', { detail: { eng: this } })); } catch (e) { /* ignora */ }
+    try { const R = Engine3D._sharedRenderer; if (R && R.renderLists) R.renderLists.dispose(); } catch (e) { /* ignora */ }   /* a lista do último quadro, que o three.js guarda por cena, segurava cada malha desenhada nele */
+    try { if (window.ColisaoGlobal && ColisaoGlobal._idxEng === this) { ColisaoGlobal.limpar(); ColisaoGlobal._idxEng = null; } } catch (e) { /* ignora */ }
+    /* mais de 20 módulos guardam o último motor (ou a última malha que olharam) até a próxima visita: as malhas do mapa largam os vetores e os materiais; o que sobra pesa pouco. As fichas (userData) ficam: um laço que ainda olhe a peça antiga não pode dar erro */
+    { const T = this.THREE || window.THREE, V = Engine3D._vazio379 || (Engine3D._vazio379 = { g: new T.BufferGeometry(), m: new T.MeshBasicMaterial(), i: new T.InstancedBufferAttribute(new Float32Array(16), 16) }); (nos || []).forEach((o) => { try { if (o.geometry) o.geometry = V.g; if (o.material) o.material = V.m; if (o.isInstancedMesh) { o.instanceMatrix = V.i; o.instanceColor = null; o.count = 0; } } catch (e) { /* ignora */ } }); }
+    const enxuto = (v, prof) => {
+      if (!v || typeof v !== 'object') return v; if (Array.isArray(v)) return []; if (v instanceof Map) return new Map(); if (v instanceof Set) return new Set(); if (v instanceof WeakMap) return new WeakMap(); if (v instanceof WeakSet) return new WeakSet();
+      if (ArrayBuffer.isView(v) && v.length > 64) return new v.constructor(0); if (v.isObject3D) return prof ? null : v; if (Object.getPrototypeOf(v) !== Object.prototype || prof > 1) return v;
+      const n = {}; for (const k in v) n[k] = enxuto(v[k], prof + 1); return n;
+    };
+    const FICA = new Set(['_config', 'mapData', 'canvas', 'THREE', 'renderer', 'renderTarget']);
+    for (const k of Object.keys(this)) { if (FICA.has(k)) continue; try { const v = this[k]; if (v && v.isObject3D) { if (!v.isCamera) v.clear(); } else this[k] = enxuto(v, 0); } catch (e) { /* campo só de leitura */ } }
+    this.mapData = null;
   }
 }
 
@@ -12702,6 +12442,18 @@ Engine3D._arestasDe = function (geo) {
   const nTri = (idx ? idx.count : pos.count) / 3 | 0, vi = (i) => (idx ? idx.getX(i) : i), id = (i) => (ids ? ids[vi(i)] : vi(i));
   for (let t = 0; t < nTri; t++) { const a = id(t * 3), b = id(t * 3 + 1), c = id(t * 3 + 2); set.add(a < b ? a * nV + b : b * nV + a); set.add(b < c ? b * nV + c : c * nV + b); set.add(c < a ? c * nV + a : a * nV + c); }
   return set.size;
+};
+/**
+ * [379ª] DEFEITO: o objeto sumia e ficava só a sombra. Aparecia ao fotografar o mesmo gabinete duas vezes seguidas no estúdio das miniaturas (janela Objetos, Modelos, Galeria).
+ * CAUSA, no three.js: ele prepara cada geometria uma vez por quadro e anota o número do quadro; a sombra é desenhada já com o número do quadro seguinte. Se a geometria é
+ * descartada entre um desenho e outro e usada de novo, a anotação diz "já está pronta", nada é enviado, e a placa guarda para sempre um desenho sem vértices.
+ * Aqui, se houve descarte desde o último desenho, o número do quadro anda um antes de desenhar. (No Ver em 3D, refazer seis objetos quatro vezes cada não mostrou o defeito, nem
+ * antes nem depois; a proteção vale para os dois porque o caminho é o mesmo.)
+ */
+Engine3D._descarteSeguro = function (R, T) {
+  if (!R || R._desc379 || !R.info || !R.info.render) return; R._desc379 = true; const P = T && T.BufferGeometry && T.BufferGeometry.prototype;
+  if (P && !P._conta379) { P._conta379 = true; const d0 = P.dispose; P.dispose = function () { Engine3D._descartes379 = (Engine3D._descartes379 || 0) + 1; return d0.apply(this, arguments); }; }
+  let visto = -1; const r0 = R.render; R.render = function () { const n = Engine3D._descartes379 || 0; if (n !== visto) { visto = n; this.info.render.frame++; } return r0.apply(this, arguments); };
 };
 Engine3D._contagemGeometria = function (R) {
   if (!R || R._geoCache) return; R._geoCache = true; const fila = []; let tFila = 0;

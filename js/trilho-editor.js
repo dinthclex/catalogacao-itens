@@ -164,7 +164,7 @@
   window.addEventListener('pointerdown', (ev) => { const e = ED.ativo; if (!e || e.onde !== '3d' || !ev.target || ev.target.id !== 'v3d-canvas' || document.pointerLockElement) return; _clique3D = { x: ev.clientX, y: ev.clientY }; }, true);
   window.addEventListener('pointerup', (ev) => {
     const e = ED.ativo, c0 = _clique3D; _clique3D = null; if (!e || e.onde !== '3d' || !c0 || !e.grupo3D || Math.hypot(ev.clientX - c0.x, ev.clientY - c0.y) > 5) return;
-    const eg = E(), cv = document.querySelector('#v3d-canvas'); if (!eg || !cv) return; const r = cv.getBoundingClientRect(), T = eg.THREE, rc = new T.Raycaster();
+    const eg = E(), cv = document.querySelector('#v3d-canvas'); if (!eg || !cv) return; const r = ((window.View3D && View3D._caixaImagem3D329 && View3D._caixaImagem3D329(cv)) || cv.getBoundingClientRect()), T = eg.THREE, rc = new T.Raycaster();   /* [380ª] caixa real da imagem */
     rc.setFromCamera(new T.Vector2(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1), eg.camera3);
     const hit = rc.intersectObjects(e.grupo3D.children, false).find((h) => h.object.userData.iPonto != null); if (hit) { e.sel = hit.object.userData.iPonto; if (e.borracha) { apagar(); return; } desenhar3D(); atualizarPainel(); }   /* [312ª] borracha: clique na esfera apaga */
   }, true);

@@ -51,14 +51,15 @@
 
   /* ───────── caixa de cada objeto ───────── */
   const CX = new WeakMap();   /* topo → { obj, m (matriz da caixa unitária), cor, chave, tam, ct } | null */
-  function corDe(g) { let r = 0, gg = 0, b = 0, a = 0, lz = 0; const LP = window.Superficie375 && Superficie375.luzPropria; g.traverse((m) => { if (!m.isMesh || !m.geometry || !m.geometry.attributes.position) return; const k = Array.isArray(m.material) ? m.material[0] : m.material; if (!k || k.visible === false || !k.color || (k.transparent && k.opacity < 0.3)) return; if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); const w = Math.pow(m.geometry.boundingSphere.radius || 0.01, 2), md = k.map && window.Superficie375 && Superficie375.corMedia ? Superficie375.corMedia(k.map, T) : null; r += k.color.r * (md ? md[0] : 1) * w; gg += k.color.g * (md ? md[1] : 1) * w; b += k.color.b * (md ? md[2] : 1) * w; a += w; if (LP) { const f = LP(k); if (f > 0) { lz += f * w; if (k.emissive) { const q = Math.min(1, k.emissiveIntensity == null ? 1 : k.emissiveIntensity) * w; r += k.emissive.r * q; gg += k.emissive.g * q; b += k.emissive.b * q; } } } }); return a ? [r / a, gg / a, b / a, lz / a] : [0.5, 0.5, 0.5, 0]; }   /* [378ª] 4º número: quanto da cor é luz própria (luminária acesa vista de longe) */
+  function corDe(g) { let r = 0, gg = 0, b = 0, a = 0, lz = 0; const LP = window.Superficie375 && Superficie375.luzPropria; g.traverse((m) => { if (!m.isMesh || !m.geometry || !m.geometry.attributes.position) return; const k = Array.isArray(m.material) ? m.material[0] : m.material; if (!k || k.visible === false || k.colorWrite === false || !k.color || (k.transparent && k.opacity < 0.3)) return; if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); const w = Math.pow(m.geometry.boundingSphere.radius || 0.01, 2), md = k.map && window.Superficie375 && Superficie375.corMedia ? Superficie375.corMedia(k.map, T) : null; r += k.color.r * (md ? md[0] : 1) * w; gg += k.color.g * (md ? md[1] : 1) * w; b += k.color.b * (md ? md[2] : 1) * w; a += w; if (LP) { const f = LP(k); if (f > 0) { lz += f * w; if (k.emissive) { const q = Math.min(1, k.emissiveIntensity == null ? 1 : k.emissiveIntensity) * w; r += k.emissive.r * q; gg += k.emissive.g * q; b += k.emissive.b * q; } } } }); return a ? [r / a, gg / a, b / a, lz / a] : null; }   /* [378ª] 4º número: quanto da cor é luz própria (luminária acesa vista de longe) */
   function caixaDe(g) {
     if (CX.has(g)) return CX.get(g); let out = null; const u = g.userData || {};
     let pk = u.pick; if (!pk) g.traverse((n) => { if (!pk && n.userData && n.userData.pick) pk = n.userData.pick; });
     const o = pk && pk.type === 'object' ? pk.ref : null;
     if (o && !ESTRUTURA.test(String(o.tipo || '')) && !u.assadorRaiz && window.AssetOptimizationCache) {
       const cx = AssetOptimizationCache.caixaLocal(T, g);
-      if (cx) { const e = g.matrixWorld.elements, s = Math.hypot(e[0], e[1], e[2]), mx = Math.max(cx.tam.x, cx.tam.y, cx.tam.z) * s; if (mx > 0.02 && mx < 400) { const m = new T.Matrix4().makeScale(cx.tam.x, cx.tam.y, cx.tam.z); m.setPosition(cx.centro.x, cx.centro.y, cx.centro.z); m.premultiply(g.matrixWorld); out = { obj: o, m, cor: corDe(g), tam: cx.tam, ct: cx.centro, topo: g, grande: mx >= 12, fatiar: mx >= 3, x: m.elements[12], y: m.elements[13], z: m.elements[14], chave: AssetOptimizationCache.chave(o, 'imp375', cx.tam) + '|' + JSON.stringify(o.pc ? (o.pc.pecas || o.pc.gabinete || '') : (o.variante || o.modeloId || o.sub || '')) }; } }
+      if (cx) { const e = g.matrixWorld.elements, s = Math.hypot(e[0], e[1], e[2]), mx = Math.max(cx.tam.x, cx.tam.y, cx.tam.z) * s; if (mx > 0.02 && mx < 400) { const m = new T.Matrix4().makeScale(cx.tam.x, cx.tam.y, cx.tam.z); m.setPosition(cx.centro.x, cx.centro.y, cx.centro.z); m.premultiply(g.matrixWorld); const cr = corDe(g);   /* [379ª] só vidro ou só fios (teia de aranha): a caixa saía cinza e cheia, no lugar de uma coisa quase transparente. Pela distância, continua a própria peça */
+        out = { obj: o, m, semSolido: !cr, cor: cr || [0.5, 0.5, 0.5, 0], tam: cx.tam, ct: cx.centro, topo: g, grande: mx >= 12, fatiar: mx >= 3, x: m.elements[12], y: m.elements[13], z: m.elements[14], chave: AssetOptimizationCache.chave(o, 'imp375', cx.tam) + '|' + JSON.stringify(o.pc ? (o.pc.pecas || o.pc.gabinete || '') : (o.variante || o.modeloId || o.sub || '')) }; } }
     }
     CX.set(g, out); return out;
   }
@@ -71,7 +72,7 @@
     const por = (k, p) => { const b = B[k]; for (let j = 0; j < 3; j++) { if (p[j] < b[j]) b[j] = p[j]; if (p[j] > b[j + 3]) b[j + 3] = p[j]; } }, faixa = (v) => Math.max(0, Math.min(N - 1, Math.floor((v - a0) / h))), v = new T.Vector3(), M = new T.Matrix4(), Mi = new T.Matrix4(), Q = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], x = [0, 0, 0];
     g.traverse((m) => {
       const G = m.isMesh && m.geometry, pos = G && G.attributes.position; if (!pos || m.userData._int350) return; const mt = Array.isArray(m.material) ? m.material[0] : m.material; if (!mt || mt.visible === false || (mt.transparent && mt.opacity < 0.3)) return;
-      const I = G.index, nt = Math.floor((I ? I.count : pos.count) / 3), ni = m.isInstancedMesh ? Math.min(m.count, 400) : 1, passo = Math.max(1, Math.ceil(nt * ni / (it.grande ? 30000 : 9000))), c = corDe(m);
+      const I = G.index, nt = Math.floor((I ? I.count : pos.count) / 3), ni = m.isInstancedMesh ? Math.min(m.count, 400) : 1, passo = Math.max(1, Math.ceil(nt * ni / (it.grande ? 30000 : 9000))), c = corDe(m); if (!c) return;
       for (let i = 0; i < ni; i++) {
         M.multiplyMatrices(inv, m.matrixWorld); if (m.isInstancedMesh) { m.getMatrixAt(i, Mi); M.multiply(Mi); }
         for (let f = 0; f < nt; f += passo) {
@@ -85,7 +86,7 @@
     return (it.partes = L.length ? L : [it]);
   }
   /** a caixa de quem pode virar caixa pela distância (até 12 m; os maiores só viram quando o limite por quadro os tira: ver cortados()) */
-  const ehObjeto = (topo) => { T = T || window.THREE; try { const it = caixaDe(topo); return it && !it.grande ? it : null; } catch (e) { return null; } };
+  const ehObjeto = (topo) => { T = T || window.THREE; try { const it = caixaDe(topo); return it && !it.grande && !it.semSolido ? it : null; } catch (e) { return null; } };
 
   /* ───────── atlas dos impostores: 4096 × 2048, cada modelo 4 × 2 vistas de 64 px ───────── */
   const AW = 4096, AH = 2048, MW = 256, MH = 128, NC = AW / MW, NM = NC * (AH / MH);
@@ -133,7 +134,7 @@
   /* ───────── coleta aos poucos ───────── */
   function coletar(ms) {
     const fs = S.eng._group.children, fim = performance.now() + ms; if (S.i == null) { S.i = 0; S.novos = []; }
-    for (; S.i < fs.length; S.i++) { if (performance.now() > fim) return; const g = fs[S.i], u = g.userData; if (!u || u.assadorRaiz || u.superficie375) continue; const it = caixaDe(g); if (it) { if (it.fatiar && !it.partes) fatias(it); const e = g.matrixWorld.elements, s = e[12] + e[13] * 3 + e[14] * 7 + e[0] * 11 + e[2] * 13; if (it.s0 == null) it.s0 = s; else if (Math.abs(it.s0 - s) > 1e-4) { CX.delete(g); it.vivo = (it.vivo || 0) + 1; const n = caixaDe(g); if (n) { if (n.fatiar) fatias(n); n.vivo = it.vivo; n.s0 = s; if (n.vivo > 3) continue; S.novos.push(n); } S.mexeu = true; continue; } if (it.vivo > 3) continue; S.novos.push(it); } }
+    for (; S.i < fs.length; S.i++) { if (performance.now() > fim) return; const g = fs[S.i], u = g.userData; if (!u || u.assadorRaiz || u.superficie375) continue; const it = caixaDe(g); if (it && !it.semSolido) { if (it.fatiar && !it.partes) fatias(it); const e = g.matrixWorld.elements, s = e[12] + e[13] * 3 + e[14] * 7 + e[0] * 11 + e[2] * 13; if (it.s0 == null) it.s0 = s; else if (Math.abs(it.s0 - s) > 1e-4) { CX.delete(g); it.vivo = (it.vivo || 0) + 1; const n = caixaDe(g); if (n) { if (n.fatiar) fatias(n); n.vivo = it.vivo; n.s0 = s; if (n.vivo > 3) continue; S.novos.push(n); } S.mexeu = true; continue; } if (it.vivo > 3) continue; S.novos.push(it); } }
     const L = S.novos; S.i = null; S.tCol = performance.now(); const igual = S.itens && L.length === S.itens.length && !S.mexeu && L.every((x, k) => x === S.itens[k]); S.mexeu = false; if (!igual) { S.itens = L; montarBuffer(); }
   }
   function fotos() {
@@ -211,17 +212,24 @@
   window.Prioridade375 = { PRI, atual: pri, protegerM: () => PRI[pri()].proteger, async aplicar(id) { if (!PRI[id]) return; await MapConfig.set(Object.assign({ prioridade375: id }, PRI[id].set)); } };
 
   /* ═════════ PERFIL GRÁFICO ═════════ */
-  const software = () => { try { const p = window.RenderBudget373 && RenderBudget373.placa(); return !!(p && p.software) || !!(window.App374 && App374.software && App374.software()); } catch (e) { return false; } };
+  const software = () => { try { const p = window.RenderBudget373 && RenderBudget373.placa(); return !!(p && p.software) || !!(window.App374 && App374.software && App374.software()) || !!(window.CelulaUnica378 && CelulaUnica378.porSoftware(window.View3D && View3D._engine)); } catch (e) { return false; } };   /* [379ª] a última pergunta responde mesmo sem o Ver em 3D ter sido aberto: antes disso, o perfil automático escolhia "Equilibrado" num computador sem placa de vídeo */
   const PERF = {
     alto: { nome: '✨ Alto', d: 'Material de cada objeto, sombras, malhas completas de perto.', pri: 'coerencia', set: { ritmo375: { scripts: 0, info: 250, filtro: '4' }, shadersCenario: 'completo', sombras3D: 'media', antialiasing3D: true, superficie375: { modo: 'padrao' }, longe375: { modo: 'auto', dist: 60 }, raioDist377: 0, renderDistance: 150, cameraZFar: 300 } },
     equilibrado: { nome: '⚖️ Equilibrado', d: 'Lambert, sem sombras, impostores a partir de 40 m.', pri: 'equilibrada', set: { ritmo375: { scripts: 0, info: 250, filtro: '2' }, shadersCenario: 'simples', sombras3D: 'desligadas', antialiasing3D: true, superficie375: { modo: 'padrao' }, longe375: { modo: 'impostores', dist: 40 }, raioDist377: 50, renderDistance: 100, cameraZFar: 150 } },
-    compat: { nome: '🧱 Compatibilidade (sem placa de vídeo)', d: 'Tudo num buffer só com cores, caixas a partir de 20 m, sem sombras, luminárias só na cor, scripts 10 vezes por segundo, mira até 15 m, Fim em 60 m.', pri: 'fluidez', set: { ritmo375: { scripts: 10, info: 500, filtro: 'rapido' }, shadersCenario: 'simples', sombras3D: 'desligadas', antialiasing3D: false, superficie375: { modo: 'cores', chamada: 'juntas', ao: true }, longe375: { modo: 'caixas', dist: 20 }, raioDist377: 15, modoLuminarias3D: 'leve', renderDistance: 60, cameraZFar: 60 } },
+    compat: { nome: '🧱 Compatibilidade (sem placa de vídeo)', d: 'Célula única (as malhas paradas juntas, com níveis de detalhe e sem desenhar o que está escondido), sem sombras, luminárias só na cor, scripts 10 vezes por segundo, mira até 15 m, Fim em 60 m.', pri: 'fluidez', set: { ritmo375: { scripts: 10, info: 500, filtro: 'rapido' }, shadersCenario: 'simples', sombras3D: 'desligadas', antialiasing3D: false, superficie375: { modo: 'padrao' }, celula378: { modo: 'ligada' }, longe375: { modo: 'auto', dist: 20 }, raioDist377: 15, modoLuminarias3D: 'leve', renderDistance: 60, cameraZFar: 60 } },
   };
+  /* [379ª] quem aplicou este perfil antes ficou com "Somente cores" + caixas, que hoje perde da célula única (no mapa de trabalho grande, 20 contra 34 quadros por segundo no navegador sem placa de
+     vídeo): o perfil passa para a combinação nova uma vez, só se essas opções ainda estiverem como ele as deixou */
+  (function perfilNovo(n) {
+    const M = window.MapConfig, c = M && M._cache, a = c && c.perfilGrafico375; if (!c || !window.CelulaUnica378) { if (n < 60) setTimeout(() => perfilNovo(n + 1), 500); return; } const s = c.superficie375, l = c.longe375;
+    if (!a || a.real !== 'compat' || a.receita === 2 || !s || s.modo !== 'cores' || s.chamada !== 'juntas' || !l || l.modo !== 'caixas' || l.dist !== 20) return; const antes = Object.assign({}, a.antes); if (!('celula378' in antes)) antes.celula378 = c.celula378 === undefined ? null : c.celula378;
+    M.set({ superficie375: { modo: 'padrao' }, celula378: Object.assign({}, c.celula378, { modo: 'ligada' }), longe375: Object.assign({}, l, { modo: 'auto' }), perfilGrafico375: Object.assign({}, a, { receita: 2, antes }) });
+  })(0);
   window.PerfilGrafico375 = { PERF, software, atual: () => (C0().perfilGrafico375 || {}).id || 'nenhum',
     async aplicar(id) {
-      const real = id === 'auto' ? (software() ? 'compat' : 'equilibrado') : id, p = PERF[real]; if (!p) return null; const a = C0().perfilGrafico375, set = Object.assign({}, PRI[p.pri].set, { prioridade375: p.pri }, p.set), antes = (a && a.antes) || {};
+      const real = id === 'auto' ? (software() ? 'compat' : 'equilibrado') : id, p = PERF[real]; if (!p) return null; const a = C0().perfilGrafico375, set = Object.assign({}, PRI[p.pri].set, { prioridade375: p.pri }, p.set), antes = (a && a.antes) || {}; if (set.celula378) set.celula378 = Object.assign({}, C0().celula378, set.celula378);
       Object.keys(set).forEach((k) => { if (!(k in antes)) antes[k] = C0()[k] === undefined ? null : C0()[k]; });
-      await MapConfig.set(Object.assign({}, set, { perfilGrafico375: { id, real, antes } })); return real;
+      await MapConfig.set(Object.assign({}, set, { perfilGrafico375: { id, real, antes, receita: 2 } })); return real;
     },
     async voltar() { const a = C0().perfilGrafico375; if (!a || !a.antes) return false; await MapConfig.set(Object.assign({}, a.antes, { perfilGrafico375: { id: 'nenhum' } })); return true; } };
 })();

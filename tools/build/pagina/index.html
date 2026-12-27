@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Compor para publicar</title>
+<meta name="description" content="Junta e otimiza um projeto web para publicação, sem mudar o original.">
+<link rel="icon" href="../comum/icone.svg"><link rel="stylesheet" href="../comum/base.css"><link rel="stylesheet" href="pagina.css"></head>
+<body>
+<header class="topo"><a class="marca" href="#inicio"><img src="../comum/icone.svg" alt="" width="26" height="26">Compor para publicar</a>
+<nav aria-label="Partes da página"><a href="#opcoes">Opções</a><a href="#abertura">Abertura</a><a href="#codigo">Código</a><a href="#modos">Modos de usar</a><a href="#publicar">Publicar</a></nav>
+<button class="bt leve" id="tema" type="button">Tema escuro</button></header>
+
+<main>
+<section class="inicio" id="inicio">
+  <div class="fala"><h1>Muitos arquivos entram, poucos pacotes saem</h1>
+    <p>Esta ferramenta lê a página inicial de um projeto, junta os scripts e os estilos na mesma ordem e grava uma cópia pronta para publicar. O projeto original não muda.</p>
+    <div class="linha"><a class="bt forte" href="#opcoes" id="ircompor">Escolher as opções</a><a class="bt" href="#modos">Outros modos de usar</a></div>
+    <p class="nota" id="estado"></p></div>
+  <figure class="cena"><canvas id="cena" tabindex="0" role="img" aria-label="Animação: folhas de papel, uma por script, entram em caixas, uma por pacote"></canvas>
+    <figcaption><div class="linha"><button class="bt" id="tocar" type="button">Repetir</button><label class="desliza">Pacotes de <output id="cenaMB"></output><input type="range" id="cenaTam" min="0" max="100" step="1"></label></div><p id="cenaTexto" aria-live="polite"></p></figcaption></figure>
+</section>
+
+<section id="opcoes"><h2>Opções</h2><p class="abre">Os valores já servem para o projeto de exemplo, a Catalogação de Itens. Troque a pasta para usar em outro projeto.</p>
+  <div class="mesa"><div id="grupos"></div>
+    <aside class="lado"><div class="linha" id="acoes"><button class="bt forte" id="compor" type="button">Compor agora</button><button class="bt" id="analisar" type="button">Analisar</button></div>
+      <p id="sem" class="nota">Aberta direto do arquivo, a página monta o comando, mas o navegador não deixa que ela rode programas. Para compor por aqui, abra com <code>abrir-pagina.bat</code> ou <code>abrir-pagina.sh</code>.</p>
+      <div id="anda"></div><div id="res" class="bloco"></div>
+      <h3>O mesmo no terminal</h3><label class="nota" for="sistema">Sistema</label><select id="sistema"><option value="win">Windows</option><option value="nix">Linux ou macOS</option><option value="vite">Vite direto</option></select>
+      <pre id="comando"></pre><div class="linha"><button class="bt" id="copiar" type="button">Copiar comando</button><button class="bt" id="baixar" type="button">Baixar perfil</button></div>
+      <p class="nota">O perfil guarda estas opções num arquivo. Ponha-o na pasta <code>projetos</code> e ele aparece no programa e no terminal.</p></aside></div>
+</section>
+
+<section id="abertura"><h2>Por que abrir fica mais rápido</h2><p class="abre">O navegador só faz alguns pedidos por vez, e cada pedido espera a resposta do servidor. Com mais de mil scripts, a espera pesa mais que o conteúdo. Escolha uma conexão e solte a corrida.</p>
+  <div class="controles"><label>Conexão<select id="rede"></select></label><label>Servidor<select id="proto"><option value="6">HTTP/1.1, 6 pedidos por vez</option><option value="100">HTTP/2, até 100 por vez</option><option value="1">Simples, 1 por vez (php -S)</option></select></label><button class="bt forte" id="correr" type="button">Soltar a corrida</button></div>
+  <div id="corrida" class="corrida"></div><p class="nota">Conta simplificada: espera de cada pedido, pedidos ao mesmo tempo e velocidade da conexão, com os tamanhos medidos em gzip. Não inclui o tempo que o navegador leva para executar o código.</p>
+</section>
+
+<section id="codigo"><h2>O que muda no código</h2><p class="abre">Dois scripts comuns, passados pela própria ferramenta. Troque o nível e veja o resultado.</p>
+  <div class="controles"><label>Compactação<select id="nivel"></select></label><label class="chave"><input type="checkbox" role="switch" id="isola" checked>Um erro não derruba os outros</label></div>
+  <div class="codigos"><div id="antes"></div><div><h3>Pacote <span id="tamCod" class="nota"></span></h3><pre id="depois" tabindex="0"></pre></div></div>
+  <div class="explica" id="explica"></div>
+</section>
+
+<section id="modos"><h2>Modos de usar</h2><p class="abre">Todos fazem a mesma composição e leem os mesmos perfis. Só o primeiro uso precisa de internet, para baixar o Vite. É preciso ter o <a href="https://nodejs.org" rel="noopener">Node.js</a> instalado.</p>
+  <div class="controles"><label>Modo<select id="modo"></select></label></div><div id="modoCorpo" class="modo"></div>
+</section>
+
+<section id="publicar"><h2>Onde publicar</h2><p class="abre">A pasta de saída é um site completo. O que fazer com ela depende do lugar.</p>
+  <div class="controles"><label>Lugar<select id="lugar"></select></label></div><div id="lugarCorpo" class="modo"></div>
+  <h3 class="sub">Dúvidas comuns</h3><div id="duvidas"></div>
+</section>
+</main>
+<script src="../comum/opcoes.js"></script><script src="../comum/tela.js"></script><script src="dados.js"></script><script src="perfil.js"></script><script src="cena.js"></script><script src="textos.js"></script><script src="pagina.js"></script>
+</body></html>

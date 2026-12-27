@@ -395,7 +395,7 @@
   const noCanvas = (e) => e.target && e.target.id === 'v3d-canvas';
   function bloq(e) { if (S.R && noCanvas(e)) { e.stopImmediatePropagation(); e.preventDefault(); } }
   function pickMouse(e) {
-    const R = S.R, V = window.View3D, eng = V && V._engine; if (!R || !eng) return null; const cv = e.target, r = cv.getBoundingClientRect(), T = R.T;
+    const R = S.R, V = window.View3D, eng = V && V._engine; if (!R || !eng) return null; const cv = e.target, r = ((V._caixaImagem3D329 && V._caixaImagem3D329()) || cv.getBoundingClientRect()), T = R.T;   /* [380ª] caixa real da imagem */
     const rc = pickMouse._rc || (pickMouse._rc = new T.Raycaster()); rc.setFromCamera(new T.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), eng.camera3);
     const h = rc.intersectObjects([R.mP, R.mB], false)[0]; return h ? R.pickTecla(h.object, h.instanceId) : null;
   }

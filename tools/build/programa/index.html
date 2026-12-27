@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Compor versão de produção</title>
+<link rel="icon" href="../comum/icone.svg"><link rel="stylesheet" href="../comum/base.css"><link rel="stylesheet" href="programa.css"></head>
+<body>
+<header class="barra"><label class="perfil">Perfil <select id="perfil"></select></label><button class="bt leve" id="salvar" type="button">Salvar perfil</button><span class="vao"></span><button class="bt leve" id="guia" type="button">Guia</button><button class="bt" id="analisar" type="button">Analisar</button><button class="bt forte" id="compor" type="button">Compor</button></header>
+<nav id="grupos" aria-label="Grupos de opções"></nav>
+<main id="campos" tabindex="-1"></main>
+<aside id="lado" aria-label="Resultado"><div id="vazio"><h3>Nada composto ainda</h3><p class="nota">Compor lê o projeto e grava o resultado na pasta de saída. O projeto não é alterado.</p></div><div id="anda" class="bloco"></div><div id="res" class="bloco"></div></aside>
+<dialog id="dsalvar" aria-label="Salvar perfil"><form method="dialog"><h3>Salvar perfil</h3><p class="nota" style="margin:8px 0">As opções de agora ficam na pasta projetos e valem também no terminal.</p><input type="text" id="nomeperfil" aria-label="Nome do perfil" placeholder="Nome do projeto"><p class="falha" id="fsalvar" role="alert"></p><div class="linha fim" style="margin-top:12px"><button class="bt" value="nao" formnovalidate>Cancelar</button><button class="bt forte" id="oksalvar" type="button">Salvar</button></div></form></dialog>
+<script src="../comum/opcoes.js"></script><script src="../comum/tela.js"></script><script src="programa.js"></script>
+</body></html>

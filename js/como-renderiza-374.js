@@ -123,7 +123,7 @@
     S.cor.fill(0); for (let i = 3; i < S.cor.length; i += 4) S.cor[i] = 255;
   }
   function porResolucao(S, w, h) { S.W = w; S.H = h; S.cor = new Uint8ClampedArray(w * h * 4); S.zb = new Float32Array(w * h); S.ger = null; S.pxAtual = -1; S.triAtual = null; S.proj = []; for (let i = 3; i < S.cor.length; i += 4) S.cor[i] = 255; }
-  function novoEstado(op) { const S = Object.assign({ rodando: true, teclas: new Set() }, PADRAO, op || {}); porResolucao(S, S.W, S.H); porCenario(S, S.cenario); return S; }
+  function novoEstado(op) { const S = Object.assign({ rodando: true, teclas: new Set(), toques: new Set() }, PADRAO, op || {}); porResolucao(S, S.W, S.H); porCenario(S, S.cenario); return S; }
   const VEL = { instantanea: Infinity, rapida: 1800, media: 260, lenta: 40, muito: 4 };
 
   /* ─────────── 1. lógica do personagem ─────────── */
@@ -135,8 +135,11 @@
       const yawAlvo = Math.atan2(dx, dz); let dy = yawAlvo - p.yaw; while (dy > Math.PI) dy -= 2 * Math.PI; while (dy < -Math.PI) dy += 2 * Math.PI;
       p.yaw += cl(dy, -1.8 * dt, 1.8 * dt); const v = 1.4 * dt * (Math.abs(dy) > 1 ? 0.3 : 1); p.x += Math.sin(p.yaw) * v; p.z += Math.cos(p.yaw) * v;
     } else {
-      const k = S.teclas, corre = k.has('shift') ? 2.4 : 1, v = 2.2 * dt * corre, g = 2.2 * dt;   /* [375ª D] Shift corre */
+      /* [380ª V4] a lógica roda uma vez por quadro e, na velocidade média, um quadro leva perto de um segundo: um toque rápido, apertado e solto no meio do
+         desenho, não valia nada. O que foi tocado desde o quadro anterior conta neste. */
+      const k = new Set([...S.teclas, ...S.toques]), corre = k.has('shift') ? 2.4 : 1, v = 2.2 * dt * corre, g = 2.2 * dt;   /* [375ª D] Shift corre */
       if (k.has('a')) p.yaw -= g; if (k.has('d')) p.yaw += g;
+      S.toques.clear();
       const f = (k.has('w') ? 1 : 0) - (k.has('s') ? 1 : 0), L = S.C.lim; p.x = cl(p.x + Math.sin(p.yaw) * v * f, L[0] + 0.5, L[1] - 0.5); p.z = cl(p.z + Math.cos(p.yaw) * v * f, L[2] + 0.5, L[3] - 0.5);
       /* não atravessa os objetos: é empurrado para fora pelo lado mais perto */
       S.C.objs.forEach((o) => { if ((o.y0 || 0) > p.y + 1.7 || (o.y0 || 0) + o.h <= p.y + 0.18) return; const hx = o.w / 2 + 0.35, hz = o.d / 2 + 0.35, ex = p.x - o.x, ez = p.z - o.z; if (Math.abs(ex) >= hx || Math.abs(ez) >= hz) return; if (hx - Math.abs(ex) < hz - Math.abs(ez)) p.x = o.x + (ex < 0 ? -hx : hx); else p.z = o.z + (ez < 0 ? -hz : hz); });
@@ -210,6 +213,9 @@
       + '.cr374 .tela{border-radius:10px;box-shadow:0 0 0 2px #000;overflow:hidden;background:#000}.cr374 .tv:after{content:"";position:absolute;left:50%;bottom:-10px;width:60px;height:10px;transform:translateX(-50%);background:#23262e;border-radius:0 0 6px 6px}'
       + '.cr374 .tela:fullscreen,.cr374 .tela.cheia{background:#000;border-radius:0;box-shadow:none;display:flex;align-items:center;justify-content:center}.cr374 .tela.cheia{position:fixed;inset:0;z-index:2147483000}'
       + '.cr374 .tela .fpsc{display:none}.cr374 .tela:fullscreen .fpsc,.cr374 .tela.cheia .fpsc{display:block;position:absolute;left:10px;top:8px;font:12px system-ui;color:#cbd5e1;background:rgba(0,0,0,.6);padding:2px 8px;border-radius:6px}'
+      + '.cr374 .tela{position:relative}.cr374 .tela:focus{outline:none}.cr374 .tela .cmd380{display:none}.cr374 .tela:fullscreen .cmd380,.cr374 .tela.cheia .cmd380{display:flex;position:absolute;left:50%;bottom:14px;transform:translateX(-50%);gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;width:max-content;max-width:94%;font:12.5px system-ui;color:#e2e8f0;background:rgba(2,6,23,.72);border:1px solid rgba(148,163,184,.45);border-radius:10px;padding:6px 10px}'
+      + '.cr374 .cmd380 kbd{display:inline-block;min-width:12px;text-align:center;font:600 12px system-ui;padding:2px 6px;margin:0 1px;border:1px solid #64748b;border-bottom-width:2px;border-radius:5px;background:#1e293b;color:#e2e8f0}.cr374 .cmd380 kbd.on{background:#2563eb;border-color:#93c5fd}.cr374 .cmd380 .tc.fora{display:none}'
+      + '.cr374 .cmd380 button{font:12.5px system-ui;color:#e2e8f0;background:#1e293b;border:1px solid #64748b;border-radius:7px;padding:4px 9px;cursor:pointer}.cr374 .cmd380 button:hover{background:#334155}.cr374 .tela .ab363,.cr374 .tela #ab363-cab,.cr374 .tela #ab363-rod,.cr374 .tela #sh361-btn{display:none!important}.cr374 .cmd380 label{display:inline-flex;flex-direction:row;gap:5px;align-items:center;margin:0;white-space:nowrap}.cr374 .cmd380 select{font:12.5px system-ui;color:#e2e8f0;background:#1e293b;border:1px solid #64748b;border-radius:7px;padding:3px 5px}'
       + '.cr374 .etapas{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px}.cr374 .etapas li{padding:4px 6px;border-radius:6px;border:1px solid transparent;opacity:.6}.cr374 .etapas li.on{opacity:1;border-color:#60a5fa;background:rgba(96,165,250,.14)}'
       + '.cr374 .info{margin-top:6px;font-size:12px;line-height:1.45;min-height:70px;opacity:.9}'
       + '.cr374 .ctl{grid-column:1/-1;display:flex;gap:6px 10px;flex-wrap:wrap;align-items:center}.cr374 .ctl label{display:inline-flex;gap:5px;align-items:center;white-space:nowrap}.cr374 .ctl button,.cr374 .ctl select,.cr374 .ctl input{font-size:12px}.cr374 .ctl select{width:auto!important;min-width:0;padding:2px 4px;height:auto}'
@@ -233,7 +239,7 @@
     el.innerHTML = '<div class="cab"' + (op.dentro ? '' : ' title="Arraste por aqui para mover a janela"') + '><b>🎞️ Como a renderização funciona — cada quadro, do fundo ao último pixel</b><button type="button" class="btn sm secondary" data-otim title="A outra explicação: o que é cortado ANTES de desenhar (distância, frustum, blocos, limites). Se já estiver aberta, vem para a frente.">📘 Como a otimização funciona</button><button type="button" class="btn sm secondary" data-exp title="Salva esta explicação (sozinha ou com as outras duas) como uma página web que funciona sem o app">📤 Exportar página</button><button type="button" class="btn sm secondary" data-x title="Fechar (Esc)">✕</button></div>'
       + '<div class="corpo">'
       + '<div class="bloco"><h5>🗺️ Vista de cima: o cenário, o personagem, o olho e o frustum</h5><canvas data-cima width="300" height="230" style="width:100%;max-width:300px;height:auto;image-rendering:auto"></canvas><div style="font-size:11px;opacity:.75;margin-top:4px">O trapézio é o tronco de visão visto de cima: a linha amarela curta é o corte <b>near</b> (a "tela"), a do fundo é o corte <b>far</b>; os lados são o <b>FOV</b>. Objetos fora dele nem são desenhados.</div></div>'
-      + '<div class="bloco" style="display:flex;flex-direction:column;align-items:center"><h5>📺 A tela (quadro sendo construído · <span data-restxt></span> pixels)</h5><div class="tv"><div class="tela" data-tela><canvas data-tv></canvas><span class="fpsc" data-fpsc></span></div></div><div data-qtxt style="font-size:11.5px;margin-top:14px;opacity:.85"></div><div data-fpst title="Quadros prontos por segundo, medidos agora, e quanto tempo do filme cada quadro avança" style="font-size:11.5px;margin-top:3px;font-variant-numeric:tabular-nums;color:#93c5fd"></div></div>'
+      + '<div class="bloco" style="display:flex;flex-direction:column;align-items:center"><h5>📺 A tela (quadro sendo construído · <span data-restxt></span> pixels)</h5><div class="tv"><div class="tela" data-tela tabindex="-1"><canvas data-tv></canvas><span class="fpsc" data-fpsc></span><div class="cmd380" data-cmd><span class="tc"><kbd data-t="w">W</kbd><kbd data-t="s">S</kbd> anda <kbd data-t="a">A</kbd><kbd data-t="d">D</kbd> vira <kbd data-t="shift">Shift</kbd> corre <kbd data-t=" ">Espaço</kbd> pula</span><button type="button" data-a="quem" title="Quem move o personagem: você, pelo teclado, ou o filme automático"></button><label title="Quanto do quadro é desenhado por vez. Na instantânea os quadros saem inteiros e o personagem anda sem esperar">Velocidade <select data-k="vel2"></select></label><button type="button" data-a="play2" title="Para ou continua o desenho dos quadros"></button><button type="button" data-a="cheia" title="Volta para a janela com todas as etapas (tecla Esc)">✕ Sair da tela cheia (Esc)</button></div></div></div><div data-qtxt style="font-size:11.5px;margin-top:14px;opacity:.85"></div><div data-fpst title="Quadros prontos por segundo, medidos agora, e quanto tempo do filme cada quadro avança" style="font-size:11.5px;margin-top:3px;font-variant-numeric:tabular-nums;color:#93c5fd"></div></div>'
       + '<div class="bloco"><h5>🧭 Etapas de cada quadro</h5><ol class="etapas" data-etapas>'
       + [['logica', '1. Lógica: o personagem anda'], ['camera', '2. Câmera no olho; frustum recalculado'], ['limpar', '3. Limpar: pintar o fundo'], ['vertices', '4. Vértices: projetar os cantos (traços)'], ['pixels', '5. Pixels: profundidade + cor de cada pixel'], ['apresentar', '6. Apresentar e guardar no buffer']].map(([k, t]) => '<li data-e="' + k + '">' + t + '</li>').join('')
       + '</ol><div class="info" data-info></div></div>'
@@ -284,10 +290,21 @@
   function telaCheia() {
     const box = J.el.querySelector('[data-tela]');
     if (document.fullscreenElement) { document.exitFullscreen(); return; }
-    if (box.classList.contains('cheia')) { box.classList.remove('cheia'); ajustarTela(); desenharTudo(); return; }
-    const reserva = () => { box.classList.add('cheia'); ajustarTela(); desenharTudo(); };   /* navegador sem tela cheia: cobre a página */
-    try { const p = box.requestFullscreen && box.requestFullscreen(); if (!p) reserva(); else p.then(() => J && J.el.focus({ preventScroll: true })).catch(reserva); } catch (e) { reserva(); }
+    if (box.classList.contains('cheia')) { box.classList.remove('cheia'); ajustarTela(); comandosCheia(); desenharTudo(); J.el.focus({ preventScroll: true }); return; }
+    /* [380ª V4] "Ao selecionar 'teclado (WASD + Shift + espaço)' (…) e clicar em Tela cheia, os controles do teclado acabam por não funcionar". Em tela cheia
+       o navegador desliga tudo o que está fora do elemento ampliado: o foco pedido para a janela era recusado, ia para a página, e as teclas nunca chegavam aqui.
+       Quem recebe o foco agora é a própria telinha, que está dentro da janela; as teclas sobem dela até o ouvinte de sempre. */
+    const focar = () => { if (!J) return; comandosCheia(); box.focus({ preventScroll: true }); };
+    const reserva = () => { if (!J) return; box.classList.add('cheia'); ajustarTela(); desenharTudo(); focar(); };   /* navegador sem tela cheia: cobre a página */
+    try { const p = box.requestFullscreen && box.requestFullscreen(); if (!p) reserva(); else p.then(focar).catch(reserva); } catch (e) { reserva(); }
   }
+  /* a barra que aparece só em tela cheia: as teclas (acesas enquanto apertadas), quem move o personagem, pausar e sair */
+  function comandosCheia() {
+    if (!J) return; const S = J.S, el = J.el, q = el.querySelector('[data-a="quem"]'), p = el.querySelector('[data-a="play2"]'), t = el.querySelector('.cmd380 .tc'); if (!q) return;
+    q.textContent = S.modo === 'teclado' ? '🎞️ Deixar no automático' : '⌨️ Usar o teclado'; p.textContent = S.rodando ? '⏸ Pausar' : '▶ Tocar'; t.classList.toggle('fora', S.modo !== 'teclado'); teclasAcesas();
+    const v = el.querySelector('[data-k="vel"]'), v2 = el.querySelector('[data-k="vel2"]'); if (v && v2) { if (!v2.options.length) v2.innerHTML = v.innerHTML; v2.value = S.vel; }
+  }
+  function teclasAcesas() { if (J) J.el.querySelectorAll('.cmd380 kbd').forEach((k) => k.classList.toggle('on', J.S.teclas.has(k.dataset.t))); }
   function rotulos() {
     const S = J.S, o = (k, t) => { const x = J.el.querySelector('[data-o="' + k + '"]'); if (x) x.textContent = t; };
     o('fov', S.fov + '°'); o('near', n1(S.near, 2) + ' m'); o('far', n1(S.far, 0) + ' m'); o('nebIni', S.nebIni + ' %');
@@ -303,13 +320,15 @@
     const bx = el.querySelector('[data-x]'); if (bx) bx.onclick = fechar;
     const be = el.querySelector('[data-exp]'); if (be) be.onclick = () => { if (window.ExportarExplicacoes375) ExportarExplicacoes375.abrir(['render']); };
     const bo = el.querySelector('[data-otim]'); if (bo) bo.onclick = () => { const s = J.dentro && document.getElementById('sec-otim'); if (s) { s.scrollIntoView({ behavior: 'smooth' }); return; } try { if (window.DocOtimizacao && DocOtimizacao.abrir) DocOtimizacao.abrir(); } catch (e) { /* ignora */ } };
-    J.aoMedir = () => { if (!J) return; ajustarTela(); desenharTira(); desenharTudo(); }; window.addEventListener('resize', J.aoMedir); document.addEventListener('fullscreenchange', J.aoMedir);
+    J.aoMedir = (e) => { if (!J) return; ajustarTela(); desenharTira(); desenharTudo(); comandosCheia(); if (e && e.type === 'fullscreenchange' && !document.fullscreenElement && J.emCheia) J.el.focus({ preventScroll: true }); J.emCheia = document.fullscreenElement === el.querySelector('[data-tela]'); }; window.addEventListener('resize', J.aoMedir); document.addEventListener('fullscreenchange', J.aoMedir);
     /* arrastar a janela */
     if (!J.dentro) { const cab = el.querySelector('.cab'); let o = null; cab.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; const r = el.getBoundingClientRect(); o = { x: e.clientX - r.left, y: e.clientY - r.top }; el.style.transform = 'none'; el.style.left = r.left + 'px'; try { cab.setPointerCapture(e.pointerId); } catch (er) { /* ignora */ } });
       cab.addEventListener('pointermove', (e) => { if (!o) return; el.style.left = cl(e.clientX - o.x, 80 - el.offsetWidth, innerWidth - 80) + 'px'; el.style.top = cl(e.clientY - o.y, 0, innerHeight - 40) + 'px'; }); const fim = () => { o = null; }; cab.addEventListener('pointerup', fim); cab.addEventListener('pointercancel', fim); }
     el.addEventListener('click', (e) => {
       const a = e.target.closest('[data-a]'); if (!a) return; const k = a.dataset.a;
-      if (k === 'play') { S.rodando = !S.rodando; a.textContent = S.rodando ? '⏸ Pausar' : '▶ Tocar'; if (S.rodando) { S.sel = -1; S.tempos = []; desenharCarrossel(); laco(); } desenharTudo(); }
+      if (k === 'play') { S.rodando = !S.rodando; a.textContent = S.rodando ? '⏸ Pausar' : '▶ Tocar'; if (S.rodando) { S.sel = -1; S.tempos = []; desenharCarrossel(); laco(); } desenharTudo(); comandosCheia(); }
+      else if (k === 'play2') { el.querySelector('[data-a="play"]').click(); el.querySelector('[data-tela]').focus({ preventScroll: true }); }
+      else if (k === 'quem') { const s = el.querySelector('[data-k="modo"]'); s.value = S.modo === 'teclado' ? 'auto' : 'teclado'; S.modo = s.value; S.teclas.clear(); S.toques.clear(); comandosCheia(); el.querySelector('[data-tela]').focus({ preventScroll: true }); }
       else if (k === 'ant') { if (S.quadros.length) irPara(S.sel < 0 ? S.quadros.length - 1 : S.sel - 1); else pausar(); }
       else if (k === 'prox') { pausar(); if (S.sel >= 0 && S.sel < S.quadros.length - 1) irPara(S.sel + 1); else { S.sel = -1; terminarQuadro(); girarPara(S.quadros.length - 1); desenharTudo(); } }
       else if (k === 'etapa') { pausar(); S.sel = -1; passoEtapa(); desenharTudo(); }
@@ -320,7 +339,7 @@
     const trocarCenario = (id) => { porCenario(S, id); J.carrPos = null; rotulos(); desenharCarrossel(); desenharTudo(); };
     el.addEventListener('change', (e) => {
       const k = e.target.dataset.k; if (!k) return; const v = e.target.value;
-      if (k === 'vel') S.vel = v; else if (k === 'modo') { S.modo = v; S.teclas.clear(); if (v === 'teclado') { el.focus({ preventScroll: true }); toast('⌨️ W/S andam, A/D viram, Shift corre e Espaço pula (com esta janela em foco).'); } }
+      if (k === 'vel') S.vel = v; else if (k === 'vel2') { S.vel = v; el.querySelector('[data-k="vel"]').value = v; el.querySelector('[data-tela]').focus({ preventScroll: true }); return; } else if (k === 'modo') { S.modo = v; S.teclas.clear(); S.toques.clear(); if (v === 'teclado') { el.focus({ preventScroll: true }); toast('⌨️ W/S andam, A/D viram, Shift corre e Espaço pula (com esta janela em foco).'); } }
       else if (k === 'buffer') { S.buffer = Math.round(cl(+v || 10, 3, 1000)); e.target.value = S.buffer; if (S.quadros.length > S.buffer) S.quadros.splice(0, S.quadros.length - S.buffer); S.sel = -1; rotulos(); desenharCarrossel(); desenharTudo(); }
       else if (k === 'cenario') trocarCenario(v);
       else if (k === 'semente') { S.semente = Math.round(cl(+v || 1, 1, 999999)); e.target.value = S.semente; trocarCenario('aleatorio'); }
@@ -335,12 +354,12 @@
       const k = e.key.toLowerCase(); e.stopPropagation(); const campo = /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) && e.target.type !== 'checkbox' && e.target.type !== 'range';
       if (k === 'escape') { const b = el.querySelector('.tela.cheia'); if (b) telaCheia(); else if (!document.fullscreenElement && !J.dentro) fechar(); return; }
       if (campo) return;
-      if (S.modo === 'teclado') { if (k.length === 1 && 'wasd'.indexOf(k) >= 0) { S.teclas.add(k); e.preventDefault(); } else if (k === 'shift') S.teclas.add('shift'); if (k === ' ') { if (S.pers.y === 0) S.pers.vy = 4.2; e.preventDefault(); } }
+      if (S.modo === 'teclado') { if (k.length === 1 && 'wasd'.indexOf(k) >= 0) { S.teclas.add(k); S.toques.add(k); e.preventDefault(); } else if (k === 'shift') S.teclas.add('shift'); if (k === ' ') { if (S.pers.y === 0) S.pers.vy = 4.2; S.teclas.add(' '); e.preventDefault(); } teclasAcesas(); }
       else if (k === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); el.querySelector('[data-a="play"]').click(); }
       if (k === 'arrowleft' && e.target.type !== 'range') { irPara((S.sel < 0 ? S.quadros.length - 1 : S.sel) - 1); e.preventDefault(); } else if (k === 'arrowright' && e.target.type !== 'range') { if (S.sel >= 0) irPara(S.sel + 1); e.preventDefault(); }
     });
-    el.addEventListener('keyup', (e) => { S.teclas.delete(e.key.toLowerCase()); e.stopPropagation(); });
-    el.addEventListener('focusout', (e) => { if (!el.contains(e.relatedTarget)) S.teclas.clear(); });
+    el.addEventListener('keyup', (e) => { S.teclas.delete(e.key.toLowerCase()); teclasAcesas(); e.stopPropagation(); });
+    el.addEventListener('focusout', (e) => { if (!el.contains(e.relatedTarget)) { S.teclas.clear(); teclasAcesas(); } });
     /* tira de quadros: clicar ou arrastar vai ao quadro */
     { const t = J.tira; let ap = false; const em = (e) => { const r = t.getBoundingClientRect(); irPara(Math.floor((e.clientX - r.left) / J.vao)); };
       t.addEventListener('pointerdown', (e) => { ap = true; try { t.setPointerCapture(e.pointerId); } catch (er) { /* ignora */ } em(e); }); t.addEventListener('pointermove', (e) => { if (ap) em(e); }); const f = () => { ap = false; }; t.addEventListener('pointerup', f); t.addEventListener('pointercancel', f); }

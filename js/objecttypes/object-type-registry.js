@@ -115,7 +115,9 @@ window.ObjectTypes = {
     /* [279ª] desempenho (mover 300+ objetos com as setas): para cada objeto, a lista INTEIRA de tipos era percorrida chamando matchesDraw2D.
        Agora: (1) tenta primeiro o tipo registrado com o mesmo nome do obj.tipo; (2) tipo que não tem desenho 2D próprio fica marcado por 1 s
        (cache negativo, zerado a cada register) e não percorre a lista de novo a cada objeto/quadro. */
-    const tp = obj && obj.tipo, agora = performance.now(), neg = this._neg2D || (this._neg2D = new Map());
+    /* [379ª] DEFEITO visto no 11º andar da torre: cada laje aparecia com o ícone de piso, enorme, no meio dela; no 5º, não. A marca de "não tem desenho próprio" era do TIPO, e há tipos em
+       que isso depende do objeto (piso de prédio tem, gramado não): o primeiro sem desenho apagava, por 1 s, o de todos os outros. A marca agora é de cada objeto. */
+    const tp = obj && obj.tipo, agora = performance.now(), neg = this._neg2D || (this._neg2D = { w: new WeakMap(), get(o) { return this.w.get(o); }, set(o, v) { this.w.set(o, v); }, clear() { this.w = new WeakMap(); } });
     const cfgRef = window.MapConfig && MapConfig._cache; if (cfgRef !== this._negCfgRef) { neg.clear(); this._negCfgRef = cfgRef; }   /* configurações mudaram (ex.: simbologia elétrica): refaz */
     if (tp != null) {
       const d0 = this._defs[tp];
@@ -123,10 +125,10 @@ window.ObjectTypes = {
         let b0 = false; try { b0 = !!d0.matchesDraw2D(obj); } catch (err) { b0 = false; }
         if (b0) { try { d0.draw2D(renderer, ctx, obj, iconBoxPx, strokeColor, strokeW); return true; } catch (err) { console.error(`[ObjectTypes] erro em draw2D('${tp}'):`, err); return false; } }
       }
-      const t = neg.get(tp); if (t && agora - t < 1000) return false;
+      const t = neg.get(obj); if (t && agora - t < 1000) return false;
     }
     const r = this._tryDraw2DTodos(renderer, ctx, obj, iconBoxPx, strokeColor, strokeW);
-    if (!r && tp != null) { neg.set(tp, agora); if (neg.size > 2000) neg.clear(); } else if (tp != null) neg.delete(tp);
+    if (!r && tp != null) neg.set(obj, agora);
     return r;
   },
   _tryDraw2DTodos(renderer, ctx, obj, iconBoxPx, strokeColor, strokeW) {

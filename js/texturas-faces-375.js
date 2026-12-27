@@ -34,6 +34,7 @@
   /* tamanho do ladrilho (m) dos materiais da Parede que têm imagem: os mesmos números de js/parede-faces.js */
   function passo(tipo) { const F = window.ParedeFaces326, T = F && F.TEX359 && F.TEX359[tipo]; if (T) return [T.m, T.m]; if (tipo === 'ceramica') return [0.41, 0.41]; if (tipo === 'tijolo_laminado' && window.TEXTURA_TIJOLO_LAMINADO) return [TEXTURA_TIJOLO_LAMINADO.larguraM, TEXTURA_TIJOLO_LAMINADO.alturaM]; if (tipo === 'cobogo') return [0.2, 0.2]; return [0.5, 0.5]; }
   const _m = new WeakMap();   /* por THREE/motor: os materiais não passam de um renderizador para outro */
+  window.addEventListener('od:motor-fechado', (e) => _m.delete(e.detail.eng));   /* [379ª] */
   function material(eng, chave, cor) {
     if (!eng || !eng.THREE || !chave) return null; const T = eng.THREE; let M = _m.get(eng); if (!M) { M = new Map(); _m.set(eng, M); }
     const id = chave + '|' + (cor || ''), ja = M.get(id); if (ja) return ja; let m = null;

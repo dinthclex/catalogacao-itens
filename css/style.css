@@ -4157,10 +4157,16 @@ body.modal374 .v3d-lockstate-hint, body.sobreposto366 .v3d-lockstate-hint { anim
 /* [11/09/2026] Destaque visual pros 2 novos botões-toggle ("Escurecer ao
    entorno"/"Escurecer imagem") quando ativos — mesmo padrão de cor já usado
    noutros toggles .btn.active do app (ex.: .map2d-ptool-btn.active). */
-#v3d-fotocam-vignette-toggle.active,
-#v3d-fotocam-darkimg-toggle.active {
-  background: rgba(0, 229, 255, 0.18); border-color: #00e5ff; color: #00e5ff;
-}
+/* [380ª O24] "indicando o seu estado (ativado ou desativado)": a cor de "ligado" estava nos ids da barra antiga (#v3d-fotocam-…-toggle), que não existem mais desde que os botões
+   foram para a aba "Propriedades". Agora é uma classe, e o estado também aparece escrito. */
+.liga380 { display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; }
+.liga380::after { content: 'desligado'; font-size: 10.5px; font-weight: 600; opacity: .6; border: 1px solid currentColor; border-radius: 8px; padding: 0 6px; }
+.liga380.active { background: rgba(0, 229, 255, 0.18); border-color: #00e5ff; color: #00e5ff; }
+.liga380.active::after { content: 'ligado'; opacity: 1; }
+.apagado380 { opacity: .45; }
+#v3d-fotocam-opacidade-v { flex: none; min-width: 38px; text-align: right; font-weight: 600; white-space: nowrap; }
+.v3d-proppanel-body .v3d-fotocam-opacidade-label { width: 100%; }
+.v3d-proppanel-body .v3d-fotocam-opacidade-label input[type="range"] { flex: 1; width: auto; min-width: 0; }
 .v3d-fotocam-overlay-controls {
   position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%);
   display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center;
@@ -5098,8 +5104,8 @@ body.modal374 .v3d-lockstate-hint, body.sobreposto366 .v3d-lockstate-hint { anim
    (ver organizeview.js). As classes .organize-header/.organize-overlay/
    .organize-header-controls/.organize-header-actions ACIMA continuam
    valendo (mesma casca visual reaproveitada) — o que muda é tudo abaixo
-   do cabeçalho. As classes antigas .organize-toggle-group/.organize-cols-*/
-   .organize-legend-*/.organize-canvas-wrap/.organize-loading/.organize-empty
+   do cabeçalho. As classes antigas .organize-toggle-group, .organize-cols-*,
+   .organize-legend-*, .organize-canvas-wrap, .organize-loading e .organize-empty
    (acima) pertenciam ao renderizador em canvas único da versão anterior —
    deixadas aqui sem uso (nada mais referencia, conferido) por segurança,
    já que não atrapalham nada.

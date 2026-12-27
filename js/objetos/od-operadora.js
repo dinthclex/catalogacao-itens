@@ -31,7 +31,7 @@
   const NOME = 'VILATRILHOS — OPERAÇÃO E OBRAS';
 
   /* ─────────────────────────── estado das linhas (lido pela ferrovia a cada quadro) ─────────────────────────── */
-  function operadoras(m) { return ((m || mapa() || {}).objects || []).filter((o) => o.tipo === 'empresa-ferroviaria'); }
+  function operadoras(m) { m = m || mapa(); return (m ? (window.Desempenho && Desempenho.doTipo ? Desempenho.doTipo(m, 'empresa-ferroviaria') : (m.objects || [])) : []).filter((o) => o.tipo === 'empresa-ferroviaria'); }
   function estadoLinha(R) {
     if (R && R.emObra) return 'obra';
     const ops = operadoras(); if (!ops.length) return 'normal';

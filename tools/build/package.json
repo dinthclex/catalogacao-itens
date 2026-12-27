@@ -1,0 +1,10 @@
+{
+  "name": "compor-producao",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Compõe uma versão de produção otimizada de um projeto web, com o Vite.",
+  "type": "module",
+  "engines": { "node": "^20.19.0 || >=22.12.0" },
+  "scripts": { "compor": "node compor.mjs", "pagina": "node abrir.mjs pagina", "programa": "node abrir.mjs programa", "testar": "node --test testes/testar.mjs" },
+  "dependencies": { "vite": "8.4.6" }
+}

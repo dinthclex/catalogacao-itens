@@ -1,7 +1,7 @@
 /* =====================================================================================================================
  * [196ª] VIAS E MOBILIÁRIO URBANO (categoria "🏙️ Objetos da cidade") — para montar as cidades de demonstração.
  *   • 'via-urbana': rua de mão dupla (2 × 3,5 m + calçadas de 3 m), avenida (2 × 2 faixas de 3,5 m + canteiro de 2 m com grama + calçadas
- *     de 3,5 m) e cruzamento (asfalto, calçadas nas 4 esquinas, faixas de pedestres zebradas de 4 m com listras de 40 cm). Comprimento = largura do objeto (eixo x), o perfil
+ *     de 3,5 m) e cruzamento (asfalto, calçadas nas 4 esquinas, faixas de pedestres zebradas de 3 m com listras de 40 cm, na boca de cada rua). Comprimento = largura do objeto (eixo x), o perfil
  *     transversal vem do modelo; meio-fio de 15 cm; linhas: dupla amarela contínua no eixo, tracejado branco entre faixas (3 m de traço /
  *     6 m de espaço), bordo branco contínuo. Carros andam por cima (não é apoio: o que se põe em cima fica no chão).
  *   • 'semaforo': veicular de braço projetado (5,2 m, braço de 4,5 m) com grupo focal de 3 luzes + semáforo de pedestre e botoeira;
@@ -39,9 +39,11 @@
     if (tipo === 'cruzamento') {
       P.caixa(W, 0.03, D, 0, 0.015, 0, asf);
       [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => { P.caixa(sw, 0.15, sw, a * (W / 2 - sw / 2), 0.075, b * (D / 2 - sw / 2), rep(c, 'calcada', 128, 128, DES.calcada, sw / 2, sw / 2)); P.caixa(sw + 0.12, 0.16, 0.12, a * (W / 2 - sw / 2) - a * 0.06, 0.08, b * (D / 2 - sw), meioFio); P.caixa(0.12, 0.16, sw, a * (W / 2 - sw), 0.08, b * (D / 2 - sw / 2), meioFio); });
-      /* faixas de pedestres (zebradas) nas 4 entradas: listras de 40 cm a cada 80 cm, 3 m de largura de travessia */
-      const zebra = (eixoX, pos, larg) => { for (let s = -larg / 2 + 0.4; s <= larg / 2 - 0.4; s += 0.8) { if (eixoX) P.caixa(4, 0.006, 0.4, pos, 0.034, s, branco); else P.caixa(0.4, 0.006, 4, s, 0.034, pos, branco); } };   /* travessia de 4 m (MBST vol. IV; 4–6 m na travessia elevada — Res. CONTRAN 738/2018) */
-      zebra(true, -W / 2 + sw + 2.1, D - 2 * sw); zebra(true, W / 2 - sw - 2.1, D - 2 * sw); zebra(false, -D / 2 + sw + 2.1, W - 2 * sw); zebra(false, D / 2 - sw - 2.1, W - 2 * sw);
+      /* faixas de pedestres (zebradas) nas 4 entradas: listras de 40 cm a cada 80 cm, 3 m de largura de travessia (o mínimo do manual de sinalização).
+         [379ª] Ficam na boca de cada rua, entre as calçadas das esquinas. CAUSA: iam 4 m para dentro do cruzamento; no de ruas a pista tem 7 m, e as quatro faixas
+         se cruzavam no meio, formando um quadriculado branco. */
+      const zebra = (eixoX, pos, larg) => { for (let s = -larg / 2 + 0.4; s <= larg / 2 - 0.4; s += 0.8) { if (eixoX) P.caixa(sw - 0.2, 0.006, 0.4, pos, 0.034, s, branco); else P.caixa(0.4, 0.006, sw - 0.2, s, 0.034, pos, branco); } };
+      [-1, 1].forEach((k) => { zebra(true, k * (W / 2 - sw / 2), D - 2 * sw); zebra(false, k * (D / 2 - sw / 2), W - 2 * sw); });
       return;
     }
     const pista = D - 2 * sw;
@@ -78,9 +80,18 @@
     P.caixa(0.3, 0.62, 0.2, ...f(0, 0, 0), c.K.plastico(0x1a1a1a), { ry });
     [['pvermelho', 0xff2a2a, 0.15], ['pverde', 0x22e36a, -0.15]].forEach(([n, cor, dy]) => P.sub(...f(0, dy, 0.105), { parte: 'lente_' + n, ry }, (Q) => { Q.caixa(0.22, 0.22, 0.01, 0, 0, 0, Q.K.emissor(cor, 0.15)); }));
   }
+  /* [379ª] Cada luz são duas peças no mesmo lugar, a apagada e a acesa, e o que muda é qual das duas aparece. Trocar o brilho do material tirava a peça da malha única a cada
+     fase (e a célula de 12 m era refeita quando ela voltava); aparecer e sumir não custa nada na malha das partes. São dois materiais por cor, para todos os semáforos. */
+  const LUZ = new WeakMap();
+  window.addEventListener('od:motor-fechado', (e) => LUZ.delete(e.detail.eng));   /* [379ª] */
+  function parDeLuz(eng, m) { let L = LUZ.get(eng); if (!L) { L = new Map(); LUZ.set(eng, L); } const k = m.emissive.getHex(); let q = L.get(k); if (!q) { const f = (i) => { const n = m.clone(); n.userData = {}; n.emissiveIntensity = i; return n; }; q = { on: f(2.6), off: f(0.08) }; L.set(k, q); } return q; }
   function depoisSemaforo(g, c) {
-    if (c.wf) return; const L = {};
-    g.traverse((x) => { const pt = x.userData && x.userData.parte; if (!pt || pt.indexOf('lente_') !== 0) return; x.traverse((m) => { if (!m.isMesh || !m.material || !m.material.emissive) return; m.material = m.material.clone(); m.material.userData = {}; (L[pt.slice(6)] = L[pt.slice(6)] || []).push(m.material); }); });
+    if (c.wf) return; const L = {}, ms = [], T = c.T;
+    g.traverse((x) => { const pt = x.userData && x.userData.parte; if (!pt || pt.indexOf('lente_') !== 0) return; x.traverse((m) => { if (m.isMesh && m.material && m.material.emissive && m.material.emissive.getHex()) ms.push([pt.slice(6), m]); }); });
+    ms.forEach(([n, m]) => {
+      const q = parDeLuz(c.engine, m.material), pai = m.parent, ac = new T.Mesh(m.geometry, q.on), gA = new T.Group(), gB = new T.Group(); m.material = q.off; ac.position.copy(m.position); ac.quaternion.copy(m.quaternion); ac.scale.copy(m.scale); ac.castShadow = m.castShadow; ac.receiveShadow = m.receiveShadow;
+      ac.userData = Object.assign({}, m.userData, { semAssar: true }); m.userData.semAssar = true; gB.visible = false; gA.add(m); gB.add(ac); pai.add(gA); pai.add(gB); (L[n] = L[n] || []).push([gB, gA]);
+    });
     let fase = c.obj.semaforo && isFinite(+c.obj.semaforo.fase) ? +c.obj.semaforo.fase : 0; if (!fase) { const s = String(c.obj.id || ''); for (let i = 0; i < s.length; i++) fase = (fase * 31 + s.charCodeAt(i)) % 58; }
     _semaforos.forEach((S) => { if (S.obj.id === c.obj.id) _semaforos.delete(S); });
     _semaforos.add({ g, obj: c.obj, L, fase, eng: c.engine });
@@ -92,7 +103,7 @@
     _semaforos.forEach((S) => {
       let p = S.g; while (p && p.parent) p = p.parent; if (!S.g.parent || (S.eng && p !== S.eng.scene)) { _semaforos.delete(S); return; }
       const t = agora + S.fase, e = estadoSemaforo(t), s = ((t % CICLO) + CICLO) % CICLO, pedVerde = e === 'vermelho' && !(s > CICLO - 5 && Math.floor(agora * 2) % 2);
-      const set = (n, on) => (S.L[n] || []).forEach((m) => { m.emissiveIntensity = on ? 2.6 : 0.08; });
+      const set = (n, on) => (S.L[n] || []).forEach((q) => { if (q[0].visible !== on) { q[0].visible = on; q[1].visible = !on; } });
       set('vermelho', e === 'vermelho'); set('amarelo', e === 'amarelo'); set('verde', e === 'verde'); set('pverde', pedVerde); set('pvermelho', e !== 'vermelho');
       S.estado = e;
     });

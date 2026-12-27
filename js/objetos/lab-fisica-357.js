@@ -454,8 +454,9 @@
   const sigObj = (x) => x ? [x.x, x.y, x.elevacao, x.angulo, x.piso, x.largura, x.profundidade, x.altura, x.pe357 ? 1 : 0].map((v) => (v == null ? '' : Math.round(+v * 1000))).join(',') : '-';
   setInterval(() => {
     const V = window.View3D, E = V && V._engine, M = V && V._map; if (!E || !M || !V._container || !V._container.isConnected || !E.rebuildObjectIncremental) return;
+    const D = window.Desempenho, cabos = D && D.doTipo ? D.doTipo(M, 'cabo-lab-357') : (M.objects || []); if (!cabos.length) return;   /* [379ª] sem cabo de laboratório no mapa, nada a comparar (montava um índice do mapa inteiro 4 vezes por segundo) */
     const porId = new Map((M.objects || []).map((x) => [x.id, x]));
-    (M.objects || []).forEach((o) => {
+    cabos.forEach((o) => {
       if (o.tipo !== 'cabo-lab-357' || !(o.a357 || o.b357)) { _sigCabo.delete(o.id); return; }
       const sg = [sigObj(o), o.a357 ? o.a357.obj + ':' + o.a357.borne + ':' + sigObj(porId.get(o.a357.obj)) : '', o.b357 ? o.b357.obj + ':' + o.b357.borne + ':' + sigObj(porId.get(o.b357.obj)) : '', o.comp357 || ''].join('|');
       const ant = _sigCabo.get(o.id); _sigCabo.set(o.id, sg); if (ant == null || ant === sg) return;

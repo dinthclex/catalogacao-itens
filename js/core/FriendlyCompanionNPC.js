@@ -493,7 +493,7 @@
     _ocupado() { const v = window.View3D; return !!((v && v._buildTool) || (window.PCSim3D && PCSim3D._mao) || (window.ODRedeAntipassaros && ODRedeAntipassaros.modoAtivo()) /* [253ª] colocando ganchos da rede anti-pássaros */ || (window.PCImersao && PCImersao._im)); },
     _raioDoEvento(e) {
       const v = window.View3D, eng = v && v._engine, n = this.npc; if (!eng || !n || !eng.camera3) return null;
-      const cv = eng.canvas || (eng.renderer && eng.renderer.domElement); if (!cv) return null; const r = cv.getBoundingClientRect(), lock = !!document.pointerLockElement;
+      const cv = eng.canvas || (eng.renderer && eng.renderer.domElement); if (!cv) return null; const r = ((v._caixaImagem3D329 && v._caixaImagem3D329()) || cv.getBoundingClientRect()), lock = !!document.pointerLockElement;   /* [380ª] caixa real da imagem (com "Caber", as barras pretas ficam fora) */
       const ndc = lock ? new (T().Vector2)(0, 0) : new (T().Vector2)((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
       if (!lock && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) return null;
       const rc = new (T().Raycaster)(); rc.setFromCamera(ndc, eng.camera3); return rc;

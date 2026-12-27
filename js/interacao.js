@@ -90,7 +90,7 @@
        do objeto que tranca esta parte (ex.: caixa de chaves, trava: 'trancada'); trancada e fechada → não abre (fechar continua possível) */
     if (mv.trava && o[mv.trava] && !OD().poseAberta(o, mv)) { try { if (window.Utils && Utils.toast) Utils.toast('🔒 Trancada — destranque primeiro (E na fechadura).', { type: 'error', duration: 2000 }); } catch (e) { /* ignora */ } return true; }
     const novo = !OD().poseAberta(o, mv), ab = Object.assign({}, o.abertos || {}); ab[mv.chave] = novo;
-    gravarPub(o.id, { abertos: ab });
+    gravarPub(o.id, { abertos: ab }); if (window.AguaPorque380 && /^(registro364|torneira)/.test(mv.chave)) AguaPorque380.mexeu(o, novo);   /* [380ª V8] aberto e sem água: diz o porquê */
     return true;
   }
   /** Animação das partes móveis (chamada a cada quadro): a pose persegue o estado gravado; o que está guardado na gaveta anda junto. */
@@ -171,7 +171,7 @@
   function atualizarLampadas(forcar) {
     const V = V3(), eng = V && V._engine, map = V && V._map; if (!eng || !eng.scene || !map) return;
     const agora = performance.now(); if (!forcar && agora - (atualizarLampadas._t || 0) < 400) return; atualizarLampadas._t = agora;
-    const bancadas = (map.objects || []).filter(ehBancada); if (!bancadas.length) return;
+    const bancadas = (window.Desempenho && Desempenho.doTipo ? Desempenho.doTipo(map, 'mesa') : (map.objects || [])).filter(ehBancada); if (!bancadas.length) return;   /* [379ª] do índice por tipo */
     const energia = new Map(bancadas.map((o) => [o.id, bancadaEnergia(map, o).ok]));
     /* [372ª] a cena inteira era percorrida a cada 0,4 s (172 ms a cada 8 s no IF-mapa); agora só os nós de lâmpada-piloto, cacheados pelo índice */
     const IC = window.IndiceCena372, lamp = (n) => { const pt = n.userData && n.userData.parte; return !!pt && typeof pt === 'string' && pt.indexOf('bancada-lampada:') === 0; };
@@ -337,7 +337,7 @@
   /* objeto colocado/movido: confere se entrou numa gaveta aberta */
   function ganchoMapping() {
     const M = window.Mapping; if (!M || M._guardarPatch) return !!M; M._guardarPatch = true;
-    ['addObject', 'updateObject', 'moveObject'].forEach((fn) => { const o = M[fn]; if (typeof o !== 'function') return; M[fn] = function () { const r = o.apply(this, arguments); try { const id = fn === 'addObject' ? (r && r.id) : arguments[1]; if (id) setTimeout(() => { const V = V3(), x = V && V._map && (V._map.objects || []).find((q) => q.id === (typeof id === 'object' ? id.id : id)); if (x) avaliarGuardado(x); }, 0); } catch (e) { /* ignora */ } return r; }; });
+    ['addObject', 'updateObject', 'moveObject'].forEach((fn) => { const o = M[fn]; if (typeof o !== 'function') return; M[fn] = function () { const r = o.apply(this, arguments); try { const id = fn === 'addObject' ? (r && r.id) : arguments[1]; const mp = arguments[0], feito = fn === 'addObject' ? r : null; if (id) setTimeout(() => { const V = V3(), x = V && V._map && (feito && V._map === mp ? feito : (V._map.objects || []).find((q) => q.id === (typeof id === 'object' ? id.id : id))); if (x) avaliarGuardado(x); }, 0); } catch (e) { /* ignora */ } return r; }; });
     return true;
   }
   /* [339ª] botão "E" na tela (aparece junto dos botões de toque Pular/Correr): manda a tecla E */

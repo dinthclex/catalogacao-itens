@@ -159,7 +159,9 @@
     pick(engine, obj, grupo, W, H, D, yCentro) {
       const pos = { x: obj.x, y: yCentro, z: obj.y };
       const pk = { id: obj.id, type: 'object', pos, center: pos, radius: Math.max(W, D, H) * 0.6, ref: obj, obb: { half: { x: W / 2, y: H / 2, z: D / 2 }, rotY: grupo.rotation.y, shape: 'box', segments: 14 } };
-      engine.pickables.push(pk); grupo.traverse((m) => { if (m.isMesh && !m.userData.semPick) { m.userData.pick = pk; engine._pickMeshes.push(m); } });
+      let n = 0; engine.pickables.push(pk); grupo.traverse((m) => { if (m.isMesh && !m.userData.semPick) { m.userData.pick = pk; engine._pickMeshes.push(m); n++; } });
+      /* [379ª] peça feita só de linhas (teia de aranha): sem malha não havia onde clicar, a tecla E não a via e "Itens do projeto" dizia que ela não estava montada. Um alvo que não aparece resolve. */
+      if (!n && engine.THREE && !grupo.userData.semPick) { const T = engine.THREE, mt = this._alvo || (this._alvo = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); mt.userData.odCompartilhado = true; mt.name = 'alvo-invisivel'; const m = new T.Mesh(new T.BoxGeometry(Math.max(W, 0.02), Math.max(H, 0.02), Math.max(D, 0.02)), mt); m.position.y = yCentro - grupo.position.y; m.userData.pick = pk; m.userData.cliqueSo = true; m.castShadow = m.receiveShadow = false; grupo.add(m); engine._pickMeshes.push(m); }
       return pk;
     },
     /** Grupo base de um objeto: posição/rotação do mapa (frente local = +z, convenção do app). */

@@ -356,7 +356,7 @@
     const { K, W, H, D } = c, R = Math.min(W, D) / 2, corpo = K.plastico(c.cor || s.cor || 0xe9ebee, 0.35), escuro = K.plastico(0x1d1f23, 0.45);
     const rodas = (hr) => { [-1, 1].forEach((k) => P.cilDeitado(hr, 0.03, 'x', k * R * 0.62, hr, 0, escuro, { seg: 16 })); P.esfera(hr * 0.5, 0, hr * 0.5, R * 0.6, escuro, { seg: 10, segV: 6 }); };
     if (s.tipo === 'aspirador') {   /* robô aspirador: disco, para-choque, torre do LIDAR, escova lateral */
-      rodas(0.018); P.cil(R, R, H - 0.03, 0, 0.012 + (H - 0.03) / 2, 0, corpo, { seg: 40, tinta: true });
+      rodas(0.018); P.torno([[0, 0.012], [R * 0.92, 0.012], [R * 0.92, H * 0.6], [R, H * 0.655], [R, H - 0.018], [0, H - 0.018]], 0, 0, 0, corpo, { seg: 40, tinta: true });   /* [379ª] recuado debaixo do para-choque: a 2 mm dele, o corpo aparecia por cima do para-choque a alguns metros */
       P.torno([[R * 0.98, 0.012], [R * 1.01, 0.02], [R * 1.01, H * 0.62], [R * 0.98, H * 0.66]], 0, 0, 0, escuro, { seg: 40 });   /* para-choque */
       P.cil(R * 0.92, R * 0.95, 0.006, 0, H - 0.015, 0, K.brilho(0x2a2d33), { seg: 40 });
       P.cil(0.042, 0.045, 0.024, 0, H + 0.004, -R * 0.15, corpo, { seg: 24 }); P.cil(0.038, 0.038, 0.003, 0, H + 0.017, -R * 0.15, escuro, { seg: 24 });   /* LIDAR */

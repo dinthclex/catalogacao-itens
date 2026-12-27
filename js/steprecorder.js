@@ -14,9 +14,15 @@
   const S = { on: false, ev: [], t0: 0, n: 0, inicio: null, pill: null, saveTimer: 0, wheel: null, ptr: null };
 
   const lsGet = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } };
+  /* [380ª] "Esse arquivo de passos estava em torno de 400, cliquei para sair da página e acabou ficando com menos (113/114 passos)." — CAUSA: cada passo novo cancelava e
+     recomeçava a espera de 400 ms. Com a página pesada os passos chegavam a cada 186 ms (mediana daquele arquivo) e nada foi salvo nos três minutos antes de a página ser
+     fechada. Agora cada passo vai na hora para a caixa-preta (segunda linha de execução, js/caixa-preta-380.js), e o localStorage guarda só os últimos 300, no máximo de
+     2 em 2 s e sem recomeçar a espera (os 4.000 passos inteiros não cabiam nele: passavam do limite e a gravação falhava calada). */
+  const CP = () => window.CaixaPreta380 && CaixaPreta380.ligada();
+  const paraDisco = () => JSON.stringify({ on: S.on, inicio: S.inicio, n: S.n, ev: CP() ? S.ev.slice(-300) : S.ev });
   const salvar = () => {
-    clearTimeout(S.saveTimer);
-    S.saveTimer = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify({ on: S.on, inicio: S.inicio, n: S.n, ev: S.ev })); } catch (e) { /* cheio/bloqueado: segue em memória */ } }, 400);
+    if (S.saveTimer) return;
+    S.saveTimer = setTimeout(() => { S.saveTimer = 0; try { localStorage.setItem(KEY, paraDisco()); } catch (e) { /* cheio/bloqueado: segue em memória */ } }, CP() ? 2000 : 400);
   };
   const mapaOn = () => { try { return localStorage.getItem(KEY + '.mapa') === '1'; } catch (_) { return false; } };
   /** [312ª] o mapa em uso: o do 3D aberto, senão o do 2D, senão o mapa atual salvo */
@@ -75,6 +81,7 @@
     const e = Object.assign({ n: ++S.n, t: new Date(agora).toISOString(), ms: agora - S.t0, tipo }, dados || {});
     S.ev.push(e);
     if (S.ev.length > MAX) S.ev.splice(0, S.ev.length - MAX);
+    if (CP()) { try { CaixaPreta380.passo(S.inicio, e); } catch (er) { try { CaixaPreta380.passo(S.inicio, JSON.parse(JSON.stringify(e))); } catch (e2) { /* passo com algo que não dá para copiar */ } } }
     atualizarPilula(); salvar();
     return e;
   }
@@ -136,7 +143,7 @@
       console[nivel] = function () { try { if (S.on) reg('console-' + nivel, { mensagem: cut(Array.from(arguments).map((a) => (a && a.message) || (typeof a === 'string' ? a : (function () { try { return JSON.stringify(a); } catch (_) { return String(a); } })())).join(' '), 300) }); } catch (_) { /* ignora */ } return orig.apply(this, arguments); };
     });
     window.addEventListener('keydown', (e) => { if (e.ctrlKey && e.altKey && (e.key === 'r' || e.key === 'R')) { e.preventDefault(); API.toggle(); } });
-    window.addEventListener('beforeunload', () => { if (S.on) { reg('descarregar-pagina', {}); try { localStorage.setItem(KEY, JSON.stringify({ on: S.on, inicio: S.inicio, n: S.n, ev: S.ev })); } catch (e) { /* ignora */ } } });
+    window.addEventListener('beforeunload', () => { if (S.on) { reg('descarregar-pagina', {}); try { localStorage.setItem(KEY, paraDisco()); } catch (e) { /* ignora */ } } });
   }
 
   // ---- [354ª] detalhes que faltavam nos arquivos ------------------------------------------------------------------------------------
@@ -256,7 +263,7 @@
     start() { if (S.on) return; S.on = true; if (!S.t0 || !S.ev.length) { S.t0 = Date.now(); S.inicio = new Date().toISOString(); } reg('inicio-gravacao', contexto()); try { const pv = window.RenderBudget373 && RenderBudget373.placa(); if (pv) reg('diagnostico-placa-de-video', pv); } catch (e) { /* ignora */ } atualizarPilula(); salvar(); },   /* [373ª] placa de vídeo usada pelo navegador (software = SwiftShader/WARP) */
     stop() { if (!S.on) return; flushWheel(); reg('fim-gravacao', {}); S.on = false; atualizarPilula(); salvar(); },
     toggle() { S.on ? API.stop() : API.start(); },
-    clear() { S.ev = []; S.n = 0; S.t0 = Date.now(); S.inicio = new Date().toISOString(); atualizarPilula(); salvar(); },
+    clear() { if (CP()) CaixaPreta380.limparPassos(); S.ev = []; S.n = 0; S.t0 = Date.now(); S.inicio = new Date().toISOString(); atualizarPilula(); salvar(); },
     eventos() { return S.ev.slice(); },
     /** [64ª] passo de diagnóstico enviado pelo próprio app (ex.: resultado de uma reconstrução 3D) -- só grava se a gravação estiver ligada. */
     diag(tipo, dados) { try { reg('diagnostico-' + tipo, dados); } catch (e) { /* ignora */ } },
@@ -291,6 +298,7 @@
       flushWheel();
       const fim = new Date();
       const dados = { app: 'catalogacao-itens', formato: 'step-events/1', gravacao: Object.assign({ inicio: S.inicio, exportadoEm: fim.toISOString(), totalPassos: S.ev.length }, contexto()), passos: S.ev };
+      try { if (CP()) { const L = await CaixaPreta380.historico(10); if (L.length) dados.paradasDaPagina = L; } } catch (e) { /* ignora */ }   /* [380ª] as últimas vezes em que a página parou de responder: quando, quanto durou, o que a pessoa fez e a função em que ficou */
       try { if (window.Quebra376) dados.quebras = await Quebra376.paraArquivo(); } catch (e) { /* ignora */ }   /* [376ª] o que se sabe das vezes em que a página quebrou */
       /* [312ª] mapa embutido (opcional): { versao, exportadoEm, maps: [mapa] } — o mesmo formato que o app importa */
       const comMapa = opc && opc.mapa != null ? !!opc.mapa : mapaOn();
@@ -309,10 +317,21 @@
     },
   };
   window.StepRecorder = API;
+  /** [380ª] junta os passos que só a caixa-preta tem: os mais velhos que os 300 do localStorage e os que vieram depois da última gravação (página fechada à força) */
+  function recuperar380() {
+    if (!CP() || !S.inicio) return; const ini = S.inicio, ate = S.n;
+    CaixaPreta380.ler('passos', ini).then((L) => {
+      if (!L.length || S.inicio !== ini) return; const da = new Map(L.map((x) => [x.e.n + '|' + x.e.t, x.e]));
+      const novos = S.ev.filter((e) => e.n > ate), velhos = S.ev.filter((e) => e.n <= ate); velhos.forEach((e) => da.set(e.n + '|' + e.t, e)); novos.forEach((e) => da.delete(e.n + '|' + e.t));
+      const base = [...da.values()].sort((a, b) => (a.n - b.n) || (a.ms - b.ms)), perdidos = base.filter((e) => e.n > ate).length;
+      if (perdidos) novos.forEach((e) => { e.n += perdidos; }); S.n += perdidos; S.ev = base.concat(novos).slice(-MAX); if (perdidos) reg('diagnostico-passos-recuperados', { quantos: perdidos }); atualizarPilula();
+    }).catch(() => {});
+    CaixaPreta380.enxugar(ini);
+  }
 
   function iniciar() {
     const salvo = lsGet();
-    if (salvo && Array.isArray(salvo.ev)) { S.ev = salvo.ev.slice(-MAX); S.n = salvo.n || S.ev.length; S.inicio = salvo.inicio || null; S.t0 = S.inicio ? Date.parse(S.inicio) : Date.now(); }
+    if (salvo && Array.isArray(salvo.ev)) { S.ev = salvo.ev.slice(-MAX); S.n = salvo.n || S.ev.length; S.inicio = salvo.inicio || null; S.t0 = S.inicio ? Date.parse(S.inicio) : Date.now(); recuperar380(); }
     ligar(); criarPilula();
     /* [336ª] a gravação continua depois de recarregar mesmo com a pílula escondida (antes só continuava com a pílula à mostra) */
     if (salvo && salvo.on) { S.on = true; reg('pagina-carregada', contexto()); atualizarPilula(); perfilAbertura(); }

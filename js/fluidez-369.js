@@ -141,16 +141,18 @@
          de vídeo, ~1 s a cada 8 s no perfil) — o quadro ficava ainda mais lento (círculo vicioso). "Parado" agora é 4 s sem quadro (sair do
          3D continua desligando na hora, pelo dispose). */
       if (t - ult > PARADO372 || !E._ready || !E._eye) { D.ativos.delete(E); return; }
+      if (precisaCopia(E)) return;   /* [380ª] foto da câmera em "Trás", vidro por cima dela: o quadro é montado em camadas, só a cópia sabe juntar */
       const c = canvasDe(E); if (!c) return;
       const r = c.getBoundingClientRect(); const a = Math.max(0, Math.min(innerWidth, r.right) - Math.max(0, r.left)) * Math.max(0, Math.min(innerHeight, r.bottom) - Math.max(0, r.top));
       if (a < 0.15 * vw || a <= area) return;
       if (coberto(c)) return;
       melhor = E; area = a;
     });
-    if (!D.ligado()) melhor = null;
+    if (!D.ligado() || !Engine3D.apresentacaoRapida) melhor = null;   /* [380ª O26] sem o desenho rápido, o quadro vai para o canvas da vista: o do WebGL por cima dele ficava com a imagem velha, e o 3D parecia congelado */
     if (melhor !== D.eng) trocar(melhor);
     if (D.eng) posicionar(D.eng);
   }
+  D.agora380 = () => { if (D.eng) posicionar(D.eng); };   /* [380ª O24] quem troca o fundo ou o encaixe do canvas da vista não espera a conferência de 400 ms: a foto em "Trás" piscava preto nesse intervalo */
   function cvShared() { const R = window.Engine3D && Engine3D._sharedRenderer; return R && R.domElement; }
   function posicionar(E) {
     const c = canvasDe(E), cv = cvShared(); if (!c || !cv) return;
@@ -168,18 +170,28 @@
     const bg = cs.backgroundColor === 'rgba(0, 0, 0, 0)' ? '' : cs.backgroundColor; if (s.backgroundColor !== bg) s.backgroundColor = bg;
     cv.dataset.direto369 = '1';
   }
-  function trocar(novo) {
+  function trocar(novo, semCopia) {
     const velho = D.eng; D.eng = null;
     const cv = cvShared();
-    if (velho) { try { delete canvasDe(velho)?.__dir369; } catch (e) { /* ignora */ } if (velho._ready && velho._displayCtx) { try { orig.call(velho); } catch (e) { /* ignora */ } } }
+    if (velho) { try { delete canvasDe(velho)?.__dir369; } catch (e) { /* ignora */ } if (!semCopia && velho._ready && velho._displayCtx) { try { orig.call(velho); } catch (e) { /* ignora */ } } }
     if (cv && cv.dataset.direto369) { cv.remove(); delete cv.dataset.direto369; cv.removeAttribute('style'); }
+    if (D.sob379) { D.sob379.style.opacity = ''; D.sob379 = null; }
     D.eng = novo; D.trocas++;
-    if (novo) { const c = canvasDe(novo); if (c) { c.__dir369 = novo; try { novo._displayCtx.clearRect(0, 0, c.width, c.height); } catch (e) { /* ignora */ } } posicionar(novo); }
+    if (novo) { const c = canvasDe(novo); if (c) { c.__dir369 = novo; try { novo._displayCtx.clearRect(0, 0, c.width, c.height); } catch (e) { /* ignora */ }
+      /* [379ª] o canvas da vista fica embaixo do canvas do WebGL (mesmo tamanho, fundo preto) e era composto à toa em todos os quadros; com opacidade 0
+         o navegador pula a camada, e ele continua recebendo os cliques e o mouse preso */
+      c.style.opacity = '0'; D.sob379 = c; } posicionar(novo); }
   }
   /* contexto 2D "mudo": durante o quadro direto o Engine3D desenha no canvas do WebGL (já na tela) e a cópia para o canvas 2D é pulada */
-  function ctxMudo(real) {
-    return { canvas: real.canvas, setTransform() {}, clearRect() {}, drawImage() {}, putImageData() {}, fillRect() {}, save() {}, restore() {}, getImageData: (...a) => real.getImageData(...a) };
-  }
+  /* [380ª O25] "depois em 'Sair da câmera', o cenário ficou congelado [...] Tive que sair do 'Ver em 3D' e voltar novamente" — CAUSA MEDIDA: com a foto da
+     câmera em "Trás" e opacidade abaixo de 100 %, a cópia do quadro usa beginPath, rect e clip, e este contexto só conhecia sete funções. O erro
+     ("ctx.beginPath is not a function") saía do meio do quadro, antes da linha que pede o quadro seguinte, e o 3D parava de vez, com ou sem "Sair da
+     câmera". Agora ele responde a todas as funções do contexto 2D (as que devolvem um valor passam pelo de verdade), e a vista que precisa da cópia nem
+     entra no desenho direto (Engine3D.precisaCopia380). */
+  const MUDO = {}, DEVOLVEM = /^(get|create|measure|is)/;
+  Object.getOwnPropertyNames(CanvasRenderingContext2D.prototype).forEach((k) => { const d = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, k); if (d && typeof d.value === 'function' && k !== 'constructor') MUDO[k] = DEVOLVEM.test(k) ? function (...a) { return this.__real380[k](...a); } : function () { /* nada: o quadro já está na tela */ }; });
+  function ctxMudo(real) { let m = real.__mudo380; if (!m) { m = real.__mudo380 = Object.create(MUDO); m.__real380 = real; m.canvas = real.canvas; } return m; }
+  const precisaCopia = (E) => { try { return !!(E.precisaCopia380 && E.precisaCopia380()); } catch (e) { return false; } };
   let orig = null, dentroCopia = false;
   /** faz uma cópia de verdade do quadro atual para o canvas 2D (foto, toDataURL, drawImage dele por outro código) */
   function sincronizar(E) {
@@ -197,6 +209,7 @@
       /* vista coberta por uma tela cheia: não desenha (a lógica continua; a última imagem fica) */
       if (c && D.pularCobertos() && Cobertura369.ligado() && D.eng !== this && coberto(c) && t - (this.__ultDesenho369 || 0) < 1000) { D.quadrosPulados++; return; }   /* coberta: 1 quadro por segundo (a imagem por trás de um modal translúcido continua atual) */
       this.__ultDesenho369 = t;
+      if (D.eng === this && (precisaCopia(this) || !Engine3D.apresentacaoRapida)) { trocar(null, true); return orig.apply(this, arguments); }   /* [380ª] */
       if (D.eng === this && Engine3D.apresentacaoRapida) {
         const R = this.renderer, cv = R && R.domElement, real = this._displayCtx;
         if (cv && real) {

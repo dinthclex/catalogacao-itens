@@ -65,7 +65,7 @@
     try { const I = window.Interacao; if (I && I.gravarObj) I.gravarObj(o.id, p); } catch (e) { /* ignora */ } Object.keys(p).forEach((k) => { if (p[k] === undefined) delete o[k]; else o[k] = p[k]; });
     clearTimeout(tGr); tGr = setTimeout(() => { try { const V = window.View3D, M = window.MapView; if (!(V && V._map) && M && M._map && window.DB) DB.saveMap(M._map); } catch (e) { /* ignora */ } }, 700); A.acordar();
   };
-  const alterna = (o, ch, pad) => { const a = Object.assign({}, o.abertos || {}); a[ch] = !A.API.aberto(o, ch, pad); gravar(o, { abertos: a }); return a[ch]; };
+  const alterna = (o, ch, pad) => { const a = Object.assign({}, o.abertos || {}); a[ch] = !A.API.aberto(o, ch, pad); gravar(o, { abertos: a }); if (window.AguaPorque380 && /^(limpeza378|saida378|registro378|torneira)/.test(ch)) AguaPorque380.mexeu(o, a[ch]); return a[ch]; };
   A.alterna = alterna; A.gravarObj = gravar;
   /** refaz a malha do objeto (tampa aberta, registro girado…) */
   const refaz = (o) => { try { const E = window.View3D && View3D._engine; if (E && E.rebuildObjectIncremental) E.rebuildObjectIncremental(o); } catch (e) { /* ignora */ } }; A.refaz = refaz;
@@ -74,7 +74,9 @@
   /* ═════════════════════════════════════════════ 1. CAIXAS D'ÁGUA E RESERVATÓRIOS ═════════════════════════════════════════════ */
   const CXA = { 310: [0.69, 1.04, 0.75], 500: [0.72, 1.24, 0.95], 1000: [0.97, 1.52, 1.16], 1500: [1.05, 1.77, 1.43], 2000: [1.12, 2.0, 1.66], 5000: [2.0, 2.45, 1.85] };   /* altura, Ø em cima, Ø embaixo (js/cabletray/ct-tubos.js) */
   const passoCaixa = (Q) => function (ap, dt, api) { boia(ap, 'agua', Q, dt, api); return ladrao(ap, 'agua', api, 'servida'); };
-  const acoesCaixa = (ap) => [tampa()(ap)].concat(ap.comps.celB ? [{ rot: A.API.aberto(ap.o, 'tampa378b') ? 'fechar a tampa da célula 2' : 'abrir a tampa da célula 2', ex: () => { alterna(ap.o, 'tampa378b'); refaz(ap.o); } }] : [], { rot: A.API.aberto(ap.o, 'boia378', true) ? 'fechar a entrada (registro da boia)' : 'abrir a entrada (registro da boia)', ex: () => alterna(ap.o, 'boia378', true) }, { rot: A.API.aberto(ap.o, 'limpeza378') ? 'fechar o registro de limpeza' : 'abrir o registro de limpeza (esvazia)', ex: () => alterna(ap.o, 'limpeza378') });
+  /** [380ª V8] o registro de limpeza da caixa é o mesmo que está no cano dela, quando há um (js/agua-378.js) */
+  const acaoLimpeza = A.acaoLimpeza = (ap) => { const ab = A.limpezaLigada(ap), n = (ap.regLimpeza || []).length; return { rot: (ab ? 'fechar o registro de limpeza' : 'abrir o registro de limpeza (esvazia)') + (n ? ' que está no cano' : ''), ex: () => A.alternaLimpeza(ap) }; };
+  const acoesCaixa = (ap) => [tampa()(ap)].concat(ap.comps.celB ? [{ rot: A.API.aberto(ap.o, 'tampa378b') ? 'fechar a tampa da célula 2' : 'abrir a tampa da célula 2', ex: () => { alterna(ap.o, 'tampa378b'); refaz(ap.o); } }] : [], { rot: A.API.aberto(ap.o, 'boia378', true) ? 'fechar a entrada (registro da boia)' : 'abrir a entrada (registro da boia)', ex: () => alterna(ap.o, 'boia378', true) }, acaoLimpeza(ap));
   function caixaPoli(o, L) { const [H, dT, dB] = CXA[L] || CXA[1000], hc = H * 0.82, e = 0.012, y0 = e, y1 = hc * 0.93; const rA = (y) => dB / 2 + (dT / 2 - dB / 2) * (y / hc) - e; return [{ id: 'agua', rot: "caixa d'água", V: L, ini: 0.95, nivel: 0.95, saida: 0.03, y0, y1, linha: 'fria', formas: [cil(0, 0, y0, y1, rA(y0), rA(y1))] }]; }
   const litrosDe = (t) => +(String(t).match(/(\d+)$/) || [0, 1000])[1];
   REG(Object.keys(CXA).map((l) => 'ct-ha-caixa-dagua-' + l), {

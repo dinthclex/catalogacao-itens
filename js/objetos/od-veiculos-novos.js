@@ -42,6 +42,7 @@
 
   /* ═════════ 2. LIMPADOR DE PARA-BRISA (todos os carros) ═════════ */
   const LIMP = new Set();   /* grupos dos braços dos limpadores na cena */
+  window.addEventListener('od:motor-fechado', () => LIMP.forEach((pl) => { let p = pl; while (p.parent) p = p.parent; if (!p.isScene) LIMP.delete(pl); }));   /* [379ª] os da cena que fechou */
   function limpadores(d) {
     Object.values(d.modelos).forEach((md) => {
       if (md._limp314) return; md._limp314 = true; const d0 = md.depois;
@@ -75,11 +76,13 @@
     const E = window.EnvironmentTimeSystem, I = window.Interacao; if (!E || !E.porQuadro || !I || !I.registrar) { setTimeout(ganchos, 500); return; } if (E._limp314) return; E._limp314 = true;
     E.porQuadro.push((dt, view) => {
       try {
+        /* [379ª] o teste "sem pai" nunca soltava ninguém (o braço continua preso ao carro que saiu da cena): todo carro que já existiu ficava na lista, percorrido a cada quadro e segurando a
+           cena inteira dele na memória (30 MB por visita na cidade de exemplo). Agora, a cada 2 s, sai quem está há mais de duas olhadas fora de uma cena */
+        const ag = performance.now(); if (ag - (LIMP.t || 0) > 2000) { LIMP.t = ag; LIMP.forEach((pl) => { let p = pl; while (p.parent) p = p.parent; const L = pl.userData.limp314; if (p.isScene) L.fora = 0; else if ((L.fora = (L.fora || 0) + 1) > 2) LIMP.delete(pl); }); }
         LIMP.forEach((pl) => {
-          if (!pl.parent) { LIMP.delete(pl); return; }
-          const L = pl.userData.limp314, on = !!(L.obj && L.obj.limpador314);
+          const L = pl.userData.limp314, on = !!(L.obj && L.obj.limpador314); if (!on && L.pronto === L.fase) return;
           if (on) L.fase += (dt || 0.016) * 0.75; else if (L.fase % 1 > 0.002) L.fase = Math.min(Math.ceil(L.fase), L.fase + (dt || 0.016) * 0.75); else L.fase = Math.round(L.fase);
-          const a = (1 - Math.cos(L.fase * TAU)) / 2 * 1.65; L.bracos.forEach((b) => { b.rotation.x = a; });
+          const a = (1 - Math.cos(L.fase * TAU)) / 2 * 1.65; L.bracos.forEach((b) => { b.rotation.x = a; }); L.pronto = on || L.fase % 1 > 0.002 ? NaN : L.fase;
         });
         const o = view && view._carroControlado; if (o && o.tipo !== 'carro' && TIPOS.has(o.tipo)) sincronizar(view, o);
       } catch (er) { /* ignora */ }
@@ -180,6 +183,13 @@
     const s = new T.Shape(); if (popa) { s.moveTo(-L / 2, popa[1] * 1.15); s.lineTo(-L / 2 + popa[0] * 0.75, popa[1]); s.lineTo(-L / 2 + popa[0], 0.0); } else s.moveTo(-L / 2, 0.0); s.lineTo(L / 2 - L * proaK, 0.0); s.quadraticCurveTo(L / 2, 0.0, L / 2, Hc * 0.9); s.lineTo(L / 2 - 0.05, Hc); s.lineTo(-L / 2, Hc); s.closePath();
     const g = new T.ExtrudeGeometry(s, { depth: W, bevelEnabled: true, bevelThickness: W * 0.12, bevelSize: Hc * 0.15, bevelSegments: 4, curveSegments: 12 }); g.translate(0, 0, -W / 2); return g;
   }
+  /** [379ª] corta uma malha na altura y: [a parte de baixo, a de cima], com a mesma linha de corte nas duas */
+  function cortarY(T, g0, y) {
+    const g = g0.index ? g0.toNonIndexed() : g0, A = ['position', 'normal', 'uv'].filter((k) => g.attributes[k]).map((k) => g.attributes[k]), nomes = ['position', 'normal', 'uv'].filter((k) => g.attributes[k]), S = [A.map(() => []), A.map(() => [])];
+    const vt = (i) => A.map((a) => Array.from({ length: a.itemSize }, (_, k) => a.array[i * a.itemSize + k]));
+    for (let t = 0; t < A[0].count; t += 3) { const q = [vt(t), vt(t + 1), vt(t + 2)]; [0, 1].forEach((lado) => { const f = (v) => (lado ? v[0][1] - y : y - v[0][1]), o = []; for (let i = 0; i < 3; i++) { const a = q[i], b = q[(i + 1) % 3], da = f(a), db = f(b); if (da >= 0) o.push(a); if ((da >= 0) !== (db >= 0)) { const w = da / (da - db); o.push(a.map((c, k) => c.map((x, j) => x + (b[k][j] - x) * w))); } } for (let i = 1; i + 1 < o.length; i++) [o[0], o[i], o[i + 1]].forEach((v) => v.forEach((c, k) => S[lado][k].push(...c))); }); }
+    return S.map((L) => { if (!L[0].length) return null; const r = new T.BufferGeometry(); L.forEach((l, k) => r.setAttribute(nomes[k], new T.Float32BufferAttribute(l, A[k].itemSize))); return r; });
+  }
   /** [378ª] LANCHA DE CABINE. "partes incoerentes": era um bloco fechado, de proa reta, com outra caixa maciça em cima — a porta da cabine abria sobre a parede
       e o timão ficava dentro do bloco. Agora: casco em V que afina e sobe na proa, convés de proa, borda, poço (cockpit) aberto com banco, cabine oca com
       janelas e para-brisa, painel, timão e banco do piloto, porta que abre para o poço, guarda-mancebo e o cabeçote do motor debaixo da carenagem. */
@@ -269,8 +279,9 @@
   function navio(P, c, s) {
     const { K, T } = c, L = s.L, W = s.W, preto = K.pintado(0x111827), branco = K.pintado(0xf8fafc), verm = K.pintado(0x991b1b);
     /* [378ª] a popa era um bloco até o fundo e as hélices ficavam DENTRO do casco, sem aparecer: agora há o recorte da popa, com eixos, hélices e leme */
-    const pX = 16, pY = 7.5, xa = -L / 2 + pX + 0.5, xb = L * 0.47; P.add(casco(T, L, W * 0.8, s.Hc, 0.12, [pX, pY]), preto, 0, 0, 0);
-    P.caixa(xb - xa, s.Hc * 0.22, W * 0.98, (xa + xb) / 2, s.Hc * 0.11, 0, verm, { semArred: true });   /* obras vivas (antivegetativa) */
+    /* [379ª] as obras vivas (pintura antivegetativa) eram uma caixa vermelha DENTRO do casco: quase não apareciam de perto e, de longe, furavam o casco em manchas. Agora o casco é cortado na
+       linha d'água: a parte de baixo é a vermelha */
+    const pX = 16, pY = 7.5; cortarY(T, casco(T, L, W * 0.8, s.Hc, 0.12, [pX, pY]), s.Hc * 0.22).forEach((g, i) => { if (g) P.add(g, i ? preto : verm, 0, 0, 0); });
     /* conveses com fileiras de janelas */
     const jan = K.textura('janNavio314', (g, w, h) => { g.fillStyle = '#f8fafc'; g.fillRect(0, 0, w, h); g.fillStyle = '#1e3a5f'; for (let i = 0; i < 32; i++) g.fillRect(i * w / 32 + 3, h * 0.3, w / 32 - 6, h * 0.4); }, 512, 64);
     for (let k = 0; k < 4; k++) P.caixa(L * (0.7 - k * 0.1), 2.8, W * 0.9, -L * 0.04, s.Hc + 1.4 + k * 2.8, 0, jan, { semArred: true });

@@ -57,8 +57,8 @@
     /* 📝 propriedades do mapa 2D (o painel de propriedades do objeto/parede/porta…): temporária */
     try { const M = window.MapView, p = M && M._panelEl; if (p && visivel(p)) cand.push({ el: p, fn: () => M._closePanel(), z: zDe(p) }); } catch (e) { /* ignora */ }
     if (!cand.length) return null;
-    const ordem = (a) => { const all = document.querySelectorAll('*'); return Array.prototype.indexOf.call(all, a.el); };
-    cand.sort((a, b) => (b.z - a.z) || (ordem(b) - ordem(a)));
+    /* [380ª] a ordem no documento sai de compareDocumentPosition: antes, cada comparação listava a página inteira (34 mil elementos com a Galeria aberta) */
+    cand.sort((a, b) => (b.z - a.z) || ((a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING) ? 1 : -1));
     return cand[0];
   }
   function fechar(c) {

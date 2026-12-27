@@ -321,7 +321,7 @@
     GPE._luzes.forEach((L, i) => { const a = acesos[i]; if (!a || a.d > 160) { L.visible = false; L.intensity = 0; return; } L.visible = true; L.intensity = 9; const ang = a.p.ang; L.position.set(a.p.x + Math.cos(ang) * 1.85, a.p.y + 8.7, a.p.z + Math.sin(ang) * 1.85); });
     /* postes avulsos (objeto "Poste"): só acendem com energia da rede */
     const m = mapa(); if (!m || !GPE.ativa(m) || !eng._dynamicLights) return;
-    eng._dynamicLights.forEach((L) => { const id = L.userData && L.userData.ownerObjId; if (!id) return; const o = (m.objects || []).find((x) => x.id === id); if (!o || o.tipo !== 'poste') return; const ok = GPE.servido(o.x, o.y, m); if (L.userData.intensBase == null) L.userData.intensBase = L.intensity; L.intensity = ok ? L.userData.intensBase : 0; });
+    eng._dynamicLights.forEach((L) => { const id = L.userData && L.userData.ownerObjId; if (!id) return; const o = window.Desempenho && Desempenho.obj ? Desempenho.obj(m, id) : (m.objects || []).find((x) => x.id === id); if (!o || o.tipo !== 'poste') return;   /* [379ª] pelo índice (era uma busca no mapa inteiro por lâmpada) */ const ok = GPE.servido(o.x, o.y, m); if (L.userData.intensBase == null) L.userData.intensBase = L.intensity; L.intensity = ok ? L.userData.intensBase : 0; });
   }
   /** Óculos espião: a fiação energizada pulsa em verde neon */
   function oculos(dt) {

@@ -188,12 +188,14 @@
      *  o Assador funde as malhas por material em células de 40 m e transforma os prédios repetidos em instâncias (InstancedMesh). Peças que
      *  não podem ser assadas (carros, semáforos, pedestres…) ficam como estão. Opção "Assar o que for gerado" no painel (padrão ligado). */
     const gidAs = c.assar !== false && window.Assador && Assador.assavel ? grupoAssado(m) : null;
-    plano.forEach((p) => {
+    /* [379ª] num lote: cada objeto novo refazia os limites do mapa e a lista de todos os nomes (o tempo crescia com o quadrado do tamanho da cidade) */
+    const montar = () => plano.forEach((p) => {
       const ex = Object.assign(completar(p), { geradoPor: GER, procChunk: key }); if (lay) ex.layerId = lay;
       if (gidAs && Assador.assavel(Object.assign({ tipo: p.tipo }, ex), 'object')) ex.assado = gidAs;
       ex.nome = ((OD.REG[p.tipo] && OD.REG[p.tipo].rotulo) || p.tipo) + ' (mundo ' + key + ')';
       const o = Mapping.addObject(m, p.x, p.y, p.tipo, ex); if (o) { FILA.push(o); n++; }
     });
+    if (Mapping.emLote) Mapping.emLote(montar); else montar();
     copias(m).forEach((mm) => { gerados(mm)[key] = n; });
     if (window.ODTransito && ODTransito._reset) ODTransito._reset();
     agendarSalvar(m); return n;

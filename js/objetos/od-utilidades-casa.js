@@ -229,6 +229,6 @@
   const LIGAVEIS = {};
   function ligavel(tipo, rot) { LIGAVEIS[tipo] = rot || ['ligar', 'desligar']; }
   (function ganchoLig() { const I = window.Interacao; if (!I || !I.registrar) { setTimeout(ganchoLig, 400); return; } if (I._lig280) return; I._lig280 = true;
-    I.registrar({ id: 'ligavel-280', prioridade: 29, alvo(mi) { const o = mi.obj; if (!o || !LIGAVEIS[o.tipo] || (mi.parte && mi.parte !== 'ligar')) return null; if (mi.parte !== 'ligar' && (OD.REG[o.tipo] || {}).mao && !(OD.REG[o.tipo] || {}).ligarSemParte) return null; const r = LIGAVEIS[o.tipo]; return { rotulo: (o.ligado ? r[1] : r[0]), executar: () => gravarObj(o, { ligado: !o.ligado }) }; } }); })();
+    I.registrar({ id: 'ligavel-280', prioridade: 29, alvo(mi) { const o = mi.obj; if (!o || !LIGAVEIS[o.tipo] || (mi.parte && mi.parte !== 'ligar')) return null; if (mi.parte !== 'ligar' && (OD.REG[o.tipo] || {}).mao && !(OD.REG[o.tipo] || {}).ligarSemParte) return null; const r = LIGAVEIS[o.tipo]; return { rotulo: (o.ligado ? r[1] : r[0]), executar: () => { const lig = !o.ligado; gravarObj(o, { ligado: lig }); if (window.AguaPorque380 && /^(torneira-jardim|aspersor)$/.test(o.tipo)) AguaPorque380.mexeu(o, lig); } }; } }); })();   /* [380ª V8] torneira aberta sem água: diz o porquê */
   window.CatalogoCasa = { CATS, categoria, reg, M, TAU: Math.PI * 2, escalado, tornoFacetado, paredeFina, perfilInterno, rotulo, ligavel, gravarObj };
 })();

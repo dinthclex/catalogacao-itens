@@ -38,7 +38,7 @@
   ND.registrar({ eh: (t, m) => t === 'ar-condicionado' && !LEVES[m || 'split12'], campo: 'detalhe367', opcoes: [[null, '🧊 Simplificado'], ['detalhado', '🔬 Detalhado']] });
 
   // ─────────────────────────── modelos simplificados ───────────────────────────
-  const LEVES = { pisoteto36: 1, cassete: 1 };   /* já são leves (656 e 404 triângulos): um modelo só */
+  const LEVES = {};   /* [380ª] cassete e piso-teto também têm os dois modelos (js/ar-condicionado-380.js) */
   const querDetalhado = (o) => !!o && (o.detalhe367 === 'detalhado' || !!(o.ac362 && o.ac362.desm > 0));
 
   function texAletas(K, chave, base) {
@@ -142,6 +142,7 @@
     void T;
   }
   function simplesDe(k, m) {
+    if (window.ArCond380) { const f = ArCond380.simplesDe(k); if (f) return f; }   /* [380ª] simplificados com os mesmos recortes e posições do detalhado */
     const t = m.tipo362 || '';
     if (/^split/.test(k)) return splitS;
     if (k === 'condensadora_vertical') return vertS;

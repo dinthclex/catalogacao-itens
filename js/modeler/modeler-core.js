@@ -1466,8 +1466,8 @@ const Modeler3D = {
       const imgElMdl = state.view3d._fotoCamImgEl;
       if (imgElMdl && imgElMdl.naturalWidth) {
         state.view3d._ensureFotoCamBackdropPlane();
-        state.view3d._updateFotoCamBackdropPlane(state._camLockedFixedPose);
-        if (state.view3d._fotoCamBackdropMesh) state.view3d._fotoCamBackdropMesh.visible = true;
+        const temFoto380 = state.view3d._updateFotoCamBackdropPlane(state._camLockedFixedPose);
+        if (state.view3d._fotoCamBackdropMesh) state.view3d._fotoCamBackdropMesh.visible = !!temFoto380;   /* [380ª O24] foto fora do quadro: nada a furar */
       }
     } else {
       // [12/09/2026] NOVO — mesmo motivo/comentário grande de
@@ -1476,7 +1476,7 @@ const Modeler3D = {
       // senão a máscara da última pose travada ficaria "vazando" pro
       // resto do render normal do Modelador.
       if (state.view3d?._fotoCamBackdropMesh) state.view3d._fotoCamBackdropMesh.visible = false;
-      state.view3d?._engine?.clearFotoCamBackdropMask?.();
+      state.view3d?._engine?.clearFotoCamBackdropMask?.(); state.view3d?._fundoDoCanvas380?.(false);   /* [380ª O24] */
     }
     state.view3d._engine._presentFrame();
     ModelerRender.drawFrame(state);

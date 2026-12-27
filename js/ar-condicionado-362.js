@@ -36,11 +36,13 @@
   const TAU = Math.PI * 2, num = (v, d) => (v !== '' && v != null && Number.isFinite(+v) ? +v : d), cl = (v, a, b) => Math.max(a, Math.min(b, v));
   const OD = () => window.ObjDet;
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const PAD = { temp: 23, modo: 'frio', vent: 'auto', swing: false, aleta: 45, aletasTex: true, aletaTipo: 'opaca', desm: 0, suporte: null };
+  const PAD = { temp: 23, modo: 'frio', vent: 'auto', swing: true, aleta: 45, aletasTex: true, aletaTipo: 'opaca', desm: 0, suporte: null };
   const MODOS = [['frio', '❄', 'Frio'], ['seco', '💧', 'Desumidificar'], ['ventilar', '🌀', 'Ventilar'], ['quente', '☀', 'Quente'], ['auto', 'A', 'Automático']];
   const VENTS = [['auto', 'Auto'], ['baixa', 'Baixa'], ['media', 'Média'], ['alta', 'Alta']];
   const VEL = { auto: 1, baixa: 0.6, media: 0.85, alta: 1.25 };
   function st(o) { const s = Object.assign({}, PAD, (o && o.ac362) || {}); s.ligado = !(o && o.ligado === false); s.temp = cl(Math.round(num(s.temp, 23)), 16, 31); s.desm = Math.max(0, Math.round(num(s.desm, 0))); return s; }
+  /* [380ª] tipos com comandos (temperatura, modo, vento, aletas) e os que têm aletas que varrem */
+  const COMANDO = /^(split|janela|dutado|cassete|pisoteto|portatil)$/, VARRE = /^(split|janela|cassete|pisoteto|portatil)$/, N380 = () => window.ArCond380;
   const HELICES = {};   /* modelo → { dz da pá, z do cubo, limites, ok } (conferência das folgas) */
 
   /* ═════════════════════════ materiais e peças comuns ═════════════════════════ */
@@ -161,7 +163,7 @@
 
   /* ═════════════════════════ SPLIT HI-WALL (evaporadora) ═════════════════════════ */
   const ORD_SPLIT = ['tampa', 'filtros', 'aletas', 'painel', 'placa', 'bandeja', 'turbina', 'serpentina'];
-  const NOMES = { tampa: 'tampa frontal', filtros: 'filtros de ar', aletas: 'aletas (defletor)', painel: 'carcaça', placa: 'placa eletrônica', bandeja: 'bandeja de condensado', turbina: 'turbina e motor', serpentina: 'serpentina (evaporador)', frente: 'painel da frente (grade)', lateral: 'tampa das conexões', gabinete: 'gabinete' };
+  const NOMES = { tampa: 'tampa frontal', filtros: 'filtros de ar', aletas: 'aletas (defletor)', painel: 'carcaça', placa: 'placa eletrônica', bandeja: 'bandeja de condensado', turbina: 'turbina e motor', serpentina: 'serpentina (evaporador)', grelha: 'grelha de entrada', traseira: 'painel de trás', frente: 'painel da frente (grade)', lateral: 'tampa das conexões', gabinete: 'gabinete' };
   function split(P, c) {
     const { K, T, W, H, D } = c, s = st(c.obj), branco = K.plastico(c.cor || 0xf3f4f3, 0.35), cinza = K.plastico(0xdfe2e4, 0.4), escuro = K.plastico(0x2a2d31, 0.7), peca = Montador(P, c, ORD_SPLIT, s);
     /* placa de fixação na parede e a traseira (não saem) */
@@ -189,19 +191,18 @@
     peca('painel', (Q) => {
       Q.caixa(W, 0.012, D * 0.86, 0, H - 0.006, D * 0.05, branco, { r: 0.004, tinta: true });                               /* topo */
       Q.add(planoUV(T, W - 0.06, D * 0.6, 0.008, 0.2), K.textura('grelhaTopo362', (g, w, h) => { g.fillStyle = '#e9ebec'; g.fillRect(0, 0, w, h); g.fillStyle = '#8f959b'; g.fillRect(0, 0, w * 0.45, h); }, 32, 8), 0, H + 0.0005, D * 0.05, { rx: -Math.PI / 2 });
-      [-1, 1].forEach((sx) => Q.caixa(0.014, H, D, sx * (W / 2 - 0.007), H / 2, 0, branco, { r: 0.006, tinta: true }));       /* laterais */
+      if (N380()) N380().lateralSplit(Q, c, branco); else [-1, 1].forEach((sx) => Q.caixa(0.014, H, D, sx * (W / 2 - 0.007), H / 2, 0, branco, { r: 0.006, tinta: true }));       /* laterais ([380ª] com o recorte da boca) */
       Q.caixa(W - 0.02, 0.018, D * 0.35, 0, 0.009, -D * 0.2, branco, { semArred: true, tinta: true });                     /* fundo de trás */
       Q.caixa(0.012, 0.03, 0.025, W / 2 - 0.05, 0.05, D * 0.3, K.plastico(0x55595e), { semArred: true });                    /* motor de passo das aletas */
     });
     peca('aletas', (Q, fora) => {
-      for (let i = 0; i < 14; i++) Q.caixa(0.0025, 0.04, 0.05, -W / 2 + 0.08 + i * (W - 0.16) / 13, 0.045, D * 0.22, cinza, { semArred: true });   /* aletas verticais */
-      const fl = Q.sub(0, 0.035, D / 2 - 0.025, fora ? {} : { parte: 'aleta' }, (R) => R.caixa(W - 0.1, 0.004, 0.065, 0, 0, 0.032, branco, { semArred: true, tinta: true }));
-      fl.rotation.x = s.ligado ? (s.aleta * Math.PI / 180) : 0.08; if (!fora) fl.userData.ac362 = 'flap';
+      /* [380ª] a aleta fechada ficava deitada, 4 cm para fora; agora fecha rente, no recorte inclinado da boca, e as verticais varrem para os lados (js/ar-condicionado-380.js) */
+      const b = N380().bocaSplit(H, D); N380().laminas(Q, 0, 0.05, D * 0.16, W - 0.14, 0.05, 0.04, 14, cinza, fora); N380().aleta(Q, s, 0, b.yb, b.zb, W - 0.04, b.corda, branco, b, fora);
     });
     peca('filtros', (Q) => { const m = texMalhaFiltro(K, T); [-1, 1].forEach((sx) => { Q.add(planoUV(T, W / 2 - 0.05, H * 0.5, 0.05, 0.05), m, sx * (W / 4 - 0.005), H * 0.58, D / 2 - 0.028, {}); Q.caixa(W / 2 - 0.04, 0.008, 0.006, sx * (W / 4 - 0.005), H * 0.33, D / 2 - 0.028, K.plastico(0x2c6a8a), { semArred: true }); }); });
     peca('tampa', (Q, fora) => {
-      Q.caixa(W - 0.012, H * 0.64, 0.012, 0, H * 0.6, D / 2 - 0.006, branco, { r: 0.005, tinta: true });
-      Q.caixa(W - 0.03, 0.006, 0.004, 0, H * 0.29, D / 2 - 0.002, cinza, { semArred: true });
+      Q.caixa(W - 0.03, H * 0.73 - 0.003, 0.012, 0, H * 0.635 - 0.0015, D / 2 - 0.0065, branco, { r: 0.005, tinta: true });
+      Q.caixa(W - 0.06, 0.004, 0.002, 0, H * 0.9, D / 2 - 0.0001, cinza, { semArred: true });
       Q.add(planoUV(T, 0.06, 0.018, 0.06, 0.018), marca(K, 'Brisa', '#f3f4f3', '#7a8188'), -W / 2 + 0.07, H * 0.42, D / 2 + 0.0008, {});
       const vi = Q.sub(W / 2 - 0.12, H * 0.45, D / 2 + 0.0008, {}, (R) => R.add(new T.PlaneGeometry(0.075, 0.028), K.tela(0x0b0f14), 0, 0, 0)); if (!fora) vi.userData.ac362 = 'visor';
     });
@@ -218,7 +219,7 @@
     /* serpentina em L (atrás + lateral esquerda) com a grade de arame */
     const tC = Math.min(0.026, D * 0.1), hC = hInt - 0.02;
     serpentina(P, c, s, Wf - 0.03, hC, tC, -W / 2 + (Wf - 0.03) / 2 + 0.012, hb + hC / 2 + 0.01, -D / 2 + tC / 2 + 0.008, { ladoU: 1 });
-    serpentina(P, c, s, D - tC - 0.03, hC, tC, -W / 2 + tC / 2 + 0.008, hb + hC / 2 + 0.01, 0.01, { ry: Math.PI / 2, ladoU: -1 });
+    serpentina(P, c, s, D - tC - 0.075, hC, tC, -W / 2 + tC / 2 + 0.008, hb + hC / 2 + 0.01, tC / 2 - 0.013, { ry: Math.PI / 2, ladoU: -1 });   /* [380ª] as curvas de cobre atravessavam a chapa da frente em 1 mm */
     gradeArame(P, c, Wf - 0.03, hC, -W / 2 + (Wf - 0.03) / 2 + 0.012, hb + hC / 2 + 0.01, -D / 2 - 0.002, 0, 0.045, arame);
     gradeArame(P, c, D - 0.03, hC, -W / 2 - 0.002, hb + hC / 2 + 0.01, 0, Math.PI / 2, 0.045, arame);
     [-W / 2 + 0.004, xDiv].forEach((x) => P.caixa(0.008, hInt, 0.008, x, hb + hInt / 2, -D / 2 + 0.004, galv, { semArred: true }));   /* colunas */
@@ -316,8 +317,8 @@
     o = o || {}; const { K, T, W, H, D } = c, s = st(c.obj), gab = K.pintado(0xd7dbde), corpo = K.plastico(c.cor || 0xf1f0ea, 0.4), peca = Montador(P, c, ['frente', 'gabinete'], s);
     P.caixa(W - 0.01, 0.012, D - 0.01, 0, 0.006, 0, K.metal(0xa9aeb4, 0.5), { semArred: true });                                     /* chassi */
     P.caixa(W - 0.02, H - 0.03, 0.012, 0, H / 2, D * 0.08, K.plastico(0x2f3337, 0.8), { semArred: true });                           /* divisória isolada */
-    serpentina(P, c, s, W - 0.06, H - 0.08, 0.03, 0, H / 2, D / 2 - 0.06, { ladoU: 1 });                                            /* evaporador (dentro) */
-    serpentina(P, c, s, W - 0.04, H - 0.06, 0.03, 0, H / 2, -D / 2 + 0.03, { ladoU: -1 });                                          /* condensador (fora) */
+    serpentina(P, c, s, W - 0.08, H * 0.58, 0.03, 0, H * 0.35, D / 2 - 0.06, { ladoU: 1 });                                            /* evaporador (dentro) */
+    serpentina(P, c, s, W - 0.075, H - 0.06, 0.03, 0.005, H / 2, -D / 2 + 0.03, { ladoU: -1 });                                          /* condensador (fora) */
     motor(P, c, 0.05, 0.1, -W * 0.12, H * 0.5, -D * 0.08, 'z');
     P.sub(-W * 0.12, H * 0.5, D * 0.2, { gira: { eixo: 'z', vel: 18 }, parte: 'turbina' }, (Q) => { for (let i = 0; i < 24; i++) { const a = i * TAU / 24; Q.caixa(0.02, 0.0015, 0.07, Math.cos(a) * 0.07, Math.sin(a) * 0.07, 0, K.plastico(0x5b6168), { rz: a + 1.2, semArred: true }); } Q.cil(0.08, 0.08, 0.003, 0, 0, -0.035, K.plastico(0x5b6168), { rx: Math.PI / 2, seg: 24 }); });
     const Rh = Math.min(H * 0.4, W * 0.3), zF = -D / 2 + 0.03 + 0.015 + 0.045;
@@ -331,10 +332,7 @@
       gradeArame(Q, c, W - 0.04, H - 0.06, 0, H / 2, -D / 2 - 0.003, 0, 0.04, K.metal(0x8a8f96, 0.4));
     });
     peca('frente', (Q) => {
-      Q.caixa(W - 0.01, H - 0.01, 0.028, 0, H / 2, D / 2 - 0.006, corpo, { r: 0.008, tinta: true });
-      for (let i = 0; i < 14; i++) Q.caixa(W * 0.55, 0.006, 0.01, -W * 0.15, 0.04 + i * (H - 0.08) / 13, D / 2 + 0.01, K.plastico(0xdcdfe1), { rx: -0.4, semArred: true });
-      Q.caixa(W * 0.22, H * 0.7, 0.01, W * 0.36, H * 0.5, D / 2 + 0.01, K.plastico(0xe9ebec), { semArred: true }); [0, 1].forEach((i) => Q.cilDeitado(0.016, 0.012, 'z', W * 0.36, H * 0.65 - i * 0.07, D / 2 + 0.018, K.plastico(0x9aa0a6)));
-      Q.add(planoUV(T, 0.07, 0.02, 0.07, 0.02), marca(K, 'Brisa', '#f1f0ea', '#7a8188'), W * 0.36, H * 0.2, D / 2 + 0.016, {});
+      N380().frenteJanela(Q, c, false);   /* [380ª] a frente era uma placa inteira: agora tem a entrada e a saída do ar abertas, com lâminas que varrem */
     });
     if (o.tabua) { P.caixa(W + 0.1, 0.025, 0.32, 0, -0.0125, -D / 2 + 0.12, K.madeira(0x6b4a2e)); }
   }
@@ -374,7 +372,7 @@
   };
   const SUBST = { split12: { build: split, tipo362: 'split' }, condensadora12: { build: (P, c) => condensadora(P, c, {}), tipo362: 'cond' }, janela10: { build: (P, c) => janela(P, c, {}), tipo362: 'janela' } };
   function tipoDe(o) { const R = OD() && OD().REG['ar-condicionado']; if (!R) return ''; const k = R.modelos[o.modelo] ? o.modelo : R.padrao, m = R.modelos[k]; return (m && m.tipo362) || ''; }
-  function ordemDe(o) { const t = tipoDe(o), m = o.modelo; if (t === 'split') return ORD_SPLIT; if (t === 'janela') return ['frente', 'gabinete']; if (m === 'condensadora_vertical') return ['tampa', 'painel', 'lateral']; if (m === 'condensadora_redonda') return ['tampa', 'lateral']; if (t === 'cond') return ORD_COND; return []; }
+  function ordemDe(o) { const t = tipoDe(o), m = o.modelo; if (N380() && N380().ORDENS[m]) return N380().ORDENS[m]; if (t === 'split') return ORD_SPLIT; if (t === 'janela') return ['frente', 'gabinete']; if (m === 'condensadora_vertical') return ['tampa', 'painel', 'lateral']; if (m === 'condensadora_redonda') return ['tampa', 'lateral']; if (t === 'cond') return ORD_COND; return []; }
 
   /* visor e aleta: registrados no "depois" de cada aparelho montado; animados a cada quadro */
   const VIVOS = new Set();
@@ -383,7 +381,7 @@
     g.traverse((x) => {
       const k = x.userData && x.userData.ac362; if (!k) return;
       if (k === 'visor') { const malha = x.children.find((m) => m.isMesh); if (!malha) return; const cv = document.createElement('canvas'); cv.width = 160; cv.height = 60; const tx = new T.CanvasTexture(cv); if (T.SRGBColorSpace) tx.colorSpace = T.SRGBColorSpace; malha.material = new T.MeshBasicMaterial({ map: tx }); VIVOS.add({ tipo: 'visor', x, o, cv, tx, sig: '' }); }
-      if (k === 'flap') VIVOS.add({ tipo: 'flap', x, o, t: Math.random() * 6 });
+      if (k === 'flap' || k === 'laminas') VIVOS.add({ tipo: 'flap', x, o, t: Math.random() * 6 });
     });
   }
   function desenharVisor(e, s) {
@@ -401,8 +399,8 @@
       if (!noCenario(e.x, eng)) { VIVOS.delete(e); return; }
       const s = st(e.o);
       if (e.tipo === 'visor') { const sig = JSON.stringify([s.ligado, s.temp, s.modo, s.vent, s.swing]); if (sig !== e.sig) { e.sig = sig; desenharVisor(e, s); } return; }
-      e.t += dt || 0.016; let alvo = 0.08; if (s.ligado) alvo = s.swing ? 0.95 + 0.42 * Math.sin(e.t * 0.9) : cl(s.aleta, 10, 85) * Math.PI / 180;
-      e.x.rotation.x += (alvo - e.x.rotation.x) * Math.min(1, (dt || 0.016) * 3);
+      if (window.View3D && View3D._camera && Math.hypot(View3D._camera.x - e.o.x, View3D._camera.z - e.o.y) > 20) return;   /* [380ª] longe, a aleta espera parada */
+      if (N380()) N380().animar(e, s, Math.min(dt || 0.016, 0.1));
     });
   }
 
@@ -470,14 +468,16 @@
     const s = st(o), t = tipoDe(o), ord = ordemDe(o), op = (arr, v) => arr.map((a) => '<option value="' + a[0] + '"' + (a[0] === v ? ' selected' : '') + '>' + esc(a[a.length - 1]) + '</option>').join('');
     const lin = (r, h) => '<label class="map-panel-field" style="display:flex;justify-content:space-between;gap:6px;align-items:center"><span>' + r + '</span>' + h + '</label>';
     let h = '<div class="map-panel-section ac362"><div class="map-panel-section-title">❄️ Ar-condicionado</div>';
-    if (t === 'split' || t === 'janela' || t === 'dutado') h += lin('Temperatura (°C)', '<input type="number" data-ac="temp" min="16" max="31" step="1" value="' + s.temp + '" style="width:64px">') + lin('Modo', '<select data-ac="modo">' + op(MODOS, s.modo) + '</select>') + lin('Ventilação', '<select data-ac="vent">' + op(VENTS, s.vent) + '</select>');
-    if (t === 'split') h += lin('Aleta (°)', '<input type="number" data-ac="aleta" min="10" max="85" step="5" value="' + s.aleta + '" style="width:64px"' + (s.swing ? ' disabled' : '') + '>') + '<label style="display:flex;gap:6px;font-size:12px"><input type="checkbox" data-ac="swing"' + (s.swing ? ' checked' : '') + '> Aleta oscilando</label>';
+    if (COMANDO.test(t)) h += lin('Temperatura (°C)', '<input type="number" data-ac="temp" min="16" max="31" step="1" value="' + s.temp + '" style="width:64px">') + lin('Modo', '<select data-ac="modo">' + op(MODOS, s.modo) + '</select>') + lin('Ventilação', '<select data-ac="vent">' + op(VENTS, s.vent) + '</select>');
+    if (VARRE.test(t)) h += (t === 'janela' ? '' : lin('Aleta (°)', '<input type="number" data-ac="aleta" min="10" max="85" step="5" value="' + s.aleta + '" style="width:64px"' + (s.swing ? ' disabled' : '') + '>') ) + '<label style="display:flex;gap:6px;font-size:12px"><input type="checkbox" data-ac="swing"' + (s.swing ? ' checked' : '') + '> Aletas varrendo o ambiente</label>'
+      + '<label style="display:flex;gap:6px;font-size:12px' + (s.swing ? '' : ';opacity:.5') + '"><input type="checkbox" data-ac="swingH"' + (s.swingH !== false ? ' checked' : '') + (s.swing ? '' : ' disabled') + '> Também para os lados (lâminas verticais)</label>';
+    if (t) h += '<label style="display:flex;gap:6px;font-size:12px" title="Desenha o ar saindo pela boca, no ângulo em que a aleta está. Só perto do aparelho."><input type="checkbox" data-ac="fluxo"' + (s.fluxo ? ' checked' : '') + '> Mostrar o fluxo de ar no 3D</label>';
     if (t) h += '<div style="font-size:11.5px;margin:6px 0 2px;opacity:.85">Aletas finas de alumínio (serpentinas)</div><label style="display:flex;gap:6px;font-size:12px"><input type="checkbox" data-ac="aletasTex"' + (s.aletasTex !== false ? ' checked' : '') + '> Só textura (leve — padrão)</label>'
       + lin('Textura', '<select data-ac="aletaTipo"' + (s.aletasTex === false ? ' disabled style="opacity:.5"' : '') + '>' + op([['opaca', 'Opaca (fundo escuro entre as aletas)'], ['vazada', 'Vazada (vãos transparentes)']], s.aletaTipo) + '</select>');
     if (t === 'cond' && o.modelo !== 'condensadora_suporte' && o.modelo !== 'condensadora_redonda' && o.modelo !== 'condensadora_vertical') h += '<label style="display:flex;gap:6px;font-size:12px"><input type="checkbox" data-ac="suporte"' + (s.suporte ? ' checked' : '') + '> Em mãos-francesas na parede</label>';
     if (ord.length) h += '<div style="font-size:11.5px;margin:6px 0 2px">Montagem: <b>' + (s.desm ? s.desm + ' de ' + ord.length + ' peças tiradas' : 'montado') + '</b>' + (s.desm < ord.length ? ' — próxima: ' + esc(NOMES[ord[s.desm]] || ord[s.desm]) : '') + '</div>'
       + '<div style="display:flex;gap:4px;flex-wrap:wrap"><button type="button" class="btn sm" data-acd="-1"' + (s.desm ? '' : ' disabled') + '>◀ Remontar</button><button type="button" class="btn sm" data-acd="1"' + (s.desm < ord.length ? '' : ' disabled') + '>Desmontar ▶</button><button type="button" class="btn sm" data-acd="tudo">Tudo</button><button type="button" class="btn sm" data-acd="nada">Montar tudo</button></div>';
-    if (t === 'split' || t === 'janela' || t === 'dutado') h += '<button type="button" class="btn sm" data-acctrl style="margin-top:6px">🎮 Controle remoto</button>';
+    if (COMANDO.test(t)) h += '<button type="button" class="btn sm" data-acctrl style="margin-top:6px">🎮 Controle remoto</button>';
     h += '<div style="font-size:10.5px;opacity:.7;margin-top:4px">No 3D, E no aparelho: ligar/desligar, controle remoto, desmontar e remontar. As peças tiradas ficam no chão, à frente.</div></div>';
     return h;
   }
@@ -497,7 +497,8 @@
     const I = window.Interacao; if (!I || !I.registrar) return false; if (I._ac362) return true; I._ac362 = true;
     const eh = (m) => m && m.obj && m.obj.tipo === 'ar-condicionado' && m.dist < 3.6;
     I.registrar({ id: 'ac362-liga', prioridade: 27, alvo(m) { if (!eh(m)) return null; const s = st(m.obj); return { rotulo: s.ligado ? 'desligar o ar-condicionado' : 'ligar o ar-condicionado', executar: () => acao(m.obj, 'power') }; } });
-    I.registrar({ id: 'ac362-ctrl', prioridade: 26, alvo(m) { if (!eh(m)) return null; const t = tipoDe(m.obj); if (t !== 'split' && t !== 'janela' && t !== 'dutado') return null; return { rotulo: 'abrir o controle remoto', executar: () => abrirControle(m.obj.id) }; } });
+    I.registrar({ id: 'ac362-ctrl', prioridade: 26, alvo(m) { if (!eh(m)) return null; const t = tipoDe(m.obj); if (!COMANDO.test(t)) return null; return { rotulo: 'abrir o controle remoto', executar: () => abrirControle(m.obj.id) }; } });
+    I.registrar({ id: 'ac380-fluxo', prioridade: 25.5, alvo(m) { if (!eh(m)) return null; const s = st(m.obj); return { rotulo: s.fluxo ? 'esconder o fluxo de ar' : 'mostrar o fluxo de ar', executar: () => gravar(m.obj.id, { ac362: Object.assign({}, m.obj.ac362 || {}, { fluxo: !s.fluxo }) }) }; } });
     I.registrar({ id: 'ac362-desm', prioridade: 25, alvo(m) { if (!eh(m)) return null; const ord = ordemDe(m.obj), s = st(m.obj); if (!ord.length || s.desm >= ord.length) return null; return { rotulo: 'desmontar: tirar ' + (NOMES[ord[s.desm]] || ord[s.desm]), executar: () => desmontar(m.obj, 1) }; } });
     I.registrar({ id: 'ac362-rem', prioridade: 24, alvo(m) { if (!eh(m)) return null; const ord = ordemDe(m.obj), s = st(m.obj); if (!s.desm) return null; return { rotulo: 'remontar: recolocar ' + (NOMES[ord[s.desm - 1]] || ord[s.desm - 1]), executar: () => desmontar(m.obj, -1) }; } });
     return true;
@@ -507,6 +508,7 @@
     const O = OD(); if (!O || !O.REG || !O.REG['ar-condicionado']) return false;
     const R = O.REG['ar-condicionado']; if (R._ac362) return true; R._ac362 = true;
     Object.keys(SUBST).forEach((k) => { if (R.modelos[k]) Object.assign(R.modelos[k], SUBST[k], { depois }); });
+    if (N380()) Object.keys(N380().DETALHADOS).forEach((k) => { if (R.modelos[k]) Object.assign(R.modelos[k], N380().DETALHADOS[k], { depois }); else if (NOVOS[k]) Object.assign(NOVOS[k], N380().DETALHADOS[k]); });
     Object.keys(NOVOS).forEach((k) => { if (!R.modelos[k]) R.modelos[k] = Object.assign({}, NOVOS[k], { depois }); });
     if (R.modelos.split12) R.modelos.split12.rotulo = R.modelos.split12.rotulo.replace(/(30,7 cm)/, '$1 (por dentro, desmontável)');
     if (!R.ligaDesliga) R.ligaDesliga = 'Ligado';
@@ -519,5 +521,5 @@
   (function tentar(n) { if (!instalar() && n < 160) setTimeout(() => tentar(n + 1), 250); })(0);
   (function tq(n) { const E = window.EnvironmentTimeSystem; if (E && E.porQuadro) { if (!E._ac362) { E._ac362 = true; E.porQuadro.push(porQuadro); } } else if (n < 160) setTimeout(() => tq(n + 1), 250); })(0);
   (function ti(n) { if (!regInteracao() && n < 160) setTimeout(() => ti(n + 1), 250); })(0);
-  window.ArCond362 = { st, acao, abrirControle, fecharControle, desmontar, ordemDe, tipoDe, HELICES, VIVOS, bip, geoPa, NOMES };
+  window.ArCond362 = { _kit: { planoUV, texMalhaFiltro, texAletas, serpentina, motor, helice, compressor, capacitor, caixaEletrica, valvulas, Montador, geoPa }, porQuadro, depois, st, acao, abrirControle, fecharControle, desmontar, ordemDe, tipoDe, HELICES, VIVOS, bip, geoPa, NOMES };
 })();

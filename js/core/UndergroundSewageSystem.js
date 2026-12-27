@@ -406,7 +406,7 @@
     /** Raio (mouse livre: posição do clique; mira travada: centro da tela) contra o plano horizontal enterrado Y = piso·H + profundidade. */
     _hit(ev) {
       const { eng, yMundo } = this._plano(); if (!eng || !eng.camera3) return null; const T = eng.THREE, cv = eng.canvas || document.getElementById('v3d-canvas'), rc = new T.Raycaster();
-      let nx = 0, ny = 0; if (ev && !document.pointerLockElement && cv) { const b = cv.getBoundingClientRect(); nx = ((ev.clientX - b.left) / b.width) * 2 - 1; ny = -((ev.clientY - b.top) / b.height) * 2 + 1; }
+      let nx = 0, ny = 0; if (ev && !document.pointerLockElement && cv) { const b = ((window.View3D && View3D._caixaImagem3D329 && View3D._caixaImagem3D329()) || cv.getBoundingClientRect());   /* [380ª] */ nx = ((ev.clientX - b.left) / b.width) * 2 - 1; ny = -((ev.clientY - b.top) / b.height) * 2 + 1; }
       rc.setFromCamera(new T.Vector2(nx, ny), eng.camera3); const p = new T.Vector3(); if (!rc.ray.intersectPlane(new T.Plane(new T.Vector3(0, 1, 0), -yMundo), p)) return null;
       let x = Math.round(p.x / 0.05) * 0.05, z = Math.round(p.z / 0.05) * 0.05;
       const map = eng.mapData, piso = this.piso;   /* encaixe: saída das peças, equipamentos e vértices de tubos */

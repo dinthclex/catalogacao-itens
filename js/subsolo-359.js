@@ -38,6 +38,7 @@
 
   /* ═════════════ 1. torrões ═════════════ */
   const FX = new WeakMap();
+  window.addEventListener('od:motor-fechado', (e) => FX.delete(e.detail.eng));   /* [379ª] */
   function fxDe(E) {
     let f = FX.get(E); if (f && f.mesh.parent) return f;
     const T = E.THREE, N = 96, geo = new T.BoxGeometry(1, 1, 1), mat = new T.MeshLambertMaterial({ color: 0xffffff });

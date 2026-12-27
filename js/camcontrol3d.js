@@ -143,18 +143,15 @@
     };
     (panel.querySelector('.cc3d-body') || panel).appendChild(dbg);
     setTimeout(atualizaDbg, 50); setTimeout(atualizaDbg, 1700);
-    // Garante que fiquem na frente da foto-guia/overlays e dentro da área visível (não cortados pelo overflow do contêiner).
-    const garantirVisivel = () => {
-      if (!gimbal.isConnected) return;
-      const cr = { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight, width: window.innerWidth, height: window.innerHeight };
-      panel.style.maxHeight = Math.max(120, cr.height - 232) + 'px'; panel.style.overflowY = 'auto';
-      [gimbal, panel].forEach((el) => {
-        const r = el.getBoundingClientRect();
-        if (el.style.display === 'none') return;
-        if (r.width && (r.right > cr.right - 2 || r.left < cr.left)) { el.style.right = '10px'; el.style.left = 'auto'; }
-        if (r.width && r.bottom > cr.bottom) el.style.top = Math.max(4, cr.height - r.height - 8) + 'px';
-      });
+    /* [380ª O24] onde a miniatura e o controle ficam quem decide é a vista (View3D._lugares380): ao lado do '+' da direita ou, com o menu da direita aberto, do lado esquerdo. Eram dois
+       lugares fixos na tela: a miniatura cobria o '+' e o menu abria por baixo do controle. */
+    let lugar = null;
+    const posicionar = (l) => {
+      if (l) lugar = l; if (!lugar || !gimbal.isConnected) return; const px = Math.round(lugar.x) + 'px', topo = Math.round(lugar.topo), yP = topo + 158, poe = (el, k, v) => { if (el.style[k] !== v) el.style[k] = v; };
+      [[gimbal, topo], [panel, yP]].forEach(([el, y]) => { poe(el, 'left', lugar.lado === 'esq' ? px : 'auto'); poe(el, 'right', lugar.lado === 'esq' ? 'auto' : px); poe(el, 'top', y + 'px'); });
+      poe(panel, 'maxHeight', Math.max(60, Math.round(lugar.pe - yP - 46)) + 'px'); poe(panel, 'overflowY', 'auto');
     };
+    const garantirVisivel = () => { if (!gimbal.isConnected) return; if (view._lugares380) view._lugares380(); else posicionar(); };
     garantirVisivel(); requestAnimationFrame(garantirVisivel); setTimeout(garantirVisivel, 400); setTimeout(garantirVisivel, 1500);
     window.addEventListener('resize', garantirVisivel);
     // nada do que acontece aqui pode vazar para o 3D (WASD, mouse-look, ferramentas de construção…)
@@ -239,7 +236,7 @@
       el.addEventListener('mousedown', () => frente(g), true);
     }));
     frente(gPainel);
-    tgl.querySelector('[data-t="painel"]').onclick = () => { const vaiLigar = !(cfg().camCtlPainelAtivo !== false); if (vaiLigar) frente(gPainel); setCfg({ camCtlPainelAtivo: vaiLigar }); };
+    tgl.querySelector('[data-t="painel"]').onclick = () => { const vaiLigar = cfg().camCtlPainelAtivo !== true; if (vaiLigar) frente(gPainel); setCfg({ camCtlPainelAtivo: vaiLigar }); garantirVisivel(); };   /* [380ª O24] a mesma conta do desenho: sem a opção gravada, o primeiro clique não fazia nada */
     tgl.querySelector('[data-t="fino"]').onclick = (e) => {
       fino = fino === 1 ? 10 : fino === 10 ? 100 : 1;
       e.currentTarget.textContent = '🎯 Fino ×' + fino; e.currentTarget.classList.toggle('on', fino > 1);
@@ -572,10 +569,11 @@
 
     aplicar('init');
     sincronizar();
-    const syncI = setInterval(() => { if (!gimbal.isConnected) { clearInterval(syncI); return; } sincronizar(); atualizarAneis(); atualizaDbg(); posDpad(); posTgl(); }, 500);
+    const syncI = setInterval(() => { if (!gimbal.isConnected) { clearInterval(syncI); return; } sincronizar(); atualizarAneis(); atualizaDbg(); posDpad(); posTgl(); garantirVisivel(); }, 500);
     setTimeout(atualizarAneis, 60);
 
     return {
+      posicionar, visivel: () => gimbal.isConnected && gimbal.style.display !== 'none',
       destroy() {
         pararHold(); clearTimeout(saveT); clearInterval(syncI); window.removeEventListener('resize', garantirVisivel); tgl.remove(); rings.remove(); dpad.remove(); mao.remove(); window.removeEventListener('resize', layoutAneis); window.removeEventListener('resize', posDpad); window.removeEventListener('resize', posTgl);
         try { if (view._camCtlSujo && window.DB) salvarFoto(); } catch (e) { /* ignora */ }

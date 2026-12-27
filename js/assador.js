@@ -274,6 +274,7 @@
     let x = +ref.x, y = +ref.y; if (ref.x1 != null) { x = (+ref.x1 + +ref.x2) / 2; y = (+ref.y1 + +ref.y2) / 2; }
     if (!Number.isFinite(x) || !Number.isFinite(y)) { x = 0; y = 0; }
     const g = Math.floor(x / AS.CELULA) + ':' + Math.floor(y / AS.CELULA);
+    if (ref.edificioId && window.CelulaUnica378 && CelulaUnica378.est.ativa && window.CullingPredial && CullingPredial.chaveCelula) { const p = CullingPredial.chaveCelula(ref); if (p) return 'P' + p + '|' + g; }   /* [379ª] peça de prédio: a célula é de um andar e de uma classe só (js/objetos/od-predio-runtime.js) */
     if (((window.MapConfig && MapConfig._cache) || {}).assarPorSetor350 !== false && window.Desempenho && Desempenho.setoresDaEntidade) { try { const s = Desempenho.setoresDaEntidade(ref); if (s && s.length) return 'S' + s[0] + '|' + g; } catch (e) { /* fica a grade */ } }
     return g;
   }
@@ -288,7 +289,7 @@
       const top = fs[i]; const ud = top.userData; if (!ud || ud.assadorRaiz) continue;
       let ref = ud.pick && ud.pick.ref;
       if (!ref) { const q = _refTop378.get(top); if (q && q.n === top.children.length) ref = q.ref; else { top.traverse((n) => { if (!ref && n.userData && n.userData.pick && n.userData.pick.ref) ref = n.userData.pick.ref; }); _refTop378.set(top, { ref, n: top.children.length }); } }   /* [378ª] guardado por peça */
-      if (!ref || !ref.id) continue; let gid = ix.get(ref.id), vig = false; if (gid && ref.tipo && anda378(ref.tipo)) gid = null;   /* [378ª] mapa antigo com veículo marcado como assado */
+      if (!ref || !ref.id) continue; let gid = ix.get(ref.id), vig = false; if (gid && ((ref.tipo && anda378(ref.tipo)) || (ref.edificioId && (CU || fusaoPorAndar())))) gid = null;   /* [378ª] mapa antigo com veículo marcado como assado; [379ª] ou com peça de prédio marcada: quem junta é a célula, por andar, ou a fusão do próprio prédio */
       if (!gid) { if (!CU || !CU.vigiavel(eng, top, ref)) continue; gid = 'parado378'; vig = true; }   /* [378ª] com a célula única, o que não é assado (por tipo ou por escolha) entra enquanto está parado — js/celula-unica-378.js vigia e solta quando mexe */
       if (AS.editando.has(ref.id)) continue;   /* [368ª] peça com a janela de propriedades aberta: fica fora da fusão (desenhada sozinha) até a janela fechar */
       /* [259ª] o MESMO nó repetido na cena (a peça montada duas vezes: mesmo id, mesma pose, mesmas malhas) seria fundido duas vezes —
@@ -345,7 +346,8 @@
     for (const { top, ref, vig } of lista) {
       top.updateMatrixWorld(true);   /* força mesmo com a matriz congelada (a peça pode ter sido movida pelo painel/alça) */
       const rt = eng._doorRuntime && eng._doorRuntime.get(ref.id), folhaPorta = rt && rt.leafMesh;
-      let inteiro = !folhaPorta && !vig; const folhas = [], sigs = [];   /* porta com folha que abre: nunca esconde o topo (a folha sai da fusão quando se mexe) */
+      let temFolha = false; for (let p = folhaPorta; p && !temFolha; p = p.parent) temFolha = p === top;   /* [379ª] o marco e as guarnições são peças à parte, sem a folha dentro: entram inteiros */
+      let inteiro = !temFolha && !vig; const folhas = [], sigs = [];   /* porta com folha que abre: nunca esconde o topo (a folha sai da fusão quando se mexe) */
       top.traverse((n) => {
         if (n.isLight || n.isPoints || n.isLine || n.isSprite) { inteiro = false; return; }
         if (!n.isMesh) return;
@@ -410,7 +412,7 @@
   }
   /** põe a célula montada na tela: sai a velha, entram as malhas novas e as peças são escondidas — no mesmo instante. */
   function trocarCelula(eng, R) {
-    const st = estado(eng), { k, tops, malhas } = R; descartarCelula(eng, k); malhas.forEach((m) => st.raiz.add(m));
+    const st = estado(eng), { k, tops, malhas } = R; descartarCelula(eng, k); const an = andarDe(eng, k); malhas.forEach((m) => { if (an) m.userData.andar379 = an; st.raiz.add(m); });
     let nT = 0;
     if (window.CelulaUnica378) CelulaUnica378.vigiar(eng, k, tops);
     tops.forEach((info, top) => { if (info.vig) { info.folhas.forEach((n) => CelulaUnica378.esconder(n)); return; } marcarOrc(top, top, true); if (info.inteiro) { tirar(top); nT++; } else info.folhas.forEach((n) => { tirarFolha(n); marcarOrc(n, top, true); }); });
@@ -452,9 +454,11 @@
   /** [378ª] a fila de células, em fatias por quadro. Montando o cenário (muitas células nunca assadas, "Preparando o 3D" na tela) o orçamento é o de
      antes (até 80 % do quadro, já lento pelas peças soltas); depois, ~8 ms por quadro: cada célula leva alguns quadros, sem travar nenhum. */
   function centroDe(k) { const m = String(k).match(/(-?\d+):(-?\d+)$/); return m ? [(+m[1] + 0.5) * AS.CELULA, (+m[2] + 0.5) * AS.CELULA] : null; }
+  /** [379ª] o registro "este andar aparece agora?" de uma célula de prédio (null nas outras) */
+  const andarDe = (eng, k) => (k[0] === 'P' && window.CullingPredial && CullingPredial.visao ? CullingPredial.visao(eng, k.slice(1, k.lastIndexOf('|'))) : null);
   function escolherCelula(eng, st, fila) {
     const c = eng.camera3 && eng.camera3.position; let mk = null, md = Infinity; const emC = new Set((AS._gers378 || []).map((G) => G.k));
-    for (const k of fila) { if (emC.has(k)) continue; const p = centroDe(k), d = p && c ? Math.hypot(p[0] - c.x, p[1] - c.z) : 0, v = d + (st.celulas.has(k) ? 1e6 : 0); if (v < md) { md = v; mk = k; } }
+    for (const k of fila) { if (emC.has(k)) continue; const p = centroDe(k), d = p && c ? Math.hypot(p[0] - c.x, p[1] - c.z) : 0, an = andarDe(eng, k), v = d + (st.celulas.has(k) ? 1e6 : 0) + (an && !CullingPredial.vendo(an) ? 1e5 : 0);   /* [379ª] andar que não aparece agora: depois dos que aparecem */ if (v < md) { md = v; mk = k; } }
     return mk;
   }
   function processarFila(eng, orc) {
@@ -494,6 +498,7 @@
     return n0;
   }
   AS.colapsar354 = colapsar354; AS.vigiarAcrescimo378 = vigiarAcrescimo;
+  AS.anda = (t) => anda378(String(t || ''));
   AS.marcarSujo = (ref) => { try { if (ref && ref.x != null) AS._sujoC.add(celulaDe(ref)); } catch (e) { /* ignora */ } AS.sujo = true; };   /* [364ª D] vigia de fantasmas (js/assado-fantasmas-364d.js) */
   /** [354ª] parte móvel de um objeto assado (porta de armário, gaveta, tampa) que vai começar a se mexer: sai da malha fundida na hora */
   /* [355ª] "os armários ainda não abrem ou fecham as portas ao pressionar 'E' ou dar dois cliques": a porta do armário saía da malha fundida e
@@ -869,6 +874,13 @@
          continuava dentro da malha fundida até a célula ser refeita — duas superfícies no mesmo plano (z-fighting, a textura velha e a nova
          piscando). Agora as faixas da peça antiga saem da malha fundida ANTES de ela ser refeita. */
       const nosDoObj354 = (eng, obj) => { const out = []; const G = eng && eng._group; if (!G || !obj) return out; for (let i = 0; i < G.children.length; i++) { const n = G.children[i], u = n.userData || {}; if (u.odObjId === obj.id || (u.pick && u.pick.ref && u.pick.ref.id === obj.id)) out.push(n); } return out; };
+      /* [379ª] mover ao vivo (peça na mão, ou arrastada no 2D com o 3D aberto): sai da malha fundida antes do primeiro passo; 4 s depois do último, volta a poder ser fundida */
+      { const f = E.prototype.moveObjectLive, volta = new Map(); if (typeof f === 'function') E.prototype.moveObjectLive = function (obj) {
+        if (obj && obj.id && this._as && !AS.editando.has(obj.id)) try {
+          if (window.CelulaUnica378 && CelulaUnica378.soltarObjeto) CelulaUnica378.soltarObjeto(this, obj.id);
+          if (obj.assado) { const L = nosDoObj354(this, obj); L.forEach((n) => AS.soltarNo354(this, n, null)); clearTimeout(volta.get(obj.id)); volta.set(obj.id, setTimeout(() => { volta.delete(obj.id); L.forEach((n) => n.traverse((c) => { delete c.userData.semAssar; })); AS._sujoC.add(celulaDe(obj)); AS.sujo = true; }, 4000)); }
+        } catch (e) { /* a vigia percebe depois */ }
+        return f.apply(this, arguments); }; }
       ['rebuildObjectIncremental', 'syncObjectLive', 'addObjectIncremental'].forEach((nome) => { const f = E.prototype[nome]; if (typeof f !== 'function') return; E.prototype[nome] = function (obj) { if (obj && (obj.assado || (window.CelulaUnica378 && CelulaUnica378.temVivo(obj.id))) && nome === 'rebuildObjectIncremental' && this._as && !AS.editando.has(obj.id)) { try { nosDoObj354(this, obj).forEach((n) => colapsar354(this, n)); } catch (e) { /* ignora */ } } const r = f.apply(this, arguments); if (obj && obj.assado && r && r !== 'same' && !AS.editando.has(obj.id)) { AS._sujoC.add(celulaDe(obj)); AS.sujo = true; } return r; }; });   /* [378ª] suja só a CÉLULA da peça. Antes sujava o grupo inteiro (que atravessa o mapa): montar uma peça refazia dezenas de células */
     }
     if (window.EnvironmentTimeSystem && EnvironmentTimeSystem.porQuadro && !AS._pq) { AS._pq = true; EnvironmentTimeSystem.porQuadro.push(quadro); }

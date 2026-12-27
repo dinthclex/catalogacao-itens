@@ -137,7 +137,8 @@
       if (!c.vx && !c.vz && (!c.tomb || c.tt >= 1)) { c.ativo = false; _sujo = true; }
     });
     /* veículos em movimento empurram você para fora do caminho */
-    if (cam && !view._carroControlado) V.forEach((B) => { if (B.semAviso || Math.hypot(B.vx, B.vz) < 0.3 || Math.abs((B.y || 0) - pes) > 1.2) return; const h = circRet(cam.x, cam.z, 0.32, B); if (!h) return; cam.x += h.nx * (h.pen + 0.05); cam.z += h.nz * (h.pen + 0.05); if (!quadroFisica._t || performance.now() - quadroFisica._t > 4000) { quadroFisica._t = performance.now(); if (window.Utils && Utils.toast) Utils.toast('⚠️ Cuidado com os carros!', { duration: 1600 }); } });
+    /* [379ª] quem vai sentado dentro do veículo não é pedestre: no táxi, no ônibus e no caminhão o próprio veículo empurrava a câmera para fora e avisava "Cuidado com os carros!" a cada 4 s */
+    if (cam && !view._carroControlado && !view._passageiro && !view._sentado) V.forEach((B) => { if (B.semAviso || Math.hypot(B.vx, B.vz) < 0.3 || Math.abs((B.y || 0) - pes) > 1.2) return; const h = circRet(cam.x, cam.z, 0.32, B); if (!h) return; cam.x += h.nx * (h.pen + 0.05); cam.z += h.nz * (h.pen + 0.05); if (!quadroFisica._t || performance.now() - quadroFisica._t > 4000) { quadroFisica._t = performance.now(); if (window.Utils && Utils.toast) Utils.toast('⚠️ Cuidado com os carros!', { duration: 1600 }); } });
     _tSalvar -= dt; if (_sujo && _tSalvar <= 0) { _tSalvar = 5; _sujo = false; salvar(); }
   }
   /** [241ª] Objetos soltos que podem levar empurrão AGORA: perto do jogador (30 m) ou de um veículo andando (20 m), MONTADOS na cena e no
